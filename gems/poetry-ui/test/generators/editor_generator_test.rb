@@ -219,6 +219,26 @@ module Poetry
       assert_match(/isn't plain JSON/, output)
     end
 
+    def test_a_pretend_run_leaves_the_files_it_would_merge_into_as_they_are
+      FileUtils.mkdir_p(File.join(destination_root, ".claude"))
+      FileUtils.mkdir_p(File.join(destination_root, ".stimulus-lsp"))
+      existing = {
+        ".mcp.json" => { "mcpServers" => { "other" => { "command" => "other" } } },
+        ".claude/settings.json" => { "hooks" => { "Stop" => [] } },
+        ".stimulus-lsp/config.json" => { "options" => { "ignoredControllerIdentifiers" => ["legacy"] } }
+      }.transform_values { |data| JSON.pretty_generate(data) }
+      existing.each { |relative, text| File.write(File.join(destination_root, relative), text) }
+
+      output = run_generator %w[--editor claude --pretend]
+
+      assert_includes output, ".mcp.json (added the poetry server)", "the run still says what it would write"
+      existing.each do |relative, text|
+        assert_equal text, File.read(File.join(destination_root, relative)), "#{relative} was written by a pretend run"
+      end
+      assert_no_file "bin/poetry-check-hook"
+      assert_no_file "config/poetry_components.yml"
+    end
+
     def test_prints_paste_blocks_for_ide_managed_editors
       output = run_generator
 

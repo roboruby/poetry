@@ -248,7 +248,7 @@ module Poetry
       return say_status(:identical, relative, :blue) if servers["poetry"]
 
       servers["poetry"] = server_entry(stdio: stdio)
-      File.write(path, "#{JSON.pretty_generate(data)}\n")
+      write_merged path, data
       say_status :update, "#{relative} (added the poetry server)", :green
     end
 
@@ -276,8 +276,14 @@ module Poetry
       return say_status(:identical, relative, :blue) if JSON.generate(entries).include?(HOOK_SCRIPT)
 
       entries << entry
-      File.write(path, "#{JSON.pretty_generate(data)}\n")
+      write_merged path, data
       say_status :update, "#{relative} (added the poetry check hook)", :green
+    end
+
+    # Writes a file this run merged into. Thor's actions hold back on a
+    # pretend run by themselves; a plain write has to do the same.
+    def write_merged(path, data)
+      File.write(path, "#{JSON.pretty_generate(data)}\n") unless options[:pretend]
     end
 
     # Every poetry-owned identifier the installed gems ship (core + any
@@ -306,7 +312,7 @@ module Poetry
       options["ignoredControllerIdentifiers"] = (ignored + missing).uniq.sort
       options["ignoredAttributes"] = Array(options["ignoredAttributes"])
       data["updatedAt"] = Time.now.utc.iso8601
-      File.write(path, "#{JSON.pretty_generate(data)}\n")
+      write_merged path, data
       say_status :update, "#{relative} (+#{missing.size} poetry controller identifiers)", :green
     end
 

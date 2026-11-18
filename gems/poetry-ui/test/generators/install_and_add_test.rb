@@ -131,6 +131,15 @@ module Poetry
       assert_no_file ".cursor/mcp.json"
     end
 
+    def test_a_pretend_install_writes_nothing_the_editor_files_included
+      output = run_generator %w[--skip-bundle --editor cursor --pretend]
+      written = Dir.glob("**/*", File::FNM_DOTMATCH, base: destination_root)
+                   .select { |entry| File.file?(File.join(destination_root, entry)) }
+
+      assert_includes output, ".cursor/mcp.json", "the run still says what it would write"
+      assert_empty written, "a pretend run wrote files"
+    end
+
     def test_the_install_ends_on_the_cold_start_prompt_offer
       output = run_generator %w[--skip-bundle]
 

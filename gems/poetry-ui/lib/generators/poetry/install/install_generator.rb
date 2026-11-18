@@ -587,8 +587,11 @@ module Poetry
         say_status :note, "no editor wired - `bin/rails g poetry:editor --editor claude` (or cursor, vscode) adds " \
                           "the MCP server and the check-on-edit hook", :cyan
       else
-        Rails::Generators.invoke("poetry:editor", ["--editor", *chosen], behavior: behavior,
-                                                                         destination_root: destination_root)
+        # The editor generator is a run of its own: a pretend install has
+        # to tell it, or its files are written for real.
+        pretend = options[:pretend] ? ["--pretend"] : []
+        Rails::Generators.invoke("poetry:editor", ["--editor", *chosen, *pretend], behavior: behavior,
+                                                                                   destination_root: destination_root)
       end
     end
 

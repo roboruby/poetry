@@ -85,6 +85,7 @@
 - The Resizable handle lies over what its panels hold (`z-10`). Its grab area reaches a pixel and a half into each panel, and a positioned element in the panel after it used to cover that side of it, and part of the line.
 - The empty and loading messages of a Command and of a Combobox are disabled `role="option"` elements with ids of their own (`<id>-empty`, `<id>-loading`). Shown, each is a child of the listbox, and a listbox may hold options and groups only: the empty message was a bare `div` and the loading message a `role="status"`, which axe refuses (`aria-required-children`) while a query matches nothing or a host shows the loading message. Neither is an item: the controller finds items by slot, so no key lands on them.
 - A destructive item is red in DropdownMenu, ContextMenu and Menubar, in all nine themes. Every Poetry menu wears the translucent panel, whose rule turned a destructive item's text and icon back to the accent foreground and, being `!important`, beat `variant: :destructive` and any class a caller passed. The rule keeps its neutral focus background and leaves the colour alone.
+- `bin/rails g poetry:install --pretend` writes nothing. The editor it wires is set up by `poetry:editor`, a run of its own that was not told, so a pretend install wrote the MCP config, the check hook and the remembered choice for real. `poetry:editor --pretend` also leaves alone the files it merges into (`.mcp.json`, `.claude/settings.json`, `.stimulus-lsp/config.json`), which it used to rewrite.
 
 ## [0.1.13] - 2026-10-13
 
