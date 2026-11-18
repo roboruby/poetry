@@ -82,6 +82,50 @@ module Poetry
         end
       end
 
+      def test_the_installed_treatment_is_off_unless_asked_and_adds_the_icon_lookup
+        with_env("POETRY_BENCH_INSTALLED" => nil, "POETRY_BENCH_BUILD_PAGE" => nil, "POETRY_BENCH_GUIDED" => nil) do
+          assert_equal Poetry::Eval::Benchmark::TOOLBELTS.fetch("poetry"), Poetry::Eval::Benchmark.toolbelt("poetry")
+        end
+        with_env("POETRY_BENCH_INSTALLED" => "1", "POETRY_BENCH_BUILD_PAGE" => nil, "POETRY_BENCH_GUIDED" => "1") do
+          belt = Poetry::Eval::Benchmark.toolbelt("poetry")
+
+          assert_includes belt, "mcp__poetry__find_icon"
+          assert_includes belt, "mcp__poetry__build_page", "the knobs add up"
+          assert_equal Poetry::Eval::Benchmark::TOOLBELTS.fetch("raw_tailwind"),
+                       Poetry::Eval::Benchmark.toolbelt("raw_tailwind"), "the other arm's belt never moves"
+        end
+      end
+
+      def test_the_installed_host_carries_the_hook_an_install_writes_and_the_standing_host_does_not
+        require "rails/generators"
+        require "generators/poetry/editor/editor_generator"
+        Dir.mktmpdir("bench-installed") do |dir|
+          bench = Poetry::Eval::Benchmark.new(results_root: File.join(dir, "results"),
+                                              hosts_root: File.join(dir, "hosts"))
+          with_env("POETRY_BENCH_INSTALLED" => nil) { bench.build_hosts! }
+          host = bench.host_root("poetry")
+
+          refute_path_exists host.join("bin/poetry-check-hook")
+          refute_path_exists host.join(".claude/settings.json")
+
+          with_env("POETRY_BENCH_INSTALLED" => "1") { bench.build_hosts! }
+
+          assert_equal Poetry::Ui.root.join("lib/generators/poetry/editor/templates/poetry-check-hook").read,
+                       host.join("bin/poetry-check-hook").read
+          assert_predicate host.join("bin/poetry-check-hook"), :executable?
+          assert_equal({ "hooks" => { "PostToolUse" => [Poetry::EditorGenerator::CLAUDE_HOOK] } },
+                       JSON.parse(host.join(".claude/settings.json").read))
+          assert_predicate host.join("bin/rails"), :executable?
+          refute_path_exists bench.host_root("raw_tailwind").join(".claude/settings.json")
+
+          with_env("POETRY_BENCH_INSTALLED" => nil) { bench.build_hosts! }
+
+          Poetry::Eval::Benchmark::INSTALL_FILES.each do |relative|
+            refute_path_exists host.join(relative), "a run without the treatment starts without #{relative}"
+          end
+        end
+      end
+
       def test_the_raw_belt_is_never_touched_and_the_manifest_records_the_treatment
         with_env("POETRY_BENCH_BUILD_PAGE" => "1", "POETRY_BENCH_GUIDED" => "1") do
           resolved = Poetry::Eval::Benchmark.resolved_toolbelts

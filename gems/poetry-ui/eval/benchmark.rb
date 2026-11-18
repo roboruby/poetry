@@ -85,11 +85,37 @@ module Poetry
       def self.build_page_available? = ENV["POETRY_BENCH_BUILD_PAGE"] == "1"
       def self.guided? = ENV["POETRY_BENCH_GUIDED"] == "1"
 
+      # The installed treatment (POETRY_BENCH_INSTALLED=1): host A also
+      # carries what `poetry:install --editor claude` leaves in an app
+      # today and the first hosts did not have - the check hook that runs
+      # on every template the agent writes, registered as the install
+      # registers it - and the belt gains the icon lookup the server now
+      # has. Off by default: the standing benchmark's hosts stay as they
+      # were pre-registered, and a run with it on says so in its manifest.
+      def self.installed? = ENV["POETRY_BENCH_INSTALLED"] == "1"
+
+      # The check hook's script as the install copies it into an app.
+      HOOK_TEMPLATE = "lib/generators/poetry/editor/templates/poetry-check-hook"
+      # The entry the install registers it under, in .claude/settings.json
+      # (a test holds this to the generator's own constant).
+      HOOK_SETTINGS = {
+        "hooks" => {
+          "PostToolUse" => [
+            { "matcher" => "Edit|Write|MultiEdit",
+              "hooks" => [{ "type" => "command", "command" => "bin/poetry-check-hook", "timeout" => 120 }] }
+          ]
+        }
+      }.freeze
+      # The files the installed treatment adds, from the host's root.
+      INSTALL_FILES = %w[bin/poetry-check-hook bin/rails .claude/settings.json].freeze
+
       def self.toolbelt(arm)
         belt = TOOLBELTS.fetch(arm)
-        return belt unless arm == "poetry" && (build_page_available? || guided?)
+        return belt unless arm == "poetry"
 
-        "#{belt},mcp__poetry__build_page"
+        belt = "#{belt},mcp__poetry__build_page" if build_page_available? || guided?
+        belt = "#{belt},mcp__poetry__find_icon" if installed?
+        belt
       end
 
       def self.resolved_toolbelts = TOOLBELTS.keys.to_h { |arm| [arm, toolbelt(arm)] }
@@ -464,6 +490,7 @@ module Poetry
         write_bin_check(host)
         write_mcp_config(host)
         write_skills(host)
+        self.class.installed? ? write_install_hook(host) : remove_install_hook(host)
       end
 
       # The guided treatment's routing (POETRY_BENCH_GUIDED=1 only):
@@ -542,6 +569,46 @@ module Poetry
           cd #{@ui_root.to_s.inspect} && exec bundle exec rake "poetry:check[$abs]"
         SH
         check.chmod(0o755)
+      end
+
+      # A host built for the installed treatment is built over for the
+      # next run: without the treatment it carries none of its files.
+      def remove_install_hook(host)
+        INSTALL_FILES.each { |relative| FileUtils.rm_f(host.join(relative)) }
+      end
+
+      # What an install leaves in an app for Claude Code: the check hook,
+      # byte for byte, registered as the generator registers it. The hook
+      # runs `bin/rails poetry:check[<template>]`; this fixture has no app
+      # to boot, so its bin/rails hands that one task to the gem checkout,
+      # as bin/check does.
+      def write_install_hook(host)
+        hook = host.join("bin/poetry-check-hook")
+        hook.write(@ui_root.join(HOOK_TEMPLATE).read)
+        hook.chmod(0o755)
+        settings = host.join(".claude/settings.json")
+        FileUtils.mkdir_p(settings.dirname)
+        settings.write("#{JSON.pretty_generate(HOOK_SETTINGS)}\n")
+        rails = host.join("bin/rails")
+        rails.write(<<~SH)
+          #!/usr/bin/env bash
+          # Fixture stand-in for an app's bin/rails: this checkout has no app
+          # to boot, so the one task the check hook runs goes to the gem checkout.
+          set -euo pipefail
+          case "${1:-}" in
+            "poetry:check["*"]")
+              target="${1#poetry:check[}"
+              target="${target%]}"
+              case "$target" in /*) abs="$target" ;; *) abs="$PWD/$target" ;; esac
+              cd #{@ui_root.to_s.inspect} && exec bundle exec rake "poetry:check[$abs]"
+              ;;
+            *)
+              echo "bin/rails: only poetry:check[<template>] runs in this fixture" >&2
+              exit 64
+              ;;
+          esac
+        SH
+        rails.chmod(0o755)
       end
 
       # The poetry MCP server for host A: the fixture host has no

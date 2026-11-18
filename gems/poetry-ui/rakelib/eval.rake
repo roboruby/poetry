@@ -317,6 +317,7 @@ namespace :eval do
       manifest.config = { "model" => bench.model, "max_turns" => bench.max_turns,
                           "guided" => Poetry::Eval::Benchmark.guided?,
                           "build_page_available" => Poetry::Eval::Benchmark.build_page_available?,
+                          "installed" => Poetry::Eval::Benchmark.installed?,
                           "toolbelts" => Poetry::Eval::Benchmark.resolved_toolbelts }
       prior_receipted = manifest.prior_receipted
 

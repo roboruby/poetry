@@ -164,3 +164,18 @@ the full protocol (known-perfect ceiling, three trials, linkable traces),
 the pre-registered predictions, and the run commands live in
 `eval/guided.md`. On-demand, real token cost, never CI; report every run in
 the decision log including losses.
+
+### The installed treatment
+
+`POETRY_BENCH_INSTALLED=1` gives host A what `poetry:install --editor claude`
+leaves in an app today and the first hosts did not have: the check hook
+(`bin/poetry-check-hook`, the install's file byte for byte, registered in
+`.claude/settings.json` as the generator registers it), so check runs on every
+template the agent writes and its errors go back to the agent, and
+`find_icon` on the belt. The fixture has no app to boot, so its `bin/rails`
+hands the hook's one task to the gem checkout, as `bin/check` does. Off by
+default: the standing benchmark's hosts stay as they were pre-registered. A
+run with it on records `"installed": true` in its manifest's config, and a
+host built with it is built clean again for a run without it. It adds to the
+other knobs (`POETRY_BENCH_GUIDED`, `POETRY_BENCH_BUILD_PAGE`); host B and its
+belt never change.
