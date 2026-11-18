@@ -10,19 +10,10 @@
 # calibration rate).
 POETRY_JUDGE_UNDECIDED = %w[inconclusive error].freeze
 
-# Candidates carry every arm's actual spelling, tried in order - frozen
-# arms match their original entries first (committed captures untouched);
-# the tail entries are the generated arms' spellings.
-POETRY_EVAL_REVEAL = {
-  "dialog" => ["Settings"],
-  "overlay" => ["Delete API key", "Delete"],
-  "mobile_sheet" => ["Set goal", "Set daily goal"],
-  "menu" => %w[Options File],
-  "searchable_select" => ["Select framework", "Select a framework", "Filter frameworks", "Next.js"],
-  "site_nav" => ["Products"],
-  "date_field" => ["June 12, 2026", "Pick a date", "Pick a due date", "Jul 15, 2026", "July 14, 2026"],
-  "floating" => ["Open popover"]
-}.freeze
+# The table of reveal clicks lives with the eval's library (eval/reveal.rb):
+# the judge reads it too, to say whether a click was made.
+require_relative "../eval/reveal"
+POETRY_EVAL_REVEAL = Poetry::Eval::REVEAL
 
 # Tags preferred on text-length ties when picking the reveal trigger.
 POETRY_EVAL_INTERACTIVE_TAGS = %w[button summary a].freeze
@@ -122,7 +113,8 @@ def poetry_ui_eval_judge_run(names:, card:, captures_root:, judge:, partial:)
       [arm, { "capture" => png.to_s, "ledger" => spec["arms"][arm]["cross_arm"] }]
     end
     record = begin
-      judge.judge_pair(task: task, brief: spec["description"], arms: arms)
+      judge.judge_pair(task: task, brief: spec["description"], arms: arms,
+                       revealed: POETRY_EVAL_REVEAL.key?(task))
     rescue Poetry::Eval::Judge::Error => e
       # A task-level failure is a reported verdict class, not a run
       # killer (the blast-radius lesson: call ~180 of 186 once raised
@@ -228,6 +220,7 @@ namespace :eval do
     agreement = decided.count { |_, record| record["verdict"] == "poetry" }
     payload = {
       "schema" => Poetry::Eval::Judge::SCHEMA,
+      "prompt_version" => Poetry::Eval::Judge::PROMPT_VERSION,
       "generated_on" => generated_on,
       "model" => judge.model,
       "votes_per_order" => judge.votes_per_order,
@@ -318,6 +311,7 @@ namespace :eval do
                           "guided" => Poetry::Eval::Benchmark.guided?,
                           "build_page_available" => Poetry::Eval::Benchmark.build_page_available?,
                           "installed" => Poetry::Eval::Benchmark.installed?,
+                          "brand" => Poetry::Eval::Benchmark.brand,
                           "toolbelts" => Poetry::Eval::Benchmark.resolved_toolbelts }
       prior_receipted = manifest.prior_receipted
 
@@ -404,8 +398,14 @@ namespace :eval do
       # Recompile the capture stylesheet WITH the generated arms as a
       # Tailwind source: a raw arm's arbitrary utilities must render with
       # full fidelity or the judge's evidence is purge-biased.
+      # A run generated with a brand is captured with it: the manifest
+      # says which, so a capture made later, in another shell, agrees.
+      require_relative "../eval/benchmark"
+      manifest = poetry_bench_results_root.join("generation-manifest.json")
+      brand = (manifest.exist? && JSON.parse(manifest.read).dig("config", "brand")) || Poetry::Eval::Benchmark.brand
       File.write(poetry_ui_dummy_assets_dir.join("poetry.css"),
-                 poetry_ui_compile_tailwind(extra_sources: [generated]))
+                 poetry_ui_compile_tailwind(extra_sources: [generated]) +
+                 (brand ? Poetry::Eval::Benchmark.brand_css(brand) : ""))
       ENV["POETRY_EVAL_ARMS_ROOT"] = generated.to_s
       count = poetry_ui_eval_capture_all(
         Poetry::Eval::Runner.new(arms_root: generated, tasks: poetry_bench_spec_tasks),
@@ -492,6 +492,7 @@ namespace :eval do
 
       payload = {
         "schema" => Poetry::Eval::Judge::SCHEMA,
+        "prompt_version" => Poetry::Eval::Judge::PROMPT_VERSION,
         "context" => "generated-arm benchmark - agent output, unknown intended winner; " \
                      "no calibration key by design (the frozen-arm judge-verdicts.json carries it)",
         "generated_on" => ENV.fetch("POETRY_BENCH_DATE", Date.today.iso8601),

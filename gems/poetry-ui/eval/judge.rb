@@ -28,6 +28,14 @@ module Poetry
     # inconclusive (an honest verdict class, reported not hidden).
     class Judge
       SCHEMA = "judge-v1"
+      # The wording the judge is given. 1: every prompt said the capture
+      # rig had clicked the primary trigger, which is true of the eight
+      # tasks with a reveal and false of the rest; on those a page that
+      # happened to draw one answer open was read as a working control and
+      # the other as a broken one (69 of 420 whole-page votes cited it).
+      # 2: the prompt says which it was. Written into every verdicts file;
+      # a file without it was judged under 1.
+      PROMPT_VERSION = 2
       AXES = %w[hierarchy composition clarity brief_fit].freeze
       VOTES_PER_ORDER = 3
       DEFAULT_MODEL = "claude-sonnet-5"
@@ -61,13 +69,13 @@ module Poetry
       # a vote that stays malformed after MAX_VOTE_ATTEMPTS becomes a
       # DISCARDED vote - recorded, counted against swap-consistency, never
       # fatal. Only staging/setup errors abort a pair.
-      def judge_pair(task:, brief:, arms:)
+      def judge_pair(task:, brief:, arms:, revealed:)
         ids = arms.keys
         raise Error, "judge_pair needs exactly two arms, got #{ids.inspect}" unless ids.size == 2
 
         votes = %i[ab ba].flat_map do |order|
-          pair = order == :ab ? ids : ids.reverse
-          prompt = staged_prompt(task, order, brief, pair, arms)
+          pair = self.class.presented(ids, order)
+          prompt = staged_prompt(task, order, brief, arms, revealed)
           Array.new(@votes_per_order) do
             normalize_vote(claude_vote(prompt), pair, order)
           rescue Error => e
@@ -142,15 +150,13 @@ module Poetry
         prompt
       end
 
-      def self.build_prompt(brief:, first_path:, second_path:, first_ledger:, second_ledger:)
+      def self.build_prompt(brief:, first_path:, second_path:, first_ledger:, second_ledger:, revealed:)
         <<~PROMPT
           You are judging two candidate UI implementations of the same brief in a paired design-quality comparison.
 
           The brief: #{brief}
 
-          The two candidates, screenshotted in the same browser at the same viewport (a screenshot may show the
-          surface mid-interaction - e.g. an opened dialog or menu - because the capture rig clicked the primary
-          trigger on both candidates identically; a candidate whose trigger did nothing shows that truth):
+          The two candidates, screenshotted in the same browser at the same viewport (#{capture_note(revealed)}):
           - FIRST: #{first_path}
           - SECOND: #{second_path}
 
@@ -178,6 +184,23 @@ module Poetry
       # Pull the JSON object out of a model reply. Tolerates code fences and
       # the observed trailing-garbage shape (a dangling `,"` before the
       # closing brace - seen live from the judge model mid-calibration).
+      # The two arms in the order one presentation shows them.
+      def self.presented(ids, order) = order == :ab ? ids : ids.reverse
+
+      # What the judge is told about how the screenshots were taken: with
+      # the task's one click made on both, or with nothing clicked at all.
+      def self.capture_note(revealed)
+        if revealed
+          "a screenshot may show the surface mid-interaction - e.g. an opened dialog or menu - because the " \
+            "capture rig clicked the primary trigger on both candidates identically; a candidate whose " \
+            "trigger did nothing shows that truth"
+        else
+          "nothing was clicked before either screenshot - each shows the page as it first loads, so what a " \
+            "control would do when used cannot be seen here: do not read a section drawn open, or one drawn " \
+            "closed, as a control that works or fails"
+        end
+      end
+
       def self.extract_json(text)
         body = text[/\{.*\}/m]
         raise Error, "no JSON object in judge reply: #{text.inspect}" unless body
@@ -199,7 +222,8 @@ module Poetry
 
       # Stage the two captures under position-named tmp paths (the real
       # capture paths carry arm names) and build the blinded prompt.
-      def staged_prompt(task, order, brief, pair, arms)
+      def staged_prompt(task, order, brief, arms, revealed)
+        pair = self.class.presented(arms.keys, order)
         dir = @workdir.join(task.to_s, order.to_s)
         FileUtils.mkdir_p(dir)
         paths = POSITIONS.each_with_index.map do |position, index|
@@ -210,7 +234,8 @@ module Poetry
         prompt = self.class.build_prompt(
           brief: brief, first_path: paths[0], second_path: paths[1],
           first_ledger: self.class.render_ledger(arms.fetch(pair[0]).fetch("ledger")),
-          second_ledger: self.class.render_ledger(arms.fetch(pair[1]).fetch("ledger"))
+          second_ledger: self.class.render_ledger(arms.fetch(pair[1]).fetch("ledger")),
+          revealed: revealed
         )
         forbidden = pair + arms.values.map { |arm| arm.fetch("capture").to_s }
         self.class.assert_blind!(prompt, forbidden)

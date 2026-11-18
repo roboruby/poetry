@@ -119,6 +119,51 @@ module Poetry
       end
 
       def self.resolved_toolbelts = TOOLBELTS.keys.to_h { |arm| [arm, toolbelt(arm)] }
+
+      # The brand colors both arms can be given (POETRY_BENCH_BRAND=indigo).
+      # In the first runs the plain agent chose its own accent while the
+      # other worked in the neutral default theme under a rule to stay on
+      # its tokens, and the judge credited color in 62% of the votes the
+      # plain arm won. With a brand, both hosts state the same color: the
+      # plain host as a palette color, host A as its theme's primary, which
+      # the capture stylesheet then holds. Off by default.
+      BRANDS = {
+        "indigo" => {
+          "words" => "indigo (Tailwind's indigo-600, #4f46e5)",
+          "light" => { "primary" => "oklch(0.511 0.262 276.966)", "primary-foreground" => "oklch(0.985 0 0)" },
+          "dark" => { "primary" => "oklch(0.585 0.233 277.117)", "primary-foreground" => "oklch(0.985 0 0)" }
+        }
+      }.freeze
+
+      # The brand this run names, or nil; an unknown name stops the run.
+      def self.brand
+        name = ENV["POETRY_BENCH_BRAND"].to_s
+        return if name.empty?
+        return name if BRANDS.key?(name)
+
+        raise ArgumentError, "unknown POETRY_BENCH_BRAND #{name.inspect} (known: #{BRANDS.keys.join(", ")})"
+      end
+
+      # The brand as the capture stylesheet takes it: the theme's primary,
+      # light and dark, after the theme's own tokens.
+      def self.brand_css(name)
+        brand = BRANDS.fetch(name)
+        tokens = ->(mode) { brand.fetch(mode).map { |token, value| "--#{token}: #{value};" }.join(" ") }
+        ":root { #{tokens.call("light")} }\n.dark { #{tokens.call("dark")} }\n"
+      end
+
+      # The line each host's AGENTS.md gains: the same color, said the way
+      # that host builds with color.
+      def self.brand_note(arm)
+        name = brand
+        return "" unless name
+
+        words = BRANDS.fetch(name).fetch("words")
+        return "- The product's brand color is #{words}: use it as the accent.\n" unless arm == "poetry"
+
+        "- The product's brand color is #{words}. The theme's `primary` token is that color: reach it as\n  " \
+          "`primary` (`bg-primary`, `text-primary`, a default button), never as a palette class.\n"
+      end
       # CLAUDE.md is byte-identical in both hosts: the project-memory hook
       # the claude CLI auto-loads must not itself be a treatment.
       COMMON_CLAUDE_MD = <<~MD
@@ -485,7 +530,7 @@ module Poetry
           - The `poetry` MCP server is configured in `.mcp.json` (per the section
             below) - its `check` tool takes ERB source directly and returns
             instantly; `bin/check` boots the app (~15s a run).
-
+          #{self.class.brand_note("poetry")}
         MD
         write_bin_check(host)
         write_mcp_config(host)
@@ -536,7 +581,7 @@ module Poetry
       end
 
       def write_host_b
-        host_root("raw_tailwind").join("AGENTS.md").write(<<~MD)
+        host_root("raw_tailwind").join("AGENTS.md").write(<<~MD + self.class.brand_note("raw_tailwind"))
           # AGENTS.md
 
           Rails 8 + Tailwind CSS v4 application. UI is hand-authored: semantic

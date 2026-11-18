@@ -742,6 +742,96 @@ module Poetry
                      "an option that is not required may be empty"
       end
 
+      # A card and an accordion as the registry describes them: a title
+      # slot and an option that sets the heading it is drawn as.
+      HEADING_CATALOG = Check::Catalog.new(
+        {
+          "poetry/ui/card" => {
+            "slots" => [{ "name" => "title" }],
+            "options" => [{ "name" => "title_tag", "type" => "symbol", "default" => "h3" }]
+          },
+          "poetry/ui/accordion" => {
+            "slots" => [{ "name" => "item" }],
+            "options" => [{ "name" => "heading_level", "type" => "symbol", "default" => "h3" }]
+          },
+          "poetry/ui/badge" => {}
+        }
+      )
+
+      def test_a_component_title_left_at_its_default_level_under_the_page_title_skips_a_level
+        found = Check.lint(<<~ERB, catalog: HEADING_CATALOG)
+          <h1>Billing</h1>
+          <%= poetry_card do |card| %>
+            <% card.with_title { "Plan" } %>
+          <% end %>
+          <%= poetry_card do |card| %>
+            <% card.with_title { "Usage" } %>
+          <% end %>
+          <%= poetry_accordion do |accordion| %>
+            <% accordion.with_item(value: "a", title: "Can I change plans?") { "Yes." } %>
+          <% end %>
+        ERB
+
+        assert_equal [["heading-skip", :warning, 2], ["heading-skip", :warning, 5], ["heading-skip", :warning, 8]],
+                     found.map { |finding|
+                       [finding.rule, finding.severity, finding.line]
+                     }, "each one, so siblings are fixed together"
+        assert_equal "poetry_card draws its title as an h3 unless title_tag: says otherwise, and the heading above " \
+                     "it is an h1 - pass title_tag: :h2 so the outline does not skip a level", found.first.message
+        assert_includes found.last.message, "poetry_accordion draws each item's heading as an h3 unless heading_level:"
+      end
+
+      def test_a_heading_the_author_chose_or_a_fragment_with_none_is_left_alone
+        chosen = <<~ERB
+          <h1>Billing</h1>
+          <%= poetry_card(title_tag: :h2) do |card| %>
+            <% card.with_title { "Plan" } %>
+          <% end %>
+          <%= poetry_card do |card| %>
+            <% card.with_title { "Usage this month" } %>
+          <% end %>
+          <%= poetry_card(title_tag: level) do |card| %>
+            <% card.with_title { "Computed" } %>
+          <% end %>
+        ERB
+        fragment = %(<%= poetry_card do |card| %>\n  <% card.with_title { "Plan" } %>\n<% end %>\n)
+        untitled = %(<h1>Billing</h1>\n<%= poetry_card do |card| %>\n  <p>No title, no heading.</p>\n<% end %>\n)
+
+        [chosen, fragment, untitled].each do |source|
+          assert_empty(Check.lint(source, catalog: HEADING_CATALOG).select { |finding| finding.rule == "heading-skip" })
+        end
+      end
+
+      def test_an_entity_or_a_tag_in_a_blocks_string_is_reported_with_what_to_write
+        found = Check.lint(<<~ERB, catalog: HEADING_CATALOG)
+          <%= poetry_card do |card| %>
+            <% card.with_title { "We couldn&rsquo;t find anyone" } %>
+            <%= poetry_badge { "New <mark>deployment</mark>" } %>
+            <%= poetry_badge { "Costs &#8364;\#{amount}" } %>
+          <% end %>
+        ERB
+
+        assert_equal([["escaped-markup", :error, 2], ["escaped-markup", :error, 3], ["escaped-markup", :error, 4]],
+                     found.map { |finding| [finding.rule, finding.severity, finding.line] })
+        assert_equal "&rsquo; will show as text: a block's string is escaped - write the character itself (’)",
+                     found.first.message
+        assert_includes found[1].message, "<mark> will show as text"
+        assert_includes found[1].message, "write the markup in the template"
+      end
+
+      def test_text_that_only_looks_like_markup_and_text_made_safe_are_left_alone
+        clean = <<~ERB
+          <%= poetry_badge { "R&D < 3 > 2" } %>
+          <%= poetry_badge { "Tom & Jerry" } %>
+          <%= poetry_badge { "New <mark>deployment</mark>".html_safe } %>
+          <%= poetry_badge { raw("We couldn&rsquo;t") } %>
+          <%= poetry_badge do %>We couldn&rsquo;t find <mark>anyone</mark><% end %>
+          <% caption = "Not a helper's block: &rsquo;" %>
+        ERB
+
+        assert_empty Check.lint(clean, catalog: HEADING_CATALOG)
+      end
+
       def test_a_renamed_icon_warns_with_its_current_name
         catalog = Check::Catalog.new({ "poetry/ui/icon" => ICON_ENTRY }, icon_names: %w[trash],
                                                                          icon_aliases: { "trash-2" => "trash" })

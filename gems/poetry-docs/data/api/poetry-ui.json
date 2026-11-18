@@ -1819,7 +1819,7 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/ui/attachment/component.rb",
-          "line": 136
+          "line": 140
         },
         {
           "name": "size",
@@ -19281,11 +19281,15 @@
       "path": "Poetry::Ui::Progress::Component",
       "type": "class",
       "superclass": "Poetry::Core::Component",
-      "docstring": "A determinate task's completion, server-rendered: a\nrole=progressbar root carrying the value in aria, with a filled\ntrack sized to the percentage. label: is the accessible name and\nrenders as the visible caption beside a percent readout. For an\nunknown duration use Spinner - this bar has no indeterminate\nstate.\n\n**Anatomy** (`data-slot` parts):\n\n- `progress` - Root (role=progressbar, aria-value* and the accessible name) - label, value readout, and track stack here\n- `progress-label` - The visible caption span (label:)\n- `progress-value` - The tabular percent readout - renders unless show_value: false\n- `progress-track` - The full-width rail the indicator fills\n- `progress-indicator` - The filled bar - sized by an inline width percentage computed from value:/max:",
+      "docstring": "A determinate task's completion, server-rendered: a\nrole=progressbar root carrying the value in aria, with a filled\ntrack sized to the percentage. label: is the accessible name and\nrenders as the visible caption beside a percent readout; beside\ntext that already names the thing, show_label: false keeps the\nname and leaves the caption out. variant: colors the bar by\nstate, in Badge's status words. For an unknown duration use\nSpinner - this bar has no indeterminate state.\n\n**Anatomy** (`data-slot` parts):\n\n- `progress` - Root (role=progressbar, aria-value* and the accessible name) - label, value readout, and track stack here\n- `progress-label` - The visible caption span (label:) - renders unless show_label: false\n- `progress-value` - The tabular percent readout - renders unless show_value: false\n- `progress-track` - The full-width rail the indicator fills\n- `progress-indicator` - The filled bar - sized by an inline width percentage computed from value:/max:",
       "examples": [
         {
           "title": "",
           "text": "render Poetry::Ui::Progress::Component.new(value: 60, label: \"Uploading\")"
+        },
+        {
+          "title": "A row whose title already names it, behind schedule",
+          "text": "render Poetry::Ui::Progress::Component.new(value: 48, label: \"Customer Portal progress\",\n                                           show_label: false, variant: :warning)"
         }
       ],
       "file": "app/components/poetry/ui/progress/component.rb",
@@ -19305,7 +19309,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/progress/component.rb",
-          "line": 26
+          "line": 38
         },
         {
           "name": "max",
@@ -19322,7 +19326,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/progress/component.rb",
-          "line": 25
+          "line": 37
         },
         {
           "name": "root_attributes",
@@ -19334,7 +19338,24 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/ui/progress/component.rb",
-          "line": 65
+          "line": 87
+        },
+        {
+          "name": "show_label",
+          "scope": "instance",
+          "group": "Options",
+          "signature": "",
+          "docstring": "Set false to keep label: as the accessible name only, with no visible caption - for a bar beside text that already names it.\n\nConstructor option `show_label:`.",
+          "params": [],
+          "return": {
+            "types": [
+              "Boolean"
+            ],
+            "text": "defaults to `true`"
+          },
+          "examples": [],
+          "file": "app/components/poetry/ui/progress/component.rb",
+          "line": 40
         },
         {
           "name": "show_value",
@@ -19351,7 +19372,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/progress/component.rb",
-          "line": 27
+          "line": 39
         },
         {
           "name": "value",
@@ -19368,14 +19389,36 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/progress/component.rb",
-          "line": 24
+          "line": 36
+        },
+        {
+          "name": "variant",
+          "scope": "instance",
+          "group": "Options",
+          "signature": "",
+          "docstring": "The bar's color by state; default is the theme's primary.\n\nConstructor option `variant:`.",
+          "params": [],
+          "return": {
+            "types": [
+              "Symbol"
+            ],
+            "text": "one of: `default, success, warning, info, destructive`; defaults to `:default`"
+          },
+          "examples": [],
+          "file": "app/components/poetry/ui/progress/component.rb",
+          "line": 43
         }
       ],
       "constants": [
         {
           "name": "AGENT_RULES",
-          "value": "[\n  \"label: is REQUIRED - it is the progressbar's accessible name and the visible caption.\",\n  \"value: is the current progress (0..max:, default max 100); the component computes the width.\",\n  \"For an",
+          "value": "[\n  \"label: is REQUIRED - it is the progressbar's accessible name and, by default, the visible caption.\",\n  \"value: is the current progress (0..max:, default max 100); the component computes the width",
           "docstring": "Projected into the registry, llms.txt, and the agent surface."
+        },
+        {
+          "name": "VARIANTS",
+          "value": "%i[default success warning info destructive].freeze",
+          "docstring": "The closed vocabulary for the bar's color."
         }
       ]
     },
@@ -19383,7 +19426,7 @@
       "path": "Poetry::Ui::Progress::Style",
       "type": "class",
       "superclass": "Poetry::Core::Style",
-      "docstring": "Re-expressed through the cn-* theme layer. The root keeps no\ncn name (its whole poetry surface is structural; upstream's\ncn-progress-root returns with content in a future theme).",
+      "docstring": "Re-expressed through the cn-* theme layer. The root keeps no\ncn name (its whole poetry surface is structural; upstream's\ncn-progress-root returns with content in a future theme). The\nstatus colors are written once here, over every theme's fill: a\nstate's color is the token's, whatever the theme draws the bar as.",
       "examples": [],
       "file": "app/components/poetry/ui/progress/style.rb",
       "methods": [],

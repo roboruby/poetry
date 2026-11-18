@@ -179,3 +179,37 @@ run with it on records `"installed": true` in its manifest's config, and a
 host built with it is built clean again for a run without it. It adds to the
 other knobs (`POETRY_BENCH_GUIDED`, `POETRY_BENCH_BUILD_PAGE`); host B and its
 belt never change.
+
+### A brand color for both arms
+
+`POETRY_BENCH_BRAND=indigo` states one brand color in both hosts. In the first
+runs the plain agent chose its own accent while host A's agent worked in the
+neutral default theme under a rule to stay on its tokens, and the judge
+credited color in 62% of the whole-page votes the plain arm won. With a brand,
+host B's notes name the color as a palette color, host A's name it as the
+theme's `primary`, and the capture stylesheet sets `--primary` to it (the
+capture reads the brand from the run's manifest, so a later capture agrees).
+Off by default; recorded as `"brand"` in the manifest's config.
+
+### What the judge is told about clicks (prompt version 2)
+
+The capture rig makes one click on the eight tasks in `eval/reveal.rb` and
+none on any other, the twelve whole-page briefs among them. Until 2026-11-17
+the judge's prompt said, on every task, that the primary trigger had been
+clicked on both candidates. On an unclicked page it then read a section drawn
+open as a control that works and one drawn closed as a control that fails: 69
+of the 420 whole-page votes in the stored runs cite a click outcome. The
+prompt now says which it was (`Judge.capture_note`). Every verdicts file
+written from here on carries `"prompt_version": 2`; a file without the field
+was judged under the first wording, and its verdicts are not strictly
+comparable with a version 2 run's.
+
+### How the Poetry pages were drawn before 2026-11-17
+
+Every capture in `results/` dated before then was drawn in a host page that
+lacked one of the two base rules an install writes: borders take the theme's
+border color. A card, an outline button or an accordion row, which leave
+their border color to that rule, were drawn in the text color, near-black,
+where an installed app draws light grey. The host's layout carries both rules
+now (a test holds it to the installer's text). The stored captures are left
+as they were judged.

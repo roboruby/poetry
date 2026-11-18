@@ -108,7 +108,8 @@ module Poetry
           first_path: "/tmp/eval_judge/dialog/ab/first.png",
           second_path: "/tmp/eval_judge/dialog/ab/second.png",
           first_ledger: "renders pass | labelled_overlay pass",
-          second_ledger: "renders pass | labelled_overlay FAIL"
+          second_ledger: "renders pass | labelled_overlay FAIL",
+          revealed: true
         )
 
         assert_includes prompt, "A settings dialog opened by a button"
@@ -116,6 +117,29 @@ module Poetry
         assert_includes prompt, "labelled_overlay FAIL"
         # The honesty invariant: nothing in the prompt names an arm.
         Poetry::Eval::Judge.assert_blind!(prompt, PAIR_AB + ["eval/captures"])
+      end
+
+      def test_the_prompt_says_whether_a_click_was_made_and_never_claims_one_that_was_not
+        ask = lambda do |revealed|
+          Poetry::Eval::Judge.build_prompt(brief: "A pricing page", first_path: "/tmp/a/first.png",
+                                           second_path: "/tmp/a/second.png", first_ledger: "renders: pass",
+                                           second_ledger: "renders: pass", revealed: revealed)
+        end
+
+        assert_includes ask.call(true), "clicked the primary trigger on both candidates identically"
+        refute_includes ask.call(false), "clicked the primary"
+        assert_includes ask.call(false), "nothing was clicked before either screenshot"
+        assert_includes ask.call(false),
+                        "do not read a section drawn open, or one drawn closed, as a control that works or fails"
+        assert_equal 2, Poetry::Eval::Judge::PROMPT_VERSION
+      end
+
+      def test_only_the_tasks_with_a_reveal_are_said_to_have_been_clicked
+        require_relative "../../../eval/reveal"
+        require_relative "../../../eval/pagescale"
+
+        assert_includes Poetry::Eval::REVEAL.keys, "dialog"
+        assert_empty Poetry::Eval::REVEAL.keys & Poetry::Eval::Pagescale::TASKS.keys, "no whole-page brief is clicked"
       end
 
       def test_assert_blind_raises_on_an_identity_leak

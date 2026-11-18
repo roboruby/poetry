@@ -1489,6 +1489,22 @@ button:
     - icon
     - label
     - spinner
+progress:
+  slots:
+    progress:
+      reason: 'Poetry-only: the root names the group its indicator reads the
+        variant from (variant: is a poetry option; the source bar has one color).'
+      added:
+      - group/progress
+    progress-indicator:
+      reason: 'Poetry-only status colors (variant: success / warning / info /
+        destructive, Badge''s words), written once here over every theme''s fill
+        so a state''s color is the token''s in all nine themes.'
+      added:
+      - group-data-[variant=destructive]/progress:bg-destructive
+      - group-data-[variant=info]/progress:bg-info
+      - group-data-[variant=success]/progress:bg-success
+      - group-data-[variant=warning]/progress:bg-warning
 radio-group:
   poetry_slots:
     reason: The choice-card parts (card/content/title/description) are poetry's.

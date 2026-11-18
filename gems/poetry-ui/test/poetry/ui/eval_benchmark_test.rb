@@ -96,6 +96,31 @@ module Poetry
         end
       end
 
+      def test_a_brand_is_stated_in_both_hosts_and_becomes_the_primary_the_pages_are_captured_with
+        Dir.mktmpdir("bench-brand") do |dir|
+          bench = Poetry::Eval::Benchmark.new(results_root: File.join(dir, "results"),
+                                              hosts_root: File.join(dir, "hosts"))
+          with_env("POETRY_BENCH_BRAND" => nil) { bench.build_hosts! }
+          notes = %w[poetry raw_tailwind].to_h { |arm| [arm, bench.host_root(arm).join("AGENTS.md")] }
+
+          notes.each_value { |file| refute_includes file.read, "brand color" }
+
+          with_env("POETRY_BENCH_BRAND" => "indigo") { bench.build_hosts! }
+
+          notes.each_value do |file|
+            assert_includes file.read, "brand color is indigo (Tailwind's indigo-600, #4f46e5)"
+          end
+          assert_includes notes["poetry"].read, "The theme's `primary` token is that color"
+          assert_includes notes["raw_tailwind"].read, "use it as the accent"
+        end
+        css = Poetry::Eval::Benchmark.brand_css("indigo")
+
+        assert_includes css, ":root { --primary: oklch(0.511 0.262 276.966); --primary-foreground: oklch(0.985 0 0); }"
+        assert_includes css, ".dark { --primary: "
+        with_env("POETRY_BENCH_BRAND" => nil) { assert_nil Poetry::Eval::Benchmark.brand }
+        with_env("POETRY_BENCH_BRAND" => "teal") { assert_raises(ArgumentError) { Poetry::Eval::Benchmark.brand } }
+      end
+
       def test_the_installed_host_carries_the_hook_an_install_writes_and_the_standing_host_does_not
         require "rails/generators"
         require "generators/poetry/editor/editor_generator"

@@ -20,6 +20,7 @@ Slots: items (The accordion sections. Each takes value: (its open-state key), ti
 - PART `accordion-trigger` - The toggle button inside the header - the chevron rotation rides aria-expanded, not a data attribute | states: data-panel-open (its panel is open (controller-written; absent while closed)); data-disabled (with_item(disabled: true) - stamped beside the native disabled attribute; roving focus filters it out at query time)
 - PART `accordion-trigger-icon` - The chevron svg inside the trigger (aria-hidden) - rotates with the item
 - PART `accordion-content` - The role=region panel - the presence animation and the measured height var ride here | states: data-open (panel is open or entering); data-closed (panel is closed or animating out (hidden lands after the exit finishes)) | vars: --accordion-panel-height (the measured content height (controller-written) that feeds the accordion-down/up keyframes)
+In blocks: `pricing` - for a screen, start from the block (MCP compose/describe_block, or `bin/rails g poetry:block`), not from scratch.
 - WIRING root: `poetry--core--accordion` registers; values type, collapsible | `poetry--core--roving-focus` registers; values orientation, manage_tabindex; actions keydown on keydown
 - WIRING trigger: `poetry--core--accordion` actions toggle on click
 - BEHAVIOR roving_focus (on root) - Arrow, Home and End keys move focus across the group's items.
@@ -59,7 +60,7 @@ Content block REQUIRED (the visible status text) - a blockless call raises.
 - `variant:` (symbol) - one of default|secondary|destructive|outline|ghost|link|success|warning|info, default "default", required - The intent axis; success/warning/info are the soft record-status treatments.
 - `href:` (string) - Renders the pill as a real <a> - a navigational chip; the theme's link hover treatments activate on exactly this element.
 - PART `badge` - The status pill itself (a <span>; a real <a> when href: is given) - the whole component is this one element | states: data-variant=default|secondary|destructive|outline|ghost|link|success|warning|info (always - the resolved variant)
-In blocks: `data-index`, `section-card` - for a screen, start from the block (MCP compose/describe_block, or `bin/rails g poetry:block`), not from scratch.
+In blocks: `data-index`, `pricing`, `section-card` - for a screen, start from the block (MCP compose/describe_block, or `bin/rails g poetry:block`), not from scratch.
 - RULE: Badges are non-interactive status labels - never attach click handlers; use Button for actions. The one interactive form is href:, which renders the badge AS a real link (a navigational chip - the themes' [a&]:hover treatments activate).
 - RULE: The visible text is the content block: render ... { "beta" } - there is no label: option.
 - RULE: Pick the variant by intent (destructive = error states; success/warning/info = record status, e.g. Fulfilled/Processing/Syncing), never by color preference.
@@ -81,7 +82,7 @@ Slots: title (The heading line, rendered as a real heading element (title_tag:).
 - PART `card-action` - The header's trailing corner control
 - PART `card-content` - The body - renders when the content block gives content (a header-and-footer card has no empty body cell)
 - PART `card-footer` - The bottom row (actions/meta)
-In blocks: `app-shell`, `section-card`, `stepper` - for a screen, start from the block (MCP compose/describe_block, or `bin/rails g poetry:block`), not from scratch.
+In blocks: `app-shell`, `pricing`, `section-card`, `stepper` - for a screen, start from the block (MCP compose/describe_block, or `bin/rails g poetry:block`), not from scratch.
 - RULE: Compose with the slots (title/description/action/footer) - never rebuild the header grid by hand.
 - RULE: The card body is the content block; use CardAction for the header-corner control.
 - RULE: The title renders as a real heading (h3 default) - set title_tag: to fit the page outline.

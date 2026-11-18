@@ -414,6 +414,22 @@ module Poetry
         WEBMCP_NAME_BUDGET = 30
         # A webmcp: instance name (snake_case, at most 64 characters).
         WEBMCP_NAME = /\A[a-z][a-z0-9_-]{0,63}\z/
+        # The options that set a component's own heading level, each with
+        # the slot whose presence draws the heading and the words for it.
+        HEADING_OPTIONS = { "title_tag" => ["title", "its title"],
+                            "heading_level" => ["item", "each item's heading"] }.freeze
+        # A heading level written as a tag name.
+        HEADING_TAG = /\Ah([1-6])\z/
+        # An HTML entity, and a tag, as they would be typed into a string.
+        ESCAPED_ENTITY = /&(?:[a-zA-Z][a-zA-Z0-9]{1,30}|#\d{1,7}|#x\h{1,6});/
+        ESCAPED_TAG = %r{</?[a-zA-Z][a-zA-Z0-9-]*(?:\s[^<>]*)?/?>}
+        # The characters the common entities stand for.
+        ENTITY_CHARACTERS = {
+          "rsquo" => "’", "lsquo" => "‘", "rdquo" => "”", "ldquo" => "“", "amp" => "&", "mdash" => "—",
+          "ndash" => "–", "hellip" => "…", "copy" => "©", "times" => "×", "middot" => "·", "bull" => "•",
+          "rarr" => "→", "larr" => "←", "nbsp" => "a non-breaking space", "lt" => "<", "gt" => ">",
+          "quot" => "\"", "apos" => "'"
+        }.freeze
         POETRY_PREFIX = Stimulus::Manifest::POETRY_PREFIX
         # Elements with no interactive semantics of their own: a click
         # handler or role=button on one of these is a button in costume.
@@ -452,6 +468,7 @@ module Poetry
           # requirement opened in the first). Reset per lint: the Runner
           # reuses one Linter across files.
           @instances = []
+          @headings = []
           @webmcp_names = {}
           document = Herb.parse(source)
           findings = document.errors.map do |error|
@@ -466,6 +483,7 @@ module Poetry
           @element_controllers = []
           walk(document.value) do |node|
             findings.concat(ruby_findings(node, bindings)) if erb?(node)
+            note_heading(node)
             # The open tag is visited before its attributes: its controller
             # list is the context every attribute below it is read in.
             @element_controllers = element_controllers(node) if node.class.name.to_s.end_with?("HTMLOpenTagNode")
@@ -474,6 +492,7 @@ module Poetry
             findings.concat(fake_button_findings(node)) if INERT_TAGS.include?(open_tag_name(node))
           end
           findings.concat(missing_slot_findings)
+          findings.concat(heading_findings)
           findings.concat(transform_overlay_findings(document.value))
           findings.sort_by { |finding| [finding.line || 0, finding.rule] }
         end
@@ -506,6 +525,7 @@ module Poetry
           content_fed = content_fed_calls(parsed.value)
           findings = calls.flat_map { |call| call_findings(call, base_line, bindings, content_fed) }
           findings += slot_findings(parsed.value, bindings, base_line)
+          findings += escaped_text_findings(calls, parsed.value, bindings, base_line)
           @internal_constants ||= InternalConstants.new(@catalog)
           findings += @internal_constants.lint(node.content.value, base_line: base_line)
           mark_escaped_bindings(parsed.value, bindings)
@@ -818,7 +838,108 @@ module Poetry
         # messages, and called/escaped carry the required-slot accounting.
         def record_binding(call, path, bindings, line)
           name = block_param_name(call)
-          bindings[name] = track_instance(owner: path, label: helper_of(path), line: line) if name
+          return unless name
+
+          bindings[name] = track_instance(owner: path, label: helper_of(path), line: line)
+          bindings[name][:heading] = component_heading(call, path)
+        end
+
+        # The heading a component draws for itself: the option that sets
+        # its level, the slot whose presence draws it, and the level. A
+        # level the call names is the author's (authored: true); one the
+        # call leaves to the default is the component's. Nil for a
+        # component with no such option and for a level the call computes.
+        def component_heading(call, path)
+          HEADING_OPTIONS.each do |option, (slot, words)|
+            default = @catalog.option_entry(path, option)&.dig("default").to_s[HEADING_TAG, 1]
+            next unless default
+
+            given = keyword_pairs(call).find { |key, _value, _line| key == option }
+            return nil if splatted?(call) || (given && given[1].to_s[HEADING_TAG, 1].nil?)
+
+            level = given ? given[1].to_s[HEADING_TAG, 1] : default
+            return { option: option, slot: slot, words: words, level: level.to_i, authored: !given.nil? }
+          end
+          nil
+        end
+
+        # Records a hand-written heading element's level and line.
+        def note_heading(node)
+          level = open_tag_name(node).to_s[HEADING_TAG, 1]
+          @headings << { line: node.location.start.line, level: level.to_i, authored: true } if level
+        end
+
+        # A component's own heading, left at its default level, that lands
+        # more than one level below the last heading the author chose: the
+        # outline skips a level and nothing in the template says so. Every
+        # such heading is reported, so siblings are fixed together.
+        def heading_findings
+          drawn = @instances.filter_map do |instance|
+            heading = instance[:heading]
+            next unless heading && instance[:called].include?(heading[:slot])
+
+            { line: instance[:line], level: heading[:level], authored: heading[:authored], instance: instance }
+          end
+          chosen = nil
+          (@headings + drawn).sort_by.with_index { |entry, index| [entry[:line] || 0, index] }.filter_map do |entry|
+            next (chosen = entry) && nil if entry[:authored]
+            next unless chosen && entry[:level] > chosen[:level] + 1
+
+            heading_skip_finding(entry[:instance], chosen[:level])
+          end
+        end
+
+        # The finding for one component heading that skips a level.
+        def heading_skip_finding(instance, above)
+          heading = instance[:heading]
+          Finding.new(rule: "heading-skip", severity: :warning,
+                      message: "#{instance[:label]} draws #{heading[:words]} as an h#{heading[:level]} unless " \
+                               "#{heading[:option]}: says otherwise, and the heading above it is an h#{above} - " \
+                               "pass #{heading[:option]}: :h#{above + 1} so the outline does not skip a level",
+                      line: instance[:line])
+        end
+
+        # Text a block hands back as a plain string is escaped: an entity
+        # or a tag written inside it is shown as it is typed. Reads the
+        # block of every helper call and of every setter on a tracked
+        # binding; a string made safe (.html_safe, raw) is a call, not a
+        # string, and is left alone.
+        def escaped_text_findings(calls, root, bindings, base_line)
+          setters = []
+          collect_slot_calls(root, setters)
+          setters.select! { |call| bindings.key?(receiver_name(call)) }
+          (calls.select { |call| @catalog.helper?(call.name.to_s) } + setters).filter_map do |call|
+            text = block_string(call)
+            shown = text && (text[ESCAPED_ENTITY] || text[ESCAPED_TAG])
+            next unless shown
+
+            Finding.new(rule: "escaped-markup", severity: :error, message: escaped_message(shown),
+                        line: base_line + (call.location.start_line - 1))
+          end
+        end
+
+        # The string a call's block returns when that is all the block is.
+        def block_string(call)
+          body = call.block.respond_to?(:body) ? call.block.body : nil
+          statements = body.respond_to?(:body) ? body.body : []
+          statement = statements.first if statements.size == 1
+          return statement.unescaped if statement.is_a?(Prism::StringNode)
+          return unless statement.is_a?(Prism::InterpolatedStringNode)
+
+          statement.parts.grep(Prism::StringNode).map(&:unescaped).join(" ")
+        rescue StandardError
+          nil # a block shape Prism could not recover fully never blocks linting
+        end
+
+        # What to write instead of the entity or the tag.
+        def escaped_message(shown)
+          if shown.start_with?("&")
+            character = ENTITY_CHARACTERS[shown[/\w+/]]
+            fix = character ? "write the character itself (#{character})" : "write the character itself"
+            return "#{shown} will show as text: a block's string is escaped - #{fix}"
+          end
+          "#{shown} will show as text: a block's string is escaped - write the markup in the template " \
+            "(a do ... end block with the HTML in it), not in a Ruby string"
         end
 
         # Records a block-param binding for the required-slot accounting.

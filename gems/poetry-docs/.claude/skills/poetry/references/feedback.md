@@ -42,16 +42,20 @@ A determinate progress bar toward task completion.
 Class: Poetry::Ui::Progress::Component - BEM block `poetry-ui-progress`.
 - `label:` (string) - required - The progressbar's accessible name and visible caption.
 - `max:` (integer) - default 100 - The completion value.
+- `show_label:` (boolean) - default true - Set false to keep label: as the accessible name only, with no visible caption - for a bar beside text that already names it.
 - `show_value:` (boolean) - default true - Set false to hide the percent readout.
 - `value:` (integer) - required - The current progress, clamped into 0..max:.
-- PART `progress` - Root (role=progressbar, aria-value* and the accessible name) - label, value readout, and track stack here
-- PART `progress-label` - The visible caption span (label:)
+- `variant:` (symbol) - one of default|success|warning|info|destructive, default "default" - The bar's color by state; default is the theme's primary.
+- PART `progress` - Root (role=progressbar, aria-value* and the accessible name) - label, value readout, and track stack here | states: data-variant=default|success|warning|info|destructive (always - the resolved variant)
+- PART `progress-label` - The visible caption span (label:) - renders unless show_label: false
 - PART `progress-value` - The tabular percent readout - renders unless show_value: false
 - PART `progress-track` - The full-width rail the indicator fills
 - PART `progress-indicator` - The filled bar - sized by an inline width percentage computed from value:/max:
-- RULE: label: is REQUIRED - it is the progressbar's accessible name and the visible caption.
+- RULE: label: is REQUIRED - it is the progressbar's accessible name and, by default, the visible caption.
 - RULE: value: is the current progress (0..max:, default max 100); the component computes the width.
 - RULE: For an UNKNOWN duration use Spinner, not Progress - this bar is determinate.
+- RULE: Beside text that already names the thing (a row's title, a card's title), pass show_label: false - the name stays for assistive technology and is not printed a second time.
+- RULE: variant: colors the bar by state (success / warning / info / destructive), Badge's status words: a bar beside a status badge takes that badge's variant, so a row reads as one state.
 
 ## skeleton (`poetry_skeleton`)
 

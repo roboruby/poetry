@@ -4998,6 +4998,12 @@
     "path": "/components/progress#label"
   },
   {
+    "title": "Status",
+    "page": "Progress",
+    "section": "components",
+    "path": "/components/progress#status"
+  },
+  {
     "title": "Questionnaire",
     "page": "Questionnaire",
     "section": "components",
@@ -7714,6 +7720,42 @@
     "page": "Page header",
     "section": "blocks",
     "path": "/blocks/page-header#styling"
+  },
+  {
+    "title": "Pricing",
+    "page": "Pricing",
+    "section": "blocks",
+    "path": "/blocks/pricing"
+  },
+  {
+    "title": "Installation",
+    "page": "Pricing",
+    "section": "blocks",
+    "path": "/blocks/pricing#installation"
+  },
+  {
+    "title": "Default",
+    "page": "Pricing",
+    "section": "blocks",
+    "path": "/blocks/pricing#default"
+  },
+  {
+    "title": "Enterprise",
+    "page": "Pricing",
+    "section": "blocks",
+    "path": "/blocks/pricing#pricing-enterprise"
+  },
+  {
+    "title": "Billing questions",
+    "page": "Pricing",
+    "section": "blocks",
+    "path": "/blocks/pricing#pricing-questions"
+  },
+  {
+    "title": "Styling",
+    "page": "Pricing",
+    "section": "blocks",
+    "path": "/blocks/pricing#styling"
   },
   {
     "title": "Section card",

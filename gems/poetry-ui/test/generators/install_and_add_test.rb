@@ -30,6 +30,16 @@ module Poetry
       end
     RUBY
 
+    # The previews, the screenshots and the eval's captures are all drawn
+    # in the test app's layout. It once carried the body half of the base
+    # layer and not the border half, and drew every border near-black.
+    def test_the_preview_layout_draws_with_the_base_layer_an_install_writes
+      squish = ->(css) { css.gsub(%r{/\*.*?\*/}m, "").gsub(/\s+/, " ").strip }
+      layout = Poetry::Ui.root.join("test/dummy/app/views/layouts/component_preview.html.erb").read
+
+      assert_includes squish.call(layout), squish.call(Poetry::InstallGenerator::BASE_CSS)
+    end
+
     def test_install_writes_a_test_that_holds_the_suite_to_poetry_check_and_a_ci_step
       FileUtils.mkdir_p(File.join(destination_root, "config"))
       File.write(File.join(destination_root, "config/ci.rb"), CI_FILE)

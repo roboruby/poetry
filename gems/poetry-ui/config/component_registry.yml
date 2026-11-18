@@ -563,6 +563,15 @@ components:
     - name: attachment-progress
       description: 'The upload''s progress bar under the title (the progress slot:
         a slim Progress whose caption is read, not shown)'
+      states:
+      - attr: data-variant
+        condition: always - the Progress's resolved variant
+        values:
+        - default
+        - success
+        - warning
+        - info
+        - destructive
     - name: attachment-actions
       description: Row of with_action poetry Buttons
     - name: attachment-trigger
@@ -9524,6 +9533,11 @@ components:
       type: integer
       default: 100
       description: The completion value.
+    - name: show_label
+      type: boolean
+      default: true
+      description: 'Set false to keep label: as the accessible name only, with no
+        visible caption - for a bar beside text that already names it.'
     - name: show_value
       type: boolean
       default: true
@@ -9532,6 +9546,16 @@ components:
       type: integer
       required: true
       description: The current progress, clamped into 0..max:.
+    - name: variant
+      type: symbol
+      variants:
+      - default
+      - success
+      - warning
+      - info
+      - destructive
+      default: default
+      description: The bar's color by state; default is the theme's primary.
     slots: []
     helper: poetry_progress
     description: A determinate progress bar toward task completion.
@@ -9540,21 +9564,37 @@ components:
     - indicator
     - label
     - value
-    capsule: 6cc08dd4b295
+    capsule: 25e0ac86f380
     agent_rules:
-    - 'label: is REQUIRED - it is the progressbar''s accessible name and the visible
-      caption.'
+    - 'label: is REQUIRED - it is the progressbar''s accessible name and, by default,
+      the visible caption.'
     - 'value: is the current progress (0..max:, default max 100); the component computes
       the width.'
     - For an UNKNOWN duration use Spinner, not Progress - this bar is determinate.
+    - 'Beside text that already names the thing (a row''s title, a card''s title),
+      pass show_label: false - the name stays for assistive technology and is not
+      printed a second time.'
+    - 'variant: colors the bar by state (success / warning / info / destructive),
+      Badge''s status words: a bar beside a status badge takes that badge''s variant,
+      so a row reads as one state.'
     content: false
     identity: false
     parts:
     - name: progress
       description: Root (role=progressbar, aria-value* and the accessible name) -
         label, value readout, and track stack here
+      states:
+      - attr: data-variant
+        condition: always - the resolved variant
+        values:
+        - default
+        - success
+        - warning
+        - info
+        - destructive
     - name: progress-label
-      description: The visible caption span (label:)
+      description: 'The visible caption span (label:) - renders unless show_label:
+        false'
     - name: progress-value
       description: 'The tabular percent readout - renders unless show_value: false'
     - name: progress-track
@@ -13944,6 +13984,33 @@ blocks:
     keywords:
     - header
     - breadcrumb
+  pricing:
+    title: Pricing
+    description: 'A public pricing section: a headline, three plans with monthly prices
+      and feature lists (the recommended one on the inverted primary surface), an
+      enterprise contact band, and billing questions with the first answer open.'
+    components:
+    - accordion
+    - badge
+    - button
+    - card
+    - icon
+    template: lib/generators/poetry/block/templates/pricing.html.erb
+    keywords:
+    - pricing
+    - plans
+    - tiers
+    - subscription
+    - billing
+    - upgrade
+    - price
+    - monthly
+    - enterprise
+    - faq
+    - questions
+    - compare
+    - checkout
+    - saas
   section-card:
     title: Section card
     description: 'A contained content section: header row with title, supporting description

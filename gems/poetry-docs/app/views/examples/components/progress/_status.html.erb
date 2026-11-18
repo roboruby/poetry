@@ -1,0 +1,16 @@
+<%# A bar takes the variant its row's status badge has, so a row reads as
+    one state. show_label: false keeps the bar's name for assistive
+    technology where the row's title already says it. %>
+<div class="flex w-full max-w-sm flex-col gap-5">
+  <% [["Aurora Design System", 86, :success, "On track"],
+      ["Customer Portal", 48, :warning, "At risk"],
+      ["Mobile Onboarding", 33, :destructive, "Behind"]].each do |name, value, variant, status| %>
+    <div class="flex flex-col gap-2">
+      <div class="flex items-center justify-between gap-3">
+        <span class="text-sm font-medium"><%= name %></span>
+        <%= poetry_badge(variant: variant) { status } %>
+      </div>
+      <%= poetry_progress(value: value, label: "#{name} progress", show_label: false, variant: variant) %>
+    </div>
+  <% end %>
+</div>

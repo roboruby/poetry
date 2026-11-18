@@ -119,7 +119,11 @@ module Poetry
         part "attachment-title", "The file name line (title slot; user content, never html_safe)"
         part "attachment-description", "Muted metadata / failure copy under the title"
         part "attachment-progress", "The upload's progress bar under the title (the progress slot: a slim " \
-                                    "Progress whose caption is read, not shown)"
+                                    "Progress whose caption is read, not shown)",
+             states: {
+               "data-variant" => { condition: "always - the Progress's resolved variant",
+                                   values: Poetry::Ui::Progress::Component::VARIANTS.map(&:to_s) }
+             }
         part "attachment-actions", "Row of with_action poetry Buttons"
         part "attachment-trigger", "The whole-chip control (with_trigger: a button or tag: :a " \
                                    "anchor) - wraps the picker/download affordance"

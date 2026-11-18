@@ -3,6 +3,7 @@ absolute
 animate-spin
 aspect-square
 bg-background
+bg-muted/50
 bg-popover
 bg-primary
 bg-sidebar-primary
@@ -30,6 +31,7 @@ focus-visible:ring-ring
 font-medium
 font-semibold
 gap-1
+gap-1.5
 gap-2
 gap-3
 gap-4
@@ -49,6 +51,7 @@ inline-block
 inset-0
 inset-x-8
 invisible
+items-baseline
 items-center
 items-end
 items-start
@@ -73,6 +76,10 @@ min-h-72
 min-w-0
 min-w-8
 ms-auto
+mt-1
+mt-12
+mt-16
+mt-3
 mt-6
 mx-auto
 not-data-open:opacity-0
@@ -90,6 +97,7 @@ px-2
 px-4
 px-6
 py-1
+py-16
 py-2
 relative
 rounded-full
@@ -99,15 +107,21 @@ rounded-xl
 shadow-lg
 shrink-0
 size-8
+sm:flex-row
+sm:items-center
+sm:justify-between
 space-y-0.5
 space-y-1
 space-y-2
+space-y-2.5
 space-y-3
 space-y-4
 sr-only
 tabular-nums
 text-2xl
 text-3xl
+text-4xl
+text-balance
 text-base
 text-center
 text-destructive
@@ -116,6 +130,7 @@ text-left
 text-lg
 text-muted-foreground
 text-popover-foreground
+text-pretty
 text-primary
 text-primary-foreground
 text-sidebar-primary-foreground

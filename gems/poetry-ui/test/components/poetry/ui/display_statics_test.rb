@@ -145,6 +145,26 @@ module Poetry
         assert_empty html.css('[data-slot="progress-value"]')
       end
 
+      def test_progress_keeps_its_name_when_the_caption_is_left_out
+        html = render_inline(Progress::Component.new(value: 86, label: "Aurora progress", show_label: false))
+        root = html.css('[data-slot="progress"]').first
+
+        assert_equal "Aurora progress", root["aria-label"]
+        assert_empty html.css('[data-slot="progress-label"]')
+        assert_equal "86%", root.css('[data-slot="progress-value"]').first.text
+      end
+
+      def test_progress_colors_the_bar_by_state_and_takes_no_other_word
+        default = render_inline(Progress::Component.new(value: 10, label: "Sync")).css('[data-slot="progress"]').first
+        warning = render_inline(Progress::Component.new(value: 10, label: "Sync", variant: :warning))
+
+        assert_equal "default", default["data-variant"]
+        assert_equal "warning", warning.css('[data-slot="progress"]').first["data-variant"]
+        assert_includes warning.css('[data-slot="progress-indicator"]').first["class"],
+                        "group-data-[variant=warning]/progress:bg-warning"
+        assert_raises(ArgumentError) { render_inline(Progress::Component.new(value: 10, label: "Sync", variant: :purple)) }
+      end
+
       def test_progress_requires_a_label
         assert_raises(ArgumentError) { render_inline(Progress::Component.new(value: 10)) }
       end
