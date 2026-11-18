@@ -802,6 +802,27 @@ module Poetry
         end
       end
 
+      def test_a_heading_the_author_wrote_that_skips_a_level_is_reported_and_a_step_down_is_not
+        found = Check.lint(<<~ERB, catalog: HEADING_CATALOG)
+          <h1>Welcome</h1>
+          <h3>Connect a repository</h3>
+          <h3>Invite your team</h3>
+          <h2>Later</h2>
+          <h3>Create a project</h3>
+          <%= poetry_card(title_tag: :h5) do |card| %>
+            <% card.with_title { "Details" } %>
+          <% end %>
+        ERB
+
+        assert_equal [["heading-skip", :warning, 2], ["heading-skip", :warning, 6]],
+                     found.map { |finding| [finding.rule, finding.severity, finding.line] },
+                     "the second h3 sits beside the first, and h2 then h3 is one step"
+        assert_equal "this h3 follows an h1 - heading levels go one step at a time: make it an h2 (how large a " \
+                     "heading looks is its classes, not its level)", found.first.message
+        assert_includes found.last.message, "poetry_card's title_tag: :h5 follows an h3"
+        assert_empty Check.lint("<h3>A fragment's own heading</h3>\n<h4>Under it</h4>\n", catalog: HEADING_CATALOG)
+      end
+
       def test_an_entity_or_a_tag_in_a_blocks_string_is_reported_with_what_to_write
         found = Check.lint(<<~ERB, catalog: HEADING_CATALOG)
           <%= poetry_card do |card| %>

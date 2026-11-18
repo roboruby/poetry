@@ -369,6 +369,13 @@ module Poetry
 
         # The three things check can be handed; it needs one.
         CHECK_INPUTS = %w[source path paths].freeze
+        # What follows the list of states in a plan. A page was drawn with
+        # every step of a checklist "Not started" under a brief that asked
+        # for completion states, and lost every vote on it: a state that is
+        # named and not drawn is undesigned, and nobody can see it work.
+        SHOW_STATES = "Draw them: the sample data holds at least one item in EACH state the brief or this list " \
+                      "names (a checklist with a step done and a step not, an inbox with a row unread). A screen " \
+                      "drawn all in one state leaves the others undesigned."
 
         # What find_icon answers in a bundle with no icon set.
         NO_ICON_SET = "find_icon: this bundle has no icon set to search. Add one (gem \"poetry-lucide\" is " \
@@ -915,6 +922,7 @@ module Poetry
           lines << ""
           lines << "States a real screen handles (not just the happy path):"
           entry["states"].each { |state| lines << "- #{state}" }
+          lines << SHOW_STATES
           lines << ""
           lines << "Edge cases that bite:"
           entry["edge_cases"].each { |edge| lines << "- #{edge}" }

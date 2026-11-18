@@ -482,6 +482,7 @@ module Poetry
         assert_includes text, "Start from block `app-shell`"
         assert_includes text, "Section order:"
         assert_includes text, "States a real screen handles"
+        assert_includes text, "Draw them: the sample data holds at least one item in EACH state"
         assert_includes text, "Edge cases that bite:"
         assert_includes text, %(step: "direct")
       end

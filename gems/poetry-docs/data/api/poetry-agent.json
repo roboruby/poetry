@@ -18568,7 +18568,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/mcp/server.rb",
-          "line": 463
+          "line": 470
         },
         {
           "name": "configuration",
@@ -18580,7 +18580,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/agent/mcp/server.rb",
-          "line": 402
+          "line": 409
         },
         {
           "name": "handle",
@@ -18606,7 +18606,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/mcp/server.rb",
-          "line": 475
+          "line": 482
         },
         {
           "name": "initialize",
@@ -18700,7 +18700,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/mcp/server.rb",
-          "line": 436
+          "line": 443
         },
         {
           "name": "mcp",
@@ -18717,7 +18717,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/mcp/server.rb",
-          "line": 446
+          "line": 453
         },
         {
           "name": "notify",
@@ -18747,7 +18747,7 @@
             }
           ],
           "file": "lib/poetry/agent/mcp/server.rb",
-          "line": 423
+          "line": 430
         },
         {
           "name": "serve",
@@ -18774,7 +18774,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/agent/mcp/server.rb",
-          "line": 485
+          "line": 492
         }
       ],
       "constants": [
@@ -18802,6 +18802,11 @@
           "name": "NO_ICON_SET",
           "value": "\"find_icon: this bundle has no icon set to search. Add one (gem \\\"poetry-lucide\\\" is \" \\\n\"the default set) and restart the server.\"",
           "docstring": "What find_icon answers in a bundle with no icon set."
+        },
+        {
+          "name": "SHOW_STATES",
+          "value": "\"Draw them: the sample data holds at least one item in EACH state the brief or this list \" \\\n\"names (a checklist with a step done and a step not, an inbox with a row unread). A screen \" \\\n\"drawn all i",
+          "docstring": "What follows the list of states in a plan. A page was drawn with\nevery step of a checklist \"Not started\" under a brief that asked\nfor completion states, and lost every vote on it: a state that is\nnamed and not drawn is undesigned, and nobody can see it work."
         },
         {
           "name": "STEPS",

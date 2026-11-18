@@ -228,8 +228,13 @@
   @apply border-transparent bg-secondary text-secondary-foreground [a&]:hover:bg-secondary/90;
 }
 
+/* Soft, as the status trio beside it and as the other eight themes draw
+   it: a status column then has one weight. The source's default style
+   draws this one solid (white on the role), and a solid red pill in a set
+   of tinted ones read as an error in the design, not in the data. The
+   text is the darkened role every theme uses on its own tint. */
 .cn-badge-variant-destructive {
-  @apply border-transparent bg-destructive text-white [a&]:hover:bg-destructive/90 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40 dark:bg-destructive/60;
+  @apply border-transparent bg-destructive/10 text-[oklch(from_var(--destructive)_calc(l*0.85)_c_h)] [a&]:hover:bg-destructive/20 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40 dark:bg-destructive/20 dark:text-destructive;
 }
 
 .cn-badge-variant-outline {

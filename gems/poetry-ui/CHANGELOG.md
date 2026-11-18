@@ -61,6 +61,7 @@
 - The component skill shows how to use a behavior before declaring a controller by hand.
 - The Icon component draws each icon with its set's own drawing attributes instead of Lucide's stroke for every set, so filled sets, a 256-unit grid and 16 or 20 pixel styles render right. `poetry check` reads every registered set and its aliases.
 - An icon from a set with an attribution renders that credit as an HTML comment inside its svg, so every page that serves the icon carries it.
+- The default theme draws the `destructive` Badge soft (a tint of the role with its darkened text), as the other eight themes do and as `success`, `warning` and `info` are drawn beside it. It was the one solid pill in a status set: a column of states mixed two weights, which read as a fault in the design. An app on the default theme sees its error badges change from white on red to red on a tint; `poetry:install` run again brings the theme file.
 
 ### Fixed
 

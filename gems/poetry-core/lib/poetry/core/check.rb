@@ -869,10 +869,15 @@ module Poetry
           @headings << { line: node.location.start.line, level: level.to_i, authored: true } if level
         end
 
-        # A component's own heading, left at its default level, that lands
-        # more than one level below the last heading the author chose: the
-        # outline skips a level and nothing in the template says so. Every
-        # such heading is reported, so siblings are fixed together.
+        # A heading that lands more than one level below the one above it:
+        # the outline skips a level. Two kinds are told apart. A
+        # component's own heading left at its default level is measured
+        # against the last heading the author chose, and every such one is
+        # reported, so siblings are fixed together. A heading the author
+        # wrote (an element, or a level a call names) is measured against
+        # the heading just above it, counted at the level its own finding
+        # asks for. A template with no heading above is a fragment and is
+        # left alone.
         def heading_findings
           drawn = @instances.filter_map do |instance|
             heading = instance[:heading]
@@ -880,13 +885,29 @@ module Poetry
 
             { line: instance[:line], level: heading[:level], authored: heading[:authored], instance: instance }
           end
-          chosen = nil
+          chosen = above = nil
           (@headings + drawn).sort_by.with_index { |entry, index| [entry[:line] || 0, index] }.filter_map do |entry|
-            next (chosen = entry) && nil if entry[:authored]
-            next unless chosen && entry[:level] > chosen[:level] + 1
-
-            heading_skip_finding(entry[:instance], chosen[:level])
+            if entry[:authored]
+              finding = written_skip_finding(entry, above) if above && entry[:level] > above + 1
+              chosen = entry
+              above = finding ? above + 1 : entry[:level]
+              next finding
+            end
+            skips = chosen && entry[:level] > chosen[:level] + 1
+            above = skips ? chosen[:level] + 1 : entry[:level]
+            heading_skip_finding(entry[:instance], chosen[:level]) if skips
           end
+        end
+
+        # The finding for a heading the author wrote that skips a level.
+        def written_skip_finding(entry, above)
+          instance = entry[:instance]
+          what = "this h#{entry[:level]}"
+          what = "#{instance[:label]}'s #{instance[:heading][:option]}: :h#{entry[:level]}" if instance
+          Finding.new(rule: "heading-skip", severity: :warning,
+                      message: "#{what} follows an h#{above} - heading levels go one step at a time: make it an " \
+                               "h#{above + 1} (how large a heading looks is its classes, not its level)",
+                      line: entry[:line])
         end
 
         # The finding for one component heading that skips a level.

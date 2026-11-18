@@ -72,17 +72,23 @@ module Poetry
         end
       end
 
-      # The mixed-status-weight fixture: the archived v1.1 table arm
-      # mixed a solid destructive pill into a soft status column - the rule
-      # exists because this shipped past every other gate.
-      def test_the_v11_table_arm_is_the_mixed_status_fixture
-        html = BlocksController.render(
-          inline: Poetry::Ui.root.join("eval/results/2026-07-09-v11/generated/table/poetry.html.erb").read,
-          layout: nil
-        )
-        rules = Poetry::Core::DesignLint.lint(html).map(&:rule)
+      # The page the mixed-status-weight rule was written for: the archived
+      # v1.1 table arm put a destructive pill, solid in the default theme
+      # then, into a soft status column, and it shipped past every other
+      # gate. The default theme draws that pill soft now, as the other
+      # eight always did, so the page that was the rule's fixture is a
+      # consistent set and the rule is quiet on it. What the rule still
+      # measures a status set against is the default variant's solid pill.
+      def test_the_v11_table_arm_reads_as_one_status_set_now_the_error_pill_is_soft
+        source = Poetry::Ui.root.join("eval/results/2026-07-09-v11/generated/table/poetry.html.erb").read
+        html = BlocksController.render(inline: source, layout: nil)
 
-        assert_includes rules, "mixed-status-weight"
+        assert_includes html, %(data-variant="destructive"), "the page still mixes the error pill into its statuses"
+        refute_includes Poetry::Core::DesignLint.lint(html).map(&:rule), "mixed-status-weight"
+
+        solid = html.sub(%(data-variant="destructive"), %(data-variant="default"))
+
+        assert_includes Poetry::Core::DesignLint.lint(solid).map(&:rule), "mixed-status-weight"
       end
 
       def test_the_app_shell_block_consumes_the_returned_sidebar_wrapper_marker

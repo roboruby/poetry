@@ -251,13 +251,14 @@ module Poetry
         red = <<~HTML
           <table>
             <tr><td><span data-slot="badge" data-variant="success">Fulfilled</span></td></tr>
-            <tr><td><span data-slot="badge" data-variant="destructive">Overdue</span></td></tr>
+            <tr><td><span data-slot="badge" data-variant="default">Overdue</span></td></tr>
           </table>
         HTML
         green = <<~HTML
           <table>
             <tr><td><span data-slot="badge" data-variant="success">Fulfilled</span></td></tr>
             <tr><td><span data-slot="badge" data-variant="warning">Processing</span></td></tr>
+            <tr><td><span data-slot="badge" data-variant="destructive">Failed</span></td></tr>
             <tr><td><span data-slot="badge" data-variant="outline">Refunded</span></td></tr>
           </table>
         HTML
@@ -267,7 +268,7 @@ module Poetry
 
       def test_mixed_status_weight_scopes_per_table
         separate = <<~HTML
-          <table><tr><td><span data-slot="badge" data-variant="destructive">Failed</span></td></tr></table>
+          <table><tr><td><span data-slot="badge" data-variant="default">Failed</span></td></tr></table>
           <table><tr><td><span data-slot="badge" data-variant="success">Paid</span></td></tr></table>
         HTML
 

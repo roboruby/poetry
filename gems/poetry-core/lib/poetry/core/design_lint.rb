@@ -543,8 +543,11 @@ module Poetry
       # Detection rides the rendered badge markup (data-slot/data-variant) -
       # a badge call's kwargs are invisible to the ERB pseudo-node, so the
       # rule bites where the eval gate and design:lint read: rendered HTML.
-      SOLID_BADGE_VARIANTS = %w[default destructive].freeze
-      SOFT_BADGE_VARIANTS = %w[success warning info].freeze
+      # (Until 2026-11-18 the default theme drew destructive solid and it
+      # was listed here; all nine themes draw it soft now, so the solid
+      # pill left is the default variant's.)
+      SOLID_BADGE_VARIANTS = %w[default].freeze
+      SOFT_BADGE_VARIANTS = %w[success warning info destructive].freeze
 
       # The finding for a table that mixes solid and soft badge variants in its status pills.
       def mixed_status_weight(root, findings)
