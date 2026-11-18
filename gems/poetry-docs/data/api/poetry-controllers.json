@@ -10619,7 +10619,7 @@
           "scope": "instance",
           "group": null,
           "signature": "keydown(event)",
-          "docstring": "The treegrid container's keydown action (row-origin keys only):\narrows rove the visible rows, the direction-aware expand/collapse\npair runs the four-branch logic (collapse on a leaf focuses the\nparent), Home/End jump the edges, Enter toggles expandables, and\nprintable keys run typeahead.",
+          "docstring": "The treegrid container's keydown action (row-origin keys only):\narrows rove the visible rows, the direction-aware expand/collapse\npair runs the four-branch logic (collapse on a leaf focuses the\nparent), Home/End jump the edges, Enter follows a link row's link\nand toggles any other expandable, and printable keys run typeahead.",
           "params": [
             {
               "name": "event",

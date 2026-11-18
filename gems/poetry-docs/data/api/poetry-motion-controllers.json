@@ -480,7 +480,7 @@
       "path": "@poetry/motion/behaviors/spring",
       "type": "module",
       "superclass": null,
-      "docstring": "useSpring: a value that springs to each new target, interrupted and\nretargeted without a jump, written to one CSS property (a custom\nproperty or an individual transform like `scale`). Under reduced motion\nset() writes the target at once. Teardown removes the property, so the\nelement returns to its own style.",
+      "docstring": "useSpring: a value that springs to each new target, interrupted and\nretargeted without a jump, written to one CSS property (a custom\nproperty or an individual transform like `scale`). Under reduced motion\nset() writes the target at once. Teardown removes the property, so the\nelement returns to its own style.\n\nA value with no unit goes to the engine as the number it is: a numeric\nstring is no value to the engine, and the property would land on its\ntarget in one frame. The engine reads a property the element does not\ncarry yet as 0, so a property that rests anywhere else (a scale of 1)\nsays so with `from`, and the first spring starts there.",
       "examples": [],
       "file": "app/javascript/poetry/motion/behaviors/spring.js",
       "methods": [
@@ -515,9 +515,9 @@
             {
               "name": "}",
               "types": [
-                "{ spring?: string, unit?: string "
+                "{ spring?: string, unit?: string, from?: number "
               ],
-              "text": "[options]"
+              "text": "[options] `from` is where the property rests before the first set (what the stylesheet falls back to); left out, the first spring starts from 0"
             }
           ],
           "return": {
@@ -528,7 +528,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/motion/behaviors/spring.js",
-          "line": 19
+          "line": 26
         }
       ],
       "constants": []

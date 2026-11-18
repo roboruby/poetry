@@ -31,7 +31,7 @@ export default class DockController extends Controller {
 
     const scope = scopeOf(this)
     const items = [...this.element.children]
-    const scales = items.map((item) => useSpring(this, item, "--dock-scale", { spring: this.springValue }))
+    const scales = items.map((item) => useSpring(this, item, "--dock-scale", { spring: this.springValue, from: 1 }))
     const vertical = this.element.dataset.orientation === "vertical"
     scope.listen(this.element, "pointermove", (event) => {
       if (event.pointerType === "touch" || prefersReducedMotion()) return

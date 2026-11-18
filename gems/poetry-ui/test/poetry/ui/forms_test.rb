@@ -898,6 +898,45 @@ module Poetry
         assert_includes html, 'data-poetry--core--checkbox-group-target="all"', "the select-all parent"
       end
 
+      GROUP = '<%= form.checkbox_group(:roles, [["admin", "Admin"], ["editor", "Editor"]], select_all: true, '
+
+      # A disabled control posts nothing. The clearing hidden is disabled
+      # with the boxes, or a save would post "" and empty the stored list.
+      def test_checkbox_group_disabled_reaches_every_box_and_posts_nothing
+        html = render_snippet("#{GROUP}disabled: true) %>", model: RosterProfile.new(roles: %w[admin]))
+        doc = Nokogiri::HTML5.fragment(html)
+        group = doc.at_css('[data-slot="checkbox-group"]')
+
+        assert_equal 3, group.css('button[role="checkbox"][disabled]').size, "both boxes and the select-all parent"
+        assert_equal 2, group.css('input[type="checkbox"][name$="[roles][]"][disabled]').size
+        assert_empty doc.css('input[name$="[roles][]"]:not([disabled])'), "nothing of the group posts"
+        assert doc.at_css('input[type="hidden"][name$="[roles][]"][value=""][disabled]')
+        assert_equal "true", group["aria-disabled"]
+        assert group.key?("data-disabled")
+        refute group.key?("disabled"), "disabled is not an attribute of a div"
+      end
+
+      def test_checkbox_group_disabled_takes_the_values_to_disable
+        html = render_snippet("#{GROUP}disabled: %w[editor]) %>", model: RosterProfile.new(roles: %w[admin]))
+        doc = Nokogiri::HTML5.fragment(html)
+        group = doc.at_css('[data-slot="checkbox-group"]')
+
+        assert group.at_css('button[id$="_roles_editor"][disabled]')
+        assert group.at_css('input[type="checkbox"][value="editor"][disabled]')
+        refute group.at_css('button[id$="_roles_admin"][disabled]')
+        refute group.at_css('button[id$="_roles_all"][disabled]'), "the parent still fans out to the rest"
+        assert doc.at_css('input[type="hidden"][name$="[roles][]"][value=""]:not([disabled])'),
+               "the boxes left can all be unchecked, so the clearing hidden still posts"
+        refute group.key?("aria-disabled")
+      end
+
+      def test_checkbox_group_is_enabled_unless_told
+        doc = Nokogiri::HTML5.fragment(render_snippet("#{GROUP}disabled: false) %>"))
+
+        assert_empty doc.css('[data-slot="checkbox-group"] [disabled], input[name$="[roles][]"][disabled]')
+        refute doc.at_css('[data-slot="checkbox-group"]').key?("data-disabled")
+      end
+
       def test_date_picker_and_calendar_map_as_group_fields
         html = render_snippet("<%= form.date_picker(:due_on) %><%= form.calendar(:starts_on) %>",
                               model: RosterProfile.new(due_on: "2026-06-12"))

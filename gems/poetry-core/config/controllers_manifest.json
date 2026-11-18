@@ -2361,7 +2361,7 @@
     "method_docs": {
       "connect": "Applies ancestor-expansion visibility and settles the single tab stop.",
       "disconnect": "Tears the scope down: the typeahead buffer and its timer.",
-      "keydown": "The treegrid container's keydown action (row-origin keys only): arrows rove the visible rows, the direction-aware expand/collapse pair runs the four-branch logic (collapse on a leaf focuses the parent), Home/End jump the edges, Enter toggles expandables, and printable keys run typeahead.",
+      "keydown": "The treegrid container's keydown action (row-origin keys only): arrows rove the visible rows, the direction-aware expand/collapse pair runs the four-branch logic (collapse on a leaf focuses the parent), Home/End jump the edges, Enter follows a link row's link and toggles any other expandable, and printable keys run typeahead.",
       "press": "Each row's click action: toggles when expandable (the default press behavior with no action/link/selection); clicks on inner controls (links, the chevron) stay their own.",
       "pressStart": "The chevron's pointerdown action: never steal focus from the row.",
       "toggle": "The chevron's click action (the chevron rides tabindex -1; its pointerdown is preventDefault'd via pressStart so focus never leaves the row): toggles, then refocuses the row."

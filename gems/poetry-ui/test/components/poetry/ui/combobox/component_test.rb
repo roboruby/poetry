@@ -363,6 +363,13 @@ module Poetry
 
           assert empty.key?("hidden"), "the engine unhides it on zero matches"
           assert_equal "No results found.", empty.text
+          assert_equal %w[option true], [empty["role"], empty["aria-disabled"]],
+                       "shown alone in the listbox, it has to be something a listbox may hold"
+          refute empty.key?("data-poetry-collection-item"), "and it is no item: no key lands on it"
+          loading = fragment.css('[data-slot="combobox-loading"]').first
+
+          assert_equal %w[option true], [loading["role"], loading["aria-disabled"]]
+          assert(fragment.css('[role="option"]').all? { |option| option["id"].present? }, "every option carries an id")
 
           html = render_combobox do |combobox|
             combobox.with_empty { "No framework found." }
@@ -413,6 +420,22 @@ module Poetry
           refute content.key?("hidden")
           assert_equal "true", trigger["aria-expanded"]
           assert trigger.key?("data-popup-open"), "open trigger carries bare data-popup-open"
+        end
+
+        def test_an_items_own_options_never_reach_its_markup_as_attributes
+          html = render_combobox do |combobox|
+            combobox.with_item(value: "a", text_value: "Alpha", keywords: %w[x y], filter_value: "alpha",
+                               always_render: true, disabled: true, title: "Kept") { "A" }
+          end
+          item = doc(html).css('[data-slot="combobox-item"]').first
+
+          assert_empty item.attributes.keys & %w[text_value keywords filter_value always_render disabled]
+          assert_equal "Alpha", item["data-text-value"]
+          assert_equal "x y", item["data-keywords"]
+          assert_equal "alpha", item["data-filter-value"]
+          assert item.key?("data-always-render")
+          assert_equal "true", item["aria-disabled"]
+          assert_equal "Kept", item["title"], "what is not an option of the item still passes through"
         end
 
         def test_disabled_disables_trigger_native_and_input_together

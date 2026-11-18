@@ -679,6 +679,15 @@ vega:
       dropped:
       - animate-caret-blink
       - duration-1000
+    ".cn-menu-translucent":
+      reason: A destructive item keeps its red on poetry's menus. Every poetry menu wears
+        the translucent panel, where the source turns a destructive item's text and icon
+        back to the accent foreground; the source's default menus, the look poetry's
+        destructive variant is documented by, show them red. The neutral focus background
+        stays.
+      dropped:
+      - "**:data-[variant=destructive]:**:text-accent-foreground!"
+      - "**:data-[variant=destructive]:text-accent-foreground!"
     ".cn-menubar-separator":
       reason: 'Reviewed against the source at the pin: doctrine translation (state
         pairs, selector shapes, mechanism renames) or relocation into the component
@@ -1597,6 +1606,15 @@ nova:
       dropped:
       - animate-caret-blink
       - duration-1000
+    ".cn-menu-translucent":
+      reason: A destructive item keeps its red on poetry's menus. Every poetry menu wears
+        the translucent panel, where the source turns a destructive item's text and icon
+        back to the accent foreground; the source's default menus, the look poetry's
+        destructive variant is documented by, show them red. The neutral focus background
+        stays.
+      dropped:
+      - "**:data-[variant=destructive]:**:text-accent-foreground!"
+      - "**:data-[variant=destructive]:text-accent-foreground!"
     ".cn-menubar-separator":
       reason: 'Reviewed against the source at the pin: doctrine translation (state
         pairs, selector shapes, mechanism renames) or relocation into the component
@@ -2535,6 +2553,15 @@ mira:
       dropped:
       - animate-caret-blink
       - duration-1000
+    ".cn-menu-translucent":
+      reason: A destructive item keeps its red on poetry's menus. Every poetry menu wears
+        the translucent panel, where the source turns a destructive item's text and icon
+        back to the accent foreground; the source's default menus, the look poetry's
+        destructive variant is documented by, show them red. The neutral focus background
+        stays.
+      dropped:
+      - "**:data-[variant=destructive]:**:text-accent-foreground!"
+      - "**:data-[variant=destructive]:text-accent-foreground!"
     ".cn-menubar-sub-trigger":
       reason: 'Reviewed against the source at the pin: doctrine translation (state
         pairs, selector shapes, mechanism renames) or relocation into the component
@@ -3496,6 +3523,15 @@ rhea:
       dropped:
       - animate-caret-blink
       - duration-1000
+    ".cn-menu-translucent":
+      reason: A destructive item keeps its red on poetry's menus. Every poetry menu wears
+        the translucent panel, where the source turns a destructive item's text and icon
+        back to the accent foreground; the source's default menus, the look poetry's
+        destructive variant is documented by, show them red. The neutral focus background
+        stays.
+      dropped:
+      - "**:data-[variant=destructive]:**:text-accent-foreground!"
+      - "**:data-[variant=destructive]:text-accent-foreground!"
     ".cn-menubar-separator":
       reason: 'Reviewed against the source at the pin: doctrine translation (state
         pairs, selector shapes, mechanism renames) or relocation into the component
@@ -4448,6 +4484,15 @@ maia:
       dropped:
       - animate-caret-blink
       - duration-1000
+    ".cn-menu-translucent":
+      reason: A destructive item keeps its red on poetry's menus. Every poetry menu wears
+        the translucent panel, where the source turns a destructive item's text and icon
+        back to the accent foreground; the source's default menus, the look poetry's
+        destructive variant is documented by, show them red. The neutral focus background
+        stays.
+      dropped:
+      - "**:data-[variant=destructive]:**:text-accent-foreground!"
+      - "**:data-[variant=destructive]:text-accent-foreground!"
     ".cn-menubar-separator":
       reason: 'Reviewed against the source at the pin: doctrine translation (state
         pairs, selector shapes, mechanism renames) or relocation into the component
@@ -5389,6 +5434,15 @@ luma:
       dropped:
       - animate-caret-blink
       - duration-1000
+    ".cn-menu-translucent":
+      reason: A destructive item keeps its red on poetry's menus. Every poetry menu wears
+        the translucent panel, where the source turns a destructive item's text and icon
+        back to the accent foreground; the source's default menus, the look poetry's
+        destructive variant is documented by, show them red. The neutral focus background
+        stays.
+      dropped:
+      - "**:data-[variant=destructive]:**:text-accent-foreground!"
+      - "**:data-[variant=destructive]:text-accent-foreground!"
     ".cn-menubar-separator":
       reason: 'Reviewed against the source at the pin: doctrine translation (state
         pairs, selector shapes, mechanism renames) or relocation into the component
@@ -7164,6 +7218,15 @@ sera:
         members ride the dictionary.
       added:
       - not-first:ml-1
+    ".cn-menu-translucent":
+      reason: A destructive item keeps its red on poetry's menus. Every poetry menu wears
+        the translucent panel, where the source turns a destructive item's text and icon
+        back to the accent foreground; the source's default menus, the look poetry's
+        destructive variant is documented by, show them red. The neutral focus background
+        stays.
+      dropped:
+      - "**:data-[variant=destructive]:**:text-accent-foreground!"
+      - "**:data-[variant=destructive]:text-accent-foreground!"
     ".cn-menubar-sub-trigger":
       reason: 'Reviewed against the source at the pin: doctrine translation (state
         pairs, selector shapes, mechanism renames) or relocation into the component

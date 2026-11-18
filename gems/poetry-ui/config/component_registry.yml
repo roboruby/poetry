@@ -2623,8 +2623,9 @@ components:
         condition: the filter pass left no visible item (engine-written; the empty
           part shows and the theme drops the list padding)
     - name: combobox-empty
-      description: Zero-matches message - rendered hidden; the engine unhides it when
-        the filter pass leaves no visible items
+      description: Zero-matches message (a disabled role=option, the one child a listbox
+        may hold besides a group) - rendered hidden; the engine unhides it when the
+        filter pass leaves no visible items
     - name: combobox-group
       description: role=group labelled by its heading - hidden by the engine when
         every member item is filtered out
@@ -2657,8 +2658,8 @@ components:
       description: Decorative divider (aria-hidden) - hidden by the engine whenever
         the query is non-empty
     - name: combobox-loading
-      description: Pending affordance (role=status) - rendered hidden; the HOST unhides
-        it around async refills
+      description: Pending affordance (a disabled role=option, as the empty message
+        is) - rendered hidden; the HOST unhides it around async refills
     - name: combobox-status
       description: The engine's sr-only polite result-count live region
       states:
@@ -2979,11 +2980,13 @@ components:
         condition: the filter pass left no visible item (controller-written; the empty
           part shows at the same moment)
     - name: command-empty
-      description: Zero-matches message - rendered hidden; the controller unhides
-        it when the filter pass leaves no visible items
+      description: Zero-matches message (a disabled role=option, the one child a listbox
+        may hold besides a group) - rendered hidden; the controller unhides it when
+        the filter pass leaves no visible items
     - name: command-loading
-      description: Pending affordance (role=status) - rendered hidden; the HOST toggles
-        it (Turbo frame events), Command never does
+      description: Pending affordance (a disabled role=option, as the empty message
+        is) - rendered hidden; the HOST toggles it (Turbo frame events), Command never
+        does
     - name: command-group
       description: role=group labelled by its heading - hidden by the controller when
         every member item is filtered out
@@ -10088,7 +10091,7 @@ components:
     - panel
     - handle
     - grip
-    capsule: e465b6e447ac
+    capsule: 2e27377848ed
     controllers:
     - identifier: poetry--core--resizable
       targets: []

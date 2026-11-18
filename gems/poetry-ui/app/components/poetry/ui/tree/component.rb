@@ -11,8 +11,8 @@ module Poetry
       # the whole tree server-renders. Rows under a collapsed ancestor
       # render hidden. Arrow keys move over visible rows,
       # ArrowLeft/Right collapse and expand (ArrowLeft on a leaf walks to
-      # the parent), Enter/press toggles, and typing jumps to a matching
-      # row.
+      # the parent), Enter follows a link row's link and toggles any other
+      # parent, a press toggles, and typing jumps to a matching row.
       #
       # Items build through a nested builder (see with_item). Expansion
       # state lives in the DOM - persist it by listening for

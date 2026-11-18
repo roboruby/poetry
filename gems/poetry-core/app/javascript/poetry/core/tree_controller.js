@@ -46,8 +46,8 @@ export default class TreeController extends Controller {
    * The treegrid container's keydown action (row-origin keys only):
    * arrows rove the visible rows, the direction-aware expand/collapse
    * pair runs the four-branch logic (collapse on a leaf focuses the
-   * parent), Home/End jump the edges, Enter toggles expandables, and
-   * printable keys run typeahead.
+   * parent), Home/End jump the edges, Enter follows a link row's link
+   * and toggles any other expandable, and printable keys run typeahead.
    *
    * @param {KeyboardEvent} event
    */
@@ -147,8 +147,23 @@ export default class TreeController extends Controller {
     }
   }
 
+  // Enter is the row's default action. A link row follows its link: the
+  // link rides tabindex -1 (the row is the tab stop), so this is the only
+  // way a keyboard reaches it, and it goes through the link's own click so
+  // whatever handles a click on it (the browser, Turbo) handles this. A
+  // parent that is a link still folds with the arrows. Any other
+  // expandable row toggles.
   #enterKey(event, row) {
-    if (row.hasAttribute("data-disabled") || !this.#expandable(row)) return
+    if (row.hasAttribute("data-disabled")) return
+
+    const link = row.querySelector("a[data-slot='tree-item-label'][href]")
+
+    if (link) {
+      event.preventDefault()
+      link.click()
+      return
+    }
+    if (!this.#expandable(row)) return
 
     event.preventDefault()
     this.#toggle(row)

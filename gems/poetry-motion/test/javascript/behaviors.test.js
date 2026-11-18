@@ -32,6 +32,18 @@ const box = () => {
   document.body.append(element)
   return element
 }
+// The first values a spring writes to a property. The engine loads on the
+// first call, so the wait is for the writes, not for a number of
+// milliseconds.
+const readings = async (element, property, count) => {
+  const seen = []
+  for (let tries = 0; tries < 200 && seen.length < count; tries += 1) {
+    await wait(8)
+    const written = element.style.getPropertyValue(property)
+    if (written !== "" && Number(written) !== seen.at(-1)) seen.push(Number(written))
+  }
+  return seen
+}
 const pointer = (element, type, init = {}) =>
   element.dispatchEvent(Object.assign(new Event(type, { bubbles: true }),
     { clientX: 0, clientY: 0, pointerId: 1, pointerType: "mouse", button: 0, ...init }))
@@ -223,11 +235,39 @@ describe("the behaviors with the engine", () => {
     const element = box()
     const value = useSpring(controller(), element, "--glow")
     value.set(100)
-    await wait(60)
-    const midway = Number(element.style.getPropertyValue("--glow"))
+    // The first write is where the spring starts; the second is on its way.
+    const midway = (await readings(element, "--glow", 2)).at(-1)
     expect(midway).toBeGreaterThan(0)
+    expect(midway).toBeLessThan(100)
     await value.set(10)
     expect(Number(element.style.getPropertyValue("--glow"))).toBeCloseTo(10, 0)
+  })
+
+  // A bare number has to reach the engine as a number: a numeric string is
+  // no value to it, and the property would land on its target in one frame.
+  it("useSpring springs a number that has no unit, from where the property rests", async () => {
+    const element = box()
+    const value = useSpring(controller(), element, "--swell", { from: 1 })
+    const settled = value.set(1.5)
+    const seen = await readings(element, "--swell", 3)
+    expect(seen).toHaveLength(3)
+    for (const reading of seen) {
+      expect(reading).toBeGreaterThanOrEqual(1)
+      expect(reading).toBeLessThan(1.5)
+    }
+    expect(seen.at(-1)).toBeGreaterThan(seen[0])
+    await settled
+    expect(Number(element.style.getPropertyValue("--swell"))).toBeCloseTo(1.5, 2)
+  })
+
+  it("useSpring starts from the value the element already carries, whatever from: says", async () => {
+    const element = box()
+    element.style.setProperty("--swell", "2")
+    const value = useSpring(controller(), element, "--swell", { from: 1 })
+    value.set(3)
+    const [first] = (await readings(element, "--swell", 2)).slice(-1)
+    expect(first).toBeGreaterThan(2)
+    expect(first).toBeLessThan(3)
   })
 
   it("usePointer reports the position from -1 to 1, once a frame, fine pointers only", async () => {

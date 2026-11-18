@@ -102,16 +102,19 @@ module Poetry
         attr_reader :item_set, :item_wiring
 
         # An item with its value, disabled state, keywords and filter value.
-        def initialize(item_set:, value:, item_wiring: {}, **options)
+        # Its own options are named here, so only what is left reaches the
+        # element as attributes.
+        def initialize(item_set:, value:, item_wiring: {}, disabled: false, keywords: nil, filter_value: nil,
+                       always_render: false, shortcut: nil, **options)
           super(options)
           @item_set = item_set
           @item_wiring = item_wiring
           @value = value.to_s
-          @disabled = options.delete(:disabled) || false
-          @keywords = Array(options.delete(:keywords)).map(&:to_s)
-          @filter_value = options.delete(:filter_value)
-          @always_render = options.delete(:always_render) || false
-          @shortcut = options.delete(:shortcut)
+          @disabled = disabled || false
+          @keywords = Array(keywords).map(&:to_s)
+          @filter_value = filter_value
+          @always_render = always_render || false
+          @shortcut = shortcut
         end
 
         # Renders the option, registered in the set, with its wiring and highlighted state.
@@ -338,10 +341,12 @@ module Poetry
                "data-empty" => "the filter pass left no visible item (controller-written; the empty " \
                                "part shows at the same moment)"
              }
-        part "command-empty", "Zero-matches message - rendered hidden; the controller unhides " \
-                              "it when the filter pass leaves no visible items"
-        part "command-loading", "Pending affordance (role=status) - rendered hidden; the HOST " \
-                                "toggles it (Turbo frame events), Command never does"
+        part "command-empty", "Zero-matches message (a disabled role=option, the one child a " \
+                              "listbox may hold besides a group) - rendered hidden; the controller " \
+                              "unhides it when the filter pass leaves no visible items"
+        part "command-loading", "Pending affordance (a disabled role=option, as the empty " \
+                                "message is) - rendered hidden; the HOST toggles it (Turbo frame " \
+                                "events), Command never does"
         part "command-group", "role=group labelled by its heading - hidden by the controller " \
                               "when every member item is filtered out",
              states: {
@@ -462,19 +467,27 @@ module Poetry
         end
 
         # Zero-matches message - rendered hidden; the controller unhides it
-        # when the filter pass leaves no visible items. No role: the sr
-        # story rides the status live region.
+        # when the filter pass leaves no visible items. It is a disabled
+        # option: a listbox may hold options and groups and nothing else,
+        # and while nothing matches this is all the list shows. It is not
+        # an item (the controller finds those by slot), so no key lands on
+        # it; the count is still announced by the status live region. It
+        # carries an id, as every option does.
         # @api private
         def empty_part
           content_tag(:div, empty? ? empty : t("poetry.command.empty"),
-                      "data-slot" => "command-empty", "hidden" => true, "class" => css(:empty))
+                      "id" => "#{base_id}-empty", "data-slot" => "command-empty",
+                      "role" => "option", "aria-disabled" => "true",
+                      "hidden" => true, "class" => css(:empty))
         end
 
-        # Pending affordance (role=status) - rendered hidden; the HOST
-        # toggles it.
+        # Pending affordance - rendered hidden; the HOST toggles it. A
+        # disabled option for the reason the empty message is one: shown,
+        # it is a child of the listbox.
         # @api private
         def loading_part
-          content_tag(:div, "data-slot" => "command-loading", "role" => "status",
+          content_tag(:div, "id" => "#{base_id}-loading", "data-slot" => "command-loading",
+                            "role" => "option", "aria-disabled" => "true",
                             "hidden" => true, "class" => css(:loading)) do
             safe_join([content_tag(:span, t("poetry.command.loading"), class: css(:sr_only)),
                        loading].compact)

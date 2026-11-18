@@ -16,6 +16,10 @@
 
 - Two drag effects: `poetry_draggable` (content you can pick up, bounded to its parent if you like, springing home or staying where dropped) and `poetry_swipe_cards` (a labelled, focusable stack: drag the top card past the threshold, press the arrow keys, or use the `with_actions` buttons; each swipe dispatches `poetry--motion--swipe-cards:swipe`). `useDrag` measures function bounds per drag and survives a lost pointer capture.
 
+### Fixed
+
+- `useSpring` springs a value that has no unit. A bare number went to the engine as a string, which the engine cannot animate, so the property landed on its target in one frame: a Dock's items swelled at once. A number now goes as a number. `from:` says where the property rests before the first set, since the engine reads a property the element does not carry yet as 0; the Dock passes `from: 1`.
+
 ### Changed
 
 - The committed component registry carries each component's `content` fact (poetry-core 0.2.0): whether it renders its content block.

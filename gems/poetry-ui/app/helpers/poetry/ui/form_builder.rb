@@ -622,22 +622,29 @@ module Poetry
       # through value_method:/label_method: (a symbol sent to the item, or
       # a callable). checked: is the explicit checked list (a virtual
       # collection with no reader); otherwise the object's array decides.
+      # disabled: true disables every box, the select-all parent and the
+      # clearing hidden with them: a disabled group posts nothing, so the
+      # stored list is left as it is (a live hidden would post "" and
+      # clear it). disabled: with a value or a list disables those boxes
+      # only.
       def checkbox_group(method, collection, hint: nil, select_all: false,
-                         value_method: nil, label_method: nil, checked: nil, **options)
+                         value_method: nil, label_method: nil, checked: nil, disabled: false, **options)
         field_component = field_for(method, hint: hint, group: true, label: take_label!(options))
         chosen = Array(checked.nil? ? object_value(method) : checked).map(&:to_s)
         base_id = field_id(method)
-        @template.hidden_field_tag(field_name(method, multiple: true), "", id: nil) +
+        whole = disabled == true
+        @template.hidden_field_tag(field_name(method, multiple: true), "", id: nil, disabled: whole) +
           @template.render(field_component) do
             @template.poetry_checkbox_group(
               class: "flex flex-col gap-2",
               **group_control_attributes(field_component).slice(:id, :"aria-labelledby", :"aria-describedby"),
+              **(whole ? { "aria-disabled": "true", "data-disabled": "" } : {}),
               **options.transform_keys(&:to_sym)
             ) do
               rows = []
-              rows << checkbox_group_all_row(base_id, select_all) if select_all
+              rows << checkbox_group_all_row(base_id, select_all, disabled: whole) if select_all
               pairs = collection.map { |item| choice_pair(item, value_method, label_method) }
-              rows.concat(checkbox_group_item_rows(method, pairs, chosen, base_id))
+              rows.concat(checkbox_group_item_rows(method, pairs, chosen, base_id, disabled: disabled))
               @template.safe_join(rows)
             end
           end
@@ -981,24 +988,28 @@ module Poetry
 
       # The checkbox-group rows (extracted for the coverage the builder
       # method reads better without).
-      def checkbox_group_all_row(base_id, select_all)
+      def checkbox_group_all_row(base_id, select_all, disabled: false)
         all_id = "#{base_id}_all"
         @template.content_tag(:div, class: "flex items-center gap-2") do
-          @template.poetry_checkbox_group_all(id: all_id) +
+          @template.poetry_checkbox_group_all(id: all_id, disabled: disabled) +
             @template.poetry_label(for_id: all_id) do
               select_all.is_a?(String) ? select_all : "All"
             end
         end
       end
 
-      # One checkbox row per [value, label] pair, checked when chosen.
-      def checkbox_group_item_rows(method, pairs, chosen, base_id)
+      # One checkbox row per [value, label] pair, checked when chosen and
+      # disabled when the group is, or when its value is among the
+      # disabled ones.
+      def checkbox_group_item_rows(method, pairs, chosen, base_id, disabled: false)
+        off = disabled && disabled != true ? Array(disabled).map(&:to_s) : []
         pairs.map do |value, label|
           item_id = "#{base_id}_#{value.to_s.parameterize(separator: "_")}"
           @template.content_tag(:div, class: "flex items-center gap-2") do
             @template.poetry_checkbox_group_item(
               name: field_name(method, multiple: true), value: value.to_s,
-              checked: chosen.include?(value.to_s), unchecked_value: nil, id: item_id
+              checked: chosen.include?(value.to_s), unchecked_value: nil, id: item_id,
+              disabled: disabled == true || off.include?(value.to_s)
             ) + @template.poetry_label(for_id: item_id) { label.to_s }
           end
         end

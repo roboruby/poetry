@@ -1073,11 +1073,14 @@ resizable:
   slots:
     resizable-handle:
       reason: Poetry's resizable emits data-orientation (its own controller); cursors
-        and touch-none are poetry's handle mechanics.
+        and touch-none are poetry's handle mechanics. z-10 keeps the handle over what
+        the panels hold, since poetry's handle is grabbed through the DOM (the source's
+        library finds its handles by position, whatever lies over them).
       added:
       - aria-[orientation=horizontal]:cursor-row-resize
       - cursor-col-resize
       - touch-none
+      - z-10
     resizable-panel:
       reason: Poetry's resizable emits data-orientation (its own controller); cursors
         and touch-none are poetry's handle mechanics.

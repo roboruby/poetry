@@ -3,6 +3,12 @@
 // property or an individual transform like `scale`). Under reduced motion
 // set() writes the target at once. Teardown removes the property, so the
 // element returns to its own style.
+//
+// A value with no unit goes to the engine as the number it is: a numeric
+// string is no value to the engine, and the property would land on its
+// target in one frame. The engine reads a property the element does not
+// carry yet as 0, so a property that rests anywhere else (a scale of 1)
+// says so with `from`, and the first spring starts there.
 import { scopeOf } from "@poetry/controllers/helpers/scope"
 import { loadEngine } from "@poetry/motion/load_engine"
 import { prefersReducedMotion, spring, track, release } from "@poetry/motion/policy"
@@ -13,7 +19,8 @@ import { prefersReducedMotion, spring, track, release } from "@poetry/motion/pol
  * @param {Object} controller - the Stimulus controller instance
  * @param {HTMLElement} element - the element whose style it writes
  * @param {string} property - the CSS property (`--tilt-x`, `scale`, ...)
- * @param {{ spring?: string, unit?: string }} [options]
+ * @param {{ spring?: string, unit?: string, from?: number }} [options] `from` is where the property rests
+*   before the first set (what the stylesheet falls back to); left out, the first spring starts from 0
  * @returns {{ set: (value: number) => Promise<void>, stop: () => void }}
  */
 export function useSpring(controller, element, property, options = {}) {
@@ -22,7 +29,8 @@ export function useSpring(controller, element, property, options = {}) {
   let animation = null
   let stopped = false
 
-  const write = (value) => element.style.setProperty(property, `${value}${unit}`)
+  const withUnit = (value) => (unit === "" ? value : `${value}${unit}`)
+const write = (value) => element.style.setProperty(property, `${value}${unit}`)
   const halt = () => {
     if (animation) release(animation)
     animation = null
@@ -43,7 +51,9 @@ export function useSpring(controller, element, property, options = {}) {
     const { animate } = await loadEngine()
     if (stopped) return
     const previous = animation
-    animation = track(animate(element, { [property]: `${value}${unit}` }, spring(options.spring ?? "snappy")),
+    const resting = options.from !== undefined && element.style.getPropertyValue(property) === ""
+    const target = resting ? [withUnit(options.from), withUnit(value)] : withUnit(value)
+    animation = track(animate(element, { [property]: target }, spring(options.spring ?? "snappy")),
       { element, properties: [property], persist: true })
     if (previous) previous.stop()
     await animation.finished

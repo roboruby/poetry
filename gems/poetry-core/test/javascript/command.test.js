@@ -69,7 +69,7 @@ const markup = ({ filter = true, loop = false, disabledValues = [], highlightedV
              data-action="input->poetry--core--command#filterInput keydown->poetry--core--command#keydown">
     </div>
     <div id="list" data-slot="command-list" role="listbox" tabindex="-1" aria-label="Commands">
-      <div id="empty" data-slot="command-empty" hidden>No results found.</div>
+      <div id="empty" data-slot="command-empty" role="option" aria-disabled="true" hidden>No results found.</div>
       ${GROUPS.map(([slug, heading, items]) => `
         <div id="group-${slug}" data-slot="command-group" role="group" aria-labelledby="heading-${slug}">
           <div id="heading-${slug}" data-slot="command-group-heading">${heading}</div>

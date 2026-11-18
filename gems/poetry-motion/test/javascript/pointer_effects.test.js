@@ -106,6 +106,26 @@ describe("dock", () => {
     expect(scale("one")).toBeCloseTo(1, 1)
   })
 
+  // An item rests at scale 1 (the stylesheet's fallback) and swells from
+  // there: it never dips under 1 on the way, and it is still on its way
+  // a frame or two in.
+  it("swells from the resting size, not from nothing and not in one frame", async () => {
+    const root = await mount(dock, "poetry--motion--dock")
+    lay(root)
+    pointer(root, "pointermove", { clientX: 20, clientY: 20 })
+    const seen = []
+    for (let tries = 0; tries < 200 && seen.length < 3; tries += 1) {
+      await wait(8)
+      const written = root.querySelector("#one").style.getPropertyValue("--dock-scale")
+      if (written !== "" && parseFloat(written) !== seen.at(-1)) seen.push(parseFloat(written))
+    }
+    expect(seen).toHaveLength(3)
+    for (const reading of seen) {
+      expect(reading).toBeGreaterThanOrEqual(1)
+      expect(reading).toBeLessThan(2)
+    }
+  })
+
   it("stays still for touch and under reduced motion", async () => {
     const root = await mount(dock, "poetry--motion--dock")
     lay(root)

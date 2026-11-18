@@ -102,14 +102,17 @@ module Poetry
         attr_reader :option_set, :selected_value
 
         # An item with its value, wiring, disabled state and text value.
-        def initialize(option_set:, selected_value:, value:, item_wiring: {}, **options)
+        # Its own options are named here, so only what is left reaches the
+        # element as attributes.
+        def initialize(option_set:, selected_value:, value:, item_wiring: {}, disabled: false, text_value: nil,
+                       **options)
           super(options)
           @item_wiring = item_wiring
           @option_set = option_set
           @selected_value = selected_value
           @value = value.to_s
-          @disabled = options.delete(:disabled) || false
-          @text_value = options.delete(:text_value)
+          @disabled = disabled || false
+          @text_value = text_value
         end
 
         # Renders the option, registered in the set, marked selected when it matches.

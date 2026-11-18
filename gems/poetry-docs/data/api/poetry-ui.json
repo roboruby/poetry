@@ -6735,7 +6735,7 @@
       "path": "Poetry::Ui::Combobox::Component",
       "type": "class",
       "superclass": "Poetry::Core::Component",
-      "docstring": "A searchable select: a button that opens a popup holding a filter\ninput and a listbox of options, committing the chosen value to a\nvisually hidden native <select> that is the form's source of\ntruth. Options are server-rendered and filtered client-side as\nyou type; the selected option's label shows in the trigger.\n\nOpening focuses the filter input (the selected option is\nhighlighted and scrolled into view, not focused); Tab while open\ncloses WITHOUT committing; a printable key on the closed trigger\nopens the popup and seeds the filter.\n\nWith multiple: true, value: takes a LIST, a chips field (chips in\nvalue order plus the filter input inline) replaces the trigger,\nthe native <select multiple> posts name[], the listbox turns\naria-multiselectable, and selection TOGGLES with the popup\nstaying open.\n\n**Anatomy** (`data-slot` parts):\n\n- `combobox` - Root wrapper carrying both controllers (combobox + popper) and the optional dir attribute\n- `combobox-native` - The visually-hidden native <select> - the serialization truth (Select's decision verbatim); plumbing, never styled or targeted\n- `combobox-trigger` - The role=combobox button (the demo's outline Button) the field label reaches - value display and chevrons ride inside\n- `combobox-value` - The value display span - the selected option's label, or the placeholder\n- `combobox-chip-input` - The inline filter input beside the chips (multiple: only) - the one typing surface; the source's chip input\n- `combobox-content` - The popper-positioned popup housing the embedded Command anatomy - open/closed and the resolved placement ride here\n- `combobox-clear` - The show_clear: deselection X - a trigger sibling seated over the chevron slot; pressing it commits the blank value and returns focus to the trigger. Wears the html hidden attribute while no value is committed (the controller flips it on every commit; the chevron swap derives from that one flip in CSS)\n- `combobox-command` - The embedded engine root - Command's anatomy rendered here against its own controller (composition at the markup contract)\n- `combobox-input-wrapper` - The input row - search icon + filter input above the list\n- `combobox-search-icon` - Decorative search glyph beside the input\n- `combobox-input` - The filter input (role=combobox) - the typing session and aria-activedescendant live here. Single: in the popup with its own accessible name; multiple: INLINE in the chips frame (the input-inside layout), where the field label reaches it\n- `combobox-list` - THE role=listbox - the aria-controls target of both combobox roles\n- `combobox-empty` - Zero-matches message - rendered hidden; the engine unhides it when the filter pass leaves no visible items\n- `combobox-group` - role=group labelled by its heading - hidden by the engine when every member item is filtered out\n- `combobox-label` - The group heading - styled, no ARIA role (the group points at it via aria-labelledby)\n- `combobox-item` - One role=option div wearing BOTH meanings - a Command item (filtering + highlight) AND Select's committed-value surface\n- `combobox-item-text` - The option's label span - the filter/typematch text source\n- `combobox-item-indicator` - The trailing committed-value check (ms-auto per the demo) - the parent item's data-selected absence hides it\n- `combobox-separator` - Decorative divider (aria-hidden) - hidden by the engine whenever the query is non-empty\n- `combobox-loading` - Pending affordance (role=status) - rendered hidden; the HOST unhides it around async refills\n- `combobox-status` - The engine's sr-only polite result-count live region\n- `combobox-chips` - The chips FIELD frame (multiple: only) - the popper anchor replacing the trigger; chips + the inline input flex-wrap inside, and role=toolbar rides it only while it holds >=1 chip\n- `combobox-chip` - One committed value (multiple: only) - a div taking REAL focus (tabindex=-1, styled by :focus-visible; chips NEVER wear data-highlighted), named by its value text, holding the remove button\n- `combobox-chip-remove` - The chip's native remove button (tabindex=-1, labelled 'Remove <label>') - a press removes the value and is never a chips-area press",
+      "docstring": "A searchable select: a button that opens a popup holding a filter\ninput and a listbox of options, committing the chosen value to a\nvisually hidden native <select> that is the form's source of\ntruth. Options are server-rendered and filtered client-side as\nyou type; the selected option's label shows in the trigger.\n\nOpening focuses the filter input (the selected option is\nhighlighted and scrolled into view, not focused); Tab while open\ncloses WITHOUT committing; a printable key on the closed trigger\nopens the popup and seeds the filter.\n\nWith multiple: true, value: takes a LIST, a chips field (chips in\nvalue order plus the filter input inline) replaces the trigger,\nthe native <select multiple> posts name[], the listbox turns\naria-multiselectable, and selection TOGGLES with the popup\nstaying open.\n\n**Anatomy** (`data-slot` parts):\n\n- `combobox` - Root wrapper carrying both controllers (combobox + popper) and the optional dir attribute\n- `combobox-native` - The visually-hidden native <select> - the serialization truth (Select's decision verbatim); plumbing, never styled or targeted\n- `combobox-trigger` - The role=combobox button (the demo's outline Button) the field label reaches - value display and chevrons ride inside\n- `combobox-value` - The value display span - the selected option's label, or the placeholder\n- `combobox-chip-input` - The inline filter input beside the chips (multiple: only) - the one typing surface; the source's chip input\n- `combobox-content` - The popper-positioned popup housing the embedded Command anatomy - open/closed and the resolved placement ride here\n- `combobox-clear` - The show_clear: deselection X - a trigger sibling seated over the chevron slot; pressing it commits the blank value and returns focus to the trigger. Wears the html hidden attribute while no value is committed (the controller flips it on every commit; the chevron swap derives from that one flip in CSS)\n- `combobox-command` - The embedded engine root - Command's anatomy rendered here against its own controller (composition at the markup contract)\n- `combobox-input-wrapper` - The input row - search icon + filter input above the list\n- `combobox-search-icon` - Decorative search glyph beside the input\n- `combobox-input` - The filter input (role=combobox) - the typing session and aria-activedescendant live here. Single: in the popup with its own accessible name; multiple: INLINE in the chips frame (the input-inside layout), where the field label reaches it\n- `combobox-list` - THE role=listbox - the aria-controls target of both combobox roles\n- `combobox-empty` - Zero-matches message (a disabled role=option, the one child a listbox may hold besides a group) - rendered hidden; the engine unhides it when the filter pass leaves no visible items\n- `combobox-group` - role=group labelled by its heading - hidden by the engine when every member item is filtered out\n- `combobox-label` - The group heading - styled, no ARIA role (the group points at it via aria-labelledby)\n- `combobox-item` - One role=option div wearing BOTH meanings - a Command item (filtering + highlight) AND Select's committed-value surface\n- `combobox-item-text` - The option's label span - the filter/typematch text source\n- `combobox-item-indicator` - The trailing committed-value check (ms-auto per the demo) - the parent item's data-selected absence hides it\n- `combobox-separator` - Decorative divider (aria-hidden) - hidden by the engine whenever the query is non-empty\n- `combobox-loading` - Pending affordance (a disabled role=option, as the empty message is) - rendered hidden; the HOST unhides it around async refills\n- `combobox-status` - The engine's sr-only polite result-count live region\n- `combobox-chips` - The chips FIELD frame (multiple: only) - the popper anchor replacing the trigger; chips + the inline input flex-wrap inside, and role=toolbar rides it only while it holds >=1 chip\n- `combobox-chip` - One committed value (multiple: only) - a div taking REAL focus (tabindex=-1, styled by :focus-visible; chips NEVER wear data-highlighted), named by its value text, holding the remove button\n- `combobox-chip-remove` - The chip's native remove button (tabindex=-1, labelled 'Remove <label>') - a press removes the value and is never a chips-area press",
       "examples": [
         {
           "title": "",
@@ -6759,7 +6759,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/combobox/component.rb",
-          "line": 463
+          "line": 466
         },
         {
           "name": "align_offset",
@@ -6776,7 +6776,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/combobox/component.rb",
-          "line": 465
+          "line": 468
         },
         {
           "name": "avoid_collisions",
@@ -6793,7 +6793,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/combobox/component.rb",
-          "line": 466
+          "line": 469
         },
         {
           "name": "dir",
@@ -6810,7 +6810,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/combobox/component.rb",
-          "line": 467
+          "line": 470
         },
         {
           "name": "disabled",
@@ -6827,7 +6827,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/combobox/component.rb",
-          "line": 444
+          "line": 447
         },
         {
           "name": "empty",
@@ -6844,7 +6844,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/combobox/component.rb",
-          "line": 327
+          "line": 330
         },
         {
           "name": "filter",
@@ -6861,7 +6861,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/combobox/component.rb",
-          "line": 457
+          "line": 460
         },
         {
           "name": "id",
@@ -6878,7 +6878,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/combobox/component.rb",
-          "line": 441
+          "line": 444
         },
         {
           "name": "items",
@@ -6895,7 +6895,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/combobox/component.rb",
-          "line": 331
+          "line": 334
         },
         {
           "name": "loading",
@@ -6912,7 +6912,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/combobox/component.rb",
-          "line": 328
+          "line": 331
         },
         {
           "name": "loop",
@@ -6929,7 +6929,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/combobox/component.rb",
-          "line": 460
+          "line": 463
         },
         {
           "name": "modal",
@@ -6946,7 +6946,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/combobox/component.rb",
-          "line": 450
+          "line": 453
         },
         {
           "name": "multiple",
@@ -6963,7 +6963,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/combobox/component.rb",
-          "line": 446
+          "line": 449
         },
         {
           "name": "name",
@@ -6980,7 +6980,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/combobox/component.rb",
-          "line": 437
+          "line": 440
         },
         {
           "name": "open",
@@ -6997,7 +6997,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/combobox/component.rb",
-          "line": 442
+          "line": 445
         },
         {
           "name": "placeholder",
@@ -7014,7 +7014,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/combobox/component.rb",
-          "line": 438
+          "line": 441
         },
         {
           "name": "required",
@@ -7031,7 +7031,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/combobox/component.rb",
-          "line": 443
+          "line": 446
         },
         {
           "name": "root_attributes",
@@ -7043,7 +7043,7 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/ui/combobox/component.rb",
-          "line": 899
+          "line": 910
         },
         {
           "name": "search_placeholder",
@@ -7060,7 +7060,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/combobox/component.rb",
-          "line": 440
+          "line": 443
         },
         {
           "name": "show_clear",
@@ -7077,7 +7077,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/combobox/component.rb",
-          "line": 453
+          "line": 456
         },
         {
           "name": "side",
@@ -7094,7 +7094,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/combobox/component.rb",
-          "line": 461
+          "line": 464
         },
         {
           "name": "side_offset",
@@ -7111,7 +7111,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/combobox/component.rb",
-          "line": 464
+          "line": 467
         },
         {
           "name": "trigger",
@@ -7128,7 +7128,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/combobox/component.rb",
-          "line": 323
+          "line": 326
         },
         {
           "name": "value",
@@ -7145,7 +7145,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/combobox/component.rb",
-          "line": 436
+          "line": 439
         },
         {
           "name": "webmcp_tool_definition",
@@ -7157,7 +7157,7 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/ui/combobox/component.rb",
-          "line": 632
+          "line": 637
         },
         {
           "name": "width",
@@ -7174,7 +7174,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/combobox/component.rb",
-          "line": 468
+          "line": 471
         },
         {
           "name": "with_empty",
@@ -7191,7 +7191,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/combobox/component.rb",
-          "line": 327
+          "line": 330
         },
         {
           "name": "with_group",
@@ -7208,7 +7208,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/combobox/component.rb",
-          "line": 331
+          "line": 334
         },
         {
           "name": "with_item",
@@ -7225,7 +7225,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/combobox/component.rb",
-          "line": 331
+          "line": 334
         },
         {
           "name": "with_loading",
@@ -7242,7 +7242,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/combobox/component.rb",
-          "line": 328
+          "line": 331
         },
         {
           "name": "with_separator",
@@ -7259,7 +7259,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/combobox/component.rb",
-          "line": 331
+          "line": 334
         },
         {
           "name": "with_trigger",
@@ -7276,7 +7276,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/combobox/component.rb",
-          "line": 323
+          "line": 326
         }
       ],
       "constants": [
@@ -7321,7 +7321,7 @@
       "path": "Poetry::Ui::Command::Component",
       "type": "class",
       "superclass": "Poetry::Core::Component",
-      "docstring": "A command palette: an always-visible search input over a listbox\nof actions, filtered client-side as you type. Real focus stays\npinned to the input for the whole session; the highlighted option\ncarries data-highlighted and its server-stable id in the input's\naria-activedescendant, and options never take focus themselves.\n\nThe filter is deterministic substring matching with ranked bands,\nand HIDE-ONLY: the server renders ALL items and the controller\nhides non-matches, never reordering the DOM. Activating an item\nfires a cancelable poetry:command:select event - the host (or\nCombobox, which wraps this engine) owns the consequences.\nfilter: false leaves filtering to the server (the Turbo-frame\nasync recipe).\n\n**Anatomy** (`data-slot` parts):\n\n- `command` - Root of the palette - the input row over the listbox, carrying the engine controller\n- `command-input-wrapper` - The input row - search icon + filter input above the list\n- `command-search-icon` - Decorative search glyph beside the input\n- `command-input` - The role=combobox filter input - real focus stays pinned here for the whole session; the highlight rides aria-activedescendant\n- `command-list` - The role=listbox holding empty/loading/items - the input's aria-controls target\n- `command-empty` - Zero-matches message - rendered hidden; the controller unhides it when the filter pass leaves no visible items\n- `command-loading` - Pending affordance (role=status) - rendered hidden; the HOST toggles it (Turbo frame events), Command never does\n- `command-group` - role=group labelled by its heading - hidden by the controller when every member item is filtered out\n- `command-group-heading` - The group heading - styled, no ARIA role (the group points at it via aria-labelledby)\n- `command-item` - One role=option action row - highlight, filtering, and disablement ride here (never aria-selected in a bare Command)\n- `command-item-text` - The item's label span - the filter/typematch text source (shortcuts and icons excluded)\n- `command-shortcut` - Presentational keyboard hint - excluded from the filter text; Command never binds the hinted key\n- `command-separator` - Decorative divider (aria-hidden) - hidden by the controller whenever the query is non-empty\n- `command-status` - The sr-only polite result-count live region - the controller writes the debounced count from the localized templates",
+      "docstring": "A command palette: an always-visible search input over a listbox\nof actions, filtered client-side as you type. Real focus stays\npinned to the input for the whole session; the highlighted option\ncarries data-highlighted and its server-stable id in the input's\naria-activedescendant, and options never take focus themselves.\n\nThe filter is deterministic substring matching with ranked bands,\nand HIDE-ONLY: the server renders ALL items and the controller\nhides non-matches, never reordering the DOM. Activating an item\nfires a cancelable poetry:command:select event - the host (or\nCombobox, which wraps this engine) owns the consequences.\nfilter: false leaves filtering to the server (the Turbo-frame\nasync recipe).\n\n**Anatomy** (`data-slot` parts):\n\n- `command` - Root of the palette - the input row over the listbox, carrying the engine controller\n- `command-input-wrapper` - The input row - search icon + filter input above the list\n- `command-search-icon` - Decorative search glyph beside the input\n- `command-input` - The role=combobox filter input - real focus stays pinned here for the whole session; the highlight rides aria-activedescendant\n- `command-list` - The role=listbox holding empty/loading/items - the input's aria-controls target\n- `command-empty` - Zero-matches message (a disabled role=option, the one child a listbox may hold besides a group) - rendered hidden; the controller unhides it when the filter pass leaves no visible items\n- `command-loading` - Pending affordance (a disabled role=option, as the empty message is) - rendered hidden; the HOST toggles it (Turbo frame events), Command never does\n- `command-group` - role=group labelled by its heading - hidden by the controller when every member item is filtered out\n- `command-group-heading` - The group heading - styled, no ARIA role (the group points at it via aria-labelledby)\n- `command-item` - One role=option action row - highlight, filtering, and disablement ride here (never aria-selected in a bare Command)\n- `command-item-text` - The item's label span - the filter/typematch text source (shortcuts and icons excluded)\n- `command-shortcut` - Presentational keyboard hint - excluded from the filter text; Command never binds the hinted key\n- `command-separator` - Decorative divider (aria-hidden) - hidden by the controller whenever the query is non-empty\n- `command-status` - The sr-only polite result-count live region - the controller writes the debounced count from the localized templates",
       "examples": [
         {
           "title": "",
@@ -7345,7 +7345,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/command/component.rb",
-          "line": 326
+          "line": 329
         },
         {
           "name": "empty",
@@ -7362,7 +7362,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/command/component.rb",
-          "line": 280
+          "line": 283
         },
         {
           "name": "filter",
@@ -7379,7 +7379,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/command/component.rb",
-          "line": 320
+          "line": 323
         },
         {
           "name": "id",
@@ -7396,7 +7396,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/command/component.rb",
-          "line": 327
+          "line": 330
         },
         {
           "name": "items",
@@ -7413,7 +7413,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/command/component.rb",
-          "line": 284
+          "line": 287
         },
         {
           "name": "list_label",
@@ -7430,7 +7430,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/command/component.rb",
-          "line": 323
+          "line": 326
         },
         {
           "name": "loading",
@@ -7447,7 +7447,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/command/component.rb",
-          "line": 281
+          "line": 284
         },
         {
           "name": "loop",
@@ -7464,7 +7464,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/command/component.rb",
-          "line": 321
+          "line": 324
         },
         {
           "name": "placeholder",
@@ -7481,7 +7481,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/command/component.rb",
-          "line": 322
+          "line": 325
         },
         {
           "name": "root_attributes",
@@ -7493,7 +7493,7 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/ui/command/component.rb",
-          "line": 499
+          "line": 512
         },
         {
           "name": "value",
@@ -7510,7 +7510,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/command/component.rb",
-          "line": 325
+          "line": 328
         },
         {
           "name": "with_empty",
@@ -7527,7 +7527,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/command/component.rb",
-          "line": 280
+          "line": 283
         },
         {
           "name": "with_group",
@@ -7544,7 +7544,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/command/component.rb",
-          "line": 284
+          "line": 287
         },
         {
           "name": "with_item",
@@ -7561,7 +7561,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/command/component.rb",
-          "line": 284
+          "line": 287
         },
         {
           "name": "with_loading",
@@ -7578,7 +7578,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/command/component.rb",
-          "line": 281
+          "line": 284
         },
         {
           "name": "with_separator",
@@ -7595,7 +7595,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/command/component.rb",
-          "line": 284
+          "line": 287
         }
       ],
       "constants": [
@@ -14359,7 +14359,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 727
+          "line": 734
         },
         {
           "name": "calendar",
@@ -14371,7 +14371,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 663
+          "line": 670
         },
         {
           "name": "check_box",
@@ -14395,19 +14395,19 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 1118
+          "line": 1129
         },
         {
           "name": "checkbox_group",
           "scope": "instance",
           "group": null,
-          "signature": "checkbox_group(method, collection, hint: nil, select_all: false, value_method: nil, label_method: nil, checked: nil, **options)",
-          "docstring": "The collection_check_boxes-equivalent: a Field(group) wrapping the\nAPG select-all group (DD sweep) - items post name[] and the\nleading empty hidden clears when none are checked. select_all:\ntrue (or a label string) adds the mixed-state parent checkbox.\nThe collection is [value, label] pairs or bare values; records map\nthrough value_method:/label_method: (a symbol sent to the item, or\na callable). checked: is the explicit checked list (a virtual\ncollection with no reader); otherwise the object's array decides.",
+          "signature": "checkbox_group(method, collection, hint: nil, select_all: false, value_method: nil, label_method: nil, checked: nil, disabled: false, **options)",
+          "docstring": "The collection_check_boxes-equivalent: a Field(group) wrapping the\nAPG select-all group (DD sweep) - items post name[] and the\nleading empty hidden clears when none are checked. select_all:\ntrue (or a label string) adds the mixed-state parent checkbox.\nThe collection is [value, label] pairs or bare values; records map\nthrough value_method:/label_method: (a symbol sent to the item, or\na callable). checked: is the explicit checked list (a virtual\ncollection with no reader); otherwise the object's array decides.\ndisabled: true disables every box, the select-all parent and the\nclearing hidden with them: a disabled group posts nothing, so the\nstored list is left as it is (a live hidden would post \"\" and\nclear it). disabled: with a value or a list disables those boxes\nonly.",
           "params": [],
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 625
+          "line": 630
         },
         {
           "name": "collection_check_boxes",
@@ -14419,7 +14419,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 706
+          "line": 713
         },
         {
           "name": "collection_checkboxes",
@@ -14431,7 +14431,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 1123
+          "line": 1134
         },
         {
           "name": "collection_radio_buttons",
@@ -14443,7 +14443,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 699
+          "line": 706
         },
         {
           "name": "collection_select",
@@ -14455,7 +14455,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 689
+          "line": 696
         },
         {
           "name": "date_field",
@@ -14479,7 +14479,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 649
+          "line": 656
         },
         {
           "name": "datetime_field",
@@ -14560,7 +14560,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 737
+          "line": 744
         },
         {
           "name": "file_input",
@@ -14584,7 +14584,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 746
+          "line": 753
         },
         {
           "name": "input",
@@ -14790,7 +14790,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 681
+          "line": 688
         },
         {
           "name": "sensitive_input",
@@ -14826,7 +14826,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 718
+          "line": 725
         },
         {
           "name": "switch",
@@ -14908,7 +14908,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 1115
+          "line": 1126
         },
         {
           "name": "time_field",
@@ -20343,7 +20343,7 @@
       "path": "Poetry::Ui::Resizable::Style",
       "type": "class",
       "superclass": "Poetry::Core::Style",
-      "docstring": "Style dictionary for the Resizable family. The GROUP's layout keys\noff data-orientation - aria-orientation is not permitted on a\nplain group container (an axe aria-allowed-attr violation). The\nhandle keeps aria-[orientation] selectors (valid on\nrole=separator).",
+      "docstring": "Style dictionary for the Resizable family. The GROUP's layout keys\noff data-orientation - aria-orientation is not permitted on a\nplain group container (an axe aria-allowed-attr violation). The\nhandle keeps aria-[orientation] selectors (valid on\nrole=separator).\n\nThe handle is a 1px line whose grab area (its ::after) reaches a\npixel and a half into each panel. It is grabbed through the DOM, so\nit has to lie over what the panels hold: without z-10 a positioned\nelement in the panel after it covers that side of the grab area and\nthe line with it.",
       "examples": [],
       "file": "app/components/poetry/ui/resizable/style.rb",
       "methods": [],
@@ -20691,7 +20691,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 288
+          "line": 291
         },
         {
           "name": "align_item_with_trigger",
@@ -20708,7 +20708,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 294
+          "line": 297
         },
         {
           "name": "align_offset",
@@ -20725,7 +20725,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 290
+          "line": 293
         },
         {
           "name": "avoid_collisions",
@@ -20742,7 +20742,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 291
+          "line": 294
         },
         {
           "name": "dir",
@@ -20759,7 +20759,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 299
+          "line": 302
         },
         {
           "name": "disabled",
@@ -20776,7 +20776,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 285
+          "line": 288
         },
         {
           "name": "id",
@@ -20793,7 +20793,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 278
+          "line": 281
         },
         {
           "name": "items",
@@ -20810,7 +20810,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 212
+          "line": 215
         },
         {
           "name": "loop",
@@ -20827,7 +20827,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 292
+          "line": 295
         },
         {
           "name": "modal",
@@ -20844,7 +20844,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 286
+          "line": 289
         },
         {
           "name": "name",
@@ -20861,7 +20861,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 274
+          "line": 277
         },
         {
           "name": "open",
@@ -20878,7 +20878,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 281
+          "line": 284
         },
         {
           "name": "placeholder",
@@ -20895,7 +20895,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 275
+          "line": 278
         },
         {
           "name": "required",
@@ -20912,7 +20912,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 282
+          "line": 285
         },
         {
           "name": "root_attributes",
@@ -20924,7 +20924,7 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 519
+          "line": 522
         },
         {
           "name": "side",
@@ -20941,7 +20941,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 287
+          "line": 290
         },
         {
           "name": "side_offset",
@@ -20958,7 +20958,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 289
+          "line": 292
         },
         {
           "name": "size",
@@ -20975,7 +20975,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 300
+          "line": 303
         },
         {
           "name": "trigger",
@@ -20992,7 +20992,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 208
+          "line": 211
         },
         {
           "name": "trigger_class",
@@ -21009,7 +21009,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 301
+          "line": 304
         },
         {
           "name": "value",
@@ -21026,7 +21026,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 271
+          "line": 274
         },
         {
           "name": "with_group",
@@ -21043,7 +21043,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 212
+          "line": 215
         },
         {
           "name": "with_item",
@@ -21060,7 +21060,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 212
+          "line": 215
         },
         {
           "name": "with_separator",
@@ -21077,7 +21077,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 212
+          "line": 215
         },
         {
           "name": "with_trigger",
@@ -21094,7 +21094,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 208
+          "line": 211
         }
       ],
       "constants": [
@@ -26645,7 +26645,7 @@
       "path": "Poetry::Ui::Tree::Component",
       "type": "class",
       "superclass": "Poetry::Core::Component",
-      "docstring": "A hierarchical expandable list - file navigators, nested\ncategories, org structures. The DOM is a flat list of sibling\nrows; hierarchy lives entirely in server-computed\naria-level/posinset/setsize, so no nested markup is needed and\nthe whole tree server-renders. Rows under a collapsed ancestor\nrender hidden. Arrow keys move over visible rows,\nArrowLeft/Right collapse and expand (ArrowLeft on a leaf walks to\nthe parent), Enter/press toggles, and typing jumps to a matching\nrow.\n\nItems build through a nested builder (see with_item). Expansion\nstate lives in the DOM - persist it by listening for\npoetry:tree:toggle and re-rendering with expanded: from your\nstore. href: items navigate; a Tree offers no selection modes.\n\n**Anatomy** (`data-slot` parts):\n\n- `tree` - The treegrid container (role=treegrid, the accessible name) - roving focus, expansion keys, and typeahead ride here; rows are FLAT siblings\n- `tree-item` - One row (role=row > gridcell) - hierarchy in aria-level/posinset/setsize, indentation via --poetry-tree-level; rows under a collapsed ancestor render hidden\n- `tree-item-toggle` - The chevron (parents only): tabindex -1, never steals focus, aria-label flips Expand/Collapse\n- `tree-item-label` - The row's text - a link when href: is given",
+      "docstring": "A hierarchical expandable list - file navigators, nested\ncategories, org structures. The DOM is a flat list of sibling\nrows; hierarchy lives entirely in server-computed\naria-level/posinset/setsize, so no nested markup is needed and\nthe whole tree server-renders. Rows under a collapsed ancestor\nrender hidden. Arrow keys move over visible rows,\nArrowLeft/Right collapse and expand (ArrowLeft on a leaf walks to\nthe parent), Enter follows a link row's link and toggles any other\nparent, a press toggles, and typing jumps to a matching row.\n\nItems build through a nested builder (see with_item). Expansion\nstate lives in the DOM - persist it by listening for\npoetry:tree:toggle and re-rendering with expanded: from your\nstore. href: items navigate; a Tree offers no selection modes.\n\n**Anatomy** (`data-slot` parts):\n\n- `tree` - The treegrid container (role=treegrid, the accessible name) - roving focus, expansion keys, and typeahead ride here; rows are FLAT siblings\n- `tree-item` - One row (role=row > gridcell) - hierarchy in aria-level/posinset/setsize, indentation via --poetry-tree-level; rows under a collapsed ancestor render hidden\n- `tree-item-toggle` - The chevron (parents only): tabindex -1, never steals focus, aria-label flips Expand/Collapse\n- `tree-item-label` - The row's text - a link when href: is given",
       "examples": [
         {
           "title": "",
