@@ -96,6 +96,22 @@ module Poetry
         end
       end
 
+      def test_the_hosts_server_runs_out_of_a_bundle_that_ships_its_executable
+        Dir.mktmpdir("bench-mcp") do |dir|
+          bench = Poetry::Eval::Benchmark.new(results_root: File.join(dir, "results"),
+                                              hosts_root: File.join(dir, "hosts"))
+          bench.build_hosts!
+          server = JSON.parse(bench.host_root("poetry").join(".mcp.json").read).dig("mcpServers", "poetry")
+          gemfile = Pathname(server.dig("env", "BUNDLE_GEMFILE"))
+
+          assert_equal %w[exec poetry-agent], server["args"].first(2)
+          assert_path_exists gemfile
+          assert_path_exists gemfile.dirname.join("exe/poetry-agent"), "the bundle's own gem ships the executable"
+          assert_equal "#{gemfile}.lock", server.dig("env", "BUNDLE_LOCKFILE"), "never this gem's inherited lockfile"
+          refute_path_exists bench.host_root("raw_tailwind").join(".mcp.json")
+        end
+      end
+
       def test_a_brand_is_stated_in_both_hosts_and_becomes_the_primary_the_pages_are_captured_with
         Dir.mktmpdir("bench-brand") do |dir|
           bench = Poetry::Eval::Benchmark.new(results_root: File.join(dir, "results"),

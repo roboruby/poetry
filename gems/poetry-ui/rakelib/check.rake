@@ -7,21 +7,24 @@
 #   bundle exec rake poetry:check[app/views/**/*.html.erb]
 #   POETRY_CHECK_JSON=1 bundle exec rake poetry:check[path]   # editor/CI output
 
+# The catalog an installed app's `bin/rails poetry:check` builds (one
+# builder, Poetry::Ui::CheckCatalog): every registry in the boot, the icon
+# sets with their renames and the lookup behind an unknown name's advice.
+# This task is what the eval's fixture hosts run as bin/check and from the
+# check hook, so it must say what an install's task says. It once built a
+# slimmer catalog of its own, and an agent in the eval was told only that
+# an icon "is not in the icon set", where an installed app also names what
+# to use instead.
 def poetry_check_catalog
-  Poetry::Core::Check::Catalog.from_registry(
-    Poetry::Ui.root,
-    helpers: Poetry::Ui::ComponentsHelper.public_instance_methods(false).grep(/\Apoetry_/),
-    icon_names: poetry_check_icon_names
-  )
+  Poetry::Ui::CheckCatalog.build(root: Rails.root)
 end
 
-# The active icon set's names, for the value-contract tier. A host
-# without a registered set still checks icon-name SHAPE - membership is
-# extra rigor, never a requirement.
-def poetry_check_icon_names
-  Poetry::Core::Icons.set.names
-rescue Poetry::Core::Error
-  nil
+# The compile tier an installed app's task runs, or nil where herb is
+# older than the tier is written for.
+def poetry_check_compile
+  return if Poetry::Core::Check::Compile.unavailable
+
+  Poetry::Core::Check::Compile.new(rendering: Poetry::Core::Check::Compile.rendering?)
 end
 
 namespace :poetry do
@@ -37,7 +40,7 @@ namespace :poetry do
       abort "poetry check: no files matched #{glob.inspect} - check the glob/path"
     end
 
-    findings = Poetry::Core::Check::Runner.new(poetry_check_catalog).run(paths)
+    findings = Poetry::Core::Check::Runner.new(poetry_check_catalog, compile: poetry_check_compile).run(paths)
     # The taste tier: design-slop warnings on request.
     if ENV["POETRY_CHECK_DESIGN"] == "1"
       findings += paths.flat_map { |path| Poetry::Core::DesignLint.lint(File.read(path), file: path) }

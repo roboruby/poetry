@@ -656,9 +656,23 @@ module Poetry
         rails.chmod(0o755)
       end
 
+      # The bundle the server runs out of. The executable has shipped in
+      # the poetry-agent gem since 2026-08-26, and this gem's own bundle
+      # does not carry that gem: pointed at it, the server closed at once
+      # and the agent worked with no MCP tool at all (the first run after
+      # the move, 2026-11-18, found it). The agent gem's bundle is core,
+      # the icons, this gem and the server - what an installed app bundles.
+      # The lockfile is named beside it: Bundler hands BUNDLE_LOCKFILE down
+      # to every child, and a server started with another Gemfile under
+      # this gem's inherited lockfile resolves against it and rewrites it
+      # (it did, once: this gem's lock came out holding the agent gem's
+      # dependencies). The agents themselves start outside the harness's
+      # bundle for the same reason (claude_generate).
+      def agent_gemfile = @ui_root.join("../poetry-agent/Gemfile").expand_path
+
       # The poetry MCP server for host A: the fixture host has no
-      # Gemfile of its own, so the server runs out of the gem checkout's
-      # bundle - exactly what an installed app's plain
+      # Gemfile of its own, so the server runs out of the agent gem's
+      # bundle (agent_gemfile) - what an installed app's plain
       # `bundle exec poetry-agent` resolves to. Loaded via --mcp-config +
       # --strict-mcp-config (both arms strict: arm B runs with NO servers,
       # so nothing user-scoped can leak into either arm).
@@ -668,7 +682,8 @@ module Poetry
                                          "poetry" => {
                                            "command" => "bundle",
                                            "args" => ["exec", "poetry-agent", @ui_root.to_s],
-                                           "env" => { "BUNDLE_GEMFILE" => @ui_root.join("Gemfile").to_s }
+                                           "env" => { "BUNDLE_GEMFILE" => agent_gemfile.to_s,
+                                                      "BUNDLE_LOCKFILE" => "#{agent_gemfile}.lock" }
                                          }
                                        }
                                      ))
@@ -715,16 +730,21 @@ module Poetry
         # must be auditable (the eval/guided.md linkable-traces upgrade). The
         # final {"type":"result"} object carries the same usage fields the
         # json format returned.
-        out, err, status = Open3.capture3(
-          "claude", "-p", prompt, "--output-format", "stream-json", "--verbose",
-          "--model", @model, "--max-turns", @max_turns.to_s,
-          "--allowedTools", toolbelt, *mcp_args,
-          # Skills resolve from the unit host only: without this,
-          # the operator's user-scoped skills leak into both arms (proven
-          # in the 2026-07-09 smoke test).
-          "--setting-sources", "project",
-          chdir: host.to_s
-        )
+        # Outside the harness's bundle: the agent, its MCP server, its hook
+        # and bin/check each find their own Gemfile and lockfile. Inherited,
+        # this process's BUNDLE_GEMFILE and BUNDLE_LOCKFILE would follow them.
+        out, err, status = Bundler.with_unbundled_env do
+          Open3.capture3(
+            "claude", "-p", prompt, "--output-format", "stream-json", "--verbose",
+            "--model", @model, "--max-turns", @max_turns.to_s,
+            "--allowedTools", toolbelt, *mcp_args,
+            # Skills resolve from the unit host only: without this,
+            # the operator's user-scoped skills leak into both arms (proven
+            # in the 2026-07-09 smoke test).
+            "--setting-sources", "project",
+            chdir: host.to_s
+          )
+        end
         # Parse the NDJSON stream: collect tool_use names from assistant
         # messages, and keep the final result object as the envelope. A
         # failed run still emits a result object (exit 1, is_error, subtype),
