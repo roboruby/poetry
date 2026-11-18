@@ -33,11 +33,14 @@ module Poetry
           end
         end
 
-        # The media slot: a trend visual under the text stack (a sparkline
-        # or chart in a real app; a glyph suffices to pin the anatomy).
+        # The media slot: the shape of the trend under the text stack.
         def with_media
-          render_component(label: "Deploy frequency", delta: "+18%", trend: :up) do |stat|
-            stat.with_media { embed(Poetry::Ui::Icon::Component.new(name: :"trending-up", label: "Trend")) }
+          render_component(label: "Deploy frequency", delta: "+18%", trend: :up, class: "w-56") do |stat|
+            stat.with_media do
+              embed(Poetry::Ui::Sparkline::Component.new(values: [2.9, 3.1, 3.0, 3.4, 3.6, 3.9, 4.2],
+                                                         label: "Deploys per day over seven weeks",
+                                                         variant: :success, area: true))
+            end
             "4.2/day"
           end
         end

@@ -11705,6 +11705,72 @@ components:
       - identifier: poetry--core--state
         targets:
         - name: content
+  poetry/ui/sparkline:
+    class_name: Poetry::Ui::Sparkline::Component
+    identifier: poetry--ui--sparkline
+    bem_block: poetry-ui-sparkline
+    styles: []
+    options:
+    - name: area
+      type: boolean
+      default: false
+      description: Set true to tint the area under the line.
+    - name: label
+      type: string
+      description: The accessible name. Without one the line is decorative (aria-hidden).
+    - name: values
+      type: list
+      required: true
+      description: 'The series, oldest first: two or more numbers.'
+    - name: variant
+      type: symbol
+      variants:
+      - default
+      - success
+      - warning
+      - info
+      - destructive
+      default: default
+      description: The line's color by state; default is the theme's primary.
+    slots: []
+    helper: poetry_sparkline
+    description: 'A trend at a glance: a small line through a series of numbers.'
+    elements:
+    - line
+    - area
+    capsule: 0e58da7470b8
+    agent_rules:
+    - 'values: is the series, oldest first: two or more numbers. The line scales to
+      the series'' own range, so it shows shape, never magnitude - the number itself
+      belongs beside it (a Stat''s value).'
+    - 'The home for one is a Stat''s media slot: stat.with_media { poetry_sparkline(values:
+      ...) }, or a table cell beside the figure it explains.'
+    - 'label: names it for assistive technology ("Velocity over five sprints"). Leave
+      it out only where the text beside it already says how the number moved - then
+      it is decorative.'
+    - 'variant: colors the line by state (success / warning / info / destructive),
+      Badge''s status words: color follows what the movement means, not its direction
+      - a falling error rate is success.'
+    - A Sparkline has no axes, legend or tooltip. A chart that needs them is poetry-charts'.
+    content: false
+    identity: false
+    parts:
+    - name: sparkline
+      description: Root svg (role=img with the accessible name, or aria-hidden without
+        label:) - the area and the line are drawn inside it
+      states:
+      - attr: data-variant
+        condition: always - the resolved variant
+        values:
+        - default
+        - success
+        - warning
+        - info
+        - destructive
+    - name: sparkline-area
+      description: 'The tinted shape under the line - renders with area: true'
+    - name: sparkline-line
+      description: The line through the series
   poetry/ui/spinner:
     class_name: Poetry::Ui::Spinner::Component
     identifier: poetry--ui--spinner
@@ -11791,7 +11857,9 @@ components:
       the arrow.'
     - Keep the value textual - tabular numerals are already applied; units and formatting
       belong in the content ('$45,231', '99.98%').
-    - 'A Stat is not a chart: a trend over time goes in the media slot (or use poetry-charts).'
+    - 'A Stat is not a chart: the shape of a trend goes in the media slot as a Sparkline
+      (stat.with_media { poetry_sparkline(values: [...]) }); a chart with axes is
+      poetry-charts''.'
     requires_content: the metric value
     content: true
     identity: false
@@ -13945,6 +14013,7 @@ blocks:
     - icon
     - link
     - progress
+    - sparkline
     - stat
     - table
     template: lib/generators/poetry/block/templates/dashboard.html.erb
@@ -14229,6 +14298,7 @@ helper_args:
   poetry_skeleton: 0
   poetry_slider: 0
   poetry_sources: 0
+  poetry_sparkline: 0
   poetry_spinner: 0
   poetry_stat: 0
   poetry_switch: 0

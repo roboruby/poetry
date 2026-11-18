@@ -50,6 +50,7 @@ poetry_components:
   - search-field
   - sensitive-input
   - sources
+  - sparkline
   - stat
   - tag-group
   - time-field

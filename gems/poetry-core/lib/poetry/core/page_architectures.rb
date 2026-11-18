@@ -95,7 +95,8 @@ module Poetry
           "keywords" => %w[overview analytics metrics numbers headline kpi stats summary progress activity
                            velocity recent report reporting insights trends],
           "sections" => ["Page header (what period, when it was updated, a range control, export)",
-                         "A KPI band: the headline numbers in one bordered row, each with its change",
+                         "A KPI band: the headline numbers in one bordered row, each with its change " \
+                         "and a Sparkline of its trend",
                          "The records behind the numbers as a Table (owner, status, progress, due)",
                          "A recent-activity feed that names who did what, and when"],
           "states" => ["Each number says which way it moved and against what (delta + the comparison)",
@@ -108,7 +109,7 @@ module Poetry
                            "Four identical stat cards read as a wall; one bordered band reads as one region",
                            "A reader judges this screen by how much it shows at once: prefer real columns " \
                            "(tasks 36 / 50, due Dec 5) to a sentence per record"],
-          "components" => %w[stat card table badge progress avatar button icon link],
+          "components" => %w[stat sparkline card table badge progress avatar button icon link],
           "block" => "dashboard"
         },
         {

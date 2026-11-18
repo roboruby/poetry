@@ -9,7 +9,7 @@ description: >-
 
 # poetry - component usage
 
-Generated from the poetry registry (93 components + 13 chart components + 21 motion effects + 1 island components + 11 blocks). After updating
+Generated from the poetry registry (94 components + 13 chart components + 21 motion effects + 1 island components + 11 blocks). After updating
 poetry gems, regenerate with `bin/rails g poetry:skill`.
 
 ## Guardrails
@@ -62,7 +62,7 @@ lines) for its components:
 
 - **forms** (`references/forms.md`): autocomplete, button, button_group, calendar, checkbox, combobox, date_field, date_picker, date_time_field, field, field_group, field_separator, fieldset, file_input, input, input_group, input_otp, label, native_select, number_field, questionnaire, radio_group, search_field, select, sensitive_input, slider, switch, textarea, time_field, toggle, toggle_group
 - **overlays** (`references/overlays.md`): alert_dialog, command, command_dialog, context_menu, dialog, drawer, dropdown_menu, hover_card, menubar, popover, sheet, tooltip
-- **data** (`references/data.md`): accordion, avatar, badge, card, carousel, clipboard_text, code_block, collapsible, data_table, empty, item, metadata_list, meter, stat, table, tag_group, timeline, toolbar, tree, typeset
+- **data** (`references/data.md`): accordion, avatar, badge, card, carousel, clipboard_text, code_block, collapsible, data_table, empty, item, metadata_list, meter, sparkline, stat, table, tag_group, timeline, toolbar, tree, typeset
 - **feedback** (`references/feedback.md`): alert, deferred, progress, skeleton, spinner, toast, toast_trigger, toaster
 - **navigation** (`references/navigation.md`): breadcrumb, navigation_menu, pagination, sidebar, tabs
 - **foundations** (`references/foundations.md`): icon, kbd, link, marker, separator

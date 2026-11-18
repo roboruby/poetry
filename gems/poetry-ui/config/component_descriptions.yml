@@ -84,6 +84,7 @@ poetry/ui/sidebar: A collapsible app-shell navigation column.
 poetry/ui/skeleton: A pulsing placeholder shown while content loads.
 poetry/ui/slider: An input for selecting a value or range along a track.
 poetry/ui/sources: The sources a reply cites, numbered, in a disclosure under it.
+poetry/ui/sparkline: 'A trend at a glance: a small line through a series of numbers.'
 poetry/ui/spinner: An indeterminate loading indicator that announces itself.
 poetry/ui/stat: 'A single KPI: a muted label over a large metric value.'
 poetry/ui/switch: A toggle for turning a setting on or off.

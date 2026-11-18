@@ -42,7 +42,7 @@ module Poetry
                       poetry/ui/search_field poetry/ui/select
                       poetry/ui/sensitive_input
                       poetry/ui/separator poetry/ui/sheet poetry/ui/sidebar poetry/ui/skeleton poetry/ui/slider
-                      poetry/ui/sources poetry/ui/spinner poetry/ui/stat
+                      poetry/ui/sources poetry/ui/sparkline poetry/ui/spinner poetry/ui/stat
                       poetry/ui/switch poetry/ui/table poetry/ui/tabs poetry/ui/tag_group
                       poetry/ui/textarea poetry/ui/time_field poetry/ui/timeline poetry/ui/toast
                       poetry/ui/toast_trigger

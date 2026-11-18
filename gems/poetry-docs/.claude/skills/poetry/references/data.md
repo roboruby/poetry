@@ -307,6 +307,25 @@ Class: Poetry::Ui::Meter::Component - BEM block `poetry-ui-meter`.
 - RULE: label: is REQUIRED - the meter's accessible name and visible caption.
 - RULE: value_text: replaces the visible readout verbatim ("3 of 4 seats"); without it the readout shows the percentage of the RANGE. No aria-valuetext - ARIA 1.2 deprecated it on role=meter; aria-valuenow carries the value.
 
+## sparkline (`poetry_sparkline`)
+
+A trend at a glance: a small line through a series of numbers.
+
+Class: Poetry::Ui::Sparkline::Component - BEM block `poetry-ui-sparkline`.
+- `area:` (boolean) - default false - Set true to tint the area under the line.
+- `label:` (string) - The accessible name. Without one the line is decorative (aria-hidden).
+- `values:` (list) - required - The series, oldest first: two or more numbers.
+- `variant:` (symbol) - one of default|success|warning|info|destructive, default "default" - The line's color by state; default is the theme's primary.
+- PART `sparkline` - Root svg (role=img with the accessible name, or aria-hidden without label:) - the area and the line are drawn inside it | states: data-variant=default|success|warning|info|destructive (always - the resolved variant)
+- PART `sparkline-area` - The tinted shape under the line - renders with area: true
+- PART `sparkline-line` - The line through the series
+In blocks: `dashboard` - for a screen, start from the block (MCP compose/describe_block, or `bin/rails g poetry:block`), not from scratch.
+- RULE: values: is the series, oldest first: two or more numbers. The line scales to the series' own range, so it shows shape, never magnitude - the number itself belongs beside it (a Stat's value).
+- RULE: The home for one is a Stat's media slot: stat.with_media { poetry_sparkline(values: ...) }, or a table cell beside the figure it explains.
+- RULE: label: names it for assistive technology ("Velocity over five sprints"). Leave it out only where the text beside it already says how the number moved - then it is decorative.
+- RULE: variant: colors the line by state (success / warning / info / destructive), Badge's status words: color follows what the movement means, not its direction - a falling error rate is success.
+- RULE: A Sparkline has no axes, legend or tooltip. A chart that needs them is poetry-charts'.
+
 ## stat (`poetry_stat`)
 
 A single KPI: a muted label over a large metric value.
@@ -328,7 +347,7 @@ In blocks: `dashboard` - for a screen, start from the block (MCP compose/describ
 - RULE: One Stat is ONE metric: label: names it, the content block is the value - compose several as ONE bordered band (a grid in a single rounded border, a divider between them) for a dashboard row; four identical cards in a row read as a wall. The dashboard block shows it.
 - RULE: delta: carries the change text ('+12.5%'); trend: (up/down/flat) sets the arrow and the default sentiment. Override sentiment: :positive when DOWN is the good direction (costs, churn, error rate) - color follows sentiment, never the arrow.
 - RULE: Keep the value textual - tabular numerals are already applied; units and formatting belong in the content ('$45,231', '99.98%').
-- RULE: A Stat is not a chart: a trend over time goes in the media slot (or use poetry-charts).
+- RULE: A Stat is not a chart: the shape of a trend goes in the media slot as a Sparkline (stat.with_media { poetry_sparkline(values: [...]) }); a chart with axes is poetry-charts'.
 
 ## table (`poetry_table`)
 

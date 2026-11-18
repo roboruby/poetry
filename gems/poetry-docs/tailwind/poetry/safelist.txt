@@ -766,12 +766,16 @@ data-[status=pending]:*:data-[slot=trace-icon]:opacity-60
 data-[status=running]:*:data-[slot=trace-title]:shimmer
 data-[upload-state=error]:border-destructive/30
 data-[upload-state=idle]:border-dashed
+data-[variant=destructive]:text-destructive
 data-[variant=image]:*:[img]:aspect-square
 data-[variant=image]:*:[img]:object-cover
 data-[variant=image]:*:[img]:w-full
 data-[variant=image]:group-data-[upload-state=done]/attachment:opacity-100
 data-[variant=image]:group-data-[upload-state=idle]/attachment:opacity-100
 data-[variant=image]:opacity-60
+data-[variant=info]:text-info
+data-[variant=success]:text-success
+data-[variant=warning]:text-warning
 data-active:bg-background
 data-active:bg-muted/50
 data-active:focus:bg-muted
@@ -1068,6 +1072,7 @@ h-14
 h-2.5
 h-3
 h-4
+h-8
 h-9
 h-96
 h-[calc(100%-1px)]
@@ -1261,6 +1266,7 @@ outline-hidden
 outline-none
 overflow-auto
 overflow-hidden
+overflow-visible
 overflow-x-auto
 overflow-x-hidden
 overflow-y-auto

@@ -56,8 +56,8 @@ module Poetry
         field_separator hover_card icon input_group item kbd label link
         markdown marker menubar message message_scroller metadata_list meter
         navigation_menu pagination popover progress questionnaire
-        resizable scroll_area separator sheet sidebar skeleton sources spinner
-        stat table tabs timeline toast toast_trigger toaster toggle
+        resizable scroll_area separator sheet sidebar skeleton sources sparkline
+        spinner stat table tabs timeline toast toast_trigger toaster toggle
         toggle_group toolbar tooltip trace tree typeset
       ].freeze
 

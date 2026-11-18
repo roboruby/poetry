@@ -49,6 +49,15 @@ module Poetry
         render(Poetry::Ui::Badge::Component.new(**), &)
       end
 
+      # A trend at a glance: a small line through a series of numbers.
+      #
+      # @example Under a Stat's value
+      #     poetry_sparkline(values: [12, 14, 13, 18, 21], label: "Velocity over five sprints")
+      # @see Poetry::Ui::Sparkline::Component
+      def poetry_sparkline(**)
+        render(Poetry::Ui::Sparkline::Component.new(**))
+      end
+
       # A single KPI: a muted label over a large metric value.
       #
       # @example Revenue KPI with a delta

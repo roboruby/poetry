@@ -327,7 +327,7 @@ Source (adapt freely - the sample content is meant to be replaced):
 ## Block: Dashboard (`dashboard`)
 
 An overview screen's content: a header with its period and export, a row of boxed headline numbers each with its change, a records table with owner, status, progress and due date, and a recent-activity feed with the person behind each event.
-Composes: avatar, badge, button, card, icon, link, progress, stat, table. Generate: `bin/rails g poetry:block dashboard`.
+Composes: avatar, badge, button, card, icon, link, progress, sparkline, stat, table. Generate: `bin/rails g poetry:block dashboard`.
 Source (adapt freely - the sample content is meant to be replaced):
 
 <%# A data-heavy screen is judged on how much it lets a reader see at
@@ -339,8 +339,10 @@ Source (adapt freely - the sample content is meant to be replaced):
     badge's variant with show_label: false, since the row already names
     the project. An event names who did it, with an Avatar (given no
     label: beside the visible name, it is decorative).
-    A trend over time goes in the Stat's media slot (poetry-charts draws
-    one). Outline: the page's h1, then each panel's title as an h2.
+    The shape of each number's trend is a Sparkline in the Stat's media
+    slot, named for what it shows; the falling one is success, because
+    fewer overdue items is the good direction. Outline: the page's h1,
+    then each panel's title as an h2.
     Page framing: the wrapper keeps a container and breathing room;
     drop it when composing into an app shell's padded content area. %>
 <div class="mx-auto max-w-6xl space-y-6 p-6">
@@ -368,12 +370,14 @@ Source (adapt freely - the sample content is meant to be replaced):
     <div class="p-6 border-b last:border-b-0 sm:odd:border-r sm:[&:nth-last-child(-n+2)]:border-b-0 lg:border-r lg:border-b-0 lg:last:border-r-0">
       <%= poetry_stat(label: "Active projects", delta: "+2", trend: :up) do |stat| %>
         <% stat.with_description { "12 last week" } %>
+        <% stat.with_media { poetry_sparkline(values: [9, 10, 10, 12, 11, 12, 14], label: "Active projects over seven weeks", area: true) } %>
         14
       <% end %>
     </div>
     <div class="p-6 border-b last:border-b-0 sm:odd:border-r sm:[&:nth-last-child(-n+2)]:border-b-0 lg:border-r lg:border-b-0 lg:last:border-r-0">
       <%= poetry_stat(label: "Tasks completed", delta: "+18", trend: :up) do |stat| %>
         <% stat.with_description { "68 last week" } %>
+        <% stat.with_media { poetry_sparkline(values: [52, 61, 58, 66, 70, 68, 86], label: "Tasks completed over seven weeks", area: true) } %>
         86
       <% end %>
     </div>
@@ -382,12 +386,14 @@ Source (adapt freely - the sample content is meant to be replaced):
     <div class="p-6 border-b last:border-b-0 sm:odd:border-r sm:[&:nth-last-child(-n+2)]:border-b-0 lg:border-r lg:border-b-0 lg:last:border-r-0">
       <%= poetry_stat(label: "Overdue items", delta: "-3", trend: :down, sentiment: :positive) do |stat| %>
         <% stat.with_description { "10 last week" } %>
+        <% stat.with_media { poetry_sparkline(values: [14, 13, 12, 12, 11, 10, 7], label: "Overdue items over seven weeks", variant: :success, area: true) } %>
         7
       <% end %>
     </div>
     <div class="p-6 border-b last:border-b-0 sm:odd:border-r sm:[&:nth-last-child(-n+2)]:border-b-0 lg:border-r lg:border-b-0 lg:last:border-r-0">
       <%= poetry_stat(label: "Team velocity", delta: "+4", trend: :up) do |stat| %>
         <% stat.with_description { "Points per sprint" } %>
+        <% stat.with_media { poetry_sparkline(values: [24, 26, 25, 27, 29, 28, 32], label: "Velocity over seven sprints", area: true) } %>
         32
       <% end %>
     </div>

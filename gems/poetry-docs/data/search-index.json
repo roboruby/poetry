@@ -5640,6 +5640,48 @@
     "path": "/components/sources#wiring"
   },
   {
+    "title": "Sparkline",
+    "page": "Sparkline",
+    "section": "components",
+    "path": "/components/sparkline"
+  },
+  {
+    "title": "Installation",
+    "page": "Sparkline",
+    "section": "components",
+    "path": "/components/sparkline#installation"
+  },
+  {
+    "title": "Default",
+    "page": "Sparkline",
+    "section": "components",
+    "path": "/components/sparkline#default"
+  },
+  {
+    "title": "Area",
+    "page": "Sparkline",
+    "section": "components",
+    "path": "/components/sparkline#area"
+  },
+  {
+    "title": "In a stat",
+    "page": "Sparkline",
+    "section": "components",
+    "path": "/components/sparkline#in-a-stat"
+  },
+  {
+    "title": "Level",
+    "page": "Sparkline",
+    "section": "components",
+    "path": "/components/sparkline#level"
+  },
+  {
+    "title": "Status",
+    "page": "Sparkline",
+    "section": "components",
+    "path": "/components/sparkline#status"
+  },
+  {
     "title": "Spinner",
     "page": "Spinner",
     "section": "components",

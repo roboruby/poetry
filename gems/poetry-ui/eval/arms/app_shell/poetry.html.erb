@@ -25,7 +25,12 @@
     <%# The dashboard's first row: one KPI per Stat, sentiment
         follows the metric's good direction. %>
     <div class="grid gap-6 p-4 sm:grid-cols-2">
-      <%= poetry_stat(label: "Active users", delta: "+12.5%", trend: :up) { "2,847" } %>
+      <%# The shape of the trend is a Sparkline in the Stat's media
+          slot, named for what it shows; the number stays beside it. %>
+      <%= poetry_stat(label: "Active users", delta: "+12.5%", trend: :up) do |stat| %>
+        <% stat.with_media { poetry_sparkline(values: [2210, 2340, 2390, 2520, 2610, 2847], label: "Active users over six weeks", variant: :success) } %>
+        2,847
+      <% end %>
       <%= poetry_stat(label: "Error rate", delta: "-0.3%", trend: :down, sentiment: :positive) { "0.42%" } %>
       <%# A QUANTITY in a range is a Meter (role="meter progressbar"),
           never Progress - progress is an operation completing. %>

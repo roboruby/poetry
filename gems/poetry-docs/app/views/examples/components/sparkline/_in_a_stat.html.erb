@@ -1,0 +1,7 @@
+<%# Its home: the Stat's media slot, under the number it explains. %>
+<div class="w-56 rounded-xl border bg-card p-6">
+  <%= poetry_stat(label: "Deploy frequency", delta: "+18%", trend: :up) do |stat| %>
+    <% stat.with_media { poetry_sparkline(values: [2.9, 3.1, 3.0, 3.4, 3.6, 3.9, 4.2], label: "Deploys per day over seven weeks", variant: :success, area: true) } %>
+    4.2/day
+  <% end %>
+</div>

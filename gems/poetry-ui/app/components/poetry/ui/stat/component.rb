@@ -38,7 +38,8 @@ module Poetry
           "(costs, churn, error rate) - color follows sentiment, never the arrow.",
           "Keep the value textual - tabular numerals are already applied; units and formatting " \
           "belong in the content ('$45,231', '99.98%').",
-          "A Stat is not a chart: a trend over time goes in the media slot (or use poetry-charts)."
+          "A Stat is not a chart: the shape of a trend goes in the media slot as a Sparkline " \
+          "(stat.with_media { poetry_sparkline(values: [...]) }); a chart with axes is poetry-charts'."
         ].freeze
 
         renders_one :description, doc: "Muted supporting copy rendered under the value."
