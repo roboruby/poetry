@@ -11,8 +11,8 @@ module Poetry
     class PageArchitecturesTest < Minitest::Test
       REQUIRED = %w[name title purpose keywords sections states edge_cases components].freeze
       NON_EMPTY = %w[keywords sections states edge_cases components].freeze
-      # The nine vetted blocks a `block` reference may point at (or nil).
-      BLOCKS = %w[action-bar app-shell chat data-index destructive-panel page-header
+      # The eleven vetted blocks a `block` reference may point at (or nil).
+      BLOCKS = %w[action-bar app-shell chat dashboard data-index destructive-panel page-header pricing
                   section-card stepper top-nav].freeze
 
       def test_every_archetype_is_well_formed
@@ -28,6 +28,15 @@ module Poetry
           assert(block.nil? || BLOCKS.include?(block),
                  "#{entry["name"].inspect} references an unknown block: #{block.inspect}")
         end
+      end
+
+      def test_an_analytics_overview_starts_from_the_dashboard_block_and_a_shell_from_the_app_shell
+        tokens = %w[analytics overview workspace headline numbers overdue velocity recent activity progress summary]
+        best, = PageArchitectures.scored(tokens).first
+
+        assert_equal %w[analytics-overview dashboard], [best["name"], best["block"]]
+        assert_equal "app-shell", PageArchitectures.scored(%w[admin dashboard sidebar]).first.first["block"]
+        assert_equal "pricing", PageArchitectures.all.find { |entry| entry["name"] == "pricing" }["block"]
       end
 
       def test_names_are_unique

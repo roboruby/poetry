@@ -51,6 +51,7 @@ Class: Poetry::Ui::Progress::Component - BEM block `poetry-ui-progress`.
 - PART `progress-value` - The tabular percent readout - renders unless show_value: false
 - PART `progress-track` - The full-width rail the indicator fills
 - PART `progress-indicator` - The filled bar - sized by an inline width percentage computed from value:/max:
+In blocks: `dashboard` - for a screen, start from the block (MCP compose/describe_block, or `bin/rails g poetry:block`), not from scratch.
 - RULE: label: is REQUIRED - it is the progressbar's accessible name and, by default, the visible caption.
 - RULE: value: is the current progress (0..max:, default max 100); the component computes the width.
 - RULE: For an UNKNOWN duration use Spinner, not Progress - this bar is determinate.

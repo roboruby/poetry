@@ -335,7 +335,7 @@ class DocsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "the blocks gallery covers every registry block" do
-    assert_equal %w[action-bar app-shell chat data-index destructive-panel page-header pricing
+    assert_equal %w[action-bar app-shell chat dashboard data-index destructive-panel page-header pricing
                     section-card stepper top-nav],
                  Poetry::Docs::DocsCatalog.blocks.map(&:slug)
 

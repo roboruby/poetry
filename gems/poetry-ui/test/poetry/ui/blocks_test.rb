@@ -20,7 +20,7 @@ module Poetry
       end
 
       def test_the_shipped_blocks_roster
-        assert_equal %w[action-bar app-shell chat data-index destructive-panel page-header pricing
+        assert_equal %w[action-bar app-shell chat dashboard data-index destructive-panel page-header pricing
                         section-card stepper top-nav],
                      registry_blocks.keys.sort
       end

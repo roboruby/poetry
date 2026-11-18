@@ -74,6 +74,13 @@ directly for a quick route or a lone component.
 - Show each state the screen has: a checklist with one step done, an
   inbox with one unread row. Sample data all in one state hides the
   design for the others.
+- A data-heavy screen (an overview, a dashboard, a log) is judged on how
+  much it shows at once. Give the headline numbers one bordered band of
+  Stats, each with its change (`delta:`, `trend:`); put records that
+  share fields in a Table with real columns (owner, status, progress,
+  due), not a card or a sentence per record; and name who did what with
+  an Avatar. The dashboard block (`bin/rails g poetry:block dashboard`)
+  is the whole pattern.
 - A Progress bar under text that already names it takes
   `show_label: false`: the name stays for assistive technology and is not
   printed twice.

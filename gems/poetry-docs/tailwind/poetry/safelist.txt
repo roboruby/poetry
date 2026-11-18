@@ -1147,6 +1147,7 @@ justify-end
 justify-self-end
 justify-self-start
 justify-start
+last:border-b-0
 last:mt-0
 leading-7
 leading-none
@@ -1155,6 +1156,11 @@ leading-snug
 leading-tight
 left-0
 left-1/2
+lg:border-b-0
+lg:border-r
+lg:grid-cols-3
+lg:grid-cols-4
+lg:last:border-r-0
 line-clamp-1
 line-clamp-2
 list-none
@@ -1170,6 +1176,7 @@ max-w-(--skeleton-width)
 max-w-2xl
 max-w-3xl
 max-w-5xl
+max-w-6xl
 max-w-full
 max-w-max
 max-w-md
@@ -1351,6 +1358,7 @@ size-6
 size-8
 size-auto
 size-full
+sm:[&:nth-last-child(-n+2)]:border-b-0
 sm:block
 sm:col-start-2
 sm:flex
@@ -1363,6 +1371,7 @@ sm:justify-between
 sm:justify-end
 sm:max-w-sm
 sm:min-h-0
+sm:odd:border-r
 sm:place-items-start
 sm:row-span-2
 sm:text-left
@@ -1376,6 +1385,7 @@ space-y-2
 space-y-2.5
 space-y-3
 space-y-4
+space-y-6
 sr-only
 start-0
 static

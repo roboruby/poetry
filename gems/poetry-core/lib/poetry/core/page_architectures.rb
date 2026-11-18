@@ -76,8 +76,9 @@ module Poetry
                            chrome home analytics metrics],
           "sections" => ["Sidebar (primary nav, current section marked)",
                          "Top bar (breadcrumb + user menu + global actions)",
-                         "A KPI row (Stat cards, one number each)",
-                         "Content panels (charts, recent activity, tables) on a grid"],
+                         "A KPI band (one bordered row of Stats, a divider between them)",
+                         "Content panels (charts, recent activity, tables) on a grid - the `dashboard` " \
+                         "block is this content, composed into the shell"],
           "states" => ["First run: zero data - each panel shows its own empty state, not a blank grid",
                        "Loading: skeleton the panels independently so the shell stays put",
                        "Collapsed sidebar on narrow viewports (the shell owns the breakpoint)"],
@@ -86,6 +87,29 @@ module Poetry
                            "Deep nav: mark the active trail, do not just highlight the leaf"],
           "components" => %w[sidebar breadcrumb avatar card separator button icon stat],
           "block" => "app-shell"
+        },
+        {
+          "name" => "analytics-overview",
+          "title" => "Overview / analytics page",
+          "purpose" => "The numbers a team checks first, then the records and the events behind them.",
+          "keywords" => %w[overview analytics metrics numbers headline kpi stats summary progress activity
+                           velocity recent report reporting insights trends],
+          "sections" => ["Page header (what period, when it was updated, a range control, export)",
+                         "A KPI band: the headline numbers in one bordered row, each with its change",
+                         "The records behind the numbers as a Table (owner, status, progress, due)",
+                         "A recent-activity feed that names who did what, and when"],
+          "states" => ["Each number says which way it moved and against what (delta + the comparison)",
+                       "A row's status and its progress bar are one state: the bar takes the badge's variant",
+                       "First run: no data yet - each panel shows its own empty state",
+                       "Stale data: say when the numbers were last updated"],
+          "edge_cases" => ["Down can be the good direction (overdue items, churn): sentiment follows " \
+                           "meaning, not the arrow",
+                           "Records that share fields are a Table - a stack of cards hides the comparison",
+                           "Four identical stat cards read as a wall; one bordered band reads as one region",
+                           "A reader judges this screen by how much it shows at once: prefer real columns " \
+                           "(tasks 36 / 50, due Dec 5) to a sentence per record"],
+          "components" => %w[stat card table badge progress avatar button icon link],
+          "block" => "dashboard"
         },
         {
           "name" => "settings",
@@ -195,9 +219,10 @@ module Poetry
                        "The current plan is marked when signed in ('Your plan'), its CTA disabled"],
           "edge_cases" => ["Exactly one card is emphasized - two 'most popular' badges is a hierarchy bug",
                            "Equal-height cards regardless of feature-list length",
-                           "The recommended card's button is the only filled primary in the row"],
-          "components" => %w[card badge button separator icon link toggle_group],
-          "block" => "top-nav"
+                           "The recommended card sits on the inverted primary surface, so its own button " \
+                           "is :secondary - a default button there is the surface's color"],
+          "components" => %w[card badge button separator icon link accordion],
+          "block" => "pricing"
         },
         {
           "name" => "auth",

@@ -116,10 +116,16 @@ describe("layout group", () => {
 
     a.hidden = true
     b.hidden = false
-    await wait(120)
+    // When the slide starts is the observer's and the frame's to decide:
+    // on a busy machine it can begin later than any fixed wait, and this
+    // test once read the element before it had moved at all. Read the
+    // first frame that has left the old box instead.
+    let x = NaN
+    for (let i = 0; i < 400 && !(x > -100); i++) {
+      await wait(5)
+      x = parseFloat(b.style.translate.split(" ")[0])
+    }
 
-    expect(b.style.translate).not.toBe("")
-    const [x] = b.style.translate.split(" ").map(parseFloat)
     expect(x).toBeLessThan(0)
     expect(x).toBeGreaterThan(-100)
   })

@@ -57,10 +57,15 @@ module Poetry
       # @return [Array<String>]
       def editor_choice(otherwise:)
         @editor_choice ||= begin
-          chosen, how = named_editors || remembered_editors || seen_editors || asked_editors ||
+          decided = named_editors || remembered_editors || seen_editors || asked_editors
+          chosen, how = decided ||
                         [otherwise, "nothing said which, so #{otherwise.empty? ? "none" : "all of them"}"]
           say_status :editors, "#{chosen.empty? ? "none" : chosen.join(", ")} (#{how})", :cyan
-          remember_editors(chosen)
+          # Only a choice is remembered. What a run falls back to when
+          # nothing says which editor is in use is not one: written down,
+          # "none" would answer every later run, and the editor that turns
+          # up next week would never be found.
+          remember_editors(chosen) if decided
           chosen
         end
       end

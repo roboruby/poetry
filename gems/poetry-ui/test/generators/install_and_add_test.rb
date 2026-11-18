@@ -101,8 +101,15 @@ module Poetry
       assert_no_file ".mcp.json"
       assert_no_file ".cursor/mcp.json"
       assert_no_file "bin/poetry-check-hook"
-      assert_equal [], manifest["editors"]
+      refute manifest.key?("editors"), "a fallback is not a choice, and is not remembered"
       assert_equal({}, manifest["components"])
+
+      Poetry::Generators::EditorChoice.environment = { "CLAUDECODE" => "1" }
+      output = run_generator %w[--skip-bundle]
+
+      assert_includes output, "claude (found: claude by CLAUDECODE)", "the editor that turns up later is found"
+      assert_file ".mcp.json"
+      assert_equal %w[claude], manifest["editors"]
     end
 
     def test_install_wires_the_editor_it_is_told_and_the_agent_that_runs_it

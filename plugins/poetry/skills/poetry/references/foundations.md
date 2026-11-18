@@ -12,7 +12,7 @@ Class: Poetry::Ui::Icon::Component - BEM block `poetry-ui-icon`.
 - `library:` (symbol) - Per-render icon set override (defaults to config.icon_library).
 - `name:` (symbol) - required, format: icon-name - The icon's name in the active set. format: :"icon-name" is the machine-readable value contract: the registry carries it, and literal names are validated against the icon set statically - a misspelled name is caught before it can crash a render.
 - PART `icon` - The <svg> root itself - the vendored icon markup renders inside; ARIA (label: vs decorative) rides here
-In blocks: `action-bar`, `app-shell`, `chat`, `data-index`, `destructive-panel`, `page-header`, `pricing`, `section-card`, `stepper`, `top-nav` - for a screen, start from the block (MCP compose/describe_block, or `bin/rails g poetry:block`), not from scratch.
+In blocks: `action-bar`, `app-shell`, `chat`, `dashboard`, `data-index`, `destructive-panel`, `page-header`, `pricing`, `section-card`, `stepper`, `top-nav` - for a screen, start from the block (MCP compose/describe_block, or `bin/rails g poetry:block`), not from scratch.
 - RULE: Icons are decorative by default (aria-hidden); pass label: when the icon stands alone.
 - RULE: Never inline raw <svg> markup where an icon exists - use poetry_icon.
 
@@ -37,7 +37,7 @@ Content block REQUIRED (the visible link text) - a blockless call raises.
 - `external:` (boolean) - default false - Opens in a new tab with rel="noopener noreferrer" - never hand-write target=_blank.
 - `href:` (string) - required - The destination URL.
 - PART `link` - The rendered <a> - the whole component; current: marks it aria-current=page
-In blocks: `section-card`, `top-nav` - for a screen, start from the block (MCP compose/describe_block, or `bin/rails g poetry:block`), not from scratch.
+In blocks: `dashboard`, `section-card`, `top-nav` - for a screen, start from the block (MCP compose/describe_block, or `bin/rails g poetry:block`), not from scratch.
 - RULE: Use poetry_link for navigation - poetry_button for actions (never an <a> styled by hand).
 - RULE: Mark the active nav item with current: true (aria-current), never with a bespoke class.
 - RULE: external: true handles target/rel safely - never hand-write target=_blank.

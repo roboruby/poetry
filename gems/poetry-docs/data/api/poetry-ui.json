@@ -22353,7 +22353,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/stat/component.rb",
-          "line": 47
+          "line": 48
         },
         {
           "name": "description",
@@ -22370,7 +22370,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/stat/component.rb",
-          "line": 43
+          "line": 44
         },
         {
           "name": "label",
@@ -22387,7 +22387,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/stat/component.rb",
-          "line": 46
+          "line": 47
         },
         {
           "name": "media",
@@ -22404,7 +22404,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/stat/component.rb",
-          "line": 44
+          "line": 45
         },
         {
           "name": "sentiment",
@@ -22421,7 +22421,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/stat/component.rb",
-          "line": 49
+          "line": 50
         },
         {
           "name": "trend",
@@ -22438,7 +22438,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/stat/component.rb",
-          "line": 48
+          "line": 49
         },
         {
           "name": "with_description",
@@ -22455,7 +22455,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/stat/component.rb",
-          "line": 43
+          "line": 44
         },
         {
           "name": "with_media",
@@ -22472,13 +22472,13 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/stat/component.rb",
-          "line": 44
+          "line": 45
         }
       ],
       "constants": [
         {
           "name": "AGENT_RULES",
-          "value": "[\n  \"One Stat is ONE metric: label: names it, the content block is the value - compose \" \\\n  \"several in a grid (typically each inside a Card) for a dashboard row.\",\n  \"delta: carries the change text ",
+          "value": "[\n  \"One Stat is ONE metric: label: names it, the content block is the value - compose \" \\\n  \"several as ONE bordered band (a grid in a single rounded border, a divider between them) \" \\\n  \"for a dash",
           "docstring": "Projected into the registry, llms.txt, and the agent surface."
         },
         {

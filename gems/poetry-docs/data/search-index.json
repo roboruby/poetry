@@ -7644,6 +7644,30 @@
     "path": "/blocks/chat#styling"
   },
   {
+    "title": "Dashboard",
+    "page": "Dashboard",
+    "section": "blocks",
+    "path": "/blocks/dashboard"
+  },
+  {
+    "title": "Installation",
+    "page": "Dashboard",
+    "section": "blocks",
+    "path": "/blocks/dashboard#installation"
+  },
+  {
+    "title": "Default",
+    "page": "Dashboard",
+    "section": "blocks",
+    "path": "/blocks/dashboard#default"
+  },
+  {
+    "title": "Styling",
+    "page": "Dashboard",
+    "section": "blocks",
+    "path": "/blocks/dashboard#styling"
+  },
+  {
     "title": "Data index",
     "page": "Data index",
     "section": "blocks",

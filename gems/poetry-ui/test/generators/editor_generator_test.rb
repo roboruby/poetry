@@ -72,6 +72,20 @@ module Poetry
       assert_no_file ".mcp.json"
     end
 
+    def test_none_is_remembered_when_it_is_said_and_not_when_it_is_only_the_fallback
+      run_generator %w[--editor none]
+
+      assert_equal [], YAML.safe_load_file(File.join(destination_root, "config/poetry_components.yml"))["editors"]
+      assert_includes run_generator, "none (remembered in config/poetry_components.yml)"
+
+      prepare_destination
+      output = run_generator
+
+      assert_includes output, "nothing said which, so all of them"
+      refute_path_exists File.join(destination_root, "config/poetry_components.yml"),
+                         "nothing was chosen, nothing is kept"
+    end
+
     def test_none_wires_no_editor_and_an_unknown_name_is_refused_with_the_names
       output = run_generator %w[--editor none]
 
