@@ -34,7 +34,7 @@ module Poetry
               value :value, from: :value_number
               value :from, from: :from_number
               value :locale, from: :locale_string, if: -> { locale.present? }
-              value :format, from: :format_json, if: -> { format.present? }
+              value :format, from: :format_json, if: -> { number_format.present? }
               value :spring
               value :trigger
               value :delay, if: -> { delay.positive? }
@@ -57,6 +57,21 @@ module Poetry
         part "number-ticker", "The number; the count runs in the aria-hidden display"
         part "number-ticker-display", "The visible digits, counted up by the controller and restored to the " \
                                       "server's text when the count lands"
+
+        # The format: option's value. The reader named after the option
+        # is Rails' to ask (see below), so the component reads it here.
+        #
+        # @api private
+        # @return [Hash, nil]
+        def number_format = attribute("format")
+
+        # Rails reads `format` off what it renders and takes the answer for
+        # the format of the template. It asks whenever a render goes through
+        # the renderer, as a render from a controller does, and the option's
+        # Hash raised `Invalid formats` there. So the component answers Rails
+        # itself and leaves it with its default. Defined without `def`, so
+        # the reference keeps documenting `format` as the option it is.
+        define_method(:format) { nil }
 
         def before_render
           ensure_motion_options!
@@ -90,7 +105,7 @@ module Poetry
 
         private
 
-        def format_options = (format || {}).to_h.transform_keys(&:to_s)
+        def format_options = (number_format || {}).to_h.transform_keys(&:to_s)
 
         def value_number = value.to_f
         def from_number = from.to_f

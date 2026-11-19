@@ -77,6 +77,7 @@
 - MessageScroller catches up with shadcn's hook since the port. Both resize observers share one frame, so resizing the tail spacer inside the observed content no longer fires "ResizeObserver loop completed with undelivered notifications" while a reply streams. A new `anchor: true` turn stays at the reading line under `auto_scroll` while its reply streams, and following takes over once the reply fills the viewport. The root's `data-scrollable` leaves `end` off while following, so the jump button stays hidden as chunks land.
 - `poetry:rename` did not rename an icon declared in Ruby or in a template's data: that warning carried no subject for the rename to act on. It does now.
 - Enter on a Tree row whose label is a link follows the link. The link rides `tabindex="-1"`, since the row is the tab stop, so a keyboard had no way to it: Enter toggled a parent and did nothing on a leaf. A parent that is a link follows it too, and still folds with the arrow keys.
+- `renderable-reader` says what is true of Rails now. It read that from Rails 8.2 every render in a view goes through the renderer, which Rails main did for a time and stopped doing on 2026-10-30 (rails/rails#59447). A render from a controller goes through it, on every Rails, and the finding says so.
 
 ## [0.1.13] - 2026-10-13
 

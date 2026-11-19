@@ -19,6 +19,7 @@
 ### Fixed
 
 - `useSpring` springs a value that has no unit. A bare number went to the engine as a string, which the engine cannot animate, so the property landed on its target in one frame: a Dock's items swelled at once. A number now goes as a number. `from:` says where the property rests before the first set, since the engine reads a property the element does not carry yet as 0; the Dock passes `from: 1`.
+- NumberTicker with `format:` renders from a controller. Rails reads `format` off what it renders and takes the answer for the format of the template; the option's reader answered with its Hash, so `render Poetry::Motion::NumberTicker::Component.new(value:, format: ...)` in an action raised `Invalid formats`, on every Rails. A render in a view was not affected. The option keeps its name and the component leaves Rails with its default, as NumberField does. A test holds every component in the gem to the rule.
 
 ### Changed
 

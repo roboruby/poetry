@@ -205,11 +205,12 @@
         answer for the format of the template. An option, a style or a slot
         named <code>format</code> defines that reader, and it answers with
         the declared value, so a render through the renderer raises. A render
-        from a controller has always gone through it. From Rails 8.2 a
-        render in a view goes through it too, which is every helper call on
-        the page. <code>poetry:check</code> reports the declaration as
-        <code>renderable-reader</code>, a warning before 8.2 and an error
-        from it. Keep the keyword for your callers, read the value under
+        from a controller goes through it, on every Rails. A render in a
+        view does not: Rails main sent those through the renderer too for a
+        time, and stopped at the end of October 2026.
+        <code>poetry:check</code> reports the declaration as
+        <code>renderable-reader</code>, a warning on every Rails. Keep the
+        keyword for your callers, read the value under
         another name, and answer Rails yourself with
         <code>define_method(:format) { nil }</code> beside the declaration.
       </p>

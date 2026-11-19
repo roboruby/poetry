@@ -92,6 +92,7 @@
 - A destructive item is red in DropdownMenu, ContextMenu and Menubar, in all nine themes. Every Poetry menu wears the translucent panel, whose rule turned a destructive item's text and icon back to the accent foreground and, being `!important`, beat `variant: :destructive` and any class a caller passed. The rule keeps its neutral focus background and leaves the colour alone.
 - `bin/rails g poetry:install --pretend` writes nothing. The editor it wires is set up by `poetry:editor`, a run of its own that was not told, so a pretend install wrote the MCP config, the check hook and the remembered choice for real. `poetry:editor --pretend` also leaves alone the files it merges into (`.mcp.json`, `.claude/settings.json`, `.stimulus-lsp/config.json`), which it used to rewrite.
 - A chip's Remove and Retry buttons are named after the chip. Every file chip of a FileInput or a Composer, and every reference chip a Composer's menu adds, had a button called only "Remove", so a row of three chips read as "Remove" three times to a screen reader. Each is now named by its own label and the chip's title together ("Remove Q3 plan.pdf"), in any locale.
+- `poetry:check` reports `renderable-reader` as a warning on every Rails. It was an error on Rails 8.2, for a way of rendering views that Rails main has since taken back; a component with a `format` option still raises when a controller renders it, which the finding says.
 
 ## [0.1.13] - 2026-10-13
 

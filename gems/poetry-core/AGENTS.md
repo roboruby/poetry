@@ -60,7 +60,7 @@ files against the manifest stamped at last bless.
   warning until then. The gems' own gate stays the strict posture.
 - No component declares an option, a style or a slot named `format`:
   Rails reads that name off what it renders as the template's format,
-  and from 8.2 every render in a view asks. `poetry check` flags it
+  and a render from a controller raises on it. `poetry check` flags it
   (`renderable-reader`, `Check::RenderableReaders`); a class that defines
   `format` itself and reads the value under another name is the shape to
   copy (NumberField's `number_format`).

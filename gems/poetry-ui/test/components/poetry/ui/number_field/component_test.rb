@@ -22,8 +22,8 @@ module Poetry
 
         # Rails asks what it renders for `format` and reads the answer as
         # the format of the template. A render that goes through the
-        # renderer asks, and from Rails 8.2 a render in a view does too, so
-        # the option's Hash is never what the component answers with.
+        # renderer asks, as a render from a controller does, so the
+        # option's Hash is never what the component answers with.
         def test_a_display_format_renders_through_the_renderer
           component = Component.new(name: "price", format: CURRENCY)
 

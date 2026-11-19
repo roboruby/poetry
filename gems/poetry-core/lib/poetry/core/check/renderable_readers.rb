@@ -10,9 +10,11 @@ module Poetry
       # the format of the template. An `option :format`, a `style :format`
       # or a slot named `format` defines that reader, and it answers with
       # the declared value. A render through the renderer then raises
-      # `Invalid formats`. A render from a controller has always gone
-      # through it; from Rails 8.2 a render in a view goes through it too,
-      # which is every helper call on the page.
+      # `Invalid formats`. A render from a controller goes through it, on
+      # every Rails. A render in a view does not: Rails main sent those
+      # through the renderer too for a time, and stopped on 2026-10-30
+      # (rails/rails#59447), so the finding is a warning wherever it is
+      # found and not an error on the next Rails.
       #
       # A class that answers Rails itself is left alone: one that defines
       # `format` in its own body, with `def` or `define_method`, keeps the
@@ -32,8 +34,8 @@ module Poetry
         # A rule over a Ruby file; it reads the source alone and needs no
         # catalog.
         #
-        # @param severity [Symbol] :warning, or :error where the host's
-        #   Rails renders a view through the renderer
+        # @param severity [Symbol] :warning, or :error for a caller that
+        #   holds its components to the rule
         def initialize(severity: :warning)
           @severity = severity
         end
@@ -106,8 +108,8 @@ module Poetry
         # The finding's sentence.
         def message(name)
           "#{name} :#{READER} defines the reader Rails asks a component for the format of its template, and it " \
-            "answers with the declared value: a render through the renderer raises `Invalid formats`, and from " \
-            "Rails 8.2 every render in a view goes through it - keep the keyword and read the value under another " \
+            "answers with the declared value: a render through the renderer, as a render from a controller is, " \
+            "raises `Invalid formats` - keep the keyword and read the value under another " \
             "name, with `define_method(:#{READER}) { nil }` beside the declaration, or rename it"
         end
       end

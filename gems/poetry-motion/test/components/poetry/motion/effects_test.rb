@@ -94,6 +94,23 @@ module Poetry
         assert_equal "98.2%", page.find("[data-slot=number-ticker-display]", visible: :all).text
       end
 
+      # Rails asks what it renders for `format` and reads the answer as the
+      # format of the template. A render that goes through the renderer
+      # asks, as a render from a controller does, so the option's Hash is
+      # never what the component answers with.
+      def test_number_ticker_with_a_format_renders_through_the_renderer
+        component = NumberTicker::Component.new(value: 48_250.5, format: { style: "currency", currency: "USD" })
+
+        html = vc_test_controller.view_context.render(renderable: component)
+
+        assert_includes html, "$48,250.50"
+        assert_includes html, "data-poetry--motion--number-ticker-format-value"
+        assert_nil component.format, "Rails is left with its default"
+        kept = component.number_format.to_h.transform_keys(&:to_s)
+
+        assert_equal({ "style" => "currency", "currency" => "USD" }, kept)
+      end
+
       def test_number_ticker_rejects_tokens_it_does_not_know
         assert_raises(ActiveModel::ValidationError, ArgumentError) do
           render_inline(NumberTicker::Component.new(value: 1, spring: :limp))

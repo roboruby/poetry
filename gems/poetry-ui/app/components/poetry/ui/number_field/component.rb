@@ -162,9 +162,9 @@ module Poetry
         def number_format = attribute("format")
 
         # Rails reads `format` off what it renders and takes the answer for the
-        # format of the template. It asks every renderable that answers, and
-        # from Rails 8.2 it asks in a view too, so the option's Hash is never
-        # the answer: Rails is left with its default. Defined without `def`, so
+        # format of the template. It asks whenever a render goes through the
+        # renderer, as a render from a controller does, so the option's Hash is
+        # never the answer: Rails is left with its default. Defined without `def`, so
         # the reference keeps documenting `format` as the option it is.
         define_method(:format) { nil }
 
