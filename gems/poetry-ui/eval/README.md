@@ -232,19 +232,35 @@ What it found the day it was written:
 - **The frozen arms:** poetry 8 of 8, the raw arm 0 of 8 (each opens; none
   closes on Escape).
 - **The five stored standing runs, generated arms:** the raw arm opened 40
-  of 40 and passed 15; the poetry arm opened 16 of 40 and passed 16. In 19
-  of the 24 that did not open, the agent had written a `poetry_button`
+  of 40 and passed 15; the poetry arm opened 20 of 40 and passed 20. In 19
+  of the 20 that did not open, the agent had written a `poetry_button`
   inside `with_trigger`, a slot that is already a Button: a button in a
   button, which the parser pulls apart, so the click opens nothing. No gate
   saw it and `poetry check` said nothing. `check` reports it now
   (`nested-control`). The judge was shown closed dialogs for those arms,
-  and for once what it was told about the click was true.
+  and for once what it was told about the click was true. Five tasks
+  carried it (dialog, overlay, mobile sheet, menu, floating), each in four
+  runs of the five; the run of 2026-07-11-anyof had none.
 - **A fault in the rig's own click.** The trigger finder took the first
   candidate text that matched anything visible. On the searchable select
   that was the wrapper around the whole control, whose trigger reads
   "Next.js", so the click opened nothing and the frozen capture showed the
   poetry arm closed. The finder now looks for a real control under every
   spelling first. The frozen captures were recorded again that day.
+- **A second fault in the rig's click, found the same evening.** A date
+  field's trigger reads as the date the agent chose, which no list of
+  spellings holds, so four working date pickers were scored as having
+  nothing to click: the poetry arm's count above was first written as 16
+  of 40. With no spelling on the page, the finder now takes a control that
+  says it opens something (`aria-haspopup`, `aria-expanded`,
+  `popovertarget`, a combobox, a `summary`).
+- **The eight tasks generated again on 2026-11-18** (the poetry arm only,
+  the same model and setup as July, one run, $4.04; its files are kept
+  outside the repository): 8 of 8 pass every step. The agent wrote each
+  trigger as `with_trigger(variant: ...) { "label" }` from the start. The
+  new check rule never fired, so the run shows the pages working and does
+  not show the rule at work during generation. July had one clean run in
+  five; one run of eight pages is a small sample.
 
 ### How the Poetry pages were drawn before 2026-11-17
 

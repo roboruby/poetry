@@ -17,6 +17,10 @@ POETRY_EVAL_REVEAL = Poetry::Eval::REVEAL
 
 # What a person would use to open something: tried first, under every spelling.
 POETRY_EVAL_CONTROLS = "button, summary, a[href], [role=button], [role=combobox]"
+# Controls that declare they open something, for a page whose trigger
+# matches none of its task's spellings.
+POETRY_EVAL_POPUP_CONTROLS = "button[aria-haspopup], button[aria-expanded], button[popovertarget], " \
+                             "[role=combobox], [role=button][aria-haspopup], summary"
 
 # Tags preferred on text-length ties when picking the reveal trigger.
 POETRY_EVAL_INTERACTIVE_TAGS = %w[button summary a].freeze
@@ -50,7 +54,12 @@ def poetry_ui_eval_reveal_target(session, candidates)
     input = session.all("input", visible: true, wait: 0).find { |el| el.value.to_s.match?(pattern) }
     return input if input
   end
-  nil
+  # No spelling on the page: a trigger can read as anything (a date field
+  # shows the date the agent chose, which no list of spellings holds). A
+  # control that says it opens something is the trigger then. Found on
+  # the run of 2026-11-18, where a working date picker was scored as
+  # having nothing to click.
+  session.all(POETRY_EVAL_POPUP_CONTROLS, visible: true, wait: 0).first
 end
 
 def poetry_ui_eval_reveal(session, task)
