@@ -1,6 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
 import { useAnnounce } from "@poetry/controllers/behaviors/announce"
 import { useTimeout } from "@poetry/controllers/behaviors/interval"
+import { nameChipActions } from "@poetry/controllers/helpers/chip_actions"
 import { isImeKeydown } from "@poetry/controllers/helpers/escape"
 import { scoreItem, SCORE_HIDDEN } from "@poetry/controllers/helpers/filter_rank"
 import { teardown } from "@poetry/controllers/helpers/scope"
@@ -783,6 +784,8 @@ export default class ComposerMenuController extends Controller {
     chip.setAttribute("data-label", label)
     // textContent, never innerHTML: the label is the host's data.
     if (title) title.textContent = label
+    // The remove button is named after its chip, not "Remove" alone.
+    nameChipActions(chip)
     if (media && icon) media.replaceChildren(icon.cloneNode(true))
     field.type = "hidden"
     field.name = name

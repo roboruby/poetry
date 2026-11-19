@@ -83,6 +83,33 @@ module Poetry
           assert_includes html, 'data-message-id="7"'
         end
 
+        def test_a_row_being_written_is_marked_and_out_of_the_logs_hearing
+          row = lambda do |arguments|
+            Nokogiri::HTML5.fragment(ApplicationController.renderer.render(
+                                       inline: %(<%= poetry_message_scroller_item(id: 7, #{arguments}) { "Two" } %>),
+                                       layout: false
+                                     )).at_css("[data-slot=message-scroller-item]")
+          end
+          writing = row.call("streaming: true")
+          finished = row.call("streaming: false")
+
+          assert_equal "off", writing["aria-live"]
+          assert writing.key?("data-streaming")
+          assert_nil writing["aria-busy"], "a stale aria-busy can hide a stopped reply from a screen reader"
+          assert_nil finished["aria-live"]
+          refute finished.key?("data-streaming")
+          assert_equal "7", writing["data-message-id"]
+        end
+
+        def test_the_log_carries_the_controller_that_speaks_for_a_reply_being_written
+          log = Nokogiri::HTML5.fragment(render_scroller { "x" }).at_css("[role=log]")
+
+          assert_equal "poetry--core--reply-announcer", log["data-controller"]
+          assert_equal "A reply is being written", log["data-poetry--core--reply-announcer-replying-value"]
+          assert_equal "content", log["data-poetry--core--message-scroller-target"]
+          assert_equal "additions", log["aria-relevant"]
+        end
+
         def test_jump_button_is_a_poetry_button_wired_to_scroll_to_end
           html = render_scroller { "x" }
 

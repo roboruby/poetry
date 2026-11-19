@@ -40,7 +40,9 @@ class ChatResponseJob < ApplicationJob
     chat.before_message do
       reply = chat.messages.where(role: "assistant").order(:id).last
       text = +""
-      stream.show(reply) if reply
+      # The reply has begun and has no words yet: its row is being
+      # written from here until after_message draws it finished.
+      stream.show(reply, streaming: true) if reply
     end
     chat.after_message do
       stream.show(reply.reload) if reply

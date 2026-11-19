@@ -6,7 +6,9 @@
     Stop from it, so a reload in the middle of a reply shows Stop.
     Everything the server touches hangs off two ids. New turns are
     appended to "chat-thread-messages", one poetry_message_scroller_item
-    per message, and a reply's row is replaced as its text grows. The
+    per message, and a reply's row is replaced as its text grows: pass
+    streaming: true on that row until its last drawing, so a screen
+    reader hears the reply once and not every drawing of it. The
     composer's action slot is "chat-action": redraw it alone with
     poetry_composer_action(id: "chat", status:) when a reply starts and
     when it ends - never the form, the draft lives there.

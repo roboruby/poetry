@@ -1,0 +1,10 @@
+<%# dictation: true adds a microphone. Press it and speak: the words are
+    written where the caret is, and a second press stops. The browser
+    asks for the microphone first, and decides where the sound becomes
+    words (Chrome sends it to Google). A browser that cannot recognize
+    speech shows no microphone. %>
+<div class="mx-auto w-full max-w-md">
+  <%= poetry_composer(id: "composer-dictation", dictation: true, placeholder: "Type or dictate a message",
+                      url: composer_demo_messages_path(composer: "composer-dictation"),
+                      stop_url: composer_demo_stop_path(composer: "composer-dictation")) %>
+</div>

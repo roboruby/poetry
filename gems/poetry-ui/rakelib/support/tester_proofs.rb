@@ -29,6 +29,25 @@ class PoetryTesterProofs
     composer_keeps_the_page_when_a_menus_server_fails: "composer keeps the page and the draft when a menu's " \
                                                        "server answers with an error or without the frame",
     composer_takes_a_suggested_prompt: "composer takes a suggested prompt: one writes and sends, one only writes",
+    composer_dictates_at_the_caret: "composer dictation writes what a scripted recognizer hears at the caret, " \
+                                    "keeps focus in the field, wakes Send and stops on a second press",
+    composer_dictation_yields_and_says_why: "composer dictation ends when the field is typed in, and says on the " \
+                                            "page why it cannot listen",
+    radio_group_chooses_by_keyboard_and_pointer: "radio group chooses by arrow key and by pointer, and reports " \
+                                                 "what the form submits",
+    radio_group_refuses_a_disabled_item: "radio group refuses a disabled item and names a value it does not have",
+    tabs_activate_by_keyboard_and_pointer: "tabs activate by arrow key and by pointer, by value or by label, and " \
+                                           "show the active panel",
+    tabs_walk_a_vertical_list_past_a_disabled_tab: "tabs walk a vertical list past a disabled tab",
+    tree_opens_and_closes_a_parent: "tree opens a parent by keyboard and closes it by its toggle, showing and " \
+                                    "hiding the rows under it",
+    accordion_opens_one_and_closes_the_other: "accordion opens an item by keyboard and closes the one that was " \
+                                              "open; a single one keeps its open item open",
+    accordion_holds_several_open: "accordion on multiple holds several items open and closes one by pointer",
+    data_table_selects_rows: "data table selects a row by keyboard, a Shift range and every row, and reads the " \
+                             "header's mixed state",
+    data_table_follows_sort_and_filter: "data table reads the sorted column, follows a heading's link and " \
+                                        "submits the filter",
     registration_guard_passes: "registration guard finds every poetry controller registered",
     registration_guard_names_the_stray: "registration guard names an unregistered poetry controller"
   }.freeze
@@ -313,6 +332,295 @@ class PoetryTesterProofs
       (() => { const f = document.activeElement; return f.tagName === "TEXTAREA" ? [f.selectionStart, f.selectionEnd] : null })()
     JS
     raise "the caret after a writing prompt #{caret.inspect}" unless caret == [8, 8]
+  end
+
+  # A recognizer the proof scripts, in the place the browser's own would
+  # be: the controller takes whichever the page has when the button is
+  # pressed. Real speech cannot be proven here; what the controller does
+  # with what a recognizer reports can.
+  SCRIPTED_RECOGNIZER = <<~JS
+    window.SpeechRecognition = class {
+      constructor() { window.__recognizer = this; this.calls = [] }
+      start() { this.calls.push("start") }
+      stop() { this.calls.push("stop") }
+      abort() { this.calls.push("abort") }
+      hears(...phrases) {
+        this.onresult({ results: phrases.map(([transcript, isFinal]) => Object.assign([{ transcript }], { isFinal })) })
+      }
+    }
+  JS
+
+  # Dictation with a scripted recognizer: the microphone shows, a pointer
+  # press leaves focus in the field, the words land where the caret was
+  # and wake Send, and a second press stops.
+  def composer_dictates_at_the_caret
+    visit("/previews/poetry/ui/composer/with_dictation")
+    composer = Poetry::Ui::Testing::Composer.new("#composer-dictation", session: @session)
+    mic = @session.find("[data-slot='composer-dictate']")
+    field = @session.find("#composer-dictation textarea")
+    raise "the microphone is born pressed" unless mic["aria-pressed"] == "false"
+
+    @session.execute_script(SCRIPTED_RECOGNIZER)
+    composer.write("Call Lumen about the delay")
+    @session.execute_script("arguments[0].setSelectionRange(10, 10)", field)
+    mic.click
+    held = @session.evaluate_script("document.activeElement === arguments[0]", field)
+    raise "a press took focus from the field" unless held
+    raise "pressed before the recognizer listens" unless mic["aria-pressed"] == "false"
+
+    @session.execute_script("window.__recognizer.onstart()")
+    raise "not pressed while listening" unless mic["aria-pressed"] == "true"
+
+    @session.execute_script("window.__recognizer.hears(['labs', false])")
+    @session.execute_script("window.__recognizer.hears(['Labs today', true])")
+    raise "the field holds #{field.value.inspect}" unless field.value == "Call Lumen Labs today about the delay"
+
+    caret = @session.evaluate_script("arguments[0].selectionStart", field)
+    raise "the caret is at #{caret}" unless field.value[0, caret] == "Call Lumen Labs today"
+
+    composer.write("")
+    @session.execute_script("window.__recognizer.onend()")
+    mic.click
+    @session.execute_script("window.__recognizer.onstart(); window.__recognizer.hears(['two orders are late', true])")
+    raise "dictated words did not wake Send" if @session.has_css?("#composer-dictation[data-empty]", wait: 0)
+
+    mic.click
+    calls = @session.evaluate_script("window.__recognizer.calls")
+    raise "a second press did not stop: #{calls.inspect}" unless calls == %w[start stop]
+
+    @session.execute_script("window.__recognizer.onend()")
+    raise "still pressed after it stopped" unless mic["aria-pressed"] == "false"
+    raise "stopping lost the words: #{field.value.inspect}" unless field.value == "two orders are late"
+  end
+
+  # Typing while it listens ends dictation and keeps what was typed; a
+  # microphone the browser refuses is said on the page, and the next
+  # press clears it.
+  def composer_dictation_yields_and_says_why
+    visit("/previews/poetry/ui/composer/with_dictation")
+    mic = @session.find("[data-slot='composer-dictate']")
+    field = @session.find("#composer-dictation textarea")
+    status = @session.find("[data-slot='composer-dictation-status']", visible: :all)
+
+    @session.execute_script(SCRIPTED_RECOGNIZER)
+    mic.click
+    @session.execute_script("window.__recognizer.onstart(); window.__recognizer.hears(['call the', false])")
+    field.send_keys(" warehouse")
+    calls = @session.evaluate_script("window.__recognizer.calls")
+    raise "typing did not end it: #{calls.inspect}" unless calls == %w[start abort] && mic["aria-pressed"] == "false"
+
+    @session.execute_script("window.__recognizer.hears(['call the office', true])")
+    raise "a late phrase wrote over what was typed: #{field.value.inspect}" unless field.value == "call the warehouse"
+
+    mic.click
+    @session.execute_script("window.__recognizer.onerror({ error: 'not-allowed' }); window.__recognizer.onend()")
+    raise "a refused microphone is not said: #{status.text(:all).inspect}" unless
+      status.visible? && status.text.include?("not allowed") && status["role"] == "alert"
+    raise "pressed with nothing listening" unless mic["aria-pressed"] == "false"
+
+    mic.click
+    raise "the reason outlived the next press" if status.visible?
+  end
+
+  # The radio group through both paths: the arrow keys choose as they
+  # move, a press chooses the pressed item, and the native radio follows.
+  def radio_group_chooses_by_keyboard_and_pointer
+    visit("/previews/poetry/ui/radio_group/default")
+    group = Poetry::Ui::Testing::RadioGroup.new(root_for("radio_group"), session: @session)
+
+    raise "values #{group.values.inspect}" unless group.values == %w[default comfortable compact]
+    raise "born with #{group.value.inspect}" unless group.value == "comfortable" && group.submitted == "comfortable"
+
+    group.choose("compact", via: :keyboard)
+    raise "keyboard left #{group.value.inspect}, form #{group.submitted.inspect}" unless group.submitted == "compact"
+
+    group.choose("default", via: :keyboard)
+    raise "the arrows did not wrap to #{group.value.inspect}" unless group.value == "default"
+
+    group.choose(:comfortable)
+    raise "pointer left #{group.value.inspect}, form #{group.submitted.inspect}" unless group.submitted == "comfortable"
+  end
+
+  # A disabled item is reported, not pressed; a value that is not there is named.
+  def radio_group_refuses_a_disabled_item
+    visit("/previews/poetry/ui/radio_group/disabled_item")
+    group = Poetry::Ui::Testing::RadioGroup.new(root_for("radio_group"), session: @session)
+    locked = group.values.find { |value| group.disabled?(value) } or raise "the preview has no disabled item"
+    before = group.value
+
+    refused = begin
+      group.choose(locked)
+      false
+    rescue Capybara::ExpectationNotMet => e
+      e.message.include?("disabled")
+    end
+    raise "a disabled item was chosen" unless refused && group.value == before
+
+    named = begin
+      group.choose("nowhere")
+      false
+    rescue Capybara::ElementNotFound => e
+      e.message.include?(group.values.inspect)
+    end
+    raise "a missing value did not list the values" unless named
+  end
+
+  # The tabs through both paths, a tab named by value and by label.
+  def tabs_activate_by_keyboard_and_pointer
+    visit("/previews/poetry/ui/tabs/default")
+    tabs = Poetry::Ui::Testing::Tabs.new(root_for("tabs"), session: @session)
+
+    raise "labels #{tabs.labels.inspect}" unless tabs.labels == %w[Account Password]
+    raise "born on #{tabs.active.inspect}" unless tabs.active == "account"
+    raise "account panel #{tabs.panel_text.inspect}" unless tabs.panel_text.include?("account")
+
+    tabs.activate("Password", via: :keyboard)
+    raise "keyboard left #{tabs.active.inspect}" unless tabs.active == "password"
+    raise "password panel #{tabs.panel_text.inspect}" unless tabs.panel_text.include?("password")
+
+    tabs.activate("account")
+    raise "pointer left #{tabs.active.inspect}" unless tabs.active == "account"
+    raise "the other panel is still showing" if @session.has_text?("Change your password here.", wait: 0)
+  end
+
+  # A vertical list moves on Down, and the walk steps over a disabled tab.
+  def tabs_walk_a_vertical_list_past_a_disabled_tab
+    visit("/previews/poetry/ui/tabs/vertical_with_disabled")
+    tabs = Poetry::Ui::Testing::Tabs.new(root_for("tabs"), session: @session)
+    locked = tabs.values.find { |value| tabs.disabled?(value) } or raise "the preview has no disabled tab"
+    last = (tabs.values - [locked]).last
+    raise "the disabled tab is not between two others: #{tabs.values.inspect}" if last == tabs.active
+
+    tabs.activate(last, via: :keyboard)
+    raise "the walk ended on #{tabs.active.inspect}" unless tabs.active == last
+
+    refused = begin
+      tabs.activate(locked)
+      false
+    rescue Capybara::ExpectationNotMet
+      true
+    end
+    raise "a disabled tab was activated" unless refused && tabs.active == last
+  end
+
+  # The tree: a closed parent hides its rows, opens from the keyboard and
+  # closes from its toggle.
+  def tree_opens_and_closes_a_parent
+    visit("/previews/poetry/ui/tree/default")
+    tree = Poetry::Ui::Testing::Tree.new(root_for("tree"), session: @session)
+
+    raise "rows #{tree.rows.inspect}" unless tree.rows == %w[docs guides README.md src LICENSE]
+    raise "src is not a closed parent" unless tree.parent?("src") && !tree.expanded?("src")
+    raise "main.rb shows under a closed parent" if tree.showing?("main")
+    raise "levels #{[tree.level("docs"), tree.level("guides"), tree.level("intro")].inspect}" unless
+      [tree.level("docs"), tree.level("guides"), tree.level("intro")] == [1, 2, 3]
+
+    tree.expand("src", via: :keyboard)
+    raise "src did not open: #{tree.rows.inspect}" unless tree.expanded?("src") && tree.rows.include?("main.rb")
+
+    tree.collapse("docs")
+    raise "docs did not close: #{tree.rows.inspect}" unless tree.rows == %w[docs src main.rb LICENSE]
+
+    tree.expand("docs").expand("guides", via: :keyboard).collapse("guides", via: :keyboard)
+    raise "guides did not close: #{tree.rows.inspect}" if tree.showing?("intro")
+
+    leaf = begin
+      tree.expand("LICENSE")
+      false
+    rescue Capybara::ExpectationNotMet => e
+      e.message.include?("no rows under it")
+    end
+    raise "a row with nothing under it was opened" unless leaf
+  end
+
+  # A single accordion: opening one closes the other, and the open one
+  # stays open when it is pressed again.
+  def accordion_opens_one_and_closes_the_other
+    visit("/previews/poetry/ui/accordion/default")
+    accordion = Poetry::Ui::Testing::Accordion.new(root_for("accordion"), session: @session)
+
+    raise "values #{accordion.values.inspect}" unless accordion.values == %w[shipping returns warranty]
+    raise "born with #{accordion.open.inspect} open" unless accordion.open == %w[shipping]
+
+    accordion.expand("returns", via: :keyboard)
+    raise "keyboard left #{accordion.open.inspect} open" unless accordion.open == %w[returns]
+    raise "the panel has no text" if accordion.panel_text("returns").empty?
+
+    kept = begin
+      accordion.collapse("returns")
+      false
+    rescue Capybara::ExpectationNotMet => e
+      e.message.include?("collapsible")
+    end
+    raise "a single accordion let its open item close" unless kept && accordion.open?("returns")
+
+    accordion.expand(accordion.labels.last)
+    raise "a label did not name the item: #{accordion.open.inspect}" unless accordion.open == %w[warranty]
+  end
+
+  # On multiple, items open beside each other and close one at a time.
+  def accordion_holds_several_open
+    visit("/previews/poetry/ui/accordion/multiple")
+    accordion = Poetry::Ui::Testing::Accordion.new(root_for("accordion"), session: @session)
+    values = accordion.values
+
+    values.each { |value| accordion.expand(value, via: :keyboard) }
+    raise "not every item opened: #{accordion.open.inspect}" unless accordion.open == values
+
+    accordion.collapse(values.first)
+    raise "closing one left #{accordion.open.inspect}" unless accordion.open == values.drop(1)
+  end
+
+  # Selection: one row from the keyboard, a Shift range, every row, none.
+  def data_table_selects_rows
+    visit("/previews/poetry/ui/data_table/selectable")
+    table = Poetry::Ui::Testing::DataTable.new(root_for("data_table"), session: @session)
+
+    raise "headers #{table.headers.inspect}" unless table.headers == %w[Invoice Customer Amount]
+    raise "rows #{table.rows.inspect}" unless table.rows.first == ["INV-001", "Acme", "$250.00"]
+    raise "born with #{table.selected.inspect}" unless table.selected.empty? && table.all_state == "false"
+
+    table.select("INV-002", via: :keyboard)
+    raise "one row: #{table.selected.inspect}, header #{table.all_state}" unless
+      table.selected == %w[INV-002] && table.all_state == "mixed"
+    raise "the row does not say it is selected" unless @session.has_css?("tr[aria-selected='true']", count: 1)
+
+    table.deselect("INV-002").select_range("INV-001", "INV-003")
+    raise "the range: #{table.selected.inspect}" unless table.selected == %w[INV-001 INV-002 INV-003]
+    raise "the header over every row: #{table.all_state}" unless table.all_state == "true"
+
+    table.deselect("INV-002")
+    table.deselect_all
+    raise "cleared: #{table.selected.inspect}, header #{table.all_state}" unless
+      table.selected.empty? && table.all_state == "false"
+
+    table.select_all(via: :keyboard)
+    raise "every row: #{table.selected.inspect}" unless table.selected.size == 3
+  end
+
+  # The server's half: the sorted column is read from the headings, a
+  # heading's link is followed and the filter submitted, each to the
+  # address it names.
+  def data_table_follows_sort_and_filter
+    visit("/previews/poetry/ui/data_table/default")
+    table = Poetry::Ui::Testing::DataTable.new(root_for("data_table"), session: @session)
+
+    raise "sorted #{table.sorted.inspect}" unless table.sorted == %w[Invoice ascending]
+
+    table.sort_by("Customer")
+    raise "the address after sorting: #{@session.current_url}" unless
+      @session.current_url.include?("sort=customer") && @session.current_url.include?("dir=asc")
+
+    table.filter("acme")
+    raise "the address after filtering: #{@session.current_url}" unless @session.current_url.include?("q=acme")
+
+    unknown = begin
+      table.sort_by("Amount")
+      false
+    rescue Capybara::ElementNotFound => e
+      e.message.include?("no sortable column")
+    end
+    raise "a column with no sort link was sorted" unless unknown
   end
 
   # The registration guard finds nothing missing on a healthy page.

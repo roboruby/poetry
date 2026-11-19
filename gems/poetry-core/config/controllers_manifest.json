@@ -745,6 +745,47 @@
       "unlockScroll": "Balances {@link lockScroll}; safe when already unlocked."
     }
   },
+  "poetry--core--dictation": {
+    "doc": "Dictation for a text field: a button that writes what is said into the field, through the browser's own speech recognition (the Web Speech API). Poetry sends nothing anywhere itself; the browser decides where the sound is turned into words, and some send it to a service of their maker's. A browser with no recognition has no dictation: the button is rendered hidden and is shown only where there is something behind it.\n\nA press starts listening and a second press stops. The words go where the caret was when listening began, over the selection if there was one, and each thing heard is written as it arrives: a phrase still being heard is rewritten until the recognizer settles on it. Every write is a real input event, so whatever watches the field (a composer reading its emptiness, an autosizing field) sees dictation as typing.\n\nTyping while listening ends it at once and keeps the field as the person has it, since the next phrase heard would otherwise write over what they typed. A message that goes ends it too.\n\nThe button is a toggle (aria-pressed), pressed from the moment the recognizer says it is listening, which is after the browser's question about the microphone. Listening and stopping are said in the shared live region, since a pointer press leaves focus in the field. A failure is written to the status target, an alert, where everyone can read why nothing is being written.",
+    "targets": [
+      "button",
+      "input",
+      "status"
+    ],
+    "values": {
+      "lang": {
+        "type": "String",
+        "doc": "The language to listen for, as a BCP 47 tag (\"en-US\"). Empty, the page's own language, then the browser's."
+      },
+      "messages": {
+        "type": "Object",
+        "default": {},
+        "doc": "What is said and shown: listening, stopped, refused (the microphone was not allowed), unavailable (there is no microphone), unheard (nothing was said) and failed (anything else)."
+      }
+    },
+    "classes": [],
+    "methods": [
+      "connect",
+      "disconnect",
+      "restore",
+      "sent",
+      "toggle",
+      "typed"
+    ],
+    "events": [
+      "poetry:dictation:end",
+      "poetry:dictation:error",
+      "poetry:dictation:start"
+    ],
+    "method_docs": {
+      "connect": "Shows the button where the browser can recognize speech.",
+      "disconnect": "Stops listening when the field leaves the page.",
+      "restore": "The root's turbo:morph-element action: a morph puts the server's attributes back on the button, which is rendered hidden and unpressed, so they are written again from what is true now.",
+      "sent": "The action for a message that went (the composer's sent event): stops listening, so nothing heard later lands in the next message.",
+      "toggle": "The button's click action: starts listening, or stops and keeps what was heard.",
+      "typed": "The field's input action: typing while listening ends it and keeps the field as typed. The controller's own writes pass."
+    }
+  },
   "poetry--core--dismissable": {
     "doc": "The dismissal layer: Escape + pointerdown-outside for every overlay. This controller NEVER removes DOM - it dispatches \"dismiss\" and the consumer closes itself (removes the node, collapses a disclosure, navigates a frame). The class-level stack makes Esc topmost-only, so stacked overlays peel one at a time.",
     "targets": [],
@@ -1681,6 +1722,26 @@
       "entryCheck": "The roving-focus entry action - the entry event fires ONLY on arrow/Home/End navigation (never on Tab), so this IS selection-follows-focus (the APG contract).",
       "setValue": "The programmatic controllable-state surface: checks the item carrying `value`. Unknown values log a debug line and change nothing.",
       "valueValueChanged": "Stimulus value callback: re-writes the DOM when the Value changes after connect (an Outlet or a host writing the attribute directly)."
+    }
+  },
+  "poetry--core--reply-announcer": {
+    "doc": "What a transcript says about a reply that is still being written. It sits on the transcript's log, whose rows a screen reader hears as they are added. A reply that streams is the same row drawn again and again with more of its text, and left to the log each drawing would be heard: the opening words over and over, or the first word of every paragraph.\n\nSo a row being written is rendered silent (aria-live=\"off\") and marked (data-streaming, the mark this controller reads), and three things are said in its place. The mark is not aria-busy on purpose: a reply that is stopped can be left as its last drawing, and a stale aria-busy can hide a row's text from a screen reader for good, where a stale mark of Poetry's own hides nothing.\n\nWhen a row starts being written, the replying value is said once in the shared live region, so the silence that follows has a reason.\n\nWhen the server replaces the row with a finished one, a new element with neither mark, the log itself says it, once and whole, as it says any row added to it. This controller says nothing then.\n\nWhen the row is finished in place (a morph takes the marks off the same element), nothing was added and the log is silent, so the row's text is said in the shared live region. The row is kept out of the log's hearing for that moment, since the same morph may add the last paragraph as a new element, which the log would say as a fragment.\n\nRows already being written when the page opens say nothing: a live region speaks of changes, never of what was there.\n\nA row here is whatever element carries the two attributes: the transcript's own row (poetry_message_scroller_item's streaming:), or an element inside one, for a page that draws only that element again.",
+    "targets": [],
+    "values": {
+      "replying": {
+        "type": "String",
+        "doc": "What is said when a reply starts being written. Empty, nothing is."
+      }
+    },
+    "classes": [],
+    "methods": [
+      "connect",
+      "disconnect"
+    ],
+    "events": [],
+    "method_docs": {
+      "connect": "Notes the rows already being written, and starts watching the log.",
+      "disconnect": "Stops watching."
     }
   },
   "poetry--core--resizable": {

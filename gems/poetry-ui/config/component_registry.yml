@@ -3232,6 +3232,21 @@ components:
       default: false
       description: Puts the caret in the field when the page opens (the native autofocus
         attribute) - for a page that is the conversation, one composer at most.
+    - name: dictate_label
+      type: string
+      description: The microphone button's accessible name. Defaults to the locale's
+        "Dictate".
+    - name: dictation
+      type: boolean
+      default: false
+      description: A microphone that writes what is said into the field, through the
+        browser's own speech recognition; shown only where the browser has one. The
+        browser decides where the sound is processed (Chrome sends it to Google's
+        service).
+    - name: dictation_lang
+      type: string
+      description: The language to listen for, as a BCP 47 tag ("en-US"). Defaults
+        to the page's lang, then the browser's.
     - name: direct_upload
       type: boolean
       default: false
@@ -3342,7 +3357,8 @@ components:
     - input
     - action
     - send
-    capsule: 2a8aaaac8196
+    - dictate
+    capsule: b8b8683313a2
     controllers:
     - identifier: poetry--core--composer
       targets:
@@ -3400,6 +3416,23 @@ components:
       - write
       events:
       - poetry:composer:prompt
+    - identifier: poetry--core--dictation
+      targets:
+      - button
+      - input
+      - status
+      values:
+      - lang
+      - messages
+      actions:
+      - restore
+      - sent
+      - toggle
+      - typed
+      events:
+      - poetry:dictation:end
+      - poetry:dictation:error
+      - poetry:dictation:start
     - identifier: poetry--core--file-drop
       targets:
       - input
@@ -3491,6 +3524,10 @@ components:
       "<id>", text:): pressed, the composer writes the text and sends it through its
       own gate; submit: false only writes it. Never reach into the composer''s controller
       or set the field''s value from page script.'
+    - 'dictation: true adds a microphone over the browser''s own speech recognition;
+      the browser decides where the sound is processed and Chrome sends it to Google,
+      so add it only when the app accepts that. Never hand-roll a microphone button
+      or a recorder in the tools row.'
     - 'webmcp: "name" lets an in-page agent write the text, send and stop through
       the composer''s own gate; leave it off unless the page means an agent to speak
       for the person.'
@@ -3633,6 +3670,10 @@ components:
     - name: composer-reference-template
       description: The <template> holding one reference chip the controller clones
         per choice
+    - name: composer-dictation-status
+      description: Why dictation is not writing (dictation:) - a role=alert line under
+        the field surface, hidden until the microphone is refused, missing or hears
+        nothing
     stimulus:
     - element: send
       controllers:
@@ -3708,6 +3749,17 @@ components:
         actions:
         - method: changed
           'on': turbo:morph-element
+      - identifier: poetry--core--dictation
+        conditional: if dictation
+        registers: true
+        values:
+        - name: lang
+        - name: messages
+        actions:
+        - method: sent
+          'on': poetry:composer:sent
+        - method: restore
+          'on': turbo:morph-element
     - element: form
       controllers:
       - identifier: poetry--core--composer
@@ -3742,6 +3794,13 @@ components:
         - method: keydown
           'on': keydown
         - method: changed
+          'on': input
+      - identifier: poetry--core--dictation
+        conditional: if dictation
+        targets:
+        - name: input
+        actions:
+        - method: typed
           'on': input
     - element: menu
       controllers:
@@ -3806,6 +3865,23 @@ components:
         actions:
         - method: holdFocus
           'on': pointerdown
+    - element: dictate
+      controllers:
+      - identifier: poetry--core--dictation
+        targets:
+        - name: button
+        actions:
+        - method: toggle
+          'on': click
+      - identifier: poetry--core--composer
+        actions:
+        - method: holdFocus
+          'on': pointerdown
+    - element: dictation_status
+      controllers:
+      - identifier: poetry--core--dictation
+        targets:
+        - name: status
     - element: attachments
       controllers:
       - identifier: poetry--core--file-input
@@ -8457,9 +8533,20 @@ components:
       - poetry:message-scroller:scrollable
       - poetry:message-scroller:unpinned
       - poetry:message-scroller:visibility
+    - identifier: poetry--core--reply-announcer
+      targets: []
+      values:
+      - replying
+      actions: []
+      events: []
     agent_rules:
-    - Stream by UPDATING a row's text (morph/replace) - appending nodes per token
-      re-announces the row to AT.
+    - Stream by drawing the reply's ROW again with more of its text (a replace or
+      a morph of the row), never by appending a node per token.
+    - 'While a reply is being written, render its row with streaming: true (poetry_message_scroller_item(id:,
+      streaming: true)), and render it once more without it when the reply ends or
+      is stopped. A row drawn many times without it is read to a screen reader on
+      every drawing; with it the transcript says once that a reply is being written
+      and says the reply once, whole, when it is finished.'
     - 'Rows are poetry_message_scroller_item(id: message.id) - the id is how anchoring
       and Streams find them; dom_id: gives the row a DOM id (dom_id(message)) for
       replace/morph streams.'
@@ -8513,6 +8600,9 @@ components:
       states:
       - attr: data-message-id
         condition: always - the row's message id
+      - attr: data-streaming
+        condition: 'streaming: true - the row is a reply still being written; it is
+          rendered aria-live=off, so no drawing of it is read out'
       - attr: data-scroll-anchor
         condition: 'anchor: true - the turn the controller holds at the reading line'
     - name: message-scroller-spacer
@@ -8538,6 +8628,10 @@ components:
       - identifier: poetry--core--message-scroller
         targets:
         - name: content
+      - identifier: poetry--core--reply-announcer
+        registers: true
+        values:
+        - name: replying
     - element: spacer
       controllers:
       - identifier: poetry--core--message-scroller

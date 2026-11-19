@@ -65,6 +65,14 @@
       then <code class="text-foreground">/plugin install poetry@poetry</code>.
     </p>
     <%= poetry_code_block(code: "/plugin install poetry --marketplace roboruby/poetry", language: "bash", label: "Claude Code") %>
+    <p class="max-w-2xl text-muted-foreground">
+      The same folder is a Codex plugin: the repository carries Codex's
+      marketplace file beside Claude Code's
+      (<code class="text-foreground">.agents/plugins/marketplace.json</code>)
+      and the plugin a manifest in the portable Agent Plugins format. Add the
+      marketplace, then install Poetry from Codex's plugin list.
+    </p>
+    <%= poetry_code_block(code: "codex plugin marketplace add roboruby/poetry", language: "bash", label: "Codex") %>
   </section>
 
   <section class="flex flex-col gap-3">

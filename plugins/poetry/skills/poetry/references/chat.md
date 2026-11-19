@@ -72,6 +72,9 @@ Class: Poetry::Ui::Composer::Component - BEM block `poetry-ui-composer`.
 - `attachments:` (boolean) - default false - Files join the message: a paperclip button, a drop on the composer and a paste into the field, each file a chip above the field.
 - `attachments_name:` (string) - default "attachments[]" - The param key the files arrive under - ending in [] for Rails params, since a message may carry several.
 - `autofocus:` (boolean) - default false - Puts the caret in the field when the page opens (the native autofocus attribute) - for a page that is the conversation, one composer at most.
+- `dictate_label:` (string) - The microphone button's accessible name. Defaults to the locale's "Dictate".
+- `dictation:` (boolean) - default false - A microphone that writes what is said into the field, through the browser's own speech recognition; shown only where the browser has one. The browser decides where the sound is processed (Chrome sends it to Google's service).
+- `dictation_lang:` (string) - The language to listen for, as a BCP 47 tag ("en-US"). Defaults to the page's lang, then the browser's.
 - `direct_upload:` (boolean) - default false - Uploads the files straight to storage through Active Storage's direct uploads, so the message posts signed ids instead of bytes.
 - `direct_upload_url:` (string) - A direct uploads endpoint other than Rails' own (an authenticated or scoped route); it turns direct uploads on.
 - `disabled:` (boolean) - default false - Disables the field and the Send button.
@@ -110,19 +113,22 @@ Class: Poetry::Ui::Composer::Component - BEM block `poetry-ui-composer`.
 - PART `composer-menu-option-description` - Muted text beside the name (description:)
 - PART `composer-references` - The chips' row for chosen references (a chip menu) - filled by the controller, each chip holding its hidden field; hidden while empty | states: data-align=block-start (always - the row sits over the field)
 - PART `composer-reference-template` - The <template> holding one reference chip the controller clones per choice
+- PART `composer-dictation-status` - Why dictation is not writing (dictation:) - a role=alert line under the field surface, hidden until the microphone is refused, missing or hears nothing
 In blocks: `chat` - for a screen, start from the block (MCP compose/describe_block, or `bin/rails g poetry:block`), not from scratch.
 - WIRING send: `poetry--core--composer` actions holdFocus on pointerdown; targets send
 - WIRING stop: `poetry--core--composer` actions holdFocus on pointerdown, returnFocus on click; targets stop
 - WIRING prompt: `poetry--core--composer-prompt` registers; values composer, text, send (if prompt_writes_only?); actions write on click
-- WIRING root: `poetry--core--file-drop` (if attachments) registers; values accept, multiple, max_files, max_size, paste, messages | `poetry--core--file-input` (if attachments) registers; values multiple, upload, name, url, preview, messages; actions files on poetry:file-drop:files, discard on poetry:composer:sent | `poetry--core--composer-menu` (if menus?) registers; values messages; actions sent on poetry:composer:sent, restore on turbo:morph-element | `poetry--core--composer` registers; values submit_on_enter; actions changed on turbo:morph-element
+- WIRING root: `poetry--core--file-drop` (if attachments) registers; values accept, multiple, max_files, max_size, paste, messages | `poetry--core--file-input` (if attachments) registers; values multiple, upload, name, url, preview, messages; actions files on poetry:file-drop:files, discard on poetry:composer:sent | `poetry--core--composer-menu` (if menus?) registers; values messages; actions sent on poetry:composer:sent, restore on turbo:morph-element | `poetry--core--composer` registers; values submit_on_enter; actions changed on turbo:morph-element | `poetry--core--dictation` (if dictation) registers; values lang, messages; actions sent on poetry:composer:sent, restore on turbo:morph-element
 - WIRING form: `poetry--core--composer` actions guard on submit, settle on turbo:submit-end; targets form
-- WIRING input: `poetry--core--composer-menu` (if menus?) actions keydown on keydown, track on input/keyup/click/focus, blurred on blur; targets input | `poetry--core--composer` actions keydown on keydown, changed on input; targets input
+- WIRING input: `poetry--core--composer-menu` (if menus?) actions keydown on keydown, track on input/keyup/click/focus, blurred on blur; targets input | `poetry--core--composer` actions keydown on keydown, changed on input; targets input | `poetry--core--dictation` (if dictation) actions typed on input; targets input
 - WIRING menu: `poetry--core--composer-menu` actions hold on pointerdown, pick on click, point on pointermove, loaded on turbo:frame-load, answered on turbo:before-fetch-response, failed on turbo:frame-missing/turbo:fetch-request-error; targets menu
 - WIRING references: `poetry--core--composer-menu` actions keep on turbo:before-morph-element; targets chips
 - WIRING reference_template: `poetry--core--composer-menu` targets template
 - WIRING reference_remove: `poetry--core--composer-menu` actions remove on click
 - WIRING attachments_control: `poetry--core--file-drop` targets input | `poetry--core--file-input` targets input | `poetry--core--composer` actions changed on change; targets attachments
 - WIRING attach: `poetry--core--file-drop` actions open on click | `poetry--core--composer` actions holdFocus on pointerdown
+- WIRING dictate: `poetry--core--dictation` actions toggle on click; targets button | `poetry--core--composer` actions holdFocus on pointerdown
+- WIRING dictation_status: `poetry--core--dictation` targets status
 - WIRING attachments: `poetry--core--file-input` actions keep on turbo:before-morph-element; targets items
 - WIRING attachment_template: `poetry--core--file-input` targets template
 - WIRING attachment_errors: `poetry--core--file-input` targets errors
@@ -145,6 +151,7 @@ In blocks: `chat` - for a screen, start from the block (MCP compose/describe_blo
 - RULE: A menu too large to render with the page takes src: (an address) and the view there answers with poetry_composer_menu_options and one with_item per match: the server decides what matches and the order, and Turbo carries the request. Never fetch options with hand-written JavaScript, and scope the answer to what the person may see, as with any search endpoint.
 - RULE: Commands: at: :start opens the menu only on the message's first word; insert: "/summarize " leaves text the server reads from the start of the message, and run: true takes the typed word out and only reports the choice (the poetry:composer-menu:choose event).
 - RULE: A suggested prompt (a chip under an empty conversation, a quick reply) is poetry_composer_prompt(composer: "<id>", text:): pressed, the composer writes the text and sends it through its own gate; submit: false only writes it. Never reach into the composer's controller or set the field's value from page script.
+- RULE: dictation: true adds a microphone over the browser's own speech recognition; the browser decides where the sound is processed and Chrome sends it to Google, so add it only when the app accepts that. Never hand-roll a microphone button or a recorder in the tools row.
 - RULE: webmcp: "name" lets an in-page agent write the text, send and stop through the composer's own gate; leave it off unless the page means an agent to speak for the person.
 - RULE: name: is the message's param key; label: is the field's accessible name - the placeholder is not a label.
 
@@ -205,15 +212,16 @@ Class: Poetry::Ui::MessageScroller::Component - BEM block `poetry-ui-message_scr
 - PART `message-scroller` - The transcript root the controller drives - runtime scroll state is mirrored here | states: data-mode=following-bottom|free-scrolling|anchored-to-message|settling-jump (always once connected - the 4-state machine); data-scrollable (overflow exists - carries which edges have room (start, end, or both as a space-separated pair); end stays off while following the bottom, which is already closing the gap); data-autoscrolling (a programmatic scroll is settling - the follow-bottom release is suppressed while set); data-pending-scroll (the opening-position hold - rendered for default_scroll_position :end / :"last-anchor", cleared once the position lands (at once for an empty transcript))
 - PART `message-scroller-viewport` - The native scroll region (role=region, focusable) - the controller mirrors the same runtime attributes here | states: data-scrollable (overflow exists - the same edge tokens as the root); data-autoscrolling (a programmatic scroll is settling); data-pending-scroll (the opening-position hold (the root's) - the dictionary hides the viewport while it is set)
 - PART `message-scroller-content` - The row container and Turbo Stream append target (stable dom id <id>-messages); role=log announces additions
-- PART `message-scroller-item` - One transcript row (poetry_message_scroller_item) - the id is how anchoring and Streams find it | states: data-message-id (always - the row's message id); data-scroll-anchor (anchor: true - the turn the controller holds at the reading line)
+- PART `message-scroller-item` - One transcript row (poetry_message_scroller_item) - the id is how anchoring and Streams find it | states: data-message-id (always - the row's message id); data-streaming (streaming: true - the row is a reply still being written; it is rendered aria-live=off, so no drawing of it is read out); data-scroll-anchor (anchor: true - the turn the controller holds at the reading line)
 - PART `message-scroller-spacer` - Tail spacer faking scroll room below a short anchored turn - hidden at height 0
 In blocks: `chat` - for a screen, start from the block (MCP compose/describe_block, or `bin/rails g poetry:block`), not from scratch.
 - WIRING root: `poetry--core--message-scroller` registers; values auto_scroll, default_scroll_position, preserve_scroll_on_prepend, track_visibility
 - WIRING viewport: `poetry--core--message-scroller` targets viewport
-- WIRING content: `poetry--core--message-scroller` targets content
+- WIRING content: `poetry--core--message-scroller` targets content | `poetry--core--reply-announcer` registers; values replying
 - WIRING spacer: `poetry--core--message-scroller` targets spacer
 - WIRING jump_button: `poetry--core--message-scroller` actions scrollToEnd; targets button
-- RULE: Stream by UPDATING a row's text (morph/replace) - appending nodes per token re-announces the row to AT.
+- RULE: Stream by drawing the reply's ROW again with more of its text (a replace or a morph of the row), never by appending a node per token.
+- RULE: While a reply is being written, render its row with streaming: true (poetry_message_scroller_item(id:, streaming: true)), and render it once more without it when the reply ends or is stopped. A row drawn many times without it is read to a screen reader on every drawing; with it the transcript says once that a reply is being written and says the reply once, whole, when it is finished.
 - RULE: Rows are poetry_message_scroller_item(id: message.id) - the id is how anchoring and Streams find them; dom_id: gives the row a DOM id (dom_id(message)) for replace/morph streams.
 - RULE: Append new turns with a Turbo Stream targeting the content element's dom id - content_id:, "<id>-messages" by default.
 - RULE: History loads PREPEND into the content element - the controller preserves the reading position.

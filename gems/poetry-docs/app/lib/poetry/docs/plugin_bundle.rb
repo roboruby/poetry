@@ -2,11 +2,17 @@
 
 require "json"
 
-# The Claude Code plugin the repository publishes: a marketplace manifest
-# at the repository root and one plugin folder under plugins/, holding the
-# same skills `bin/rails g poetry:skill` installs in an app and the site
-# serves under /.well-known/skills. A plugin reaches a session that has no
-# Rails app in front of it yet, which the other two cannot.
+# The plugin the repository publishes, for Claude Code and for Codex: a
+# marketplace manifest for each at the repository root and one plugin
+# folder under plugins/, holding the same skills `bin/rails g poetry:skill`
+# installs in an app and the site serves under /.well-known/skills. A
+# plugin reaches a session that has no Rails app in front of it yet, which
+# the other two cannot.
+#
+# The folder is one plugin read two ways. Claude Code reads
+# .claude-plugin/plugin.json; Codex reads the manifest at the folder's
+# root, in the portable Agent Plugins format, and finds the skills in
+# skills/ as Claude Code does.
 #
 # Every file is a projection of SkillCatalog and the gem's own metadata,
 # so the plugin cannot say something the installed skills do not: `rake
@@ -15,7 +21,7 @@ require "json"
 #
 # @example What the repository should hold, path => content
 #   PluginBundle.files.keys.first(2)
-#   # => [".claude-plugin/marketplace.json", "plugins/poetry/.claude-plugin/plugin.json"]
+#   # => [".claude-plugin/marketplace.json", ".agents/plugins/marketplace.json"]
 module Poetry
   module Docs
     class PluginBundle
@@ -27,6 +33,14 @@ module Poetry
       SOURCE = "plugins/poetry"
       # The marketplace manifest's path, where Claude Code looks for it.
       MANIFEST = ".claude-plugin/marketplace.json"
+      # Codex's marketplace manifest, where it looks for a repository's plugins.
+      CODEX_MANIFEST = ".agents/plugins/marketplace.json"
+      # The format of the manifest at the plugin's root.
+      SCHEMA = "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json"
+      # What the plugin is called where a person reads its name.
+      TITLE = "Poetry"
+      REPOSITORY = "https://github.com/roboruby/poetry"
+      KEYWORDS = %w[rails viewcomponent stimulus hotwire components ui].freeze
       DESCRIPTION = "Skills for building Rails interfaces with Poetry, a ViewComponent and Stimulus component " \
                     "library: using the components, composing a page, authoring a component, and reading the " \
                     "documentation site."
@@ -41,7 +55,9 @@ module Poetry
         skills = SkillCatalog.sets.flat_map do |name, set|
           set.map { |relative, content| [ "#{SOURCE}/skills/#{name}/#{relative}", content ] }
         end
-        { MANIFEST => json(marketplace), "#{SOURCE}/.claude-plugin/plugin.json" => json(plugin) }.merge(skills.to_h)
+        { MANIFEST => json(marketplace), CODEX_MANIFEST => json(codex_marketplace),
+          "#{SOURCE}/.claude-plugin/plugin.json" => json(plugin),
+          "#{SOURCE}/plugin.json" => json(portable) }.merge(skills.to_h)
       end
 
       # Writes the files under a root and removes whatever else the plugin
@@ -83,9 +99,40 @@ module Poetry
           version: Poetry::Ui::VERSION,
           author: { name: spec.authors.first },
           homepage: spec.homepage,
-          repository: "https://github.com/roboruby/poetry",
+          repository: REPOSITORY,
           license: spec.license,
-          keywords: %w[rails viewcomponent stimulus hotwire components ui]
+          keywords: KEYWORDS
+        }
+      end
+
+      # Codex's list of the repository's plugins: the one folder, offered
+      # and not installed for anyone by default.
+      def self.codex_marketplace
+        {
+          name: MARKETPLACE,
+          interface: { displayName: TITLE },
+          plugins: [ { name: PLUGIN, source: { source: "local", path: "./#{SOURCE}" },
+                       policy: { installation: "AVAILABLE", authentication: "ON_INSTALL" }, category: "Coding" } ]
+        }
+      end
+
+      # The plugin in the portable format: what it is at the root, and how
+      # Codex presents it under its own key.
+      def self.portable
+        {
+          "$schema": SCHEMA,
+          name: PLUGIN,
+          version: Poetry::Ui::VERSION,
+          description: DESCRIPTION,
+          author: { name: spec.authors.first, url: spec.homepage },
+          homepage: spec.homepage,
+          repository: REPOSITORY,
+          license: spec.license,
+          keywords: KEYWORDS,
+          extensions: { "com.openai": { interface: {
+            displayName: TITLE, shortDescription: "Build Rails interfaces with the Poetry component library",
+            developerName: spec.authors.first, category: "Coding", websiteURL: spec.homepage
+          } } }
         }
       end
 
@@ -107,7 +154,7 @@ module Poetry
         present - expected.keys
       end
 
-      private_class_method :marketplace, :plugin, :spec, :json, :extra
+      private_class_method :marketplace, :plugin, :codex_marketplace, :portable, :spec, :json, :extra
     end
   end
 end

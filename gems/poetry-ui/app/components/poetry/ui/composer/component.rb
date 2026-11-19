@@ -48,6 +48,15 @@ module Poetry
       # an address the composer asks about the word as it is typed; the
       # view there answers with poetry_composer_menu_options.
       #
+      # dictation: true adds a microphone that writes what is said into
+      # the field, through the browser's own speech recognition. The words
+      # go where the caret was and arrive as typing does, so the gate, the
+      # draft and the menus treat them as typed. The button is rendered
+      # hidden and shows only in a browser that can listen. The browser
+      # decides where the sound becomes words, and some send it to a
+      # service of their maker's (Chrome does), which is why it is off
+      # until asked for.
+      #
       # @example A composer with a people menu and a files menu
       #   render Poetry::Ui::Composer::Component.new(id: "composer", url: chat_messages_path(chat)) do |composer|
       #     composer.with_menu(trigger: "@", label: "People") do |menu|
@@ -78,6 +87,8 @@ module Poetry
         REJECTION_CODES = FileInput::Component::REJECTION_CODES
         # The upload messages the file-input controller shows, by translation key.
         UPLOAD_MESSAGES = FileInput::Component::UPLOAD_MESSAGES
+        # What dictation says and shows, by translation key.
+        DICTATION_MESSAGES = %w[listening stopped refused unavailable unheard failed].freeze
 
         # Projected into the registry, llms.txt, and the agent surface.
         AGENT_RULES = [
@@ -115,6 +126,9 @@ module Poetry
           "poetry_composer_prompt(composer: \"<id>\", text:): pressed, the composer writes the text and sends " \
           "it through its own gate; submit: false only writes it. Never reach into the composer's controller " \
           "or set the field's value from page script.",
+          "dictation: true adds a microphone over the browser's own speech recognition; the browser " \
+          "decides where the sound is processed and Chrome sends it to Google, so add it only when the app " \
+          "accepts that. Never hand-roll a microphone button or a recorder in the tools row.",
           "webmcp: \"name\" lets an in-page agent write the text, send and stop through the composer's own " \
           "gate; leave it off unless the page means an agent to speak for the person.",
           "name: is the message's param key; label: is the field's accessible name - the placeholder " \
@@ -175,6 +189,16 @@ module Poetry
                                       ":immediate as each file lands, with progress, retry and remove on its chip."
         option :attach_label, :string,
                doc: "The paperclip button's accessible name. Defaults to the locale's \"Attach files\"."
+        option :dictation, :boolean, default: false,
+                                     doc: "A microphone that writes what is said into the field, through the " \
+                                          "browser's own speech recognition; shown only where the browser has " \
+                                          "one. The browser decides where the sound is processed (Chrome sends " \
+                                          "it to Google's service)."
+        option :dictation_lang, :string,
+               doc: "The language to listen for, as a BCP 47 tag (\"en-US\"). Defaults to the page's lang, then " \
+                    "the browser's."
+        option :dictate_label, :string,
+               doc: "The microphone button's accessible name. Defaults to the locale's \"Dictate\"."
 
         validates :status, inclusion: { in: STATUSES }
         validates :upload, inclusion: { in: UPLOAD_MODES }
@@ -213,6 +237,18 @@ module Poetry
               action :changed, on: :"turbo:morph-element"
             end
           end
+          # With dictation: the controller that listens. On the root, so
+          # it hears a message go and stops; a morph puts the button back
+          # as the server rendered it, hidden, and it shows it again.
+          on :root do
+            controller :dictation, if: :dictation do
+              register
+              value :lang, from: :dictation_lang
+              value :messages, from: :dictation_messages
+              action :sent, on: event(:composer, :sent)
+              action :restore, on: :"turbo:morph-element"
+            end
+          end
           # The gate and the settle both ride the message form: the Stop
           # form is a sibling, so its submissions never reach them.
           on :form do
@@ -236,6 +272,11 @@ module Poetry
               target :input
               action :keydown, on: :keydown
               action :changed, on: :input
+            end
+            # Typing while dictation listens ends it.
+            controller :dictation, if: :dictation do
+              target :input
+              action :typed, on: :input
             end
           end
           # A press on a menu holds focus in the field; a click chooses.
@@ -280,6 +321,16 @@ module Poetry
             controller(:file_drop) { action :open, on: :click }
             controller(:composer) { action :hold_focus, on: :pointerdown }
           end
+          # The microphone toggles listening without taking focus from
+          # the field, where the caret says where the words go.
+          on :dictate do
+            controller :dictation do
+              target :button
+              action :toggle, on: :click
+            end
+            controller(:composer) { action :hold_focus, on: :pointerdown }
+          end
+          on(:dictation_status) { controller(:dictation) { target :status } }
           on :attachments do
             controller :file_input do
               target :items
@@ -401,12 +452,19 @@ module Poetry
              }
         part "composer-reference-template", "The <template> holding one reference chip the controller " \
                                             "clones per choice"
-        # Send, Stop and the paperclip render as composed Buttons carrying
-        # data-slot=composer-send / composer-stop / composer-attach on
-        # Button's root - part ownership attributes them to Button, so they
-        # are documented here in prose only: Send is the message form's
-        # submit button; Stop names the Stop form through its form
-        # attribute; the paperclip opens the file picker.
+        part "composer-dictation-status", "Why dictation is not writing (dictation:) - a role=alert line under " \
+                                          "the field surface, hidden until the microphone is refused, missing " \
+                                          "or hears nothing"
+
+        # Send, Stop, the paperclip and the microphone render as composed
+        # Buttons carrying data-slot=composer-send / composer-stop /
+        # composer-attach / composer-dictate on Button's root - part
+        # ownership attributes them to Button, so they are documented here
+        # in prose only: Send is the message form's submit button; Stop
+        # names the Stop form through its form attribute; the paperclip
+        # opens the file picker; the microphone is a toggle (aria-pressed
+        # while the browser listens), rendered hidden and shown by its
+        # controller where the browser can recognize speech.
 
         # Runs the block first, so with_menu's menus are collected before
         # the template reads them; then refuses a status the composer
@@ -541,6 +599,37 @@ module Poetry
           render(button) { render(Icon::Component.new(name: :paperclip)) }
         end
 
+        # The microphone: a ghost toggle Button in InputGroup's in-group
+        # chrome, rendered hidden; its controller shows it where the
+        # browser can listen.
+        # @api private
+        def dictate_button
+          group = InputGroup::Style
+          button = Button::Component.new({
+            type: :button, variant: :ghost, disabled: disabled,
+            label: dictate_label.presence || t("poetry.composer.dictate"),
+            class: group.css(:button, class: "#{group.css(:button_icon_sm)} #{css(:dictate)}"),
+            "data-slot" => "composer-dictate", "data-size" => "icon-sm", "hidden" => "", "aria-pressed" => "false"
+          }.merge(stimulus_attributes_for(:dictate)))
+
+          render(button) { render(Icon::Component.new(name: :mic)) }
+        end
+
+        # The line that says why dictation is not writing: an alert the
+        # controller fills, hidden until it has something to say.
+        # @api private
+        def dictation_status_attributes
+          { "data-slot" => "composer-dictation-status", "role" => "alert", "hidden" => "", "class" => css(:errors) }
+            .merge(stimulus_attributes_for(:dictation_status))
+        end
+
+        # What dictation says and shows, translated, as the JSON its
+        # controller reads.
+        # @api private
+        def dictation_messages
+          DICTATION_MESSAGES.to_h { |key| [key, t("poetry.composer.dictation.#{key}")] }.to_json
+        end
+
         # The chip template's attributes.
         # @api private
         def template_attributes
@@ -564,7 +653,8 @@ module Poetry
 
         private :form_attributes, :group_attributes, :input_attributes, :footer_attributes, :action,
                 :stop_form_attributes, :attachments_attributes, :control_attributes, :attach_button,
-                :template_attributes, :chip_action_data, :errors_attributes
+                :template_attributes, :chip_action_data, :errors_attributes, :dictate_button,
+                :dictation_status_attributes, :dictation_messages
       end
     end
   end

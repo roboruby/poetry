@@ -1,6 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
 import { useAnnounce } from "@poetry/controllers/behaviors/announce"
 import { loadDirectUpload, useDirectUpload, useDirectUploadEvents } from "@poetry/controllers/behaviors/direct_upload"
+import { nameChipActions } from "@poetry/controllers/helpers/chip_actions"
 import { formatFileSize } from "@poetry/controllers/helpers/file_size"
 import { teardown } from "@poetry/controllers/helpers/scope"
 
@@ -261,6 +262,8 @@ export default class FileInputController extends Controller {
     const description = element.querySelector("[data-slot=attachment-description]")
 
     if (title) title.textContent = file.name
+    // Remove and Retry are named after their file, not by the verb alone.
+    nameChipActions(element)
     if (description) description.textContent = formatFileSize(file.size)
     element.setAttribute("data-upload-state", this.#uploads ? "idle" : "done")
     this.#thumbnail(row)

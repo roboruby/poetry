@@ -163,9 +163,9 @@ set to the engine root.
   Prefer `compose` (or `build_page` for a
   whole screen) to start, and its `check` tool when iterating (pass `path:`
   for a file you wrote: one short call however long the page). Wire it
-  into every editor at once with `bin/rails g poetry:editor` (MCP
-  configs for VS Code / Cursor / Claude Code / Zed / RubyMine plus
-  registry-driven snippets).
+  into the editors in use with `bin/rails g poetry:editor` (MCP
+  configs for VS Code / Cursor / Claude Code / Codex / Gemini CLI,
+  a paste-block for Zed / RubyMine, plus registry-driven snippets).
 - Browser agents (WebMCP): opt a rendered component into the user's own
   agent with `webmcp: "name"` on the helper call - Combobox, Dialog, Sheet,
   Drawer, and Tabs declare tools (`describe_component` at `full` lists them);

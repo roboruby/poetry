@@ -1,4 +1,4 @@
-<%# locals: (id:, role:, text:) %>
+<%# locals: (id:, role:, text:, streaming: false) %>
 <%# installed by the poetry `screen-chat` recipe - yours to adapt. One
     row of the transcript, built as the chat block's sample rows are: the
     person's words in a bubble at the end, the assistant's flowing from
@@ -6,16 +6,20 @@
     Markdown: poetry_markdown parses it with the Markdown gem in your
     Gemfile (commonmarker or redcarpet; plain paragraphs without one)
     and lets no markup through. While a reply is still being written,
-    replace its row with the longer text and pass streaming: true.
-    dom_id: gives the row the id to replace. %>
-<%= poetry_message_scroller_item(id: id, dom_id: id, anchor: role.to_sym == :user, class: "px-4 py-2") do %>
+    replace its row with the longer text and pass streaming: true: the
+    Markdown closes what the text has left open, and the row is marked so
+    that a screen reader is not read every drawing of it. Draw the row
+    once more without it when the reply ends or is stopped, and it is
+    read once, whole. dom_id: gives the row the id to replace. %>
+<%= poetry_message_scroller_item(id: id, dom_id: id, anchor: role.to_sym == :user, streaming: streaming,
+                                 class: "px-4 py-2") do %>
   <% if role.to_sym == :user %>
     <%= poetry_message(align: :end) do %>
       <%= poetry_bubble { text } %>
     <% end %>
   <% else %>
     <%= poetry_message do %>
-      <%= poetry_bubble(variant: :ghost) { poetry_markdown(text: text, heading_level: 3) } %>
+      <%= poetry_bubble(variant: :ghost) { poetry_markdown(text: text, streaming: streaming, heading_level: 3) } %>
     <% end %>
   <% end %>
 <% end %>

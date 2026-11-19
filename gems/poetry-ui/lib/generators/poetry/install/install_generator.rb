@@ -78,8 +78,8 @@ module Poetry
                                  desc: "Also write the skills to .agents/skills/, where agents other than Claude " \
                                        "Code read them (done on every run once the app has an .agents folder)"
     class_option :editor, type: :array, default: nil,
-                          desc: "Editors to wire (claude, cursor, vscode, all, none). Without it: the ones wired " \
-                                "before, else the ones found, else none"
+                          desc: "Editors to wire (claude, cursor, vscode, codex, gemini, all, none). Without it: " \
+                                "the ones wired before, else the ones found, else none"
     class_option :skip_bundle, type: :boolean, default: false,
                                desc: "Skip `bundle install` after adding the herb gem (poetry:check's parser)"
     # --no-preflight: the host imports Tailwind without preflight (its own

@@ -93,11 +93,11 @@ namespace :poetry_docs do
     puts "wrote data/eval-ledger.json (#{count} runs)"
   end
 
-  desc "Write the Claude Code plugin the repository publishes: .claude-plugin/marketplace.json and plugins/poetry"
+  desc "Write the plugin the repository publishes, for Claude Code and Codex: the two marketplace files and plugins/poetry"
   task plugin: :environment do
     monorepo_only.call("poetry_docs:plugin")
     count = Poetry::Docs::PluginBundle.write
-    puts "wrote the plugin (#{count} files under .claude-plugin and #{Poetry::Docs::PluginBundle::SOURCE})"
+    puts "wrote the plugin (#{count} files: .claude-plugin, .agents/plugins and #{Poetry::Docs::PluginBundle::SOURCE})"
   end
 
   namespace :plugin do

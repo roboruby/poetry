@@ -3,9 +3,14 @@
     the message carried and for each value a chip menu posted (a size
     for a file, the param key for a value); the reply's row is replaced whole as its text
     grows (data-version is the versioned replace's clock), and shows a
-    spinner until the first words arrive. %>
+    spinner until the first words arrive. Every drawing of the reply but
+    the last is streaming:, so a screen reader is not read the reply's
+    opening words again with each one: the transcript says once that a
+    reply is being written, and the last drawing, rendered without it,
+    is read once and whole. %>
+<% writing = align != :end && (text.blank? || local_assigns[:streaming]) %>
 <%= poetry_message_scroller_item(id: id, dom_id: id, anchor: align == :end, class: "px-4 py-2",
-                                 data: { version: version }) do %>
+                                 streaming: writing, data: { version: version }) do %>
   <%= poetry_message(align: align) do %>
     <% if align == :end %>
       <% if text.present? %><%= poetry_bubble { text } %><% end %>

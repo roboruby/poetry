@@ -150,6 +150,18 @@ describe("poetry--core--file-input", () => {
     expect(el("items").querySelector("template")).toBeNull()
   })
 
+  it("each chip's Remove and Retry are named after its file, so two chips' buttons are told apart", async () => {
+    await mount({ multiple: true })
+
+    await pick(file("report.pdf", 2048), file("notes.txt", 12))
+
+    const name = (button) => button.getAttribute("aria-labelledby").split(" ").map((id) => document.getElementById(id).textContent).join(" ")
+    const names = chips().map((chip) => Array.from(chip.querySelectorAll("button"), name))
+
+    expect(names).toEqual([["retry report.pdf", "remove report.pdf"], ["retry notes.txt", "remove notes.txt"]])
+    expect(new Set(Array.from(el("items").querySelectorAll("[id]"), (node) => node.id)).size).toBe(6)
+  })
+
   it("the drag styling rides the root: two enters + one leave stay dragging; the second clears", async () => {
     await mount()
 

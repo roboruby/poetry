@@ -98,7 +98,7 @@ module Poetry
       assert_includes capture(:stderr) {
         run_generator %w[--editor emacs]
       }.to_s + run_generator(%w[--editor emacs]).to_s,
-                      "no editor called emacs - choose from claude, cursor, vscode, all or none"
+                      "no editor called emacs - choose from claude, cursor, vscode, codex, gemini, all or none"
     end
 
     def test_the_choice_joins_a_manifest_that_already_holds_components
@@ -112,6 +112,127 @@ module Poetry
 
     def read_json(relative)
       JSON.parse(File.read(File.join(destination_root, relative)))
+    end
+
+    def write_file(relative, content)
+      path = File.join(destination_root, relative)
+      FileUtils.mkdir_p(File.dirname(path))
+      File.write(path, content)
+    end
+
+    # --- Codex and Gemini CLI ---
+
+    CODEX_TABLE = "[mcp_servers.poetry]\ncommand = \"bundle\"\nargs = [\"exec\", \"poetry-agent\"]\n"
+
+    def test_codex_and_gemini_are_found_by_their_shell_and_by_their_own_files
+      Poetry::Generators::EditorChoice.environment = { "CODEX_THREAD_ID" => "t1" }
+      write_file "GEMINI.md", "# Mine\n"
+      output = run_generator
+
+      assert_includes output, "codex, gemini (found: codex by CODEX_THREAD_ID, gemini by GEMINI.md)"
+      assert_equal %w[codex gemini], manifest["editors"]
+      assert_no_file ".mcp.json"
+      assert_no_file ".cursor/mcp.json"
+    end
+
+    def test_codex_gets_its_server_its_hook_and_the_skills_where_it_reads_them
+      output = run_generator %w[--editor codex]
+
+      assert_includes output, "codex (--editor)"
+      assert_equal CODEX_TABLE, File.read(File.join(destination_root, ".codex/config.toml"))
+      entry = read_json(".codex/hooks.json").dig("hooks", "PostToolUse", 0)
+
+      assert_equal "apply_patch", entry["matcher"]
+      assert_equal "command", entry.dig("hooks", 0, "type")
+      assert_equal 120, entry.dig("hooks", 0, "timeout")
+      assert File.executable?(File.join(destination_root, "bin/poetry-check-hook"))
+      %w[poetry poetry-design poetry-component].each { |skill| assert_file ".agents/skills/#{skill}/SKILL.md" }
+      assert_includes output, "open /hooks in Codex"
+      assert_no_file ".mcp.json"
+      assert_no_file ".claude/settings.json"
+      assert_no_file "GEMINI.md"
+      assert_no_file ".gemini/settings.json"
+    end
+
+    # Codex runs a hook from wherever its session started, so inside a
+    # repository the command names the script from the repository root.
+    def test_the_codex_hook_finds_its_script_from_the_repository_root
+      run_generator %w[--editor codex]
+      command = read_json(".codex/hooks.json").dig("hooks", "PostToolUse", 0, "hooks", 0, "command")
+      prefix, status = Open3.capture2("git", "-C", destination_root, "rev-parse", "--show-prefix", err: File::NULL)
+
+      if status.success?
+        assert_equal %("$(git rev-parse --show-toplevel)/#{prefix.strip}bin/poetry-check-hook"), command
+        resolved, = Open3.capture2("sh", "-c", "printf %s #{command}", chdir: File.join(destination_root, "bin"))
+
+        assert_equal File.realpath(File.join(destination_root, "bin/poetry-check-hook")), File.realpath(resolved)
+      else
+        assert_equal "bin/poetry-check-hook", command
+      end
+    end
+
+    def test_a_codex_config_of_the_apps_own_keeps_its_content_and_gains_the_table_once
+      mine = "model = \"gpt-5\"\n\n[mcp_servers.docs]\nurl = \"https://example.test/mcp\""
+      write_file ".codex/config.toml", mine
+      output = run_generator %w[--editor codex]
+
+      assert_includes output, ".codex/config.toml (added the poetry server)"
+      assert_equal "#{mine}\n\n#{CODEX_TABLE}", File.read(File.join(destination_root, ".codex/config.toml"))
+
+      assert_match(%r{identical\s+\.codex/config\.toml}, run_generator(%w[--editor codex]))
+      assert_equal "#{mine}\n\n#{CODEX_TABLE}", File.read(File.join(destination_root, ".codex/config.toml"))
+      assert_equal 1, read_json(".codex/hooks.json").dig("hooks", "PostToolUse").size
+    end
+
+    def test_a_codex_config_that_declares_servers_inline_is_reported_and_left_alone
+      inline = "mcp_servers = { docs = { url = \"https://example.test/mcp\" } }\n"
+      write_file ".codex/config.toml", inline
+      output = run_generator %w[--editor codex]
+
+      assert_includes output, "add [mcp_servers.poetry] by hand"
+      assert_equal inline, File.read(File.join(destination_root, ".codex/config.toml"))
+    end
+
+    def test_gemini_gets_its_server_the_skills_and_one_line_importing_agents_md
+      write_file "AGENTS.md", "# Agents\n"
+      output = run_generator %w[--editor gemini]
+
+      assert_includes output, "gemini (--editor)"
+      assert_equal "@./AGENTS.md\n", File.read(File.join(destination_root, "GEMINI.md"))
+      assert_equal({ "command" => "bundle", "args" => %w[exec poetry-agent] },
+                   read_json(".gemini/settings.json").dig("mcpServers", "poetry"))
+      assert_file ".agents/skills/poetry/SKILL.md"
+      assert_no_file "bin/poetry-check-hook"
+      assert_no_file ".codex/config.toml"
+
+      assert_match(/identical\s+GEMINI\.md/, run_generator(%w[--editor gemini]))
+      assert_equal "@./AGENTS.md\n", File.read(File.join(destination_root, "GEMINI.md"))
+    end
+
+    def test_a_gemini_md_of_the_apps_own_keeps_its_words_and_gains_the_import
+      write_file "AGENTS.md", "# Agents\n"
+      write_file "GEMINI.md", "# House rules\n\nTabs, never spaces."
+      output = run_generator %w[--editor gemini]
+
+      assert_includes output, "GEMINI.md (imports AGENTS.md)"
+      assert_equal "# House rules\n\nTabs, never spaces.\n\n@./AGENTS.md\n",
+                   File.read(File.join(destination_root, "GEMINI.md"))
+    end
+
+    def test_gemini_is_given_no_import_when_there_is_nothing_to_import_or_it_reads_agents_md_already
+      output = run_generator %w[--editor gemini]
+
+      assert_includes output, "no AGENTS.md to import yet"
+      assert_no_file "GEMINI.md"
+
+      write_file "AGENTS.md", "# Agents\n"
+      write_file ".gemini/settings.json", JSON.generate("context" => { "fileName" => %w[AGENTS.md GEMINI.md] })
+      output = run_generator %w[--editor gemini]
+
+      assert_includes output, ".gemini/settings.json already reads AGENTS.md"
+      assert_no_file "GEMINI.md"
+      assert_equal %w[AGENTS.md GEMINI.md], read_json(".gemini/settings.json").dig("context", "fileName")
+      assert read_json(".gemini/settings.json").dig("mcpServers", "poetry"), "the settings file gained the server"
     end
 
     def test_creates_per_editor_mcp_configs_with_the_right_shapes
@@ -362,6 +483,61 @@ module Poetry
 
     def test_hook_ignores_anything_but_app_templates_without_booting_rails
       stdout, _stderr, status = hook_run(claude_payload("app/models/user.rb"), rails_json: "[]")
+
+      assert_equal 0, status.exitstatus
+      assert_empty stdout
+      refute_path_exists File.join(destination_root, "rails-was-called"), "bin/rails never ran"
+    end
+
+    # Codex hands the hook the patch it applied: every file it touched,
+    # named from wherever the session was started.
+    def codex_payload(patch, cwd: destination_root)
+      { "session_id" => "s", "hook_event_name" => "PostToolUse", "tool_name" => "apply_patch", "cwd" => cwd,
+        "turn_id" => "t", "tool_input" => { "command" => patch } }
+    end
+
+    def test_hook_reads_every_template_a_codex_patch_touched
+      other = "app/views/probe/show.html.erb"
+      patch = <<~PATCH
+        *** Begin Patch
+        *** Update File: #{HOOK_ERB}
+        @@
+        -<div></div>
+        +<div>one</div>
+        *** Add File: #{other}
+        +<p>two</p>
+        *** Update File: app/models/user.rb
+        @@
+        -a
+        +b
+        *** End Patch
+      PATCH
+      findings = [{ "rule" => "unknown-variant", "severity" => "error", "line" => 1,
+                    "message" => "poetry_button has no variant primary" }]
+      run_generator
+      write_file other, "<p>two</p>\n"
+      stdout, stderr, status = hook_run(codex_payload(patch), rails_json: JSON.generate(findings), rails_exit: 1)
+
+      assert_equal 2, status.exitstatus
+      assert_includes stderr, "1 error(s), 0 warning(s) in #{HOOK_ERB}"
+      assert_includes stderr, "1 error(s), 0 warning(s) in #{other}"
+      refute_includes stderr, "user.rb"
+      assert_empty stdout
+    end
+
+    def test_hook_finds_the_app_when_codex_was_started_in_a_folder_of_it
+      patch = "*** Begin Patch\n*** Update File: probe/_probe.html.erb\n@@\n-a\n+b\n*** End Patch\n"
+      findings = [{ "rule" => "raw-color", "severity" => "warning", "line" => 1, "message" => "raw color" }]
+      stdout, _stderr, status = hook_run(codex_payload(patch, cwd: File.join(destination_root, "app/views")),
+                                         rails_json: JSON.generate(findings))
+
+      assert_equal 0, status.exitstatus
+      assert_includes JSON.parse(stdout).dig("hookSpecificOutput", "additionalContext"), "1 warning(s) in #{HOOK_ERB}"
+    end
+
+    def test_hook_is_silent_for_a_codex_patch_that_touches_no_template
+      patch = "*** Begin Patch\n*** Delete File: #{HOOK_ERB}\n*** Update File: Gemfile\n@@\n-a\n+b\n*** End Patch\n"
+      stdout, _stderr, status = hook_run(codex_payload(patch), rails_json: "[]")
 
       assert_equal 0, status.exitstatus
       assert_empty stdout

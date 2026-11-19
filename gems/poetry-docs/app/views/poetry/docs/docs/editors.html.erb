@@ -9,14 +9,20 @@
   # Heredocs live inside ONE scriptlet tag; keep ERB delimiters out of them.
   generate_source = <<~CODE
     bin/rails g poetry:editor                          # the editors wired before, or the ones it can find
-    bin/rails g poetry:editor --editor claude cursor   # or name them: claude, cursor, vscode, all, none
+    bin/rails g poetry:editor --editor claude cursor   # or name them: claude, cursor, vscode, codex, gemini, all, none
   CODE
   mcp_source = <<~CODE
-    // .mcp.json (Claude Code) / .cursor/mcp.json (Cursor)
+    // .mcp.json (Claude Code) / .cursor/mcp.json (Cursor) / .gemini/settings.json (Gemini CLI)
     { "mcpServers": { "poetry": { "command": "bundle", "args": ["exec", "poetry-agent"] } } }
 
     // .vscode/mcp.json (VS Code)
     { "servers": { "poetry": { "type": "stdio", "command": "bundle", "args": ["exec", "poetry-agent"] } } }
+  CODE
+  codex_source = <<~CODE
+    # .codex/config.toml (Codex)
+    [mcp_servers.poetry]
+    command = "bundle"
+    args = ["exec", "poetry-agent"]
   CODE
   zed_source = <<~CODE
     // Zed settings.json
@@ -29,6 +35,11 @@
 
     // .cursor/hooks.json (Cursor)
     { "version": 1, "hooks": { "postToolUse": [ { "command": "bin/poetry-check-hook", "matcher": "Write" } ] } }
+
+    // .codex/hooks.json (Codex)
+    { "hooks": { "PostToolUse": [ { "matcher": "apply_patch",
+        "hooks": [ { "type": "command", "command": "\\"$(git rev-parse --show-toplevel)/bin/poetry-check-hook\\"",
+                     "timeout": 120 } ] } ] } }
   CODE
 herb_source = <<~CODE
   # .herb.yml - written by poetry:editor (kept if you already have one)
@@ -71,11 +82,12 @@ CODE
       <p>
         Only the editors in use are wired. Name them with
         <code>--editor claude cursor</code> (<code>vscode</code>,
-        <code>all</code> and <code>none</code> are the other words). With no
-        flag the generator wires what it wired before, then what it can see:
-        the agent running it names itself in its shell (Claude Code,
-        Cursor), and an editor in use leaves files of its own in the
-        repository. At a terminal with nothing to go by it asks. The choice
+        <code>codex</code>, <code>gemini</code>, <code>all</code> and
+        <code>none</code> are the other words). With no flag the generator
+        wires what it wired before, then what it can see: the agent running it
+        names itself in its shell (Claude Code, Cursor, Codex, Gemini CLI),
+        and an editor in use leaves files of its own in the repository. At a
+        terminal with nothing to go by it asks. The choice
         is kept in <code>config/poetry_components.yml</code> under
         <code>editors:</code>, so an upgrade wires the same ones.
         <code>poetry:install</code> takes the same flag and follows the same
@@ -92,6 +104,8 @@ CODE
           <tr><td>Claude Code</td><td><code>.mcp.json</code> + <code>.claude/settings.json</code> + <code>bin/poetry-check-hook</code></td><td>MCP + check hook</td></tr>
           <tr><td>Cursor</td><td><code>.cursor/mcp.json</code> + <code>.cursor/hooks.json</code></td><td>MCP + snippets + check hook</td></tr>
           <tr><td>VS Code</td><td><code>.vscode/mcp.json</code> + <code>.vscode/poetry.code-snippets</code></td><td>MCP + snippets</td></tr>
+          <tr><td>Codex</td><td><code>.codex/config.toml</code> + <code>.codex/hooks.json</code> + <code>.agents/skills/</code></td><td>MCP + check hook + skills</td></tr>
+          <tr><td>Gemini CLI</td><td><code>.gemini/settings.json</code> + <code>GEMINI.md</code> + <code>.agents/skills/</code></td><td>MCP + AGENTS.md + skills</td></tr>
           <tr><td>Windsurf</td><td>reads the <code>.vscode</code> snippets</td><td>MCP (paste) + snippets</td></tr>
           <tr><td>Zed / RubyMine / Neovim</td><td>a printed paste-block</td><td>MCP</td></tr>
           <tr><td>Any Herb-aware editor</td><td><code>.herb.yml</code></td><td>linter + language server config</td></tr>
@@ -112,6 +126,7 @@ CODE
       </p>
     <% end %>
     <%= poetry_code_block(code: mcp_source, language: "json", label: "MCP config") %>
+    <%= poetry_code_block(code: codex_source, language: "toml", label: "Codex") %>
     <%= poetry_code_block(code: zed_source, language: "json", label: "Zed") %>
     <%= poetry_typeset(preset: "docs", class: "max-w-2xl") do %>
       <p>
@@ -132,7 +147,8 @@ CODE
         <code>bin/poetry-check-hook</code> and registers it so that every
         template an agent edits under <code>app/</code> is linted the moment
         the edit lands: Claude Code's <code>PostToolUse</code> hook on Edit and
-        Write, Cursor's <code>postToolUse</code> on Write. Errors go straight
+        Write, Cursor's <code>postToolUse</code> on Write, Codex's
+        <code>PostToolUse</code> on <code>apply_patch</code>. Errors go straight
         back to the agent as feedback it has to act on, warnings arrive as
         context, and a clean template costs one Rails boot and says nothing.
         The script is plain Ruby with no dependencies and runs
@@ -146,6 +162,29 @@ CODE
         session (or check <code>/hooks</code>) before expecting feedback. The
         Cursor entry is best-effort; its edit payload is read leniently and the
         hook stays silent when it finds no path.
+      </p>
+      <p>
+        Codex hands a hook the patch it applied, so one edit can touch several
+        templates and each is checked. It reads a project's
+        <code>.codex</code> folder only once you trust the project, and runs
+        a hook only after you have reviewed it: open <code>/hooks</code> in
+        Codex after generating. It may be started anywhere in the repository,
+        so its command names the script from the repository root.
+      </p>
+    <% end %>
+    <%= poetry_typeset(preset: "docs", class: "max-w-2xl") do %>
+      <h2 id="codex-and-gemini">Codex and Gemini CLI</h2>
+      <p>
+        Both read a project's skills from <code>.agents/skills/</code>, so
+        wiring either writes Poetry's three skills there as well as under
+        <code>.claude/skills/</code>, and every later
+        <code>poetry:skill</code> refreshes both. Codex reads
+        <code>AGENTS.md</code> by itself. Gemini CLI reads
+        <code>GEMINI.md</code>, so the generator writes one whose only line
+        imports <code>AGENTS.md</code> (<code>@./AGENTS.md</code>); a
+        <code>GEMINI.md</code> of your own gains that line at its end, and a
+        <code>.gemini/settings.json</code> that already names
+        <code>AGENTS.md</code> as a context file is left as it is.
       </p>
     <% end %>
     <%= poetry_code_block(code: hook_source, language: "json", label: "Hook config") %>

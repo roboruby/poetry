@@ -17,7 +17,34 @@ class PluginBundleTest < ActiveSupport::TestCase
       set.each { |relative, content| assert_equal content, files.fetch("plugins/poetry/skills/#{name}/#{relative}") }
       assert_predicate Poetry::Docs::SkillCatalog.description(set), :present?, "#{name} needs a description to be offered"
     end
-    assert_equal Poetry::Docs::SkillCatalog.sets.sum { |_name, set| set.size } + 2, files.size
+    # Besides the skills: a marketplace file and a plugin manifest for each of the two hosts.
+    assert_equal Poetry::Docs::SkillCatalog.sets.sum { |_name, set| set.size } + 4, files.size
+  end
+
+  test "Codex is given the same plugin: a marketplace file that points at the folder, and a manifest in the portable format" do
+    listing = JSON.parse(Bundle.files.fetch(".agents/plugins/marketplace.json"))
+    entry = listing.fetch("plugins").sole
+
+    assert_equal "poetry", listing.fetch("name")
+    assert_equal({ "source" => "local", "path" => "./plugins/poetry" }, entry.fetch("source"))
+    assert_equal({ "installation" => "AVAILABLE", "authentication" => "ON_INSTALL" }, entry.fetch("policy"))
+    assert entry.key?("category"), "Codex asks for a category on every entry"
+
+    portable = JSON.parse(Bundle.files.fetch("plugins/poetry/plugin.json"))
+    claude = JSON.parse(Bundle.files.fetch("plugins/poetry/.claude-plugin/plugin.json"))
+
+    assert_equal "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json", portable.fetch("$schema")
+    %w[name version description license homepage repository keywords].each do |key|
+      assert_equal claude.fetch(key), portable.fetch(key), "#{key} is the same plugin in both manifests"
+    end
+    # The format allows nothing at the root beyond these.
+    allowed = %w[$schema name version description author homepage repository license keywords extensions]
+    assert_empty portable.keys - allowed
+    assert_empty portable.fetch("author").keys - %w[name email url]
+    assert_match(/\A(?!.*(?:--|\.\.))[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?\z/, portable.fetch("name"))
+    assert_equal "Poetry", portable.dig("extensions", "com.openai", "interface", "displayName")
+    assert_predicate Bundle.root.join(entry.dig("source", "path"), "plugin.json"), :file?
+    assert_predicate Bundle.root.join(entry.dig("source", "path"), "skills/poetry/SKILL.md"), :file?
   end
 
   test "the marketplace names one plugin, in a folder of this repository" do
@@ -45,7 +72,7 @@ class PluginBundleTest < ActiveSupport::TestCase
   test "no manifest carries an email address" do
     manifests = Bundle.files.select { |path, _content| path.end_with?(".json") }
 
-    assert_equal 2, manifests.size
+    assert_equal 4, manifests.size
     manifests.each_value { |content| refute_match(/@[a-z0-9-]+\.[a-z]/i, content) }
   end
 

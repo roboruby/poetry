@@ -11,7 +11,8 @@ module Poetry
       # attachments: the field surface's tint while files are dragged over
       # the composer (the controllers' data-dragging / data-drag-reject on
       # the ROOT), the chips' wrapping row, and the rejections under the
-      # surface.
+      # surface. With dictation: the microphone's color while the browser
+      # listens.
       class Style < Poetry::Core::Style
         # relative: a menu is placed against the composer, over it.
         base "group/composer relative w-full min-w-0"
@@ -46,6 +47,10 @@ module Poetry
         element :action, "ms-auto flex shrink-0 items-center gap-1"
 
         element :send, "group-data-[empty]/composer:opacity-50"
+
+        # Listening is the one state the microphone shows: the color a
+        # recording light has.
+        element :dictate, "aria-pressed:bg-destructive/10 aria-pressed:text-destructive"
       end
     end
   end

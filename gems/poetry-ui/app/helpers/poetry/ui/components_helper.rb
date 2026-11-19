@@ -1639,15 +1639,26 @@ module Poetry
       # One transcript row - the id is how anchoring and Turbo Streams
       # find it (data-message-id; anchor: pins the reading position);
       # dom_id: gives the row a DOM id of its own (dom_id(message)) for
-      # replace and morph streams.
+      # replace and morph streams. streaming: true marks a reply still
+      # being written: the row is drawn again with every few words, and
+      # marked, none of those drawings is read to a screen reader. The
+      # transcript says once that a reply is being written, and the reply
+      # is said once, whole, when the row is rendered without the mark.
       #
       # @example
       #   <%= poetry_message_scroller_item(id: message.id, dom_id: dom_id(message)) do %>
       #     <%= poetry_message(author: "Ada") { message.body } %>
       #   <% end %>
+      # @example A reply being written
+      #   <%= poetry_message_scroller_item(id: reply.id, dom_id: dom_id(reply), streaming: reply.writing?) do %>
+      #     <%= poetry_markdown(text: reply.text, streaming: reply.writing?) %>
+      #   <% end %>
       # @see Poetry::Ui::MessageScroller::Component
-      def poetry_message_scroller_item(id:, anchor: false, dom_id: nil, **attrs, &)
+      def poetry_message_scroller_item(id:, anchor: false, dom_id: nil, streaming: false, **attrs, &)
         attrs[:id] = dom_id if dom_id
+        # A row being written is out of the log's hearing; the mark is
+        # what the transcript's reply-announcer controller reads.
+        attrs["aria-live"] = "off" if streaming
         classes = [Poetry::Ui::MessageScroller::Style.css(:item), attrs.delete(:class)].compact.join(" ")
         # data-message-id is the anchoring/Turbo-Stream identity - RESERVED:
         # the id: argument wins over any caller spelling. Other caller data
@@ -1656,6 +1667,7 @@ module Poetry
         attrs.delete(:"data-message-id")
         data = (attrs.delete(:data) || {}).merge(slot: "message-scroller-item", "message-id": id)
         data[:"scroll-anchor"] = "true" if anchor
+        data[:streaming] = "" if streaming
         tag.div(**Poetry::Core::HTML::Attributes.merged({ class: classes, data: data }, attrs)
                   .symbolize_keys, &)
       end

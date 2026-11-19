@@ -8,15 +8,56 @@
 # through bin/rails, so it sees the same registry, icon set, and charts the
 # rake task sees.
 #
-# Two hook dialects, told apart by the payload:
+# Three hook dialects, told apart by the payload:
 #   Claude Code (PostToolUse): errors -> exit 2 with the report on stderr (fed
 #     back to the agent); warnings -> exit 0 with additionalContext.
+#   Codex (PostToolUse on apply_patch): answered as Claude Code is. Its
+#     payload is the patch itself, which can touch several files.
 #   Cursor (postToolUse): any findings -> exit 0 with additional_context.
 # Anything that is not an app template exits 0 without booting Rails; a check
 # that cannot run at all exits 1, so the loop fails open, never closed.
 
 require "json"
 require "open3"
+
+# One template's findings from poetry:check. A check that cannot run ends
+# the hook with 1, which every editor reads as "no verdict".
+def check(template, root)
+  begin
+    stdout, stderr, status = Open3.capture3({ "POETRY_CHECK_JSON" => "1" }, "bin/rails",
+                                            "poetry:check[#{template}]", chdir: root)
+  rescue SystemCallError => e
+    warn "poetry check hook: could not run bin/rails (#{e.message})"
+    exit 1
+  end
+  findings = begin
+    JSON.parse(stdout)
+  rescue JSON::ParserError
+    nil
+  end
+  return findings if findings.is_a?(Array)
+
+  warn "poetry check hook: poetry:check did not run (exit #{status.exitstatus})\n#{stderr.lines.last(10).join}"
+  exit 1
+end
+
+# One template's findings as the agent reads them: a headline, then a line each.
+def describe(template, findings)
+  errors = findings.count { |finding| finding["severity"] == "error" }
+  warnings = findings.size - errors
+  lines = findings.map do |finding|
+    hint = finding["suggestion"] ? " (did you mean #{finding["suggestion"]}?)" : ""
+    "- [#{finding["severity"]}] line #{finding["line"]}: #{finding["message"]}#{hint}"
+  end
+  headline = if errors.positive?
+               "poetry check: #{errors} error(s), #{warnings} warning(s) in #{template} - " \
+                 "an error raises or misrenders at render time; fix it, then re-run poetry check"
+             else
+               "poetry check: #{warnings} warning(s) in #{template} - advisory; fix unless the deviation is " \
+                 "deliberate"
+             end
+  [headline, *lines].join("\n")
+end
 
 payload = begin
   JSON.parse($stdin.read)
@@ -25,55 +66,46 @@ rescue JSON::ParserError
 end
 payload = {} unless payload.is_a?(Hash)
 tool_input = payload["tool_input"].is_a?(Hash) ? payload["tool_input"] : {}
-edited = tool_input["file_path"] || tool_input["path"] || payload["file_path"]
-exit 0 unless edited.is_a?(String) && !edited.empty?
+# Codex edits files with apply_patch and hands over the patch, which names
+# each file it touches on a line of its own; the others name one file.
+codex = payload["tool_name"] == "apply_patch"
+edited = if codex
+           Array(tool_input["command"]).join("\n").scan(/^\*\*\* (?:Add File|Update File|Move to): (.+)$/).flatten
+         else
+           [tool_input["file_path"] || tool_input["path"] || payload["file_path"]]
+         end
+edited = edited.grep(String).map(&:strip).reject(&:empty?).uniq
+exit 0 if edited.empty?
 
+# The app, and where a relative path is read from. Codex can be started
+# anywhere in the repository and a patch names its files from there, so
+# for Codex the app is where this script is, one folder up from bin/.
 project = ENV["CLAUDE_PROJECT_DIR"] || Array(payload["workspace_roots"]).first || payload["cwd"] || Dir.pwd
-root = File.expand_path(project)
-full = File.expand_path(edited, root)
-exit 0 unless full.start_with?("#{root}/app/") && full.end_with?(".html.erb") && File.file?(full)
-template = full.delete_prefix("#{root}/")
+root = File.expand_path(codex ? File.join(__dir__, "..") : project)
+from = codex ? File.expand_path(payload["cwd"] || Dir.pwd) : root
+root, from = [root, from].map { |folder| File.directory?(folder) ? File.realpath(folder) : folder } if codex
+templates = edited.filter_map do |path|
+  full = File.expand_path(path, from)
+  next unless full.start_with?("#{root}/app/") && full.end_with?(".html.erb") && File.file?(full)
+
+  full.delete_prefix("#{root}/")
+end
+exit 0 if templates.empty?
 
 cursor = payload.key?("conversation_id") || payload["hook_event_name"] == "postToolUse"
 
-begin
-  stdout, stderr, status = Open3.capture3({ "POETRY_CHECK_JSON" => "1" }, "bin/rails", "poetry:check[#{template}]",
-                                          chdir: root)
-rescue SystemCallError => e
-  warn "poetry check hook: could not run bin/rails (#{e.message})"
-  exit 1
-end
-findings = begin
-  JSON.parse(stdout)
-rescue JSON::ParserError
-  nil
-end
-unless findings.is_a?(Array)
-  warn "poetry check hook: poetry:check did not run (exit #{status.exitstatus})\n#{stderr.lines.last(10).join}"
-  exit 1
-end
-if findings.empty?
+checked = templates.to_h { |template| [template, check(template, root)] }
+                   .reject { |_template, findings| findings.empty? }
+if checked.empty?
   puts "{}" if cursor
   exit 0
 end
-
-errors = findings.count { |finding| finding["severity"] == "error" }
-warnings = findings.size - errors
-lines = findings.map do |finding|
-  hint = finding["suggestion"] ? " (did you mean #{finding["suggestion"]}?)" : ""
-  "- [#{finding["severity"]}] line #{finding["line"]}: #{finding["message"]}#{hint}"
-end
-headline = if errors.positive?
-             "poetry check: #{errors} error(s), #{warnings} warning(s) in #{template} - " \
-               "an error raises or misrenders at render time; fix it, then re-run poetry check"
-           else
-             "poetry check: #{warnings} warning(s) in #{template} - advisory; fix unless the deviation is deliberate"
-           end
-report = [headline, *lines].join("\n")
+failed = checked.values.flatten.any? { |finding| finding["severity"] == "error" }
+report = checked.map { |template, findings| describe(template, findings) }.join("\n\n")
 
 if cursor
   puts JSON.generate("additional_context" => report)
-elsif errors.positive?
+elsif failed
   warn report
   exit 2
 else

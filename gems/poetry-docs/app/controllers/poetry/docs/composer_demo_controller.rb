@@ -24,6 +24,10 @@
 # characters at a time, so a frame ends inside a mark as often as not.
 # Each frame renders through poetry_markdown with streaming: on, and the
 # last one, the whole reply, without it.
+#
+# Every frame of either reply but the last also marks its row
+# (poetry_message_scroller_item's streaming:), which keeps a screen reader
+# from being read each drawing of it.
 module Poetry
   module Docs
     class ComposerDemoController < ApplicationController

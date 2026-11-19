@@ -174,6 +174,9 @@
 
     #{o}= poetry_composer(id: "composer", url: chat_messages_path(@chat), autofocus: true) #{e}
   CODE
+  dictation_source = <<~CODE
+    #{o}= poetry_composer(id: "composer", url: chat_messages_path(@chat), dictation: true, dictation_lang: "en-GB") #{e}
+  CODE
   job_source = <<~CODE
     # app/jobs/chat_response_job.rb
     class ChatResponseJob < ApplicationJob
@@ -388,6 +391,34 @@
     when the page opens, for a page that is the conversation.
   </p>
   <%= poetry_code_block(code: prompts_source, language: "erb", label: "Two prompts and their composer") %>
+</section>
+
+<section class="flex flex-col gap-3">
+  <h2 class="text-lg font-medium" id="dictation-and-privacy">Dictation</h2>
+  <p class="max-w-2xl text-muted-foreground">
+    <code class="text-foreground">dictation: true</code> adds a microphone to the footer. A press
+    starts the browser's own speech recognition and a second press stops it. What is heard is written
+    where the caret was, as it is heard, and reaches the form as typing does, so the gate, the draft
+    and a menu's trigger treat it as typed. Typing while it listens ends it, and so does a message
+    that goes. The button is a toggle that a press does not take focus for, so the caret stays where
+    the words are going.
+  </p>
+  <p class="max-w-2xl text-muted-foreground">
+    Poetry sends the sound nowhere. The browser decides where it becomes words: Chrome sends it to
+    Google's speech service, and Safari hands it to the system's dictation, which Apple may process on
+    its servers. That is why dictation is off until you ask for it; say so in your privacy notes before
+    you do. Firefox has no speech recognition, and a browser without it shows no microphone: the
+    button is rendered hidden and shown only where there is something behind it.
+  </p>
+  <p class="max-w-2xl text-muted-foreground">
+    The browser asks the person for the microphone the first time. When they refuse, when there is no
+    microphone or when nothing is heard, the composer says which in a line under the field.
+    <code class="text-foreground">dictation_lang:</code> names the language to listen for; without it
+    the page's <code class="text-foreground">lang</code> is used, then the browser's. The words the
+    composer says are in the locale under
+    <code class="text-foreground">poetry.composer.dictation</code>.
+  </p>
+  <%= poetry_code_block(code: dictation_source, language: "erb", label: "A composer that takes dictation") %>
 </section>
 
 <section class="flex flex-col gap-3">

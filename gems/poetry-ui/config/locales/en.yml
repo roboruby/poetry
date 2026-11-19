@@ -66,6 +66,14 @@ en:
       send: "Send message"
       stop: "Stop"
       attach: "Attach files"
+      dictate: "Dictate"
+      dictation:
+        listening: "Listening"
+        stopped: "Dictation stopped"
+        refused: "The microphone was not allowed. Allow it for this site to dictate."
+        unavailable: "No microphone was found."
+        unheard: "Nothing was heard."
+        failed: "Dictation is not available right now."
       # The {count} and {label} tokens are the composer-menu controller's
       # to fill; they are not I18n interpolations.
       menu:
@@ -130,6 +138,7 @@ en:
     message_scroller:
       region: "Conversation"
       scroll_to_end: "Scroll to latest messages"
+      replying: "A reply is being written"
     webmcp:
       form:
         activated: "Your agent filled this form. Review it, then submit."

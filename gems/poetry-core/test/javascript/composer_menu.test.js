@@ -525,6 +525,22 @@ describe("poetry--core--composer-menu", () => {
     expect(writes).toEqual([])
   })
 
+  it("a chip's remove button is named after the chip, and two chips' buttons are told apart", async () => {
+    type("#q")
+    press("Enter")
+    type("#r")
+    press("Enter")
+
+    const names = Array.from(el("chips").querySelectorAll("button")).map((button) =>
+      button.getAttribute("aria-labelledby").split(" ").map((id) => {
+        const node = document.getElementById(id)
+        return node.getAttribute("aria-label") ?? node.textContent
+      }).join(" "))
+
+    expect(names).toEqual(["remove Q3 plan.pdf", "remove Roadmap.md"])
+    expect(new Set(Array.from(el("chips").querySelectorAll("[id]")).map((node) => node.id)).size).toBe(4)
+  })
+
   it("a chip added and a chip removed are announced", async () => {
     type("#q")
     press("Enter")

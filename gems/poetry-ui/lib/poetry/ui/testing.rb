@@ -7,6 +7,11 @@ require_relative "testing/menu"
 require_relative "testing/dialog"
 require_relative "testing/checkbox"
 require_relative "testing/composer"
+require_relative "testing/radio_group"
+require_relative "testing/tabs"
+require_relative "testing/tree"
+require_relative "testing/accordion"
+require_relative "testing/data_table"
 require_relative "testing/registration"
 
 module Poetry
@@ -103,6 +108,57 @@ module Poetry
       # @return [Composer]
       def poetry_composer(root, session: nil)
         Composer.new(root, session: session || testing_session)
+      end
+
+      # A RadioGroup tester rooted at the group, or at any element
+      # holding one (a Field, a fieldset).
+      #
+      # @param root [String, Capybara::Node::Element] the group or its holder
+      # @param session [Capybara::Session, nil] defaults to the test's
+      #   `page` (or Capybara.current_session)
+      # @return [RadioGroup]
+      def poetry_radio_group(root, session: nil)
+        RadioGroup.new(root, session: session || testing_session)
+      end
+
+      # A Tabs tester rooted at the component.
+      #
+      # @param root [String, Capybara::Node::Element] the component root
+      # @param session [Capybara::Session, nil] defaults to the test's
+      #   `page` (or Capybara.current_session)
+      # @return [Tabs]
+      def poetry_tabs(root, session: nil)
+        Tabs.new(root, session: session || testing_session)
+      end
+
+      # A Tree tester rooted at the component.
+      #
+      # @param root [String, Capybara::Node::Element] the component root
+      # @param session [Capybara::Session, nil] defaults to the test's
+      #   `page` (or Capybara.current_session)
+      # @return [Tree]
+      def poetry_tree(root, session: nil)
+        Tree.new(root, session: session || testing_session)
+      end
+
+      # An Accordion tester rooted at the component.
+      #
+      # @param root [String, Capybara::Node::Element] the component root
+      # @param session [Capybara::Session, nil] defaults to the test's
+      #   `page` (or Capybara.current_session)
+      # @return [Accordion]
+      def poetry_accordion(root, session: nil)
+        Accordion.new(root, session: session || testing_session)
+      end
+
+      # A DataTable tester rooted at the component.
+      #
+      # @param root [String, Capybara::Node::Element] the component root
+      # @param session [Capybara::Session, nil] defaults to the test's
+      #   `page` (or Capybara.current_session)
+      # @return [DataTable]
+      def poetry_data_table(root, session: nil)
+        DataTable.new(root, session: session || testing_session)
       end
 
       # Every poetry controller identifier on the current page that the

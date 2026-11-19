@@ -15,7 +15,7 @@ class ComposerDemoTest < ActionDispatch::IntegrationTest
     assert_includes response.body, 'id="composer-demo-action"'
     assert_includes response.body, "/components/composer/messages?composer=composer-demo"
     assert_includes response.body, "/components/composer/stop?composer=composer-demo"
-    %w[state ordering stop files mentions server-fed-menus suggested-prompts keys].each do |anchor|
+    %w[state ordering stop files mentions server-fed-menus suggested-prompts dictation-and-privacy keys].each do |anchor|
       assert_includes response.body, %(id="#{anchor}")
     end
   end
@@ -198,7 +198,7 @@ class ComposerDemoTest < ActionDispatch::IntegrationTest
   end
 
   test "every example renders standalone" do
-    %w[attachments default disabled line_breaks menus running stopping tools].each do |name|
+    %w[attachments default dictation disabled line_breaks menus running stopping tools].each do |name|
       get "/examples/components/composer/#{name}"
 
       assert_response :success, name

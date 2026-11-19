@@ -242,6 +242,65 @@ module Poetry
         FILE_DROP = "poetry--core--file-drop"
         FILE_INPUT = "poetry--core--file-input"
 
+        DICTATION = "poetry--core--dictation"
+
+        def test_without_dictation_nothing_of_it_renders
+          composer = render_composer(attachments: true)
+
+          assert_nil slot(composer, "composer-dictate")
+          assert_nil slot(composer, "composer-dictation-status")
+          refute_includes composer.to_html, DICTATION
+        end
+
+        def test_dictation_puts_its_controller_on_the_root_where_it_hears_a_message_go
+          root = slot(render_composer(dictation: true, dictation_lang: "en-GB"), "composer")
+
+          assert_equal "#{IDENTIFIER} #{DICTATION}", root["data-controller"]
+          assert_equal "en-GB", root["data-#{DICTATION}-lang-value"]
+          assert_equal Component::DICTATION_MESSAGES.sort,
+                       JSON.parse(root["data-#{DICTATION}-messages-value"]).keys.sort
+          assert_equal "turbo:morph-element->#{IDENTIFIER}#changed poetry:composer:sent->#{DICTATION}#sent " \
+                       "turbo:morph-element->#{DICTATION}#restore", root["data-action"]
+          assert_nil slot(render_composer(dictation: true), "composer")["data-#{DICTATION}-lang-value"],
+                     "with no language given, the page's own is the controller's to read"
+        end
+
+        def test_the_microphone_is_a_hidden_toggle_that_never_submits_or_takes_focus
+          composer = render_composer(dictation: true, attachments: true) { "<span id=\"tool\"></span>".html_safe }
+          mic = slot(composer, "composer-dictate")
+          footer = slot(composer, "input-group-addon")
+
+          assert_equal "button", mic["type"]
+          assert mic.key?("hidden"), "shown by its controller, and only where the browser can listen"
+          assert_equal "false", mic["aria-pressed"]
+          assert_equal "Dictate", mic["aria-label"]
+          assert_equal "button", mic["data-#{DICTATION}-target"]
+          assert_equal "click->#{DICTATION}#toggle pointerdown->#{IDENTIFIER}#holdFocus", mic["data-action"]
+          assert_includes mic["class"], "aria-pressed:text-destructive"
+          leading = footer.element_children.first(3).map { |child| child["data-slot"] }
+
+          assert_equal %w[composer-attachments-control composer-attach composer-dictate], leading
+          assert_equal "tool", footer.element_children[3]["id"]
+          assert_equal "Speak", slot(render_composer(dictation: true, dictate_label: "Speak"),
+                                     "composer-dictate")["aria-label"]
+          assert slot(render_composer(dictation: true, disabled: true), "composer-dictate").key?("disabled")
+        end
+
+        def test_the_field_tells_dictation_when_it_is_typed_in_and_an_alert_waits_to_say_why_it_stopped
+          composer = render_composer(dictation: true)
+          field = composer.at_css("textarea")
+          status = slot(composer, "composer-dictation-status")
+
+          assert_equal "input", field["data-#{DICTATION}-target"]
+          assert_equal "keydown->#{IDENTIFIER}#keydown input->#{IDENTIFIER}#changed input->#{DICTATION}#typed",
+                       field["data-action"]
+          assert_equal "alert", status["role"]
+          assert status.key?("hidden")
+          assert_empty status.text
+          assert_equal "status", status["data-#{DICTATION}-target"]
+          assert_equal slot(composer, "composer-form"), status.parent
+        end
+
         def test_without_attachments_nothing_of_them_renders
           composer = render_composer
           html = composer.to_html

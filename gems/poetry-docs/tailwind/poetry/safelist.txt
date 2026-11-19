@@ -195,7 +195,9 @@ aria-expanded:opacity-100
 aria-invalid:border-destructive
 aria-invalid:ring-destructive/20
 aria-pressed:bg-accent
+aria-pressed:bg-destructive/10
 aria-pressed:text-accent-foreground
+aria-pressed:text-destructive
 aspect-(--ratio)
 aspect-square
 aspect-video

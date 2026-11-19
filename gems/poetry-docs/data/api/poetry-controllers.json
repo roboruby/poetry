@@ -33,7 +33,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/index.js",
-          "line": 218
+          "line": 224
         }
       ],
       "constants": [
@@ -1457,6 +1457,37 @@
           "docstring": "The mobile cutoff (px): viewports strictly narrower are mobile."
         }
       ]
+    },
+    {
+      "path": "@poetry/controllers/helpers/chip_actions",
+      "type": "module",
+      "superclass": null,
+      "docstring": "A count for the ids this helper hands out, so two chips never share one.",
+      "examples": [],
+      "file": "app/javascript/poetry/core/helpers/chip_actions.js",
+      "methods": [
+        {
+          "name": "nameChipActions",
+          "scope": "class",
+          "group": null,
+          "signature": "nameChipActions(chip)",
+          "docstring": "Names each button of a chip after the chip. A chip's actions are\nrendered once, in a template, where there is no chip to speak of, so\neach says only what it does: \"Remove\", \"Retry\". In a row of chips that\nis the same word on every button. Given the chip's title, each button\nis named by its own label and the title together (\"Remove Q3\nplan.pdf\"), through aria-labelledby, which takes both from the page\nand so needs no words of its own in any language.",
+          "params": [
+            {
+              "name": "chip",
+              "types": [
+                "Element"
+              ],
+              "text": "the chip cloned from its template, its title already written"
+            }
+          ],
+          "return": null,
+          "examples": [],
+          "file": "app/javascript/poetry/core/helpers/chip_actions.js",
+          "line": 15
+        }
+      ],
+      "constants": []
     },
     {
       "path": "@poetry/controllers/helpers/collection",
@@ -5868,7 +5899,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/composer_menu_controller.js",
-          "line": 80
+          "line": 81
         },
         {
           "name": "disconnect",
@@ -5880,7 +5911,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/composer_menu_controller.js",
-          "line": 85
+          "line": 86
         },
         {
           "name": "track",
@@ -5900,7 +5931,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/composer_menu_controller.js",
-          "line": 100
+          "line": 101
         },
         {
           "name": "keydown",
@@ -5920,7 +5951,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/composer_menu_controller.js",
-          "line": 133
+          "line": 134
         },
         {
           "name": "hold",
@@ -5940,7 +5971,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/composer_menu_controller.js",
-          "line": 170
+          "line": 171
         },
         {
           "name": "pick",
@@ -5960,7 +5991,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/composer_menu_controller.js",
-          "line": 180
+          "line": 181
         },
         {
           "name": "point",
@@ -5980,7 +6011,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/composer_menu_controller.js",
-          "line": 191
+          "line": 192
         },
         {
           "name": "blurred",
@@ -5992,7 +6023,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/composer_menu_controller.js",
-          "line": 198
+          "line": 199
         },
         {
           "name": "loaded",
@@ -6012,7 +6043,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/composer_menu_controller.js",
-          "line": 212
+          "line": 213
         },
         {
           "name": "answered",
@@ -6032,7 +6063,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/composer_menu_controller.js",
-          "line": 235
+          "line": 236
         },
         {
           "name": "failed",
@@ -6052,7 +6083,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/composer_menu_controller.js",
-          "line": 254
+          "line": 255
         },
         {
           "name": "keep",
@@ -6072,7 +6103,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/composer_menu_controller.js",
-          "line": 270
+          "line": 271
         },
         {
           "name": "restore",
@@ -6092,7 +6123,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/composer_menu_controller.js",
-          "line": 283
+          "line": 284
         },
         {
           "name": "remove",
@@ -6112,7 +6143,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/composer_menu_controller.js",
-          "line": 318
+          "line": 319
         },
         {
           "name": "sent",
@@ -6132,7 +6163,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/composer_menu_controller.js",
-          "line": 333
+          "line": 334
         }
       ],
       "constants": []
@@ -6574,6 +6605,97 @@
       "constants": []
     },
     {
+      "path": "poetry--core--dictation",
+      "type": "controller",
+      "superclass": null,
+      "docstring": "Dictation for a text field: a button that writes what is said into the\nfield, through the browser's own speech recognition (the Web Speech\nAPI). Poetry sends nothing anywhere itself; the browser decides where\nthe sound is turned into words, and some send it to a service of their\nmaker's. A browser with no recognition has no dictation: the button is\nrendered hidden and is shown only where there is something behind it.\n\nA press starts listening and a second press stops. The words go where\nthe caret was when listening began, over the selection if there was\none, and each thing heard is written as it arrives: a phrase still\nbeing heard is rewritten until the recognizer settles on it. Every\nwrite is a real input event, so whatever watches the field (a composer\nreading its emptiness, an autosizing field) sees dictation as typing.\n\nTyping while listening ends it at once and keeps the field as the\nperson has it, since the next phrase heard would otherwise write over\nwhat they typed. A message that goes ends it too.\n\nThe button is a toggle (aria-pressed), pressed from the moment the\nrecognizer says it is listening, which is after the browser's question\nabout the microphone. Listening and stopping are said in the shared\nlive region, since a pointer press leaves focus in the field. A\nfailure is written to the status target, an alert, where everyone can\nread why nothing is being written.\n\n**Targets**: `button`, `input`, `status`\n\n**Values**:\n- `lang` (String): The language to listen for, as a BCP 47 tag (\"en-US\"). Empty, the page's own language, then the browser's.\n- `messages` (Object, default: {}): What is said and shown: listening, stopped, refused (the microphone was not allowed), unavailable (there is no microphone), unheard (nothing was said) and failed (anything else).\n\n**Events**: `poetry:dictation:end`, `poetry:dictation:error`, `poetry:dictation:start`",
+      "examples": [],
+      "file": "app/javascript/poetry/core/dictation_controller.js",
+      "methods": [
+        {
+          "name": "connect",
+          "scope": "instance",
+          "group": null,
+          "signature": "connect()",
+          "docstring": "Shows the button where the browser can recognize speech.",
+          "params": [],
+          "return": null,
+          "examples": [],
+          "file": "app/javascript/poetry/core/dictation_controller.js",
+          "line": 66
+        },
+        {
+          "name": "disconnect",
+          "scope": "instance",
+          "group": null,
+          "signature": "disconnect()",
+          "docstring": "Stops listening when the field leaves the page.",
+          "params": [],
+          "return": null,
+          "examples": [],
+          "file": "app/javascript/poetry/core/dictation_controller.js",
+          "line": 71
+        },
+        {
+          "name": "toggle",
+          "scope": "instance",
+          "group": null,
+          "signature": "toggle()",
+          "docstring": "The button's click action: starts listening, or stops and keeps what\nwas heard.",
+          "params": [],
+          "return": null,
+          "examples": [],
+          "file": "app/javascript/poetry/core/dictation_controller.js",
+          "line": 79
+        },
+        {
+          "name": "typed",
+          "scope": "instance",
+          "group": null,
+          "signature": "typed()",
+          "docstring": "The field's input action: typing while listening ends it and keeps\nthe field as typed. The controller's own writes pass.",
+          "params": [],
+          "return": null,
+          "examples": [],
+          "file": "app/javascript/poetry/core/dictation_controller.js",
+          "line": 88
+        },
+        {
+          "name": "sent",
+          "scope": "instance",
+          "group": null,
+          "signature": "sent()",
+          "docstring": "The action for a message that went (the composer's sent event):\nstops listening, so nothing heard later lands in the next message.",
+          "params": [],
+          "return": null,
+          "examples": [],
+          "file": "app/javascript/poetry/core/dictation_controller.js",
+          "line": 96
+        },
+        {
+          "name": "restore",
+          "scope": "instance",
+          "group": null,
+          "signature": "restore(event)",
+          "docstring": "The root's turbo:morph-element action: a morph puts the server's\nattributes back on the button, which is rendered hidden and\nunpressed, so they are written again from what is true now.",
+          "params": [
+            {
+              "name": "event",
+              "types": [
+                "Event"
+              ],
+              "text": ""
+            }
+          ],
+          "return": null,
+          "examples": [],
+          "file": "app/javascript/poetry/core/dictation_controller.js",
+          "line": 107
+        }
+      ],
+      "constants": []
+    },
+    {
       "path": "poetry--core--dismissable",
       "type": "controller",
       "superclass": null,
@@ -6889,7 +7011,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/file_input_controller.js",
-          "line": 57
+          "line": 58
         },
         {
           "name": "disconnect",
@@ -6901,7 +7023,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/file_input_controller.js",
-          "line": 83
+          "line": 84
         },
         {
           "name": "files",
@@ -6921,7 +7043,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/file_input_controller.js",
-          "line": 98
+          "line": 99
         },
         {
           "name": "remove",
@@ -6941,7 +7063,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/file_input_controller.js",
-          "line": 123
+          "line": 124
         },
         {
           "name": "keep",
@@ -6961,7 +7083,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/file_input_controller.js",
-          "line": 140
+          "line": 141
         },
         {
           "name": "discard",
@@ -6981,7 +7103,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/file_input_controller.js",
-          "line": 153
+          "line": 154
         },
         {
           "name": "retry",
@@ -7001,7 +7123,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/file_input_controller.js",
-          "line": 168
+          "line": 169
         },
         {
           "name": "clear",
@@ -7021,7 +7143,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/file_input_controller.js",
-          "line": 183
+          "line": 184
         }
       ],
       "constants": []
@@ -8897,6 +9019,41 @@
           "examples": [],
           "file": "app/javascript/poetry/core/radio_group_controller.js",
           "line": 115
+        }
+      ],
+      "constants": []
+    },
+    {
+      "path": "poetry--core--reply-announcer",
+      "type": "controller",
+      "superclass": null,
+      "docstring": "What a transcript says about a reply that is still being written. It\nsits on the transcript's log, whose rows a screen reader hears as they\nare added. A reply that streams is the same row drawn again and again\nwith more of its text, and left to the log each drawing would be heard:\nthe opening words over and over, or the first word of every paragraph.\n\nSo a row being written is rendered silent (aria-live=\"off\") and\nmarked (data-streaming, the mark this controller reads), and three\nthings are said in its place. The mark is not aria-busy on purpose: a\nreply that is stopped can be left as its last drawing, and a stale\naria-busy can hide a row's text from a screen reader for good, where\na stale mark of Poetry's own hides nothing.\n\nWhen a row starts being written, the replying value is said once in\nthe shared live region, so the silence that follows has a reason.\n\nWhen the server replaces the row with a finished one, a new element\nwith neither mark, the log itself says it, once and whole, as it says\nany row added to it. This controller says nothing then.\n\nWhen the row is finished in place (a morph takes the marks off the\nsame element), nothing was added and the log is silent, so the row's\ntext is said in the shared live region. The row is kept out of the\nlog's hearing for that moment, since the same morph may add the last\nparagraph as a new element, which the log would say as a fragment.\n\nRows already being written when the page opens say nothing: a live\nregion speaks of changes, never of what was there.\n\nA row here is whatever element carries the two attributes: the\ntranscript's own row (poetry_message_scroller_item's streaming:), or\nan element inside one, for a page that draws only that element again.\n\n**Values**:\n- `replying` (String): What is said when a reply starts being written. Empty, nothing is.",
+      "examples": [],
+      "file": "app/javascript/poetry/core/reply_announcer_controller.js",
+      "methods": [
+        {
+          "name": "connect",
+          "scope": "instance",
+          "group": null,
+          "signature": "connect()",
+          "docstring": "Notes the rows already being written, and starts watching the log.",
+          "params": [],
+          "return": null,
+          "examples": [],
+          "file": "app/javascript/poetry/core/reply_announcer_controller.js",
+          "line": 54
+        },
+        {
+          "name": "disconnect",
+          "scope": "instance",
+          "group": null,
+          "signature": "disconnect()",
+          "docstring": "Stops watching.",
+          "params": [],
+          "return": null,
+          "examples": [],
+          "file": "app/javascript/poetry/core/reply_announcer_controller.js",
+          "line": 66
         }
       ],
       "constants": []

@@ -942,6 +942,12 @@
     "path": "/editors#hook"
   },
   {
+    "title": "Codex and Gemini CLI",
+    "page": "Editors",
+    "section": "docs",
+    "path": "/editors#codex-and-gemini"
+  },
+  {
     "title": "Snippets",
     "page": "Editors",
     "section": "docs",
@@ -2994,6 +3000,12 @@
     "path": "/components/composer#suggested-prompts"
   },
   {
+    "title": "Dictation",
+    "page": "Composer",
+    "section": "components",
+    "path": "/components/composer#dictation-and-privacy"
+  },
+  {
     "title": "Keys",
     "page": "Composer",
     "section": "components",
@@ -3010,6 +3022,12 @@
     "page": "Composer",
     "section": "components",
     "path": "/components/composer#attachments"
+  },
+  {
+    "title": "Dictation",
+    "page": "Composer",
+    "section": "components",
+    "path": "/components/composer#dictation"
   },
   {
     "title": "Disabled",
@@ -4612,6 +4630,12 @@
     "page": "Message Scroller",
     "section": "components",
     "path": "/components/message-scroller#opening-position"
+  },
+  {
+    "title": "A reply being written",
+    "page": "Message Scroller",
+    "section": "components",
+    "path": "/components/message-scroller#a-reply-being-written"
   },
   {
     "title": "Default",

@@ -13,8 +13,8 @@ module Poetry
     #    earlier run wired, so an upgrade keeps exactly those.
     # 3. What can be seen: the agent running the generator names itself in
     #    its shell (Claude Code sets CLAUDECODE, Cursor's agent
-    #    CURSOR_AGENT), and an editor in use leaves files of its own in the
-    #    repository.
+    #    CURSOR_AGENT, Codex CODEX_THREAD_ID, Gemini CLI GEMINI_CLI), and an
+    #    editor in use leaves files of its own in the repository.
     # 4. A question, when a person is at the terminal.
     # 5. The generator's own fallback: everything for `poetry:editor`,
     #    which was run on purpose, and nothing for `poetry:install`.
@@ -22,7 +22,7 @@ module Poetry
     # Whatever is chosen is written back to the manifest.
     module EditorChoice
       # The editors Poetry has files for.
-      EDITORS = %w[claude cursor vscode].freeze
+      EDITORS = %w[claude cursor vscode codex gemini].freeze
       # Where the choice is remembered.
       MANIFEST = "config/poetry_components.yml"
       # How each editor shows itself: variables its shell sets, and files
@@ -34,7 +34,9 @@ module Poetry
                       paths: %w[CLAUDE.md .claude/settings.json .claude/settings.local.json .claude/commands
                                 .claude/agents] },
         "cursor" => { env: %w[CURSOR_AGENT CURSOR_TRACE_ID], paths: %w[.cursor .cursorrules] },
-        "vscode" => { env: [], term: "vscode", paths: %w[.vscode] }
+        "vscode" => { env: [], term: "vscode", paths: %w[.vscode] },
+        "codex" => { env: %w[CODEX_THREAD_ID CODEX_SESSION_ID CODEX_SANDBOX], paths: %w[.codex] },
+        "gemini" => { env: %w[GEMINI_CLI], paths: %w[GEMINI.md .gemini] }
       }.freeze
 
       class << self

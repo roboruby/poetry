@@ -58,6 +58,14 @@ module Poetry
                            placeholder: "Ask about a file", class: "max-w-xl")
         end
 
+        # dictation: true - a microphone beside the tools, shown where
+        # the browser can recognize speech and pressed while it listens.
+        # dictation_lang: names the language it listens for.
+        def with_dictation
+          render_component(id: "composer-dictation", url: "#", dictation: true, dictation_lang: "en-US",
+                           attachments: true, placeholder: "Type or dictate a message", class: "max-w-xl")
+        end
+
         # Three menus: people behind "@" (text), commands behind "/" on
         # the first word (text, and one that only reports), and files
         # behind "#" (chips with hidden fields). Type a trigger to open one.

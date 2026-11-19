@@ -3,7 +3,9 @@
     The Stop form is a sibling, so stopping never submits the message.
     With attachments the chips' row sits over the field, the native file
     input and its paperclip lead the footer, and the rejections follow the
-    field surface. Menus sit over the composer, outside the form: a
+    field surface. With dictation the microphone follows the paperclip, and
+    the line that says why it is not writing follows the field surface.
+    Menus sit over the composer, outside the form: a
     listbox holds options and nothing else, and a server-fed menu's
     listbox is the Turbo frame its answers land in. %>
 <%= element_tag(:div, **root_attributes) do %>
@@ -26,11 +28,13 @@
           <%= tag(:input, control_attributes) %>
           <%= attach_button %>
         <% end %>
+        <% if dictation %><%= dictate_button %><% end %>
         <%= content %>
         <%= render action %>
       <% end %>
     <% end %>
     <% if attachments %><%= element_tag(:ul, "", **errors_attributes) %><% end %>
+    <% if dictation %><%= element_tag(:p, "", **dictation_status_attributes) %><% end %>
   <% end %>
   <% if stop_url.present? %>
     <%= form_with(url: stop_url, method: :post, html: stop_form_attributes) do %><% end %>

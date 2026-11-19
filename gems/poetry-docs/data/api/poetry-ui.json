@@ -185,7 +185,7 @@
       "path": "Poetry::EditorGenerator",
       "type": "class",
       "superclass": "Rails::Generators::Base",
-      "docstring": "`rails g poetry:editor` - wire the poetry agent surface into the editors a\nRails team actually uses. poetry has no bespoke extension (a possible\nfuture direction); what it DOES have is a standard MCP stdio server and a\nsource-generated component registry, so this generator emits:\n\n  .mcp.json            Claude Code   (mcpServers)\n  .cursor/mcp.json     Cursor        (mcpServers)\n  .vscode/mcp.json     VS Code       (servers + type: stdio)\n  .vscode/poetry.code-snippets   one snippet per poetry_* helper, with the\n                                  real variant/size enums as tab-stop choices\n  .herb.yml            Herb (linter / formatter / language server), unless\n                       the app already has one\n  .stimulus-lsp/config.json   poetry's controller identifiers for Stimulus LSP\n                              (upsert: an existing ignore list keeps its entries)\n\nOnly the editors in use are wired: `--editor claude cursor` names them,\nand without it the ones wired before, then the ones found (the agent\nrunning the generator, an editor's own files in the repository) are; see\nGenerators::EditorChoice. Run on purpose with nothing to go by, it wires\nall three, as it always has.\n\nThe MCP writes are upserts: an existing config keeps its other servers and\ngains a `poetry` entry; a config that already has one is left untouched; a\nJSONC file poetry can't parse is reported, never clobbered. Editors whose\nMCP config is global / IDE-managed (Zed, Windsurf, RubyMine) get a\ncopy-paste block printed instead.",
+      "docstring": "`rails g poetry:editor` - wire the poetry agent surface into the editors a\nRails team actually uses. poetry has no bespoke extension (a possible\nfuture direction); what it DOES have is a standard MCP stdio server and a\nsource-generated component registry, so this generator emits:\n\n  .mcp.json            Claude Code   (mcpServers)\n  .cursor/mcp.json     Cursor        (mcpServers)\n  .vscode/mcp.json     VS Code       (servers + type: stdio)\n  .vscode/poetry.code-snippets   one snippet per poetry_* helper, with the\n                                  real variant/size enums as tab-stop choices\n  .codex/config.toml   Codex         ([mcp_servers.poetry])\n  .gemini/settings.json   Gemini CLI (mcpServers)\n  GEMINI.md            Gemini CLI    one line importing AGENTS.md, which\n                       Gemini does not read by itself\n  .agents/skills/      the skills, where Codex and Gemini CLI read them\n  .herb.yml            Herb (linter / formatter / language server), unless\n                       the app already has one\n  .stimulus-lsp/config.json   poetry's controller identifiers for Stimulus LSP\n                              (upsert: an existing ignore list keeps its entries)\n\nOnly the editors in use are wired: `--editor claude cursor` names them,\nand without it the ones wired before, then the ones found (the agent\nrunning the generator, an editor's own files in the repository) are; see\nGenerators::EditorChoice. Run on purpose with nothing to go by, it wires\nevery one.\n\nThe MCP writes are upserts: an existing config keeps its other servers and\ngains a `poetry` entry; a config that already has one is left untouched; a\nJSONC file poetry can't parse is reported, never clobbered. Editors whose\nMCP config is global / IDE-managed (Zed, Windsurf, RubyMine) get a\ncopy-paste block printed instead.",
       "examples": [
         {
           "title": "",
@@ -201,14 +201,34 @@
           "docstring": "The Claude Code entry: PostToolUse on the file-editing tools."
         },
         {
+          "name": "CODEX_CONFIG",
+          "value": "\".codex/config.toml\"",
+          "docstring": "Codex keeps a project's MCP servers in a TOML file of its own."
+        },
+        {
+          "name": "CODEX_SERVER",
+          "value": "<<~TOML\n  [mcp_servers.poetry]\n  command = \"bundle\"\n  args = [\"exec\", \"poetry-agent\"]\nTOML",
+          "docstring": "The poetry server as Codex reads it."
+        },
+        {
           "name": "CURSOR_HOOK",
           "value": "{ \"command\" => HOOK_SCRIPT, \"matcher\" => \"Write\", \"timeout\" => 120 }.freeze",
           "docstring": "Cursor's Write is its file-edit tool type; the payload is read\nleniently and the hook stays silent when it finds no path."
         },
         {
           "name": "EDITORS",
-          "value": "%w[claude cursor vscode].freeze",
+          "value": "%w[claude cursor vscode codex gemini].freeze",
           "docstring": "The editors Poetry has files for."
+        },
+        {
+          "name": "GEMINI_CONTEXT",
+          "value": "\"GEMINI.md\"",
+          "docstring": "Gemini CLI's context file, which it reads where other agents read AGENTS.md."
+        },
+        {
+          "name": "GEMINI_IMPORT",
+          "value": "\"@./AGENTS.md\"",
+          "docstring": "The line that makes AGENTS.md part of that file."
         },
         {
           "name": "HERB_CONFIG",
@@ -222,7 +242,7 @@
         },
         {
           "name": "HOOK_HOMES",
-          "value": "{\n  \"claude\" => \".claude/settings.json (Claude Code, PostToolUse on Edit/Write)\",\n  \"cursor\" => \".cursor/hooks.json (Cursor, postToolUse on Write)\"\n}.freeze",
+          "value": "{\n  \"claude\" => \".claude/settings.json (Claude Code, PostToolUse on Edit/Write)\",\n  \"cursor\" => \".cursor/hooks.json (Cursor, postToolUse on Write)\",\n  \"codex\" => \".codex/hooks.json (Codex, PostToolUse",
           "docstring": "Where the hook is registered, by editor."
         },
         {
@@ -266,7 +286,7 @@
       "path": "Poetry::Generators::EditorChoice",
       "type": "module",
       "superclass": null,
-      "docstring": "Which editors a generator wires. Poetry never assumes one: the list\ncomes from the first of these that has an answer.\n\n1. `--editor claude cursor` (or `--editor none`): what was asked for.\n2. The `editors:` list in config/poetry_components.yml: what an\n   earlier run wired, so an upgrade keeps exactly those.\n3. What can be seen: the agent running the generator names itself in\n   its shell (Claude Code sets CLAUDECODE, Cursor's agent\n   CURSOR_AGENT), and an editor in use leaves files of its own in the\n   repository.\n4. A question, when a person is at the terminal.\n5. The generator's own fallback: everything for `poetry:editor`,\n   which was run on purpose, and nothing for `poetry:install`.\n\nWhatever is chosen is written back to the manifest.",
+      "docstring": "Which editors a generator wires. Poetry never assumes one: the list\ncomes from the first of these that has an answer.\n\n1. `--editor claude cursor` (or `--editor none`): what was asked for.\n2. The `editors:` list in config/poetry_components.yml: what an\n   earlier run wired, so an upgrade keeps exactly those.\n3. What can be seen: the agent running the generator names itself in\n   its shell (Claude Code sets CLAUDECODE, Cursor's agent\n   CURSOR_AGENT, Codex CODEX_THREAD_ID, Gemini CLI GEMINI_CLI), and an\n   editor in use leaves files of its own in the repository.\n4. A question, when a person is at the terminal.\n5. The generator's own fallback: everything for `poetry:editor`,\n   which was run on purpose, and nothing for `poetry:install`.\n\nWhatever is chosen is written back to the manifest.",
       "examples": [],
       "file": "lib/generators/poetry/editor_choice.rb",
       "methods": [
@@ -285,7 +305,7 @@
           },
           "examples": [],
           "file": "lib/generators/poetry/editor_choice.rb",
-          "line": 48
+          "line": 50
         },
         {
           "name": "environment=",
@@ -297,7 +317,7 @@
           "return": null,
           "examples": [],
           "file": "lib/generators/poetry/editor_choice.rb",
-          "line": 43
+          "line": 45
         },
         {
           "name": "editor_choice",
@@ -322,13 +342,13 @@
           },
           "examples": [],
           "file": "lib/generators/poetry/editor_choice.rb",
-          "line": 58
+          "line": 60
         }
       ],
       "constants": [
         {
           "name": "EDITORS",
-          "value": "%w[claude cursor vscode].freeze",
+          "value": "%w[claude cursor vscode codex gemini].freeze",
           "docstring": "The editors Poetry has files for."
         },
         {
@@ -405,7 +425,7 @@
         },
         {
           "name": "EDITORS",
-          "value": "%w[claude cursor vscode].freeze",
+          "value": "%w[claude cursor vscode codex gemini].freeze",
           "docstring": "The editors Poetry has files for."
         },
         {
@@ -7904,7 +7924,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1778
+          "line": 1790
         },
         {
           "name": "poetry_alert",
@@ -8388,7 +8408,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1765
+          "line": 1777
         },
         {
           "name": "poetry_color_scheme_script",
@@ -8405,7 +8425,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1974
+          "line": 1986
         },
         {
           "name": "poetry_combobox",
@@ -8422,7 +8442,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1882
+          "line": 1894
         },
         {
           "name": "poetry_command",
@@ -8439,7 +8459,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1908
+          "line": 1920
         },
         {
           "name": "poetry_command_dialog",
@@ -8456,7 +8476,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1921
+          "line": 1933
         },
         {
           "name": "poetry_composer",
@@ -8473,7 +8493,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1670
+          "line": 1682
         },
         {
           "name": "poetry_composer_action",
@@ -8494,7 +8514,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1687
+          "line": 1699
         },
         {
           "name": "poetry_composer_menu_options",
@@ -8515,7 +8535,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1724
+          "line": 1736
         },
         {
           "name": "poetry_composer_prompt",
@@ -8532,7 +8552,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1703
+          "line": 1715
         },
         {
           "name": "poetry_context_menu",
@@ -8549,7 +8569,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1895
+          "line": 1907
         },
         {
           "name": "poetry_data_table",
@@ -8685,7 +8705,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1852
+          "line": 1864
         },
         {
           "name": "poetry_empty",
@@ -8804,7 +8824,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1839
+          "line": 1851
         },
         {
           "name": "poetry_icon",
@@ -8838,7 +8858,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1953
+          "line": 1965
         },
         {
           "name": "poetry_input",
@@ -9131,7 +9151,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1937
+          "line": 1949
         },
         {
           "name": "poetry_message",
@@ -9188,18 +9208,22 @@
           "name": "poetry_message_scroller_item",
           "scope": "instance",
           "group": null,
-          "signature": "poetry_message_scroller_item(id:, anchor: false, dom_id: nil, **attrs, &)",
-          "docstring": "One transcript row - the id is how anchoring and Turbo Streams\nfind it (data-message-id; anchor: pins the reading position);\ndom_id: gives the row a DOM id of its own (dom_id(message)) for\nreplace and morph streams.",
+          "signature": "poetry_message_scroller_item(id:, anchor: false, dom_id: nil, streaming: false, **attrs, &)",
+          "docstring": "One transcript row - the id is how anchoring and Turbo Streams\nfind it (data-message-id; anchor: pins the reading position);\ndom_id: gives the row a DOM id of its own (dom_id(message)) for\nreplace and morph streams. streaming: true marks a reply still\nbeing written: the row is drawn again with every few words, and\nmarked, none of those drawings is read to a screen reader. The\ntranscript says once that a reply is being written, and the reply\nis said once, whole, when the row is rendered without the mark.",
           "params": [],
           "return": null,
           "examples": [
             {
               "title": "",
               "text": "<%= poetry_message_scroller_item(id: message.id, dom_id: dom_id(message)) do %>\n  <%= poetry_message(author: \"Ada\") { message.body } %>\n<% end %>"
+            },
+            {
+              "title": "A reply being written",
+              "text": "<%= poetry_message_scroller_item(id: reply.id, dom_id: dom_id(reply), streaming: reply.writing?) do %>\n  <%= poetry_markdown(text: reply.text, streaming: reply.writing?) %>\n<% end %>"
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1649
+          "line": 1657
         },
         {
           "name": "poetry_metadata_list",
@@ -9386,7 +9410,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1791
+          "line": 1803
         },
         {
           "name": "poetry_progress",
@@ -9505,7 +9529,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1867
+          "line": 1879
         },
         {
           "name": "poetry_sensitive_input",
@@ -9998,7 +10022,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1736
+          "line": 1748
         },
         {
           "name": "poetry_toast_trigger",
@@ -10032,7 +10056,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1752
+          "line": 1764
         },
         {
           "name": "poetry_toggle",
@@ -10100,7 +10124,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1805
+          "line": 1817
         },
         {
           "name": "poetry_tooltip_provider",
@@ -10117,7 +10141,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1820
+          "line": 1832
         },
         {
           "name": "poetry_trace",
@@ -10246,7 +10270,7 @@
       "path": "Poetry::Ui::Composer::Component",
       "type": "class",
       "superclass": "Poetry::Core::Component",
-      "docstring": "A chat message composer: one form holding a growing textarea, a\ntools row and an action slot that shows Send or Stop. Reach for it\nwherever a person writes to a model or to another person.\n\nThe server holds the running state. Render status: from your own\nrecord, and when it changes redraw the slot alone -\npoetry_composer_action(id:, status:) in a Turbo Stream that replaces\n\"<id>-action\". The form and the field are never replaced, so a draft\ntyped while a reply streams is kept. A Stop button on the page is\nthe whole fact that a reply is running: the controller holds no copy\nof it.\n\nStop is a second small form of its own (stop_url:, a POST), so\nstopping never sends the draft. Enter sends and Shift+Enter breaks\nthe line; an Enter that confirms an input-method composition does\nnot send. Nothing is sent while the field is blank, while a reply\nruns, or while a send is already on its way. When the server accepts\na message the sent text leaves the field; a refused message (any\nanswer that is not a success) stays whole. The field grows with its\ncontent by CSS up to a ceiling, then scrolls. Without JavaScript it\nis a plain form with a submit button.\n\nattachments: true makes files part of the message. A paperclip\nopens the picker, a file dropped on the composer or pasted into the\nfield lands in it, and every file shows as a chip above the field\nthat the reader can remove. The files post with the message under\nattachments_name:, or as Active Storage signed ids with\ndirect_upload:. A message of files alone can be sent, and the chips\nleave when the server accepts the message. Attaching needs\nJavaScript.\n\nwith_menu adds a list that opens over the composer while the word\nbeing typed starts with its trigger: people behind \"@\", commands\nbehind \"/\". The server renders the options and the composer filters\nthem as the word grows; arrows move, Enter and Tab choose, Escape\ncloses. What reaches the server stays plain. A text menu leaves\n\"@ana \" in the message; a chip menu (inserts: :chip) takes the typed\nword out and posts the chosen value in a hidden field, with a chip\nabove the field; an item with run: true is only reported to the\npage. The field stays a native textarea throughout. A menu too\nlarge to render with the page (a company directory) takes src:,\nan address the composer asks about the word as it is typed; the\nview there answers with poetry_composer_menu_options.\n\n**Anatomy** (`data-slot` parts):\n\n- `composer` - The root - holds the message form and the Stop form; the controller and the emptiness state ride here\n- `composer-form` - The message <form> - never replaced. Turbo marks it aria-busy while a send is in flight\n- `composer-group` - The bordered field surface - InputGroup's chrome, focus ring keyed on the control inside\n- `input-group-control` - The native <textarea> - InputGroup's control slot (the themes' focus-ring hook); grows with its content by CSS up to a ceiling\n- `input-group-addon` - The footer row under the field - the tools (block content) and the action slot\n- `composer-action` - The slot the server redraws (dom id <id>-action) - holds Send or Stop. poetry_composer_action renders exactly this element\n- `composer-stop-form` - The hidden <form> the Stop button submits (dom id <id>-stop) - rendered when stop_url: is given\n- `composer-attachments` - The chips' row above the field (attachments:) - one Attachment per file, filled by the controller; hidden while empty\n- `composer-attachments-control` - The hidden native <input type=file> (dom id <id>-attachments) - the files' form value; the paperclip opens its picker\n- `composer-attachment-template` - The <template> holding one Attachment chip the controller clones per file\n- `composer-errors` - The rejections <ul> (role=alert) under the field surface - one line per refused file; hidden until a file is refused\n- `composer-menu` - One menu's popup over the composer (with_menu) - hidden until the word at the caret starts with its trigger\n- `composer-menu-list` - The menu's listbox (dom id <id>-menu-<n>, named by label:) - holds options only; the field's aria-controls names it. With src: it is the <turbo-frame> the server's answers land in\n- `composer-menu-option` - One option (role=option) - the field's aria-activedescendant names the highlighted one\n- `composer-menu-option-label` - The option's name\n- `composer-menu-option-description` - Muted text beside the name (description:)\n- `composer-references` - The chips' row for chosen references (a chip menu) - filled by the controller, each chip holding its hidden field; hidden while empty\n- `composer-reference-template` - The <template> holding one reference chip the controller clones per choice",
+      "docstring": "A chat message composer: one form holding a growing textarea, a\ntools row and an action slot that shows Send or Stop. Reach for it\nwherever a person writes to a model or to another person.\n\nThe server holds the running state. Render status: from your own\nrecord, and when it changes redraw the slot alone -\npoetry_composer_action(id:, status:) in a Turbo Stream that replaces\n\"<id>-action\". The form and the field are never replaced, so a draft\ntyped while a reply streams is kept. A Stop button on the page is\nthe whole fact that a reply is running: the controller holds no copy\nof it.\n\nStop is a second small form of its own (stop_url:, a POST), so\nstopping never sends the draft. Enter sends and Shift+Enter breaks\nthe line; an Enter that confirms an input-method composition does\nnot send. Nothing is sent while the field is blank, while a reply\nruns, or while a send is already on its way. When the server accepts\na message the sent text leaves the field; a refused message (any\nanswer that is not a success) stays whole. The field grows with its\ncontent by CSS up to a ceiling, then scrolls. Without JavaScript it\nis a plain form with a submit button.\n\nattachments: true makes files part of the message. A paperclip\nopens the picker, a file dropped on the composer or pasted into the\nfield lands in it, and every file shows as a chip above the field\nthat the reader can remove. The files post with the message under\nattachments_name:, or as Active Storage signed ids with\ndirect_upload:. A message of files alone can be sent, and the chips\nleave when the server accepts the message. Attaching needs\nJavaScript.\n\nwith_menu adds a list that opens over the composer while the word\nbeing typed starts with its trigger: people behind \"@\", commands\nbehind \"/\". The server renders the options and the composer filters\nthem as the word grows; arrows move, Enter and Tab choose, Escape\ncloses. What reaches the server stays plain. A text menu leaves\n\"@ana \" in the message; a chip menu (inserts: :chip) takes the typed\nword out and posts the chosen value in a hidden field, with a chip\nabove the field; an item with run: true is only reported to the\npage. The field stays a native textarea throughout. A menu too\nlarge to render with the page (a company directory) takes src:,\nan address the composer asks about the word as it is typed; the\nview there answers with poetry_composer_menu_options.\n\ndictation: true adds a microphone that writes what is said into\nthe field, through the browser's own speech recognition. The words\ngo where the caret was and arrive as typing does, so the gate, the\ndraft and the menus treat them as typed. The button is rendered\nhidden and shows only in a browser that can listen. The browser\ndecides where the sound becomes words, and some send it to a\nservice of their maker's (Chrome does), which is why it is off\nuntil asked for.\n\n**Anatomy** (`data-slot` parts):\n\n- `composer` - The root - holds the message form and the Stop form; the controller and the emptiness state ride here\n- `composer-form` - The message <form> - never replaced. Turbo marks it aria-busy while a send is in flight\n- `composer-group` - The bordered field surface - InputGroup's chrome, focus ring keyed on the control inside\n- `input-group-control` - The native <textarea> - InputGroup's control slot (the themes' focus-ring hook); grows with its content by CSS up to a ceiling\n- `input-group-addon` - The footer row under the field - the tools (block content) and the action slot\n- `composer-action` - The slot the server redraws (dom id <id>-action) - holds Send or Stop. poetry_composer_action renders exactly this element\n- `composer-stop-form` - The hidden <form> the Stop button submits (dom id <id>-stop) - rendered when stop_url: is given\n- `composer-attachments` - The chips' row above the field (attachments:) - one Attachment per file, filled by the controller; hidden while empty\n- `composer-attachments-control` - The hidden native <input type=file> (dom id <id>-attachments) - the files' form value; the paperclip opens its picker\n- `composer-attachment-template` - The <template> holding one Attachment chip the controller clones per file\n- `composer-errors` - The rejections <ul> (role=alert) under the field surface - one line per refused file; hidden until a file is refused\n- `composer-menu` - One menu's popup over the composer (with_menu) - hidden until the word at the caret starts with its trigger\n- `composer-menu-list` - The menu's listbox (dom id <id>-menu-<n>, named by label:) - holds options only; the field's aria-controls names it. With src: it is the <turbo-frame> the server's answers land in\n- `composer-menu-option` - One option (role=option) - the field's aria-activedescendant names the highlighted one\n- `composer-menu-option-label` - The option's name\n- `composer-menu-option-description` - Muted text beside the name (description:)\n- `composer-references` - The chips' row for chosen references (a chip menu) - filled by the controller, each chip holding its hidden field; hidden while empty\n- `composer-reference-template` - The <template> holding one reference chip the controller clones per choice\n- `composer-dictation-status` - Why dictation is not writing (dictation:) - a role=alert line under the field surface, hidden until the microphone is refused, missing or hears nothing",
       "examples": [
         {
           "title": "A composer with a people menu and a files menu",
@@ -10274,7 +10298,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/composer/component.rb",
-          "line": 164
+          "line": 178
         },
         {
           "name": "attach_label",
@@ -10291,7 +10315,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/composer/component.rb",
-          "line": 176
+          "line": 190
         },
         {
           "name": "attachments",
@@ -10308,7 +10332,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/composer/component.rb",
-          "line": 158
+          "line": 172
         },
         {
           "name": "attachments_name",
@@ -10325,7 +10349,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/composer/component.rb",
-          "line": 161
+          "line": 175
         },
         {
           "name": "autofocus",
@@ -10342,7 +10366,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/composer/component.rb",
-          "line": 135
+          "line": 149
         },
         {
           "name": "composer_id",
@@ -10359,7 +10383,58 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/composer/component.rb",
-          "line": 428
+          "line": 486
+        },
+        {
+          "name": "dictate_label",
+          "scope": "instance",
+          "group": "Options",
+          "signature": "",
+          "docstring": "The microphone button's accessible name. Defaults to the locale's \"Dictate\".\n\nConstructor option `dictate_label:`.",
+          "params": [],
+          "return": {
+            "types": [
+              "String"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "app/components/poetry/ui/composer/component.rb",
+          "line": 200
+        },
+        {
+          "name": "dictation",
+          "scope": "instance",
+          "group": "Options",
+          "signature": "",
+          "docstring": "A microphone that writes what is said into the field, through the browser's own speech recognition; shown only where the browser has one. The browser decides where the sound is processed (Chrome sends it to Google's service).\n\nConstructor option `dictation:`.",
+          "params": [],
+          "return": {
+            "types": [
+              "Boolean"
+            ],
+            "text": "defaults to `false`"
+          },
+          "examples": [],
+          "file": "app/components/poetry/ui/composer/component.rb",
+          "line": 192
+        },
+        {
+          "name": "dictation_lang",
+          "scope": "instance",
+          "group": "Options",
+          "signature": "",
+          "docstring": "The language to listen for, as a BCP 47 tag (\"en-US\"). Defaults to the page's lang, then the browser's.\n\nConstructor option `dictation_lang:`.",
+          "params": [],
+          "return": {
+            "types": [
+              "String"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "app/components/poetry/ui/composer/component.rb",
+          "line": 197
         },
         {
           "name": "direct_upload",
@@ -10376,7 +10451,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/composer/component.rb",
-          "line": 168
+          "line": 182
         },
         {
           "name": "direct_upload_url",
@@ -10393,7 +10468,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/composer/component.rb",
-          "line": 171
+          "line": 185
         },
         {
           "name": "disabled",
@@ -10410,7 +10485,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/composer/component.rb",
-          "line": 154
+          "line": 168
         },
         {
           "name": "http_method",
@@ -10427,7 +10502,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/composer/component.rb",
-          "line": 129
+          "line": 143
         },
         {
           "name": "id",
@@ -10444,7 +10519,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/composer/component.rb",
-          "line": 124
+          "line": 138
         },
         {
           "name": "input_class",
@@ -10461,7 +10536,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/composer/component.rb",
-          "line": 139
+          "line": 153
         },
         {
           "name": "label",
@@ -10478,7 +10553,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/composer/component.rb",
-          "line": 138
+          "line": 152
         },
         {
           "name": "max_files",
@@ -10495,7 +10570,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/composer/component.rb",
-          "line": 167
+          "line": 181
         },
         {
           "name": "max_size",
@@ -10512,7 +10587,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/composer/component.rb",
-          "line": 166
+          "line": 180
         },
         {
           "name": "name",
@@ -10529,7 +10604,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/composer/component.rb",
-          "line": 132
+          "line": 146
         },
         {
           "name": "placeholder",
@@ -10546,7 +10621,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/composer/component.rb",
-          "line": 134
+          "line": 148
         },
         {
           "name": "root_attributes",
@@ -10558,7 +10633,7 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/ui/composer/component.rb",
-          "line": 434
+          "line": 492
         },
         {
           "name": "send_label",
@@ -10575,7 +10650,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/composer/component.rb",
-          "line": 155
+          "line": 169
         },
         {
           "name": "status",
@@ -10592,7 +10667,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/composer/component.rb",
-          "line": 142
+          "line": 156
         },
         {
           "name": "stop_label",
@@ -10609,7 +10684,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/composer/component.rb",
-          "line": 157
+          "line": 171
         },
         {
           "name": "stop_url",
@@ -10626,7 +10701,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/composer/component.rb",
-          "line": 145
+          "line": 159
         },
         {
           "name": "submit_on_enter",
@@ -10643,7 +10718,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/composer/component.rb",
-          "line": 151
+          "line": 165
         },
         {
           "name": "upload",
@@ -10660,7 +10735,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/composer/component.rb",
-          "line": 173
+          "line": 187
         },
         {
           "name": "url",
@@ -10677,7 +10752,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/composer/component.rb",
-          "line": 128
+          "line": 142
         },
         {
           "name": "value",
@@ -10694,7 +10769,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/composer/component.rb",
-          "line": 133
+          "line": 147
         },
         {
           "name": "version",
@@ -10711,7 +10786,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/composer/component.rb",
-          "line": 148
+          "line": 162
         }
       ],
       "constants": [
@@ -10719,6 +10794,11 @@
           "name": "AGENT_RULES",
           "value": "[\n  \"The SERVER holds the running state: render status: from your record (:idle, :running, \" \\\n  \":stopping) and redraw the slot alone with poetry_composer_action(id:, status:) in a Turbo \" \\\n  \"Strea",
           "docstring": "Projected into the registry, llms.txt, and the agent surface."
+        },
+        {
+          "name": "DICTATION_MESSAGES",
+          "value": "%w[listening stopped refused unavailable unheard failed].freeze",
+          "docstring": "What dictation says and shows, by translation key."
         },
         {
           "name": "REJECTION_CODES",
@@ -10746,7 +10826,7 @@
       "path": "Poetry::Ui::Composer::Style",
       "type": "class",
       "superclass": "Poetry::Core::Style",
-      "docstring": "Utility-only: InputGroup, Textarea and Button wear the chrome, so\nthe composer adds no theme CSS. What is here is mechanics: the\nfield's one-row floor and its growth ceiling (past it the field\nscrolls), the action slot's place at the end of the footer row, and\nthe Send button's dimming while the field is empty. With\nattachments: the field surface's tint while files are dragged over\nthe composer (the controllers' data-dragging / data-drag-reject on\nthe ROOT), the chips' wrapping row, and the rejections under the\nsurface.",
+      "docstring": "Utility-only: InputGroup, Textarea and Button wear the chrome, so\nthe composer adds no theme CSS. What is here is mechanics: the\nfield's one-row floor and its growth ceiling (past it the field\nscrolls), the action slot's place at the end of the footer row, and\nthe Send button's dimming while the field is empty. With\nattachments: the field surface's tint while files are dragged over\nthe composer (the controllers' data-dragging / data-drag-reject on\nthe ROOT), the chips' wrapping row, and the rejections under the\nsurface. With dictation: the microphone's color while the browser\nlistens.",
       "examples": [],
       "file": "app/components/poetry/ui/composer/style.rb",
       "methods": [],
@@ -17559,7 +17639,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/message_scroller/component.rb",
-          "line": 83
+          "line": 95
         },
         {
           "name": "content_id",
@@ -17576,7 +17656,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/message_scroller/component.rb",
-          "line": 80
+          "line": 92
         },
         {
           "name": "default_scroll_position",
@@ -17593,7 +17673,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/message_scroller/component.rb",
-          "line": 89
+          "line": 101
         },
         {
           "name": "id",
@@ -17610,7 +17690,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/message_scroller/component.rb",
-          "line": 77
+          "line": 89
         },
         {
           "name": "jump_button",
@@ -17627,7 +17707,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/message_scroller/component.rb",
-          "line": 99
+          "line": 111
         },
         {
           "name": "preserve_scroll_on_prepend",
@@ -17644,7 +17724,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/message_scroller/component.rb",
-          "line": 93
+          "line": 105
         },
         {
           "name": "root_attributes",
@@ -17656,7 +17736,7 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/ui/message_scroller/component.rb",
-          "line": 145
+          "line": 159
         },
         {
           "name": "track_visibility",
@@ -17673,13 +17753,13 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/message_scroller/component.rb",
-          "line": 96
+          "line": 108
         }
       ],
       "constants": [
         {
           "name": "AGENT_RULES",
-          "value": "[\n  \"Stream by UPDATING a row's text (morph/replace) - appending nodes per token re-announces the row to AT.\",\n  \"Rows are poetry_message_scroller_item(id: message.id) - the id is how anchoring and St",
+          "value": "[\n  \"Stream by drawing the reply's ROW again with more of its text (a replace or a morph of the row), \" \\\n  \"never by appending a node per token.\",\n  \"While a reply is being written, render its row wi",
           "docstring": "Projected into the registry, llms.txt, and the agent surface."
         },
         {
@@ -23325,7 +23405,41 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/testing.rb",
-          "line": 138
+          "line": 194
+        },
+        {
+          "name": "poetry_accordion",
+          "scope": "instance",
+          "group": null,
+          "signature": "poetry_accordion(root, session: nil)",
+          "docstring": "An Accordion tester rooted at the component.",
+          "params": [
+            {
+              "name": "root",
+              "types": [
+                "String",
+                "Capybara::Node::Element"
+              ],
+              "text": "the component root"
+            },
+            {
+              "name": "session",
+              "types": [
+                "Capybara::Session",
+                "nil"
+              ],
+              "text": "defaults to the test's\n`page` (or Capybara.current_session)"
+            }
+          ],
+          "return": {
+            "types": [
+              "Accordion"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/ui/testing.rb",
+          "line": 150
         },
         {
           "name": "poetry_checkbox",
@@ -23359,7 +23473,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/testing.rb",
-          "line": 94
+          "line": 99
         },
         {
           "name": "poetry_combobox",
@@ -23393,7 +23507,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/testing.rb",
-          "line": 62
+          "line": 67
         },
         {
           "name": "poetry_composer",
@@ -23427,7 +23541,41 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/testing.rb",
-          "line": 104
+          "line": 109
+        },
+        {
+          "name": "poetry_data_table",
+          "scope": "instance",
+          "group": null,
+          "signature": "poetry_data_table(root, session: nil)",
+          "docstring": "A DataTable tester rooted at the component.",
+          "params": [
+            {
+              "name": "root",
+              "types": [
+                "String",
+                "Capybara::Node::Element"
+              ],
+              "text": "the component root"
+            },
+            {
+              "name": "session",
+              "types": [
+                "Capybara::Session",
+                "nil"
+              ],
+              "text": "defaults to the test's\n`page` (or Capybara.current_session)"
+            }
+          ],
+          "return": {
+            "types": [
+              "DataTable"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/ui/testing.rb",
+          "line": 160
         },
         {
           "name": "poetry_dialog",
@@ -23461,7 +23609,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/testing.rb",
-          "line": 83
+          "line": 88
         },
         {
           "name": "poetry_dropdown_menu",
@@ -23495,7 +23643,41 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/testing.rb",
-          "line": 72
+          "line": 77
+        },
+        {
+          "name": "poetry_radio_group",
+          "scope": "instance",
+          "group": null,
+          "signature": "poetry_radio_group(root, session: nil)",
+          "docstring": "A RadioGroup tester rooted at the group, or at any element\nholding one (a Field, a fieldset).",
+          "params": [
+            {
+              "name": "root",
+              "types": [
+                "String",
+                "Capybara::Node::Element"
+              ],
+              "text": "the group or its holder"
+            },
+            {
+              "name": "session",
+              "types": [
+                "Capybara::Session",
+                "nil"
+              ],
+              "text": "defaults to the test's\n`page` (or Capybara.current_session)"
+            }
+          ],
+          "return": {
+            "types": [
+              "RadioGroup"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/ui/testing.rb",
+          "line": 120
         },
         {
           "name": "poetry_select",
@@ -23529,7 +23711,75 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/testing.rb",
-          "line": 52
+          "line": 57
+        },
+        {
+          "name": "poetry_tabs",
+          "scope": "instance",
+          "group": null,
+          "signature": "poetry_tabs(root, session: nil)",
+          "docstring": "A Tabs tester rooted at the component.",
+          "params": [
+            {
+              "name": "root",
+              "types": [
+                "String",
+                "Capybara::Node::Element"
+              ],
+              "text": "the component root"
+            },
+            {
+              "name": "session",
+              "types": [
+                "Capybara::Session",
+                "nil"
+              ],
+              "text": "defaults to the test's\n`page` (or Capybara.current_session)"
+            }
+          ],
+          "return": {
+            "types": [
+              "Tabs"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/ui/testing.rb",
+          "line": 130
+        },
+        {
+          "name": "poetry_tree",
+          "scope": "instance",
+          "group": null,
+          "signature": "poetry_tree(root, session: nil)",
+          "docstring": "A Tree tester rooted at the component.",
+          "params": [
+            {
+              "name": "root",
+              "types": [
+                "String",
+                "Capybara::Node::Element"
+              ],
+              "text": "the component root"
+            },
+            {
+              "name": "session",
+              "types": [
+                "Capybara::Session",
+                "nil"
+              ],
+              "text": "defaults to the test's\n`page` (or Capybara.current_session)"
+            }
+          ],
+          "return": {
+            "types": [
+              "Tree"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/ui/testing.rb",
+          "line": 140
         },
         {
           "name": "poetry_unregistered_controllers",
@@ -23562,7 +23812,192 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/testing.rb",
-          "line": 122
+          "line": 178
+        }
+      ],
+      "constants": []
+    },
+    {
+      "path": "Poetry::Ui::Testing::Accordion",
+      "type": "class",
+      "superclass": "Poetry::Ui::Testing::Tester",
+      "docstring": "The Accordion interaction contract: each header is a button, a\npress on it (or Enter or Space while it holds focus) opens its\npanel or closes it, a single accordion closes the others as one\nopens, and aria-expanded on the header is the state. An item is\nnamed by its value or by its header's visible label.",
+      "examples": [
+        {
+          "title": "Opening an answer from the keyboard",
+          "text": "faq = poetry_accordion(\"#faq\")\nfaq.expand(\"returns\", via: :keyboard)\nassert_equal %w[returns], faq.open"
+        }
+      ],
+      "file": "lib/poetry/ui/testing/accordion.rb",
+      "methods": [
+        {
+          "name": "collapse",
+          "scope": "instance",
+          "group": null,
+          "signature": "collapse(item, via: :mouse)",
+          "docstring": "Closes an item (no-op when closed). A single accordion that is\nnot collapsible keeps its open item open, and this raises there.",
+          "params": [
+            {
+              "name": "item",
+              "types": [
+                "String",
+                "Symbol"
+              ],
+              "text": "the item's value or header label"
+            },
+            {
+              "name": "via",
+              "types": [
+                "Symbol"
+              ],
+              "text": ":mouse or :keyboard"
+            }
+          ],
+          "return": {
+            "types": [
+              "Accordion"
+            ],
+            "text": "self"
+          },
+          "examples": [],
+          "file": "lib/poetry/ui/testing/accordion.rb",
+          "line": 62
+        },
+        {
+          "name": "expand",
+          "scope": "instance",
+          "group": null,
+          "signature": "expand(item, via: :mouse)",
+          "docstring": "Opens an item (no-op when open). via: :keyboard focuses its\nheader and presses Enter; :mouse presses the header.",
+          "params": [
+            {
+              "name": "item",
+              "types": [
+                "String",
+                "Symbol"
+              ],
+              "text": "the item's value or header label"
+            },
+            {
+              "name": "via",
+              "types": [
+                "Symbol"
+              ],
+              "text": ":mouse or :keyboard"
+            }
+          ],
+          "return": {
+            "types": [
+              "Accordion"
+            ],
+            "text": "self"
+          },
+          "examples": [],
+          "file": "lib/poetry/ui/testing/accordion.rb",
+          "line": 52
+        },
+        {
+          "name": "labels",
+          "scope": "instance",
+          "group": null,
+          "signature": "labels",
+          "docstring": "Every header's visible label, in order.",
+          "params": [],
+          "return": {
+            "types": [
+              "Array<String>"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/ui/testing/accordion.rb",
+          "line": 27
+        },
+        {
+          "name": "open",
+          "scope": "instance",
+          "group": null,
+          "signature": "open",
+          "docstring": "The values of the open items, in order.",
+          "params": [],
+          "return": {
+            "types": [
+              "Array<String>"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/ui/testing/accordion.rb",
+          "line": 34
+        },
+        {
+          "name": "open?",
+          "scope": "instance",
+          "group": null,
+          "signature": "open?(item)",
+          "docstring": "Whether an item is open.",
+          "params": [
+            {
+              "name": "item",
+              "types": [
+                "String",
+                "Symbol"
+              ],
+              "text": "the item's value or header label"
+            }
+          ],
+          "return": {
+            "types": [
+              "Boolean"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/ui/testing/accordion.rb",
+          "line": 42
+        },
+        {
+          "name": "panel_text",
+          "scope": "instance",
+          "group": null,
+          "signature": "panel_text(item)",
+          "docstring": "An item's panel text (empty while the item is closed).",
+          "params": [
+            {
+              "name": "item",
+              "types": [
+                "String",
+                "Symbol"
+              ],
+              "text": "the item's value or header label"
+            }
+          ],
+          "return": {
+            "types": [
+              "String"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/ui/testing/accordion.rb",
+          "line": 70
+        },
+        {
+          "name": "values",
+          "scope": "instance",
+          "group": null,
+          "signature": "values",
+          "docstring": "Every item's value, in order.",
+          "params": [],
+          "return": {
+            "types": [
+              "Array<String>"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/ui/testing/accordion.rb",
+          "line": 20
         }
       ],
       "constants": []
@@ -24314,6 +24749,310 @@
       "constants": []
     },
     {
+      "path": "Poetry::Ui::Testing::DataTable",
+      "type": "class",
+      "superclass": "Poetry::Ui::Testing::Tester",
+      "docstring": "The DataTable interaction contract, in its two halves. Sorting and\nfiltering are the server's: a sortable header is a link and the\nfilter is a GET form, so this tester follows the one and submits\nthe other, and waits until the page's address carries what was\nasked. Selection is the page's: a checkbox per row carries the\nform value (selected_ids[]), the header's checkbox selects every\nrow and stands mixed over some of them, a Shift press selects the\nrows between, and aria-selected on a row mirrors its box. A row is\nnamed by the id its checkbox submits.",
+      "examples": [
+        {
+          "title": "Selecting a range of invoices",
+          "text": "invoices = poetry_data_table(\"#invoices\")\ninvoices.select_range(\"INV-001\", \"INV-003\")\nassert_equal %w[INV-001 INV-002 INV-003], invoices.selected"
+        }
+      ],
+      "file": "lib/poetry/ui/testing/data_table.rb",
+      "methods": [
+        {
+          "name": "all_state",
+          "scope": "instance",
+          "group": null,
+          "signature": "all_state",
+          "docstring": "The header checkbox's state.",
+          "params": [],
+          "return": {
+            "types": [
+              "String"
+            ],
+            "text": "\"true\" over every row, \"false\" over none, \"mixed\" over some"
+          },
+          "examples": [],
+          "file": "lib/poetry/ui/testing/data_table.rb",
+          "line": 96
+        },
+        {
+          "name": "deselect",
+          "scope": "instance",
+          "group": null,
+          "signature": "deselect(*ids, via: :mouse)",
+          "docstring": "Deselects rows by id (a row not selected is left alone).",
+          "params": [
+            {
+              "name": "ids",
+              "types": [
+                "Array<String>"
+              ],
+              "text": "the ids the rows' checkboxes submit"
+            },
+            {
+              "name": "via",
+              "types": [
+                "Symbol"
+              ],
+              "text": ":mouse or :keyboard"
+            }
+          ],
+          "return": {
+            "types": [
+              "DataTable"
+            ],
+            "text": "self"
+          },
+          "examples": [],
+          "file": "lib/poetry/ui/testing/data_table.rb",
+          "line": 117
+        },
+        {
+          "name": "deselect_all",
+          "scope": "instance",
+          "group": null,
+          "signature": "deselect_all(via: :mouse)",
+          "docstring": "Clears the selection through the header's checkbox.",
+          "params": [
+            {
+              "name": "via",
+              "types": [
+                "Symbol"
+              ],
+              "text": ":mouse or :keyboard"
+            }
+          ],
+          "return": {
+            "types": [
+              "DataTable"
+            ],
+            "text": "self"
+          },
+          "examples": [],
+          "file": "lib/poetry/ui/testing/data_table.rb",
+          "line": 152
+        },
+        {
+          "name": "filter",
+          "scope": "instance",
+          "group": null,
+          "signature": "filter(text)",
+          "docstring": "Types into the filter and submits it with Enter, then waits for\nthe address to carry the text.",
+          "params": [
+            {
+              "name": "text",
+              "types": [
+                "String"
+              ],
+              "text": "what to filter by (\"\" clears the filter)"
+            }
+          ],
+          "return": {
+            "types": [
+              "DataTable"
+            ],
+            "text": "self"
+          },
+          "examples": [],
+          "file": "lib/poetry/ui/testing/data_table.rb",
+          "line": 74
+        },
+        {
+          "name": "headers",
+          "scope": "instance",
+          "group": null,
+          "signature": "headers",
+          "docstring": "The column headings, without the selection column.",
+          "params": [],
+          "return": {
+            "types": [
+              "Array<String>"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/ui/testing/data_table.rb",
+          "line": 29
+        },
+        {
+          "name": "rows",
+          "scope": "instance",
+          "group": null,
+          "signature": "rows",
+          "docstring": "The body rows, each as its cells' text, without the selection cell.",
+          "params": [],
+          "return": {
+            "types": [
+              "Array<Array<String>>"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/ui/testing/data_table.rb",
+          "line": 36
+        },
+        {
+          "name": "select",
+          "scope": "instance",
+          "group": null,
+          "signature": "select(*ids, via: :mouse)",
+          "docstring": "Selects rows by id (a row already selected is left alone).",
+          "params": [
+            {
+              "name": "ids",
+              "types": [
+                "Array<String>"
+              ],
+              "text": "the ids the rows' checkboxes submit"
+            },
+            {
+              "name": "via",
+              "types": [
+                "Symbol"
+              ],
+              "text": ":mouse presses each box, :keyboard focuses it and presses Space"
+            }
+          ],
+          "return": {
+            "types": [
+              "DataTable"
+            ],
+            "text": "self"
+          },
+          "examples": [],
+          "file": "lib/poetry/ui/testing/data_table.rb",
+          "line": 107
+        },
+        {
+          "name": "select_all",
+          "scope": "instance",
+          "group": null,
+          "signature": "select_all(via: :mouse)",
+          "docstring": "Selects every row through the header's checkbox.",
+          "params": [
+            {
+              "name": "via",
+              "types": [
+                "Symbol"
+              ],
+              "text": ":mouse or :keyboard"
+            }
+          ],
+          "return": {
+            "types": [
+              "DataTable"
+            ],
+            "text": "self"
+          },
+          "examples": [],
+          "file": "lib/poetry/ui/testing/data_table.rb",
+          "line": 142
+        },
+        {
+          "name": "select_range",
+          "scope": "instance",
+          "group": null,
+          "signature": "select_range(from, to)",
+          "docstring": "Selects every row from one to another the way a person does: a\npress on the first, then a Shift press on the last.",
+          "params": [
+            {
+              "name": "from",
+              "types": [
+                "String"
+              ],
+              "text": "the id of the row pressed first"
+            },
+            {
+              "name": "to",
+              "types": [
+                "String"
+              ],
+              "text": "the id of the row pressed with Shift held"
+            }
+          ],
+          "return": {
+            "types": [
+              "DataTable"
+            ],
+            "text": "self"
+          },
+          "examples": [],
+          "file": "lib/poetry/ui/testing/data_table.rb",
+          "line": 128
+        },
+        {
+          "name": "selected",
+          "scope": "instance",
+          "group": null,
+          "signature": "selected",
+          "docstring": "The ids of the selected rows, top to bottom.",
+          "params": [],
+          "return": {
+            "types": [
+              "Array<String>"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/ui/testing/data_table.rb",
+          "line": 89
+        },
+        {
+          "name": "sort_by",
+          "scope": "instance",
+          "group": null,
+          "signature": "sort_by(heading)",
+          "docstring": "Follows a sortable heading's link and waits for the address it\nnames. The first press sorts ascending, the next descending.",
+          "params": [
+            {
+              "name": "heading",
+              "types": [
+                "String"
+              ],
+              "text": "the column's visible heading"
+            }
+          ],
+          "return": {
+            "types": [
+              "DataTable"
+            ],
+            "text": "self"
+          },
+          "examples": [],
+          "file": "lib/poetry/ui/testing/data_table.rb",
+          "line": 55
+        },
+        {
+          "name": "sorted",
+          "scope": "instance",
+          "group": null,
+          "signature": "sorted",
+          "docstring": "The sorted column and its direction, as the headings say it.",
+          "params": [],
+          "return": {
+            "types": [
+              "Array(String, String)",
+              "nil"
+            ],
+            "text": "the heading and \"ascending\" or \"descending\"; nil when none is sorted"
+          },
+          "examples": [],
+          "file": "lib/poetry/ui/testing/data_table.rb",
+          "line": 45
+        }
+      ],
+      "constants": [
+        {
+          "name": "DIRECTIONS",
+          "value": "%w[ascending descending].freeze",
+          "docstring": "What aria-sort says on the heading a table is sorted by."
+        }
+      ]
+    },
+    {
       "path": "Poetry::Ui::Testing::Dialog",
       "type": "class",
       "superclass": "Poetry::Ui::Testing::Tester",
@@ -24546,6 +25285,134 @@
       "constants": []
     },
     {
+      "path": "Poetry::Ui::Testing::RadioGroup",
+      "type": "class",
+      "superclass": "Poetry::Ui::Testing::Tester",
+      "docstring": "The RadioGroup interaction contract: the group is one Tab stop,\nthe arrow keys move focus and the choice with it (selection\nfollows focus), a press chooses the pressed item, and aria-checked\non each item is the state. One native radio per item carries the\nform value. The root you hand this tester is the group itself, or\nany element holding one (a Field, a fieldset).",
+      "examples": [
+        {
+          "title": "Choosing a density from the keyboard",
+          "text": "density = poetry_radio_group(\"#settings_density\")\ndensity.choose(\"compact\", via: :keyboard)\nassert_equal \"compact\", density.value"
+        }
+      ],
+      "file": "lib/poetry/ui/testing/radio_group.rb",
+      "methods": [
+        {
+          "name": "choose",
+          "scope": "instance",
+          "group": null,
+          "signature": "choose(value, via: :mouse)",
+          "docstring": "Chooses an item by its value (no-op when it is the choice\nalready). via: :keyboard focuses the group's Tab stop and arrows\nto the item, which chooses each item it passes, as it does for a\nperson; :mouse presses the item.",
+          "params": [
+            {
+              "name": "value",
+              "types": [
+                "String",
+                "Symbol"
+              ],
+              "text": "which item to choose, by the value it submits"
+            },
+            {
+              "name": "via",
+              "types": [
+                "Symbol"
+              ],
+              "text": ":mouse or :keyboard"
+            }
+          ],
+          "return": {
+            "types": [
+              "RadioGroup"
+            ],
+            "text": "self"
+          },
+          "examples": [],
+          "file": "lib/poetry/ui/testing/radio_group.rb",
+          "line": 48
+        },
+        {
+          "name": "disabled?",
+          "scope": "instance",
+          "group": null,
+          "signature": "disabled?(value)",
+          "docstring": "Whether an item is disabled (its own switch, or the group's).",
+          "params": [
+            {
+              "name": "value",
+              "types": [
+                "String",
+                "Symbol"
+              ],
+              "text": "which item, by the value it submits"
+            }
+          ],
+          "return": {
+            "types": [
+              "Boolean"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/ui/testing/radio_group.rb",
+          "line": 36
+        },
+        {
+          "name": "submitted",
+          "scope": "instance",
+          "group": null,
+          "signature": "submitted",
+          "docstring": "What the form submits for the group right now: the checked\nnative radio's value, nil when nothing is chosen or the choice\nis disabled.",
+          "params": [],
+          "return": {
+            "types": [
+              "String",
+              "nil"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/ui/testing/radio_group.rb",
+          "line": 66
+        },
+        {
+          "name": "value",
+          "scope": "instance",
+          "group": null,
+          "signature": "value",
+          "docstring": "The chosen item's value.",
+          "params": [],
+          "return": {
+            "types": [
+              "String",
+              "nil"
+            ],
+            "text": "nil while nothing is chosen"
+          },
+          "examples": [],
+          "file": "lib/poetry/ui/testing/radio_group.rb",
+          "line": 28
+        },
+        {
+          "name": "values",
+          "scope": "instance",
+          "group": null,
+          "signature": "values",
+          "docstring": "Every item's value, in order.",
+          "params": [],
+          "return": {
+            "types": [
+              "Array<String>"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/ui/testing/radio_group.rb",
+          "line": 21
+        }
+      ],
+      "constants": []
+    },
+    {
       "path": "Poetry::Ui::Testing::RegistrationError",
       "type": "class",
       "superclass": "StandardError",
@@ -24722,6 +25589,167 @@
       "constants": []
     },
     {
+      "path": "Poetry::Ui::Testing::Tabs",
+      "type": "class",
+      "superclass": "Poetry::Ui::Testing::Tester",
+      "docstring": "The Tabs interaction contract: the tab list is one Tab stop, the\narrow keys move between tabs and activate as they go (a set on\nmanual activation waits for Enter), a press activates, and\naria-selected on a tab with its panel shown is the state. A tab is\nnamed by its value or by its visible label.",
+      "examples": [
+        {
+          "title": "Opening a tab from the keyboard",
+          "text": "settings = poetry_tabs(\"#settings\")\nsettings.activate(\"Password\", via: :keyboard)\nassert_equal \"password\", settings.active\nassert_includes settings.panel_text, \"Change your password\""
+        }
+      ],
+      "file": "lib/poetry/ui/testing/tabs.rb",
+      "methods": [
+        {
+          "name": "activate",
+          "scope": "instance",
+          "group": null,
+          "signature": "activate(tab, via: :mouse)",
+          "docstring": "Activates a tab (no-op when it is the active one). via:\n:keyboard focuses the active tab and arrows along the list to\nthe one asked for, then presses Enter if the set waits for it;\n:mouse presses the tab.",
+          "params": [
+            {
+              "name": "tab",
+              "types": [
+                "String",
+                "Symbol"
+              ],
+              "text": "the tab's value or label"
+            },
+            {
+              "name": "via",
+              "types": [
+                "Symbol"
+              ],
+              "text": ":mouse or :keyboard"
+            }
+          ],
+          "return": {
+            "types": [
+              "Tabs"
+            ],
+            "text": "self"
+          },
+          "examples": [],
+          "file": "lib/poetry/ui/testing/tabs.rb",
+          "line": 55
+        },
+        {
+          "name": "active",
+          "scope": "instance",
+          "group": null,
+          "signature": "active",
+          "docstring": "The active tab's value.",
+          "params": [],
+          "return": {
+            "types": [
+              "String",
+              "nil"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/ui/testing/tabs.rb",
+          "line": 35
+        },
+        {
+          "name": "disabled?",
+          "scope": "instance",
+          "group": null,
+          "signature": "disabled?(tab)",
+          "docstring": "Whether a tab is disabled.",
+          "params": [
+            {
+              "name": "tab",
+              "types": [
+                "String",
+                "Symbol"
+              ],
+              "text": "the tab's value or label"
+            }
+          ],
+          "return": {
+            "types": [
+              "Boolean"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/ui/testing/tabs.rb",
+          "line": 43
+        },
+        {
+          "name": "labels",
+          "scope": "instance",
+          "group": null,
+          "signature": "labels",
+          "docstring": "Every tab's visible label, in order.",
+          "params": [],
+          "return": {
+            "types": [
+              "Array<String>"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/ui/testing/tabs.rb",
+          "line": 21
+        },
+        {
+          "name": "panel",
+          "scope": "instance",
+          "group": null,
+          "signature": "panel",
+          "docstring": "The panel of the active tab.",
+          "params": [],
+          "return": {
+            "types": [
+              "Capybara::Node::Element"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/ui/testing/tabs.rb",
+          "line": 70
+        },
+        {
+          "name": "panel_text",
+          "scope": "instance",
+          "group": null,
+          "signature": "panel_text",
+          "docstring": "The active panel's visible text.",
+          "params": [],
+          "return": {
+            "types": [
+              "String"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/ui/testing/tabs.rb",
+          "line": 81
+        },
+        {
+          "name": "values",
+          "scope": "instance",
+          "group": null,
+          "signature": "values",
+          "docstring": "Every tab's value, in order.",
+          "params": [],
+          "return": {
+            "types": [
+              "Array<String>"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/ui/testing/tabs.rb",
+          "line": 28
+        }
+      ],
+      "constants": []
+    },
+    {
       "path": "Poetry::Ui::Testing::Tester",
       "type": "class",
       "superclass": "Object",
@@ -24795,6 +25823,209 @@
           "examples": [],
           "file": "lib/poetry/ui/testing/tester.rb",
           "line": 12
+        }
+      ],
+      "constants": []
+    },
+    {
+      "path": "Poetry::Ui::Testing::Tree",
+      "type": "class",
+      "superclass": "Poetry::Ui::Testing::Tester",
+      "docstring": "The Tree interaction contract: the tree is one Tab stop, Up and\nDown move between the rows that are showing, Right opens a closed\nparent and Left closes an open one, a press on a row's toggle does\neither, and aria-expanded on the row is the state. A row is named\nby its value or by its visible label.",
+      "examples": [
+        {
+          "title": "Opening a folder from the keyboard",
+          "text": "files = poetry_tree(\"#files\")\nfiles.expand(\"src\", via: :keyboard)\nassert_includes files.rows, \"main.rb\""
+        }
+      ],
+      "file": "lib/poetry/ui/testing/tree.rb",
+      "methods": [
+        {
+          "name": "collapse",
+          "scope": "instance",
+          "group": null,
+          "signature": "collapse(row, via: :mouse)",
+          "docstring": "Closes a parent row (no-op when closed). via: :keyboard focuses\nthe row and presses the arrow that closes; :mouse presses its\ntoggle.",
+          "params": [
+            {
+              "name": "row",
+              "types": [
+                "String",
+                "Symbol"
+              ],
+              "text": "the row's value or label"
+            },
+            {
+              "name": "via",
+              "types": [
+                "Symbol"
+              ],
+              "text": ":mouse or :keyboard"
+            }
+          ],
+          "return": {
+            "types": [
+              "Tree"
+            ],
+            "text": "self"
+          },
+          "examples": [],
+          "file": "lib/poetry/ui/testing/tree.rb",
+          "line": 73
+        },
+        {
+          "name": "expand",
+          "scope": "instance",
+          "group": null,
+          "signature": "expand(row, via: :mouse)",
+          "docstring": "Opens a parent row (no-op when open). via: :keyboard focuses the\nrow and presses the arrow that opens; :mouse presses its toggle.",
+          "params": [
+            {
+              "name": "row",
+              "types": [
+                "String",
+                "Symbol"
+              ],
+              "text": "the row's value or label"
+            },
+            {
+              "name": "via",
+              "types": [
+                "Symbol"
+              ],
+              "text": ":mouse or :keyboard"
+            }
+          ],
+          "return": {
+            "types": [
+              "Tree"
+            ],
+            "text": "self"
+          },
+          "examples": [],
+          "file": "lib/poetry/ui/testing/tree.rb",
+          "line": 62
+        },
+        {
+          "name": "expanded?",
+          "scope": "instance",
+          "group": null,
+          "signature": "expanded?(row)",
+          "docstring": "Whether a parent row is open.",
+          "params": [
+            {
+              "name": "row",
+              "types": [
+                "String",
+                "Symbol"
+              ],
+              "text": "the row's value or label"
+            }
+          ],
+          "return": {
+            "types": [
+              "Boolean"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/ui/testing/tree.rb",
+          "line": 44
+        },
+        {
+          "name": "level",
+          "scope": "instance",
+          "group": null,
+          "signature": "level(row)",
+          "docstring": "A row's depth, 1 for a root row.",
+          "params": [
+            {
+              "name": "row",
+              "types": [
+                "String",
+                "Symbol"
+              ],
+              "text": "the row's value or label"
+            }
+          ],
+          "return": {
+            "types": [
+              "Integer"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/ui/testing/tree.rb",
+          "line": 52
+        },
+        {
+          "name": "parent?",
+          "scope": "instance",
+          "group": null,
+          "signature": "parent?(row)",
+          "docstring": "Whether a row has rows under it.",
+          "params": [
+            {
+              "name": "row",
+              "types": [
+                "String",
+                "Symbol"
+              ],
+              "text": "the row's value or label"
+            }
+          ],
+          "return": {
+            "types": [
+              "Boolean"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/ui/testing/tree.rb",
+          "line": 36
+        },
+        {
+          "name": "rows",
+          "scope": "instance",
+          "group": null,
+          "signature": "rows",
+          "docstring": "The labels of the rows that are showing, top to bottom.",
+          "params": [],
+          "return": {
+            "types": [
+              "Array<String>"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/ui/testing/tree.rb",
+          "line": 20
+        },
+        {
+          "name": "showing?",
+          "scope": "instance",
+          "group": null,
+          "signature": "showing?(row)",
+          "docstring": "Whether a row is showing (every parent above it is open).",
+          "params": [
+            {
+              "name": "row",
+              "types": [
+                "String",
+                "Symbol"
+              ],
+              "text": "the row's value or label"
+            }
+          ],
+          "return": {
+            "types": [
+              "Boolean"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/ui/testing/tree.rb",
+          "line": 28
         }
       ],
       "constants": []

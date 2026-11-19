@@ -4,7 +4,9 @@ require "rails/generators"
 require "json"
 require "yaml"
 require "time"
+require "open3"
 require_relative "../editor_choice"
+require_relative "../skills_section"
 
 module Poetry
   # `rails g poetry:editor` - wire the poetry agent surface into the editors a
@@ -17,6 +19,11 @@ module Poetry
   #   .vscode/mcp.json     VS Code       (servers + type: stdio)
   #   .vscode/poetry.code-snippets   one snippet per poetry_* helper, with the
   #                                   real variant/size enums as tab-stop choices
+  #   .codex/config.toml   Codex         ([mcp_servers.poetry])
+  #   .gemini/settings.json   Gemini CLI (mcpServers)
+  #   GEMINI.md            Gemini CLI    one line importing AGENTS.md, which
+  #                        Gemini does not read by itself
+  #   .agents/skills/      the skills, where Codex and Gemini CLI read them
   #   .herb.yml            Herb (linter / formatter / language server), unless
   #                        the app already has one
   #   .stimulus-lsp/config.json   poetry's controller identifiers for Stimulus LSP
@@ -26,7 +33,7 @@ module Poetry
   # and without it the ones wired before, then the ones found (the agent
   # running the generator, an editor's own files in the repository) are; see
   # Generators::EditorChoice. Run on purpose with nothing to go by, it wires
-  # all three, as it always has.
+  # every one.
   #
   # The MCP writes are upserts: an existing config keeps its other servers and
   # gains a `poetry` entry; a config that already has one is left untouched; a
@@ -40,10 +47,24 @@ module Poetry
     source_root File.expand_path("templates", __dir__)
 
     include Generators::EditorChoice
+    include Generators::SkillsSection
 
     class_option :editor, type: :array, default: nil,
-                          desc: "The editors to wire: claude, cursor, vscode, all or none. Without it: the ones " \
-                                "wired before, else the ones found, else all"
+                          desc: "The editors to wire: claude, cursor, vscode, codex, gemini, all or none. " \
+                                "Without it: the ones wired before, else the ones found, else all"
+
+    # Codex keeps a project's MCP servers in a TOML file of its own.
+    CODEX_CONFIG = ".codex/config.toml"
+    # The poetry server as Codex reads it.
+    CODEX_SERVER = <<~TOML
+      [mcp_servers.poetry]
+      command = "bundle"
+      args = ["exec", "poetry-agent"]
+    TOML
+    # Gemini CLI's context file, which it reads where other agents read AGENTS.md.
+    GEMINI_CONTEXT = "GEMINI.md"
+    # The line that makes AGENTS.md part of that file.
+    GEMINI_IMPORT = "@./AGENTS.md"
 
     # Editors whose MCP config is global or IDE-managed, so poetry prints a
     # paste-block instead of writing a project file.
@@ -110,13 +131,15 @@ module Poetry
     # Where the hook is registered, by editor.
     HOOK_HOMES = {
       "claude" => ".claude/settings.json (Claude Code, PostToolUse on Edit/Write)",
-      "cursor" => ".cursor/hooks.json (Cursor, postToolUse on Write)"
+      "cursor" => ".cursor/hooks.json (Cursor, postToolUse on Write)",
+      "codex" => ".codex/hooks.json (Codex, PostToolUse on apply_patch)"
     }.freeze
 
     desc "Wire poetry's MCP server + component snippets + Herb and Stimulus LSP config + the check hook into " \
-         "your editors (.mcp.json / .cursor/mcp.json / .vscode/mcp.json + .vscode/poetry.code-snippets + " \
-         ".herb.yml + .stimulus-lsp/config.json + bin/poetry-check-hook wired into .claude/settings.json and " \
-         ".cursor/hooks.json)"
+         "your editors (.mcp.json / .cursor/mcp.json / .vscode/mcp.json / .codex/config.toml / " \
+         ".gemini/settings.json + .vscode/poetry.code-snippets + .herb.yml + .stimulus-lsp/config.json + " \
+         "bin/poetry-check-hook wired into .claude/settings.json, .cursor/hooks.json and .codex/hooks.json + " \
+         "GEMINI.md importing AGENTS.md + the skills in .agents/skills for Codex and Gemini CLI)"
 
     # Step: upserts the poetry server into .mcp.json.
     # @api private
@@ -150,6 +173,38 @@ module Poetry
       create_file ".vscode/poetry.code-snippets", "#{JSON.pretty_generate(snippets)}\n", force: true
     end
 
+    # Step: adds the poetry server to .codex/config.toml.
+    # @api private
+    def write_codex_config
+      return unless wire?("codex")
+
+      upsert_codex_server
+    end
+
+    # Step: upserts the poetry server into .gemini/settings.json.
+    # @api private
+    def write_gemini_config
+      return unless wire?("gemini")
+
+      upsert_mcp ".gemini/settings.json", "mcpServers", stdio: false
+    end
+
+    # Step: gives Gemini CLI the guidance in AGENTS.md (one import line).
+    # @api private
+    def write_gemini_context
+      return unless wire?("gemini")
+
+      import_agents_into_gemini
+    end
+
+    # Step: writes the skills where Codex and Gemini CLI read them.
+    # @api private
+    def write_agents_skills
+      return unless wire?("codex") || wire?("gemini")
+
+      write_skills_to(Generators::SkillsSection::AGENTS_SKILLS_DIR)
+    end
+
     # Step: writes .herb.yml for the Herb toolchain, unless the app has one.
     # @api private
     def write_herb_config
@@ -170,7 +225,7 @@ module Poetry
     # Step: writes the check hook script.
     # @api private
     def write_check_hook
-      return unless wire?("claude") || wire?("cursor")
+      return unless HOOK_HOMES.keys.any? { |editor| wire?(editor) }
 
       copy_file "poetry-check-hook", HOOK_SCRIPT
       chmod HOOK_SCRIPT, 0o755
@@ -192,6 +247,14 @@ module Poetry
       upsert_hook ".cursor/hooks.json", "postToolUse", CURSOR_HOOK, seed: { "version" => 1 }
     end
 
+    # Step: registers the hook for Codex (upsert into .codex/hooks.json).
+    # @api private
+    def write_codex_hook
+      return unless wire?("codex")
+
+      upsert_hook ".codex/hooks.json", "PostToolUse", codex_hook
+    end
+
     # Step: explains the check hook and when each editor picks it up.
     # @api private
     def announce_check_hook
@@ -201,10 +264,14 @@ module Poetry
       say "\npoetry:editor - the check hook:", :green
       say "bin/poetry-check-hook runs poetry check on every app template an agent edits and feeds the " \
           "findings back: registered in #{homes.join(" and ")}."
-      return unless wire?("claude")
+      if wire?("claude")
+        say "Claude Code reads hooks at session start - start a new session (or check /hooks) before " \
+            "expecting feedback."
+      end
+      return unless wire?("codex")
 
-      say "Claude Code reads hooks at session start - start a new session (or check /hooks) before " \
-          "expecting feedback."
+      say "Codex reads a project's .codex folder once you trust the project, and runs a hook only after " \
+          "you have reviewed it - open /hooks in Codex."
     end
 
     # Step: prints the paste-blocks for IDE-managed MCP configs.
@@ -250,6 +317,80 @@ module Poetry
       servers["poetry"] = server_entry(stdio: stdio)
       write_merged path, data
       say_status :update, "#{relative} (added the poetry server)", :green
+    end
+
+    # Adds the poetry table to Codex's TOML config. Poetry carries no TOML
+    # parser, so it writes only what cannot be wrong: a new file, or a
+    # table of its own at the end of a file that names no poetry server. A
+    # config that declares its servers another way is reported and left
+    # for a person.
+    def upsert_codex_server
+      path = File.join(destination_root, CODEX_CONFIG)
+      return create_file(CODEX_CONFIG, CODEX_SERVER) unless File.exist?(path)
+
+      text = File.read(path)
+      return say_status(:identical, CODEX_CONFIG, :blue) if text.match?(/^\s*\[mcp_servers\.poetry\]/)
+      if text.match?(/^\s*mcp_servers\s*=/) || text.match?(/^\s*(?:mcp_servers\.)?poetry\s*[.=]/)
+        return say_status(:skip, "#{CODEX_CONFIG} declares its MCP servers a way poetry will not edit - add " \
+                                 "[mcp_servers.poetry] by hand", :yellow)
+      end
+
+      append_to_file CODEX_CONFIG, "#{"\n" unless text.end_with?("\n")}\n#{CODEX_SERVER}", verbose: false
+      say_status :update, "#{CODEX_CONFIG} (added the poetry server)", :green
+    end
+
+    # Gemini CLI reads GEMINI.md where other agents read AGENTS.md. One
+    # import line gives it the guidance poetry:install wrote there, with
+    # nothing kept twice. A GEMINI.md of the app's own gains the line at
+    # its end; a settings file that already names AGENTS.md as a context
+    # file needs nothing; with no AGENTS.md there is nothing to import.
+    def import_agents_into_gemini
+      unless File.exist?(File.join(destination_root, "AGENTS.md"))
+        return say_status(:skip, "#{GEMINI_CONTEXT} - no AGENTS.md to import yet (bin/rails g poetry:agents " \
+                                 "writes it; then run this again)", :yellow)
+      end
+      if gemini_reads_agents?
+        return say_status(:identical, "#{GEMINI_CONTEXT} (.gemini/settings.json already reads AGENTS.md)", :blue)
+      end
+
+      path = File.join(destination_root, GEMINI_CONTEXT)
+      return create_file(GEMINI_CONTEXT, "#{GEMINI_IMPORT}\n") unless File.exist?(path)
+
+      text = File.read(path)
+      return say_status(:identical, GEMINI_CONTEXT, :blue) if text.match?(%r{^@(?:\./)?AGENTS\.md\s*$})
+
+      append_to_file GEMINI_CONTEXT, "#{"\n" unless text.end_with?("\n")}\n#{GEMINI_IMPORT}\n", verbose: false
+      say_status :update, "#{GEMINI_CONTEXT} (imports AGENTS.md)", :green
+    end
+
+    # Whether Gemini CLI is already set to read AGENTS.md as a context file.
+    def gemini_reads_agents?
+      path = File.join(destination_root, ".gemini/settings.json")
+      data = File.exist?(path) ? parse_json(File.read(path)) : nil
+      context = data.is_a?(Hash) ? data["context"] : nil
+      context.is_a?(Hash) && Array(context["fileName"]).include?("AGENTS.md")
+    end
+
+    # The Codex entry: PostToolUse on apply_patch, the tool Codex edits
+    # files with.
+    def codex_hook
+      { "matcher" => "apply_patch",
+        "hooks" => [{ "type" => "command", "command" => codex_hook_command, "timeout" => 120,
+                      "statusMessage" => "poetry check" }] }
+    end
+
+    # Codex runs a hook from wherever its session was started, so the
+    # command finds the script from the repository root, as Codex's own
+    # guide does; the app's place inside the repository is written in.
+    # With no repository the path is the plain one.
+    def codex_hook_command
+      prefix, status = Open3.capture2("git", "-C", destination_root.to_s, "rev-parse", "--show-prefix",
+                                      err: File::NULL)
+      return HOOK_SCRIPT unless status.success?
+
+      %("$(git rev-parse --show-toplevel)/#{prefix.strip}#{HOOK_SCRIPT}")
+    rescue SystemCallError
+      HOOK_SCRIPT
     end
 
     # Upserts one hook entry under hooks.<event>: a file already naming the
