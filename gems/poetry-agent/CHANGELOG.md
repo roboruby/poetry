@@ -68,6 +68,8 @@
 - `find_icon` and the `check` tool say where brand marks are when one is asked of Lucide, and `check` names the icons to try for an unknown name.
 - The `check` tool reads files: `path:` or `paths:` name templates in the app, from its root, and the answer is the run `bin/rails poetry:check` makes over them, each finding under its file and line. Checking a whole page is one short call. `source:` still takes markup that is not in a file. A path outside the app is refused, and a server with no app says to send the source.
 - `build_page`'s plan says to draw the states it lists: the sample data holds at least one item in each state the brief names. A checklist drawn with every step "Not started" leaves the other states undesigned.
+- The server tells a client how to work when it connects: its `instructions` are the guidance `poetry:install` writes into AGENTS.md, from the same source, so an agent that reaches Poetry only through MCP is told the same first move and last move. A local server whose app already holds that section sends one line pointing at it; a hosted mount sends it whole.
+- A `screenshot` tool: a picture of a page of the running app, returned as an image and as a file, so an agent can look at what it built. It drives the Chrome or Chromium already on the machine from the command line (no gem), takes only an address on this machine, and says what to do when the app is not running or no browser is found.
 
 
 ### Changed

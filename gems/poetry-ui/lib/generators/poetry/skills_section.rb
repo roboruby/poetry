@@ -17,6 +17,10 @@ module Poetry
     # @api private
     module SkillsSection
       SKILLS_DIR = ".claude/skills"
+      # Where agents other than Claude Code read a project's skills.
+      AGENTS_SKILLS_DIR = ".agents/skills"
+      # The directory whose presence says the app keeps things for them.
+      AGENTS_DIR = ".agents"
       DESIGN_TEMPLATES = File.expand_path("skill/templates/poetry-design", __dir__)
       COMPONENT_TEMPLATES = File.expand_path("skill/templates/poetry-component", __dir__)
 
@@ -32,16 +36,24 @@ module Poetry
         # hand-edited one - a config force would beat that flag, so it is
         # passed only when --skip was not.
         force = !options[:skip]
-        Poetry::Ui.skill_files(host_registry: Poetry::Ui.host_registry).each do |relative, content|
-          create_file ".claude/skills/poetry/#{relative}", content, force: force
-        end
-        design_skill_files.each do |relative, content|
-          create_file ".claude/skills/poetry-design/#{relative}", content, force: force
-        end
-        component_skill_files.each do |relative, content|
-          create_file ".claude/skills/poetry-component/#{relative}", content, force: force
+        skills = { "poetry" => Poetry::Ui.skill_files(host_registry: Poetry::Ui.host_registry),
+                   "poetry-design" => design_skill_files, "poetry-component" => component_skill_files }
+        skill_places.each do |place|
+          skills.each do |name, files|
+            files.each { |relative, content| create_file "#{place}/#{name}/#{relative}", content, force: force }
+          end
         end
         announce_ignored_skills if skills_ignored?
+      end
+
+      # Where the skills are written: Claude Code's folder always, and the
+      # folder other agents read when the app already keeps one (.agents)
+      # or the run asks for it (--agents-skills). Once written there, the
+      # folder's own presence brings every later run back to refresh it.
+      # @api private
+      def skill_places
+        other = options[:agents_skills] || File.directory?(File.join(destination_root, AGENTS_DIR))
+        other ? [SKILLS_DIR, AGENTS_SKILLS_DIR] : [SKILLS_DIR]
       end
 
       # Notes that the skills directory is gitignored.

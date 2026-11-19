@@ -85,7 +85,7 @@ module Poetry
         # The MCP server, built on first use.
         def server
           @server = @server.call if @server.respond_to?(:call) && !@server.respond_to?(:handle)
-          @server ||= Bundled.server
+          @server ||= Bundled.server(local: false)
         end
 
         # The transport, behind the bearer enforcement when the mount has an {Auth}.

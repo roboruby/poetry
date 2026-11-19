@@ -15,6 +15,9 @@ POETRY_JUDGE_UNDECIDED = %w[inconclusive error].freeze
 require_relative "../eval/reveal"
 POETRY_EVAL_REVEAL = Poetry::Eval::REVEAL
 
+# What a person would use to open something: tried first, under every spelling.
+POETRY_EVAL_CONTROLS = "button, summary, a[href], [role=button], [role=combobox]"
+
 # Tags preferred on text-length ties when picking the reveal trigger.
 POETRY_EVAL_INTERACTIVE_TAGS = %w[button summary a].freeze
 
@@ -26,10 +29,20 @@ POETRY_EVAL_INTERACTIVE_TAGS = %w[button summary a].freeze
 # ("Open settings" vs the table's "Settings"); the frozen captures stay
 # byte-identical under this widening - verified at the change.
 def poetry_ui_eval_reveal_target(session, candidates)
-  candidates.each do |needle|
-    pattern = Regexp.new(Regexp.escape(needle), Regexp::IGNORECASE)
+  patterns = candidates.map { |needle| Regexp.new(Regexp.escape(needle), Regexp::IGNORECASE) }
+  # A control a person would use, under any of the task's spellings, comes
+  # before a wrapper that merely contains the first one. The searchable
+  # select showed why: its trigger reads "Next.js" (the last spelling),
+  # the first spelling matched only the wrapper around the whole control,
+  # and a click on a wrapper opens nothing - so the arm was photographed
+  # closed while the judge was told it had been clicked.
+  patterns.each_with_index do |pattern, index|
+    controls = session.all(POETRY_EVAL_CONTROLS, text: pattern, visible: true, wait: index.zero? ? 2 : 0)
+    return controls.min_by { |el| el.text.length } if controls.any?
+  end
+  patterns.each do |pattern|
     matches = session.all("button, summary, a, [role=button], [onclick], span, div",
-                          text: pattern, visible: true, wait: 2)
+                          text: pattern, visible: true, wait: 0)
     if matches.any?
       return matches.min_by { |el| [el.text.length, POETRY_EVAL_INTERACTIVE_TAGS.index(el.tag_name) || 9] }
     end
@@ -55,6 +68,42 @@ def poetry_ui_eval_reveal(session, task)
   rescue StandardError => e
     puts "  (#{task}: reveal click failed - #{e.class}: #{e.message} - captured at rest)"
   end
+end
+
+# The behaviour tier (eval/probes.rb) over every arm of the tasks that have
+# a trigger to use: the same steps, in the same browser, on each arm's own
+# page. A page that errors is a failed probe with the error as its note.
+def poetry_ui_eval_probe_all(runner, only: nil)
+  require_relative "../eval/probes"
+
+  session = poetry_ui_browser_session
+  POETRY_EVAL_REVEAL.each_with_object({}) do |(task, candidates), results|
+    arms = runner.tasks.key?(task) ? runner.arms(task) : {}
+    arms = arms.slice(*only) if only
+    next if arms.empty?
+
+    results[task] = arms.keys.sort.to_h do |arm|
+      record = begin
+        Poetry::Eval::Probes.run(session, visit: -> { poetry_ui_visit_preview(session, "/eval/#{task}/#{arm}") },
+                                          find: -> { poetry_ui_eval_reveal_target(session, candidates) })
+      rescue StandardError => e
+        Poetry::Eval::Probes.verdict({}, "page errored: #{e.class}")
+      end
+      [arm, record]
+    end
+  end
+end
+
+# Prints a probe run as one line per task and arm, then the totals.
+def poetry_ui_eval_probe_report(results)
+  results.each do |task, arms|
+    arms.each do |arm, record|
+      steps = Poetry::Eval::Probes::STEPS.map { |step| "#{step} #{record[step] ? "yes" : "no"}" }.join(", ")
+      note = record["note"] ? "  (#{record["note"]})" : ""
+      puts "  #{task.ljust(18)} #{arm.ljust(13)} #{(record["pass"] ? "PASS" : "FAIL").ljust(5)} #{steps}#{note}"
+    end
+  end
+  puts "behaviour: #{Poetry::Eval::Probes.summary(results)}"
 end
 
 # Screenshot every arm the runner can see into captures_root - shared by
@@ -143,6 +192,56 @@ namespace :eval do
     count = poetry_ui_eval_capture_all(Poetry::Eval::Runner.new, Poetry::Ui.root.join("eval/captures"))
     puts "eval capture: #{count} screenshots in eval/captures/ " \
          "(#{Poetry::Eval::Runner::TASKS.size} tasks, viewport #{POETRY_BROWSER_VIEWPORT.join("x")})"
+  end
+
+  desc "The behaviour tier over the frozen arms: use each trigger in a real browser, no judge " \
+       "-> eval/probes.json (needs Chrome; every poetry arm must pass)"
+  task probe: :"browser:assets" do
+    require_relative "../eval/runner"
+
+    results = poetry_ui_eval_probe_all(Poetry::Eval::Runner.new)
+    path = Poetry::Ui.root.join("eval/probes.json")
+    path.write("#{JSON.pretty_generate("schema" => "probes-v1", "steps" => Poetry::Eval::Probes::STEPS,
+                                       "tasks" => results)}\n")
+    poetry_ui_eval_probe_report(results)
+    failed = results.select { |_task, arms| arms["poetry"] && !arms["poetry"]["pass"] }.keys
+    abort "eval:probe: the poetry arm fails its own behaviour probe on #{failed.join(", ")}" if failed.any?
+  end
+
+  namespace :probe do
+    desc "The behaviour probe proved on two pages of its own: a native popover must pass every step " \
+         "and a button that does nothing must fail (needs Chrome)"
+    task self_test: :"browser:assets" do
+      require_relative "../eval/probes"
+      require "tmpdir"
+
+      # The controls use the platform alone, so they say nothing about any
+      # library: a probe that failed the first would be measuring itself,
+      # and one that passed the second would be measuring nothing.
+      controls = {
+        "native" => %(<button type="button" popovertarget="probe-panel">Open popover</button>\n) +
+                    %(<div id="probe-panel" popover><p>Shown by the platform.</p></div>\n),
+        "inert" => %(<button type="button">Open popover</button>\n<p hidden>Never shown.</p>\n)
+      }
+      Dir.mktmpdir("eval-probe-controls") do |root|
+        FileUtils.mkdir_p(File.join(root, "floating"))
+        controls.each { |arm, html| File.write(File.join(root, "floating", "#{arm}.html.erb"), html) }
+        previous = ENV.fetch("POETRY_EVAL_ARMS_ROOT", nil)
+        ENV["POETRY_EVAL_ARMS_ROOT"] = root
+        session = poetry_ui_browser_session
+        results = controls.keys.to_h do |arm|
+          [arm, Poetry::Eval::Probes.run(session, visit: lambda {
+            poetry_ui_visit_preview(session, "/eval/floating/#{arm}")
+          },
+                                                  find: -> { poetry_ui_eval_reveal_target(session, ["Open popover"]) })]
+        end
+        ENV["POETRY_EVAL_ARMS_ROOT"] = previous
+        poetry_ui_eval_probe_report("floating" => results)
+        abort "eval:probe:self_test: the native popover must pass every step" unless results["native"]["pass"]
+        abort "eval:probe:self_test: a button that does nothing must fail" if results["inert"]["pass"]
+        puts "eval:probe:self_test: the probe passes what works and fails what does nothing"
+      end
+    end
   end
 
   desc "The eval regression net (deterministic - in the default gate): every poetry arm passes " \
@@ -412,6 +511,25 @@ namespace :eval do
         poetry_bench_results_root.join("captures"), tolerant: true
       )
       puts "benchmark capture: #{count} screenshots in #{poetry_bench_results_root.join("captures")}"
+    end
+
+    desc "The behaviour tier over the generated arms: use each trigger in a real browser, no judge " \
+         "-> generated-probes.json"
+    task probe: :"browser:assets" do
+      require_relative "../eval/runner"
+
+      generated = poetry_bench_results_root.join("generated")
+      abort "no generated arms at #{generated} - run eval:benchmark:generate first" unless generated.exist?
+
+      File.write(poetry_ui_dummy_assets_dir.join("poetry.css"),
+                 poetry_ui_compile_tailwind(extra_sources: [generated]))
+      ENV["POETRY_EVAL_ARMS_ROOT"] = generated.to_s
+      results = poetry_ui_eval_probe_all(Poetry::Eval::Runner.new(arms_root: generated, tasks: poetry_bench_spec_tasks))
+      path = poetry_bench_results_root.join(ENV.fetch("POETRY_BENCH_PROBES", "generated-probes.json"))
+      path.write("#{JSON.pretty_generate("schema" => "probes-v1", "steps" => Poetry::Eval::Probes::STEPS,
+                                         "tasks" => results)}\n")
+      poetry_ui_eval_probe_report(results)
+      puts "behaviour probes: #{path}"
     end
 
     desc "Theme-variant recapture: poetry arms under POETRY_BENCH_THEME, raw PNGs reused byte-for-byte"

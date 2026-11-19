@@ -173,7 +173,7 @@ module Poetry
       end
 
       def test_the_server_and_its_finder_print_short
-        assert_equal "#<Poetry::Agent::MCP::Server 12 tools, #{ENTRIES.size} components>", icon_server.inspect
+        assert_equal "#<Poetry::Agent::MCP::Server 13 tools, #{ENTRIES.size} components>", icon_server.inspect
         assert_equal "#<Poetry::Core::Icons::Finder 4 icons>", icon_server.instance_variable_get(:@icons).inspect
       end
 
@@ -239,6 +239,36 @@ module Poetry
         refute_includes call_on(target, "find_icon", "query" => "plug"), "brand marks"
         assert_includes call_on(target, "check", "source" => %(<%= poetry_icon(name: :github) %>)),
                         %(name: "github" is not in the icon set - This set draws no brand marks)
+      end
+
+      def test_the_bundled_server_sends_the_agents_section_as_its_instructions
+        text = MCP::Bundled.server(app_root: Dir.mktmpdir).instructions
+
+        assert_includes text, "FIRST MOVE on any UI brief: call the poetry MCP `compose` tool"
+        assert_match(/\A## Building UI with poetry \(\d+ components/, text,
+                     "the same heading an install writes, counts and all")
+        refute_includes text, "poetry:agents:", "the markers are a file's, not a message's"
+      end
+
+      def test_an_app_that_already_holds_the_section_is_pointed_at_it_and_a_hosted_server_sends_it_whole
+        Dir.mktmpdir do |app|
+          File.write(File.join(app, "AGENTS.md"),
+                     "# Mine\n\n<!-- poetry:agents:begin -->\n...\n<!-- poetry:agents:end -->\n")
+
+          assert_equal MCP::Instructions::POINTER, MCP::Bundled.server(app_root: app).instructions
+          assert_includes MCP::Bundled.server(app_root: app, local: false).instructions, "FIRST MOVE on any UI brief"
+        end
+      end
+
+      def test_screenshot_refuses_an_address_elsewhere_and_says_what_to_do_when_the_app_is_not_running
+        elsewhere = server.send(:dispatch, "screenshot", "path" => "https://example.com/")
+        closed = TCPServer.open("127.0.0.1", 0) { |listener| listener.addr[1] }
+        stopped = server.send(:dispatch, "screenshot", "path" => "http://127.0.0.1:#{closed}/orders")
+
+        [elsewhere, stopped].each { |answer| assert_predicate answer, :error? }
+        assert_includes elsewhere.to_h[:content].first[:text], "only a page of the app on this machine"
+        assert_includes stopped.to_h[:content].first[:text], "start the app (bin/dev)"
+        assert_includes MCP::TOOLS.map { |tool| tool["name"] }, "screenshot"
       end
 
       def test_the_bundled_server_points_a_brand_at_the_brand_set
@@ -307,7 +337,7 @@ module Poetry
         names = tools.map { |tool| tool["name"] }
 
         assert_equal %w[compose build_page list_components describe_component check list_blocks
-                        describe_block list_recipes find_icon get_skill guidance report_gap], names
+                        describe_block list_recipes find_icon get_skill guidance report_gap screenshot], names
         assert(tools.all? { |tool| tool.dig("annotations", "readOnlyHint") })
         compose = tools.first
 

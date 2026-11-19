@@ -34,6 +34,16 @@ module Poetry
         assert_equal "#<Poetry::Agent::MCP::HTTP>", app.inspect
       end
 
+      def test_a_mount_built_without_a_server_of_its_own_tells_a_remote_client_the_first_move
+        mount = MCP::HTTP.new
+        request = Rack::MockRequest.new(mount)
+        body = JSON.generate({ "jsonrpc" => "2.0", "id" => 1, "method" => "initialize", "params" => INITIALIZE })
+        reply = JSON.parse(request.post("/", input: body, "CONTENT_TYPE" => "application/json",
+                                             "HTTP_ACCEPT" => "application/json").body)
+
+        assert_includes reply.dig("result", "instructions"), "FIRST MOVE on any UI brief"
+      end
+
       def test_initialize_and_tools_list_over_http
         reply = rpc("initialize", INITIALIZE)
 

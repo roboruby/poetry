@@ -204,6 +204,48 @@ written from here on carries `"prompt_version": 2`; a file without the field
 was judged under the first wording, and its verdicts are not strictly
 comparable with a version 2 run's.
 
+### The behaviour tier (2026-11-19)
+
+The gates read the DOM and the judge reads a picture; neither uses what was
+built. `eval/probes.rb` does: for the eight tasks with a trigger
+(`eval/reveal.rb`) it runs the same four steps on each arm in a real browser
+and records a pass or a fail with no judge involved.
+
+| Step | Holds when |
+|---|---|
+| `opens` | a click on the trigger shows something that was not on screen |
+| `escape_closes` | Escape takes it away again |
+| `focus_returns` | focus is back on the trigger afterwards |
+| `keyboard_opens` | on a fresh page, Enter on the focused trigger shows it |
+
+It reads no role, class or attribute: only what becomes visible, where focus
+is, and real input. Markup stays the gates' subject.
+
+| Command | What it does | Needs |
+|---|---|---|
+| `rake eval:probe:self_test` | Proves the probe on two pages of its own: a native popover must pass every step, a button that does nothing must fail | Chrome |
+| `rake eval:probe` | The frozen arms → `eval/probes.json`; aborts when a poetry arm fails | Chrome |
+| `rake eval:benchmark:probe` | A run's generated arms → `generated-probes.json` (`POETRY_BENCH_PROBES` names another file) | Chrome |
+
+What it found the day it was written:
+
+- **The frozen arms:** poetry 8 of 8, the raw arm 0 of 8 (each opens; none
+  closes on Escape).
+- **The five stored standing runs, generated arms:** the raw arm opened 40
+  of 40 and passed 15; the poetry arm opened 16 of 40 and passed 16. In 19
+  of the 24 that did not open, the agent had written a `poetry_button`
+  inside `with_trigger`, a slot that is already a Button: a button in a
+  button, which the parser pulls apart, so the click opens nothing. No gate
+  saw it and `poetry check` said nothing. `check` reports it now
+  (`nested-control`). The judge was shown closed dialogs for those arms,
+  and for once what it was told about the click was true.
+- **A fault in the rig's own click.** The trigger finder took the first
+  candidate text that matched anything visible. On the searchable select
+  that was the wrapper around the whole control, whose trigger reads
+  "Next.js", so the click opened nothing and the frozen capture showed the
+  poetry arm closed. The finder now looks for a real control under every
+  spelling first. The frozen captures were recorded again that day.
+
 ### How the Poetry pages were drawn before 2026-11-17
 
 Every capture in `results/` dated before then was drawn in a host page that

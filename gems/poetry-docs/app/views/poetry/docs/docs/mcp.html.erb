@@ -95,7 +95,15 @@
 
   <section class="flex flex-col gap-4">
     <%= poetry_typeset(preset: "docs", class: "max-w-2xl") do %>
-      <h2 id="tools">The twelve tools</h2>
+      <h2 id="tools">The thirteen tools</h2>
+      <p>
+        A client is told how to use them when it connects: the server's
+        <code>instructions</code> are the guidance the install writes into
+        <code>AGENTS.md</code>, so an agent that reaches Poetry only through
+        MCP starts with <code>compose</code> and ends on <code>check</code>
+        as one in an installed app does. A local server whose app already
+        holds that section sends one line pointing at it.
+      </p>
     <% end %>
     <%= poetry_typeset(preset: "docs", class: "max-w-3xl") do %>
       <div class="overflow-x-auto"><table class="min-w-[36rem]">
@@ -115,6 +123,7 @@
           <tr><td><code>get_skill</code></td><td>an installed Poetry skill, served at runtime</td><td>hosts that cannot write skill files</td></tr>
           <tr><td><code>guidance</code></td><td>curated composition guidance by topic</td><td>deciding which component fits</td></tr>
           <tr><td><code>report_gap</code></td><td>a link that opens a prefilled issue for something the library lacked; nothing is sent</td><td>after working around a missing component, variant or option</td></tr>
+          <tr><td><code>screenshot</code></td><td>a picture of a page of the running app, as an image and as a file</td><td>before calling a screen done: <code>check</code> proves it renders, a picture shows how it reads</td></tr>
         </tbody>
       </table></div>
     <% end %>

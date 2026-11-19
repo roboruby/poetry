@@ -95,11 +95,12 @@ module Poetry
             arrive from data meet a runtime tier: an off-list variant or a missing
             required option raises at construction in development and test.
           - Faster: the `poetry` MCP server (`.mcp.json`: command `bundle`, args
-            `["exec", "poetry-agent"]`, the poetry-agent gem) serves twelve tools from the live registry
+            `["exec", "poetry-agent"]`, the poetry-agent gem) serves thirteen tools from the live registry
             with no app boot - `compose`, `build_page`, `list_components`,
             `describe_component`, `check`, `list_blocks`, `describe_block`,
-            `list_recipes`, `find_icon` (which icon means this), `get_skill`, `guidance`, and
-            `report_gap` (a link that reports something the library lacked; nothing is sent).
+            `list_recipes`, `find_icon` (which icon means this), `get_skill`, `guidance`,
+            `report_gap` (a link that reports something the library lacked; nothing is sent), and
+            `screenshot` (a picture of a page of the running app: look before you call a screen done).
             Prefer `compose` (or `build_page` for a
             whole screen) to start, and its `check` tool when iterating (pass `path:`
             for a file you wrote: one short call however long the page). Wire it
@@ -167,8 +168,13 @@ module Poetry
         # Every published registry in the boot (no gem named; a stubbed gem
         # without a registry file simply contributes nothing), the app's
         # own committed registry counted apart.
-        app_root = Rails.root.to_s
-        gem_roots, app_roots = Poetry::Core::Registry.roots.partition { |root| root.to_s != app_root }
+        # With no app booted (the MCP server sends this text before any
+        # boot) the roots are the bundle's, and the app is where the caller
+        # says it is.
+        booted = defined?(Rails.root) && Rails.root
+        app_root = (booted ? Rails.root : agents_app_root).to_s
+        roots = booted ? Poetry::Core::Registry.roots : Poetry::Core::Registry.gem_roots(app_root: app_root)
+        gem_roots, app_roots = roots.partition { |root| root.to_s != app_root }
         parts = ["#{gem_roots.sum { |root| agents_registry_size(root).to_i }} components"]
         app = app_roots.sum { |root| agents_registry_size(root).to_i }
         parts << "#{app} app components" if app.positive?
@@ -176,6 +182,10 @@ module Poetry
         parts << "#{blocks} blocks" if blocks&.positive?
         parts.join(" + ")
       end
+
+      # The app's directory when no app is booted; a caller that knows
+      # better (the MCP server) defines its own.
+      def agents_app_root = Dir.pwd
 
       # One section's entry count from a gem's committed registry (nil
       # when the gem ships none).

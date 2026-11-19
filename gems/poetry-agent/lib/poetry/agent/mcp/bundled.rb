@@ -19,9 +19,12 @@ module Poetry
         # @param app_root [String] the host app (its committed registry, when
         #   `bin/rails poetry:registry` wrote one; build_page's probe/direct
         #   steps read its config/theme)
+        # @param local [Boolean] whether the client can read the app's own
+        #   files: true for the stdio server, false for a hosted mount (it
+        #   decides what the server's instructions hold)
         # @return [Server]
         # @raise [ArgumentError] when no component registry is found
-        def server(root: nil, app_root: Dir.pwd)
+        def server(root: nil, app_root: Dir.pwd, local: true)
           ui = soft_require("poetry/ui")
           roots = Poetry::Core::Registry.gem_roots(app_root: app_root).map(&:to_s)
           # Controllers manifests by the same convention, boot-free: every
@@ -45,6 +48,7 @@ module Poetry
           Server.from_registries(roots, icon_names: icon_names, helpers: helpers, skills: skills,
                                         app_root: app_root, recipes: recipes, icon_aliases: icon_aliases,
                                         icon_tags: icon_tags, icon_hint: icon_hint)
+                .instructed(ui ? Instructions.for(app_root: app_root, local: local) : nil)
         end
 
         # The lucide names, or nil for a host without poetry-lucide (check

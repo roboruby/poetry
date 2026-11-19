@@ -418,6 +418,16 @@ module Poetry
         # the slot whose presence draws the heading and the words for it.
         HEADING_OPTIONS = { "title_tag" => ["title", "its title"],
                             "heading_level" => ["item", "each item's heading"] }.freeze
+        # The component a slot renders when the slot is itself a button.
+        BUTTON_PATH = "poetry/ui/button"
+        # What draws a control of its own: these inside a slot that is
+        # already a button are a control in a control.
+        CONTROL_HELPERS = %w[poetry_button poetry_link link_to button_to button_tag].freeze
+        # The elements that are controls.
+        CONTROL_TAGS = %w[button a].freeze
+        # A setter that opens a block across ERB tags: its receiver, its
+        # slot and the rest of its arguments.
+        SETTER_BLOCK = /\A\s*(?<receiver>[a-z_]\w*)\.with_(?<slot>\w+)\b(?<rest>.*)\z/m
         # A heading level written as a tag name.
         HEADING_TAG = /\Ah([1-6])\z/
         # An HTML entity, and a tag, as they would be typed into a string.
@@ -494,6 +504,7 @@ module Poetry
           findings.concat(missing_slot_findings)
           findings.concat(heading_findings)
           findings.concat(transform_overlay_findings(document.value))
+          findings.concat(nested_control_findings(document.value, bindings))
           findings.sort_by { |finding| [finding.line || 0, finding.rule] }
         end
 
@@ -1024,7 +1035,8 @@ module Poetry
           return unknown_slot_findings(owner, slot_name, instance[:label], line) unless entry
 
           bind_builder_surface(call, entry, slot_name, bindings, line)
-          findings = arity_findings(entry, slot_name, call, line) +
+          findings = arity_findings(entry, slot_name, call,
+                                    line) + inline_nested_control_findings(call, entry, instance, line) +
                      setter_block_findings(entry, slot_name, call, line) +
                      setter_keyword_findings(entry, slot_name, call, base_line) +
                      passthrough_findings(keyword_pairs(call), base_line) +
@@ -1676,6 +1688,79 @@ module Poetry
           end
           node.child_nodes.compact.each { |child| transform_overlay_findings(child, inside, into) }
           into
+        end
+
+        # A control inside a slot that is already one. Dialog, Sheet,
+        # Popover and their kin render their trigger as a Button; a
+        # poetry_button (or a link, or a <button>) written inside
+        # with_trigger is then a button in a button. The parser closes the
+        # outer one when it meets the inner, the inner lands outside the
+        # trigger, and a click on it opens nothing - a page that renders,
+        # passes every other rule, and does not work. The stored eval runs
+        # held 24 of them in 40 pages. Walks the template tree, since the
+        # setter and what it wraps are usually in different ERB tags.
+        def nested_control_findings(node, bindings, slot = nil, into = [])
+          return into unless node
+
+          if slot && (control = control_drawn_by(node))
+            into << nested_control_finding(slot, control, line_of(node))
+            return into
+          end
+          slot ||= button_slot(node, bindings) if erb?(node) && node.respond_to?(:body)
+          node.child_nodes.compact.each { |child| nested_control_findings(child, bindings, slot, into) }
+          into
+        end
+
+        # The same, where setter and control share one ERB tag:
+        # with_trigger { poetry_button { "Open" } }.
+        def inline_nested_control_findings(call, entry, instance, line)
+          return [] unless entry["component"] == BUTTON_PATH && call.block && !composes?(call)
+
+          inner = []
+          collect_calls(call.block, inner)
+          control = inner.map { |nested| nested.name.to_s }.find { |name| CONTROL_HELPERS.include?(name) }
+          control ? [nested_control_finding(slot_label(instance, call.name.to_s), control, line)] : []
+        end
+
+        # The slot an ERB block opens, when that slot renders a Button and
+        # the call does not hand the wiring to a control of the block's own.
+        def button_slot(node, bindings)
+          match = SETTER_BLOCK.match(node.content.value.to_s)
+          instance = match && bindings[match[:receiver]]
+          entry = instance && @catalog.slot_entry(instance[:owner], match[:slot])
+          return nil unless entry && entry["component"] == BUTTON_PATH
+          return nil if match[:rest].match?(/\bcompose:\s*true\b/)
+
+          slot_label(instance, "with_#{match[:slot]}")
+        end
+
+        # How a finding names the slot: the helper and its setter.
+        def slot_label(instance, setter) = "#{instance[:label]}'s #{setter}"
+
+        # Whether a setter call hands its wiring to the block (compose: true).
+        def composes?(call) = keyword_node(call, "compose").is_a?(Prism::TrueNode)
+
+        # The control a template node draws: an element that is one, or an
+        # ERB tag calling a helper that renders one. Nil for anything else.
+        def control_drawn_by(node)
+          tag = open_tag_name(node)
+          return "<#{tag}>" if CONTROL_TAGS.include?(tag)
+          return nil unless erb?(node)
+
+          calls = []
+          collect_calls(Prism.parse(node.content.value).value, calls)
+          calls.map { |call| call.name.to_s }.find { |name| CONTROL_HELPERS.include?(name) }
+        end
+
+        # The finding for one control inside a slot that is a button.
+        def nested_control_finding(slot, control, line)
+          setter = slot[/with_\w+\z/]
+          Finding.new(rule: "nested-control", severity: :error,
+                      message: "#{slot} already renders a Button, so the #{control} inside it is a control in a " \
+                               "control: the browser pulls them apart and the trigger opens nothing - give the " \
+                               "label and the Button's options to #{setter} itself (#{setter}(variant: :outline) " \
+                               "{ \"Open\" }), or pass compose: true and put the wiring it yields on your own control",
+                      line: line)
         end
 
         # Whether the effect rotates or scales a layer around its content. A

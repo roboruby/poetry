@@ -35,7 +35,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent.rb",
-          "line": 52
+          "line": 53
         },
         {
           "name": "configure",
@@ -57,7 +57,7 @@
             }
           ],
           "file": "lib/poetry/agent.rb",
-          "line": 64
+          "line": 65
         },
         {
           "name": "root",
@@ -74,7 +74,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent.rb",
-          "line": 45
+          "line": 46
         }
       ],
       "constants": [
@@ -18172,7 +18172,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/agent/mcp/bundled.rb",
-          "line": 61
+          "line": 65
         },
         {
           "name": "icon_hint",
@@ -18184,7 +18184,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/agent/mcp/bundled.rb",
-          "line": 83
+          "line": 87
         },
         {
           "name": "icon_names",
@@ -18196,7 +18196,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/agent/mcp/bundled.rb",
-          "line": 52
+          "line": 56
         },
         {
           "name": "icon_tags",
@@ -18208,13 +18208,13 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/agent/mcp/bundled.rb",
-          "line": 72
+          "line": 76
         },
         {
           "name": "server",
           "scope": "class",
           "group": null,
-          "signature": "server(root: nil, app_root: Dir.pwd)",
+          "signature": "server(root: nil, app_root: Dir.pwd, local: true)",
           "docstring": "The MCP server over every bundled gem's registry and the host's, with the controller manifests registered.",
           "params": [
             {
@@ -18231,6 +18231,13 @@
                 "String"
               ],
               "text": "the host app (its committed registry, when\n`bin/rails poetry:registry` wrote one; build_page's probe/direct\nsteps read its config/theme)"
+            },
+            {
+              "name": "local",
+              "types": [
+                "Boolean"
+              ],
+              "text": "whether the client can read the app's own\nfiles: true for the stdio server, false for a hosted mount (it\ndecides what the server's instructions hold)"
             }
           ],
           "return": {
@@ -18241,7 +18248,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/mcp/bundled.rb",
-          "line": 24
+          "line": 27
         }
       ],
       "constants": []
@@ -18348,6 +18355,67 @@
       "constants": []
     },
     {
+      "path": "Poetry::Agent::MCP::Instructions",
+      "type": "module",
+      "superclass": null,
+      "docstring": "What the server says about itself when a client connects: the\nguidance `poetry:install` writes into an app's AGENTS.md, sent as\nthe server's `instructions`. An agent that reaches Poetry only\nthrough MCP (no AGENTS.md read, or a hosted server with no app in\nreach) is told the same first move and last move as one working in\nan installed app. It is the same text from the same source, so the\ntwo cannot drift.\n\nA local server whose app already holds the section sends one line\npointing at it instead, since the client has it in reach.",
+      "examples": [],
+      "file": "lib/poetry/agent/mcp/instructions.rb",
+      "methods": [
+        {
+          "name": "for",
+          "scope": "class",
+          "group": null,
+          "signature": "for(app_root:, local: true)",
+          "docstring": "The instructions for a server over that app.",
+          "params": [
+            {
+              "name": "app_root",
+              "types": [
+                "String",
+                "nil"
+              ],
+              "text": "the app the server runs in"
+            },
+            {
+              "name": "local",
+              "types": [
+                "Boolean"
+              ],
+              "text": "whether the client can read that app's\nfiles (the stdio server) or not (a hosted mount)"
+            }
+          ],
+          "return": {
+            "types": [
+              "String",
+              "nil"
+            ],
+            "text": "nil when poetry-ui is not in the bundle"
+          },
+          "examples": [],
+          "file": "lib/poetry/agent/mcp/instructions.rb",
+          "line": 32
+        }
+      ],
+      "constants": [
+        {
+          "name": "AGENT_FILES",
+          "value": "%w[AGENTS.md CLAUDE.md].freeze",
+          "docstring": "The files an agent reads for instructions, from the app's root."
+        },
+        {
+          "name": "MARKER",
+          "value": "\"<!-- poetry:agents:begin -->\"",
+          "docstring": "What marks Poetry's section in one of them."
+        },
+        {
+          "name": "POINTER",
+          "value": "\"This app's AGENTS.md carries Poetry's section for agents: compose first, write views with \" \\\n\"the poetry_* helpers, check last. Read it before writing a view.\"",
+          "docstring": "The line sent when the app's own agent file already carries the section."
+        }
+      ]
+    },
+    {
       "path": "Poetry::Agent::MCP::Server",
       "type": "class",
       "superclass": "Object",
@@ -18440,7 +18508,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/agent/mcp/server.rb",
-          "line": 298
+          "line": 318
         },
         {
           "name": "from_registry",
@@ -18523,7 +18591,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/agent/mcp/server.rb",
-          "line": 270
+          "line": 290
         },
         {
           "name": "mapped_helpers",
@@ -18543,7 +18611,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/agent/mcp/server.rb",
-          "line": 336
+          "line": 356
         },
         {
           "name": "apps",
@@ -18568,7 +18636,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/mcp/server.rb",
-          "line": 470
+          "line": 507
         },
         {
           "name": "configuration",
@@ -18580,7 +18648,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/agent/mcp/server.rb",
-          "line": 409
+          "line": 429
         },
         {
           "name": "handle",
@@ -18606,7 +18674,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/mcp/server.rb",
-          "line": 482
+          "line": 519
         },
         {
           "name": "initialize",
@@ -18683,7 +18751,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/mcp/server.rb",
-          "line": 357
+          "line": 377
         },
         {
           "name": "inspect",
@@ -18700,7 +18768,51 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/mcp/server.rb",
-          "line": 443
+          "line": 463
+        },
+        {
+          "name": "instructed",
+          "scope": "instance",
+          "group": null,
+          "signature": "instructed(text)",
+          "docstring": "Sets what the server tells a client about itself on initialize\n(see {Instructions}).",
+          "params": [
+            {
+              "name": "text",
+              "types": [
+                "String",
+                "nil"
+              ],
+              "text": "the instructions, or nil for none"
+            }
+          ],
+          "return": {
+            "types": [
+              "self"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/agent/mcp/server.rb",
+          "line": 488
+        },
+        {
+          "name": "instructions",
+          "scope": "instance",
+          "group": null,
+          "signature": "instructions",
+          "docstring": "What the server tells a client about itself on initialize.",
+          "params": [],
+          "return": {
+            "types": [
+              "String",
+              "nil"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/agent/mcp/server.rb",
+          "line": 497
         },
         {
           "name": "mcp",
@@ -18717,7 +18829,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/mcp/server.rb",
-          "line": 453
+          "line": 473
         },
         {
           "name": "notify",
@@ -18747,7 +18859,7 @@
             }
           ],
           "file": "lib/poetry/agent/mcp/server.rb",
-          "line": 430
+          "line": 450
         },
         {
           "name": "serve",
@@ -18774,7 +18886,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/agent/mcp/server.rb",
-          "line": 492
+          "line": 529
         }
       ],
       "constants": [

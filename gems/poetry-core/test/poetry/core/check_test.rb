@@ -823,6 +823,70 @@ module Poetry
         assert_empty Check.lint("<h3>A fragment's own heading</h3>\n<h4>Under it</h4>\n", catalog: HEADING_CATALOG)
       end
 
+      # A dialog as the registry describes it: its trigger slot renders a Button.
+      TRIGGER_CATALOG = Check::Catalog.new(
+        {
+          "poetry/ui/dialog" => { "slots" => [{ "name" => "trigger", "component" => "poetry/ui/button" },
+                                              { "name" => "title" }] },
+          "poetry/ui/button" => {},
+          "poetry/ui/badge" => {}
+        }
+      )
+
+      def test_a_control_inside_a_trigger_that_is_already_a_button_is_an_error_in_every_way_it_is_written
+        across_tags = <<~ERB
+          <%= poetry_dialog do |dialog| %>
+            <% dialog.with_trigger do %>
+              <%= poetry_button { "Settings" } %>
+            <% end %>
+          <% end %>
+        ERB
+        one_tag = <<~ERB
+          <%= poetry_dialog do |dialog| %>
+            <% dialog.with_trigger { poetry_button { "Settings" } } %>
+          <% end %>
+        ERB
+        element = <<~ERB
+          <%= poetry_dialog do |dialog| %>
+            <% dialog.with_trigger do %>
+              <button type="button">Settings</button>
+            <% end %>
+          <% end %>
+        ERB
+
+        { across_tags => 3, one_tag => 2, element => 3 }.each do |source, line|
+          finding = Check.lint(source, catalog: TRIGGER_CATALOG).find { |found| found.rule == "nested-control" }
+
+          assert_equal [:error, line], [finding&.severity, finding&.line], source
+        end
+        message = Check.lint(across_tags, catalog: TRIGGER_CATALOG).find do |found|
+          found.rule == "nested-control"
+        end.message
+
+        assert_includes message, "poetry_dialog's with_trigger already renders a Button, so the poetry_button inside it"
+        assert_includes message, %(with_trigger(variant: :outline) { "Open" })
+      end
+
+      def test_a_label_a_composed_trigger_and_a_control_in_another_slot_are_left_alone
+        fine = <<~ERB
+          <%= poetry_dialog do |dialog| %>
+            <% dialog.with_trigger(variant: :outline) { "Settings" } %>
+            <% dialog.with_trigger do %>
+              <%= poetry_badge { "3" } %> Settings
+            <% end %>
+            <% dialog.with_trigger(compose: true) do |wiring| %>
+              <%= poetry_button(**wiring) { "Settings" } %>
+            <% end %>
+            <% dialog.with_title do %>
+              <%= poetry_button { "Not a trigger" } %>
+            <% end %>
+          <% end %>
+          <%= poetry_button { "Outside any slot" } %>
+        ERB
+
+        assert_empty(Check.lint(fine, catalog: TRIGGER_CATALOG).select { |found| found.rule == "nested-control" })
+      end
+
       def test_an_entity_or_a_tag_in_a_blocks_string_is_reported_with_what_to_write
         found = Check.lint(<<~ERB, catalog: HEADING_CATALOG)
           <%= poetry_card do |card| %>

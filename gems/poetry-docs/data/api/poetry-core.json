@@ -7776,6 +7776,360 @@
       "constants": []
     },
     {
+      "path": "Poetry::Core::Screenshot",
+      "type": "class",
+      "superclass": "Object",
+      "docstring": "A picture of a page of the running app, for an agent (or a person)\nto look at: the design guidance says to look at what was built, and\nthis is what produces something to look at. It drives the Chrome or\nChromium already on the machine in headless mode, from the command\nline, so it needs no gem and no script in the page.\n\nIt photographs the app that is running: start the app first. Only\nan address on this machine is taken, since a tool an agent can call\nmust not fetch whatever it is handed. The picture is the window,\nnot the whole scroll height: ask for a taller one to see further\ndown. A page behind a sign-in shows the sign-in.",
+      "examples": [
+        {
+          "title": "",
+          "text": "Poetry::Core::Screenshot.new.take(\"/orders\").path # => \"/tmp/poetry-screenshots/orders.png\""
+        }
+      ],
+      "file": "lib/poetry/core/screenshot.rb",
+      "methods": [
+        {
+          "name": "address",
+          "scope": "instance",
+          "group": null,
+          "signature": "address(target)",
+          "docstring": "The address a target names, when it is on this machine.",
+          "params": [
+            {
+              "name": "target",
+              "types": [
+                "String"
+              ],
+              "text": "a path or an address"
+            }
+          ],
+          "return": {
+            "types": [
+              "URI::HTTP"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/core/screenshot.rb",
+          "line": 86
+        },
+        {
+          "name": "browser",
+          "scope": "instance",
+          "group": null,
+          "signature": "browser",
+          "docstring": "The browser's path.",
+          "params": [],
+          "return": {
+            "types": [
+              "String"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/core/screenshot.rb",
+          "line": 103
+        },
+        {
+          "name": "initialize",
+          "scope": "instance",
+          "group": null,
+          "signature": "initialize(base: nil, out_dir: nil, browser: nil)",
+          "docstring": "Sets where the app answers, where pictures go and which browser takes them.",
+          "params": [
+            {
+              "name": "base",
+              "types": [
+                "String",
+                "nil"
+              ],
+              "text": "where the app answers; POETRY_APP_URL,\nelse localhost on PORT, else on 3000"
+            },
+            {
+              "name": "out_dir",
+              "types": [
+                "String",
+                "nil"
+              ],
+              "text": "where pictures are written"
+            },
+            {
+              "name": "browser",
+              "types": [
+                "String",
+                "nil"
+              ],
+              "text": "the browser to drive; found when nil"
+            }
+          ],
+          "return": {
+            "types": [
+              "Screenshot"
+            ],
+            "text": "a new instance of Screenshot"
+          },
+          "examples": [],
+          "file": "lib/poetry/core/screenshot.rb",
+          "line": 56
+        },
+        {
+          "name": "take",
+          "scope": "instance",
+          "group": null,
+          "signature": "take(target, width: DEFAULT_SIZE[0], height: DEFAULT_SIZE[1])",
+          "docstring": "Takes the picture.",
+          "params": [
+            {
+              "name": "target",
+              "types": [
+                "String"
+              ],
+              "text": "a path on the app (\"/orders\") or a whole address on this machine"
+            },
+            {
+              "name": "width",
+              "types": [
+                "Integer"
+              ],
+              "text": "the window's width in pixels"
+            },
+            {
+              "name": "height",
+              "types": [
+                "Integer"
+              ],
+              "text": "the window's height in pixels"
+            }
+          ],
+          "return": {
+            "types": [
+              "Result"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/core/screenshot.rb",
+          "line": 70
+        }
+      ],
+      "constants": [
+        {
+          "name": "BROWSERS",
+          "value": "[\n  \"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome\",\n  \"/Applications/Chromium.app/Contents/MacOS/Chromium\",\n  \"/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge\",\n  \"googl",
+          "docstring": "Where a browser is usually found, in the order tried after POETRY_CHROME."
+        },
+        {
+          "name": "DEFAULT_SIZE",
+          "value": "[1024, 768].freeze",
+          "docstring": "The window, unless the caller says otherwise, and the most it may be."
+        },
+        {
+          "name": "LOCAL_HOSTS",
+          "value": "%w[localhost 127.0.0.1 ::1 0.0.0.0].freeze",
+          "docstring": "The names an address on this machine goes by."
+        },
+        {
+          "name": "MAX_SIDE",
+          "value": "4000",
+          "docstring": "The largest window taken, each way."
+        },
+        {
+          "name": "TIME_LIMIT",
+          "value": "30",
+          "docstring": "How long the browser is given."
+        }
+      ]
+    },
+    {
+      "path": "Poetry::Core::Screenshot::Error",
+      "type": "class",
+      "superclass": "StandardError",
+      "docstring": "Raised with a message that says what to do next.",
+      "examples": [],
+      "file": "lib/poetry/core/screenshot.rb",
+      "methods": [],
+      "constants": []
+    },
+    {
+      "path": "Poetry::Core::Screenshot::Result",
+      "type": "class",
+      "superclass": "Struct",
+      "docstring": "What one screenshot produced.",
+      "examples": [],
+      "file": "lib/poetry/core/screenshot.rb",
+      "methods": [
+        {
+          "name": "height",
+          "scope": "instance",
+          "group": null,
+          "signature": "height",
+          "docstring": "Returns the value of attribute height",
+          "params": [],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the current value of height"
+          },
+          "examples": [],
+          "file": "lib/poetry/core/screenshot.rb",
+          "line": 32
+        },
+        {
+          "name": "height=",
+          "scope": "instance",
+          "group": null,
+          "signature": "height=(value)",
+          "docstring": "Sets the attribute height",
+          "params": [
+            {
+              "name": "value",
+              "types": [
+                "Object"
+              ],
+              "text": "the value to set the attribute height to."
+            }
+          ],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the newly set value"
+          },
+          "examples": [],
+          "file": "lib/poetry/core/screenshot.rb",
+          "line": 32
+        },
+        {
+          "name": "path",
+          "scope": "instance",
+          "group": null,
+          "signature": "path",
+          "docstring": "Returns the value of attribute path",
+          "params": [],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the current value of path"
+          },
+          "examples": [],
+          "file": "lib/poetry/core/screenshot.rb",
+          "line": 32
+        },
+        {
+          "name": "path=",
+          "scope": "instance",
+          "group": null,
+          "signature": "path=(value)",
+          "docstring": "Sets the attribute path",
+          "params": [
+            {
+              "name": "value",
+              "types": [
+                "Object"
+              ],
+              "text": "the value to set the attribute path to."
+            }
+          ],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the newly set value"
+          },
+          "examples": [],
+          "file": "lib/poetry/core/screenshot.rb",
+          "line": 32
+        },
+        {
+          "name": "url",
+          "scope": "instance",
+          "group": null,
+          "signature": "url",
+          "docstring": "Returns the value of attribute url",
+          "params": [],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the current value of url"
+          },
+          "examples": [],
+          "file": "lib/poetry/core/screenshot.rb",
+          "line": 32
+        },
+        {
+          "name": "url=",
+          "scope": "instance",
+          "group": null,
+          "signature": "url=(value)",
+          "docstring": "Sets the attribute url",
+          "params": [
+            {
+              "name": "value",
+              "types": [
+                "Object"
+              ],
+              "text": "the value to set the attribute url to."
+            }
+          ],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the newly set value"
+          },
+          "examples": [],
+          "file": "lib/poetry/core/screenshot.rb",
+          "line": 32
+        },
+        {
+          "name": "width",
+          "scope": "instance",
+          "group": null,
+          "signature": "width",
+          "docstring": "Returns the value of attribute width",
+          "params": [],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the current value of width"
+          },
+          "examples": [],
+          "file": "lib/poetry/core/screenshot.rb",
+          "line": 32
+        },
+        {
+          "name": "width=",
+          "scope": "instance",
+          "group": null,
+          "signature": "width=(value)",
+          "docstring": "Sets the attribute width",
+          "params": [
+            {
+              "name": "value",
+              "types": [
+                "Object"
+              ],
+              "text": "the value to set the attribute width to."
+            }
+          ],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the newly set value"
+          },
+          "examples": [],
+          "file": "lib/poetry/core/screenshot.rb",
+          "line": 32
+        }
+      ],
+      "constants": []
+    },
+    {
       "path": "Poetry::Core::SlotMarkers",
       "type": "module",
       "superclass": null,

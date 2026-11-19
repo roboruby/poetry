@@ -30,13 +30,37 @@ module Poetry
         )
       end
 
+      # The rules that report a page which renders and does not work. The
+      # pins below are about what raises at render, so these are counted by
+      # a test of their own and left out of them.
+      BEHAVIOUR_RULES = %w[nested-control].freeze
+
       # task name => error findings, for every template with any.
-      def error_templates(glob)
+      def error_templates(glob, rules: nil)
         Dir.glob(Poetry::Ui.root.join(glob).to_s).filter_map do |path|
-          errors = Poetry::Core::Check.lint(File.read(path), catalog: catalog)
-                                      .select { |finding| finding.severity == :error }
+          errors = Poetry::Core::Check.lint(File.read(path), catalog: catalog).select do |finding|
+            wanted = rules ? rules.include?(finding.rule) : !BEHAVIOUR_RULES.include?(finding.rule)
+            finding.severity == :error && wanted
+          end
           [File.basename(File.dirname(path)), errors] if errors.any?
         end.to_h
+      end
+
+      # The trigger that opens nothing: a poetry_button written inside a
+      # slot that is already a Button (with_trigger, a toast's with_action).
+      # These pages rendered, passed every gate and were judged; run in a
+      # browser (rake eval:benchmark:probe) the overlay ones did not open.
+      # The rule reports each of them and no page of the run that got its
+      # triggers right.
+      def test_the_stored_corpora_hold_the_control_inside_a_control_and_check_reports_each
+        overlays = %w[dialog floating mobile_sheet overlay]
+        expected = { GENERATED => overlays, REBASELINE => overlays + %w[menu toast],
+                     DESIGNFIRE => overlays + %w[menu toast], BLOCKPATH => overlays + %w[menu toast],
+                     "eval/results/2026-07-11-anyof/generated/*/poetry.html.erb" => [] }
+
+        expected.each do |glob, tasks|
+          assert_equal tasks.sort, error_templates(glob, rules: BEHAVIOUR_RULES).keys.sort, glob
+        end
       end
 
       def test_the_generated_corpus_errors_on_exactly_the_three_crash_classes

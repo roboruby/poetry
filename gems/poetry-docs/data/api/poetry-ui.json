@@ -511,11 +511,11 @@
       "path": "Poetry::SkillGenerator",
       "type": "class",
       "superclass": "Rails::Generators::Base",
-      "docstring": "`rails g poetry:skill` - installs or refreshes poetry's Claude Code\nskills in the app's .claude/skills/:\n\n  poetry/           the component-usage skill, GENERATED from the live\n                    registry (SKILL.md menu + per-family references) -\n                    re-run this generator after updating poetry gems\n  poetry-design/    the taste layer (theme / compose / audit / study),\n                    curated prose riding the DESIGN.md + design-lint rails\n  poetry-component/ the authoring layer (anatomy / documentation /\n                    audit) for components the app builds itself\n\npoetry:install runs the same step; this standalone exists as the\nrefresh path (and for hosts that installed before the skills shipped).",
+      "docstring": "`rails g poetry:skill` - installs or refreshes poetry's agent skills\nin the app's .claude/skills/ (and in .agents/skills/, where other\nagents read them, when the app keeps an .agents folder or the run\npasses --agents-skills):\n\n  poetry/           the component-usage skill, GENERATED from the live\n                    registry (SKILL.md menu + per-family references) -\n                    re-run this generator after updating poetry gems\n  poetry-design/    the taste layer (theme / compose / audit / study),\n                    curated prose riding the DESIGN.md + design-lint rails\n  poetry-component/ the authoring layer (anatomy / documentation /\n                    audit) for components the app builds itself\n\npoetry:install runs the same step; this standalone exists as the\nrefresh path (and for hosts that installed before the skills shipped).",
       "examples": [
         {
           "title": "",
-          "text": "bin/rails g poetry:skill"
+          "text": "bin/rails g poetry:skill\nbin/rails g poetry:skill --agents-skills   # also for agents other than Claude Code"
         }
       ],
       "file": "lib/generators/poetry/skill/skill_generator.rb",

@@ -235,6 +235,26 @@ module Poetry
             "required" => ["summary"]
           },
           "annotations" => { "readOnlyHint" => true }
+        },
+        {
+          "name" => "screenshot",
+          "description" => "A picture of a page of the running app, to look at what you built: pass the page's " \
+                           "path (/orders). The app has to be running (bin/dev), and only this machine's own app " \
+                           "is photographed. The picture is the window: pass a taller height to see further " \
+                           "down. check proves a screen renders; a picture shows how it reads, so look before " \
+                           "you call a screen done.",
+          "inputSchema" => {
+            "type" => "object",
+            "properties" => {
+              "path" => { "type" => "string",
+                          "description" => "the page's path on the app (/orders), or its whole address " \
+                                           "on this machine" },
+              "width" => { "type" => "integer", "description" => "the window's width in pixels (default 1024)" },
+              "height" => { "type" => "integer", "description" => "the window's height in pixels (default 768)" }
+            },
+            "required" => ["path"]
+          },
+          "annotations" => { "readOnlyHint" => true }
         }
       ].freeze
 
@@ -452,12 +472,29 @@ module Poetry
         # @return [::MCP::Server] the server the transports mount
         def mcp
           @mcp ||= ::MCP::Server.new(name: SERVER_INFO["name"], version: SERVER_INFO["version"],
+                                     instructions: @instructions,
                                      capabilities: capabilities, tools: tool_classes,
                                      resources: @documents.map(&:resource),
                                      configuration: configuration).tap do |server|
             server.resources_read_handler(&Apps.reader(@documents)) if @documents.any?
           end
         end
+
+        # Sets what the server tells a client about itself on initialize
+        # (see {Instructions}).
+        #
+        # @param text [String, nil] the instructions, or nil for none
+        # @return [self]
+        def instructed(text)
+          @instructions = text
+          @mcp = nil
+          self
+        end
+
+        # What the server tells a client about itself on initialize.
+        #
+        # @return [String, nil]
+        attr_reader :instructions
 
         # Serves MCP Apps beside the roster: each document becomes a
         # `ui://` resource, the server declares the extension, and the
@@ -537,6 +574,8 @@ module Poetry
             return tool_content("check: missing required argument source, path or paths (see tools/list for " \
                                 "the schema)", error: true)
           end
+          return screenshot(arguments) if name == "screenshot"
+
           text =
             case name
             when "compose" then compose(arguments)
@@ -1338,6 +1377,20 @@ module Poetry
         def helper_label(path) = (name = helper(path)) ? "`#{name}`" : helper_text(path)
         # The registry path whose title matches a name, or nil.
         def path_for(name) = @entries.keys.find { |path| title(path) == name }
+
+        # The screenshot tool: the page as an image the client can show the
+        # model, and the file it was written to for a client that cannot.
+        def screenshot(arguments)
+          size = { width: arguments["width"], height: arguments["height"] }.compact
+          shot = Poetry::Core::Screenshot.new.take(arguments["path"], **size)
+          image = [File.binread(shot.path)].pack("m0")
+          ::MCP::Tool::Response.new(
+            [{ type: "image", data: image, mimeType: "image/png" },
+             { type: "text", text: "#{shot.url} at #{shot.width}x#{shot.height}, saved to #{shot.path}" }]
+          )
+        rescue Poetry::Core::Screenshot::Error => e
+          tool_content(e.message, error: true)
+        end
 
         # A tool result with one text content block, flagged when it is an error.
         def tool_content(text, error: false)

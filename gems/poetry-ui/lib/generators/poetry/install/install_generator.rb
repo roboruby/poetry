@@ -74,6 +74,9 @@ module Poetry
                            desc: "Skip the test that holds the suite to poetry:check, and its config/ci.rb step"
     # --editor: the editors to wire the MCP server and the check-on-edit
     # hook into. Never assumed: see Generators::EditorChoice.
+    class_option :agents_skills, type: :boolean, default: false,
+                                 desc: "Also write the skills to .agents/skills/, where agents other than Claude " \
+                                       "Code read them (done on every run once the app has an .agents folder)"
     class_option :editor, type: :array, default: nil,
                           desc: "Editors to wire (claude, cursor, vscode, all, none). Without it: the ones wired " \
                                 "before, else the ones found, else none"
