@@ -204,7 +204,7 @@ written from here on carries `"prompt_version": 2`; a file without the field
 was judged under the first wording, and its verdicts are not strictly
 comparable with a version 2 run's.
 
-### The behaviour tier (2026-11-19)
+### The behaviour tier (2026-11-18)
 
 The gates read the DOM and the judge reads a picture; neither uses what was
 built. `eval/probes.rb` does: for the eight tasks with a trigger
