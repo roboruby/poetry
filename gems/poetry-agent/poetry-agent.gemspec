@@ -37,7 +37,7 @@ Gem::Specification.new do |spec|
                      config/theme_fidelity/ config/dictionary_fidelity/ config/upstream_
                      config/hook_coverage config/theme_states]
   dev_only_files = %w[Gemfile Gemfile.lock Rakefile AGENTS.md .gitignore .rubocop.yml .yardopts .yard_coverage
-                      .herb.yml package.json package-lock.json vitest.config.js]
+                      .herb.yml package.json package-lock.json vitest.config.js canon.json]
   tracked = begin
     IO.popen(%w[git ls-files -z], chdir: __dir__, err: IO::NULL) { |ls| ls.readlines("\x0", chomp: true) }
   rescue SystemCallError
