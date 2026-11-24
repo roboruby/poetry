@@ -17707,11 +17707,11 @@
       "path": "Poetry::Agent::GapReport",
       "type": "class",
       "superclass": "Object",
-      "docstring": "Something the library lacked for a task, written up so its owner can\nhear of it: a component, a variant, an option or a block that was\nmissing, or documentation that was wrong. An agent that works around\na gap usually tells no one; this turns what it knows into an issue a\nperson can file with one click.\n\nNothing is sent from here. The report is a title, a body and a link\nthat opens the repository's new-issue form with both filled in; the\nperson the agent is working for reads it and decides.",
+      "docstring": "Something the library lacked for a task, written up so its owner can\nhear of it: a component, a variant, an option or a block that was\nmissing, or documentation that was wrong. An agent that works around\na gap usually tells no one; this turns what it knows into an issue a\nperson can file with one click.\n\nNothing is sent from here. The report is a title, a body and a link\nthat opens the repository's gap report form with its fields filled\nin; the person the agent is working for reads it and decides.\n\nThe link names a form, never a label. A link can label an issue only\nfor a person allowed to label issues there, and for anyone else\nGitHub answers a page not found. The form (`.github/ISSUE_TEMPLATE`\nin the repository) adds the label for every reporter, and a person\nwith no agent can open the same form by hand.",
       "examples": [
         {
           "title": "",
-          "text": "report = GapReport.new(summary: \"Badge has no warning variant\", kind: \"variant\", component: \"badge\")\nreport.url # => \"https://github.com/roboruby/poetry/issues/new?title=Gap%3A+Badge+has+...\""
+          "text": "report = GapReport.new(summary: \"Badge has no warning variant\", kind: \"variant\", component: \"badge\")\nreport.url # => \"https://github.com/roboruby/poetry/issues/new?template=gap.yml&title=Gap%3A+Badge+has+...\""
         }
       ],
       "file": "lib/poetry/agent/gap_report.rb",
@@ -17721,7 +17721,7 @@
           "scope": "instance",
           "group": null,
           "signature": "body",
-          "docstring": "The issue's body: one labelled line per thing known, then where\nthe report came from.",
+          "docstring": "The report as text: one labelled line per thing known, then where\nthe report came from. What a person reads before opening the link.",
           "params": [],
           "return": {
             "types": [
@@ -17731,7 +17731,24 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/gap_report.rb",
-          "line": 59
+          "line": 92
+        },
+        {
+          "name": "fields",
+          "scope": "instance",
+          "group": null,
+          "signature": "fields",
+          "docstring": "What the form's fields are filled with, by the field's id in the\nform. A field with nothing to say is left out.",
+          "params": [],
+          "return": {
+            "types": [
+              "Hash{Symbol => String}"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/agent/gap_report.rb",
+          "line": 83
         },
         {
           "name": "initialize",
@@ -17795,7 +17812,24 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/gap_report.rb",
-          "line": 39
+          "line": 55
+        },
+        {
+          "name": "source",
+          "scope": "instance",
+          "group": null,
+          "signature": "source",
+          "docstring": "Where the report came from: this gem's version and, when it named\nitself, the agent that met the gap.",
+          "params": [],
+          "return": {
+            "types": [
+              "String"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/agent/gap_report.rb",
+          "line": 75
         },
         {
           "name": "title",
@@ -17812,7 +17846,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/gap_report.rb",
-          "line": 51
+          "line": 67
         },
         {
           "name": "to_s",
@@ -17829,14 +17863,14 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/gap_report.rb",
-          "line": 79
+          "line": 112
         },
         {
           "name": "url",
           "scope": "instance",
           "group": null,
           "signature": "url",
-          "docstring": "The link that opens the new-issue form with the report filled in.",
+          "docstring": "The link that opens the gap report form with the report filled in.\nIt sets no label: the form does that, for every reporter.",
           "params": [],
           "return": {
             "types": [
@@ -17846,10 +17880,15 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/gap_report.rb",
-          "line": 71
+          "line": 104
         }
       ],
       "constants": [
+        {
+          "name": "FIELD_BYTES",
+          "value": "2400",
+          "docstring": "The most bytes each longer field may take in the link once encoded."
+        },
         {
           "name": "FIELD_LIMIT",
           "value": "600",
@@ -17863,12 +17902,22 @@
         {
           "name": "KINDS",
           "value": "%w[component variant option block docs other].freeze",
-          "docstring": "What a gap can be."
+          "docstring": "What a gap can be: the options of the form's kind field."
+        },
+        {
+          "name": "SUMMARY_BYTES",
+          "value": "480",
+          "docstring": "The most bytes a short field may take in the link once encoded.\nText outside ASCII takes up to nine bytes a character there, and\nGitHub refuses a link past about eight thousand bytes."
         },
         {
           "name": "SUMMARY_LIMIT",
           "value": "120",
           "docstring": "The most characters kept of the summary, and of each longer field:\nthe whole report has to fit in a link."
+        },
+        {
+          "name": "TEMPLATE",
+          "value": "\"gap.yml\"",
+          "docstring": "The form a report is filed through: a file under\n`.github/ISSUE_TEMPLATE` on the repository's default branch, whose\nfield ids are this link's parameters."
         }
       ]
     },

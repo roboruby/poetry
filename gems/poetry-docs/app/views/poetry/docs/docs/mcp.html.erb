@@ -135,12 +135,15 @@
       <p>
         An agent that works around a missing variant usually tells no one.
         <code>report_gap</code> turns what it knows into a link that opens
-        this repository's new-issue form with a title and a body filled in:
-        what was missing, what the task needed, what was done instead. The
+        this repository's gap report form with its fields filled in: what
+        was missing, what the task needed, what was done instead. The
         server sends nothing. The agent shows the link to the person it is
         working for, who decides whether to file it.
         <code>bin/rails "poetry:gap[Badge has no warning variant]"</code>
-        prints the same link from a terminal.
+        prints the same link from a terminal. Anyone with a GitHub account
+        can file one, and the
+        <%= poetry_link(href: "https://github.com/roboruby/poetry/issues/new?template=gap.yml") { "same form" } %>
+        can be opened and filled in by hand.
       </p>
       <p>
         To see how agents use the library in your own app, subscribe to two

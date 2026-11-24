@@ -187,11 +187,12 @@ module Poetry
         assert_equal "Nothing was sent. To report this, open the link and press Submit:", text.lines.first.chomp
         assert_equal "https://github.com/roboruby/poetry/issues/new", link.split("?").first
         assert_equal "Gap: Badge has no warning variant", query["title"]
-        assert_includes query["body"], "**Kind:** variant"
-        assert_includes query["body"], "**Component:** badge"
-        assert_includes query["body"], "**What was done instead:** Used the outline badge with a class."
-        assert_includes query["body"], "Reported through poetry-agent #{Poetry::Agent::VERSION}."
-        assert_equal "gap", query["labels"]
+        assert_equal "gap.yml", query["template"]
+        assert_equal %w[variant badge], query.values_at("kind", "component")
+        assert_equal "Used the outline badge with a class.", query["workaround"]
+        assert_equal "poetry-agent #{Poetry::Agent::VERSION}", query["source"]
+        refute query.key?("labels"), "the form labels the issue; a label in the link shuts outsiders out"
+        assert_includes text, "**What was done instead:** Used the outline badge with a class."
       end
 
       def test_report_gap_requires_a_summary_and_reads_an_unknown_kind_as_other

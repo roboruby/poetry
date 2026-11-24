@@ -25,7 +25,9 @@ module Poetry
         output, = run_task("Badge has no warning variant")
 
         assert_includes output, "Nothing was sent."
-        assert_includes output, "https://github.com/roboruby/poetry/issues/new?title=Gap%3A+Badge+has+no+warning+variant"
+        assert_includes output, "https://github.com/roboruby/poetry/issues/new?template=gap.yml&" \
+                                "title=Gap%3A+Badge+has+no+warning+variant&kind=variant&component=badge"
+        refute_includes output, "labels="
         assert_includes output, "**Kind:** variant"
         assert_includes output, "**Component:** badge"
         assert_includes output, "the rake task"
