@@ -243,7 +243,7 @@ module Poetry
         # component's event context resolves against the updated model.
         # Returns nil when the source has no agent event (a local action,
         # or an unknown component), and an invalid action - no message,
-        # `errors` by component key - when a `checks` rule fails or the
+        # `errors` by component key - when a check rule fails or the
         # metadata is malformed. An action whose context, user message or
         # function call needs the agent's answer first comes back
         # `pending?`; send {#agent_calls}, apply the answers, and the same
@@ -519,8 +519,11 @@ module Poetry
 
         # Applies components to a surface: refused whole when one id comes
         # twice, or in strict mode when the update breaks the surface;
-        # otherwise each well-formed component applies and the rest are reported.
+        # otherwise each well-formed component applies and the rest are
+        # reported. Every check judges the components as the surface keeps
+        # them, their envelopes under its version's keys.
         def update(surface, components)
+          components = surface.canonical(components)
           ids = components.grep(Hash).map { |component| component["id"] }.grep(String)
           duplicate = ids.detect { |id| ids.count(id) > 1 }
           return reject("INTEGRITY_ERROR", "Duplicate component ID: '#{duplicate}'", surface.id) if duplicate
@@ -650,7 +653,7 @@ module Poetry
 
           problems = []
           evaluator = Evaluator.new(surface, on_error: ->(message) { problems << message })
-          args, failure = rpc_arguments(call["args"], evaluator, problems)
+          args, failure = rpc_arguments(call, evaluator, problems)
           return answer(body, dialect, error: failure) if failure
 
           answer(body, dialect, value: catalog.functions.call(name, args, evaluator))
@@ -664,10 +667,14 @@ module Poetry
 
         # The surface an agent's call runs in: the one it names, whose root
         # data context its arguments read, or an isolated empty one when it
-        # names none, so nothing of any surface leaks into it.
+        # names none (holding the call's catalog alone), so nothing of any
+        # surface leaks into it.
         def rpc_scope(body, catalog, dialect)
           id = body["surfaceId"]
-          return [Surface.new(id: "callRendererFunction", catalog: catalog, dialect: dialect), nil] if id.nil?
+          if id.nil?
+            return [Surface.new(id: "callRendererFunction", catalog: catalog, dialect: dialect,
+                                catalog_id: body.dig("callFunction", "catalogId")), nil]
+          end
 
           surface = id.is_a?(String) && @surfaces[id]
           return [surface, nil] if surface
@@ -678,9 +685,10 @@ module Poetry
         # The call's arguments resolved in its surface, with the execution
         # error their evaluation met (an `@index` outside a template, say):
         # the evaluator reports a failed call to its listener and resolves it
-        # to nothing, and a syntax error raises.
-        def rpc_arguments(args, evaluator, problems)
-          resolved = evaluator.argument(args || {})
+        # to nothing, and a syntax error raises. A call written in one of
+        # their strings runs in the call's own catalog.
+        def rpc_arguments(call, evaluator, problems)
+          resolved = evaluator.argument(call["args"] || {}, of: call)
           return [resolved, nil] if problems.empty?
 
           [nil, { "code" => "EXECUTION_ERROR",

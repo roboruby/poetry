@@ -81,6 +81,17 @@ component contract. Two ship:
   `Catalogs::Basic`; the native catalog renders from the registry with no
   hand mapping (`Catalogs::Native`) - never special-case a component there,
   fix the registry.
+- A component's envelope keys are the dialect's, never literals: read
+  them with `Dialect#envelope(component, "checks")` (v1.0 writes
+  `@catalogId`, `@accessibility`, `@metadata`, `@checks`; v0.9 writes
+  `accessibility` and `checks` bare and has no other). `Envelope` reads an
+  incoming component once, in `Surface`: on v1.0 a bare key from the
+  earlier drafts moves to its `@` key unless the component's schema
+  declares a property of that name, both spellings of one are refused, and
+  everything downstream sees one spelling. A function call's `catalogId`
+  is bare in every version (`Surface#call_lookup`; a component's catalog
+  is `Surface#lookup`), and a call in a `${}` block resolves in the
+  catalog of the call around it.
 - Functions: `Functions.basic` implements the spec's set from its
   descriptions (never copy another renderer's code); `required` treats a
   boolean false as present, as the spec says; `regex` runs under a

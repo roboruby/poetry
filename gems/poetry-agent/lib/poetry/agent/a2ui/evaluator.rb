@@ -16,6 +16,13 @@ module Poetry
       # malformed expression, a v1.0 reserved key) resolve to nil and reach
       # the `on_error` callback.
       #
+      # In v1.0 a call object runs in the catalog its `catalogId` names, else
+      # in the surface's default. A call written in a string's `${}` block
+      # has no place to name one: it runs in the catalog of the call whose
+      # argument the string is, and so does every call nested in it, even on
+      # a surface whose default is another catalog or that has none. `@index`
+      # belongs to no catalog wherever it is written.
+      #
       # On a v1.0 surface whose session reaches the agent, a function no
       # catalog implements here is the agent's ({AgentCalls}): an evaluation
       # that can wait (`waits:`, a binding's or an action's) sends it and
@@ -70,6 +77,7 @@ module Poetry
           @waits = waits
           @problems = []
           @unsettled = false
+          @enclosing = nil
         end
 
         # Resolves a component property: bindings and calls resolve, a list
@@ -97,9 +105,11 @@ module Poetry
         # interpolate.
         #
         # @param value [Object]
+        # @param of [Hash, nil] the call object the argument belongs to, whose catalog the calls
+        #   written in its strings' `${}` blocks run in (nil: the surface's default)
         # @return [Object, nil]
-        def argument(value)
-          settled(raw_argument(value))
+        def argument(value, of: nil)
+          settled(within(of) { raw_argument(value) })
         end
 
         # Calls a function by name.
@@ -133,7 +143,8 @@ module Poetry
           when :text, :literal then node[1]
           when :path then surface.read(node[1], scope)
           when :call
-            # A template part cannot wait, so it never reaches the agent.
+            # A template part cannot wait, so it never reaches the agent; it
+            # runs in the catalog of the call whose argument holds the template.
             settled(invoke(node[1], node[2].transform_values { |item| evaluate(item) }, resolved: true, part: true))
           when :template then node[1].map { |item| stringify(evaluate(item)) }.join
           end
@@ -212,7 +223,9 @@ module Poetry
           return answer(run.memo[via]) if run && via && run.memo.key?(via)
 
           met = @problems.size
-          args = (args.is_a?(Hash) ? args : {}).to_h { |key, value| [key.to_s, resolved ? value : raw_argument(value)] }
+          args = within(part ? @enclosing : via) do
+            (args.is_a?(Hash) ? args : {}).to_h { |key, value| [key.to_s, resolved ? value : raw_argument(value)] }
+          end
           blocked = unsettled(args)
           return blocked if blocked
           return nil if @gesture && @problems.size > met
@@ -228,13 +241,23 @@ module Poetry
           fail!("function #{name.inspect} raised #{e.class}: #{e.message}", "EXECUTION_ERROR", e.class.name)
         end
 
+        # Runs a block with a call object as the one whose arguments are being
+        # resolved: the calls written in their strings' `${}` blocks run in its catalog.
+        def within(call)
+          held = @enclosing
+          @enclosing = call
+          yield
+        ensure
+          @enclosing = held
+        end
+
         # A call with its arguments resolved: `@index`, a function its catalog implements, or the agent's.
         def dispatch(name, args, via, part)
           return index_of(args) if name == "@index"
           return fail!("function #{name.inspect}: #{SYSTEM_FUNCTIONS}") if name.to_s.start_with?("@")
           return fail!("function #{name.inspect}: a function name is an identifier") if name.to_s.empty?
 
-          catalog, problem = surface.lookup(via)
+          catalog, problem = surface.call_lookup(part ? @enclosing : via)
           return fail!("function #{name.inspect}: #{problem}", "CATALOG_ERROR") unless catalog
 
           name = name.to_s

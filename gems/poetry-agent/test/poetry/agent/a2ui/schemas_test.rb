@@ -48,7 +48,7 @@ class SchemasTest < Minitest::Test
 
     assert_empty(examples("catalogs/basic/v1/examples").filter_map { |message| v1.problem(message) })
     v09 = validator(V09, default: "basic", catalogs: { "basic" => Schemas.basic_catalog(V09) })
-    problems = examples("specification/v0_9/catalogs/basic/examples").filter_map { |message| v09.problem(message) }
+    problems = examples("catalogs/basic/v0_9/examples").filter_map { |message| v09.problem(message) }
 
     assert_equal ["Validation failed for component 'CustomSlider' (child-native-slider-2): (root) oneOf: " \
                   "'component' \"CustomSlider\" names no oneOf schema"], problems.map { |problem| problem[:message] },
@@ -89,17 +89,36 @@ class SchemasTest < Minitest::Test
 
   def test_a_v1_0_component_or_call_is_checked_against_the_catalog_it_names
     v1 = validator(catalogs: { BASIC => Schemas.basic_catalog(V1), "custom" => CUSTOM })
-    badge = { "id" => "b", "component" => "Badge", "catalogId" => "custom", "label" => "new" }
+    badge = { "id" => "b", "component" => "Badge", "@catalogId" => "custom", "label" => "new" }
 
     assert_nil v1.problem(update(badge)), "a closed entry admits the envelope keys"
-    assert_match(/'Badge'/, v1.problem(update(badge.except("catalogId")))[:message], "the default has no Badge")
+    assert_match(/'Badge'/, v1.problem(update(badge.except("@catalogId")))[:message], "the default has no Badge")
     assert_match(%r{/label type}, v1.problem(update(badge.merge("label" => 5)))[:message])
     shout = { "id" => "t", "component" => "Text", "text" => { "@call" => "shout", "catalogId" => "custom",
                                                               "args" => { "value" => "hi" } } }
 
     assert_nil v1.problem(update(shout))
-    assert_nil v1.problem(update(badge.merge("catalogId" => "elsewhere", "label" => 5))),
+    assert_nil v1.problem(update(badge.merge("@catalogId" => "elsewhere", "label" => 5))),
                "a catalog the session does not hold is the code checks' to refuse"
+  end
+
+  def test_a_v1_0_component_s_envelope_is_its_at_keys
+    v1 = validator
+    rule = { "condition" => { "@call" => "required", "args" => { "value" => "" } }, "message" => "Required" }
+    field = { "id" => "f", "component" => "TextField", "label" => "Email", "value" => "" }
+    envelope = { "@checks" => [rule], "@accessibility" => { "label" => "Email" },
+                 "@metadata" => { "extensions" => { "com_example_field" => "email" } } }
+
+    assert_nil v1.problem(update(field.merge(envelope)))
+    assert_match(%r{/checks unevaluatedProperties}, v1.problem(update(field.merge("checks" => [rule])))[:message],
+                 "the schema knows the @ keys alone: a surface moves an earlier draft's bare key before it validates")
+    text = { "id" => "t", "component" => "Text", "text" => "hi" }
+
+    assert_match(%r{/@checks unevaluatedProperties}, v1.problem(update(text.merge("@checks" => [rule])))[:message],
+                 "a component that is not checkable takes no checks")
+    wrong = text.merge("@metadata" => { "extensions" => 1 })
+
+    assert_match(%r{/@metadata/extensions}, v1.problem(update(wrong))[:message])
   end
 
   def test_a_catalog_without_a_document_admits_anything

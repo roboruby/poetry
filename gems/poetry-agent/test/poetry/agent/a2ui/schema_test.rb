@@ -489,8 +489,8 @@ module Poetry
 
         VERSIONS = {
           "v0_9" => { dir: "specification/v0_9/json", base: "https://a2ui.org/specification/v0_9/",
-                      catalog: "specification/v0_9/catalogs/basic/catalog.json",
-                      examples: "specification/v0_9/catalogs/basic/examples", root: "server_to_client.json" },
+                      catalog: "catalogs/basic/v0_9/catalog.json",
+                      examples: "catalogs/basic/v0_9/examples", root: "server_to_client.json" },
           "v1_0" => { dir: "specification/v1_0/json", base: "https://a2ui.org/specification/v1_0/",
                       catalog: "catalogs/basic/v1/catalog.json",
                       examples: "catalogs/basic/v1/examples", root: "agent_to_renderer.json" }
@@ -600,7 +600,7 @@ module Poetry
           assert_equal 43, Dir[File.join(UPSTREAM, VERSIONS["v1_0"][:examples], "*.json")].size
           assert_equal 44, Dir[File.join(UPSTREAM, VERSIONS["v0_9"][:examples], "*.json")].size
           assert_equal({ "v0_9" => 1, "v1_0" => 0 }, counts,
-                       "only v0.9's 37_native-grid (a custom component) is invalid")
+                       "only v0.9's native-grid (a custom component) is invalid")
         end
 
         def test_seeded_mutants_agree

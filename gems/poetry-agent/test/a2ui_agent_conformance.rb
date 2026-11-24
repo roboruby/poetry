@@ -110,7 +110,8 @@ module A2UIConformance
     state[:readings].each do |reading|
       evaluator = A::Evaluator.new(surface, nil, waits: :binding)
       reading.value = if reading.kind == :check
-                        A::Checks.failures({ "checks" => [{ "condition" => reading.node }] }, evaluator).empty?
+                        rules = { surface.dialect.envelope_key("checks") => [{ "condition" => reading.node }] }
+                        A::Checks.failures(rules, evaluator).empty?
                       else
                         evaluator.resolve(reading.node)
                       end

@@ -20,11 +20,16 @@ module Poetry
       # and the `anyComponent` and `anyFunction` unions are built from its
       # `components` and `functions` when it states none. A catalog entry
       # closed with `additionalProperties: false` is opened to the envelope
-      # keys (`id`, `component`, `catalogId`, ...), which the SDKs strip before
-      # they apply an entry. On v1.0, where a component or call may name its
-      # own catalog, `catalog.json` dispatches on `catalogId`: none is the
+      # keys of its version (`id`, `component`, v1.0's `@catalogId`, ...),
+      # which the SDKs strip before they apply an entry. On v1.0, where a
+      # component or call may name its own catalog, `catalog.json` dispatches
+      # on a component's `@catalogId` and a call's `catalogId`: none is the
       # surface's default, a held catalog is that catalog, and one the
       # session does not hold passes here and is refused as a catalog error.
+      #
+      # A v1.0 component is validated as the surface keeps it ({Envelope}),
+      # so a bare envelope key from v1.0's earlier drafts has moved to its
+      # `@` key before the schema sees it.
       module Schemas
         # Where the shipped schemas live, in the specification's layout.
         ROOT = File.expand_path("schemas", __dir__)
@@ -33,9 +38,9 @@ module Poetry
         # under, its incoming message schema and its basic catalog.
         SPECS = {
           "v0.9" => { dir: "specification/v0_9/json", base: "https://a2ui.org/specification/v0_9/",
-                      message: "server_to_client.json", basic: "specification/v0_9/catalogs/basic/catalog.json" },
+                      message: "server_to_client.json", basic: "catalogs/basic/v0_9/catalog.json" },
           "v0.9.1" => { dir: "specification/v0_9_1/json", base: "https://a2ui.org/specification/v0_9/",
-                        message: "server_to_client.json", basic: "specification/v0_9_1/catalogs/basic/catalog.json" },
+                        message: "server_to_client.json", basic: "catalogs/basic/v0_9_1/catalog.json" },
           "1.0" => { dir: "specification/v1_0/json", base: "https://a2ui.org/specification/v1_0/",
                      message: "agent_to_renderer.json", basic: "catalogs/basic/v1/catalog.json" }
         }.freeze
@@ -51,10 +56,15 @@ module Poetry
         # The keys a component's envelope carries beside its catalog entry's
         # own, per version (the common types' `ComponentCommon`, and `component`).
         COMPONENT_ENVELOPE = { false => %w[id component accessibility],
-                               true => %w[id component catalogId accessibility metadata] }.freeze
+                               true => %w[id component @catalogId @accessibility @metadata] }.freeze
 
         # The keys a function call's envelope carries beside its catalog entry's own.
         FUNCTION_ENVELOPE = { false => %w[call returnType], true => %w[@call catalogId] }.freeze
+
+        # The key each union of a v1.0 `catalog.json` reads the catalog id under:
+        # a component's envelope key, a function call's bare one.
+        CATALOG_KEYS = { "anyComponent" => Dialect::V1_0.envelope_key("catalogId"),
+                         "anyFunction" => "catalogId" }.freeze
 
         # Keywords whose values are data, never schemas to walk.
         DATA_KEYWORDS = %w[const enum default examples].freeze
@@ -104,18 +114,19 @@ module Poetry
         end
 
         # The `catalog.json` a v1.0 surface's messages validate against: each
-        # union dispatches on `catalogId` to the catalog it names.
+        # union dispatches on its catalog id key to the catalog it names.
         # @param base [String] the URI the version's schemas live under
         # @param default [String, nil] the URI of the surface's default catalog
         # @param named [Hash{String => String, nil}] catalog id => its URI (nil: no document)
         # @return [Hash]
         def dispatcher(base, default, named)
           defs = { "anyComponent" => OPEN, "anyFunction" => OPEN_FUNCTION }.to_h do |name, open|
+            key = CATALOG_KEYS.fetch(name)
             chain = named.reverse_each.reduce(open) do |rest, (id, uri)|
-              { "if" => { "properties" => { "catalogId" => { "const" => id } } },
+              { "if" => { "properties" => { key => { "const" => id } } },
                 "then" => uri ? { "$ref" => "#{uri}#/$defs/#{name}" } : open, "else" => rest }
             end
-            [name, { "if" => { "required" => ["catalogId"] }, "then" => chain,
+            [name, { "if" => { "required" => [key] }, "then" => chain,
                      "else" => default ? { "$ref" => "#{default}#/$defs/#{name}" } : open }]
           end
           { "$schema" => Schema::DIALECT, "$id" => "#{base}catalog.json", "$defs" => defs }

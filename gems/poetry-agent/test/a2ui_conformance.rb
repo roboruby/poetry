@@ -384,7 +384,7 @@ module A2UIConformance
       on_error = ->(message) { found ||= message }
       surface.walk do |component, scope|
         component.each { |prop, value| surface.resolve(value, scope, on_error:) unless %w[id component].include?(prop) }
-        Array(component["checks"]).grep(Hash).each do |rule|
+        Array(surface.dialect.envelope(component, "checks")).grep(Hash).each do |rule|
           surface.resolve(rule["condition"], scope, on_error:) if rule["condition"]
         end
       end
@@ -809,7 +809,12 @@ module A2UIConformance
     session.apply({ "version" => "1.0",
                     "createSurface" => { "surfaceId" => spec["id"], "catalogId" => spec["defaultCatalogId"] } })
     surface = session.surface(spec["id"])
-    owners = Array(args["components"]).map(&:last) + [args["functionCall"]].compact
+    # A component is read as an update keeps it; a call names its catalog bare.
+    components = Array(args["components"]).map { |id, component| component.merge("id" => id) }
+    components = surface.canonical(components) if surface
+    catalog_key = A::Dialect::V1_0.envelope_key("catalogId")
+    owners = components.map { |component| [component, catalog_key] }
+    owners << [args["functionCall"], "catalogId"] if args["functionCall"]
     problem = session.errors.last&.dig("error", "message") unless surface
     begin
       # The surface's supported catalogs are the case's: every one must be built for its version.
@@ -819,9 +824,9 @@ module A2UIConformance
       problem ||= e.message
     end
     selected = nil
-    owners.each do |owner|
-      problem ||= surface.lookup(owner).last
-      selected = owner.key?("catalogId") ? owner["catalogId"] : surface.catalog_id
+    owners.each do |owner, key|
+      problem ||= (key == catalog_key ? surface.lookup(owner) : surface.call_lookup(owner)).last
+      selected = owner.key?(key) ? owner[key] : surface.catalog_id
     end
     raised = problem && Raised.new(category: "CatalogError", message: problem, source: "catalog resolution")
     return expect_error!(test_case["expectError"], raised) if test_case["expectError"]

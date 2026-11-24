@@ -245,7 +245,7 @@ module Poetry
         # @param scope [String, nil]
         # @return [String, nil] the component's accessibility label
         def aria_label(component, scope = nil)
-          accessibility = component["accessibility"]
+          accessibility = surface.dialect.envelope(component, "accessibility")
           return unless accessibility.is_a?(Hash) && accessibility["label"]
 
           label = text(accessibility["label"], scope)
@@ -259,7 +259,7 @@ module Poetry
         # @param scope [String, nil]
         # @return [Hash{Symbol => String}]
         def aria(component, scope = nil)
-          accessibility = component["accessibility"]
+          accessibility = surface.dialect.envelope(component, "accessibility")
           return {} unless accessibility.is_a?(Hash)
 
           description = text(accessibility["description"], scope)

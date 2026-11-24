@@ -2,6 +2,7 @@
 
 require_relative "dialect"
 require_relative "pointer"
+require_relative "envelope"
 require_relative "evaluator"
 require_relative "checks"
 
@@ -13,13 +14,17 @@ module Poetry
       # model, and a monotonic version the Turbo Stream delivery compares.
       # A surface belongs to a catalog binding, which knows how each
       # component references its children; the surface itself is
-      # catalog-agnostic beyond that. In v1.0 a component or a function call
-      # may name its own catalog (`catalogId`) among the surface's catalogs
-      # (the session's, of the surface's version); one that names none uses
-      # the surface's default, which a v1.0 surface may not have. There is no
-      # fallback: an unknown catalog is an error. A surface speaks the
-      # protocol version that created it ({Dialect}): v1.0's `{ "@path" }`
-      # bindings, or v0.9's `{ "path" }`.
+      # catalog-agnostic beyond that. In v1.0 a component (`@catalogId`) or a
+      # function call (`catalogId`) may name its own catalog among the
+      # surface's catalogs (the session's, of the surface's version); one
+      # that names none uses the surface's default, which a v1.0 surface may
+      # not have. There is no fallback: an unknown catalog is an error. A
+      # surface speaks the protocol version that created it ({Dialect}):
+      # v1.0's `{ "@path" }` bindings and `@` envelope keys, or v0.9's
+      # `{ "path" }` and bare `accessibility` and `checks`. It keeps each
+      # component as its version writes one ({Envelope}): on a v1.0 surface
+      # a bare envelope key from v1.0's earlier drafts is kept under its
+      # `@` key.
       #
       # @example
       #   surface = Surface.new(id: "card", catalog: Catalogs::Basic.new)
@@ -113,7 +118,7 @@ module Poetry
         def update_components(list)
           errors = []
           Array(list).each_with_index do |component, index|
-            error = component_error(component, index)
+            component, error = admit(component, index)
             errors << error and next if error
 
             @components[component["id"]] = deep_copy(component)
@@ -123,6 +128,16 @@ module Poetry
           errors
         end
 
+        # Incoming components as the surface keeps them: each well-formed
+        # one with its envelope under its version's keys ({Envelope}), the
+        # rest as they came. What is wrong with one is {#check}'s to say.
+        #
+        # @param list [Array<Hash>]
+        # @return [Array<Object>]
+        def canonical(list)
+          Array(list).each_with_index.map { |component, index| admit(component, index).first }
+        end
+
         # The problems an update would have, without applying it: each
         # incoming component's own, then the circular references of the set
         # it would make.
@@ -130,11 +145,7 @@ module Poetry
         # @param list [Array<Hash>]
         # @return [Array<Hash>]
         def check(list)
-          errors = []
-          Array(list).each_with_index do |component, index|
-            error = component_error(component, index)
-            errors << error if error
-          end
+          errors = Array(list).each_with_index.filter_map { |component, index| admit(component, index).last }
           errors + cycle_errors(candidate(list))
         end
 
@@ -144,8 +155,11 @@ module Poetry
         # @param list [Array<Hash>]
         # @return [Hash{String => Hash}]
         def candidate(list)
-          incoming = Array(list).each_with_index.reject { |component, index| component_error(component, index) }
-          @components.merge(incoming.to_h { |component, _| [component["id"], component] })
+          incoming = Array(list).each_with_index.filter_map do |component, index|
+            kept, error = admit(component, index)
+            kept unless error
+          end
+          @components.merge(incoming.to_h { |component| [component["id"], component] })
         end
 
         # Applies an `updateDataModel` (upsert; nil removes; the root
@@ -212,7 +226,7 @@ module Poetry
           evaluator.stringify(evaluator.resolve(value))
         end
 
-        # Evaluates every rendered component's `checks` against the data
+        # Evaluates every rendered component's check rules against the data
         # model, keyed the way an action names its source (`id`, or
         # `id@scope` inside a template).
         #
@@ -221,7 +235,7 @@ module Poetry
         def failures(on_error: nil)
           result = {}
           walk do |component, scope|
-            next unless component["checks"].is_a?(Array)
+            next unless dialect.envelope(component, "checks").is_a?(Array)
 
             found = Checks.failures(component, Evaluator.new(self, scope, on_error: on_error, waits: :binding))
             result[source_key(component, scope)] = found if found.any?
@@ -250,7 +264,8 @@ module Poetry
         def program
           checks = {}
           walk do |component, scope|
-            rules = Array(component["checks"]).grep(Hash).select { |rule| Checks.condition(rule, dialect) }
+            rules = Array(dialect.envelope(component, "checks")).grep(Hash)
+                                                                .select { |rule| Checks.condition(rule, dialect) }
             next if rules.empty?
 
             entry = {
@@ -275,32 +290,37 @@ module Poetry
           lookup(component).first
         end
 
-        # The catalog a component or a call resolves to: in v1.0 the one it
-        # names (a call nested in another's arguments names its own), else
-        # the surface's default; nil with the problem when there is none.
-        # @param owner [Hash, nil] the component or the call object (nil for a call written in a formatString)
+        # The catalog a component resolves to: in v1.0 the one its
+        # `@catalogId` names, else the surface's default; nil with the
+        # problem when there is none.
+        # @param component [Hash] a component as the surface keeps it
         # @return [Array(Object, String)] `[binding, nil]` or `[nil, problem]`
-        def lookup(owner)
-          return default_catalog unless dialect.v1? && owner.is_a?(Hash) && owner.key?("catalogId")
-
-          catalog_id = owner["catalogId"]
-          return [nil, "catalogId must be a string"] unless catalog_id.is_a?(String)
-
-          catalogs[catalog_id] ? [catalogs[catalog_id], nil] : [nil, "Catalog not found: #{catalog_id}"]
+        def lookup(component)
+          named_catalog(component, dialect.envelope_key("catalogId"))
         end
 
-        # Why a component, or a call anywhere in its properties, names a
-        # catalog the surface cannot resolve; nil when every one resolves.
-        # `@index` belongs to no catalog, but the calls in its arguments do.
+        # The catalog a function call resolves to: in v1.0 the one its
+        # `catalogId` names (a call nested in another's arguments names its
+        # own), else the surface's default; nil with the problem when there
+        # is none. A call written in a string's `${}` block has no place to
+        # name one and resolves as the call whose argument the string is.
+        # @param call [Hash, nil] the call object (nil for one outside any call object: the default)
+        # @return [Array(Object, String)] `[binding, nil]` or `[nil, problem]`
+        def call_lookup(call)
+          named_catalog(call, "catalogId")
+        end
+
+        # Why a component, or a call anywhere in its properties, its
+        # accessibility attributes or its check rules, names a catalog the
+        # surface cannot resolve; nil when every one resolves. `@index`
+        # belongs to no catalog, but the calls in its arguments do.
         # @param component [Hash]
         # @return [String, nil]
         def catalog_problem(component)
           own = lookup(component).last
           return own if own
 
-          component.except("id", "component", "catalogId").each_value.lazy.filter_map do |value|
-            call_catalog_problem(value)
-          end.first
+          dialect.dynamic(component).each_value.lazy.filter_map { |value| call_catalog_problem(value) }.first
         end
 
         # Why a call in a value names a catalog the surface cannot resolve, or nil.
@@ -310,7 +330,7 @@ module Poetry
           case value
           when Array then value.lazy.filter_map { |item| call_catalog_problem(item) }.first
           when Hash
-            own = function_call?(value) && dialect.call_name(value) != "@index" ? lookup(value).last : nil
+            own = function_call?(value) && dialect.call_name(value) != "@index" ? call_lookup(value).last : nil
             own || value.each_value.lazy.filter_map { |item| call_catalog_problem(item) }.first
           end
         end
@@ -431,6 +451,16 @@ module Poetry
           catalog ? [catalog, nil] : [nil, "Surface '#{id}' has no default catalogId"]
         end
 
+        # The catalog a v1.0 component or call names under a key, else the default.
+        def named_catalog(owner, key)
+          return default_catalog unless dialect.v1? && owner.is_a?(Hash) && owner.key?(key)
+
+          catalog_id = owner[key]
+          return [nil, "#{key} must be a string"] unless catalog_id.is_a?(String)
+
+          catalogs[catalog_id] ? [catalogs[catalog_id], nil] : [nil, "Catalog not found: #{catalog_id}"]
+        end
+
         # Advances the version.
         def bump!
           @version += 1
@@ -478,9 +508,22 @@ module Poetry
           end
         end
 
-        # The validation error for one incoming component, or nil when it is well formed.
-        def component_error(component, index)
+        # An incoming component as the surface keeps it (its envelope under
+        # its version's keys), with its validation error, nil when it is
+        # well formed. One without its identity is answered as it came.
+        def admit(component, index)
           path = "/components/#{index}"
+          problem = identity_error(component, path)
+          return [component, problem] if problem
+
+          component, problem = Envelope.read(component, self)
+          return [component, error(path, "#{component["id"]}: #{problem}")] if problem
+
+          [component, envelope_error(component, path)]
+        end
+
+        # The validation error of a component that is not an object with an id and a component name.
+        def identity_error(component, path)
           return error(path, "component must be an object") unless component.is_a?(Hash)
 
           id = component["id"]
@@ -488,19 +531,24 @@ module Poetry
           return error(path, "Component at #{path} is missing an 'id'") unless id.is_a?(String) && !id.empty?
           return error("#{path}/component", "Cannot create component #{id} without a type") unless name.is_a?(String)
           return error("#{path}/component", "#{name.inspect} is not an identifier") unless name.match?(NAME_PATTERN)
-          if name == RESERVED_COMPONENT && dialect.v1?
-            return error("#{path}/component", "#{RESERVED_COMPONENT} is reserved")
-          end
+          return unless name == RESERVED_COMPONENT && dialect.v1?
 
-          if dialect.v1? && component.key?("metadata") &&
-             (problem = Strict.metadata_problem(component["metadata"], "#{id}: metadata"))
-            return error("#{path}/metadata", problem)
+          error("#{path}/component", "#{RESERVED_COMPONENT} is reserved")
+        end
+
+        # The validation error of a kept component's envelope: malformed
+        # metadata (v1.0's), or a catalog the surface cannot resolve.
+        def envelope_error(component, path)
+          id = component["id"]
+          key = dialect.envelope_key("metadata")
+          if key && component.key?(key) && (problem = Strict.metadata_problem(component[key], "#{id}: #{key}"))
+            return error("#{path}/#{key}", problem)
           end
 
           problem = catalog_problem(component)
           return unless problem
 
-          { code: problem.start_with?("catalogId must") ? "VALIDATION_FAILED" : "CATALOG_ERROR", path: path,
+          { code: problem.end_with?("catalogId must be a string") ? "VALIDATION_FAILED" : "CATALOG_ERROR", path: path,
             message: "#{id}: #{problem}" }
         end
 

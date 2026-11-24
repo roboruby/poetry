@@ -18,7 +18,7 @@ class SessionTest < Minitest::Test
   def test_folds_the_login_form_example
     session = A2UI::Session.new
 
-    assert_equal ["gallery-simple-login-form"], session.apply_all(fixture("00_simple-login-form"))
+    assert_equal ["gallery-simple-login-form"], session.apply_all(fixture("scaffold-simple-login-form"))
     assert_empty session.errors
 
     surface = session.surface("gallery-simple-login-form")
@@ -61,8 +61,8 @@ class SessionTest < Minitest::Test
     session = A2UI::Session.new
     basic = A2UI::Catalogs::Basic::ID
     session.apply({ "version" => "1.0", "createSurface" => { "surfaceId" => "m", "components" => [
-                    { "id" => "root", "component" => "Column", "catalogId" => basic, "children" => %w[card] },
-                    { "id" => "card", "component" => "Badge", "catalogId" => A2UI::Catalog::DEFAULT_ID,
+                    { "id" => "root", "component" => "Column", "@catalogId" => basic, "children" => %w[card] },
+                    { "id" => "card", "component" => "Badge", "@catalogId" => A2UI::Catalog::DEFAULT_ID,
                       "text" => { "@call" => "formatNumber", "catalogId" => basic, "args" => { "value" => 3 } } }
                   ] } })
     surface = session.surface("m")
@@ -72,7 +72,7 @@ class SessionTest < Minitest::Test
     assert_equal "3", surface.resolve(surface.component("card")["text"])
     session.apply({ "version" => "1.0", "updateComponents" => { "surfaceId" => "m", "components" => [
                     { "id" => "loose", "component" => "Text", "text" => "x" },
-                    { "id" => "elsewhere", "component" => "Text", "catalogId" => "urn:none", "text" => "x" }
+                    { "id" => "elsewhere", "component" => "Text", "@catalogId" => "urn:none", "text" => "x" }
                   ] } })
 
     assert_equal(["loose: Surface 'm' has no default catalogId", "elsewhere: Catalog not found: urn:none"],
@@ -321,7 +321,7 @@ class SessionTest < Minitest::Test
   end
 
   def test_apply_activity_accepts_the_middleware_shapes
-    messages = fixture("00_simple-login-form")
+    messages = fixture("scaffold-simple-login-form")
 
     assert_equal ["gallery-simple-login-form"], A2UI::Session.new.apply_activity({ "a2ui_operations" => messages })
     assert_equal ["gallery-simple-login-form"], A2UI::Session.new.apply_activity({ "messages" => messages })
@@ -332,7 +332,7 @@ class SessionTest < Minitest::Test
 
   def test_action_writes_bound_inputs_then_resolves_the_context
     session = A2UI::Session.new
-    session.apply_all(fixture("00_simple-login-form"))
+    session.apply_all(fixture("scaffold-simple-login-form"))
     action = session.action(surface_id: "gallery-simple-login-form", source: "submit_button",
                             values: { "/username" => "ada", "/password" => "pw", "/evil" => "x" },
                             timestamp: Time.utc(2026, 9, 1, 12, 0, 0))
@@ -410,7 +410,7 @@ class SessionTest < Minitest::Test
     check = { "condition" => { "@call" => "numeric", "args" => { "min" => 1 } }, "message" => "Enter a number" }
     [false, true].each do |strict|
       session = A2UI::Session.new(strict: strict)
-      session.apply_all(amount_form({ "checks" => [check] }))
+      session.apply_all(amount_form({ "@checks" => [check] }))
       error = session.errors.last.fetch("error")
 
       assert_equal "VALIDATION_FAILED", error["code"], "strict: #{strict}"
@@ -421,7 +421,7 @@ class SessionTest < Minitest::Test
 
   def test_the_refusal_names_the_component_and_shows_how_arguments_are_written
     session = A2UI::Session.new
-    session.apply_all(amount_form({ "checks" => [{ "condition" => { "@call" => "numeric" }, "message" => "x" }] }))
+    session.apply_all(amount_form({ "@checks" => [{ "condition" => { "@call" => "numeric" }, "message" => "x" }] }))
     error = session.errors.last.fetch("error")
 
     assert_equal "/components/amount", error["path"]
@@ -434,7 +434,7 @@ class SessionTest < Minitest::Test
       { "@call" => "required", "args" => { "value" => { "@path" => "/amount" } } }, { "@call" => "numeric" }
     ] } }
     session = A2UI::Session.new
-    session.apply_all(amount_form({ "checks" => [{ "condition" => inner, "message" => "x" }] }))
+    session.apply_all(amount_form({ "@checks" => [{ "condition" => inner, "message" => "x" }] }))
 
     assert_includes session.errors.last.dig("error", "message"), "numeric: missing value"
   end
@@ -461,7 +461,7 @@ class SessionTest < Minitest::Test
                 "message" => "x" }
     [whole, unknown].each do |check|
       session = A2UI::Session.new
-      session.apply_all(amount_form({ "checks" => [check] }))
+      session.apply_all(amount_form({ "@checks" => [check] }))
 
       assert_empty session.errors
       assert_equal %w[root amount go label], session.surface("s").components.keys
@@ -470,10 +470,10 @@ class SessionTest < Minitest::Test
 
   def test_a_refused_update_is_taken_once_the_argument_is_there
     session = A2UI::Session.new
-    session.apply_all(amount_form({ "checks" => [{ "condition" => { "@call" => "numeric" }, "message" => "x" }] }))
-    fixed = amount_form({ "checks" => [{ "condition" => { "@call" => "numeric",
-                                                          "args" => { "value" => { "@path" => "/amount" } } },
-                                         "message" => "Enter a number" }] }).first["createSurface"]["components"]
+    session.apply_all(amount_form({ "@checks" => [{ "condition" => { "@call" => "numeric" }, "message" => "x" }] }))
+    fixed = amount_form({ "@checks" => [{ "condition" => { "@call" => "numeric",
+                                                           "args" => { "value" => { "@path" => "/amount" } } },
+                                          "message" => "Enter a number" }] }).first["createSurface"]["components"]
     session.apply({ "version" => "1.0", "updateComponents" => { "surfaceId" => "s", "components" => fixed } })
     session.apply({ "version" => "1.0",
                     "updateDataModel" => { "surfaceId" => "s", "path" => "/amount", "value" => "12" } })
@@ -490,12 +490,12 @@ class SessionTest < Minitest::Test
                       { "id" => "root", "component" => "Column", "children" => %w[email submit] },
                       { "id" => "email", "component" => "TextField", "label" => "Email",
                         "value" => { "@path" => "/formData/email" },
-                        "checks" => [{ "condition" => { "@call" => "email",
-                                                        "args" => { "value" => { "@path" => "/formData/email" } } },
-                                       "message" => "Invalid email format" }] },
+                        "@checks" => [{ "condition" => { "@call" => "email",
+                                                         "args" => { "value" => { "@path" => "/formData/email" } } },
+                                        "message" => "Invalid email format" }] },
                       { "id" => "submit", "component" => "Button", "child" => "l",
                         "action" => { "event" => { "name" => "submit_form" } },
-                        "checks" => [{ "condition" => { "@call" => "and", "args" => { "values" => [
+                        "@checks" => [{ "condition" => { "@call" => "and", "args" => { "values" => [
                           { "@call" => "required", "args" => { "value" => { "@path" => "/formData/terms" } } },
                           { "@call" => "or", "args" => { "values" => [
                             { "@call" => "required", "args" => { "value" => { "@path" => "/formData/email" } } },
@@ -561,6 +561,28 @@ class SessionTest < Minitest::Test
     assert_equal "INVALID_MESSAGE", session.errors.last.dig("error", "code"), "args must be an object"
   end
 
+  # A binding with no functions at all.
+  class BareCatalog < A2UI::Catalogs::Basic
+    def functions
+      @functions ||= A2UI::Functions.new
+    end
+  end
+
+  def test_a_template_in_an_agent_s_call_runs_in_the_call_s_catalog
+    session = A2UI::Session.new(catalogs: { "greet" => GreetingCatalog.new, "bare" => BareCatalog.new })
+    session.apply({ "version" => "1.0", "createSurface" => { "surfaceId" => "s", "catalogId" => "bare" } })
+    call = lambda do |id, surface_id = nil|
+      template = "${pluralize(value: 2, one: 'drop', other: 'drops')}"
+      body = { "functionCallId" => id, "surfaceId" => surface_id,
+               "callFunction" => { "@call" => "greet", "catalogId" => "greet", "args" => { "value" => template } } }
+      session.apply({ "version" => "1.0", "callRendererFunction" => body.compact })
+      session.responses.last["rendererFunctionResponse"]
+    end
+
+    assert_equal "hi drops", call.call("c1", "s")["value"], "not the surface's default, which has no pluralize"
+    assert_equal "hi drops", call.call("c2")["value"], "and the same with no surface named"
+  end
+
   def test_orphans_and_dangling_references_follow_the_mode_unless_told_otherwise
     create = { "version" => "1.0", "createSurface" => { "surfaceId" => "s", "catalogId" => A2UI::Catalogs::Basic::ID } }
     dangling = { "version" => "1.0", "updateComponents" => { "surfaceId" => "s", "components" => [
@@ -591,7 +613,7 @@ class SessionTest < Minitest::Test
 
   def test_an_action_carries_the_metadata_it_is_given_and_refuses_a_malformed_one
     session = A2UI::Session.new
-    session.apply_all(fixture("00_simple-login-form"))
+    session.apply_all(fixture("scaffold-simple-login-form"))
     given = { "extensions" => { "com_example_attestation" => "signed" } }
     sent = session.action(surface_id: "gallery-simple-login-form", source: "submit_button", metadata: given)
 
@@ -632,7 +654,7 @@ class SessionTest < Minitest::Test
     text = lambda do |extensions|
       { "version" => "1.0",
         "updateComponents" => { "surfaceId" => "m", "components" => [
-          { "id" => "root", "component" => "Text", "text" => "Hello", "metadata" => { "extensions" => extensions } }
+          { "id" => "root", "component" => "Text", "text" => "Hello", "@metadata" => { "extensions" => extensions } }
         ] } }
     end
     session.apply({ "version" => "1.0",
@@ -642,11 +664,11 @@ class SessionTest < Minitest::Test
     assert_empty session.errors
     session.apply(text.call({ "com-example-trace" => "t2" }))
 
-    assert_equal({ "code" => "VALIDATION_FAILED", "surfaceId" => "m", "path" => "/components/0/metadata",
+    assert_equal({ "code" => "VALIDATION_FAILED", "surfaceId" => "m", "path" => "/components/0/@metadata",
                    "message" => "Extension key 'com-example-trace' must be a valid UAX #31 identifier" },
                  session.errors.last["error"])
     assert_equal({ "extensions" => { "com_example_trace" => "t1" } },
-                 session.surface("m").component("root")["metadata"])
+                 session.surface("m").component("root")["@metadata"])
   end
 
   # A binding whose functions add one of the agent's own.

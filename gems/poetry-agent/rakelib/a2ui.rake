@@ -15,18 +15,18 @@ namespace :a2ui do
   suites = %w[actions agent_function_routing composition_constraints data_context data_deletion data_model
               data_model_pointers expressions functions index_function message_processor_v0_9 message_processor_v1_0
               multi_catalog reserved_keys rpc_functions validation_result validator_v0_9 validator_v1_0]
-  catalogs = %w[catalogs/basic/v1/catalog.json specification/v0_9/catalogs/basic/catalog.json
-                specification/v0_9_1/catalogs/basic/catalog.json
+  catalogs = %w[catalogs/basic/v1/catalog.json catalogs/basic/v0_9/catalog.json
+                catalogs/basic/v0_9_1/catalog.json
                 conformance/test_data/catalogs/custom_catalog_v1_0.json
                 conformance/test_data/catalogs/allowed_callers_catalog_v1_0.json]
-  examples = %w[catalogs/basic/v1/examples specification/v0_9/catalogs/basic/examples]
+  examples = %w[catalogs/basic/v1/examples catalogs/basic/v0_9/examples]
   schemas = %w[specification/v0_9/json specification/v0_9_1/json specification/v1_0/json]
   # What strict validation reads: each version's message schema, its common
   # types, and its basic catalog.
   shipped = %w[specification/v0_9/json/server_to_client.json specification/v0_9/json/common_types.json
-               specification/v0_9/catalogs/basic/catalog.json
+               catalogs/basic/v0_9/catalog.json
                specification/v0_9_1/json/server_to_client.json specification/v0_9_1/json/common_types.json
-               specification/v0_9_1/catalogs/basic/catalog.json
+               catalogs/basic/v0_9_1/catalog.json
                specification/v1_0/json/agent_to_renderer.json specification/v1_0/json/common_types.json
                catalogs/basic/v1/catalog.json]
 

@@ -5,13 +5,14 @@ require_relative "functions"
 module Poetry
   module Agent
     module A2UI
-      # Evaluates a component's `checks`: each rule's condition (a binding
-      # or a function call) yields a ValidationResult - `{ "valid",
-      # "code", "message", "severity" }` - or a boolean (v0.9's validators
-      # answer booleans). A failing rule is a failure unless its result
-      # names a severity other than error; it carries the result's message,
-      # the rule's as the fallback. A rule whose condition waits on the
-      # agent does not fail while it waits, and fails once that call does.
+      # Evaluates a component's check rules (v1.0's `@checks`, v0.9's
+      # `checks`): each rule's condition (a binding or a function call)
+      # yields a ValidationResult - `{ "valid", "code", "message",
+      # "severity" }` - or a boolean (v0.9's validators answer booleans). A
+      # failing rule is a failure unless its result names a severity other
+      # than error; it carries the result's message, the rule's as the
+      # fallback. A rule whose condition waits on the agent does not fail
+      # while it waits, and fails once that call does.
       module Checks
         # The message when neither the result nor the rule carries one.
         DEFAULT_MESSAGE = "Check failed"
@@ -25,8 +26,9 @@ module Poetry
         # @return [Array<Hash>] failures as `{ valid:, code:, message:, severity: }`, `severity` only when the
         #   result named one
         def failures(component, evaluator)
-          Array(component["checks"]).filter_map do |rule|
-            condition = rule.is_a?(Hash) && condition(rule, evaluator.surface.dialect)
+          dialect = evaluator.surface.dialect
+          Array(dialect.envelope(component, "checks")).filter_map do |rule|
+            condition = rule.is_a?(Hash) && condition(rule, dialect)
             next unless condition
 
             value, state, message = evaluator.outcome(condition)

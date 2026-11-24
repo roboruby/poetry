@@ -256,6 +256,41 @@ class FunctionsTest < Minitest::Test
     assert_equal "(2,847 reviews)", ev.resolve(value)
   end
 
+  # A binding whose one function is a formatString of its own.
+  class LeanCatalog < A2UI::Catalogs::Basic
+    def functions
+      @functions ||= A2UI::Functions.new.define("formatString", description: "interpolates", returns: "string",
+                                                                required: %w[value]) do |args, evaluator|
+        evaluator.stringify(args["value"])
+      end
+    end
+  end
+
+  def test_a_call_in_a_template_runs_in_the_catalog_of_the_call_around_it
+    basic = A2UI::Catalogs::Basic::ID
+    catalogs = { basic => A2UI::Catalogs::Basic.new, "lean" => LeanCatalog.new }
+    count = "Count: ${pluralize(value: 2, one: 'drop', other: 'drops')}"
+    resolve = lambda do |default, named, value = count, scope = nil|
+      errors = []
+      held = A2UI::Surface.new(id: "s", catalog: catalogs[default], catalog_id: default, catalogs: catalogs)
+      call = { "@call" => "formatString", "catalogId" => named, "args" => { "value" => value } }.compact
+      [A2UI::Evaluator.new(held, scope, on_error: ->(message) { errors << message }).resolve(call), errors]
+    end
+
+    assert_equal ["Count: drops", []], resolve.call("lean", basic), "the catalog the call names, not the default"
+    assert_equal ["Count: drops", []], resolve.call(nil, basic), "on a surface without a default too"
+    assert_equal ["Count: drops", []], resolve.call(basic, nil), "a call that names none runs in the default"
+    assert_equal ["Count: ", ['function "pluralize": unknown function "pluralize"']], resolve.call(basic, "lean"),
+                 "with no falling back to the default"
+    nested = "${pluralize(value: 1, one: formatNumber(value: 42, grouping: false), other: 'many')}"
+
+    assert_equal ["42", []], resolve.call(nil, basic, nested), "a call inside the template's call inherits too"
+    assert_equal ["Row 1", []], resolve.call(basic, "lean", "Row ${@index()}", "/rows/1"), "@index has no catalog"
+    inner = { "@call" => "formatString", "args" => { "value" => count } }
+
+    assert_equal "Count: ", resolve.call("lean", basic, inner).first, "a call object in the arguments names its own"
+  end
+
   def test_index_is_only_available_in_a_template_scope
     errors = []
 
@@ -295,7 +330,7 @@ class FunctionsTest < Minitest::Test
     s = surface({ "email" => "nope", "terms" => "" })
     ev = A2UI::Evaluator.new(s)
     component = { "id" => "x",
-                  "checks" => [
+                  "@checks" => [
                     { "condition" => { "@call" => "email", "args" => { "value" => { "@path" => "/email" } } },
                       "message" => "Invalid email format" },
                     { "condition" => { "@call" => "required", "args" => { "value" => { "@path" => "/terms" } } } },

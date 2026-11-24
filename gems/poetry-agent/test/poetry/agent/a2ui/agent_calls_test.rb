@@ -225,7 +225,7 @@ class AgentCallsTest < Minitest::Test
     held = session
     field = lambda do |name, rule|
       { "id" => name, "component" => "TextField", "label" => name, "value" => name,
-        "checks" => [rule.merge("condition" => { "@call" => "isFree", "args" => { "name" => name } })] }
+        "@checks" => [rule.merge("condition" => { "@call" => "isFree", "args" => { "name" => name } })] }
     end
     root = { "id" => "root", "component" => "Column", "children" => %w[ada bo cy] }
     held.apply({ "version" => "1.0",
@@ -463,8 +463,8 @@ class AgentCallsTest < Minitest::Test
     held = in_process("isFree" => ->(args) { args["name"] != "ada" })
     field = lambda do |name|
       { "id" => name, "component" => "TextField", "label" => name, "value" => name,
-        "checks" => [{ "message" => "Name is taken",
-                       "condition" => { "@call" => "isFree", "args" => { "name" => name } } }] }
+        "@checks" => [{ "message" => "Name is taken",
+                        "condition" => { "@call" => "isFree", "args" => { "name" => name } } }] }
     end
     root = { "id" => "root", "component" => "Column", "children" => %w[ada bo] }
     components = [root, field.call("ada"), field.call("bo")]

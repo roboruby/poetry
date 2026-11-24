@@ -98,7 +98,8 @@ module Poetry
           end
         end
 
-        # Why a v1.0 `metadata` object is malformed: it holds only
+        # Why a v1.0 metadata object is malformed (a surface's and an
+        # action's `metadata`, a component's `@metadata`): it holds only
         # `extensions`, an object whose keys are UAX #31 identifiers.
         # @param metadata [Object] the metadata as written
         # @param owner [String] what carries it, for the message (`createSurface.metadata`)
@@ -124,7 +125,7 @@ module Poetry
         # @return [Array<Hash>]
         def call_problems(list, surface)
           list.grep(Hash).filter_map do |component|
-            first(component.except("id", "component", "catalogId").values) { |value| call_problem(value, surface) }
+            first(surface.dialect.dynamic(component).values) { |value| call_problem(value, surface) }
           end
         end
 
@@ -137,7 +138,7 @@ module Poetry
         # @return [Array<Hash>]
         def missing_argument_problems(list, surface)
           list.grep(Hash).filter_map do |component|
-            values = component.except("id", "component", "catalogId").values
+            values = surface.dialect.dynamic(component).values
             message = first(values) { |value| missing_argument(value, surface) } or next
             problem("VALIDATION_FAILED", message, "/components/#{component["id"]}")
           end
@@ -236,7 +237,7 @@ module Poetry
         # function, the argument, and how an argument is written.
         def missing_argument_of(call, surface)
           name = surface.dialect.call_name(call)
-          catalog = surface.lookup(call).first or return
+          catalog = surface.call_lookup(call).first or return
           missing = catalog.functions.missing_arguments(name, call["args"])
           return if missing.empty?
 
@@ -253,7 +254,7 @@ module Poetry
           end
           return if name == "@index"
 
-          catalog = surface.lookup(call).first
+          catalog = surface.call_lookup(call).first
           return if catalog.nil?
           return problem("VALIDATION_FAILED", "Unrecognized function '#{name}'") if name.start_with?("@")
           unless catalog.functions.declared?(name)

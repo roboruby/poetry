@@ -12,9 +12,9 @@ class RendererTest < Minitest::Test
   FIXTURES = File.join(UPSTREAM, "catalogs/basic/v1/examples")
   # The basic catalogs' examples, v1.0 and v0.9.
   EXAMPLES = Dir[File.join(FIXTURES, "*.json")] +
-             Dir[File.join(UPSTREAM, "specification/v0_9/catalogs/basic/examples/*.json")]
+             Dir[File.join(UPSTREAM, "catalogs/basic/v0_9/examples/*.json")]
   # The one example that shows a component outside the basic catalog.
-  NOT_BASIC = { "37_native-grid.json" => ['unknown basic catalog component "CustomGrid"'] }.freeze
+  NOT_BASIC = { "native-grid.json" => ['unknown basic catalog component "CustomGrid"'] }.freeze
 
   def fixture(name)
     JSON.parse(File.read(File.join(FIXTURES, "#{name}.json")))["messages"]
@@ -56,12 +56,12 @@ class RendererTest < Minitest::Test
   end
 
   def test_functions_format_the_product_card_and_the_track_list
-    html, = render(session_for(fixture("05_product-card")).surface("gallery-product-card"))
+    html, = render(session_for(fixture("product-card")).surface("gallery-product-card"))
 
     assert_includes html, "$199.99"
     assert_includes html, "(2,847 reviews)"
 
-    html, = render(session_for(fixture("18_track-list")).surface("gallery-track-list"))
+    html, = render(session_for(fixture("track-list")).surface("gallery-track-list"))
 
     assert_includes html, "<p>1</p>"
     assert_includes html, "<p>3</p>"
@@ -71,8 +71,8 @@ class RendererTest < Minitest::Test
     surface = basic_surface(
       [{ "id" => "root", "component" => "Column", "children" => %w[email agree tabs modal go] },
        { "id" => "email", "component" => "TextField", "label" => "Email", "value" => { "@path" => "/email" },
-         "checks" => [{ "condition" => { "@call" => "email", "args" => { "value" => { "@path" => "/email" } } },
-                        "message" => "Bad email" }] },
+         "@checks" => [{ "condition" => { "@call" => "email", "args" => { "value" => { "@path" => "/email" } } },
+                         "message" => "Bad email" }] },
        { "id" => "agree", "component" => "CheckBox", "label" => "Agree", "value" => { "@path" => "/agree" } },
        { "id" => "tabs", "component" => "Tabs",
          "tabs" => [{ "title" => "One", "child" => "t1" }, { "title" => "Two", "child" => "t2" }] },
@@ -81,8 +81,8 @@ class RendererTest < Minitest::Test
        { "id" => "modal", "component" => "Modal", "trigger" => "mt", "content" => "t2" },
        { "id" => "mt", "component" => "Button", "child" => "t1" },
        { "id" => "go", "component" => "Button", "child" => "t1", "action" => { "event" => { "name" => "go" } },
-         "checks" => [{ "condition" => { "@call" => "required", "args" => { "value" => { "@path" => "/email" } } },
-                        "message" => "Email first" }] }],
+         "@checks" => [{ "condition" => { "@call" => "required", "args" => { "value" => { "@path" => "/email" } } },
+                         "message" => "Email first" }] }],
       data: { "email" => "", "agree" => false }
     )
     first, renderer = render(surface, action_url: "/a2ui")
@@ -188,7 +188,7 @@ class RendererTest < Minitest::Test
   end
 
   def test_the_login_form_is_a_form_of_named_inputs_and_a_submit_button
-    surface = session_for(fixture("00_simple-login-form")).surface("gallery-simple-login-form")
+    surface = session_for(fixture("scaffold-simple-login-form")).surface("gallery-simple-login-form")
     html, renderer = render(surface, action_url: "/a2ui/action")
 
     assert_empty renderer.warnings
@@ -203,7 +203,7 @@ class RendererTest < Minitest::Test
   end
 
   def test_without_an_action_url_the_surface_is_a_container_and_buttons_are_inert
-    surface = session_for(fixture("00_simple-login-form")).surface("gallery-simple-login-form")
+    surface = session_for(fixture("scaffold-simple-login-form")).surface("gallery-simple-login-form")
     html, = render(surface)
 
     assert_match(
@@ -218,15 +218,15 @@ class RendererTest < Minitest::Test
     surface = basic_surface(
       [{ "id" => "root", "component" => "Column", "children" => %w[name email bio news size toppings volume when] },
        { "id" => "name", "component" => "TextField", "label" => "Name", "value" => { "@path" => "/name" },
-         "checks" => [{ "condition" => { "@call" => "required", "args" => { "value" => { "@path" => "/name" } } } },
-                      { "condition" => { "@call" => "length",
-                                         "args" => { "value" => { "@path" => "/name" }, "min" => 2,
-                                                     "max" => 40 } } }] },
+         "@checks" => [{ "condition" => { "@call" => "required", "args" => { "value" => { "@path" => "/name" } } } },
+                       { "condition" => { "@call" => "length",
+                                          "args" => { "value" => { "@path" => "/name" }, "min" => 2,
+                                                      "max" => 40 } } }] },
        { "id" => "email", "component" => "TextField", "label" => "Email", "value" => { "@path" => "/email" },
          "placeholder" => "you@example.com",
-         "checks" => [{ "condition" => { "@call" => "email", "args" => { "value" => { "@path" => "/email" } } } },
-                      { "condition" => { "@call" => "regex",
-                                         "args" => { "value" => { "@path" => "/email" }, "pattern" => ".+@.+" } } }] },
+         "@checks" => [{ "condition" => { "@call" => "email", "args" => { "value" => { "@path" => "/email" } } } },
+                       { "condition" => { "@call" => "regex",
+                                          "args" => { "value" => { "@path" => "/email" }, "pattern" => ".+@.+" } } }] },
        { "id" => "bio", "component" => "TextField", "label" => "Bio", "variant" => "longText",
          "value" => { "@path" => "/bio" } },
        { "id" => "news", "component" => "CheckBox", "label" => "Newsletter", "value" => { "@path" => "/news" } },
@@ -307,7 +307,7 @@ class RendererTest < Minitest::Test
   def test_a_boolean_property_reads_by_the_protocol_s_coercion
     box = lambda do |value|
       html, = render(basic_surface([{ "id" => "root", "component" => "Row", "children" => ["box"],
-                                      "accessibility" => { "hidden" => { "@path" => "/agree" } } },
+                                      "@accessibility" => { "hidden" => { "@path" => "/agree" } } },
                                     { "id" => "box", "component" => "CheckBox", "label" => "Agree",
                                       "value" => { "@path" => "/agree" } }],
                                    data: { "agree" => value }))
@@ -361,7 +361,7 @@ class RendererTest < Minitest::Test
          "description" => "Track" },
        { "id" => "icon", "component" => "Icon", "name" => "play" },
        { "id" => "row", "component" => "Row", "justify" => "spaceBetween", "align" => "center", "children" => %w[w1 w2],
-         "accessibility" => { "label" => "Totals" } },
+         "@accessibility" => { "label" => "Totals" } },
        { "id" => "w1", "component" => "Text", "text" => "left", "weight" => 2 },
        { "id" => "w2", "component" => "Text", "text" => "right" }]
     )
@@ -430,14 +430,28 @@ class RendererTest < Minitest::Test
 
   def test_accessibility_attributes_reach_the_element
     surface = basic_surface([{ "id" => "root", "component" => "Row", "children" => [],
-                               "accessibility" => { "label" => "Totals", "description" => "Updated live",
-                                                    "live" => "polite", "hidden" => false } }])
+                               "@accessibility" => { "label" => "Totals", "description" => "Updated live",
+                                                     "live" => "polite", "hidden" => false } }])
     html, = render(surface)
 
     assert_includes html, 'aria-label="Totals"'
     assert_includes html, 'aria-description="Updated live"'
     assert_includes html, 'aria-live="polite"'
     refute_includes html, "aria-hidden"
+  end
+
+  def test_a_bare_accessibility_key_reads_as_its_version_writes_it
+    earlier = basic_surface([{ "id" => "root", "component" => "Row", "children" => [],
+                               "accessibility" => { "label" => "Totals" } }])
+
+    assert_includes render(earlier).first, 'aria-label="Totals"', "v1.0's earlier drafts wrote the key bare"
+    session = A2UI::Session.new
+    create = { "surfaceId" => "old", "catalogId" => A2UI::Catalogs::Basic::V0_9_IDS.first }
+    row = { "id" => "root", "component" => "Row", "children" => [], "accessibility" => { "label" => "Totals" } }
+    session.apply_all([{ "version" => "v0.9", "createSurface" => create },
+                       { "version" => "v0.9", "updateComponents" => { "surfaceId" => "old", "components" => [row] } }])
+
+    assert_includes render(session.surface("old")).first, 'aria-label="Totals"', "and v0.9 still does"
   end
 
   def test_unknown_components_and_dangling_references_warn_and_render_nothing
@@ -462,7 +476,7 @@ class RendererTest < Minitest::Test
   end
 
   def test_templates_render_once_per_item_with_relative_bindings
-    surface = session_for(fixture("18_track-list")).surface("gallery-track-list")
+    surface = session_for(fixture("track-list")).surface("gallery-track-list")
     html, = render(surface)
 
     assert_includes html, "Weightless"
@@ -487,7 +501,7 @@ class RendererTest < Minitest::Test
                       { "id" => "o", "component" => "Typeset", "text" => "Everything included." },
                       { "id" => "tab2", "component" => "Typeset", "text" => "Limits" },
                       { "id" => "cta", "component" => "Button", "variant" => "default", "text" => "Choose plan",
-                        "accessibility" => { "label" => "Choose the Team plan" },
+                        "@accessibility" => { "label" => "Choose the Team plan" },
                         "action" => { "event" => { "name" => "choose",
                                                    "context" => { "seats" => { "@path" => "/seats" } } } } }
                     ]

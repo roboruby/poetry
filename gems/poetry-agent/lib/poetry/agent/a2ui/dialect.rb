@@ -12,12 +12,29 @@ module Poetry
       # by doubling the prefix (`"@@type"` reads as `"@type"`). A ChildList
       # template is `{ "componentId", "path" }` in both.
       #
+      # A component's envelope, what it may carry beside `id`, `component`
+      # and its catalog's properties, is spelled per version too. v1.0
+      # writes its four members under `@` keys at the component's root
+      # (`@catalogId`, `@accessibility`, `@metadata`, `@checks`), which
+      # leaves the bare names to a catalog's own properties. v0.9 and
+      # v0.9.1 write `accessibility` and `checks` bare and have no
+      # component `catalogId` or `metadata`: a property of either name is
+      # the catalog's. A function call's `catalogId` is bare in every version.
+      #
       # @example
       #   Dialect.for("1.0").binding?({ "@path" => "/name" })  # => true
       #   Dialect.for("v0.9").binding?({ "@path" => "/name" }) # => false
+      #   Dialect.for("1.0").envelope_key("checks")            # => "@checks"
+      #   Dialect.for("v0.9").envelope_key("checks")           # => "checks"
       class Dialect
-        # The single-`@` keys v1.0 defines; any other is reserved.
+        # The single-`@` keys v1.0 defines inside a dynamic value; any other is reserved there.
         DIRECTIVES = %w[@path @call].freeze
+        # The members of a component's envelope, by the names the common types give them.
+        ENVELOPE = %w[catalogId accessibility metadata checks].freeze
+        # v1.0's envelope keys by member: each under the reserved `@` prefix.
+        ENVELOPE_V1_0 = ENVELOPE.to_h { |member| [member, "@#{member}"] }.freeze
+        # v0.9's and v0.9.1's envelope keys by member: the two they define, bare.
+        ENVELOPE_V0_9 = { "accessibility" => "accessibility", "checks" => "checks" }.freeze
 
         # The version this dialect stamps on what the renderer sends.
         # @return [String] `"v0.9"`, `"v0.9.1"` or `"1.0"`
@@ -116,6 +133,40 @@ module Poetry
         # @return [String]
         def unescape(key)
           v1? && key.start_with?("@@") ? key[1..] : key
+        end
+
+        # The key a component carries an envelope member under in this
+        # version, or nil for a member the version does not define.
+        # @param member [String] `"catalogId"`, `"accessibility"`, `"metadata"` or `"checks"`
+        # @return [String, nil]
+        def envelope_key(member)
+          (v1? ? ENVELOPE_V1_0 : ENVELOPE_V0_9)[member]
+        end
+
+        # The envelope keys this version defines.
+        # @return [Array<String>]
+        def envelope_keys
+          (v1? ? ENVELOPE_V1_0 : ENVELOPE_V0_9).values
+        end
+
+        # A component's value for an envelope member, read from the key this
+        # version writes it under; nil when it carries none.
+        # @param component [Hash]
+        # @param member [String] `"catalogId"`, `"accessibility"`, `"metadata"` or `"checks"`
+        # @return [Object, nil]
+        def envelope(component, member)
+          key = envelope_key(member)
+          key && component[key]
+        end
+
+        # The parts of a component that hold dynamic values (bindings and
+        # function calls): its catalog's properties and, of its envelope, its
+        # accessibility attributes and its check rules. Its identity, its
+        # catalog id and its metadata hold none.
+        # @param component [Hash]
+        # @return [Hash]
+        def dynamic(component)
+          component.except("id", "component", *[envelope_key("catalogId"), envelope_key("metadata")].compact)
         end
       end
     end

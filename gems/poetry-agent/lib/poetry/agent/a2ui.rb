@@ -11,6 +11,7 @@ require_relative "a2ui/functions"
 require_relative "a2ui/agent_calls"
 require_relative "a2ui/evaluator"
 require_relative "a2ui/checks"
+require_relative "a2ui/envelope"
 require_relative "a2ui/strict"
 require_relative "a2ui/schema"
 require_relative "a2ui/schemas"
@@ -39,8 +40,8 @@ module Poetry
     #   surface form becomes the spec's `action` message
     #   ({Session#action}). {Functions} holds the basic catalog's function
     #   set - the `formatString` grammar ({Expression}), the formatters,
-    #   the validators behind `checks` ({Checks}) - which {Evaluator} runs
-    #   for both catalogs.
+    #   the validators behind a component's checks ({Checks}) - which
+    #   {Evaluator} runs for both catalogs.
     module A2UI
       # The catalog bindings a {Session} starts with, keyed by catalog id:
       # the spec's basic catalog and Poetry's own, each in v1.0 and v0.9.

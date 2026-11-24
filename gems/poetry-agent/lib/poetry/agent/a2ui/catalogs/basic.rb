@@ -13,7 +13,7 @@ module Poetry
         # The A2UI basic catalog (v1.0) rendered with Poetry: every one of
         # its components maps onto a library component or a plain element,
         # its enums onto the library's axes, its bound inputs onto named
-        # form controls, and its `checks` onto native constraint
+        # form controls, and its check rules onto native constraint
         # attributes where the browser can enforce them.
         class Basic
           # The catalog id agents name in `createSurface`.
@@ -353,7 +353,7 @@ module Poetry
           # types; an unchecked control without a failure renders bare.
           def with_error(component, scope, renderer, control)
             error = renderer.error_for(component, scope)
-            return control unless error || component["checks"].is_a?(Array)
+            return control unless error || rules(component, renderer.surface.dialect)
 
             note = renderer.view.tag.p(error, id: "#{renderer.control_id(component, scope)}-error",
                                               class: "text-sm text-destructive", role: "alert",
@@ -366,7 +366,7 @@ module Poetry
           def keyed(component, scope, renderer, attributes)
             attributes[:data] = (attributes[:data] || {}).merge(a2ui_key: renderer.current_key)
             warn_flat_rules(component, renderer)
-            if component["checks"].is_a?(Array)
+            if rules(component, renderer.surface.dialect)
               described = "#{renderer.control_id(component, scope)}-error"
               attributes[:aria] = (attributes[:aria] || {}).merge(describedby: described)
             end
@@ -376,7 +376,7 @@ module Poetry
           # The v0.9 docs write a check rule flat (`{ "call", "args", "message" }`);
           # it is read as its condition, with a warning.
           def warn_flat_rules(component, renderer)
-            flat = Array(component["checks"]).grep(Hash).any? do |rule|
+            flat = Array(rules(component, renderer.surface.dialect)).grep(Hash).any? do |rule|
               !rule.key?("condition") && Checks.condition(rule, renderer.surface.dialect)
             end
             return unless flat
@@ -563,10 +563,17 @@ module Poetry
             with_error(component, scope, renderer, renderer.component(Poetry::Ui::Input::Component, attributes))
           end
 
+          # A component's list of check rules, read from the key its
+          # surface's version writes it under; nil when it carries none.
+          def rules(component, dialect)
+            list = dialect.envelope(component, "checks")
+            list.is_a?(Array) ? list : nil
+          end
+
           # The checks the browser can enforce as constraint attributes.
           def check_attributes(component, dialect)
             attributes = {}
-            Array(component["checks"]).each do |check|
+            Array(rules(component, dialect)).each do |check|
               condition = check.is_a?(Hash) ? Checks.condition(check, dialect) : nil
               name = dialect.call_name(condition) or next
 
