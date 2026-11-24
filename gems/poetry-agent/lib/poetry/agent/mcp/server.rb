@@ -318,6 +318,8 @@ module Poetry
         def self.from_registries(roots, helpers: nil, icon_names: nil, skills: {}, app_root: nil, recipes: [],
                                  icon_aliases: nil, icon_tags: nil, icon_hint: nil)
           # rubocop:enable Metrics/ParameterLists
+          given = { helpers: helpers, icon_names: icon_names, skills: skills, app_root: app_root, recipes: recipes,
+                    icon_aliases: icon_aliases, icon_tags: icon_tags, icon_hint: icon_hint }
           committed = Poetry::Core::Registry.merged(roots, source_root: roots.first)
           # The app's own components declare their helpers in source
           # (`helper :name`); a boot-free scan of app_root's component files
@@ -344,8 +346,11 @@ module Poetry
                                                                         helper_args: committed.helper_args,
                                                                         host_helpers: host_helpers,
                                                                         icon_finder: icons)
+          # The server re-reads these roots when one of their files changes
+          # (see #refreshed_by): the same call again, with what it was given.
           new(entries: committed.entries, catalog: catalog, blocks: committed.blocks || {},
               root: committed.source_root.to_s, skills: skills, app_root: app_root, recipes: recipes, icons: icons)
+            .refreshed_by(Sources.new(roots: roots, app_root: app_root)) { from_registries(roots, **given) }
         end
 
         # The helper each entry names, so an explicit helper list never
@@ -496,6 +501,31 @@ module Poetry
         # @return [String, nil]
         attr_reader :instructions
 
+        # What a refresh takes from the server assembled anew: everything
+        # read from the registries and the app's sources. The instructions,
+        # the Apps documents and the gem's own server object stay.
+        REFRESHED = %i[@entries @catalog @blocks @root @skills @recipes @icons].freeze
+
+        # Keeps the server current with the files it was assembled from. A
+        # server lives as long as an agent's session; before each tool call
+        # it asks whether a registry, a controllers manifest or one of the
+        # app's component or helper sources changed, and when one did it
+        # takes the components, the check's catalog, the blocks, the
+        # recipes, the icons and the skills from a server assembled anew.
+        # A registry caught half-written, or one that no longer parses,
+        # leaves the server answering from its last read, with a line on
+        # stderr.
+        #
+        # @param sources [Sources] the files to watch
+        # @yieldreturn [Server] the server assembled anew from those files
+        # @return [self]
+        def refreshed_by(sources, &assembly)
+          @sources = sources
+          @assembly = assembly
+          @refreshing = Mutex.new
+          self
+        end
+
         # Serves MCP Apps beside the roster: each document becomes a
         # `ui://` resource, the server declares the extension, and the
         # host defines the documents' tools on {#mcp}. Call it before the
@@ -561,9 +591,27 @@ module Poetry
           end
         end
 
+        # Re-reads the files the server was assembled from when one of them
+        # changed since the last tool call (see {#refreshed_by}).
+        def refresh
+          return unless @sources
+
+          @refreshing.synchronize do
+            next unless @sources.changed?
+
+            fresh = @assembly.call
+            REFRESHED.each { |name| instance_variable_set(name, fresh.instance_variable_get(name)) }
+            @skill_files = {}
+          end
+        rescue StandardError => e
+          warn "poetry-agent: the registries changed and could not be read again (#{e.class}: #{e.message}) - " \
+               "still answering from the last read"
+        end
+
         # Runs one tool; a blank required argument answers as a tool error
         # (the gem already refused an absent one or a value off the schema).
         def dispatch(name, arguments)
+          refresh
           if !TOLERATES_BLANK.include?(name) && (missing = missing_arguments(name, arguments)).any?
             return tool_content("#{name}: missing required argument#{"s" if missing.size > 1} " \
                                 "#{missing.join(", ")} (see tools/list for the schema)", error: true)

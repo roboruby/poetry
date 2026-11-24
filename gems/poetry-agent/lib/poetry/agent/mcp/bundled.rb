@@ -25,6 +25,36 @@ module Poetry
         # @return [Server]
         # @raise [ArgumentError] when no component registry is found
         def server(root: nil, app_root: Dir.pwd, local: true)
+          assemble(root: root, app_root: app_root, local: local)
+            .refreshed_by(Sources.new(roots: watched_roots(root), app_root: app_root)) do
+              assemble(root: root, app_root: app_root, local: local)
+            end
+        end
+
+        # The roots whose committed files a running server watches: every
+        # bundled gem that publishes a registry or a controllers manifest,
+        # and the extra root when one was passed. The app is watched by
+        # {Sources} whatever it has committed so far.
+        #
+        # @param root [String, nil] the extra registry root, if any
+        # @return [Array<Pathname>]
+        def watched_roots(root)
+          gems = Poetry::Core::Registry.gem_roots(registry: false).select do |gem_root|
+            Sources::FILES.any? { |file| gem_root.join(file).file? }
+          end
+          (gems + [root && Pathname.new(root)].compact).uniq
+        end
+
+        # One assembly of the server from the files as they are now: what
+        # {#server} returns first, and what it takes its state from again
+        # when one of those files changes.
+        #
+        # @param root [String, nil] one more registry root to serve
+        # @param app_root [String] the host app
+        # @param local [Boolean] whether the client can read the app's own files
+        # @return [Server]
+        # @raise [ArgumentError] when no component registry is found
+        def assemble(root: nil, app_root: Dir.pwd, local: true)
           ui = soft_require("poetry/ui")
           roots = Poetry::Core::Registry.gem_roots(app_root: app_root).map(&:to_s)
           # Controllers manifests by the same convention, boot-free: every

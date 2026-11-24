@@ -57,7 +57,10 @@
         manifests committed in the gems (and your app's own registry and
         manifest, once <code>bin/rails poetry:registry</code> and
         <code>poetry:stimulus:manifest</code> have written them) rather
-        than booting Rails, so it starts instantly. And it is
+        than booting Rails, so it starts instantly. It reads them again
+        when they change: a component you add mid-session is in its list as
+        soon as <code>bin/rails poetry:registry</code> has run, with no
+        restart. And it is
         read-only by design: every tool describes or verifies, none can edit
         your app.
       </p>
