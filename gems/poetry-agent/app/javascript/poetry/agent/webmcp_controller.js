@@ -1,5 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
-import { supported, registerTool, validToolName } from "@poetry/agent/adapter"
+import { supported, registerTool, validToolName, waitForToolsUntil } from "@poetry/agent/adapter"
 
 // element -> { hash, controller: AbortController, names: string[] }
 const registrations = new Map()
@@ -27,6 +27,9 @@ const registeredCount = () =>
  *   registered again is a new tool to the browser, and an agent still
  *   holding the old one from getTools() can no longer execute it.
  * - Never register under Turbo's cache preview.
+ * - While an instance's registrations are on their way the browser is told
+ *   to wait for them, where it knows how: an agent that read the
+ *   document's tools in between would be handed part of the list.
  * - Duplicate names are rejected by the browser; we warn and skip.
  * - A per-document budget caps registrations (each tool costs the agent
  *   context; overlap confuses tool choice).
@@ -141,10 +144,15 @@ export default class extends Controller {
       }))
     }
 
+    // The browser holds the document's tools as not ready until these
+    // registrations have settled, so a consumer is not handed half of them.
+    const settled = Promise.allSettled(pending)
+    if (pending.length > 0) waitForToolsUntil(settled)
+
     // The registered event carries what the browser ACCEPTED, so it fires
     // once every registration settled (and not at all if this instance
     // unregistered meanwhile).
-    Promise.allSettled(pending).then(() => {
+    settled.then(() => {
       if (registrations.get(this.element) !== entry) return
       this.dispatch("registered", { prefix: "poetry:webmcp", detail: { name: this.nameValue, tools: [...entry.names] } })
     })

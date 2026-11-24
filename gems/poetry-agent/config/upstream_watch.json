@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-23",
+  "generated_at": "2026-11-24",
   "ag-ui": {
     "pin": "c31e1e819",
     "core_version": "1.0.5",
@@ -43,9 +43,9 @@
     }
   },
   "webmcp": {
-    "pin": "a768d04b4",
+    "pin": "47e2b993e",
     "files": {
-      "index.bs": "bf4da7fcb9e2461fab3b2aa97e4b8ebb7d04b69da46bd694a064ac9b91cedfd6",
+      "index.bs": "a27a442b93371b41982513512bca6e6cd650b93e2655170543e6db052ceebafe",
       "declarative-api-explainer.md": "4587c9f2540b673210c4eb0221d12ceda39496910dcdd6e649dc8ffa968bbd28",
       "continuations-explainer.md": "bb5588a27e802ee02a404785a37e7fc73117830c78765ff42f7a1b085726dbb3",
       "implementation-status.md": "3ec70f24ffa198998c8b90a6eae8fecb743f45e027ed937a8e20203f789d38f4"
@@ -72,7 +72,8 @@
         "interface Tool {",
         "sequence<Tool>",
         "readonly attribute object? inputSchema",
-        "readonly attribute object? outputSchema"
+        "readonly attribute object? outputSchema",
+        "waitForToolsUntil("
       ],
       "declarative-api-explainer.md": [
         "toolname",

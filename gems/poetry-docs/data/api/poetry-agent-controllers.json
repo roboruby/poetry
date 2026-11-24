@@ -48,7 +48,7 @@
       "path": "@poetry/agent/adapter",
       "type": "module",
       "superclass": null,
-      "docstring": "The document.modelContext adapter - the ONE file that knows the WebMCP\nsurface's shape, so API churn (the spec changed twice over the summer of\n2026 and again through the autumn, and the shipping browser trails it)\nstays a one-file fix. Everything else in the runtime talks to this.\n\nSpec surface (rev a768d04b4, 2026-11-23; config/upstream_watch.json pins\nthe specification repository there, and the upstream watch test holds\nthis line to the pin): document.modelContext with\nregisterTool(tool, {signal, exposedTo}), getTools({fromOrigins}) resolving\nTool objects, read-only (name, title, description, inputSchema,\noutputSchema, source, origin and annotations; a schema is an object, or\nnull when the tool declared none), executeTool(tool, inputObject,\n{signal}) taking only a Tool that getTools() resolved and resolving the\nstringified result, and the toolchange, toolactivated and toolcancel\nevents on the context (an EventTarget); toolactivated fires once the\ntool's execute callback has been invoked. ToolAnnotations carries\nreadOnlyHint, untrustedContentHint, consequentialHint and debugging.\n\nShipping-browser deltas this file absorbs (Chrome 151, measured\n2026-09-01; spec issue #278 tracks them): getTools() resolves plain\nobjects, as the specification had it then, and reports inputSchema\nas a serialized JSON string, and executeTool() parses ONLY a JSON-string\nargument - an object rejects with UnknownError(\"Failed to parse input\narguments\"), not a TypeError. Chrome 155 deprecates the string form, so\nthe object goes first and the string form is remembered only where a\nbrowser taught it.",
+      "docstring": "The document.modelContext adapter - the ONE file that knows the WebMCP\nsurface's shape, so API churn (the spec changed twice over the summer of\n2026 and again through the autumn, and the shipping browser trails it)\nstays a one-file fix. Everything else in the runtime talks to this.\n\nSpec surface (rev 47e2b993e, 2026-11-23; config/upstream_watch.json pins\nthe specification repository there, and the upstream watch test holds\nthis line to the pin): document.modelContext with\nregisterTool(tool, {signal, exposedTo}), getTools({fromOrigins}) resolving\nTool objects, read-only (name, title, description, inputSchema,\noutputSchema, source, origin and annotations; a schema is an object, or\nnull when the tool declared none), executeTool(tool, inputObject,\n{signal}) taking only a Tool that getTools() resolved and resolving the\nstringified result, waitForToolsUntil(promise), which holds the\ndocument's tools as not ready until the promise settles or the browser's\nown timeout passes, and the toolchange, toolactivated and toolcancel\nevents on the context (an EventTarget); toolactivated fires once the\ntool's execute callback has been invoked. ToolAnnotations carries\nreadOnlyHint, untrustedContentHint, consequentialHint and debugging.\n\nShipping-browser deltas this file absorbs (Chrome 151, measured\n2026-09-01; spec issue #278 tracks them): getTools() resolves plain\nobjects, as the specification had it then, and reports inputSchema\nas a serialized JSON string, and executeTool() parses ONLY a JSON-string\nargument - an object rejects with UnknownError(\"Failed to parse input\narguments\"), not a TypeError. Chrome 155 deprecates the string form, so\nthe object goes first and the string form is remembered only where a\nbrowser taught it. No shipping browser has been measured with\nwaitForToolsUntil(), which reached the specification on 2026-11-23, so it\nis asked only of a browser that has the method.",
       "examples": [],
       "file": "app/javascript/poetry/agent/adapter.js",
       "methods": [],
@@ -67,6 +67,11 @@
           "name": "registerTool",
           "value": "(definition, { signal } = {}) =>",
           "docstring": "Registers one tool; resolves when the browser accepted it, rejects on a\nduplicate name, an empty name/description, or an invalid schema."
+        },
+        {
+          "name": "waitForToolsUntil",
+          "value": "(promise) => {",
+          "docstring": "Tells the browser that the document is still registering tools, so a tool\nconsumer waits for the promise to settle before it reads them. It is a\nhint and never an error: nothing is asked of a browser without the\nmethod, and one that refuses (a document that is not fully active, a\npermissions policy without \"tools\") is left alone."
         },
         {
           "name": "getTools",
@@ -2245,7 +2250,7 @@
       "path": "poetry--agent--webmcp",
       "type": "controller",
       "superclass": null,
-      "docstring": "The registrar: one controller on an opted-in component root\n(`webmcp: \"country\"` on the helper call renders it beside the\ncomponent's own controllers) registers that instance's declared tools\nwith document.modelContext on connect and aborts them on disconnect.\nComponents gain zero runtime code - each tool dispatches to the\ncomponent's OWN controller action (the `executes` descriptor the Ruby\ncontract validated at class load), passing the tool's parameters\npositionally in declared order.\n\nCorrectness rules the spec makes load-bearing:\n- Re-registration is skipped while the payload is unchanged: a tool\n  registered again is a new tool to the browser, and an agent still\n  holding the old one from getTools() can no longer execute it.\n- Never register under Turbo's cache preview.\n- Duplicate names are rejected by the browser; we warn and skip.\n- A per-document budget caps registrations (each tool costs the agent\n  context; overlap confuses tool choice).\n- Errors come back as descriptive result strings (granular exceptions\n  are still open spec issues; a string lets the agent self-correct):\n  a missing or unknown parameter, a value of the wrong type or outside\n  the enum, a missing action, a throwing action.\n- A result is the action's return value when it is JSON-serializable\n  (the contract's actions return their resulting state, so an answer\n  says what happened rather than \"done\"); the done marker covers\n  actions that return nothing.\n- Parameters map positionally onto the action in declared order; the\n  execute callback's {signal} is not forwarded (the actions are\n  synchronous UI operations).\n\n**Values**:\n- `name` (String): The instance name the tools register under (poetry.<name>.<tool>).\n- `tools` (Array): The tool definitions this instance registers, as the component declared them.\n- `budget` (Number, default: 20): The most tools one page registers; past it, further registrations are dropped with a console warning.\n\n**Events**: `poetry:webmcp:executed`, `poetry:webmcp:registered`, `poetry:webmcp:unregistered`",
+      "docstring": "The registrar: one controller on an opted-in component root\n(`webmcp: \"country\"` on the helper call renders it beside the\ncomponent's own controllers) registers that instance's declared tools\nwith document.modelContext on connect and aborts them on disconnect.\nComponents gain zero runtime code - each tool dispatches to the\ncomponent's OWN controller action (the `executes` descriptor the Ruby\ncontract validated at class load), passing the tool's parameters\npositionally in declared order.\n\nCorrectness rules the spec makes load-bearing:\n- Re-registration is skipped while the payload is unchanged: a tool\n  registered again is a new tool to the browser, and an agent still\n  holding the old one from getTools() can no longer execute it.\n- Never register under Turbo's cache preview.\n- While an instance's registrations are on their way the browser is told\n  to wait for them, where it knows how: an agent that read the\n  document's tools in between would be handed part of the list.\n- Duplicate names are rejected by the browser; we warn and skip.\n- A per-document budget caps registrations (each tool costs the agent\n  context; overlap confuses tool choice).\n- Errors come back as descriptive result strings (granular exceptions\n  are still open spec issues; a string lets the agent self-correct):\n  a missing or unknown parameter, a value of the wrong type or outside\n  the enum, a missing action, a throwing action.\n- A result is the action's return value when it is JSON-serializable\n  (the contract's actions return their resulting state, so an answer\n  says what happened rather than \"done\"); the done marker covers\n  actions that return nothing.\n- Parameters map positionally onto the action in declared order; the\n  execute callback's {signal} is not forwarded (the actions are\n  synchronous UI operations).\n\n**Values**:\n- `name` (String): The instance name the tools register under (poetry.<name>.<tool>).\n- `tools` (Array): The tool definitions this instance registers, as the component declared them.\n- `budget` (Number, default: 20): The most tools one page registers; past it, further registrations are dropped with a console warning.\n\n**Events**: `poetry:webmcp:executed`, `poetry:webmcp:registered`, `poetry:webmcp:unregistered`",
       "examples": [],
       "file": "app/javascript/poetry/agent/webmcp_controller.js",
       "methods": [
@@ -2259,7 +2264,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/agent/webmcp_controller.js",
-          "line": 66
+          "line": 69
         },
         {
           "name": "disconnect",
@@ -2271,7 +2276,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/agent/webmcp_controller.js",
-          "line": 74
+          "line": 77
         },
         {
           "name": "nameValueChanged",
@@ -2283,7 +2288,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/agent/webmcp_controller.js",
-          "line": 82
+          "line": 85
         },
         {
           "name": "toolsValueChanged",
@@ -2295,7 +2300,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/agent/webmcp_controller.js",
-          "line": 89
+          "line": 92
         },
         {
           "name": "register",
@@ -2307,7 +2312,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/agent/webmcp_controller.js",
-          "line": 97
+          "line": 100
         },
         {
           "name": "execute",
@@ -2339,7 +2344,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/agent/webmcp_controller.js",
-          "line": 161
+          "line": 169
         },
         {
           "name": "unregister",
@@ -2351,7 +2356,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/agent/webmcp_controller.js",
-          "line": 171
+          "line": 179
         }
       ],
       "constants": []

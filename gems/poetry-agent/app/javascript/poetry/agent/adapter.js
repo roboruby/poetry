@@ -3,7 +3,7 @@
 // 2026 and again through the autumn, and the shipping browser trails it)
 // stays a one-file fix. Everything else in the runtime talks to this.
 //
-// Spec surface (rev a768d04b4, 2026-11-23; config/upstream_watch.json pins
+// Spec surface (rev 47e2b993e, 2026-11-23; config/upstream_watch.json pins
 // the specification repository there, and the upstream watch test holds
 // this line to the pin): document.modelContext with
 // registerTool(tool, {signal, exposedTo}), getTools({fromOrigins}) resolving
@@ -11,7 +11,9 @@
 // outputSchema, source, origin and annotations; a schema is an object, or
 // null when the tool declared none), executeTool(tool, inputObject,
 // {signal}) taking only a Tool that getTools() resolved and resolving the
-// stringified result, and the toolchange, toolactivated and toolcancel
+// stringified result, waitForToolsUntil(promise), which holds the
+// document's tools as not ready until the promise settles or the browser's
+// own timeout passes, and the toolchange, toolactivated and toolcancel
 // events on the context (an EventTarget); toolactivated fires once the
 // tool's execute callback has been invoked. ToolAnnotations carries
 // readOnlyHint, untrustedContentHint, consequentialHint and debugging.
@@ -23,7 +25,9 @@
 // argument - an object rejects with UnknownError("Failed to parse input
 // arguments"), not a TypeError. Chrome 155 deprecates the string form, so
 // the object goes first and the string form is remembered only where a
-// browser taught it.
+// browser taught it. No shipping browser has been measured with
+// waitForToolsUntil(), which reached the specification on 2026-11-23, so it
+// is asked only of a browser that has the method.
 
 /**
  * The live ModelContext, or null where the browser exposes none - callers
@@ -52,6 +56,27 @@ export const supported = () => modelContext() !== null
  */
 export const registerTool = (definition, { signal } = {}) =>
   modelContext().registerTool(definition, signal ? { signal } : {})
+
+/**
+ * Tells the browser that the document is still registering tools, so a tool
+ * consumer waits for the promise to settle before it reads them. It is a
+ * hint and never an error: nothing is asked of a browser without the
+ * method, and one that refuses (a document that is not fully active, a
+ * permissions policy without "tools") is left alone.
+ *
+ * @param {Promise<*>} promise settles once the registrations have
+ * @returns {boolean} true when the browser took the hint
+ */
+export const waitForToolsUntil = (promise) => {
+  const context = modelContext()
+  if (typeof context?.waitForToolsUntil !== "function") return false
+  try {
+    context.waitForToolsUntil(promise)
+    return true
+  } catch {
+    return false
+  }
+}
 
 // A serialized schema marks the string-argument build; remembering it lets
 // executeTool go string-first without a wasted rejection.

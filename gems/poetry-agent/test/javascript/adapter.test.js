@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest"
-import { getTools, executeTool, _resetArgumentShape } from "@poetry/agent"
+import { getTools, executeTool, waitForToolsUntil, _resetArgumentShape } from "@poetry/agent"
 
 // A Chrome-151-shaped ModelContext: getTools() serializes inputSchema and
 // executeTool() parses only a JSON-string argument (spec issue #278).
@@ -58,6 +58,29 @@ class ReadOnlyTool {
 
 describe("the modelContext adapter", () => {
   beforeEach(() => _resetArgumentShape())
+
+  it("hands the browser the promise its tools are waited for until", () => {
+    document.modelContext = { waitForToolsUntil: vi.fn() }
+    const registering = Promise.resolve()
+
+    expect(waitForToolsUntil(registering)).toBe(true)
+    expect(document.modelContext.waitForToolsUntil).toHaveBeenCalledWith(registering)
+  })
+
+  it("asks nothing of a browser that has no way to wait for tools, or no modelContext", () => {
+    expect(waitForToolsUntil(Promise.resolve()), "no modelContext").toBe(false)
+
+    document.modelContext = specShaped()
+    expect(waitForToolsUntil(Promise.resolve()), "a browser from before the method").toBe(false)
+  })
+
+  it("leaves a browser that refuses the wait alone", () => {
+    document.modelContext = {
+      waitForToolsUntil: vi.fn(() => { throw new DOMException("the document is not fully active", "InvalidStateError") })
+    }
+
+    expect(waitForToolsUntil(Promise.resolve())).toBe(false)
+  })
 
   afterEach(() => {
     delete document.modelContext

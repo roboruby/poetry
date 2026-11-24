@@ -338,7 +338,10 @@
         when the importmap module graph runs, a beat after the parser has
         registered the declarative forms, so a scanner that snapshots at
         parse time sees only the forms - serve the runtime preloaded and
-        cached. And never parse HTML that carries the four tool attributes
+        cached. Once the runtime runs, it tells the browser to wait while
+        an instance's tools are registering, where the browser has the
+        standard's tool-readiness signal, so an agent is not handed half
+        a list. And never parse HTML that carries the four tool attributes
         into an inert document (<code>DOMParser</code>,
         <code>createHTMLDocument</code>): Chrome 151 crashes the renderer
         on such a form, which is why the form runtime strips them from a
