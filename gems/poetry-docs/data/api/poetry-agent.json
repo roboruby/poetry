@@ -89,7 +89,7 @@
       "path": "Poetry::Agent::A2UI",
       "type": "module",
       "superclass": null,
-      "docstring": "The A2UI surface: Google's declarative generative-UI format, where\nan agent emits a flat component list against a client-owned catalog\nand the client renders it with its own components. Two halves ship:\n\n- {Catalog} projects Poetry's registry into an A2UI v1.0 catalog\n  document, so any A2UI agent generates against Poetry's vocabulary\n  and a renderer validates what arrives against the same document.\n- The renderer: {Session} folds the envelope (`createSurface`,\n  `updateComponents`, `updateDataModel`, `deleteSurface`) into\n  {Surface}s, {Renderer} renders a surface through the host's view\n  context with a catalog binding ({Catalogs::Basic} for the spec's\n  basic catalog, {Catalogs::Native} for Poetry's own), {Streams}\n  delivers changes as versioned Turbo Streams, and a submitted\n  surface form becomes the spec's `action` message\n  ({Session#action}). {Functions} holds the basic catalog's function\n  set - the `formatString` grammar ({Expression}), the formatters,\n  the validators behind `checks` ({Checks}) - which {Evaluator} runs\n  for both catalogs.",
+      "docstring": "The A2UI surface: Google's declarative generative-UI format, where\nan agent emits a flat component list against a client-owned catalog\nand the client renders it with its own components. Two halves ship:\n\n- {Catalog} projects Poetry's registry into an A2UI v1.0 catalog\n  document, so any A2UI agent generates against Poetry's vocabulary\n  and a renderer validates what arrives against the same document.\n- The renderer: {Session} folds the envelope (`createSurface`,\n  `updateComponents`, `updateDataModel`, `deleteSurface`) into\n  {Surface}s, {Renderer} renders a surface through the host's view\n  context with a catalog binding ({Catalogs::Basic} for the spec's\n  basic catalog, {Catalogs::Native} for Poetry's own), {Streams}\n  delivers changes as versioned Turbo Streams, and a submitted\n  surface form becomes the spec's `action` message\n  ({Session#action}). {Functions} holds the basic catalog's function\n  set - the `formatString` grammar ({Expression}), the formatters,\n  the validators behind a component's checks ({Checks}) - which\n  {Evaluator} runs for both catalogs.",
       "examples": [],
       "file": "lib/poetry/agent/a2ui.rb",
       "methods": [
@@ -108,7 +108,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/a2ui.rb",
-          "line": 49
+          "line": 50
         }
       ],
       "constants": [
@@ -1902,7 +1902,7 @@
       "path": "Poetry::Agent::A2UI::Catalogs::Basic",
       "type": "class",
       "superclass": "Object",
-      "docstring": "The A2UI basic catalog (v1.0) rendered with Poetry: every one of\nits components maps onto a library component or a plain element,\nits enums onto the library's axes, its bound inputs onto named\nform controls, and its `checks` onto native constraint\nattributes where the browser can enforce them.",
+      "docstring": "The A2UI basic catalog (v1.0) rendered with Poetry: every one of\nits components maps onto a library component or a plain element,\nits enums onto the library's axes, its bound inputs onto named\nform controls, and its check rules onto native constraint\nattributes where the browser can enforce them.",
       "examples": [],
       "file": "lib/poetry/agent/a2ui/catalogs/basic.rb",
       "methods": [
@@ -2670,7 +2670,7 @@
       "path": "Poetry::Agent::A2UI::Checks",
       "type": "module",
       "superclass": null,
-      "docstring": "Evaluates a component's `checks`: each rule's condition (a binding\nor a function call) yields a ValidationResult - `{ \"valid\",\n\"code\", \"message\", \"severity\" }` - or a boolean (v0.9's validators\nanswer booleans). A failing rule is a failure unless its result\nnames a severity other than error; it carries the result's message,\nthe rule's as the fallback. A rule whose condition waits on the\nagent does not fail while it waits, and fails once that call does.",
+      "docstring": "Evaluates a component's check rules (v1.0's `@checks`, v0.9's\n`checks`): each rule's condition (a binding or a function call)\nyields a ValidationResult - `{ \"valid\", \"code\", \"message\",\n\"severity\" }` - or a boolean (v0.9's validators answer booleans). A\nfailing rule is a failure unless its result names a severity other\nthan error; it carries the result's message, the rule's as the\nfallback. A rule whose condition waits on the agent does not fail\nwhile it waits, and fails once that call does.",
       "examples": [],
       "file": "lib/poetry/agent/a2ui/checks.rb",
       "methods": [
@@ -2705,7 +2705,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/a2ui/checks.rb",
-          "line": 45
+          "line": 47
         },
         {
           "name": "failures",
@@ -2737,7 +2737,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/a2ui/checks.rb",
-          "line": 27
+          "line": 28
         }
       ],
       "constants": [
@@ -2752,11 +2752,11 @@
       "path": "Poetry::Agent::A2UI::Dialect",
       "type": "class",
       "superclass": "Object",
-      "docstring": "How one A2UI protocol version spells a surface's messages and dynamic\nvalues. v0.9 (and its v0.9.1 revision) bind data with `{ \"path\" }`\nand call functions with `{ \"call\" }`. v1.0 binds with `{ \"@path\" }`\nand calls with `{ \"@call\" }`, so a plain object's `path` and `call`\nkeys are literal data there; it reserves every other key with a\nsingle leading `@`, and a literal key that starts with `@` is escaped\nby doubling the prefix (`\"@@type\"` reads as `\"@type\"`). A ChildList\ntemplate is `{ \"componentId\", \"path\" }` in both.",
+      "docstring": "How one A2UI protocol version spells a surface's messages and dynamic\nvalues. v0.9 (and its v0.9.1 revision) bind data with `{ \"path\" }`\nand call functions with `{ \"call\" }`. v1.0 binds with `{ \"@path\" }`\nand calls with `{ \"@call\" }`, so a plain object's `path` and `call`\nkeys are literal data there; it reserves every other key with a\nsingle leading `@`, and a literal key that starts with `@` is escaped\nby doubling the prefix (`\"@@type\"` reads as `\"@type\"`). A ChildList\ntemplate is `{ \"componentId\", \"path\" }` in both.\n\nA component's envelope, what it may carry beside `id`, `component`\nand its catalog's properties, is spelled per version too. v1.0\nwrites its four members under `@` keys at the component's root\n(`@catalogId`, `@accessibility`, `@metadata`, `@checks`), which\nleaves the bare names to a catalog's own properties. v0.9 and\nv0.9.1 write `accessibility` and `checks` bare and have no\ncomponent `catalogId` or `metadata`: a property of either name is\nthe catalog's. A function call's `catalogId` is bare in every version.",
       "examples": [
         {
           "title": "",
-          "text": "Dialect.for(\"1.0\").binding?({ \"@path\" => \"/name\" })  # => true\nDialect.for(\"v0.9\").binding?({ \"@path\" => \"/name\" }) # => false"
+          "text": "Dialect.for(\"1.0\").binding?({ \"@path\" => \"/name\" })  # => true\nDialect.for(\"v0.9\").binding?({ \"@path\" => \"/name\" }) # => false\nDialect.for(\"1.0\").envelope_key(\"checks\")            # => \"@checks\"\nDialect.for(\"v0.9\").envelope_key(\"checks\")           # => \"checks\""
         }
       ],
       "file": "lib/poetry/agent/a2ui/dialect.rb",
@@ -2786,7 +2786,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/a2ui/dialect.rb",
-          "line": 58
+          "line": 75
         },
         {
           "name": "binding?",
@@ -2811,7 +2811,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/a2ui/dialect.rb",
-          "line": 79
+          "line": 96
         },
         {
           "name": "call?",
@@ -2836,7 +2836,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/a2ui/dialect.rb",
-          "line": 86
+          "line": 103
         },
         {
           "name": "call_key",
@@ -2853,7 +2853,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/a2ui/dialect.rb",
-          "line": 30
+          "line": 47
         },
         {
           "name": "call_name",
@@ -2879,7 +2879,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/a2ui/dialect.rb",
-          "line": 100
+          "line": 117
         },
         {
           "name": "compatible?",
@@ -2904,7 +2904,108 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/a2ui/dialect.rb",
-          "line": 71
+          "line": 88
+        },
+        {
+          "name": "dynamic",
+          "scope": "instance",
+          "group": null,
+          "signature": "dynamic(component)",
+          "docstring": "The parts of a component that hold dynamic values (bindings and\nfunction calls): its catalog's properties and, of its envelope, its\naccessibility attributes and its check rules. Its identity, its\ncatalog id and its metadata hold none.",
+          "params": [
+            {
+              "name": "component",
+              "types": [
+                "Hash"
+              ],
+              "text": ""
+            }
+          ],
+          "return": {
+            "types": [
+              "Hash"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/agent/a2ui/dialect.rb",
+          "line": 168
+        },
+        {
+          "name": "envelope",
+          "scope": "instance",
+          "group": null,
+          "signature": "envelope(component, member)",
+          "docstring": "A component's value for an envelope member, read from the key this\nversion writes it under; nil when it carries none.",
+          "params": [
+            {
+              "name": "component",
+              "types": [
+                "Hash"
+              ],
+              "text": ""
+            },
+            {
+              "name": "member",
+              "types": [
+                "String"
+              ],
+              "text": "`\"catalogId\"`, `\"accessibility\"`, `\"metadata\"` or `\"checks\"`"
+            }
+          ],
+          "return": {
+            "types": [
+              "Object",
+              "nil"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/agent/a2ui/dialect.rb",
+          "line": 157
+        },
+        {
+          "name": "envelope_key",
+          "scope": "instance",
+          "group": null,
+          "signature": "envelope_key(member)",
+          "docstring": "The key a component carries an envelope member under in this\nversion, or nil for a member the version does not define.",
+          "params": [
+            {
+              "name": "member",
+              "types": [
+                "String"
+              ],
+              "text": "`\"catalogId\"`, `\"accessibility\"`, `\"metadata\"` or `\"checks\"`"
+            }
+          ],
+          "return": {
+            "types": [
+              "String",
+              "nil"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/agent/a2ui/dialect.rb",
+          "line": 142
+        },
+        {
+          "name": "envelope_keys",
+          "scope": "instance",
+          "group": null,
+          "signature": "envelope_keys",
+          "docstring": "The envelope keys this version defines.",
+          "params": [],
+          "return": {
+            "types": [
+              "Array<String>"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/agent/a2ui/dialect.rb",
+          "line": 148
         },
         {
           "name": "initialize",
@@ -2943,7 +3044,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/a2ui/dialect.rb",
-          "line": 36
+          "line": 53
         },
         {
           "name": "path",
@@ -2969,7 +3070,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/a2ui/dialect.rb",
-          "line": 93
+          "line": 110
         },
         {
           "name": "path_key",
@@ -2986,7 +3087,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/a2ui/dialect.rb",
-          "line": 27
+          "line": 44
         },
         {
           "name": "reserved_keys",
@@ -3011,7 +3112,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/a2ui/dialect.rb",
-          "line": 108
+          "line": 125
         },
         {
           "name": "unescape",
@@ -3036,7 +3137,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/a2ui/dialect.rb",
-          "line": 117
+          "line": 134
         },
         {
           "name": "v1?",
@@ -3053,7 +3154,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/a2ui/dialect.rb",
-          "line": 64
+          "line": 81
         },
         {
           "name": "version",
@@ -3070,14 +3171,29 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/a2ui/dialect.rb",
-          "line": 24
+          "line": 41
         }
       ],
       "constants": [
         {
           "name": "DIRECTIVES",
           "value": "%w[@path @call].freeze",
-          "docstring": "The single-`@` keys v1.0 defines; any other is reserved."
+          "docstring": "The single-`@` keys v1.0 defines inside a dynamic value; any other is reserved there."
+        },
+        {
+          "name": "ENVELOPE",
+          "value": "%w[catalogId accessibility metadata checks].freeze",
+          "docstring": "The members of a component's envelope, by the names the common types give them."
+        },
+        {
+          "name": "ENVELOPE_V0_9",
+          "value": "{ \"accessibility\" => \"accessibility\", \"checks\" => \"checks\" }.freeze",
+          "docstring": "v0.9's and v0.9.1's envelope keys by member: the two they define, bare."
+        },
+        {
+          "name": "ENVELOPE_V1_0",
+          "value": "ENVELOPE.to_h { |member| [member, \"@#{member}\"] }.freeze",
+          "docstring": "v1.0's envelope keys by member: each under the reserved `@` prefix."
         },
         {
           "name": "V0_9",
@@ -3102,10 +3218,99 @@
       ]
     },
     {
+      "path": "Poetry::Agent::A2UI::Envelope",
+      "type": "module",
+      "superclass": null,
+      "docstring": "Reads an incoming component's envelope as its surface's protocol\nversion writes it ({Dialect}) and answers the component as the\nsurface keeps it: every envelope member under its version's key.\n\nv1.0 writes the envelope under `@` keys, which leaves `catalogId`,\n`accessibility`, `metadata` and `checks` to a catalog's own\nproperties. While agents move over from v1.0's earlier drafts, a bare\none of those keys is still read as the envelope's when the\ncomponent's schema declares no property of that name: it moves to\nits `@` key, and a component that gives both spellings of such a\nmember is refused. The schema that decides is the component's in the\ncatalog it resolves to, except for a bare `catalogId`: the catalog it\nwould name is not known before it is read, so the component's schema\nin the surface's default catalog decides.\n\nv0.9 and v0.9.1 keep `accessibility` and `checks` bare. A `catalogId`\nor a `metadata` there is the catalog's property, and a v1.0 `@` key\nthe component's schema does not declare is refused.",
+      "examples": [],
+      "file": "lib/poetry/agent/a2ui/envelope.rb",
+      "methods": [
+        {
+          "name": "own?",
+          "scope": "class",
+          "group": null,
+          "signature": "own?(catalog, type, member)",
+          "docstring": "Whether a catalog's schema for a component declares a property of\nan envelope member's bare name as the component's own. A\ndeclaration that only restates the envelope is not one.",
+          "params": [
+            {
+              "name": "catalog",
+              "types": [
+                "Object",
+                "nil"
+              ],
+              "text": "a catalog binding (one without a `document` declares nothing)"
+            },
+            {
+              "name": "type",
+              "types": [
+                "String"
+              ],
+              "text": "the component's name"
+            },
+            {
+              "name": "member",
+              "types": [
+                "String"
+              ],
+              "text": "`\"catalogId\"`, `\"accessibility\"`, `\"metadata\"` or `\"checks\"`"
+            }
+          ],
+          "return": {
+            "types": [
+              "Boolean"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/agent/a2ui/envelope.rb",
+          "line": 59
+        },
+        {
+          "name": "read",
+          "scope": "class",
+          "group": null,
+          "signature": "read(component, surface)",
+          "docstring": "A component as its surface keeps it, and what is wrong with its envelope.",
+          "params": [
+            {
+              "name": "component",
+              "types": [
+                "Hash"
+              ],
+              "text": "an incoming component that names its `component`"
+            },
+            {
+              "name": "surface",
+              "types": [
+                "Surface"
+              ],
+              "text": ""
+            }
+          ],
+          "return": {
+            "types": [
+              "Array(Hash, String)"
+            ],
+            "text": "the component, then nil or the problem"
+          },
+          "examples": [],
+          "file": "lib/poetry/agent/a2ui/envelope.rb",
+          "line": 37
+        }
+      ],
+      "constants": [
+        {
+          "name": "COMBINERS",
+          "value": "%w[allOf anyOf oneOf].freeze",
+          "docstring": "The schema keywords whose branches each may declare properties."
+        }
+      ]
+    },
+    {
       "path": "Poetry::Agent::A2UI::Evaluator",
       "type": "class",
       "superclass": "Object",
-      "docstring": "Resolves dynamic values in a scope, spelled as the surface's\nprotocol version spells them ({Dialect}): a binding reads the data\nmodel, a call invokes a registered function with its arguments\nresolved first (a string argument with `${}` blocks interpolates, an\narray resolves item by item), and `@index` reads the collection index\nthe scope carries. Problems (an unknown function, a bad argument, a\nmalformed expression, a v1.0 reserved key) resolve to nil and reach\nthe `on_error` callback.\n\nOn a v1.0 surface whose session reaches the agent, a function no\ncatalog implements here is the agent's ({AgentCalls}): an evaluation\nthat can wait (`waits:`, a binding's or an action's) sends it and\nresolves to nil until the answer arrives, and a call whose argument\nstill waits, or failed, neither runs nor is sent. {#outcome} says\nwhich of the three happened.",
+      "docstring": "Resolves dynamic values in a scope, spelled as the surface's\nprotocol version spells them ({Dialect}): a binding reads the data\nmodel, a call invokes a registered function with its arguments\nresolved first (a string argument with `${}` blocks interpolates, an\narray resolves item by item), and `@index` reads the collection index\nthe scope carries. Problems (an unknown function, a bad argument, a\nmalformed expression, a v1.0 reserved key) resolve to nil and reach\nthe `on_error` callback.\n\nIn v1.0 a call object runs in the catalog its `catalogId` names, else\nin the surface's default. A call written in a string's `${}` block\nhas no place to name one: it runs in the catalog of the call whose\nargument the string is, and so does every call nested in it, even on\na surface whose default is another catalog or that has none. `@index`\nbelongs to no catalog wherever it is written.\n\nOn a v1.0 surface whose session reaches the agent, a function no\ncatalog implements here is the agent's ({AgentCalls}): an evaluation\nthat can wait (`waits:`, a binding's or an action's) sends it and\nresolves to nil until the answer arrives, and a call whose argument\nstill waits, or failed, neither runs nor is sent. {#outcome} says\nwhich of the three happened.",
       "examples": [
         {
           "title": "",
@@ -3137,13 +3342,13 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/a2ui/evaluator.rb",
-          "line": 161
+          "line": 172
         },
         {
           "name": "argument",
           "scope": "instance",
           "group": null,
-          "signature": "argument(value)",
+          "signature": "argument(value, of: nil)",
           "docstring": "Resolves a function argument: like {#resolve}, plus strings\ninterpolate.",
           "params": [
             {
@@ -3152,6 +3357,14 @@
                 "Object"
               ],
               "text": ""
+            },
+            {
+              "name": "of",
+              "types": [
+                "Hash",
+                "nil"
+              ],
+              "text": "the call object the argument belongs to, whose catalog the calls\nwritten in its strings' `${}` blocks run in (nil: the surface's default)"
             }
           ],
           "return": {
@@ -3163,7 +3376,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/a2ui/evaluator.rb",
-          "line": 101
+          "line": 111
         },
         {
           "name": "call",
@@ -3212,7 +3425,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/a2ui/evaluator.rb",
-          "line": 112
+          "line": 122
         },
         {
           "name": "evaluate",
@@ -3238,7 +3451,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/a2ui/evaluator.rb",
-          "line": 131
+          "line": 141
         },
         {
           "name": "index",
@@ -3256,7 +3469,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/a2ui/evaluator.rb",
-          "line": 172
+          "line": 183
         },
         {
           "name": "initialize",
@@ -3313,7 +3526,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/a2ui/evaluator.rb",
-          "line": 65
+          "line": 72
         },
         {
           "name": "interpolate",
@@ -3338,7 +3551,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/a2ui/evaluator.rb",
-          "line": 120
+          "line": 130
         },
         {
           "name": "outcome",
@@ -3363,7 +3576,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/a2ui/evaluator.rb",
-          "line": 90
+          "line": 98
         },
         {
           "name": "problems",
@@ -3380,7 +3593,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/a2ui/evaluator.rb",
-          "line": 53
+          "line": 60
         },
         {
           "name": "resolve",
@@ -3406,7 +3619,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/a2ui/evaluator.rb",
-          "line": 80
+          "line": 88
         },
         {
           "name": "scope",
@@ -3424,7 +3637,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/a2ui/evaluator.rb",
-          "line": 47
+          "line": 54
         },
         {
           "name": "stringify",
@@ -3449,7 +3662,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/a2ui/evaluator.rb",
-          "line": 147
+          "line": 158
         },
         {
           "name": "surface",
@@ -3466,7 +3679,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/a2ui/evaluator.rb",
-          "line": 44
+          "line": 51
         }
       ],
       "constants": [
@@ -3510,7 +3723,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/a2ui/evaluator.rb",
-          "line": 33
+          "line": 40
         },
         {
           "name": "state",
@@ -3527,7 +3740,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/a2ui/evaluator.rb",
-          "line": 33
+          "line": 40
         }
       ],
       "constants": []
@@ -6819,7 +7032,7 @@
       "path": "Poetry::Agent::A2UI::Schemas",
       "type": "module",
       "superclass": null,
-      "docstring": "The schema half of strict validation: the A2UI specification's own\nschemas (each protocol version's message schema, its common types and\nits basic catalog, shipped unmodified under `schemas/` with their\nApache-2.0 LICENSE) with a surface's catalogs plugged in where the\nmessage schema says `catalog.json`.\n\nA catalog plugs in as the specification's own test runner plugs one:\nits `$id` moves beside the common types so its relative references\nresolve, a `#/$defs/X` it does not define points at the common types,\nand the `anyComponent` and `anyFunction` unions are built from its\n`components` and `functions` when it states none. A catalog entry\nclosed with `additionalProperties: false` is opened to the envelope\nkeys (`id`, `component`, `catalogId`, ...), which the SDKs strip before\nthey apply an entry. On v1.0, where a component or call may name its\nown catalog, `catalog.json` dispatches on `catalogId`: none is the\nsurface's default, a held catalog is that catalog, and one the\nsession does not hold passes here and is refused as a catalog error.",
+      "docstring": "The schema half of strict validation: the A2UI specification's own\nschemas (each protocol version's message schema, its common types and\nits basic catalog, shipped unmodified under `schemas/` with their\nApache-2.0 LICENSE) with a surface's catalogs plugged in where the\nmessage schema says `catalog.json`.\n\nA catalog plugs in as the specification's own test runner plugs one:\nits `$id` moves beside the common types so its relative references\nresolve, a `#/$defs/X` it does not define points at the common types,\nand the `anyComponent` and `anyFunction` unions are built from its\n`components` and `functions` when it states none. A catalog entry\nclosed with `additionalProperties: false` is opened to the envelope\nkeys of its version (`id`, `component`, v1.0's `@catalogId`, ...),\nwhich the SDKs strip before they apply an entry. On v1.0, where a\ncomponent or call may name its own catalog, `catalog.json` dispatches\non a component's `@catalogId` and a call's `catalogId`: none is the\nsurface's default, a held catalog is that catalog, and one the\nsession does not hold passes here and is refused as a catalog error.\n\nA v1.0 component is validated as the surface keeps it ({Envelope}),\nso a bare envelope key from v1.0's earlier drafts has moved to its\n`@` key before the schema sees it.",
       "examples": [],
       "file": "lib/poetry/agent/a2ui/schemas.rb",
       "methods": [
@@ -6846,14 +7059,14 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/a2ui/schemas.rb",
-          "line": 81
+          "line": 91
         },
         {
           "name": "dispatcher",
           "scope": "class",
           "group": null,
           "signature": "dispatcher(base, default, named)",
-          "docstring": "The `catalog.json` a v1.0 surface's messages validate against: each\nunion dispatches on `catalogId` to the catalog it names.",
+          "docstring": "The `catalog.json` a v1.0 surface's messages validate against: each\nunion dispatches on its catalog id key to the catalog it names.",
           "params": [
             {
               "name": "base",
@@ -6886,7 +7099,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/a2ui/schemas.rb",
-          "line": 112
+          "line": 122
         },
         {
           "name": "documents",
@@ -6911,7 +7124,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/a2ui/schemas.rb",
-          "line": 68
+          "line": 78
         },
         {
           "name": "plug",
@@ -6950,13 +7163,18 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/a2ui/schemas.rb",
-          "line": 90
+          "line": 100
         }
       ],
       "constants": [
         {
+          "name": "CATALOG_KEYS",
+          "value": "{ \"anyComponent\" => Dialect::V1_0.envelope_key(\"catalogId\"),\n\"anyFunction\" => \"catalogId\" }.freeze",
+          "docstring": "The key each union of a v1.0 `catalog.json` reads the catalog id under:\na component's envelope key, a function call's bare one."
+        },
+        {
           "name": "COMPONENT_ENVELOPE",
-          "value": "{ false => %w[id component accessibility],\ntrue => %w[id component catalogId accessibility metadata] }.freeze",
+          "value": "{ false => %w[id component accessibility],\ntrue => %w[id component @catalogId @accessibility @metadata] }.freeze",
           "docstring": "The keys a component's envelope carries beside its catalog entry's\nown, per version (the common types' `ComponentCommon`, and `component`)."
         },
         {
@@ -6986,7 +7204,7 @@
         },
         {
           "name": "SPECS",
-          "value": "{\n  \"v0.9\" => { dir: \"specification/v0_9/json\", base: \"https://a2ui.org/specification/v0_9/\",\n              message: \"server_to_client.json\", basic: \"specification/v0_9/catalogs/basic/catalog.json\" },",
+          "value": "{\n  \"v0.9\" => { dir: \"specification/v0_9/json\", base: \"https://a2ui.org/specification/v0_9/\",\n              message: \"server_to_client.json\", basic: \"catalogs/basic/v0_9/catalog.json\" },\n  \"v0.9.1\" =>",
           "docstring": "Per protocol version: its schemas' directory, the URI they live\nunder, its incoming message schema and its basic catalog."
         }
       ]
@@ -7037,7 +7255,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/a2ui/schemas.rb",
-          "line": 191
+          "line": 202
         },
         {
           "name": "problem",
@@ -7071,7 +7289,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/a2ui/schemas.rb",
-          "line": 216
+          "line": 227
         }
       ],
       "constants": [
@@ -7105,7 +7323,7 @@
           "scope": "instance",
           "group": null,
           "signature": "action(surface_id:, source:, values: {}, timestamp: Time.now.utc, metadata: nil)",
-          "docstring": "Turns a submitted surface form into the agent's `action`\nmessage: bound input values are written to the data model first\n(two-way binding syncs on an action), then the source\ncomponent's event context resolves against the updated model.\nReturns nil when the source has no agent event (a local action,\nor an unknown component), and an invalid action - no message,\n`errors` by component key - when a `checks` rule fails or the\nmetadata is malformed. An action whose context, user message or\nfunction call needs the agent's answer first comes back\n`pending?`; send {#agent_calls}, apply the answers, and the same\naction then carries its message or its errors.",
+          "docstring": "Turns a submitted surface form into the agent's `action`\nmessage: bound input values are written to the data model first\n(two-way binding syncs on an action), then the source\ncomponent's event context resolves against the updated model.\nReturns nil when the source has no agent event (a local action,\nor an unknown component), and an invalid action - no message,\n`errors` by component key - when a check rule fails or the\nmetadata is malformed. An action whose context, user message or\nfunction call needs the agent's answer first comes back\n`pending?`; send {#agent_calls}, apply the answers, and the same\naction then carries its message or its errors.",
           "params": [
             {
               "name": "surface_id",
@@ -8311,7 +8529,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/a2ui/strict.rb",
-          "line": 125
+          "line": 126
         },
         {
           "name": "composition_problems",
@@ -8343,7 +8561,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/a2ui/strict.rb",
-          "line": 152
+          "line": 153
         },
         {
           "name": "identifier_problems",
@@ -8422,7 +8640,7 @@
           "scope": "class",
           "group": null,
           "signature": "metadata_problem(metadata, owner)",
-          "docstring": "Why a v1.0 `metadata` object is malformed: it holds only\n`extensions`, an object whose keys are UAX #31 identifiers.",
+          "docstring": "Why a v1.0 metadata object is malformed (a surface's and an\naction's `metadata`, a component's `@metadata`): it holds only\n`extensions`, an object whose keys are UAX #31 identifiers.",
           "params": [
             {
               "name": "metadata",
@@ -8448,7 +8666,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/a2ui/strict.rb",
-          "line": 106
+          "line": 107
         },
         {
           "name": "missing_argument_problems",
@@ -8480,7 +8698,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/a2ui/strict.rb",
-          "line": 138
+          "line": 139
         },
         {
           "name": "named",
@@ -8512,7 +8730,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/a2ui/strict.rb",
-          "line": 174
+          "line": 175
         },
         {
           "name": "topology_problems",
@@ -8605,7 +8823,7 @@
       "path": "Poetry::Agent::A2UI::Surface",
       "type": "class",
       "superclass": "Object",
-      "docstring": "One A2UI surface on the renderer side: its flat component list\n(an adjacency list keyed by id, `root` at the top), its data\nmodel, and a monotonic version the Turbo Stream delivery compares.\nA surface belongs to a catalog binding, which knows how each\ncomponent references its children; the surface itself is\ncatalog-agnostic beyond that. In v1.0 a component or a function call\nmay name its own catalog (`catalogId`) among the surface's catalogs\n(the session's, of the surface's version); one that names none uses\nthe surface's default, which a v1.0 surface may not have. There is no\nfallback: an unknown catalog is an error. A surface speaks the\nprotocol version that created it ({Dialect}): v1.0's `{ \"@path\" }`\nbindings, or v0.9's `{ \"path\" }`.",
+      "docstring": "One A2UI surface on the renderer side: its flat component list\n(an adjacency list keyed by id, `root` at the top), its data\nmodel, and a monotonic version the Turbo Stream delivery compares.\nA surface belongs to a catalog binding, which knows how each\ncomponent references its children; the surface itself is\ncatalog-agnostic beyond that. In v1.0 a component (`@catalogId`) or a\nfunction call (`catalogId`) may name its own catalog among the\nsurface's catalogs (the session's, of the surface's version); one\nthat names none uses the surface's default, which a v1.0 surface may\nnot have. There is no fallback: an unknown catalog is an error. A\nsurface speaks the protocol version that created it ({Dialect}):\nv1.0's `{ \"@path\" }` bindings and `@` envelope keys, or v0.9's\n`{ \"path\" }` and bare `accessibility` and `checks`. It keeps each\ncomponent as its version writes one ({Envelope}): on a v1.0 surface\na bare envelope key from v1.0's earlier drafts is kept under its\n`@` key.",
       "examples": [
         {
           "title": "",
@@ -8630,7 +8848,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/a2ui/surface.rb",
-          "line": 70
+          "line": 75
         },
         {
           "name": "agent_calls=",
@@ -8648,7 +8866,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/a2ui/surface.rb",
-          "line": 70
+          "line": 75
         },
         {
           "name": "binding?",
@@ -8673,7 +8891,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/a2ui/surface.rb",
-          "line": 341
+          "line": 361
         },
         {
           "name": "binding_path",
@@ -8699,7 +8917,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/a2ui/surface.rb",
-          "line": 348
+          "line": 368
         },
         {
           "name": "call_catalog_problem",
@@ -8722,6 +8940,32 @@
               "nil"
             ],
             "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/agent/a2ui/surface.rb",
+          "line": 329
+        },
+        {
+          "name": "call_lookup",
+          "scope": "instance",
+          "group": null,
+          "signature": "call_lookup(call)",
+          "docstring": "The catalog a function call resolves to: in v1.0 the one its\n`catalogId` names (a call nested in another's arguments names its\nown), else the surface's default; nil with the problem when there\nis none. A call written in a string's `${}` block has no place to\nname one and resolves as the call whose argument the string is.",
+          "params": [
+            {
+              "name": "call",
+              "types": [
+                "Hash",
+                "nil"
+              ],
+              "text": "the call object (nil for one outside any call object: the default)"
+            }
+          ],
+          "return": {
+            "types": [
+              "Array(Object, String)"
+            ],
+            "text": "`[binding, nil]` or `[nil, problem]`"
           },
           "examples": [],
           "file": "lib/poetry/agent/a2ui/surface.rb",
@@ -8750,7 +8994,32 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/a2ui/surface.rb",
-          "line": 146
+          "line": 157
+        },
+        {
+          "name": "canonical",
+          "scope": "instance",
+          "group": null,
+          "signature": "canonical(list)",
+          "docstring": "Incoming components as the surface keeps them: each well-formed\none with its envelope under its version's keys ({Envelope}), the\nrest as they came. What is wrong with one is {#check}'s to say.",
+          "params": [
+            {
+              "name": "list",
+              "types": [
+                "Array<Hash>"
+              ],
+              "text": ""
+            }
+          ],
+          "return": {
+            "types": [
+              "Array<Object>"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/agent/a2ui/surface.rb",
+          "line": 137
         },
         {
           "name": "catalog",
@@ -8767,7 +9036,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/a2ui/surface.rb",
-          "line": 43
+          "line": 48
         },
         {
           "name": "catalog_id",
@@ -8785,7 +9054,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/a2ui/surface.rb",
-          "line": 40
+          "line": 45
         },
         {
           "name": "catalog_of",
@@ -8811,14 +9080,14 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/a2ui/surface.rb",
-          "line": 274
+          "line": 289
         },
         {
           "name": "catalog_problem",
           "scope": "instance",
           "group": null,
           "signature": "catalog_problem(component)",
-          "docstring": "Why a component, or a call anywhere in its properties, names a\ncatalog the surface cannot resolve; nil when every one resolves.\n`@index` belongs to no catalog, but the calls in its arguments do.",
+          "docstring": "Why a component, or a call anywhere in its properties, its\naccessibility attributes or its check rules, names a catalog the\nsurface cannot resolve; nil when every one resolves. `@index`\nbelongs to no catalog, but the calls in its arguments do.",
           "params": [
             {
               "name": "component",
@@ -8837,7 +9106,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/a2ui/surface.rb",
-          "line": 297
+          "line": 319
         },
         {
           "name": "catalogs",
@@ -8854,7 +9123,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/a2ui/surface.rb",
-          "line": 64
+          "line": 69
         },
         {
           "name": "check",
@@ -8879,7 +9148,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/a2ui/surface.rb",
-          "line": 132
+          "line": 147
         },
         {
           "name": "component",
@@ -8905,7 +9174,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/a2ui/surface.rb",
-          "line": 184
+          "line": 198
         },
         {
           "name": "components",
@@ -8922,7 +9191,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/a2ui/surface.rb",
-          "line": 49
+          "line": 54
         },
         {
           "name": "data",
@@ -8940,7 +9209,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/a2ui/surface.rb",
-          "line": 52
+          "line": 57
         },
         {
           "name": "dialect",
@@ -8957,7 +9226,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/a2ui/surface.rb",
-          "line": 58
+          "line": 63
         },
         {
           "name": "event_of",
@@ -8983,7 +9252,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/a2ui/surface.rb",
-          "line": 323
+          "line": 343
         },
         {
           "name": "expand",
@@ -9019,14 +9288,14 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/a2ui/surface.rb",
-          "line": 382
+          "line": 402
         },
         {
           "name": "failures",
           "scope": "instance",
           "group": null,
           "signature": "failures(on_error: nil)",
-          "docstring": "Evaluates every rendered component's `checks` against the data\nmodel, keyed the way an action names its source (`id`, or\n`id@scope` inside a template).",
+          "docstring": "Evaluates every rendered component's check rules against the data\nmodel, keyed the way an action names its source (`id`, or\n`id@scope` inside a template).",
           "params": [
             {
               "name": "on_error",
@@ -9045,7 +9314,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/a2ui/surface.rb",
-          "line": 221
+          "line": 235
         },
         {
           "name": "function_call?",
@@ -9070,7 +9339,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/a2ui/surface.rb",
-          "line": 355
+          "line": 375
         },
         {
           "name": "id",
@@ -9087,7 +9356,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/a2ui/surface.rb",
-          "line": 37
+          "line": 42
         },
         {
           "name": "initialize",
@@ -9173,7 +9442,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/a2ui/surface.rb",
-          "line": 84
+          "line": 89
         },
         {
           "name": "inputs",
@@ -9190,22 +9459,21 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/a2ui/surface.rb",
-          "line": 412
+          "line": 432
         },
         {
           "name": "lookup",
           "scope": "instance",
           "group": null,
-          "signature": "lookup(owner)",
-          "docstring": "The catalog a component or a call resolves to: in v1.0 the one it\nnames (a call nested in another's arguments names its own), else\nthe surface's default; nil with the problem when there is none.",
+          "signature": "lookup(component)",
+          "docstring": "The catalog a component resolves to: in v1.0 the one its\n`@catalogId` names, else the surface's default; nil with the\nproblem when there is none.",
           "params": [
             {
-              "name": "owner",
+              "name": "component",
               "types": [
-                "Hash",
-                "nil"
+                "Hash"
               ],
-              "text": "the component or the call object (nil for a call written in a formatString)"
+              "text": "a component as the surface keeps it"
             }
           ],
           "return": {
@@ -9216,7 +9484,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/a2ui/surface.rb",
-          "line": 283
+          "line": 298
         },
         {
           "name": "program",
@@ -9233,7 +9501,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/a2ui/surface.rb",
-          "line": 250
+          "line": 264
         },
         {
           "name": "read",
@@ -9267,7 +9535,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/a2ui/surface.rb",
-          "line": 371
+          "line": 391
         },
         {
           "name": "resolve",
@@ -9317,7 +9585,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/a2ui/surface.rb",
-          "line": 198
+          "line": 212
         },
         {
           "name": "root",
@@ -9335,7 +9603,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/a2ui/surface.rb",
-          "line": 177
+          "line": 191
         },
         {
           "name": "send_data_model",
@@ -9352,7 +9620,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/a2ui/surface.rb",
-          "line": 46
+          "line": 51
         },
         {
           "name": "shorthand?",
@@ -9377,7 +9645,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/a2ui/surface.rb",
-          "line": 334
+          "line": 354
         },
         {
           "name": "source_key",
@@ -9410,7 +9678,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/a2ui/surface.rb",
-          "line": 236
+          "line": 250
         },
         {
           "name": "template?",
@@ -9435,7 +9703,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/a2ui/surface.rb",
-          "line": 362
+          "line": 382
         },
         {
           "name": "text",
@@ -9484,7 +9752,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/a2ui/surface.rb",
-          "line": 210
+          "line": 224
         },
         {
           "name": "theme",
@@ -9502,7 +9770,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/a2ui/surface.rb",
-          "line": 61
+          "line": 66
         },
         {
           "name": "to_h",
@@ -9519,7 +9787,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/a2ui/surface.rb",
-          "line": 422
+          "line": 442
         },
         {
           "name": "touch",
@@ -9536,7 +9804,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/a2ui/surface.rb",
-          "line": 171
+          "line": 185
         },
         {
           "name": "update_components",
@@ -9561,7 +9829,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/a2ui/surface.rb",
-          "line": 113
+          "line": 118
         },
         {
           "name": "update_data",
@@ -9595,7 +9863,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/a2ui/surface.rb",
-          "line": 159
+          "line": 173
         },
         {
           "name": "version",
@@ -9612,7 +9880,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/a2ui/surface.rb",
-          "line": 55
+          "line": 60
         },
         {
           "name": "walk",
@@ -9629,7 +9897,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/a2ui/surface.rb",
-          "line": 405
+          "line": 425
         }
       ],
       "constants": [

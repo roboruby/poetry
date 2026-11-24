@@ -55,8 +55,8 @@
           { "id": "root", "component": "Column", "children": ["title", "email", "submit"] },
           { "id": "title", "component": "Text", "text": "## Sign in" },
           { "id": "email", "component": "TextField", "label": "Email", "value": { "@path": "/email" },
-            "checks": [{ "condition": { "@call": "email", "args": { "value": { "@path": "/email" } } },
-                         "message": "Enter a valid email" }] },
+            "@checks": [{ "condition": { "@call": "email", "args": { "value": { "@path": "/email" } } },
+                          "message": "Enter a valid email" }] },
           { "id": "submit", "component": "Button", "child": "submit_label", "variant": "primary",
             "action": { "event": { "name": "sign_in", "context": { "email": { "@path": "/email" } } } } },
           { "id": "submit_label", "component": "Text", "text": "Sign in" } ] } }
@@ -249,6 +249,18 @@
         <code>call</code>. The AG-UI A2UI middleware speaks v0.9 today, and A2UI's
         own agent SDKs speak v1.0.
       </p>
+      <p id="envelope-keys">
+        They also differ in what a component carries beside its catalog's
+        properties. v1.0 writes all of it under <code>@</code> keys:
+        <code>@checks</code>, <code>@accessibility</code>, <code>@metadata</code>
+        and <code>@catalogId</code>, which leaves the bare names to a catalog's
+        own properties. v0.9 writes <code>checks</code> and
+        <code>accessibility</code> bare, has no component metadata or catalog id,
+        and refuses the <code>@</code> keys. A v1.0 surface still reads a bare
+        key from v1.0's earlier drafts when the component's catalog declares no
+        property of that name, and keeps it under its <code>@</code> key; a
+        component that gives both spellings of one is refused.
+      </p>
       <p>
         Every message names its version. v1.0's is the bare <code>"1.0"</code>;
         its earlier spelling <code>"v1.0"</code>, which the published agent SDKs
@@ -287,10 +299,13 @@
       </p>
       <p>
         On a v1.0 surface a component and a function call may each name their own
-        catalog with <code>catalogId</code>, among the session's catalogs of the
-        surface's version; one that names none uses the surface's default. A2UI's
-        agent SDKs write surfaces that way whenever more than one catalog is in
-        play, and a v1.0 surface may name no default at all.
+        catalog, a component with <code>@catalogId</code> and a call with
+        <code>catalogId</code>, among the session's catalogs of the surface's
+        version; one that names none uses the surface's default. A2UI's agent
+        SDKs write surfaces that way whenever more than one catalog is in play,
+        and a v1.0 surface may name no default at all. A call written in a
+        string's <code>${}</code> block has nowhere to name a catalog: it runs in
+        the catalog of the call the string is an argument of.
       </p>
     <% end %>
     <%= poetry_code_block(code: message_source, language: "json", label: "A surface, as the agent sends it") %>
@@ -371,8 +386,8 @@
         and send nothing (a function no catalog implements is another matter, see
         <a href="#agent-functions">Functions the agent runs</a>). A v1.0 action carries what you pass as
         <code>metadata:</code> (an attestation, an audit tag) as its
-        <code>metadata.extensions</code>, each key an identifier; a component's own
-        <code>metadata</code> is held to the same rule when it arrives.
+        <code>metadata.extensions</code>, each key an identifier; a component's
+        <code>@metadata</code> is held to the same rule when it arrives.
       </p>
     <% end %>
     <%= poetry_code_block(code: action_source, language: "ruby", label: "The action endpoint") %>
@@ -392,7 +407,8 @@
     <%= poetry_typeset(preset: "docs", class: "max-w-3xl") do %>
       <h2 id="checks">Checks</h2>
       <p>
-        A component's <code>checks</code> run twice. On the server, every rule in
+        A component's checks (<code>@checks</code> in v1.0, <code>checks</code> in
+        v0.9) run twice. On the server, every rule in
         the surface runs against the submitted model before the action is accepted,
         and a failure renders under its control. In the browser, the surface form
         carries the same rules with their bindings made absolute, and the

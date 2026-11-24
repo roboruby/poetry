@@ -24,7 +24,7 @@ module Poetry
               { "id" => "title", "component" => "Text", "text" => "## Sign in" },
               { "id" => "email", "component" => "TextField", "label" => "Email", "value" => { "@path" => "/email" },
                 "placeholder" => "you@example.com",
-                "checks" => [
+                "@checks" => [
                   { "condition" => { "@call" => "required", "args" => { "value" => { "@path" => "/email" } } },
                     "message" => "Email is required" },
                   { "condition" => { "@call" => "email", "args" => { "value" => { "@path" => "/email" } } },
@@ -32,15 +32,15 @@ module Poetry
                 ] },
               { "id" => "password", "component" => "TextField", "label" => "Password", "variant" => "obscured",
                 "value" => { "@path" => "/password" },
-                "checks" => [ { "condition" => { "@call" => "required", "args" => { "value" => { "@path" => "/password" } } },
-                                "message" => "Password is required" } ] },
+                "@checks" => [ { "condition" => { "@call" => "required", "args" => { "value" => { "@path" => "/password" } } },
+                                 "message" => "Password is required" } ] },
               { "id" => "remember", "component" => "CheckBox", "label" => "Remember this device",
                 "value" => { "@path" => "/remember" } },
               { "id" => "submit", "component" => "Button", "child" => "submit_label", "variant" => "primary",
                 "action" => { "event" => { "name" => "sign_in",
                                            "context" => { "email" => { "@path" => "/email" },
                                                           "remember" => { "@path" => "/remember" } } } },
-                "checks" => [
+                "@checks" => [
                   { "condition" => { "@call" => "not",
                                      "args" => { "value" => { "@call" => "regex",
                                                               "args" => { "value" => { "@path" => "/email" },

@@ -69,12 +69,12 @@ module Poetry
                     "text" => "Ends in 30 days. Want a reminder three days before?" },
                   { "id" => "email", "component" => "TextField", "label" => "Reminder email", "value" => { "@path" => "/email" },
                     "placeholder" => "you@example.com",
-                    "checks" => [ { "condition" => { "@call" => "email", "args" => { "value" => { "@path" => "/email" } } },
-                                   "message" => "Enter a valid email" } ] },
+                    "@checks" => [ { "condition" => { "@call" => "email", "args" => { "value" => { "@path" => "/email" } } },
+                                    "message" => "Enter a valid email" } ] },
                   { "id" => "remind", "component" => "Button", "child" => "remind_label", "variant" => "primary",
                     "action" => { "event" => { "name" => "set_reminder", "context" => { "email" => { "@path" => "/email" } } } },
-                    "checks" => [ { "condition" => { "@call" => "required", "args" => { "value" => { "@path" => "/email" } } },
-                                   "message" => "Add the email first" } ] },
+                    "@checks" => [ { "condition" => { "@call" => "required", "args" => { "value" => { "@path" => "/email" } } },
+                                    "message" => "Add the email first" } ] },
                   { "id" => "remind_label", "component" => "Text", "text" => "Set reminder" }
                 ]
               } } ]
