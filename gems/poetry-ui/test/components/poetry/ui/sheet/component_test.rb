@@ -142,10 +142,10 @@ module Poetry
           fragment = doc(render_sheet(open: true))
           root = fragment.css('[data-slot="sheet"]').first
 
-          assert_equal "true", root["data-poetry--core--sheet-open-value"]
-          assert_nil root["data-poetry--core--dialog-open-value"]
+          assert_equal "true", root["data-poetry--core--sheet-server-open-value"]
+          assert_nil root["data-poetry--core--dialog-server-open-value"]
           refute fragment.css("dialog").first.key?("open")
-          assert_nil doc(render_sheet).css('[data-slot="sheet"]').first["data-poetry--core--sheet-open-value"]
+          assert_nil doc(render_sheet).css('[data-slot="sheet"]').first["data-poetry--core--sheet-server-open-value"]
         end
       end
     end

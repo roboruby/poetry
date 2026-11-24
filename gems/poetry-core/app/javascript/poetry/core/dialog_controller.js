@@ -25,11 +25,15 @@ const OPENED_STATE = ["open", "data-open", "data-closed"]
  * applies, so reduced-motion and unthemed hosts close instantly).
  * Consumed by Dialog (and AlertDialog / CommandDialog / Sheet).
  *
- * The open value is the server's word, and only the server writes it: a
- * dialog rendered with it true opens when it arrives on the page, and a
- * server render that changes it opens or closes the dialog. What a person
- * does is never written back, so a dialog they closed stays closed under
- * a render that still says open - nothing changed.
+ * The serverOpen value is the server's word, and only the server writes
+ * it: a dialog rendered with it true opens when it arrives on the page,
+ * and a server render that changes it opens or closes the dialog. What a
+ * person does is never written back, so a dialog they closed stays closed
+ * under a render that still says open - nothing changed. It is not named
+ * open because it is not the dialog's state: the other controllers keep a
+ * value of that name true to the screen, and this one would read false on
+ * a dialog a click opened. The state is the open attribute and the
+ * data-open/data-closed pair on the <dialog>.
  */
 export default class extends Controller {
   static targets = ["dialog"]
@@ -42,8 +46,9 @@ export default class extends Controller {
     // ctrlKey (⌘K on mac, ^K elsewhere - the command-palette convention).
     hotkey: { type: String, default: "" },
     // Whether the server rendered the dialog open. Read when the dialog
-    // arrives and when a server render changes it; never written here.
-    open: { type: Boolean, default: false }
+    // arrives and when a server render changes it; never written here, so
+    // it is not the dialog's state (that is the <dialog>'s open attribute).
+    serverOpen: { type: Boolean, default: false }
   }
 
   #scrollLock = null
@@ -111,14 +116,14 @@ export default class extends Controller {
   }
 
   /**
-   * Stimulus value callback - a server render changed the open value on
+   * Stimulus value callback - a server render changed the serverOpen value on
    * a connected dialog (a morph, a Turbo Stream that replaces the
    * attribute): true opens it, false closes it. Each goes through the
    * same open() and close() a click reaches, a subclass's included.
    *
    * @param {boolean} value
    */
-  openValueChanged(value) {
+  serverOpenValueChanged(value) {
     if (!this.#booted || !this.hasDialogTarget) return
 
     if (value && !this.dialogTarget.open) this.#openForServer()
@@ -145,7 +150,7 @@ export default class extends Controller {
     if (this.#arrived) return
 
     this.#arrived = true
-    if (!this.openValue || !this.hasDialogTarget || this.dialogTarget.open) return
+    if (!this.serverOpenValue || !this.hasDialogTarget || this.dialogTarget.open) return
     if (document.documentElement.hasAttribute("data-turbo-preview")) return
 
     this.#openForServer()

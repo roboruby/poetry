@@ -6502,7 +6502,7 @@
       "path": "poetry--core--dialog",
       "type": "controller",
       "superclass": null,
-      "docstring": "The native-dialog primitive: borrow the PLATFORM overlay -\nshowModal() gives the focus trap, Esc handling, top-layer stacking, and\nfocus return for free; this controller adds what the platform doesn't:\nthe data-open/data-closed pair for CSS variants, backdrop-click\ndismissal, a body scroll-lock, and the presence-hold close - exit flips\nthe pair to data-closed and HOLDS the dialog through its CSS exit\nanimation before the native close() (synchronous when no exit animation\napplies, so reduced-motion and unthemed hosts close instantly).\nConsumed by Dialog (and AlertDialog / CommandDialog / Sheet).\n\nThe open value is the server's word, and only the server writes it: a\ndialog rendered with it true opens when it arrives on the page, and a\nserver render that changes it opens or closes the dialog. What a person\ndoes is never written back, so a dialog they closed stays closed under\na render that still says open - nothing changed.\n\n**Targets**: `dialog`\n\n**Values**:\n- `dismissible` (Boolean, default: true): Set false for AlertDialog-style confirmations: backdrop clicks stop dismissing.\n- `hotkey` (String, default: \"\"): OPT-IN global shortcut (\"meta+k\") toggling the dialog - the command-palette ⌘K affordance, shipped here because every consumer would otherwise write the same ten lines. \"meta\" matches metaKey OR ctrlKey (⌘K on mac, ^K elsewhere - the command-palette convention).\n- `open` (Boolean, default: false): Whether the server rendered the dialog open. Read when the dialog arrives and when a server render changes it; never written here.",
+      "docstring": "The native-dialog primitive: borrow the PLATFORM overlay -\nshowModal() gives the focus trap, Esc handling, top-layer stacking, and\nfocus return for free; this controller adds what the platform doesn't:\nthe data-open/data-closed pair for CSS variants, backdrop-click\ndismissal, a body scroll-lock, and the presence-hold close - exit flips\nthe pair to data-closed and HOLDS the dialog through its CSS exit\nanimation before the native close() (synchronous when no exit animation\napplies, so reduced-motion and unthemed hosts close instantly).\nConsumed by Dialog (and AlertDialog / CommandDialog / Sheet).\n\nThe serverOpen value is the server's word, and only the server writes\nit: a dialog rendered with it true opens when it arrives on the page,\nand a server render that changes it opens or closes the dialog. What a\nperson does is never written back, so a dialog they closed stays closed\nunder a render that still says open - nothing changed. It is not named\nopen because it is not the dialog's state: the other controllers keep a\nvalue of that name true to the screen, and this one would read false on\na dialog a click opened. The state is the open attribute and the\ndata-open/data-closed pair on the <dialog>.\n\n**Targets**: `dialog`\n\n**Values**:\n- `dismissible` (Boolean, default: true): Set false for AlertDialog-style confirmations: backdrop clicks stop dismissing.\n- `hotkey` (String, default: \"\"): OPT-IN global shortcut (\"meta+k\") toggling the dialog - the command-palette ⌘K affordance, shipped here because every consumer would otherwise write the same ten lines. \"meta\" matches metaKey OR ctrlKey (⌘K on mac, ^K elsewhere - the command-palette convention).\n- `serverOpen` (Boolean, default: false): Whether the server rendered the dialog open. Read when the dialog arrives and when a server render changes it; never written here, so it is not the dialog's state (that is the <dialog>'s open attribute).",
       "examples": [],
       "file": "app/javascript/poetry/core/dialog_controller.js",
       "methods": [
@@ -6516,7 +6516,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/dialog_controller.js",
-          "line": 64
+          "line": 69
         },
         {
           "name": "disconnect",
@@ -6528,14 +6528,14 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/dialog_controller.js",
-          "line": 108
+          "line": 113
         },
         {
-          "name": "openValueChanged",
+          "name": "serverOpenValueChanged",
           "scope": "instance",
           "group": null,
-          "signature": "openValueChanged(value)",
-          "docstring": "Stimulus value callback - a server render changed the open value on\na connected dialog (a morph, a Turbo Stream that replaces the\nattribute): true opens it, false closes it. Each goes through the\nsame open() and close() a click reaches, a subclass's included.",
+          "signature": "serverOpenValueChanged(value)",
+          "docstring": "Stimulus value callback - a server render changed the serverOpen value on\na connected dialog (a morph, a Turbo Stream that replaces the\nattribute): true opens it, false closes it. Each goes through the\nsame open() and close() a click reaches, a subclass's included.",
           "params": [
             {
               "name": "value",
@@ -6548,7 +6548,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/dialog_controller.js",
-          "line": 121
+          "line": 126
         },
         {
           "name": "toggle",
@@ -6560,7 +6560,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/dialog_controller.js",
-          "line": 185
+          "line": 190
         },
         {
           "name": "open",
@@ -6577,7 +6577,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/dialog_controller.js",
-          "line": 197
+          "line": 202
         },
         {
           "name": "close",
@@ -6602,7 +6602,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/dialog_controller.js",
-          "line": 217
+          "line": 222
         },
         {
           "name": "backdropClose",
@@ -6622,7 +6622,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/dialog_controller.js",
-          "line": 243
+          "line": 248
         },
         {
           "name": "lockScroll",
@@ -6634,7 +6634,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/dialog_controller.js",
-          "line": 265
+          "line": 270
         },
         {
           "name": "unlockScroll",
@@ -6646,7 +6646,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/dialog_controller.js",
-          "line": 270
+          "line": 275
         }
       ],
       "constants": []
@@ -6781,7 +6781,7 @@
       "path": "poetry--core--drawer",
       "type": "controller",
       "superclass": "poetry--core--dialog",
-      "docstring": "The Drawer: the dialog machinery + the swipe-to-dismiss gesture.\nEverything hard about the OVERLAY is inherited (native <dialog> platform\ntrap, backdrop-click discrimination, scroll lock, hotkey); this subclass\nadds the two things a drawer is:\n\n  * ANIMATED presence - the first consumer of the presence helpers:\n    enter rides the data-starting-style two-frame trick (a transition\n    from --closed-transform), exit HOLDS the dialog through the\n    data-ending-style transition before the native close() (the\n    presence-hold close the sheet styling depends on).\n  * The SWIPE - pointer-captured drag along the dismiss direction,\n    writing the swipe CSS-var contract onto the <dialog> (::backdrop\n    inherits from its originating element, so the overlay fade rides the\n    same vars): --drawer-swipe-movement-x/y (px toward dismissal),\n    --drawer-swipe-progress (0..1), data-swiping while tracking\n    (duration-0 - the drawer follows the finger), and on release either\n    a snap-back or a dismissal whose exit duration scales with\n    --drawer-swipe-strength (mostly-swiped closes fast).\n\nA sheet with snap points rests at preset heights, and a drag is never\nthe only way between them: its handle is a button. A press, Enter or\nSpace moves the sheet to the next point and from the highest back to\nthe first, the arrows, Home and End move it a point at a time, each\nmove is said to a screen reader, and a control that takes focus below\nthe window raises the sheet to its highest point.\n\nDeferred with the rest of the stack machinery (see the Drawer style):\nnested-drawer stacking, and bleed.\n\n**Targets**: `dialog`\n\n**Values**:\n- `dismissible` (Boolean, default: true): Set false for AlertDialog-style confirmations: backdrop clicks stop dismissing.\n- `hotkey` (String, default: \"\"): OPT-IN global shortcut (\"meta+k\") toggling the dialog - the command-palette ⌘K affordance, shipped here because every consumer would otherwise write the same ten lines. \"meta\" matches metaKey OR ctrlKey (⌘K on mac, ^K elsewhere - the command-palette convention).\n- `open` (Boolean, default: false): Whether the server rendered the dialog open. Read when the dialog arrives and when a server render changes it; never written here.\n- `direction` (String, default: \"down\"): The dismissal direction.\n- `modal` (Boolean, default: true): modal: false opens with show() instead of showModal() - no top layer, no ::backdrop, no focus trap, no scroll lock. The page behind stays fully interactive.\n- `snapPoints` (Array, default: []): snapPoints: preset resting heights for a bottom sheet (direction down only), ascending: fractions of the full height (0..1] or CSS lengths (\"31rem\", \"400px\"). The popup runs full-height (the dictionary's data-snap-points sizing) and --drawer-snap-point-offset hides the rest; opens at the first point, drags move between points, below the first dismisses.\n- `snapAnnouncement` (String, default: \"\"): What a screen reader hears when the sheet moves to another snap point; {point} and {count} are filled in (\"Height 2 of 3\").",
+      "docstring": "The Drawer: the dialog machinery + the swipe-to-dismiss gesture.\nEverything hard about the OVERLAY is inherited (native <dialog> platform\ntrap, backdrop-click discrimination, scroll lock, hotkey); this subclass\nadds the two things a drawer is:\n\n  * ANIMATED presence - the first consumer of the presence helpers:\n    enter rides the data-starting-style two-frame trick (a transition\n    from --closed-transform), exit HOLDS the dialog through the\n    data-ending-style transition before the native close() (the\n    presence-hold close the sheet styling depends on).\n  * The SWIPE - pointer-captured drag along the dismiss direction,\n    writing the swipe CSS-var contract onto the <dialog> (::backdrop\n    inherits from its originating element, so the overlay fade rides the\n    same vars): --drawer-swipe-movement-x/y (px toward dismissal),\n    --drawer-swipe-progress (0..1), data-swiping while tracking\n    (duration-0 - the drawer follows the finger), and on release either\n    a snap-back or a dismissal whose exit duration scales with\n    --drawer-swipe-strength (mostly-swiped closes fast).\n\nA sheet with snap points rests at preset heights, and a drag is never\nthe only way between them: its handle is a button. A press, Enter or\nSpace moves the sheet to the next point and from the highest back to\nthe first, the arrows, Home and End move it a point at a time, each\nmove is said to a screen reader, and a control that takes focus below\nthe window raises the sheet to its highest point.\n\nDeferred with the rest of the stack machinery (see the Drawer style):\nnested-drawer stacking, and bleed.\n\n**Targets**: `dialog`\n\n**Values**:\n- `dismissible` (Boolean, default: true): Set false for AlertDialog-style confirmations: backdrop clicks stop dismissing.\n- `hotkey` (String, default: \"\"): OPT-IN global shortcut (\"meta+k\") toggling the dialog - the command-palette ⌘K affordance, shipped here because every consumer would otherwise write the same ten lines. \"meta\" matches metaKey OR ctrlKey (⌘K on mac, ^K elsewhere - the command-palette convention).\n- `serverOpen` (Boolean, default: false): Whether the server rendered the dialog open. Read when the dialog arrives and when a server render changes it; never written here, so it is not the dialog's state (that is the <dialog>'s open attribute).\n- `direction` (String, default: \"down\"): The dismissal direction.\n- `modal` (Boolean, default: true): modal: false opens with show() instead of showModal() - no top layer, no ::backdrop, no focus trap, no scroll lock. The page behind stays fully interactive.\n- `snapPoints` (Array, default: []): snapPoints: preset resting heights for a bottom sheet (direction down only), ascending: fractions of the full height (0..1] or CSS lengths (\"31rem\", \"400px\"). The popup runs full-height (the dictionary's data-snap-points sizing) and --drawer-snap-point-offset hides the rest; opens at the first point, drags move between points, below the first dismisses.\n- `snapAnnouncement` (String, default: \"\"): What a screen reader hears when the sheet moves to another snap point; {point} and {count} are filled in (\"Height 2 of 3\").",
       "examples": [],
       "file": "app/javascript/poetry/core/drawer_controller.js",
       "methods": [
@@ -9881,7 +9881,7 @@
       "path": "poetry--core--sheet",
       "type": "controller",
       "superclass": "poetry--core--dialog",
-      "docstring": "The Sheet: the dialog machinery, animated end to end. Everything hard\nabout the overlay is inherited (native <dialog> platform trap,\nbackdrop-click discrimination, scroll lock, hotkey) - including the\npresence-hold close, which the base controller owns (exit flips the\npair to data-closed and holds the dialog through the slide-out before\nthe native close()). This subclass only upgrades the ENTER: open rides\nenterPresence so the data-starting-style hook fires like every other\npresence consumer.\n\n**Targets**: `dialog`\n\n**Values**:\n- `dismissible` (Boolean, default: true): Set false for AlertDialog-style confirmations: backdrop clicks stop dismissing.\n- `hotkey` (String, default: \"\"): OPT-IN global shortcut (\"meta+k\") toggling the dialog - the command-palette ⌘K affordance, shipped here because every consumer would otherwise write the same ten lines. \"meta\" matches metaKey OR ctrlKey (⌘K on mac, ^K elsewhere - the command-palette convention).\n- `open` (Boolean, default: false): Whether the server rendered the dialog open. Read when the dialog arrives and when a server render changes it; never written here.",
+      "docstring": "The Sheet: the dialog machinery, animated end to end. Everything hard\nabout the overlay is inherited (native <dialog> platform trap,\nbackdrop-click discrimination, scroll lock, hotkey) - including the\npresence-hold close, which the base controller owns (exit flips the\npair to data-closed and holds the dialog through the slide-out before\nthe native close()). This subclass only upgrades the ENTER: open rides\nenterPresence so the data-starting-style hook fires like every other\npresence consumer.\n\n**Targets**: `dialog`\n\n**Values**:\n- `dismissible` (Boolean, default: true): Set false for AlertDialog-style confirmations: backdrop clicks stop dismissing.\n- `hotkey` (String, default: \"\"): OPT-IN global shortcut (\"meta+k\") toggling the dialog - the command-palette ⌘K affordance, shipped here because every consumer would otherwise write the same ten lines. \"meta\" matches metaKey OR ctrlKey (⌘K on mac, ^K elsewhere - the command-palette convention).\n- `serverOpen` (Boolean, default: false): Whether the server rendered the dialog open. Read when the dialog arrives and when a server render changes it; never written here, so it is not the dialog's state (that is the <dialog>'s open attribute).",
       "examples": [],
       "file": "app/javascript/poetry/core/sheet_controller.js",
       "methods": [

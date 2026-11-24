@@ -14,7 +14,7 @@ Slot REQUIRED: with_action (the confirming choice) - a call without it raises.
 Slot REQUIRED: with_cancel (the safe way out) - a call without it raises.
 - `size:` (symbol) - one of default|sm, default "default", required - The panel size; :sm compacts the layout and switches the footer to a two-column grid.
 - `content_class:` (string) - Extra classes merged onto the panel element.
-- `open:` (boolean) - default false - Opens the dialog, as a modal, when the page arrives with it and when a later server render turns it on; a render that turns it off closes it. For a confirmation the server decides to ask, with or without a trigger. What a person does afterwards is theirs: a dialog they closed stays closed under a render that still says open. Needs JavaScript, as the trigger does.
+- `open:` (boolean) - default false - Opens the dialog, as a modal, when the page arrives with it and when a later server render turns it on; a render that turns it off closes it. For a confirmation the server decides to ask, with or without a trigger. What a person does afterwards is theirs: a dialog they closed stays closed under a render that still says open. Needs JavaScript, as the trigger does. It reaches the controller as its serverOpen value: the server's word, not the dialog's state, which is the open attribute on the <dialog>.
 Slots: trigger (The button that opens the dialog; keywords are forwarded as Button props.; takes poetry_button props, not a block; with_trigger yields NOTHING to the block - no |param|, write content directly), title (The heading - the dialog's accessible name (required).), description (The explanation read alongside the title by assistive tech (required).), media (Optional icon/illustration well above the title.), action (The confirming choice (required) - a Button; pass variant: :destructive for deletes. Activating it also closes the dialog (a caller-supplied data-action opts out). submit: names the form it submits (type=submit plus the form attribute).; takes poetry_button props, not a block; with_action yields NOTHING to the block - no |param|, write content directly), cancel (The safe way out (required) - an outline Button that takes initial focus and closes the dialog on activation.; takes poetry_button props, not a block; with_cancel yields NOTHING to the block - no |param|, write content directly).
 - PART `alert-dialog` - Root wrapper around the trigger and the <dialog> element
 - PART `alert-dialog-content` - The role=alertdialog <dialog> panel - sizing, animation, and the open state ride here | states: data-open (panel is open (the shared dialog controller flips the pair at runtime)); data-closed (panel is closed (the server-rendered state)); data-size=default|sm (always - the resolved size)
@@ -24,7 +24,7 @@ Slots: trigger (The button that opens the dialog; keywords are forwarded as Butt
 - PART `alert-dialog-description` - The explanation, wired to aria-describedby (required slot)
 - PART `alert-dialog-footer` - The choice row - cancel then action
 In blocks: `destructive-panel` - for a screen, start from the block (MCP compose/describe_block, or `bin/rails g poetry:block`), not from scratch.
-- WIRING root: `poetry--core--dialog` registers; values dismissible, open (if open)
+- WIRING root: `poetry--core--dialog` registers; values dismissible, server_open (if open)
 - WIRING content: `poetry--core--dialog` actions close on cancel, backdropClose on click; targets dialog
 - WIRING trigger: `poetry--core--dialog` actions open
 - WIRING close: `poetry--core--dialog` actions close
@@ -168,7 +168,7 @@ Class: Poetry::Ui::Dialog::Component - BEM block `poetry-ui-dialog`.
 Slot REQUIRED: with_title (the accessible name) - a call without it raises.
 - `content_class:` (string) - Extra classes merged onto the <dialog> panel (e.g. "max-h-[50vh]" caps a top/bottom sheet).
 - `dismissible:` (boolean) - default true - Backdrop clicks close the dialog; false keeps confirmations from being dismissed accidentally (Esc still closes).
-- `open:` (boolean) - default false - Opens the dialog, as a modal, when the page arrives with it and when a later server render turns it on; a render that turns it off closes it. For a dialog the server decides is open, with or without a trigger. What a person does afterwards is theirs: a dialog they closed stays closed under a render that still says open. Needs JavaScript, as the trigger does.
+- `open:` (boolean) - default false - Opens the dialog, as a modal, when the page arrives with it and when a later server render turns it on; a render that turns it off closes it. For a dialog the server decides is open, with or without a trigger. What a person does afterwards is theirs: a dialog they closed stays closed under a render that still says open. Needs JavaScript, as the trigger does. It reaches the controller as its serverOpen value: the server's word, not the dialog's state, which is the open attribute on the <dialog>.
 - `show_close_button:` (boolean) - default true - Renders the corner X; false forces a deliberate footer choice (footer actions and Esc remain). Sheet inherits this.
 Slots: trigger (The trigger is a poetry Button wired to open the dialog - agents pass Button props: with_trigger(variant: :outline) { "Open" }.; takes poetry_button props, not a block; with_trigger yields NOTHING to the block - no |param|, write content directly), title (The heading - the dialog's accessible name; required.), description (Muted copy under the title, wired to aria-describedby.), footer (The action row at the bottom of the panel.).
 - PART `dialog` - Root wrapper around the trigger and the <dialog> element
@@ -177,7 +177,7 @@ Slots: trigger (The trigger is a poetry Button wired to open the dialog - agents
 - PART `dialog-title` - The heading - the dialog's accessible name (required slot)
 - PART `dialog-description` - Muted copy under the title, wired to aria-describedby
 - PART `dialog-footer` - Action row at the bottom of the panel
-- WIRING root: `poetry--core--dialog` registers; values dismissible, open (if open)
+- WIRING root: `poetry--core--dialog` registers; values dismissible, server_open (if open)
 - WIRING content: `poetry--core--dialog` actions close on cancel, backdropClose on click; targets dialog
 - WIRING trigger: `poetry--core--dialog` actions open
 - WIRING close: `poetry--core--dialog` actions close
@@ -201,7 +201,7 @@ Slot REQUIRED: with_title (the accessible name) - a call without it raises.
 - `content_class:` (string) - Extra classes merged onto the <dialog> panel (e.g. "max-h-[50vh]" caps a top/bottom sheet).
 - `dismissible:` (boolean) - default true - Backdrop clicks close the dialog; false keeps confirmations from being dismissed accidentally (Esc still closes).
 - `modal:` (boolean) - default true - Non-modal (false) opens with show() - no top layer, no scrim, no focus trap, no scroll lock; the page behind stays interactive. Esc (while focus is inside), the swipe, and any wired close button still exit; there is no backdrop to click, so pointer dismissal is off by nature.
-- `open:` (boolean) - default false - Opens the dialog, as a modal, when the page arrives with it and when a later server render turns it on; a render that turns it off closes it. For a dialog the server decides is open, with or without a trigger. What a person does afterwards is theirs: a dialog they closed stays closed under a render that still says open. Needs JavaScript, as the trigger does.
+- `open:` (boolean) - default false - Opens the dialog, as a modal, when the page arrives with it and when a later server render turns it on; a render that turns it off closes it. For a dialog the server decides is open, with or without a trigger. What a person does afterwards is theirs: a dialog they closed stays closed under a render that still says open. Needs JavaScript, as the trigger does. It reaches the controller as its serverOpen value: the server's word, not the dialog's state, which is the open attribute on the <dialog>.
 - `show_swipe_handle:` (boolean) - default false - Renders the grab pill so the swipe gesture is discoverable - direction: :down only; an edge panel raises. A sheet with snap_points: has its handle either way.
 - `snap_points:` () - Preset resting heights for a bottom sheet, ascending: fractions of the full height (0..1] or CSS px/rem lengths (["31rem", 1]). The popup runs full-height and opens at the first point; drags move between points, below the first dismisses, and the handle, a button here, steps between them on a press or a key. direction: :down only.
 Slots: trigger (The trigger is a poetry Button wired to open the dialog - agents pass Button props: with_trigger(variant: :outline) { "Open" }.; takes poetry_button props, not a block; with_trigger yields NOTHING to the block - no |param|, write content directly), title (The heading - the dialog's accessible name; required.), description (Muted copy under the title, wired to aria-describedby.), footer (The action row at the bottom of the panel.).
@@ -213,7 +213,7 @@ Slots: trigger (The trigger is a poetry Button wired to open the dialog - agents
 - PART `drawer-description` - Muted copy under the title, wired to aria-describedby
 - PART `drawer-body` - The scrollable content region between header and footer
 - PART `drawer-footer` - Action row pinned to the bottom of the popup
-- WIRING root: `poetry--core--drawer` registers; values dismissible, open (if open), direction, modal, snap_points (if), snap_announcement (if)
+- WIRING root: `poetry--core--drawer` registers; values dismissible, server_open (if open), direction, modal, snap_points (if), snap_announcement (if)
 - WIRING content: `poetry--core--drawer` actions close on cancel, backdropClose on click, escapeClose on keydown (unless modal), swipeStart on pointerdown, swipeMove on pointermove, swipeEnd on pointerup, swipeCancel on pointercancel, revealFocused on focusin (if); targets dialog
 - WIRING trigger: `poetry--core--drawer` actions open
 - WIRING close: 
@@ -410,7 +410,7 @@ Slot REQUIRED: with_title (the accessible name) - a call without it raises.
 - `side:` (symbol) - one of top|right|bottom|left, default "right", required - The edge the sheet slides in from - a physical direction (right stays right in RTL).
 - `content_class:` (string) - Extra classes merged onto the <dialog> panel (e.g. "max-h-[50vh]" caps a top/bottom sheet).
 - `dismissible:` (boolean) - default true - Backdrop clicks close the dialog; false keeps confirmations from being dismissed accidentally (Esc still closes).
-- `open:` (boolean) - default false - Opens the dialog, as a modal, when the page arrives with it and when a later server render turns it on; a render that turns it off closes it. For a dialog the server decides is open, with or without a trigger. What a person does afterwards is theirs: a dialog they closed stays closed under a render that still says open. Needs JavaScript, as the trigger does.
+- `open:` (boolean) - default false - Opens the dialog, as a modal, when the page arrives with it and when a later server render turns it on; a render that turns it off closes it. For a dialog the server decides is open, with or without a trigger. What a person does afterwards is theirs: a dialog they closed stays closed under a render that still says open. Needs JavaScript, as the trigger does. It reaches the controller as its serverOpen value: the server's word, not the dialog's state, which is the open attribute on the <dialog>.
 - `show_close_button:` (boolean) - default true - Renders the corner X; false forces a deliberate footer choice (footer actions and Esc remain). Sheet inherits this.
 Slots: trigger (The trigger is a poetry Button wired to open the dialog - agents pass Button props: with_trigger(variant: :outline) { "Open" }.; takes poetry_button props, not a block; with_trigger yields NOTHING to the block - no |param|, write content directly), title (The heading - the dialog's accessible name; required.), description (Muted copy under the title, wired to aria-describedby.), footer (The action row at the bottom of the panel.).
 - PART `sheet` - Root wrapper around the trigger and the <dialog> element
@@ -419,7 +419,7 @@ Slots: trigger (The trigger is a poetry Button wired to open the dialog - agents
 - PART `sheet-title` - The heading - the sheet's accessible name (required slot)
 - PART `sheet-description` - Muted copy under the title, wired to aria-describedby
 - PART `sheet-footer` - Action row pinned to the bottom of the panel
-- WIRING root: `poetry--core--sheet` registers; values dismissible, open (if open)
+- WIRING root: `poetry--core--sheet` registers; values dismissible, server_open (if open)
 - WIRING content: `poetry--core--sheet` actions close on cancel, backdropClose on click; targets dialog
 - WIRING trigger: `poetry--core--sheet` actions open
 - WIRING close: `poetry--core--sheet` actions close

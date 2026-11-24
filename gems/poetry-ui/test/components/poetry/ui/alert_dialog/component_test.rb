@@ -223,10 +223,12 @@ module Poetry
           fragment = doc(render_alert(open: true))
           root = fragment.css('[data-slot="alert-dialog"]').first
 
-          assert_equal "true", root["data-poetry--core--dialog-open-value"]
+          assert_equal "true", root["data-poetry--core--dialog-server-open-value"]
           assert_equal "false", root["data-poetry--core--dialog-dismissible-value"]
           refute fragment.css("dialog").first.key?("open")
-          assert_nil doc(render_alert).css('[data-slot="alert-dialog"]').first["data-poetry--core--dialog-open-value"]
+          plain = doc(render_alert).css('[data-slot="alert-dialog"]').first
+
+          assert_nil plain["data-poetry--core--dialog-server-open-value"]
         end
       end
     end

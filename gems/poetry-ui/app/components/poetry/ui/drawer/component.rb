@@ -61,7 +61,7 @@ module Poetry
             controller :drawer do
               register
               value :dismissible
-              value :open, if: :open
+              value :server_open, from: :open, if: :open
               value :direction
               value :modal
               value :snap_points, from: :snap_points_json, if: -> { snap_points.present? }

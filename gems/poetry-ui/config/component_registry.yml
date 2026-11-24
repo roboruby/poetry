@@ -251,7 +251,9 @@ components:
         when a later server render turns it on; a render that turns it off closes
         it. For a confirmation the server decides to ask, with or without a trigger.
         What a person does afterwards is theirs: a dialog they closed stays closed
-        under a render that still says open. Needs JavaScript, as the trigger does.'
+        under a render that still says open. Needs JavaScript, as the trigger does.
+        It reaches the controller as its serverOpen value: the server''s word, not
+        the dialog''s state, which is the open attribute on the <dialog>.'
     slots:
     - name: trigger
       many: false
@@ -313,13 +315,13 @@ components:
       values:
       - dismissible
       - hotkey
-      - open
+      - serverOpen
       actions:
       - backdropClose
       - close
       - lockScroll
       - open
-      - openValueChanged
+      - serverOpenValueChanged
       - toggle
       - unlockScroll
       events: []
@@ -383,7 +385,7 @@ components:
         registers: true
         values:
         - name: dismissible
-        - name: open
+        - name: server_open
           conditional: if open
     - element: content
       controllers:
@@ -3148,13 +3150,13 @@ components:
       values:
       - dismissible
       - hotkey
-      - open
+      - serverOpen
       actions:
       - backdropClose
       - close
       - lockScroll
       - open
-      - openValueChanged
+      - serverOpenValueChanged
       - toggle
       - unlockScroll
       events: []
@@ -5253,7 +5255,9 @@ components:
         when a later server render turns it on; a render that turns it off closes
         it. For a dialog the server decides is open, with or without a trigger. What
         a person does afterwards is theirs: a dialog they closed stays closed under
-        a render that still says open. Needs JavaScript, as the trigger does.'
+        a render that still says open. Needs JavaScript, as the trigger does. It reaches
+        the controller as its serverOpen value: the server''s word, not the dialog''s
+        state, which is the open attribute on the <dialog>.'
     - name: show_close_button
       type: boolean
       default: true
@@ -5295,13 +5299,13 @@ components:
       values:
       - dismissible
       - hotkey
-      - open
+      - serverOpen
       actions:
       - backdropClose
       - close
       - lockScroll
       - open
-      - openValueChanged
+      - serverOpenValueChanged
       - toggle
       - unlockScroll
       events: []
@@ -5352,7 +5356,7 @@ components:
         registers: true
         values:
         - name: dismissible
-        - name: open
+        - name: server_open
           conditional: if open
     - element: content
       controllers:
@@ -5433,7 +5437,9 @@ components:
         when a later server render turns it on; a render that turns it off closes
         it. For a dialog the server decides is open, with or without a trigger. What
         a person does afterwards is theirs: a dialog they closed stays closed under
-        a render that still says open. Needs JavaScript, as the trigger does.'
+        a render that still says open. Needs JavaScript, as the trigger does. It reaches
+        the controller as its serverOpen value: the server''s word, not the dialog''s
+        state, which is the open attribute on the <dialog>.'
     - name: show_swipe_handle
       type: boolean
       default: false
@@ -5488,7 +5494,7 @@ components:
       - dismissible
       - hotkey
       - modal
-      - open
+      - serverOpen
       - snapAnnouncement
       - snapPoints
       actions:
@@ -5497,8 +5503,8 @@ components:
       - escapeClose
       - lockScroll
       - open
-      - openValueChanged
       - revealFocused
+      - serverOpenValueChanged
       - snapKeydown
       - stepSnap
       - swipeCancel
@@ -5599,7 +5605,7 @@ components:
         registers: true
         values:
         - name: dismissible
-        - name: open
+        - name: server_open
           conditional: if open
         - name: direction
         - name: modal
@@ -11129,7 +11135,9 @@ components:
         when a later server render turns it on; a render that turns it off closes
         it. For a dialog the server decides is open, with or without a trigger. What
         a person does afterwards is theirs: a dialog they closed stays closed under
-        a render that still says open. Needs JavaScript, as the trigger does.'
+        a render that still says open. Needs JavaScript, as the trigger does. It reaches
+        the controller as its serverOpen value: the server''s word, not the dialog''s
+        state, which is the open attribute on the <dialog>.'
     - name: show_close_button
       type: boolean
       default: true
@@ -11171,13 +11179,13 @@ components:
       values:
       - dismissible
       - hotkey
-      - open
+      - serverOpen
       actions:
       - backdropClose
       - close
       - lockScroll
       - open
-      - openValueChanged
+      - serverOpenValueChanged
       - toggle
       - unlockScroll
       events: []
@@ -11227,7 +11235,7 @@ components:
         registers: true
         values:
         - name: dismissible
-        - name: open
+        - name: server_open
           conditional: if open
     - element: content
       controllers:

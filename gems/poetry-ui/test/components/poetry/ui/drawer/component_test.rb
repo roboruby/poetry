@@ -242,12 +242,12 @@ module Poetry
           html = render_drawer(open: true)
           root = html.css('[data-slot="drawer"]').first
 
-          assert_equal "true", root["data-poetry--core--drawer-open-value"]
-          assert_nil root["data-poetry--core--dialog-open-value"]
+          assert_equal "true", root["data-poetry--core--drawer-server-open-value"]
+          assert_nil root["data-poetry--core--dialog-server-open-value"]
           refute html.css("dialog").first.key?("open")
-          assert_nil render_drawer.css('[data-slot="drawer"]').first["data-poetry--core--drawer-open-value"]
+          assert_nil render_drawer.css('[data-slot="drawer"]').first["data-poetry--core--drawer-server-open-value"]
           assert_equal "true", render_drawer(open: true, modal: false)
-            .css('[data-slot="drawer"]').first["data-poetry--core--drawer-open-value"]
+            .css('[data-slot="drawer"]').first["data-poetry--core--drawer-server-open-value"]
         end
 
         def test_the_parents_show_close_button_is_hidden_from_the_contract

@@ -706,7 +706,7 @@
     }
   },
   "poetry--core--dialog": {
-    "doc": "The native-dialog primitive: borrow the PLATFORM overlay - showModal() gives the focus trap, Esc handling, top-layer stacking, and focus return for free; this controller adds what the platform doesn't: the data-open/data-closed pair for CSS variants, backdrop-click dismissal, a body scroll-lock, and the presence-hold close - exit flips the pair to data-closed and HOLDS the dialog through its CSS exit animation before the native close() (synchronous when no exit animation applies, so reduced-motion and unthemed hosts close instantly). Consumed by Dialog (and AlertDialog / CommandDialog / Sheet).\n\nThe open value is the server's word, and only the server writes it: a dialog rendered with it true opens when it arrives on the page, and a server render that changes it opens or closes the dialog. What a person does is never written back, so a dialog they closed stays closed under a render that still says open - nothing changed.",
+    "doc": "The native-dialog primitive: borrow the PLATFORM overlay - showModal() gives the focus trap, Esc handling, top-layer stacking, and focus return for free; this controller adds what the platform doesn't: the data-open/data-closed pair for CSS variants, backdrop-click dismissal, a body scroll-lock, and the presence-hold close - exit flips the pair to data-closed and HOLDS the dialog through its CSS exit animation before the native close() (synchronous when no exit animation applies, so reduced-motion and unthemed hosts close instantly). Consumed by Dialog (and AlertDialog / CommandDialog / Sheet).\n\nThe serverOpen value is the server's word, and only the server writes it: a dialog rendered with it true opens when it arrives on the page, and a server render that changes it opens or closes the dialog. What a person does is never written back, so a dialog they closed stays closed under a render that still says open - nothing changed. It is not named open because it is not the dialog's state: the other controllers keep a value of that name true to the screen, and this one would read false on a dialog a click opened. The state is the open attribute and the data-open/data-closed pair on the <dialog>.",
     "targets": [
       "dialog"
     ],
@@ -721,10 +721,10 @@
         "default": "",
         "doc": "OPT-IN global shortcut (\"meta+k\") toggling the dialog - the command-palette ⌘K affordance, shipped here because every consumer would otherwise write the same ten lines. \"meta\" matches metaKey OR ctrlKey (⌘K on mac, ^K elsewhere - the command-palette convention)."
       },
-      "open": {
+      "serverOpen": {
         "type": "Boolean",
         "default": false,
-        "doc": "Whether the server rendered the dialog open. Read when the dialog arrives and when a server render changes it; never written here."
+        "doc": "Whether the server rendered the dialog open. Read when the dialog arrives and when a server render changes it; never written here, so it is not the dialog's state (that is the <dialog>'s open attribute)."
       }
     },
     "classes": [],
@@ -735,7 +735,7 @@
       "disconnect",
       "lockScroll",
       "open",
-      "openValueChanged",
+      "serverOpenValueChanged",
       "toggle",
       "unlockScroll"
     ],
@@ -747,7 +747,7 @@
       "disconnect": "Tears the scope down: the scroll lock balanced, the hotkey and before-cache subscriptions gone. Subclasses that override this call super.",
       "lockScroll": "Takes the shared refcounted body scroll lock (scrollbar-width compensated) - subclasses (sheet/drawer/sidebar) inherit these entry points unchanged; the per-instance behavior keeps double-unlocks (disconnect after close) balanced.",
       "open": "Opens modally: showModal() (the platform trap, top-layer and focus return), the pair flip, and the body scroll lock. Returns the resulting state (what an agent tool reports back).",
-      "openValueChanged": "Stimulus value callback - a server render changed the open value on a connected dialog (a morph, a Turbo Stream that replaces the attribute): true opens it, false closes it. Each goes through the same open() and close() a click reaches, a subclass's included.",
+      "serverOpenValueChanged": "Stimulus value callback - a server render changed the serverOpen value on a connected dialog (a morph, a Turbo Stream that replaces the attribute): true opens it, false closes it. Each goes through the same open() and close() a click reaches, a subclass's included.",
       "toggle": "The toggle action (and the hotkey's landing): open <-> close.",
       "unlockScroll": "Balances {@link lockScroll}; safe when already unlocked."
     }
@@ -833,10 +833,10 @@
         "default": "",
         "doc": "OPT-IN global shortcut (\"meta+k\") toggling the dialog - the command-palette ⌘K affordance, shipped here because every consumer would otherwise write the same ten lines. \"meta\" matches metaKey OR ctrlKey (⌘K on mac, ^K elsewhere - the command-palette convention)."
       },
-      "open": {
+      "serverOpen": {
         "type": "Boolean",
         "default": false,
-        "doc": "Whether the server rendered the dialog open. Read when the dialog arrives and when a server render changes it; never written here."
+        "doc": "Whether the server rendered the dialog open. Read when the dialog arrives and when a server render changes it; never written here, so it is not the dialog's state (that is the <dialog>'s open attribute)."
       },
       "direction": {
         "type": "String",
@@ -868,8 +868,8 @@
       "escapeClose",
       "lockScroll",
       "open",
-      "openValueChanged",
       "revealFocused",
+      "serverOpenValueChanged",
       "snapKeydown",
       "stepSnap",
       "swipeCancel",
@@ -888,8 +888,8 @@
       "escapeClose": "The non-modal Escape exit (the component wires this keydown action only when modal is false): a non-modal dialog never fires cancel, so Esc needs its own path while focus is inside; modal drawers ride the native cancel.",
       "lockScroll": "Takes the shared refcounted body scroll lock (scrollbar-width compensated) - subclasses (sheet/drawer/sidebar) inherit these entry points unchanged; the per-instance behavior keeps double-unlocks (disconnect after close) balanced.",
       "open": "Opens per the modal value: showModal() plus the scroll lock, or the non-modal show() (no top layer - the component pins the panel; the body comment). The first snap offset lands BEFORE the enter transition starts, then the animated entry runs.",
-      "openValueChanged": "Stimulus value callback - a server render changed the open value on a connected dialog (a morph, a Turbo Stream that replaces the attribute): true opens it, false closes it. Each goes through the same open() and close() a click reaches, a subclass's included.",
       "revealFocused": "The dialog's focusin action on a sheet with snap points: a control that takes focus below the window is brought into view by raising the sheet to its highest point. The part of a sheet under the window cannot be scrolled to, so focus there would go unseen.",
+      "serverOpenValueChanged": "Stimulus value callback - a server render changed the serverOpen value on a connected dialog (a morph, a Turbo Stream that replaces the attribute): true opens it, false closes it. Each goes through the same open() and close() a click reaches, a subclass's included.",
       "snapKeydown": "The handle's keydown action: the up arrow raises the sheet a point and the down arrow lowers it, Home rests it at the first point and End at the highest. No key takes it past either end, so none dismisses it.",
       "stepSnap": "The handle's click action: moves the sheet to its next snap point, and from the highest back to the first. Enter and Space on the handle arrive here as a click, and so does an assistive technology's press. A pointer's press was answered when it was released, so the click that follows it is let go.",
       "swipeCancel": "The pointercancel action: abandons the drag and snaps home.",
@@ -1998,10 +1998,10 @@
         "default": "",
         "doc": "OPT-IN global shortcut (\"meta+k\") toggling the dialog - the command-palette ⌘K affordance, shipped here because every consumer would otherwise write the same ten lines. \"meta\" matches metaKey OR ctrlKey (⌘K on mac, ^K elsewhere - the command-palette convention)."
       },
-      "open": {
+      "serverOpen": {
         "type": "Boolean",
         "default": false,
-        "doc": "Whether the server rendered the dialog open. Read when the dialog arrives and when a server render changes it; never written here."
+        "doc": "Whether the server rendered the dialog open. Read when the dialog arrives and when a server render changes it; never written here, so it is not the dialog's state (that is the <dialog>'s open attribute)."
       }
     },
     "classes": [],
@@ -2012,7 +2012,7 @@
       "disconnect",
       "lockScroll",
       "open",
-      "openValueChanged",
+      "serverOpenValueChanged",
       "toggle",
       "unlockScroll"
     ],
@@ -2024,7 +2024,7 @@
       "disconnect": "Tears the scope down: the scroll lock balanced, the hotkey and before-cache subscriptions gone. Subclasses that override this call super.",
       "lockScroll": "Takes the shared refcounted body scroll lock (scrollbar-width compensated) - subclasses (sheet/drawer/sidebar) inherit these entry points unchanged; the per-instance behavior keeps double-unlocks (disconnect after close) balanced.",
       "open": "Opens with the animated entry: showModal(), then the presence enter so the data-starting-style hook fires like every other presence consumer (the exit half is inherited - the base close() already holds through the slide-out).",
-      "openValueChanged": "Stimulus value callback - a server render changed the open value on a connected dialog (a morph, a Turbo Stream that replaces the attribute): true opens it, false closes it. Each goes through the same open() and close() a click reaches, a subclass's included.",
+      "serverOpenValueChanged": "Stimulus value callback - a server render changed the serverOpen value on a connected dialog (a morph, a Turbo Stream that replaces the attribute): true opens it, false closes it. Each goes through the same open() and close() a click reaches, a subclass's included.",
       "toggle": "The toggle action (and the hotkey's landing): open <-> close.",
       "unlockScroll": "Balances {@link lockScroll}; safe when already unlocked."
     }

@@ -4,7 +4,7 @@ import { registerPoetryControllers } from "@poetry/controllers"
 import { keepsAttribute } from "@poetry/controllers/helpers/morph_guard"
 import { resetScrollLock } from "@poetry/controllers/helpers/scroll_lock"
 
-// The open value of the dialog family (dialog, sheet, drawer): the
+// The serverOpen value of the dialog family (dialog, sheet, drawer): the
 // server's word, which only the server writes. What this file proves: a
 // dialog rendered open opens once when it arrives; a server render that
 // changes the value opens or closes it; what a person did is never
@@ -19,7 +19,7 @@ const el = (id) => document.getElementById(id)
 
 const markup = (identifier, { open = null, values = "" } = {}) => `
   <div id="root" data-controller="${identifier}"
-       ${open === null ? "" : `data-${identifier}-open-value="${open}"`} ${values}>
+       ${open === null ? "" : `data-${identifier}-server-open-value="${open}"`} ${values}>
     <button id="trigger" type="button" data-action="${identifier}#open">Open</button>
     <dialog id="dlg" data-closed data-${identifier}-target="dialog"
             data-action="cancel->${identifier}#close click->${identifier}#backdropClose">
@@ -51,12 +51,12 @@ afterEach(async () => {
 })
 
 const serverSays = async (identifier, open) => {
-  if (open === null) el("root").removeAttribute(`data-${identifier}-open-value`)
-  else el("root").setAttribute(`data-${identifier}-open-value`, String(open))
+  if (open === null) el("root").removeAttribute(`data-${identifier}-server-open-value`)
+  else el("root").setAttribute(`data-${identifier}-server-open-value`, String(open))
   await nextFrame()
 }
 
-describe("poetry--core--dialog: the open value", () => {
+describe("poetry--core--dialog: the serverOpen value", () => {
   const dialog = "poetry--core--dialog"
 
   it("a dialog rendered open opens as a modal when it arrives, once, with the scroll locked", async () => {
@@ -99,7 +99,7 @@ describe("poetry--core--dialog: the open value", () => {
   it("the controller never writes the value: opening and closing by hand leave the attribute alone", async () => {
     await mount(dialog)
     el("trigger").click()
-    expect(el("root").hasAttribute(`data-${dialog}-open-value`)).toBe(false)
+    expect(el("root").hasAttribute(`data-${dialog}-server-open-value`)).toBe(false)
 
     el("root").remove()
     await nextFrame()
@@ -108,7 +108,20 @@ describe("poetry--core--dialog: the open value", () => {
     el("closer").click()
 
     expect(el("dlg").open).toBe(false)
-    expect(el("root").getAttribute(`data-${dialog}-open-value`)).toBe("true")
+    expect(el("root").getAttribute(`data-${dialog}-server-open-value`)).toBe("true")
+  })
+
+  // Eight other controllers keep a value named open true to the screen.
+  // This one is the server's word, so it is not named open: a tool or a
+  // script that reads it must not take it for the dialog's state.
+  it("is not named open: a dialog a click opened still reads the server's word, false", async () => {
+    await mount(dialog)
+    el("trigger").click()
+    const controller = application.getControllerForElementAndIdentifier(el("root"), dialog)
+
+    expect(el("dlg").open).toBe(true)
+    expect(controller.serverOpenValue).toBe(false)
+    expect("openValue" in controller).toBe(false)
   })
 
   it("what a person closed stays closed under a render that still says open", async () => {
@@ -191,7 +204,7 @@ describe("poetry--core--dialog: the open value", () => {
   })
 })
 
-describe("poetry--core--sheet: the open value", () => {
+describe("poetry--core--sheet: the serverOpen value", () => {
   const sheet = "poetry--core--sheet"
 
   it("a sheet rendered open arrives through the sheet's own entrance", async () => {
@@ -213,7 +226,7 @@ describe("poetry--core--sheet: the open value", () => {
   })
 })
 
-describe("poetry--core--drawer: the open value", () => {
+describe("poetry--core--drawer: the serverOpen value", () => {
   const drawer = "poetry--core--drawer"
 
   it("a drawer rendered open arrives as a modal", async () => {

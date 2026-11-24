@@ -127,7 +127,7 @@ module Poetry
           fragment = Nokogiri::HTML5.fragment(render_dialog(open: true))
           dialog = fragment.at_css("dialog")
 
-          assert_equal "true", fragment.at_css('[data-slot="dialog"]')["data-poetry--core--dialog-open-value"]
+          assert_equal "true", fragment.at_css('[data-slot="dialog"]')["data-poetry--core--dialog-server-open-value"]
           refute dialog.key?("open"), "the server never renders a dialog natively open"
           assert dialog.key?("data-closed"), "closed is the rendered state; the controller opens it on connect"
           refute dialog.key?("data-open")
@@ -136,9 +136,9 @@ module Poetry
         def test_a_dialog_carries_no_open_value_unless_asked
           fragment = Nokogiri::HTML5.fragment(render_dialog)
 
-          assert_nil fragment.at_css('[data-slot="dialog"]')["data-poetry--core--dialog-open-value"]
+          assert_nil fragment.at_css('[data-slot="dialog"]')["data-poetry--core--dialog-server-open-value"]
           assert_nil Nokogiri::HTML5.fragment(render_dialog(open: false))
-                                    .at_css('[data-slot="dialog"]')["data-poetry--core--dialog-open-value"]
+                                    .at_css('[data-slot="dialog"]')["data-poetry--core--dialog-server-open-value"]
         end
 
         def test_a_dialog_the_server_opens_needs_no_trigger
@@ -148,7 +148,7 @@ module Poetry
           end.to_html
           fragment = Nokogiri::HTML5.fragment(html)
 
-          assert_equal "true", fragment.at_css('[data-slot="dialog"]')["data-poetry--core--dialog-open-value"]
+          assert_equal "true", fragment.at_css('[data-slot="dialog"]')["data-poetry--core--dialog-server-open-value"]
           assert_empty(fragment.css("button").select { |button| button["data-action"].to_s.end_with?("#open") })
           assert fragment.at_css("dialog h2"), "the title is still the accessible name"
         end

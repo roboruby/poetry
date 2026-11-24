@@ -1417,7 +1417,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/alert_dialog/component.rb",
-          "line": 143
+          "line": 145
         },
         {
           "name": "description",
@@ -1458,7 +1458,7 @@
           "scope": "instance",
           "group": "Options",
           "signature": "",
-          "docstring": "Opens the dialog, as a modal, when the page arrives with it and when a later server render turns it on; a render that turns it off closes it. For a confirmation the server decides to ask, with or without a trigger. What a person does afterwards is theirs: a dialog they closed stays closed under a render that still says open. Needs JavaScript, as the trigger does.\n\nConstructor option `open:`.",
+          "docstring": "Opens the dialog, as a modal, when the page arrives with it and when a later server render turns it on; a render that turns it off closes it. For a confirmation the server decides to ask, with or without a trigger. What a person does afterwards is theirs: a dialog they closed stays closed under a render that still says open. Needs JavaScript, as the trigger does. It reaches the controller as its serverOpen value: the server's word, not the dialog's state, which is the open attribute on the <dialog>.\n\nConstructor option `open:`.",
           "params": [],
           "return": {
             "types": [
@@ -12295,7 +12295,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/dialog/component.rb",
-          "line": 125
+          "line": 127
         },
         {
           "name": "description",
@@ -12329,7 +12329,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/dialog/component.rb",
-          "line": 118
+          "line": 120
         },
         {
           "name": "footer",
@@ -12353,7 +12353,7 @@
           "scope": "instance",
           "group": "Options",
           "signature": "",
-          "docstring": "Opens the dialog, as a modal, when the page arrives with it and when a later server render turns it on; a render that turns it off closes it. For a dialog the server decides is open, with or without a trigger. What a person does afterwards is theirs: a dialog they closed stays closed under a render that still says open. Needs JavaScript, as the trigger does.\n\nConstructor option `open:`.",
+          "docstring": "Opens the dialog, as a modal, when the page arrives with it and when a later server render turns it on; a render that turns it off closes it. For a dialog the server decides is open, with or without a trigger. What a person does afterwards is theirs: a dialog they closed stays closed under a render that still says open. Needs JavaScript, as the trigger does. It reaches the controller as its serverOpen value: the server's word, not the dialog's state, which is the open attribute on the <dialog>.\n\nConstructor option `open:`.",
           "params": [],
           "return": {
             "types": [
@@ -12380,7 +12380,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/dialog/component.rb",
-          "line": 122
+          "line": 124
         },
         {
           "name": "title",

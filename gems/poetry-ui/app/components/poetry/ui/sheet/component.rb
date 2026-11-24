@@ -47,7 +47,7 @@ module Poetry
             controller :sheet do
               register
               value :dismissible
-              value :open, if: :open
+              value :server_open, from: :open, if: :open
             end
           end
           on :content do

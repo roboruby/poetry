@@ -110,7 +110,7 @@ module Poetry
               register
               # The posture IS the identity - never caller-settable.
               value :dismissible, false
-              value :open, if: :open
+              value :server_open, from: :open, if: :open
             end
           end
           on :content do
@@ -139,7 +139,9 @@ module Poetry
                                      "server render turns it on; a render that turns it off closes it. For a " \
                                      "confirmation the server decides to ask, with or without a trigger. What a " \
                                      "person does afterwards is theirs: a dialog they closed stays closed under a " \
-                                     "render that still says open. Needs JavaScript, as the trigger does."
+                                     "render that still says open. Needs JavaScript, as the trigger does. It " \
+                                     "reaches the controller as its serverOpen value: the server's word, not " \
+                                     "the dialog's state, which is the open attribute on the <dialog>."
         option :content_class, :string, doc: "Extra classes merged onto the panel element."
 
         part "alert-dialog", "Root wrapper around the trigger and the <dialog> element"
