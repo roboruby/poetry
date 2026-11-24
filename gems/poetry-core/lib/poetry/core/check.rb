@@ -82,6 +82,22 @@ module Poetry
         # The cascade exit: the important modifier on one class token,
         # trailing (pl-2!) or the legacy leading form (!pl-2).
         IMPORTANT_MODIFIER = /\A!.|.!\z/
+        # The role a palette family most often plays, where it has one: the
+        # semantic token a color-scale utility stands in for. Purple, pink
+        # and their neighbours have none and are left out.
+        FAMILY_ROLES = {
+          "red" => "destructive", "rose" => "destructive",
+          "green" => "success", "emerald" => "success", "lime" => "success", "teal" => "success",
+          "amber" => "warning", "yellow" => "warning", "orange" => "warning",
+          "blue" => "info", "sky" => "info", "cyan" => "info", "indigo" => "info"
+        }.freeze
+        # The grey families, read by what the utility paints, not by a role.
+        NEUTRAL_FAMILIES = %w[slate gray zinc neutral stone].freeze
+        # The utilities that draw a line: a grey there is the border token.
+        LINE_UTILITIES = %w[border divide outline].freeze
+        # One palette class apart: variants, utility, family, shade, opacity.
+        PALETTE_CLASS = %r{\A(?<variants>(?:[^:\s]+:)*)!?(?<utility>#{COLOR_UTILITIES.join("|")})-
+                           (?<family>#{COLOR_FAMILIES.join("|")})-(?<shade>\d{2,3})(?<opacity>/[\w.\[\]%]+)?!?\z}x
         # A color literal in an inline style (color: #333; background:
         # rgb(...)) - a url(#fragment) is not a color.
         STYLE_COLOR = /(?<!url\()#\h{3,8}\b|\b(?:#{COLOR_FUNCTIONS.join("|")})\([^)]*\)/i
@@ -390,6 +406,46 @@ module Poetry
           class_string.split.select { |token| token.match?(RAW_COLOR) || token.match?(ARBITRARY_COLOR) }
         end
 
+        # The semantic token a palette class most likely stands for, as
+        # the class to write in its place (variants and opacity kept), or
+        # nil where the family has no role or the class is an arbitrary
+        # literal. A red is destructive, a green success, an amber
+        # warning, a blue info (or the primary, on a filled background); a
+        # grey is read by what it paints: text is foreground or muted
+        # foreground by its shade, a pale background is muted, a line is
+        # the border. A pale status background is the status at a tenth.
+        #
+        # @param token [String] one class token (`hover:bg-red-600`)
+        # @return [String, nil] the class to use (`hover:bg-destructive`)
+        def token_for(token)
+          parts = PALETTE_CLASS.match(token) or return
+          shade = parts[:shade].to_i
+          neutral = NEUTRAL_FAMILIES.include?(parts[:family])
+          named = neutral ? neutral_token(parts[:utility], shade) : role_token(parts, shade)
+          named && named.split(" or ").map { |name| "#{parts[:variants]}#{name}" }.join(" or ")
+        end
+
+        # A grey as the token for what the utility paints, or nil.
+        def neutral_token(utility, shade)
+          return "#{utility}-border" if LINE_UTILITIES.include?(utility)
+          return "ring-ring" if utility == "ring"
+          return ("bg-muted" if shade <= 200) if utility == "bg"
+          return unless %w[text fill stroke].include?(utility)
+
+          shade >= 700 ? "#{utility}-foreground" : "#{utility}-muted-foreground"
+        end
+
+        # A status family as its role on the utility, or nil for a family with none.
+        def role_token(parts, shade)
+          role = FAMILY_ROLES[parts[:family]] or return
+          utility = parts[:utility]
+          return "#{utility}-#{role}#{parts[:opacity]}" unless utility == "bg"
+          return "bg-#{role}#{parts[:opacity] || "/10"}" if shade <= 200
+
+          filled = "bg-#{role}#{parts[:opacity]}"
+          role == "info" ? "bg-primary#{parts[:opacity]} or #{filled}" : filled
+        end
+
         # Class tokens carrying the important modifier.
         def important_tokens(class_string)
           class_string.split.grep(IMPORTANT_MODIFIER)
@@ -400,7 +456,7 @@ module Poetry
           style_string.scan(STYLE_COLOR)
         end
 
-        private :slots_of, :slot_extras_of
+        private :slots_of, :slot_extras_of, :neutral_token, :role_token
       end
 
       # Lints one ERB source string. Rules split cleanly: the Ruby-call rules
@@ -1564,7 +1620,8 @@ module Poetry
           colors = (@mail ? [] : @catalog.raw_colors(value).uniq).map do |token|
             Finding.new(rule: "raw-color", severity: :warning,
                         message: "raw color class #{token.inspect} - use a semantic token " \
-                                 "(bg-primary, text-destructive, ...) or add one to the theme", line: line)
+                                 "(bg-primary, text-destructive, ...) or add one to the theme", line: line,
+                        suggestion: @catalog.token_for(token))
           end
           important = @catalog.important_tokens(value).uniq.map do |token|
             Finding.new(rule: "important-modifier", severity: :warning,

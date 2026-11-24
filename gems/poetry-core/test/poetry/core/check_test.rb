@@ -1589,6 +1589,59 @@ module Poetry
         assert_includes finding.message, "bg-red-500"
       end
 
+      # A palette class is read for the token it stands in for: the role
+      # its family most often plays, on the same utility.
+      def test_a_raw_color_names_the_token_it_most_likely_stands_for
+        named = { "bg-red-500" => "bg-destructive", "text-green-600" => "text-success",
+                  "border-amber-300" => "border-warning", "text-blue-700" => "text-info",
+                  "ring-rose-500" => "ring-destructive", "from-emerald-400" => "from-success",
+                  "text-gray-500" => "text-muted-foreground", "text-slate-900" => "text-foreground",
+                  "bg-zinc-100" => "bg-muted", "border-gray-200" => "border-border",
+                  "divide-neutral-200" => "divide-border", "ring-stone-300" => "ring-ring",
+                  "fill-gray-400" => "fill-muted-foreground" }
+
+        named.each do |written, token|
+          finding = first(%(<div class="#{written}"></div>), "raw-color")
+
+          assert_equal token, finding.suggestion, written
+          assert_includes finding.to_s, "(did you mean #{token}?)"
+        end
+      end
+
+      def test_a_pale_status_background_is_a_tint_and_a_filled_blue_may_be_the_primary
+        tint = first(%(<div class="bg-green-100"></div>), "raw-color")
+        filled = first(%(<button class="bg-blue-600"></button>), "raw-color")
+
+        assert_equal "bg-success/10", tint.suggestion
+        assert_equal "bg-primary or bg-info", filled.suggestion
+      end
+
+      def test_the_token_keeps_the_classes_variants_and_its_opacity
+        hover = first(%(<a class="hover:bg-red-600"></a>), "raw-color")
+        dark = first(%(<p class="dark:md:text-gray-400"></p>), "raw-color")
+        faded = first(%(<div class="bg-red-500/50"></div>), "raw-color")
+        pale = first(%(<div class="bg-amber-50/80"></div>), "raw-color")
+        blue = first(%(<a class="hover:bg-sky-500"></a>), "raw-color")
+
+        assert_equal "hover:bg-destructive", hover.suggestion
+        assert_equal "dark:md:text-muted-foreground", dark.suggestion
+        assert_equal "bg-destructive/50", faded.suggestion
+        assert_equal "bg-warning/80", pale.suggestion, "an opacity that was written is kept, not replaced by the tint's"
+        assert_equal "hover:bg-primary or hover:bg-info", blue.suggestion
+      end
+
+      # A family with no role, a grey where no token is the plain reading,
+      # and a literal typed into the class are left to the reader.
+      def test_no_token_is_named_where_none_is_the_plain_reading
+        ["bg-purple-500", "text-pink-600", "bg-gray-700", "from-slate-200", "bg-[#6366f1]",
+         "text-[oklch(0.7_0.1_250)]"].each do |written|
+          finding = first(%(<div class="#{written}"></div>), "raw-color")
+
+          assert_nil finding.suggestion, written
+          refute_includes finding.to_s, "did you mean"
+        end
+      end
+
       def test_a_mailer_template_keeps_its_inline_colors_and_every_other_rule
         source = %(<td style="color:#18181b"><span class="text-[#6366f1]">hi</span></td>\n<%= poetry_nope %>)
 
