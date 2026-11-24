@@ -73,6 +73,19 @@ module Poetry
         ERB
       end
 
+      # The Dialog page's open: snippet (same reason as above: ERB tags
+      # can't live in Ruby strings inside a template).
+      def dialog_server_open_usage
+        <<~ERB.strip
+          <%# /profile?edit=1 arrives with the editor open; /profile arrives with it closed %>
+          <%= poetry_dialog(open: params[:edit].present?) do |dialog| %>
+            <% dialog.with_trigger(variant: :outline) { "Edit profile" } %>
+            <% dialog.with_title { "Edit profile" } %>
+            <%= render "form", profile: @profile %>
+          <% end %>
+        ERB
+      end
+
       # The /pagination guide's per-gem setup snippets (same reason as above:
       # ERB tags can't live in Ruby strings inside a template).
       def pagination_guide_snippets

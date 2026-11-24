@@ -1359,7 +1359,7 @@
       "path": "Poetry::Ui::AlertDialog::Component",
       "type": "class",
       "superclass": "Poetry::Core::Component",
-      "docstring": "A modal confirmation that must be answered before anything else.\nBuilt on the native <dialog> element: clicking the backdrop never\ndismisses it, though Esc still cancels. Use it for destructive or\nirreversible actions; for anything needing input, use Dialog.\n\nTitle and description are both required, as are the action and\ncancel buttons - both close the dialog when activated, and cancel\n(the least-destructive choice) takes initial focus. There is no\ncorner close button.\n\n**Anatomy** (`data-slot` parts):\n\n- `alert-dialog` - Root wrapper around the trigger and the <dialog> element\n- `alert-dialog-content` - The role=alertdialog <dialog> panel - sizing, animation, and the open state ride here\n- `alert-dialog-header` - Title block - holds the optional media well, the title, and the description\n- `alert-dialog-media` - The optional media well above the title (an icon or illustration) - the header's first row; absent unless with_media is used\n- `alert-dialog-title` - The heading - the alertdialog's accessible name (required slot)\n- `alert-dialog-description` - The explanation, wired to aria-describedby (required slot)\n- `alert-dialog-footer` - The choice row - cancel then action",
+      "docstring": "A modal confirmation that must be answered before anything else.\nBuilt on the native <dialog> element: clicking the backdrop never\ndismisses it, though Esc still cancels. Use it for destructive or\nirreversible actions; for anything needing input, use Dialog.\n\nTitle and description are both required, as are the action and\ncancel buttons - both close the dialog when activated, and cancel\n(the least-destructive choice) takes initial focus. There is no\ncorner close button.\n\nA click on the trigger opens it. `open: true` is for the\nconfirmation the server decides to ask: the page arrives with it,\nor a later render turns it on. The answer is still the person's.\n\n**Anatomy** (`data-slot` parts):\n\n- `alert-dialog` - Root wrapper around the trigger and the <dialog> element\n- `alert-dialog-content` - The role=alertdialog <dialog> panel - sizing, animation, and the open state ride here\n- `alert-dialog-header` - Title block - holds the optional media well, the title, and the description\n- `alert-dialog-media` - The optional media well above the title (an icon or illustration) - the header's first row; absent unless with_media is used\n- `alert-dialog-title` - The heading - the alertdialog's accessible name (required slot)\n- `alert-dialog-description` - The explanation, wired to aria-describedby (required slot)\n- `alert-dialog-footer` - The choice row - cancel then action",
       "examples": [
         {
           "title": "Destructive confirmation",
@@ -1383,7 +1383,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/alert_dialog/component.rb",
-          "line": 69
+          "line": 75
         },
         {
           "name": "cancel",
@@ -1400,7 +1400,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/alert_dialog/component.rb",
-          "line": 87
+          "line": 93
         },
         {
           "name": "content_class",
@@ -1417,7 +1417,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/alert_dialog/component.rb",
-          "line": 130
+          "line": 143
         },
         {
           "name": "description",
@@ -1434,7 +1434,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/alert_dialog/component.rb",
-          "line": 67
+          "line": 73
         },
         {
           "name": "media",
@@ -1451,7 +1451,24 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/alert_dialog/component.rb",
-          "line": 68
+          "line": 74
+        },
+        {
+          "name": "open",
+          "scope": "instance",
+          "group": "Options",
+          "signature": "",
+          "docstring": "Opens the dialog, as a modal, when the page arrives with it and when a later server render turns it on; a render that turns it off closes it. For a confirmation the server decides to ask, with or without a trigger. What a person does afterwards is theirs: a dialog they closed stays closed under a render that still says open. Needs JavaScript, as the trigger does.\n\nConstructor option `open:`.",
+          "params": [],
+          "return": {
+            "types": [
+              "Boolean"
+            ],
+            "text": "defaults to `false`"
+          },
+          "examples": [],
+          "file": "app/components/poetry/ui/alert_dialog/component.rb",
+          "line": 137
         },
         {
           "name": "size",
@@ -1468,7 +1485,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/alert_dialog/component.rb",
-          "line": 127
+          "line": 134
         },
         {
           "name": "title",
@@ -1485,7 +1502,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/alert_dialog/component.rb",
-          "line": 66
+          "line": 72
         },
         {
           "name": "trigger",
@@ -1502,7 +1519,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/alert_dialog/component.rb",
-          "line": 54
+          "line": 60
         },
         {
           "name": "with_action",
@@ -1519,7 +1536,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/alert_dialog/component.rb",
-          "line": 69
+          "line": 75
         },
         {
           "name": "with_cancel",
@@ -1536,7 +1553,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/alert_dialog/component.rb",
-          "line": 87
+          "line": 93
         },
         {
           "name": "with_description",
@@ -1553,7 +1570,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/alert_dialog/component.rb",
-          "line": 67
+          "line": 73
         },
         {
           "name": "with_media",
@@ -1570,7 +1587,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/alert_dialog/component.rb",
-          "line": 68
+          "line": 74
         },
         {
           "name": "with_title",
@@ -1587,7 +1604,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/alert_dialog/component.rb",
-          "line": 66
+          "line": 72
         },
         {
           "name": "with_trigger",
@@ -1604,7 +1621,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/alert_dialog/component.rb",
-          "line": 54
+          "line": 60
         }
       ],
       "constants": [
@@ -12250,11 +12267,15 @@
       "path": "Poetry::Ui::Dialog::Component",
       "type": "class",
       "superclass": "Poetry::Core::Component",
-      "docstring": "A modal dialog built ON the platform: a native <dialog> +\nshowModal() owns focus trapping, Esc, top-layer stacking, and\nfocus return; poetry adds the data-open/data-closed pair,\nbackdrop dismissal, and the scroll lock. The title is REQUIRED\n(the accessible name - aria-labelledby is always wired).\n\n**Anatomy** (`data-slot` parts):\n\n- `dialog` - Root wrapper around the trigger and the <dialog> element\n- `dialog-content` - The <dialog> panel - positioning, animation, and the open state ride here\n- `dialog-header` - Title block at the top of the panel\n- `dialog-title` - The heading - the dialog's accessible name (required slot)\n- `dialog-description` - Muted copy under the title, wired to aria-describedby\n- `dialog-footer` - Action row at the bottom of the panel",
+      "docstring": "A modal dialog built ON the platform: a native <dialog> +\nshowModal() owns focus trapping, Esc, top-layer stacking, and\nfocus return; poetry adds the data-open/data-closed pair,\nbackdrop dismissal, and the scroll lock. The title is REQUIRED\n(the accessible name - aria-labelledby is always wired).\n\nA click on the trigger opens it. `open: true` is for the dialog\nthe server decides is open: the page arrives with it, or a later\nrender turns it on. The native `open` attribute is never rendered\n(a dialog opened by it is not modal); the controller opens the\ndialog as a modal when it connects.\n\n**Anatomy** (`data-slot` parts):\n\n- `dialog` - Root wrapper around the trigger and the <dialog> element\n- `dialog-content` - The <dialog> panel - positioning, animation, and the open state ride here\n- `dialog-header` - Title block at the top of the panel\n- `dialog-title` - The heading - the dialog's accessible name (required slot)\n- `dialog-description` - Muted copy under the title, wired to aria-describedby\n- `dialog-footer` - Action row at the bottom of the panel",
       "examples": [
         {
           "title": "A confirmation dialog",
           "text": "render Poetry::Ui::Dialog::Component.new do |dialog|\n  dialog.with_trigger(variant: :outline) { \"Open\" }\n  dialog.with_title { \"Are you sure?\" }\n  dialog.with_description { \"This cannot be undone.\" }\nend"
+        },
+        {
+          "title": "A dialog the address opens, with no trigger on the page",
+          "text": "render Poetry::Ui::Dialog::Component.new(open: params[:edit].present?) do |dialog|\n  dialog.with_title { \"Edit profile\" }\nend"
         }
       ],
       "file": "app/components/poetry/ui/dialog/component.rb",
@@ -12274,7 +12295,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/dialog/component.rb",
-          "line": 106
+          "line": 125
         },
         {
           "name": "description",
@@ -12291,7 +12312,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/dialog/component.rb",
-          "line": 55
+          "line": 67
         },
         {
           "name": "dismissible",
@@ -12308,7 +12329,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/dialog/component.rb",
-          "line": 99
+          "line": 118
         },
         {
           "name": "footer",
@@ -12325,7 +12346,24 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/dialog/component.rb",
-          "line": 56
+          "line": 68
+        },
+        {
+          "name": "open",
+          "scope": "instance",
+          "group": "Options",
+          "signature": "",
+          "docstring": "Opens the dialog, as a modal, when the page arrives with it and when a later server render turns it on; a render that turns it off closes it. For a dialog the server decides is open, with or without a trigger. What a person does afterwards is theirs: a dialog they closed stays closed under a render that still says open. Needs JavaScript, as the trigger does.\n\nConstructor option `open:`.",
+          "params": [],
+          "return": {
+            "types": [
+              "Boolean"
+            ],
+            "text": "defaults to `false`"
+          },
+          "examples": [],
+          "file": "app/components/poetry/ui/dialog/component.rb",
+          "line": 112
         },
         {
           "name": "show_close_button",
@@ -12342,7 +12380,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/dialog/component.rb",
-          "line": 103
+          "line": 122
         },
         {
           "name": "title",
@@ -12359,7 +12397,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/dialog/component.rb",
-          "line": 54
+          "line": 66
         },
         {
           "name": "trigger",
@@ -12376,7 +12414,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/dialog/component.rb",
-          "line": 41
+          "line": 53
         },
         {
           "name": "with_description",
@@ -12393,7 +12431,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/dialog/component.rb",
-          "line": 55
+          "line": 67
         },
         {
           "name": "with_footer",
@@ -12410,7 +12448,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/dialog/component.rb",
-          "line": 56
+          "line": 68
         },
         {
           "name": "with_title",
@@ -12427,7 +12465,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/dialog/component.rb",
-          "line": 54
+          "line": 66
         },
         {
           "name": "with_trigger",
@@ -12444,7 +12482,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/dialog/component.rb",
-          "line": 41
+          "line": 53
         }
       ],
       "constants": [
@@ -12455,7 +12493,7 @@
         },
         {
           "name": "AGENT_RULES",
-          "value": "[\n  ComposableTrigger::AGENT_RULE,\n  \"Open dialogs with with_trigger(...) - never a hand-wired button.\",\n  \"with_title is REQUIRED (the accessible name); with_description when the purpose needs explai",
+          "value": "[\n  ComposableTrigger::AGENT_RULE,\n  \"Open dialogs with with_trigger(...) - never a hand-wired button.\",\n  \"open: true is for a dialog the SERVER decides is open (the address means it, or it arrives i",
           "docstring": "Projected into the registry, llms.txt, and the agent surface."
         },
         {
@@ -12781,7 +12819,7 @@
       "path": "Poetry::Ui::Drawer::Component",
       "type": "class",
       "superclass": "Poetry::Ui::Dialog::Component",
-      "docstring": "A drawer: an edge-anchored dialog you can SWIPE away, most at\nhome as the mobile bottom sheet. Everything hard is inherited\nfrom Dialog (the native <dialog> focus trap, required title,\ndismissible:); the drawer adds the swipe gesture, the\nedge-rounded popup with transition-driven enter/exit, the\noptional grab handle, and snap_points: preset resting heights\nfor bottom sheets. A sheet with snap points always has its\nhandle, and there it is a button: a press, Enter or Space moves\nthe sheet to its next height, so a drag is never the only way\nto what the sheet holds below the window.\n\nNested drawer stacking visuals and bleed are not supported.\n\n**Anatomy** (`data-slot` parts):\n\n- `drawer` - Root wrapper around the trigger and the <dialog> element\n- `drawer-content` - The <dialog> popup - the edge chrome, presence animation, and the swipe contract all ride here (::backdrop inherits the swipe vars, so the overlay fade rides along)\n- `drawer-swipe-handle` - The grab pill - a drag may always start on it. With show_swipe_handle: true it is decoration (aria-hidden); on a sheet with snap_points: it is a named button that steps the sheet to its next height on a press, Enter or Space, and by the arrows, Home and End\n- `drawer-header` - Title block at the top of the popup\n- `drawer-title` - The heading - the drawer's accessible name (required slot)\n- `drawer-description` - Muted copy under the title, wired to aria-describedby\n- `drawer-body` - The scrollable content region between header and footer\n- `drawer-footer` - Action row pinned to the bottom of the popup",
+      "docstring": "A drawer: an edge-anchored dialog you can SWIPE away, most at\nhome as the mobile bottom sheet. Everything hard is inherited\nfrom Dialog (the native <dialog> focus trap, required title,\ndismissible:); the drawer adds the swipe gesture, the\nedge-rounded popup with transition-driven enter/exit, the\noptional grab handle, and snap_points: preset resting heights\nfor bottom sheets. A sheet with snap points always has its\nhandle, and there it is a button: a press, Enter or Space moves\nthe sheet to its next height, so a drag is never the only way\nto what the sheet holds below the window. open: is inherited\ntoo: the drawer the server decides is open slides in when the\npage arrives, at its first snap point when it has them.\n\nNested drawer stacking visuals and bleed are not supported.\n\n**Anatomy** (`data-slot` parts):\n\n- `drawer` - Root wrapper around the trigger and the <dialog> element\n- `drawer-content` - The <dialog> popup - the edge chrome, presence animation, and the swipe contract all ride here (::backdrop inherits the swipe vars, so the overlay fade rides along)\n- `drawer-swipe-handle` - The grab pill - a drag may always start on it. With show_swipe_handle: true it is decoration (aria-hidden); on a sheet with snap_points: it is a named button that steps the sheet to its next height on a press, Enter or Space, and by the arrows, Home and End\n- `drawer-header` - Title block at the top of the popup\n- `drawer-title` - The heading - the drawer's accessible name (required slot)\n- `drawer-description` - Muted copy under the title, wired to aria-describedby\n- `drawer-body` - The scrollable content region between header and footer\n- `drawer-footer` - Action row pinned to the bottom of the popup",
       "examples": [
         {
           "title": "",
@@ -12805,7 +12843,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/drawer/component.rb",
-          "line": 101
+          "line": 106
         },
         {
           "name": "modal",
@@ -12822,7 +12860,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/drawer/component.rb",
-          "line": 110
+          "line": 115
         },
         {
           "name": "show_swipe_handle",
@@ -12839,7 +12877,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/drawer/component.rb",
-          "line": 105
+          "line": 110
         },
         {
           "name": "snap_points",
@@ -12856,13 +12894,13 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/drawer/component.rb",
-          "line": 116
+          "line": 121
         }
       ],
       "constants": [
         {
           "name": "AGENT_RULES",
-          "value": "[\n  \"Open drawers with with_trigger(...) - never a hand-wired button.\",\n  \"with_title is REQUIRED (the accessible name) - the inherited Dialog rule.\",\n  \"direction: is the DISMISS direction: :down is ",
+          "value": "[\n  \"Open drawers with with_trigger(...) - never a hand-wired button.\",\n  \"open: true is for a drawer the SERVER decides is open (the address means it, or it arrives in a \" \\\n  \"Turbo Frame or Stream)",
           "docstring": "Projected into the registry, llms.txt, and the agent surface."
         },
         {
@@ -21565,7 +21603,7 @@
       "path": "Poetry::Ui::Sheet::Component",
       "type": "class",
       "superclass": "Poetry::Ui::Dialog::Component",
-      "docstring": "A modal panel that slides in from a screen edge - navigation on\nthe left, detail/edit panels on the right, pickers on the bottom.\nA re-skinned Dialog, so everything hard is INHERITED: the native\n<dialog> + showModal() platform behavior (focus trap, Esc, top\nlayer, focus return), the data-open/data-closed pair, backdrop\ndismissal, scroll lock, dismissible:, show_close_button:, and the\nrequired title. The deltas: the side style (edge-anchored margins\nreplace the parent's centering) and the slide-in animation.\n\n**Anatomy** (`data-slot` parts):\n\n- `sheet` - Root wrapper around the trigger and the <dialog> element\n- `sheet-content` - The <dialog> panel, anchored to a screen edge - the slide animation and the open state ride here\n- `sheet-header` - Title block at the top of the panel\n- `sheet-title` - The heading - the sheet's accessible name (required slot)\n- `sheet-description` - Muted copy under the title, wired to aria-describedby\n- `sheet-footer` - Action row pinned to the bottom of the panel",
+      "docstring": "A modal panel that slides in from a screen edge - navigation on\nthe left, detail/edit panels on the right, pickers on the bottom.\nA re-skinned Dialog, so everything hard is INHERITED: the native\n<dialog> + showModal() platform behavior (focus trap, Esc, top\nlayer, focus return), the data-open/data-closed pair, backdrop\ndismissal, scroll lock, dismissible:, show_close_button:, open:\n(the sheet the server decides is open slides in when the page\narrives), and the required title. The deltas: the side style\n(edge-anchored margins replace the parent's centering) and the\nslide-in animation.\n\n**Anatomy** (`data-slot` parts):\n\n- `sheet` - Root wrapper around the trigger and the <dialog> element\n- `sheet-content` - The <dialog> panel, anchored to a screen edge - the slide animation and the open state ride here\n- `sheet-header` - Title block at the top of the panel\n- `sheet-title` - The heading - the sheet's accessible name (required slot)\n- `sheet-description` - Muted copy under the title, wired to aria-describedby\n- `sheet-footer` - Action row pinned to the bottom of the panel",
       "examples": [
         {
           "title": "",
@@ -21589,13 +21627,13 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/sheet/component.rb",
-          "line": 63
+          "line": 68
         }
       ],
       "constants": [
         {
           "name": "AGENT_RULES",
-          "value": "[\n  \"Open sheets with with_trigger(...) - never a hand-wired button.\",\n  \"with_title is REQUIRED (the accessible name) - the inherited Dialog rule.\",\n  \"Pick side by content: navigation left, detail/e",
+          "value": "[\n  \"Open sheets with with_trigger(...) - never a hand-wired button.\",\n  \"open: true is for a sheet the SERVER decides is open (the address means it, or it arrives in a \" \\\n  \"Turbo Frame or Stream) -",
           "docstring": "Projected into the registry, llms.txt, and the agent surface."
         },
         {

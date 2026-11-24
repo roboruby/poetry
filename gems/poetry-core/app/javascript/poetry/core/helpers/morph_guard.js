@@ -56,6 +56,31 @@ export function ownsAttribute(element, name) {
 }
 
 /**
+ * Marks guarded attributes on `element` as the client's, for a write the
+ * observer cannot tell from a morph's own. A controller that answers a
+ * change the server made (a value's callback, a connect inside a morph)
+ * writes within the morph's window, where every write is taken for the
+ * morph's and owns nothing. When the server's markup never carries that
+ * state - a native dialog is rendered closed and opened by its
+ * controller - the next morph would take it away. The controller claims
+ * what it wrote. A name outside the guarded list is ignored: no morph
+ * asks about it.
+ *
+ * @param {Element} element - the element the controller wrote to
+ * @param {string[]} names - the attribute names it wrote
+ */
+export function claimAttributes(element, names) {
+  if (!element || !names) return
+
+  let owned = morphOwnership.get(element)
+  for (const name of names) {
+    if (!MORPH_GUARDED_ATTRIBUTES.includes(name)) continue
+    if (!owned) morphOwnership.set(element, (owned = new Set()))
+    owned.add(name)
+  }
+}
+
+/**
  * Whether a form control differs from what the server rendered: the
  * browser's own dirty rule (value against defaultValue, checked against
  * defaultChecked, an option's selected against defaultSelected). A file

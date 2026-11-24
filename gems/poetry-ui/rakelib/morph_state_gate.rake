@@ -114,6 +114,94 @@ namespace :test do
     failures << "refresh path: the expanded disclosure closed" unless final["localOpen"]
     failures << "refresh path: the server's disclosure closed" unless final["detailsOpen"]
 
+    # Path 3: the server's word on a dialog with no trigger (open: from the
+    # notice cookie). A render that turns it on opens it as a modal, the
+    # next render leaves it so, a person's close outlasts a render that
+    # still says open, a page that arrives with it on opens it, and a
+    # render that turns it off closes it.
+    notice = <<~JS
+      (() => {
+        const dialog = document.getElementById("gate-notice-content")
+        let modal = false
+        try { modal = dialog.matches(":modal") } catch (error) { modal = false }
+        return { open: dialog.open, modal: modal, marked: dialog.hasAttribute("data-open") }
+      })()
+    JS
+    refresh = lambda do
+      landed = morphs.call
+      session.execute_script("Turbo.session.refresh(location.href)")
+      wait_morphs.call(landed + 1)
+    end
+    notice_open = -> { session.has_css?("#gate-notice-content[open][data-open]", wait: 5) }
+    notice_closed = -> { session.has_no_css?("#gate-notice-content[open]", visible: :all, wait: 5) }
+    close_notice = "document.querySelector('#gate-notice-content [data-slot=dialog-close]').click()"
+
+    session.execute_script("document.querySelector('#gate-dialog-content [data-slot=dialog-close]').click()")
+    raise "server path: the first dialog did not close" unless
+      session.has_no_css?("#gate-dialog-content[open]", visible: :all, wait: 5)
+    raise "server path: the notice was open before the server said so" if session.evaluate_script(notice)["open"]
+
+    session.execute_script("document.cookie = 'notice=1; path=/'")
+    refresh.call
+    failures << "server path: a render that turned open on did not open the dialog" unless notice_open.call
+    failures << "server path: the dialog the server opened is not modal" unless session.evaluate_script(notice)["modal"]
+
+    refresh.call
+    held = session.evaluate_script(notice)
+    failures << "server path: the next render closed the dialog the server opened (#{held})" unless
+      held["open"] && held["modal"] && held["marked"]
+
+    session.execute_script(close_notice)
+    raise "server path: the notice did not close on its own button" unless notice_closed.call
+
+    refresh.call
+    failures << "server path: a render that still says open reopened what the person closed" if
+      session.evaluate_script(notice)["open"]
+
+    session.visit("/mgate")
+    wait_ready.call
+    session.execute_script(instrument)
+    failures << "server path: a page that arrived with open on did not open the dialog" unless notice_open.call
+    failures << "server path: the dialog opened on arrival is not modal" unless session.evaluate_script(notice)["modal"]
+
+    refresh.call
+    arrived = session.evaluate_script(notice)
+    failures << "server path: a render closed the dialog opened on arrival (#{arrived})" unless
+      arrived["open"] && arrived["modal"] && arrived["marked"]
+
+    session.execute_script("document.cookie = 'notice=0; path=/'")
+    refresh.call
+    failures << "server path: a render that turned open off did not close the dialog" unless notice_closed.call
+
+    # Path 4: a dialog that arrives already open and has no trigger on the
+    # page - loaded into a Turbo Frame (and loaded again, a new element
+    # each time), then appended by a Turbo Stream. Each opens as it lands.
+    landed_open = lambda do |id|
+      session.has_css?("##{id}-content[open][data-open]", wait: 5) && session.evaluate_script(<<~JS)
+        (() => {
+          try { return document.getElementById("#{id}-content").matches(":modal") } catch (error) { return false }
+        })()
+      JS
+    end
+    close_landed = lambda do |id|
+      session.execute_script("document.querySelector('##{id}-content [data-slot=dialog-close]').click()")
+      raise "arrival path: #{id} did not close on its own button" unless
+        session.has_no_css?("##{id}-content[open]", visible: :all, wait: 5)
+    end
+
+    session.execute_script("document.getElementById('gate-frame-link').click()")
+    failures << "arrival path: a dialog loaded into a frame did not open as a modal" unless
+      landed_open.call("gate-framed")
+    close_landed.call("gate-framed")
+    session.execute_script("document.getElementById('gate-frame-link').click()")
+    failures << "arrival path: the frame loaded again did not open its dialog again" unless
+      landed_open.call("gate-framed")
+    close_landed.call("gate-framed")
+
+    session.execute_script("document.getElementById('gate-stream-link').click()")
+    failures << "arrival path: a dialog appended by a stream did not open as a modal" unless
+      landed_open.call("gate-streamed")
+
     if failures.any?
       log = session.evaluate_script("window.__mgateLog")
       abort "Morph state gate FAILED:\n  #{failures.join("\n  ")}\n  after: #{after.inspect}\n  " \
@@ -121,6 +209,8 @@ namespace :test do
     end
 
     puts "Morph state gate: the client's tab, value, disclosure and modal dialog survive a Turbo morph; " \
-         "the server's change lands; the dialog closes on its own submit"
+         "the server's change lands; the dialog closes on its own submit; a dialog the server opens is " \
+         "modal, stays through the next render, stays closed once a person closes it, and closes when " \
+         "the server says so; a dialog that lands in a frame or a stream already open opens as a modal"
   end
 end

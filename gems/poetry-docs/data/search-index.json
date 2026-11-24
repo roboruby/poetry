@@ -3390,6 +3390,12 @@
     "path": "/components/dialog#installation"
   },
   {
+    "title": "A dialog the server opens",
+    "page": "Dialog",
+    "section": "components",
+    "path": "/components/dialog#opened-by-the-server"
+  },
+  {
     "title": "Default",
     "page": "Dialog",
     "section": "components",

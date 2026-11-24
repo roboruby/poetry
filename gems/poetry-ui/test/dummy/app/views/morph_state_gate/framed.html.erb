@@ -1,0 +1,8 @@
+<%# A dialog that arrives in a Turbo Frame already open: no trigger, the
+    server's open: true is all that opens it. %>
+<turbo-frame id="gate-frame">
+  <%= poetry_dialog(id: "gate-framed", open: true) do |dialog| %>
+    <% dialog.with_title { "Framed dialog" } %>
+    Framed body
+  <% end %>
+</turbo-frame>

@@ -13,7 +13,9 @@ module Poetry
       # for bottom sheets. A sheet with snap points always has its
       # handle, and there it is a button: a press, Enter or Space moves
       # the sheet to its next height, so a drag is never the only way
-      # to what the sheet holds below the window.
+      # to what the sheet holds below the window. open: is inherited
+      # too: the drawer the server decides is open slides in when the
+      # page arrives, at its first snap point when it has them.
       #
       # Nested drawer stacking visuals and bleed are not supported.
       #
@@ -34,6 +36,8 @@ module Poetry
         # Projected into the registry, llms.txt, and the agent surface.
         AGENT_RULES = [
           "Open drawers with with_trigger(...) - never a hand-wired button.",
+          "open: true is for a drawer the SERVER decides is open (the address means it, or it arrives in a " \
+          "Turbo Frame or Stream) - never a way round the trigger for something a click opens.",
           "with_title is REQUIRED (the accessible name) - the inherited Dialog rule.",
           "direction: is the DISMISS direction: :down is the mobile bottom sheet (the default); " \
           "left/right make an edge panel - prefer Sheet on desktop.",
@@ -57,6 +61,7 @@ module Poetry
             controller :drawer do
               register
               value :dismissible
+              value :open, if: :open
               value :direction
               value :modal
               value :snap_points, from: :snap_points_json, if: -> { snap_points.present? }

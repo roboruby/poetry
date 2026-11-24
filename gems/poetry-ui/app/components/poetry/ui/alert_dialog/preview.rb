@@ -42,6 +42,19 @@ module Poetry
             ""
           end
         end
+
+        # open: true - a confirmation the server decides to ask, so it
+        # opens when the page arrives. It needs no trigger, and the answer
+        # is still the person's: focus lands on Cancel.
+        def opened_by_the_server
+          render_component(open: true) do |dialog|
+            dialog.with_title { "Your session is about to end" }
+            dialog.with_description { "You have been away for a while. Stay signed in?" }
+            dialog.with_cancel { "Sign out" }
+            dialog.with_action { "Stay signed in" }
+            ""
+          end
+        end
       end
     end
   end

@@ -3,6 +3,7 @@ import { Application } from "@hotwired/stimulus"
 import { registerPoetryControllers } from "@poetry/controllers"
 import {
   MORPH_GUARDED_ATTRIBUTES,
+  claimAttributes,
   installMorphGuard,
   isDirtyControl,
   keepsAttribute,
@@ -95,6 +96,27 @@ describe("the morph guard", () => {
     await delivered()
 
     expect(ownsAttribute(inner, "data-closed")).toBe(true)
+  })
+
+  // A controller answering a server change writes inside the morph's
+  // window, where the observer takes every write for the morph's.
+  it("lets a controller claim what it wrote inside a morph's window, guarded names only", async () => {
+    document.body.innerHTML = `<div id="root"><dialog id="inner" data-closed></dialog></div>`
+    const inner = document.getElementById("inner")
+
+    document.getElementById("root").dispatchEvent(new CustomEvent("turbo:before-morph-element", { bubbles: true }))
+    inner.setAttribute("open", "")
+    inner.setAttribute("data-open", "")
+    inner.removeAttribute("data-closed")
+    claimAttributes(inner, ["open", "data-open", "data-closed", "class"])
+    await delivered()
+
+    expect(ownsAttribute(inner, "open")).toBe(true)
+    expect(ownsAttribute(inner, "data-open")).toBe(true)
+    expect(ownsAttribute(inner, "data-closed")).toBe(true)
+    expect(ownsAttribute(inner, "class"), "a name the guard does not hold is ignored").toBe(false)
+    expect(morphAttribute(inner, "open", "remove"), "the next morph leaves it").toBe(true)
+    expect(() => claimAttributes(null, ["open"])).not.toThrow()
   })
 
   it("keeps a dirty control by the browser's own rule and never a clean one", () => {

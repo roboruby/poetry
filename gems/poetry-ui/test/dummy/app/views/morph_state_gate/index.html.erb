@@ -31,4 +31,17 @@
       <%= form.submit "Save", id: "gate-save" %>
     <% end %>
   <% end %>
+
+  <%# Server-opened: the notice cookie decides this one. It has no trigger. %>
+  <%= poetry_dialog(id: "gate-notice", open: @notice) do |dialog| %>
+    <% dialog.with_title { "Gate notice" } %>
+    Notice body
+  <% end %>
+
+  <%# A dialog that arrives already open, with no trigger on this page: in
+      a Turbo Frame, and appended by a Turbo Stream. %>
+  <a id="gate-frame-link" href="/mgate/framed" data-turbo-frame="gate-frame">Load the framed dialog</a>
+  <turbo-frame id="gate-frame"></turbo-frame>
+  <a id="gate-stream-link" href="/mgate/streamed" data-turbo-stream>Load the streamed dialog</a>
+  <div id="gate-streams"></div>
 </div>

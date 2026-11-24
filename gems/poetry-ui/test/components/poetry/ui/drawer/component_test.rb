@@ -236,6 +236,20 @@ module Poetry
                        render_drawer(show_swipe_handle: true).css('[data-slot="drawer-swipe-handle"]').map(&:name)
         end
 
+        # The inherited option reaches the drawer's OWN controller, modal
+        # or not, and the popup is still rendered closed.
+        def test_open_hands_the_drawer_controller_its_value
+          html = render_drawer(open: true)
+          root = html.css('[data-slot="drawer"]').first
+
+          assert_equal "true", root["data-poetry--core--drawer-open-value"]
+          assert_nil root["data-poetry--core--dialog-open-value"]
+          refute html.css("dialog").first.key?("open")
+          assert_nil render_drawer.css('[data-slot="drawer"]').first["data-poetry--core--drawer-open-value"]
+          assert_equal "true", render_drawer(open: true, modal: false)
+            .css('[data-slot="drawer"]').first["data-poetry--core--drawer-open-value"]
+        end
+
         def test_the_parents_show_close_button_is_hidden_from_the_contract
           # A Drawer renders no corner X (source parity), so the inherited
           # Dialog option must not project - a listed option the template

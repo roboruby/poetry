@@ -216,6 +216,18 @@ module Poetry
           assert trigger, "the trigger opens through the shared controller"
           assert_equal "destructive", trigger["data-variant"]
         end
+
+        # A confirmation the server decides to ask: the value reaches the
+        # shared controller, and the posture (never dismissible) is kept.
+        def test_open_hands_the_shared_controller_its_value
+          fragment = doc(render_alert(open: true))
+          root = fragment.css('[data-slot="alert-dialog"]').first
+
+          assert_equal "true", root["data-poetry--core--dialog-open-value"]
+          assert_equal "false", root["data-poetry--core--dialog-dismissible-value"]
+          refute fragment.css("dialog").first.key?("open")
+          assert_nil doc(render_alert).css('[data-slot="alert-dialog"]').first["data-poetry--core--dialog-open-value"]
+        end
       end
     end
   end

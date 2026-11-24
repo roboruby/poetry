@@ -4,6 +4,7 @@
 
 ### Added
 
+- The Dialog page has a section on a dialog the server opens (`#opened-by-the-server`): what `open:` is for, the rules it follows, and a live example that reads the page's own address.
 - The Composer page (`/components/composer`): the server's half of the contract (who holds the running state, one channel or a version, stopping a RubyLLM reply, the keys) and examples that run a whole turn against a scripted reply streamed over SSE, with Stop. A section on files in a message gives the server's side of files in a message, with the direct uploads recipe for RubyLLM, and a live example takes files by the paperclip, a drop and a paste. A section on mentions and commands says what each kind of menu sends and how the server should read it, with a live example of people, files and commands; the testing page lists the Composer's tester.
 - The Composer page covers a menu the server feeds (`#server-fed-menus`): what `src:` asks, what the answering view renders, how to scope the search, and what happens while an answer is on its way or fails. A live example searches a directory of forty people on the docs server, by name and by team, eight rows at most.
 - The chat block's page (`/blocks/chat`) previews it live: its composer posts to the Composer page's scripted reply, so a reader can send a message, watch the reply arrive and stop it. The Composer page points at the block and at the `screen-chat` recipe.

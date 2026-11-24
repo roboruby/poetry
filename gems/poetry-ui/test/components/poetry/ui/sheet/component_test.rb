@@ -135,6 +135,18 @@ module Poetry
 
           assert_includes footer["class"], "mt-auto"
         end
+
+        # The inherited option reaches the sheet's OWN controller, and the
+        # panel is still rendered closed for that controller to open.
+        def test_open_hands_the_sheet_controller_its_value
+          fragment = doc(render_sheet(open: true))
+          root = fragment.css('[data-slot="sheet"]').first
+
+          assert_equal "true", root["data-poetry--core--sheet-open-value"]
+          assert_nil root["data-poetry--core--dialog-open-value"]
+          refute fragment.css("dialog").first.key?("open")
+          assert_nil doc(render_sheet).css('[data-slot="sheet"]').first["data-poetry--core--sheet-open-value"]
+        end
       end
     end
   end

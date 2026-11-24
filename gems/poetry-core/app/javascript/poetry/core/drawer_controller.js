@@ -389,13 +389,21 @@ export default class DrawerController extends DialogController {
     this.dialogTarget.setAttribute("data-snap-index", String(index))
   }
 
-  // The point after the current one; after the highest, the first.
+  /**
+   * The point after the current one; after the highest, the first.
+   *
+   * @returns {number} a snap point's index
+   */
   #nextSnap() {
     return (this.#snapIndex + 1) % this.snapPointsValue.length
   }
 
-  // Rests the sheet at a point without a drag and says so. The transition
-  // is the one a released drag settles with.
+  /**
+   * Rests the sheet at a point without a drag and says so. The
+   * transition is the one a released drag settles with.
+   *
+   * @param {number} index - the snap point to rest at
+   */
   #moveToSnap(index) {
     if (index === this.#snapIndex) return
 

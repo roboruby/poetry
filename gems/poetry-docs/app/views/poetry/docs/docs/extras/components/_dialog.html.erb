@@ -1,0 +1,29 @@
+<%# open: - the dialog the server decides is open. The live example reads
+    this page's own address, so it stays closed until the link below asks
+    for the address that means open. %>
+<section class="flex flex-col gap-3">
+  <h2 class="text-lg font-medium" id="opened-by-the-server">A dialog the server opens</h2>
+  <p class="max-w-2xl text-muted-foreground">
+    A click on the trigger opens a dialog. <code class="text-foreground">open: true</code> is for
+    the dialog the server decides is open: the address means it (an edit form a link can point
+    at), or the dialog arrives in a Turbo Frame or a Turbo Stream with no trigger on the page.
+    It opens as a modal when it lands, with the backdrop, the focus held inside and Escape, the
+    same as after a click. Alert Dialog, Sheet and Drawer take the option too.
+  </p>
+  <%= poetry_code_block(code: dialog_server_open_usage, language: "erb", label: "The address opens the dialog") %>
+  <div class="flex flex-wrap items-center gap-3">
+    <%= poetry_button(variant: :outline, href: component_path("dialog", edit: 1, anchor: "opened-by-the-server")) { "Visit the address that means open" } %>
+    <%= poetry_dialog(open: params[:edit].present?) do |dialog| %>
+      <% dialog.with_title { "Edit profile" } %>
+      <% dialog.with_description { "This page arrived with its dialog open: the address asked for it." } %>
+      Close it and reload: the address still means open, so it opens again.
+    <% end %>
+  </div>
+  <p class="max-w-2xl text-muted-foreground">
+    The option is the server's word, and only the server changes it. A later render that turns
+    it on opens the dialog, and one that turns it off closes it. What a person does is theirs:
+    a dialog they closed stays closed under a render that still says open, because nothing
+    changed. It needs JavaScript, as the trigger does, so the dialog appears a moment after the
+    page. The back button returns to a page whose address means open, and it opens again.
+  </p>
+</section>

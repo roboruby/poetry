@@ -119,6 +119,46 @@ module Poetry
           assert trigger, "the block's markup renders as the trigger"
           assert_includes trigger["data-action"].to_s, "open"
         end
+
+        # open: true is the server's word to the controller. The native
+        # open attribute is never rendered: a dialog opened by it is not
+        # modal, and the controller would close it as a stale snapshot.
+        def test_open_hands_the_controller_its_value_and_never_renders_the_native_attribute
+          fragment = Nokogiri::HTML5.fragment(render_dialog(open: true))
+          dialog = fragment.at_css("dialog")
+
+          assert_equal "true", fragment.at_css('[data-slot="dialog"]')["data-poetry--core--dialog-open-value"]
+          refute dialog.key?("open"), "the server never renders a dialog natively open"
+          assert dialog.key?("data-closed"), "closed is the rendered state; the controller opens it on connect"
+          refute dialog.key?("data-open")
+        end
+
+        def test_a_dialog_carries_no_open_value_unless_asked
+          fragment = Nokogiri::HTML5.fragment(render_dialog)
+
+          assert_nil fragment.at_css('[data-slot="dialog"]')["data-poetry--core--dialog-open-value"]
+          assert_nil Nokogiri::HTML5.fragment(render_dialog(open: false))
+                                    .at_css('[data-slot="dialog"]')["data-poetry--core--dialog-open-value"]
+        end
+
+        def test_a_dialog_the_server_opens_needs_no_trigger
+          html = render_inline(Component.new(open: true)) do |dialog|
+            dialog.with_title { "Edit profile" }
+            "Body"
+          end.to_html
+          fragment = Nokogiri::HTML5.fragment(html)
+
+          assert_equal "true", fragment.at_css('[data-slot="dialog"]')["data-poetry--core--dialog-open-value"]
+          assert_empty(fragment.css("button").select { |button| button["data-action"].to_s.end_with?("#open") })
+          assert fragment.at_css("dialog h2"), "the title is still the accessible name"
+        end
+
+        def test_open_is_part_of_the_contract_of_the_whole_modal_family
+          [Component, Poetry::Ui::Sheet::Component, Poetry::Ui::Drawer::Component,
+           Poetry::Ui::AlertDialog::Component].each do |component|
+            assert_includes component.option_attributes, :open, "#{component} takes open:"
+          end
+        end
       end
     end
   end

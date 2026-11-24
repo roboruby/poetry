@@ -9,9 +9,11 @@ module Poetry
       # A re-skinned Dialog, so everything hard is INHERITED: the native
       # <dialog> + showModal() platform behavior (focus trap, Esc, top
       # layer, focus return), the data-open/data-closed pair, backdrop
-      # dismissal, scroll lock, dismissible:, show_close_button:, and the
-      # required title. The deltas: the side style (edge-anchored margins
-      # replace the parent's centering) and the slide-in animation.
+      # dismissal, scroll lock, dismissible:, show_close_button:, open:
+      # (the sheet the server decides is open slides in when the page
+      # arrives), and the required title. The deltas: the side style
+      # (edge-anchored margins replace the parent's centering) and the
+      # slide-in animation.
       #
       # @example
       #   render Poetry::Ui::Sheet::Component.new(side: :right) do |sheet|
@@ -26,6 +28,8 @@ module Poetry
         # Projected into the registry, llms.txt, and the agent surface.
         AGENT_RULES = [
           "Open sheets with with_trigger(...) - never a hand-wired button.",
+          "open: true is for a sheet the SERVER decides is open (the address means it, or it arrives in a " \
+          "Turbo Frame or Stream) - never a way round the trigger for something a click opens.",
           "with_title is REQUIRED (the accessible name) - the inherited Dialog rule.",
           "Pick side by content: navigation left, detail/edit right, pickers bottom.",
           "Do not put must-not-lose confirmations in a Sheet - that is AlertDialog.",
@@ -43,6 +47,7 @@ module Poetry
             controller :sheet do
               register
               value :dismissible
+              value :open, if: :open
             end
           end
           on :content do

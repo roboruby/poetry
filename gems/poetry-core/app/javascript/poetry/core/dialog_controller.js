@@ -4,8 +4,15 @@ import { useListen } from "@poetry/controllers/behaviors/listen"
 import { useScrollLock } from "@poetry/controllers/behaviors/scroll_lock"
 import { setState } from "@poetry/controllers/helpers/state"
 import { matchesHotkey } from "@poetry/controllers/helpers/hotkey"
+import { claimAttributes } from "@poetry/controllers/helpers/morph_guard"
 import { teardown } from "@poetry/controllers/helpers/scope"
 import { exitPresence, flushPendingExits } from "@poetry/controllers/helpers/presence"
+
+// What opening writes on the <dialog>. The server's markup never carries
+// it (a dialog is rendered closed), so an open made on the server's word
+// claims it from the morph guard: the next morph would otherwise take the
+// open attribute off a dialog that is still modal.
+const OPENED_STATE = ["open", "data-open", "data-closed"]
 
 /**
  * The native-dialog primitive: borrow the PLATFORM overlay -
@@ -17,6 +24,12 @@ import { exitPresence, flushPendingExits } from "@poetry/controllers/helpers/pre
  * animation before the native close() (synchronous when no exit animation
  * applies, so reduced-motion and unthemed hosts close instantly).
  * Consumed by Dialog (and AlertDialog / CommandDialog / Sheet).
+ *
+ * The open value is the server's word, and only the server writes it: a
+ * dialog rendered with it true opens when it arrives on the page, and a
+ * server render that changes it opens or closes the dialog. What a person
+ * does is never written back, so a dialog they closed stays closed under
+ * a render that still says open - nothing changed.
  */
 export default class extends Controller {
   static targets = ["dialog"]
@@ -27,15 +40,26 @@ export default class extends Controller {
     // command-palette ⌘K affordance, shipped here because every
     // consumer would otherwise write the same ten lines. "meta" matches metaKey OR
     // ctrlKey (⌘K on mac, ^K elsewhere - the command-palette convention).
-    hotkey: { type: String, default: "" }
+    hotkey: { type: String, default: "" },
+    // Whether the server rendered the dialog open. Read when the dialog
+    // arrives and when a server render changes it; never written here.
+    open: { type: Boolean, default: false }
   }
 
   #scrollLock = null
+  // True once this element's arrival has been answered: a dialog moved in
+  // the DOM connects again and must not reopen what a person closed.
+  #arrived = false
+  // True between the end of connect() and disconnect(): Stimulus calls a
+  // value's callback before every connect, when the scroll lock is not
+  // yet there, and that call is not a change the server made.
+  #booted = false
 
   /**
    * Heals a restored zombie snapshot, subscribes the before-cache close
-   * and the close on the dialog's own successful form submission, and
-   * arms the opt-in global hotkey.
+   * and the close on the dialog's own successful form submission, arms
+   * the opt-in global hotkey, and opens a dialog the server rendered
+   * open.
    */
   connect() {
     this.#scrollLock = useScrollLock(this)
@@ -61,16 +85,19 @@ export default class extends Controller {
       this.close()
     })
 
-    if (this.hotkeyValue === "") return
+    if (this.hotkeyValue !== "") {
+      // defaultPrevented gate: two dialogs bound to the same descriptor
+      // degrade to first-registered-wins instead of both toggling open.
+      useListen(this, window, "keydown", (event) => {
+        if (event.defaultPrevented || !this.#matchesHotkey(event)) return
 
-    // defaultPrevented gate: two dialogs bound to the same descriptor
-    // degrade to first-registered-wins instead of both toggling open.
-    useListen(this, window, "keydown", (event) => {
-      if (event.defaultPrevented || !this.#matchesHotkey(event)) return
+        event.preventDefault()
+        this.toggle()
+      })
+    }
 
-      event.preventDefault()
-      this.toggle()
-    })
+    this.#openOnArrival()
+    this.#booted = true
   }
 
   /**
@@ -79,7 +106,49 @@ export default class extends Controller {
    * super.
    */
   disconnect() {
+    this.#booted = false
     teardown(this)
+  }
+
+  /**
+   * Stimulus value callback - a server render changed the open value on
+   * a connected dialog (a morph, a Turbo Stream that replaces the
+   * attribute): true opens it, false closes it. Each goes through the
+   * same open() and close() a click reaches, a subclass's included.
+   *
+   * @param {boolean} value
+   */
+  openValueChanged(value) {
+    if (!this.#booted || !this.hasDialogTarget) return
+
+    if (value && !this.dialogTarget.open) this.#openForServer()
+    else if (!value && this.dialogTarget.open) this.close()
+  }
+
+  /**
+   * Opens on the server's word and claims what that wrote. The callback
+   * that brings the word runs inside the morph's own window, where the
+   * guard takes every write for the morph's.
+   */
+  #openForServer() {
+    this.open()
+    claimAttributes(this.dialogTarget, OPENED_STATE)
+  }
+
+  /**
+   * Opens a dialog the server rendered open, once, when its element
+   * first connects. Not while Turbo shows a cached preview of the page:
+   * the fresh page follows at once and opens it, and opening both would
+   * run the entrance twice.
+   */
+  #openOnArrival() {
+    if (this.#arrived) return
+
+    this.#arrived = true
+    if (!this.openValue || !this.hasDialogTarget || this.dialogTarget.open) return
+    if (document.documentElement.hasAttribute("data-turbo-preview")) return
+
+    this.#openForServer()
   }
 
   // A dialog restored from a PRE-FIX cached snapshot: the open attribute
