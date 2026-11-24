@@ -17,10 +17,14 @@ Two vectors were restated by hand on 2026-11-23, for the reference client
 1.0.5 (ag-ui pull request 3401): in `vectors/verify--subagent-verify.json`,
 an outcome whose `type` is null and one whose `type` is absent are rejected
 now, where the 1.0.4 pipeline stripped the outcome and the run completed.
-The new expectation is read from that change and its own tests, not from a
-new run of the reference; each vector's notes say so. Every other vector
-is as extracted at core 1.0.4, and the client's unit tests those came from
-did not change between the two releases.
+The new expectation was read from that change and its own tests, and then
+confirmed by a run: the published `@ag-ui/client` 1.0.5, its compatibility
+boundary, enforcement, chunk expansion and verification in the order its
+agent runs them, over all 388 vectors of the chunks, verify and middleware
+files. Every one agrees, the two restated ones included; four agree up to
+the ids the boundary mints. Every other vector is as extracted at core
+1.0.4, and the client's unit tests those came from did not change between
+the two releases. The `apply--*` vectors were not rerun at 1.0.5.
 
 `rake agui:contract` regenerates `config/agui/contract-1.0.json` from
 `schema.json`; `rake agui:verify` fails when the committed table is stale.
