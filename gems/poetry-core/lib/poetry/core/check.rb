@@ -39,11 +39,14 @@ module Poetry
       # @api private
       # subject is the name the finding is about, where a rename can act on
       # it (the retired option, the renamed icon); it is not printed.
-      Finding = Struct.new(:rule, :severity, :message, :line, :suggestion, :file, :subject, keyword_init: true) do
+      # known is true for a warning the file already held at an earlier
+      # revision (see Since); it is nil for every other finding.
+      Finding = Struct.new(:rule, :severity, :message, :line, :suggestion, :file, :subject, :known,
+                           keyword_init: true) do
         # The finding as a hash with its nil fields dropped.
         def to_h
           { rule: rule, severity: severity, message: message,
-            line: line, suggestion: suggestion, file: file }.compact
+            line: line, suggestion: suggestion, file: file, known: known }.compact
         end
 
         # The finding as one line: location, severity, rule, message and the suggestion.
@@ -2380,13 +2383,24 @@ module Poetry
         JSON.pretty_generate(findings.map(&:to_h))
       end
 
-      # The findings as text, one per line, with the error and warning counts.
-      def to_text(findings)
-        return "poetry check: no issues found" if findings.empty?
+      # The findings as text, one per line, with the error and warning
+      # counts. A warning marked known (see Since) is counted and not
+      # listed, so a run set against a revision still says what it left out.
+      #
+      # @param findings [Array<Finding>]
+      # @param since [String, nil] the revision the known warnings were found at, for the count's words
+      # @return [String]
+      def to_text(findings, since: nil)
+        known, listed = findings.partition(&:known)
+        already = unless known.empty?
+                    "#{known.size} warning(s) were already there at #{since || "the earlier revision"} " \
+                      "and are not listed"
+                  end
+        return ["poetry check: no issues found", already].compact.join(" - ") if listed.empty?
 
-        errors = findings.count { |finding| finding.severity == :error }
-        warnings = findings.length - errors
-        (findings.map(&:to_s) + ["", "#{errors} error(s), #{warnings} warning(s)"]).join("\n")
+        errors = listed.count { |finding| finding.severity == :error }
+        warnings = listed.length - errors
+        (listed.map(&:to_s) + ["", "#{errors} error(s), #{warnings} warning(s)", already].compact).join("\n")
       end
     end
   end
