@@ -216,6 +216,13 @@ export default class ChartWindowController extends Controller {
 
   // -- shared -----------------------------------------------------------------
 
+  /**
+   * Moves the chart to a window: the live controller, the strip and what
+   * the sliders and buttons say of themselves.
+   *
+   * @param {[number, number]} window - the first and last index shown
+   * @param {{ say?: boolean }} [options] - say: tell the status region, for a move made without a drag
+   */
   #apply(window, { say = false } = {}) {
     this.#live()?.setWindow(window)
     this.#paintBrush(window)
@@ -223,8 +230,14 @@ export default class ChartWindowController extends Controller {
     if (say) this.#say(window)
   }
 
-  // The window a slider key asks for: an edge moves alone and never
-  // crosses the other; the whole window keeps its span.
+  /**
+   * The window a slider key asks for: an edge moves alone and never
+   * crosses the other; the whole window keeps its span.
+   *
+   * @param {string} mode - which slider: start, end or the window
+   * @param {number} step - data points to move by; the sign is the direction
+   * @returns {[number, number]}
+   */
   #stepped(mode, step) {
     const last = this.#fullLength() - 1
     const [start, end] = this.#window()
@@ -243,7 +256,12 @@ export default class ChartWindowController extends Controller {
     return [from, from + span]
   }
 
-  // The window with its span kept, centred on a point of the track.
+  /**
+   * The window with its span kept, centred on a point of the track.
+   *
+   * @param {number} x - a viewBox x on the brush strip
+   * @returns {[number, number]}
+   */
   #centredOn(x) {
     const [left, , width] = this.brushValue
     const last = this.#fullLength() - 1
@@ -254,8 +272,15 @@ export default class ChartWindowController extends Controller {
     return [from, from + span]
   }
 
-  // A quarter in from each end; a window too small for that keeps its
-  // two middle points.
+  /**
+   * A window brought in from each end; one too small for that keeps its
+   * two middle points.
+   *
+   * @param {number} start
+   * @param {number} end
+   * @param {number} by - data points to bring each end in
+   * @returns {[number, number]}
+   */
   #narrowed(start, end, by) {
     if (end - by > start + by) return [start + by, end - by]
 
@@ -263,8 +288,12 @@ export default class ChartWindowController extends Controller {
     return [middle, middle + 1]
   }
 
-  // What the sliders and the buttons say of themselves: each slider's
-  // value, bounds and words, and which buttons have nothing left to do.
+  /**
+   * What the sliders and the buttons say of themselves: each slider's
+   * value, bounds and words, and which buttons have nothing left to do.
+   *
+   * @param {[number, number]} [window] - the window to describe; the current one by default
+   */
   #reflect(window = this.#window()) {
     const last = this.#fullLength() - 1
     if (last < 0) return
@@ -290,7 +319,12 @@ export default class ChartWindowController extends Controller {
     }
   }
 
-  // The words for a data point: its category, or its place in the data.
+  /**
+   * The words for a data point: its category, or its place in the data.
+   *
+   * @param {number} index
+   * @returns {string}
+   */
   #label(index) {
     const { data, axes } = this.#payload().spec
     const key = (axes?.x ?? axes?.y)?.dataKey
@@ -298,13 +332,24 @@ export default class ChartWindowController extends Controller {
     return value === undefined || value === null ? String(index + 1) : String(value)
   }
 
+  /**
+   * The words for a window, from the rangeText value.
+   *
+   * @param {[number, number]} window
+   * @returns {string}
+   */
   #range([start, end]) {
     return this.rangeTextValue.replace("{from}", this.#label(start)).replace("{to}", this.#label(end))
   }
 
-  // Said through the chart's own status region, which the server renders
-  // empty: a region born with its words is not read. The text lands on a
-  // frame of its own, after a clear, so the same range is said twice.
+  /**
+   * Says a window through the chart's own status region, which the
+   * server renders empty: a region born with its words is not read. The
+   * text lands on a frame of its own, after a clear, so the same range
+   * is said twice.
+   *
+   * @param {[number, number]} window
+   */
   #say(window) {
     const region = this.element.querySelector('[data-slot="chart-window-status"]')
     if (!region || this.showingTextValue === "") return
