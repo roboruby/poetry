@@ -10,9 +10,9 @@
         "spec/1.0/proto-freeze.txt": "sha256:0da17bfc3b2983117105da3a8c0a45a8b4e9d896f6ca33946d008ebfd62681cc",
         "spec/1.0/conformance/streams/MANIFEST.txt": "sha256:cad0d42b7d3e1a70d32fe4bd15411147409451a235ea64b21ad990700bce26ed",
         "middlewares/mcp-apps-middleware/src/index.ts": "sha256:00ba720097e001c094d59b1ff88cab97e4f1c8752f3366f85e62bd04de88f3e3",
-        "middlewares/a2ui-middleware/src/index.ts": "sha256:6e95c0b9e85ba771807f6e09158de1b12be303bba1def2e95cdd05bd0e60b360",
-        "middlewares/a2ui-middleware/src/types.ts": "sha256:cb7e7787cccf2c1a5633a46b36d118124c8a46b794fe1ebc1788727488a5c275",
-        "sdks/typescript/packages/core/package.json": "sha256:a32dc8cf0fccf46c309d113b01e320791b4a0c44c0d27d82f527575c1d4a7012"
+        "middlewares/a2ui-middleware/src/index.ts": "sha256:ee8258aa61411d2ad165191b50bab4f71d2aad1896d85ae38c9fd8f5ef536395",
+        "middlewares/a2ui-middleware/src/types.ts": "sha256:af823cc259ba83d8b14084fd9d6fdde18c8702fbdfbdab815597da2c9cef071b",
+        "sdks/typescript/packages/core/package.json": "sha256:23911cb6f94d28d44672eafed2301bdd14d4ab865148ac34fc180aa78809e39f"
       },
       "tokens": {
         "middlewares/mcp-apps-middleware/src/index.ts": [
@@ -43,10 +43,10 @@
       "spec": "webmcp",
       "track": "head",
       "files": {
-        "index.bs": "sha256:1f48f31836ea1b6987d7f8bc51435502151be0c5a4a3708a282d43b6735f6254",
+        "index.bs": "sha256:bf4da7fcb9e2461fab3b2aa97e4b8ebb7d04b69da46bd694a064ac9b91cedfd6",
         "declarative-api-explainer.md": "sha256:4587c9f2540b673210c4eb0221d12ceda39496910dcdd6e649dc8ffa968bbd28",
-        "continuations-explainer.md": "sha256:009b04ae31ffdb0c3ca211572d49f3a6d68cf85f66e0be541bfb8a3ac9fe9de8",
-        "implementation-status.md": "sha256:555b564af51df41c43f75ee887343d9a64c2728da00c8e5eb35102afd312a828"
+        "continuations-explainer.md": "sha256:bb5588a27e802ee02a404785a37e7fc73117830c78765ff42f7a1b085726dbb3",
+        "implementation-status.md": "sha256:3ec70f24ffa198998c8b90a6eae8fecb743f45e027ed937a8e20203f789d38f4"
       },
       "tokens": {
         "index.bs": [
@@ -65,7 +65,11 @@
           "boolean consequentialHint",
           "boolean debugging",
           "object inputSchema",
-          "object outputSchema"
+          "object outputSchema",
+          "interface Tool {",
+          "sequence<Tool>",
+          "readonly attribute object? inputSchema",
+          "readonly attribute object? outputSchema"
         ],
         "declarative-api-explainer.md": [
           "toolname",

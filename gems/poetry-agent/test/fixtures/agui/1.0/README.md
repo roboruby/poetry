@@ -13,6 +13,15 @@ credited in THIRD_PARTY_NOTICES.md.
 | `vectors/apply--*.json` | 244 vectors from the TypeScript client's message-assembly tests (metadata, reasoning, subagents, tool calls, result attribution, snapshot tool order, activities, state, run input) and 17 probes of its data model (encrypted values, run fields), each with held history and state in and the messages, state, runs and next input out, all 261 confirmed by running the reference's own stages and reducer under bun; `ApplyVectorsTest` names the 24 Poetry answers differently | `sdks/typescript/packages/client/src/apply/__tests__` |
 | `streams/` | 62 streams captured 2026-10-28 from keyless runs of real AG-UI producers: the scripted Python starter, LangGraph on a mock model, Strands with chunks, the A2UI and MCP Apps middlewares, and the Ruby `ag-ui` gem. 60 are non-empty and pass the TypeScript reference verifier | recorded locally |
 
+Two vectors were restated by hand on 2026-11-23, for the reference client
+1.0.5 (ag-ui pull request 3401): in `vectors/verify--subagent-verify.json`,
+an outcome whose `type` is null and one whose `type` is absent are rejected
+now, where the 1.0.4 pipeline stripped the outcome and the run completed.
+The new expectation is read from that change and its own tests, not from a
+new run of the reference; each vector's notes say so. Every other vector
+is as extracted at core 1.0.4, and the client's unit tests those came from
+did not change between the two releases.
+
 `rake agui:contract` regenerates `config/agui/contract-1.0.json` from
 `schema.json`; `rake agui:verify` fails when the committed table is stale.
 A schema bump replaces `schema.json`, `fixtures/`, `conformance/` and

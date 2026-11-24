@@ -436,9 +436,11 @@ module Poetry
           end
         end
 
-        # A oneOf discriminated by a const field. An object whose tag names no
-        # member is unrecognised material (DROP); anything that is not an object is
-        # a malformed value in a described slot, and stays fatal.
+        # A oneOf discriminated by a const field. An object whose string tag names
+        # no member is unrecognised material (DROP), a member added later. Only a
+        # string can name a member, so a tag that is missing or is not a string is
+        # a malformed value in a described slot, as anything that is not an object
+        # is, and stays fatal.
         # @api private
         class UnionNode
           # The field whose value picks the member.
@@ -453,17 +455,32 @@ module Poetry
           # What the node expects, as a missing-field rejection names it.
           def expects = "object"
 
-          # The value walked as the member its tag names, or DROP for a tag naming none.
+          # The value walked as the member its tag names, or DROP for a string tag naming none.
           def walk(value, state)
             unless value.is_a?(Hash)
               raise state.malformed("oneOf",
                                     "expected object, received #{Enforcement.kind(value)}")
             end
 
-            member = @members[value[@discriminator]]
+            member = @members[tag(value, state)]
             return DROP if member.nil?
 
             member.walk(value, state)
+          end
+
+          private
+
+          # The value's tag, a string, or the rejection of one that is missing or is anything else.
+          def tag(value, state)
+            unless value.key?(@discriminator)
+              raise state.malformed("required",
+                                    "missing required '#{@discriminator}': expected string, received undefined")
+            end
+
+            tag = value[@discriminator]
+            return tag if tag.is_a?(String)
+
+            raise state.malformed("type", "expected string, received #{Enforcement.kind(tag)}", @discriminator)
           end
         end
 

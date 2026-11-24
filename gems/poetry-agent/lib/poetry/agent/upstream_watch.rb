@@ -70,7 +70,8 @@ module Poetry
              "interface ModelContext : EventTarget", "registerTool(", "getTools(", "executeTool(",
              "ontoolchange", "ontoolactivated", "ontoolcancel", "readonly attribute DOMString toolName",
              "boolean readOnlyHint", "boolean untrustedContentHint", "boolean consequentialHint",
-             "boolean debugging", "object inputSchema", "object outputSchema"],
+             "boolean debugging", "object inputSchema", "object outputSchema", "interface Tool {",
+             "sequence<Tool>", "readonly attribute object? inputSchema", "readonly attribute object? outputSchema"],
           "declarative-api-explainer.md" =>
             %w[toolname tooldescription toolautosubmit toolparamdescription :tool-form-active :tool-submit-active
                agentInvoked respondWith]

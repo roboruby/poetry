@@ -10663,7 +10663,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/agui/enforcement.rb",
-          "line": 519
+          "line": 536
         },
         {
           "name": "load",
@@ -10695,7 +10695,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/agui/enforcement.rb",
-          "line": 513
+          "line": 530
         },
         {
           "name": "definition",
@@ -10727,7 +10727,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/agui/enforcement.rb",
-          "line": 615
+          "line": 632
         },
         {
           "name": "event",
@@ -10753,7 +10753,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/agui/enforcement.rb",
-          "line": 554
+          "line": 571
         },
         {
           "name": "event_types",
@@ -10770,7 +10770,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/agui/enforcement.rb",
-          "line": 545
+          "line": 562
         },
         {
           "name": "initialize",
@@ -10802,7 +10802,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/agui/enforcement.rb",
-          "line": 524
+          "line": 541
         },
         {
           "name": "input",
@@ -10834,7 +10834,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/agui/enforcement.rb",
-          "line": 596
+          "line": 613
         },
         {
           "name": "table",
@@ -10851,7 +10851,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/agui/enforcement.rb",
-          "line": 507
+          "line": 524
         }
       ],
       "constants": [

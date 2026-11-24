@@ -2995,33 +2995,10 @@
         }
       ],
       "expect": {
-        "events": [
-          {
-            "type": "RUN_STARTED",
-            "threadId": "t",
-            "runId": "r"
-          },
-          {
-            "type": "SUBAGENT_STARTED",
-            "subagentRunId": "s1",
-            "name": "r"
-          },
-          {
-            "type": "SUBAGENT_FINISHED",
-            "subagentRunId": "s1"
-          },
-          {
-            "type": "RUN_FINISHED",
-            "threadId": "t",
-            "runId": "r"
-          }
-        ]
+        "error": ""
       },
-      "spec": "/spec/1.0/basic/processing#what-a-consumer-does-with-unrecognised-material: an unrecognised union member in an optional position is stripped (/spec/1.0/events/subagents#lifecycle forbids the producer sending it)",
-      "notes": "CONTRADICTS the TS unit assertion, by design of the stage order: fed straight to verifyEvents the test expects a rejection (\"Cannot send 'SUBAGENT_FINISHED' with outcome type '...'\", regex /outcome type/i), but on the full pipeline ENFORCEMENT meets it first, reads the outcome as an unrecognised union member in an optional position, strips it with a warning (TS: \"Removed unrecognised material at '/outcome' on SUBAGENT_FINISHED\") and the run completes. Wrapped: RUN_FINISHED appended. The expected events are the TS full-pipeline result; verify's in-process guard is unreachable behind enforcement.",
-      "warnings": [
-        "outcome"
-      ]
+      "spec": "/spec/1.0/basic/processing#the-rule: a field the protocol describes, carrying a value the schema rejects, is fatal. Only a string can name a union member, recognised or future, so a tag that is null or missing is a malformed value and not an unrecognised member",
+      "notes": "RESTATED 2026-11-23 for the reference client 1.0.5 (ag-ui pull request 3401, commit 212af6a65): enforcement no longer strips a union value whose discriminator is missing or is not a string; it leaves the value for the validator, which rejects the event. At 1.0.4 this vector recorded the full pipeline stripping the outcome with a warning and the run completing. The new expectation is read from that change and its own tests (enforce.test.ts, 'rejects ... outcome discriminator without emitting or warning'), not from a new run of the reference. The string kind beside it ([type \"paused\"]) is still stripped."
     },
     {
       "name": "verifyEvents rejects non-string interruptIds entries > rejects an outcome whose discriminant is not success or suspended [type \"paused\"]",
@@ -3107,33 +3084,10 @@
         }
       ],
       "expect": {
-        "events": [
-          {
-            "type": "RUN_STARTED",
-            "threadId": "t",
-            "runId": "r"
-          },
-          {
-            "type": "SUBAGENT_STARTED",
-            "subagentRunId": "s1",
-            "name": "r"
-          },
-          {
-            "type": "SUBAGENT_FINISHED",
-            "subagentRunId": "s1"
-          },
-          {
-            "type": "RUN_FINISHED",
-            "threadId": "t",
-            "runId": "r"
-          }
-        ]
+        "error": ""
       },
-      "spec": "/spec/1.0/basic/processing#what-a-consumer-does-with-unrecognised-material: an unrecognised union member in an optional position is stripped (/spec/1.0/events/subagents#lifecycle forbids the producer sending it)",
-      "notes": "CONTRADICTS the TS unit assertion, by design of the stage order: fed straight to verifyEvents the test expects a rejection (\"Cannot send 'SUBAGENT_FINISHED' with outcome type '...'\", regex /outcome type/i), but on the full pipeline ENFORCEMENT meets it first, reads the outcome as an unrecognised union member in an optional position, strips it with a warning (TS: \"Removed unrecognised material at '/outcome' on SUBAGENT_FINISHED\") and the run completes. Wrapped: RUN_FINISHED appended. The expected events are the TS full-pipeline result; verify's in-process guard is unreachable behind enforcement. The TS row is `{ type: undefined }`, which JSON can only spell as `{}`.",
-      "warnings": [
-        "outcome"
-      ]
+      "spec": "/spec/1.0/basic/processing#the-rule: a field the protocol describes, carrying a value the schema rejects, is fatal. Only a string can name a union member, recognised or future, so a tag that is null or missing is a malformed value and not an unrecognised member",
+      "notes": "RESTATED 2026-11-23 for the reference client 1.0.5 (ag-ui pull request 3401, commit 212af6a65): enforcement no longer strips a union value whose discriminator is missing or is not a string; it leaves the value for the validator, which rejects the event. At 1.0.4 this vector recorded the full pipeline stripping the outcome with a warning and the run completing. The new expectation is read from that change and its own tests (enforce.test.ts, 'rejects ... outcome discriminator without emitting or warning'), not from a new run of the reference. The string kind beside it ([type \"paused\"]) is still stripped."
     },
     {
       "name": "verifyEvents rejects non-string interruptIds entries > rejects falsy PRESENT outcomes — only undefined is absent [\"\"]",

@@ -23,9 +23,9 @@ const registeredCount = () =>
  * positionally in declared order.
  *
  * Correctness rules the spec makes load-bearing:
- * - Re-registration is skipped while the payload is unchanged (the spec
- *   documents an unregister/quick-re-register race where in-flight args
- *   for the old tool can hit the new tool's schema).
+ * - Re-registration is skipped while the payload is unchanged: a tool
+ *   registered again is a new tool to the browser, and an agent still
+ *   holding the old one from getTools() can no longer execute it.
  * - Never register under Turbo's cache preview.
  * - Duplicate names are rejected by the browser; we warn and skip.
  * - A per-document budget caps registrations (each tool costs the agent
