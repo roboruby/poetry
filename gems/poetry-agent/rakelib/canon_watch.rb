@@ -150,9 +150,12 @@ module Poetry
       end
 
       # Whether an answered pin reports drift: a revision that is no longer
-      # the current one or was edited after its release, a pinned file that
-      # changed, or a token that is gone. A file the registry does not
-      # watch is a gap in what it can see, not drift.
+      # the current one, or that was edited again since the cursor, a pinned
+      # file that changed, or a token that is gone. A file the registry does
+      # not watch is a gap in what it can see, not drift; and a revision
+      # edited after its release stays so for good, so that alone is said
+      # on its line and is drift only while such an edit is among the
+      # changes answered.
       #
       # @param pin [Hash] one pin of an answer
       # @return [Boolean]
@@ -160,8 +163,17 @@ module Poetry
         return true if pin["state"]
 
         revision = pin["revision"] || {}
-        %w[superseded unknown].include?(revision["state"]) || revision["edited_after_release"] == true ||
+        %w[superseded unknown].include?(revision["state"]) || edited_since?(pin) ||
           states(pin["files"]).key?("changed") || states(pin["tokens"]).key?("absent")
+      end
+
+      # Whether a pinned revision was edited after its release in the changes answered.
+      #
+      # @param pin [Hash] one pin of an answer
+      # @return [Boolean]
+      def edited_since?(pin)
+        pin.dig("revision", "edited_after_release") == true &&
+          Array(pin.dig("events", "items")).any? { |event| event["kind"] == "edit_after_release" }
       end
 
       # An answer's files or tokens, grouped by what the registry found.

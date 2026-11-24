@@ -154,7 +154,10 @@ module Poetry
         refute CanonWatch.drift?(held)
         assert CanonWatch.drift?(answer["pins"][2]), "a pin the registry could not resolve needs a look"
         assert CanonWatch.drift?(held.merge("tokens" => [{ "state" => "absent" }]))
-        assert CanonWatch.drift?(held.merge("revision" => { "state" => "current", "edited_after_release" => true }))
+        edited = held.merge("revision" => { "state" => "current", "edited_after_release" => true })
+
+        refute CanonWatch.drift?(edited), "edited after its release once and not since the cursor: said, not drift"
+        assert CanonWatch.drift?(edited.merge("events" => { "items" => [{ "kind" => "edit_after_release" }] }))
         refute CanonWatch.drift?(held.merge("files" => [{ "path" => "x", "state" => "not_watched" }])),
                "a file the registry does not watch is a gap, not drift"
       end
