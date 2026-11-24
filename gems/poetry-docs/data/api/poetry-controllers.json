@@ -6734,7 +6734,7 @@
       "path": "poetry--core--drawer",
       "type": "controller",
       "superclass": "poetry--core--dialog",
-      "docstring": "The Drawer: the dialog machinery + the swipe-to-dismiss gesture.\nEverything hard about the OVERLAY is inherited (native <dialog> platform\ntrap, backdrop-click discrimination, scroll lock, hotkey); this subclass\nadds the two things a drawer is:\n\n  * ANIMATED presence - the first consumer of the presence helpers:\n    enter rides the data-starting-style two-frame trick (a transition\n    from --closed-transform), exit HOLDS the dialog through the\n    data-ending-style transition before the native close() (the\n    presence-hold close the sheet styling depends on).\n  * The SWIPE - pointer-captured drag along the dismiss direction,\n    writing the swipe CSS-var contract onto the <dialog> (::backdrop\n    inherits from its originating element, so the overlay fade rides the\n    same vars): --drawer-swipe-movement-x/y (px toward dismissal),\n    --drawer-swipe-progress (0..1), data-swiping while tracking\n    (duration-0 - the drawer follows the finger), and on release either\n    a snap-back or a dismissal whose exit duration scales with\n    --drawer-swipe-strength (mostly-swiped closes fast).\n\nDeferred with the rest of the stack machinery (see the Drawer style):\nsnap points, nested-drawer stacking, and bleed.\n\n**Targets**: `dialog`\n\n**Values**:\n- `dismissible` (Boolean, default: true): Set false for AlertDialog-style confirmations: backdrop clicks stop dismissing.\n- `hotkey` (String, default: \"\"): OPT-IN global shortcut (\"meta+k\") toggling the dialog - the command-palette ⌘K affordance, shipped here because every consumer would otherwise write the same ten lines. \"meta\" matches metaKey OR ctrlKey (⌘K on mac, ^K elsewhere - the command-palette convention).\n- `direction` (String, default: \"down\"): The dismissal direction.\n- `modal` (Boolean, default: true): modal: false opens with show() instead of showModal() - no top layer, no ::backdrop, no focus trap, no scroll lock. The page behind stays fully interactive.\n- `snapPoints` (Array, default: []): snapPoints: preset resting heights for a bottom sheet (direction down only), ascending: fractions of the full height (0..1] or CSS lengths (\"31rem\", \"400px\"). The popup runs full-height (the dictionary's data-snap-points sizing) and --drawer-snap-point-offset hides the rest; opens at the first point, drags move between points, below the first dismisses.",
+      "docstring": "The Drawer: the dialog machinery + the swipe-to-dismiss gesture.\nEverything hard about the OVERLAY is inherited (native <dialog> platform\ntrap, backdrop-click discrimination, scroll lock, hotkey); this subclass\nadds the two things a drawer is:\n\n  * ANIMATED presence - the first consumer of the presence helpers:\n    enter rides the data-starting-style two-frame trick (a transition\n    from --closed-transform), exit HOLDS the dialog through the\n    data-ending-style transition before the native close() (the\n    presence-hold close the sheet styling depends on).\n  * The SWIPE - pointer-captured drag along the dismiss direction,\n    writing the swipe CSS-var contract onto the <dialog> (::backdrop\n    inherits from its originating element, so the overlay fade rides the\n    same vars): --drawer-swipe-movement-x/y (px toward dismissal),\n    --drawer-swipe-progress (0..1), data-swiping while tracking\n    (duration-0 - the drawer follows the finger), and on release either\n    a snap-back or a dismissal whose exit duration scales with\n    --drawer-swipe-strength (mostly-swiped closes fast).\n\nA sheet with snap points rests at preset heights, and a drag is never\nthe only way between them: its handle is a button. A press, Enter or\nSpace moves the sheet to the next point and from the highest back to\nthe first, the arrows, Home and End move it a point at a time, each\nmove is said to a screen reader, and a control that takes focus below\nthe window raises the sheet to its highest point.\n\nDeferred with the rest of the stack machinery (see the Drawer style):\nnested-drawer stacking, and bleed.\n\n**Targets**: `dialog`\n\n**Values**:\n- `dismissible` (Boolean, default: true): Set false for AlertDialog-style confirmations: backdrop clicks stop dismissing.\n- `hotkey` (String, default: \"\"): OPT-IN global shortcut (\"meta+k\") toggling the dialog - the command-palette ⌘K affordance, shipped here because every consumer would otherwise write the same ten lines. \"meta\" matches metaKey OR ctrlKey (⌘K on mac, ^K elsewhere - the command-palette convention).\n- `direction` (String, default: \"down\"): The dismissal direction.\n- `modal` (Boolean, default: true): modal: false opens with show() instead of showModal() - no top layer, no ::backdrop, no focus trap, no scroll lock. The page behind stays fully interactive.\n- `snapPoints` (Array, default: []): snapPoints: preset resting heights for a bottom sheet (direction down only), ascending: fractions of the full height (0..1] or CSS lengths (\"31rem\", \"400px\"). The popup runs full-height (the dictionary's data-snap-points sizing) and --drawer-snap-point-offset hides the rest; opens at the first point, drags move between points, below the first dismisses.\n- `snapAnnouncement` (String, default: \"\"): What a screen reader hears when the sheet moves to another snap point; {point} and {count} are filled in (\"Height 2 of 3\").",
       "examples": [],
       "file": "app/javascript/poetry/core/drawer_controller.js",
       "methods": [
@@ -6748,7 +6748,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/drawer_controller.js",
-          "line": 70
+          "line": 85
         },
         {
           "name": "escapeClose",
@@ -6768,7 +6768,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/drawer_controller.js",
-          "line": 95
+          "line": 110
         },
         {
           "name": "close",
@@ -6788,7 +6788,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/drawer_controller.js",
-          "line": 111
+          "line": 126
         },
         {
           "name": "backdropClose",
@@ -6808,7 +6808,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/drawer_controller.js",
-          "line": 134
+          "line": 149
         },
         {
           "name": "swipeStart",
@@ -6828,7 +6828,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/drawer_controller.js",
-          "line": 158
+          "line": 173
         },
         {
           "name": "swipeMove",
@@ -6848,7 +6848,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/drawer_controller.js",
-          "line": 189
+          "line": 206
         },
         {
           "name": "swipeEnd",
@@ -6873,7 +6873,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/drawer_controller.js",
-          "line": 236
+          "line": 253
         },
         {
           "name": "swipeCancel",
@@ -6893,7 +6893,67 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/drawer_controller.js",
-          "line": 267
+          "line": 293
+        },
+        {
+          "name": "stepSnap",
+          "scope": "instance",
+          "group": null,
+          "signature": "stepSnap(event)",
+          "docstring": "The handle's click action: moves the sheet to its next snap point, and\nfrom the highest back to the first. Enter and Space on the handle\narrive here as a click, and so does an assistive technology's press. A\npointer's press was answered when it was released, so the click that\nfollows it is let go.",
+          "params": [
+            {
+              "name": "[event]",
+              "types": [
+                "Event"
+              ],
+              "text": "the click"
+            }
+          ],
+          "return": null,
+          "examples": [],
+          "file": "app/javascript/poetry/core/drawer_controller.js",
+          "line": 313
+        },
+        {
+          "name": "snapKeydown",
+          "scope": "instance",
+          "group": null,
+          "signature": "snapKeydown(event)",
+          "docstring": "The handle's keydown action: the up arrow raises the sheet a point and\nthe down arrow lowers it, Home rests it at the first point and End at\nthe highest. No key takes it past either end, so none dismisses it.",
+          "params": [
+            {
+              "name": "event",
+              "types": [
+                "KeyboardEvent"
+              ],
+              "text": ""
+            }
+          ],
+          "return": null,
+          "examples": [],
+          "file": "app/javascript/poetry/core/drawer_controller.js",
+          "line": 327
+        },
+        {
+          "name": "revealFocused",
+          "scope": "instance",
+          "group": null,
+          "signature": "revealFocused(event)",
+          "docstring": "The dialog's focusin action on a sheet with snap points: a control\nthat takes focus below the window is brought into view by raising the\nsheet to its highest point. The part of a sheet under the window\ncannot be scrolled to, so focus there would go unseen.",
+          "params": [
+            {
+              "name": "event",
+              "types": [
+                "FocusEvent"
+              ],
+              "text": ""
+            }
+          ],
+          "return": null,
+          "examples": [],
+          "file": "app/javascript/poetry/core/drawer_controller.js",
+          "line": 346
         }
       ],
       "constants": []

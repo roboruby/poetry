@@ -84,6 +84,12 @@ module Poetry
                          "cursor-grab touch-none items-center justify-center active:cursor-grabbing " \
                          "after:block after:shrink-0"
 
+        # The handle as a button, on a sheet with snap points: a focus ring,
+        # and a pressable area 24px tall around the 12px pill that takes no
+        # room of its own.
+        element :handle_step, "outline-hidden before:absolute before:inset-x-0 before:-inset-y-1.5 " \
+                              "focus-visible:ring-1 focus-visible:ring-ring"
+
         element :header, "cn-drawer-header flex shrink-0 flex-col"
         # Non-modal show() skips the top layer; the UA :modal positioning
         # must be restated (dictionary-resident so safelists ship it).

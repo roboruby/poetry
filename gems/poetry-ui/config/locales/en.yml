@@ -114,6 +114,9 @@ en:
       placeholder_time: "––"
     dialog:
       close: "Close"
+    drawer:
+      snap_handle: "Change the drawer's height"
+      snap_announcement: "Height %{point} of %{count}"
     sheet:
       close: "Close"
     sources:

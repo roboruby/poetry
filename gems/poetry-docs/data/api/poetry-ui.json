@@ -12781,7 +12781,7 @@
       "path": "Poetry::Ui::Drawer::Component",
       "type": "class",
       "superclass": "Poetry::Ui::Dialog::Component",
-      "docstring": "A drawer: an edge-anchored dialog you can SWIPE away, most at\nhome as the mobile bottom sheet. Everything hard is inherited\nfrom Dialog (the native <dialog> focus trap, required title,\ndismissible:); the drawer adds the swipe gesture, the\nedge-rounded popup with transition-driven enter/exit, the\noptional grab handle, and snap_points: preset resting heights\nfor bottom sheets.\n\nNested drawer stacking visuals and bleed are not supported.\n\n**Anatomy** (`data-slot` parts):\n\n- `drawer` - Root wrapper around the trigger and the <dialog> element\n- `drawer-content` - The <dialog> popup - the edge chrome, presence animation, and the swipe contract all ride here (::backdrop inherits the swipe vars, so the overlay fade rides along)\n- `drawer-swipe-handle` - The grab pill (show_swipe_handle: true, aria-hidden) - a drag may always start on it\n- `drawer-header` - Title block at the top of the popup\n- `drawer-title` - The heading - the drawer's accessible name (required slot)\n- `drawer-description` - Muted copy under the title, wired to aria-describedby\n- `drawer-body` - The scrollable content region between header and footer\n- `drawer-footer` - Action row pinned to the bottom of the popup",
+      "docstring": "A drawer: an edge-anchored dialog you can SWIPE away, most at\nhome as the mobile bottom sheet. Everything hard is inherited\nfrom Dialog (the native <dialog> focus trap, required title,\ndismissible:); the drawer adds the swipe gesture, the\nedge-rounded popup with transition-driven enter/exit, the\noptional grab handle, and snap_points: preset resting heights\nfor bottom sheets. A sheet with snap points always has its\nhandle, and there it is a button: a press, Enter or Space moves\nthe sheet to its next height, so a drag is never the only way\nto what the sheet holds below the window.\n\nNested drawer stacking visuals and bleed are not supported.\n\n**Anatomy** (`data-slot` parts):\n\n- `drawer` - Root wrapper around the trigger and the <dialog> element\n- `drawer-content` - The <dialog> popup - the edge chrome, presence animation, and the swipe contract all ride here (::backdrop inherits the swipe vars, so the overlay fade rides along)\n- `drawer-swipe-handle` - The grab pill - a drag may always start on it. With show_swipe_handle: true it is decoration (aria-hidden); on a sheet with snap_points: it is a named button that steps the sheet to its next height on a press, Enter or Space, and by the arrows, Home and End\n- `drawer-header` - Title block at the top of the popup\n- `drawer-title` - The heading - the drawer's accessible name (required slot)\n- `drawer-description` - Muted copy under the title, wired to aria-describedby\n- `drawer-body` - The scrollable content region between header and footer\n- `drawer-footer` - Action row pinned to the bottom of the popup",
       "examples": [
         {
           "title": "",
@@ -12805,7 +12805,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/drawer/component.rb",
-          "line": 83
+          "line": 101
         },
         {
           "name": "modal",
@@ -12822,14 +12822,14 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/drawer/component.rb",
-          "line": 91
+          "line": 110
         },
         {
           "name": "show_swipe_handle",
           "scope": "instance",
           "group": "Options",
           "signature": "",
-          "docstring": "Renders the grab pill so the swipe gesture is discoverable - direction: :down only; an edge panel raises.\n\nConstructor option `show_swipe_handle:`.",
+          "docstring": "Renders the grab pill so the swipe gesture is discoverable - direction: :down only; an edge panel raises. A sheet with snap_points: has its handle either way.\n\nConstructor option `show_swipe_handle:`.",
           "params": [],
           "return": {
             "types": [
@@ -12839,14 +12839,14 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/drawer/component.rb",
-          "line": 87
+          "line": 105
         },
         {
           "name": "snap_points",
           "scope": "instance",
           "group": "Options",
           "signature": "",
-          "docstring": "Preset resting heights for a bottom sheet, ascending: fractions of the full height (0..1] or CSS px/rem lengths ([\"31rem\", 1]). The popup runs full-height and opens at the first point; drags move between points, below the first dismisses. direction: :down only.\n\nConstructor option `snap_points:`.",
+          "docstring": "Preset resting heights for a bottom sheet, ascending: fractions of the full height (0..1] or CSS px/rem lengths ([\"31rem\", 1]). The popup runs full-height and opens at the first point; drags move between points, below the first dismisses, and the handle, a button here, steps between them on a press or a key. direction: :down only.\n\nConstructor option `snap_points:`.",
           "params": [],
           "return": {
             "types": [
@@ -12856,7 +12856,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/drawer/component.rb",
-          "line": 97
+          "line": 116
         }
       ],
       "constants": [
@@ -12895,7 +12895,7 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/ui/drawer/style.rb",
-          "line": 99
+          "line": 105
         }
       ],
       "constants": []

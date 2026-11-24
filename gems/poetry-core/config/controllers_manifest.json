@@ -811,7 +811,7 @@
     }
   },
   "poetry--core--drawer": {
-    "doc": "The Drawer: the dialog machinery + the swipe-to-dismiss gesture. Everything hard about the OVERLAY is inherited (native <dialog> platform trap, backdrop-click discrimination, scroll lock, hotkey); this subclass adds the two things a drawer is:\n\n* ANIMATED presence - the first consumer of the presence helpers: enter rides the data-starting-style two-frame trick (a transition from --closed-transform), exit HOLDS the dialog through the data-ending-style transition before the native close() (the presence-hold close the sheet styling depends on). * The SWIPE - pointer-captured drag along the dismiss direction, writing the swipe CSS-var contract onto the <dialog> (::backdrop inherits from its originating element, so the overlay fade rides the same vars): --drawer-swipe-movement-x/y (px toward dismissal), --drawer-swipe-progress (0..1), data-swiping while tracking (duration-0 - the drawer follows the finger), and on release either a snap-back or a dismissal whose exit duration scales with --drawer-swipe-strength (mostly-swiped closes fast).\n\nDeferred with the rest of the stack machinery (see the Drawer style): snap points, nested-drawer stacking, and bleed.",
+    "doc": "The Drawer: the dialog machinery + the swipe-to-dismiss gesture. Everything hard about the OVERLAY is inherited (native <dialog> platform trap, backdrop-click discrimination, scroll lock, hotkey); this subclass adds the two things a drawer is:\n\n* ANIMATED presence - the first consumer of the presence helpers: enter rides the data-starting-style two-frame trick (a transition from --closed-transform), exit HOLDS the dialog through the data-ending-style transition before the native close() (the presence-hold close the sheet styling depends on). * The SWIPE - pointer-captured drag along the dismiss direction, writing the swipe CSS-var contract onto the <dialog> (::backdrop inherits from its originating element, so the overlay fade rides the same vars): --drawer-swipe-movement-x/y (px toward dismissal), --drawer-swipe-progress (0..1), data-swiping while tracking (duration-0 - the drawer follows the finger), and on release either a snap-back or a dismissal whose exit duration scales with --drawer-swipe-strength (mostly-swiped closes fast).\n\nA sheet with snap points rests at preset heights, and a drag is never the only way between them: its handle is a button. A press, Enter or Space moves the sheet to the next point and from the highest back to the first, the arrows, Home and End move it a point at a time, each move is said to a screen reader, and a control that takes focus below the window raises the sheet to its highest point.\n\nDeferred with the rest of the stack machinery (see the Drawer style): nested-drawer stacking, and bleed.",
     "targets": [
       "dialog"
     ],
@@ -840,6 +840,11 @@
         "type": "Array",
         "default": [],
         "doc": "snapPoints: preset resting heights for a bottom sheet (direction down only), ascending: fractions of the full height (0..1] or CSS lengths (\"31rem\", \"400px\"). The popup runs full-height (the dictionary's data-snap-points sizing) and --drawer-snap-point-offset hides the rest; opens at the first point, drags move between points, below the first dismisses."
+      },
+      "snapAnnouncement": {
+        "type": "String",
+        "default": "",
+        "doc": "What a screen reader hears when the sheet moves to another snap point; {point} and {count} are filled in (\"Height 2 of 3\")."
       }
     },
     "classes": [],
@@ -851,6 +856,9 @@
       "escapeClose",
       "lockScroll",
       "open",
+      "revealFocused",
+      "snapKeydown",
+      "stepSnap",
       "swipeCancel",
       "swipeEnd",
       "swipeMove",
@@ -867,6 +875,9 @@
       "escapeClose": "The non-modal Escape exit (the component wires this keydown action only when modal is false): a non-modal dialog never fires cancel, so Esc needs its own path while focus is inside; modal drawers ride the native cancel.",
       "lockScroll": "Takes the shared refcounted body scroll lock (scrollbar-width compensated) - subclasses (sheet/drawer/sidebar) inherit these entry points unchanged; the per-instance behavior keeps double-unlocks (disconnect after close) balanced.",
       "open": "Opens per the modal value: showModal() plus the scroll lock, or the non-modal show() (no top layer - the component pins the panel; the body comment). The first snap offset lands BEFORE the enter transition starts, then the animated entry runs.",
+      "revealFocused": "The dialog's focusin action on a sheet with snap points: a control that takes focus below the window is brought into view by raising the sheet to its highest point. The part of a sheet under the window cannot be scrolled to, so focus there would go unseen.",
+      "snapKeydown": "The handle's keydown action: the up arrow raises the sheet a point and the down arrow lowers it, Home rests it at the first point and End at the highest. No key takes it past either end, so none dismisses it.",
+      "stepSnap": "The handle's click action: moves the sheet to its next snap point, and from the highest back to the first. Enter and Space on the handle arrive here as a click, and so does an assistive technology's press. A pointer's press was answered when it was released, so the click that follows it is let go.",
       "swipeCancel": "The pointercancel action: abandons the drag and snaps home.",
       "swipeEnd": "The pointerup action - release physics: dismiss past half the travel or on a flick (exit duration scaled by the remaining travel), else snap back; snap-pointed sheets settle between their points instead.",
       "swipeMove": "The captured pointermove action: past the slop, tracks the drag - writing the swipe CSS vars (the finger-following, duration-0 window) and the release velocity.",

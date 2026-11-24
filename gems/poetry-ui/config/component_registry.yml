@@ -5397,13 +5397,15 @@ components:
       type: boolean
       default: false
       description: 'Renders the grab pill so the swipe gesture is discoverable - direction:
-        :down only; an edge panel raises.'
+        :down only; an edge panel raises. A sheet with snap_points: has its handle
+        either way.'
     - name: snap_points
       type:
       description: 'Preset resting heights for a bottom sheet, ascending: fractions
         of the full height (0..1] or CSS px/rem lengths (["31rem", 1]). The popup
         runs full-height and opens at the first point; drags move between points,
-        below the first dismisses. direction: :down only.'
+        below the first dismisses, and the handle, a button here, steps between them
+        on a press or a key. direction: :down only.'
     slots:
     - name: trigger
       many: false
@@ -5428,13 +5430,14 @@ components:
     elements:
     - content
     - handle
+    - handle_step
     - header
     - nonmodal
     - footer
     - title
     - description
     - body
-    capsule: b42028165fc3
+    capsule: 418989afb07c
     controllers:
     - identifier: poetry--core--drawer
       targets:
@@ -5444,6 +5447,7 @@ components:
       - dismissible
       - hotkey
       - modal
+      - snapAnnouncement
       - snapPoints
       actions:
       - backdropClose
@@ -5451,6 +5455,9 @@ components:
       - escapeClose
       - lockScroll
       - open
+      - revealFocused
+      - snapKeydown
+      - stepSnap
       - swipeCancel
       - swipeEnd
       - swipeMove
@@ -5471,6 +5478,10 @@ components:
       wired footer close; Esc while focus is inside still exits.'
     - 'snap_points: ["31rem", 1] snaps a bottom sheet between preset heights (ascending
       fractions or px/rem lengths; opens at the first) - direction: :down only.'
+    - 'A sheet with snap_points: renders its handle as a button whether or not show_swipe_handle:
+      is set: a press or a key moves the sheet between its heights. Never hide it
+      or stand a plain div in for it - what rests below the window is reached through
+      it.'
     content: true
     required_slots:
       title: the accessible name
@@ -5499,6 +5510,9 @@ components:
       - attr: data-snap-points
         condition: 'snap_points: present - the popup runs full-height and --drawer-snap-point-offset
           rests it at the current point'
+      - attr: data-snap-index
+        condition: the snap point an open sheet rests at, counted from 0 (the controller
+          writes it)
       - attr: data-starting-style
         condition: the enter transition's first frame (the presence helper's two-frame
           trick)
@@ -5518,8 +5532,10 @@ components:
         description: remaining-travel factor set on release - scales the exit duration
           so a mostly-swiped drawer closes fast
     - name: drawer-swipe-handle
-      description: 'The grab pill (show_swipe_handle: true, aria-hidden) - a drag
-        may always start on it'
+      description: 'The grab pill - a drag may always start on it. With show_swipe_handle:
+        true it is decoration (aria-hidden); on a sheet with snap_points: it is a
+        named button that steps the sheet to its next height on a press, Enter or
+        Space, and by the arrows, Home and End'
     - name: drawer-header
       description: Title block at the top of the popup
     - name: drawer-title
@@ -5540,6 +5556,8 @@ components:
         - name: direction
         - name: modal
         - name: snap_points
+          conditional: if
+        - name: snap_announcement
           conditional: if
     - element: content
       controllers:
@@ -5562,6 +5580,9 @@ components:
           'on': pointerup
         - method: swipeCancel
           'on': pointercancel
+        - method: revealFocused
+          'on': focusin
+          conditional: if
     - element: trigger
       controllers:
       - identifier: poetry--core--drawer
@@ -5569,6 +5590,14 @@ components:
         - method: open
     - element: close
       controllers: []
+    - element: handle
+      controllers:
+      - identifier: poetry--core--drawer
+        actions:
+        - method: stepSnap
+          'on': click
+        - method: snapKeydown
+          'on': keydown
     tools:
     - name: open
       title: Open

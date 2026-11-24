@@ -55,12 +55,14 @@ module Poetry
           end
         end
 
-        # snap_points: the swipe physics settle at fractional heights.
+        # snap_points: the swipe physics settle at fractional heights, and
+        # the handle is a button, so a press or the arrow keys move the
+        # sheet between them too.
         def with_snap_points
           render_component(snap_points: [0.4, 1]) do |drawer|
             drawer.with_trigger { "Open details" }
             drawer.with_title { "Details" }
-            "Drag the handle - the sheet settles at 40% or full height."
+            "Drag the handle or press it - the sheet settles at 40% or full height."
           end
         end
       end

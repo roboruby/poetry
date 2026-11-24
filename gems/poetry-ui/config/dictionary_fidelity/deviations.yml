@@ -725,6 +725,9 @@ drawer:
       reason: Poetry's drawer engine (native <dialog> + presence + its own swipe/inset
         vars) carries its transforms inline; the source's Base UI drawer vocabulary
         (nested-drawer, snap points, swipe direction groups) has no poetry emitter.
+        On a sheet with snap points the handle is a button, so a drag is never the
+        only way between the heights; its focus ring and the 24px pressable area
+        around the 12px pill are poetry's.
       dropped:
       - duration-200
       - group-data-[swipe-direction=left]/drawer-popup:order-last
@@ -735,10 +738,16 @@ drawer:
       added:
       - after:block
       - after:shrink-0
+      - before:-inset-y-1.5
+      - before:absolute
+      - before:inset-x-0
+      - focus-visible:ring-1
+      - focus-visible:ring-ring
       - h-3
       - items-center
       - justify-center
       - mx-auto
+      - outline-hidden
       - touch-none
       - w-full
 dropdown-menu:

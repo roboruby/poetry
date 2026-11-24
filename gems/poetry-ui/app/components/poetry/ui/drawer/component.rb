@@ -10,7 +10,10 @@ module Poetry
       # dismissible:); the drawer adds the swipe gesture, the
       # edge-rounded popup with transition-driven enter/exit, the
       # optional grab handle, and snap_points: preset resting heights
-      # for bottom sheets.
+      # for bottom sheets. A sheet with snap points always has its
+      # handle, and there it is a button: a press, Enter or Space moves
+      # the sheet to its next height, so a drag is never the only way
+      # to what the sheet holds below the window.
       #
       # Nested drawer stacking visuals and bleed are not supported.
       #
@@ -41,7 +44,10 @@ module Poetry
           "modal: false keeps the page interactive (no scrim, no focus trap) - pair a wired " \
           "footer close; Esc while focus is inside still exits.",
           "snap_points: [\"31rem\", 1] snaps a bottom sheet between preset heights (ascending " \
-          "fractions or px/rem lengths; opens at the first) - direction: :down only."
+          "fractions or px/rem lengths; opens at the first) - direction: :down only.",
+          "A sheet with snap_points: renders its handle as a button whether or not show_swipe_handle: " \
+          "is set: a press or a key moves the sheet between its heights. Never hide it or stand a " \
+          "plain div in for it - what rests below the window is reached through it."
         ].freeze
 
         # Replace-on-redeclare: both elements re-controller to :drawer;
@@ -54,6 +60,7 @@ module Poetry
               value :direction
               value :modal
               value :snap_points, from: :snap_points_json, if: -> { snap_points.present? }
+              value :snap_announcement, from: :snap_announcement, if: -> { snap_points.present? }
             end
           end
           on :content do
@@ -68,6 +75,17 @@ module Poetry
               action :swipe_move, on: :pointermove
               action :swipe_end, on: :pointerup
               action :swipe_cancel, on: :pointercancel
+              # A control that takes focus in the part of a snapped sheet
+              # below the window raises the sheet.
+              action :reveal_focused, on: :focusin, if: -> { snap_points.present? }
+            end
+          end
+          # The handle of a sheet with snap points: a button that steps
+          # the sheet between its heights.
+          on :handle do
+            controller :drawer do
+              action :step_snap, on: :click
+              action :snap_keydown, on: :keydown
             end
           end
           on :trigger do
@@ -86,7 +104,8 @@ module Poetry
 
         option :show_swipe_handle, :boolean, default: false,
                                              doc: "Renders the grab pill so the swipe gesture is discoverable - " \
-                                                  "direction: :down only; an edge panel raises."
+                                                  "direction: :down only; an edge panel raises. A sheet with " \
+                                                  "snap_points: has its handle either way."
 
         option :modal, :boolean, default: true,
                                  doc: "Non-modal (false) opens with show() - no top layer, no scrim, no focus trap, " \
@@ -97,7 +116,8 @@ module Poetry
         option :snap_points, ActiveModel::Type::Value.new,
                doc: "Preset resting heights for a bottom sheet, ascending: fractions of the full height (0..1] or " \
                     "CSS px/rem lengths ([\"31rem\", 1]). The popup runs full-height and opens at the first point; " \
-                    "drags move between points, below the first dismisses. direction: :down only."
+                    "drags move between points, below the first dismisses, and the handle, a button here, " \
+                    "steps between them on a press or a key. direction: :down only."
 
         part "drawer", "Root wrapper around the trigger and the <dialog> element"
         part "drawer-content", "The <dialog> popup - the edge chrome, presence animation, and " \
@@ -112,6 +132,8 @@ module Poetry
                                  "drawer follows the finger)",
                "data-snap-points" => "snap_points: present - the popup runs full-height and " \
                                      "--drawer-snap-point-offset rests it at the current point",
+               "data-snap-index" => "the snap point an open sheet rests at, counted from 0 " \
+                                    "(the controller writes it)",
                "data-starting-style" => "the enter transition's first frame (the presence " \
                                         "helper's two-frame trick)",
                "data-ending-style" => "held through the exit transition before the native " \
@@ -128,8 +150,10 @@ module Poetry
                                             "the exit duration so a mostly-swiped drawer " \
                                             "closes fast"
              }
-        part "drawer-swipe-handle", "The grab pill (show_swipe_handle: true, aria-hidden) - a " \
-                                    "drag may always start on it"
+        part "drawer-swipe-handle", "The grab pill - a drag may always start on it. With " \
+                                    "show_swipe_handle: true it is decoration (aria-hidden); on a sheet " \
+                                    "with snap_points: it is a named button that steps the sheet to its " \
+                                    "next height on a press, Enter or Space, and by the arrows, Home and End"
         part "drawer-header", "Title block at the top of the popup"
         part "drawer-title", "The heading - the drawer's accessible name (required slot)"
         part "drawer-description", "Muted copy under the title, wired to aria-describedby"
@@ -222,6 +246,19 @@ module Poetry
 
         # The snap points as JSON.
         def snap_points_json = snap_points.to_json
+
+        # What a screen reader hears after the sheet moves to another snap
+        # point; the controller fills in the two numbers.
+        def snap_announcement = t("poetry.drawer.snap_announcement", point: "{point}", count: "{count}")
+
+        # The handle of a sheet with snap points: a button, named, that
+        # steps the sheet between its heights.
+        # @api private
+        def handle_attributes
+          element_attributes(:handle, { "type" => "button", "data-slot" => "drawer-swipe-handle",
+                                        "class" => css(:handle, class: css(:handle_step)),
+                                        "aria-label" => t("poetry.drawer.snap_handle") })
+        end
 
         private :dialog_attributes
       end

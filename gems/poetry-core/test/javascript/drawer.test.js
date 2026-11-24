@@ -21,15 +21,20 @@ const markup = ({ direction = "down", modal = true, snap = null, inner = "" } = 
   <div id="root" data-controller="poetry--core--drawer"
        data-poetry--core--drawer-direction-value="${direction}"
        data-poetry--core--drawer-modal-value="${modal}"
-       ${snap ? `data-poetry--core--drawer-snap-points-value='${JSON.stringify(snap)}'` : ""}>
+       ${snap ? `data-poetry--core--drawer-snap-points-value='${JSON.stringify(snap)}'
+                 data-poetry--core--drawer-snap-announcement-value="Height {point} of {count}"` : ""}>
     <button id="trigger" type="button" data-action="click->poetry--core--drawer#open">Open</button>
     <dialog id="dialog" data-slot="drawer-content" data-closed
             data-poetry--core--drawer-target="dialog"
             data-action="cancel->poetry--core--drawer#close click->poetry--core--drawer#backdropClose
                          keydown->poetry--core--drawer#escapeClose
+                         ${snap ? "focusin->poetry--core--drawer#revealFocused" : ""}
                          pointerdown->poetry--core--drawer#swipeStart pointermove->poetry--core--drawer#swipeMove
                          pointerup->poetry--core--drawer#swipeEnd pointercancel->poetry--core--drawer#swipeCancel">
-      <div data-slot="drawer-swipe-handle" id="handle" aria-hidden="true"></div>
+      ${snap
+        ? `<button type="button" data-slot="drawer-swipe-handle" id="handle" aria-label="Change the drawer's height"
+                   data-action="click->poetry--core--drawer#stepSnap keydown->poetry--core--drawer#snapKeydown"></button>`
+        : '<div data-slot="drawer-swipe-handle" id="handle" aria-hidden="true"></div>'}
       <p id="body-text">Drawer body</p>
       <button id="inner-button" type="button">Action</button>
       ${inner}
@@ -379,5 +384,96 @@ describe("poetry--core--drawer snap points", () => {
     await settle()
 
     expect(el("dialog").hasAttribute("open")).toBe(false)
+  })
+
+  // A drag is never the only way between the points: the handle is a
+  // button. Points [0.25, 0.5, 1] of 400px -> offsets [300, 200, 0].
+  const offset = () => el("dialog").style.getPropertyValue("--drawer-snap-point-offset")
+  const key = (name) => {
+    const event = new KeyboardEvent("keydown", { key: name, bubbles: true, cancelable: true })
+    el("handle").dispatchEvent(event)
+    return event
+  }
+
+  it("a press on the handle moves the sheet to its next point, and the click after it is not a second one", async () => {
+    await mountSnap([0.25, 0.5, 1])
+    expect(el("dialog").getAttribute("data-snap-index")).toBe("0")
+
+    pointer("pointerdown", el("handle"), { y: 350, time: 0 })
+    pointer("pointerup", el("dialog"), { y: 350, time: 80 })
+
+    expect(offset()).toBe("200px")
+    expect(el("dialog").getAttribute("data-snap-index")).toBe("1")
+
+    el("handle").click() // the click the browser fires for the same press
+
+    expect(offset(), "one press is one step").toBe("200px")
+    expect(el("dialog").hasAttribute("open"), "the press was inside: no backdrop dismissal").toBe(true)
+  })
+
+  it("a click with no press before it steps too, and from the highest point back to the first", async () => {
+    await mountSnap([0.25, 0.5, 1])
+
+    el("handle").click() // Enter, Space and an assistive technology's press arrive as a click
+    expect(offset()).toBe("200px")
+    el("handle").click()
+    expect(offset()).toBe("0px")
+    el("handle").click()
+    expect(offset()).toBe("300px")
+    expect(el("dialog").getAttribute("data-snap-index")).toBe("0")
+  })
+
+  it("the arrows, Home and End move it a point at a time and never out", async () => {
+    await mountSnap([0.25, 0.5, 1])
+
+    expect(key("ArrowUp").defaultPrevented).toBe(true)
+    expect(offset()).toBe("200px")
+    key("End")
+    expect(offset()).toBe("0px")
+    key("ArrowUp")
+    expect(offset(), "nothing above the highest point").toBe("0px")
+    key("ArrowDown")
+    expect(offset()).toBe("200px")
+    key("Home")
+    expect(offset()).toBe("300px")
+    key("ArrowDown")
+    expect(offset(), "nothing below the first point").toBe("300px")
+    expect(el("dialog").hasAttribute("open"), "a key never dismisses").toBe(true)
+    expect(key("a").defaultPrevented, "other keys are left alone").toBe(false)
+  })
+
+  it("says where the sheet rests after a move", async () => {
+    await mountSnap([0.25, 0.5, 1])
+
+    key("ArrowUp")
+    await new Promise((resolve) => setTimeout(resolve, 200))
+
+    expect(document.querySelector("[aria-live=polite]")?.textContent).toContain("Height 2 of 3")
+  })
+
+  it("raises the sheet when a control below the window takes focus, and leaves it for one in view", async () => {
+    await mountSnap([0.25, 0.5, 1])
+    const button = el("inner-button")
+    const bottom = (value) => { button.getBoundingClientRect = () => ({ top: value - 20, bottom: value }) }
+
+    bottom(window.innerHeight - 10)
+    button.dispatchEvent(new FocusEvent("focusin", { bubbles: true }))
+    expect(offset(), "in view: nothing moves").toBe("300px")
+
+    bottom(window.innerHeight + 240)
+    button.dispatchEvent(new FocusEvent("focusin", { bubbles: true }))
+    expect(offset(), "below the window: the highest point").toBe("0px")
+  })
+
+  it("leaves a sheet with no snap points as it was: its handle is a grip, and a press on it does nothing", async () => {
+    application = await mount(markup())
+    el("trigger").click()
+    await nextFrame()
+
+    pointer("pointerdown", el("handle"), { y: 350, time: 0 })
+    pointer("pointerup", el("dialog"), { y: 350, time: 80 })
+
+    expect(el("dialog").hasAttribute("data-snap-index")).toBe(false)
+    expect(el("dialog").hasAttribute("open")).toBe(true)
   })
 })
