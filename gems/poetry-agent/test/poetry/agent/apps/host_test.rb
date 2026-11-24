@@ -218,6 +218,33 @@ module Poetry
         assert_equal posts, @posts.size, "the tool list is cached"
       end
 
+      def test_an_argument_a_tool_declares_a_header_for_is_sent_in_that_header
+        schema = { type: "object", properties: { region: { type: "string", "x-mcp-header": "Region" } } }
+        server.mcp.define_tool(name: "region_report", description: "By region",
+                               input_schema: schema) do |region: nil, **|
+          Apps.result(text: "report for #{region}").to_response
+        end
+        calls = -> { @posts.select { |post| post[:body]["method"] == "tools/call" } }
+        lists = -> { @posts.count { |post| post[:body]["method"] == "tools/list" } }
+
+        %i[modern auto].each do |lifecycle|
+          subject = host(lifecycle: lifecycle)
+          call = subject.call("shop", "region_report", { "region" => "eu" })
+
+          assert_equal "report for eu", call.result.dig("content", 0, "text"), lifecycle
+          assert_equal "eu", calls.call.last[:headers]["Mcp-Param-Region"], lifecycle
+          assert_equal 2, lists.call, "the tool is listed on the call's own client, which then writes its header"
+          subject.call("shop", "show_plans", { "team_size" => 8 })
+
+          assert_equal 2, lists.call, "a tool that declares no header is called with no request added"
+          answered = subject.rpc("shop", "tools/call",
+                                 { "name" => "region_report", "arguments" => { "region" => "us" } })
+
+          assert_equal ["report for us", "us"],
+                       [answered.dig("content", 0, "text"), calls.call.last[:headers]["Mcp-Param-Region"]], lifecycle
+        end
+      end
+
       def test_a_resource_is_read_once_with_its_policy_and_a_call_knows_its_app
         subject = host
         resource = subject.resource("shop", "ui://shop/plans")

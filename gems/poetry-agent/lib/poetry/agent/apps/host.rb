@@ -366,7 +366,7 @@ module Poetry
 
           tool = tools(id, context: context).find { |held| held[:name] == name }
           result = with_client(id, headers: headers, context: context) do |client|
-            client.call_tool(name: name, arguments: arguments || {})["result"]
+            call_tool(client, tool, name, arguments || {})
           end
           Call.new(server: id.to_s, tool: name, input: arguments || {}, result: result,
                    resource_uri: tool[:resource_uri])
@@ -393,8 +393,9 @@ module Poetry
             name = params["name"].to_s
             raise Refused, "not a tool an app may call: #{name}" unless app_callable?(id, name, context: context)
 
+            tool = tools(id, context: context).find { |held| held[:name] == name }
             with_client(id, headers: headers, context: context) do |client|
-              client.call_tool(name: name, arguments: params["arguments"] || {})["result"]
+              call_tool(client, tool, name, params["arguments"] || {})
             end
           when "resources/read"
             contents = with_client(id, headers: headers, context: context) do |client|
@@ -511,6 +512,27 @@ module Poetry
           return lifecycle if LIFECYCLES.include?(lifecycle)
 
           raise ArgumentError, "server #{id}: lifecycle must be one of #{LIFECYCLES.join(", ")}, not #{given.inspect}"
+        end
+
+        # A tool called on a client. An argument the tool's input schema marks
+        # `x-mcp-header` travels in an `Mcp-Param-*` header as well, which a
+        # server on the stateless lifecycle requires of the call, and the `mcp`
+        # gem's client writes those headers for the tools it has listed
+        # itself. A client here serves one request and has listed nothing, so
+        # a tool that declares a header is listed on it first; any other is
+        # called as before, with no request added.
+        def call_tool(client, tool, name, arguments)
+          client.tools if tool && declares_header?(tool[:input_schema])
+          client.call_tool(name: name, arguments: arguments)["result"]
+        end
+
+        # Whether a schema, or a part of one, marks an argument `x-mcp-header`.
+        def declares_header?(schema)
+          case schema
+          when Hash then schema.any? { |key, value| key.to_s == "x-mcp-header" || declares_header?(value) }
+          when Array then schema.any? { |value| declares_header?(value) }
+          else false
+          end
         end
 
         # Runs a block over a client; a 401 from the server is tried once more

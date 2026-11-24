@@ -15125,7 +15125,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/apps/host.rb",
-          "line": 492
+          "line": 493
         },
         {
           "name": "client",
@@ -15246,7 +15246,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/apps/host.rb",
-          "line": 472
+          "line": 473
         },
         {
           "name": "initialize",
@@ -15356,7 +15356,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/apps/host.rb",
-          "line": 461
+          "line": 462
         },
         {
           "name": "model_visible?",
@@ -15532,7 +15532,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/apps/host.rb",
-          "line": 453
+          "line": 454
         },
         {
           "name": "rpc_path",
@@ -15566,7 +15566,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/apps/host.rb",
-          "line": 446
+          "line": 447
         },
         {
           "name": "sandbox_origin",
@@ -15641,7 +15641,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/apps/host.rb",
-          "line": 416
+          "line": 417
         },
         {
           "name": "sandbox_url",
@@ -15682,7 +15682,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/apps/host.rb",
-          "line": 439
+          "line": 440
         },
         {
           "name": "server",
@@ -15790,7 +15790,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/apps/host.rb",
-          "line": 426
+          "line": 427
         }
       ],
       "constants": [
