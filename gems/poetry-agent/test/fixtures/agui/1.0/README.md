@@ -24,7 +24,19 @@ agent runs them, over all 388 vectors of the chunks, verify and middleware
 files. Every one agrees, the two restated ones included; four agree up to
 the ids the boundary mints. Every other vector is as extracted at core
 1.0.4, and the client's unit tests those came from did not change between
-the two releases. The `apply--*` vectors were not rerun at 1.0.5.
+the two releases.
+
+The 261 `apply--*` vectors were run on 1.0.5 as well, each through a real
+agent of the published client whose run answers the vector's events, and
+all agree in the messages, state, interrupts, new message ids and next
+input the agent holds afterwards (the six that also expect `runs` were
+compared in everything else). The release reworked the reducer for speed
+and added three files of tests beside the ones these vectors come from:
+the order asynchronous handlers are run in, an option that merges the
+updates of events arriving together, and a lookup index held to a
+front-to-back scan. They test the client's own machinery and state no
+result of an event, so no vector comes from them. Its compaction of
+stored events has no counterpart here.
 
 `rake agui:contract` regenerates `config/agui/contract-1.0.json` from
 `schema.json`; `rake agui:verify` fails when the committed table is stale.
