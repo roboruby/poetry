@@ -1426,7 +1426,7 @@
       "path": "Poetry::Motion::SwipeCards::Component",
       "type": "class",
       "superclass": "Poetry::Core::Component",
-      "docstring": "A stack of cards to swipe through, one decision each: drag the top\ncard left or right past the threshold, press the arrow keys on the\nfocused stack, or wire your own buttons to swipeLeft and swipeRight.\nwith_actions renders inside the stack, so its buttons reach the\ncontroller. Each swipe dispatches poetry--motion--swipe-cards:swipe with\n{ direction, card, index }; record it there (a form post, a Turbo\nStream). When the last card goes, the with_empty content shows.",
+      "docstring": "A stack of cards to swipe through, one decision each: drag the top\ncard left or right past the threshold, press the arrow keys on the\nfocused stack, or press a button. The buttons are required, because\na drag is never the only way to decide: with_actions renders them\ninside the stack, wired to swipeLeft and swipeRight, so they reach\nthe controller. Each swipe dispatches poetry--motion--swipe-cards:swipe with\n{ direction, card, index }; record it there (a form post, a Turbo\nStream). When the last card goes, the with_empty content shows.",
       "examples": [
         {
           "title": "",
@@ -1434,7 +1434,20 @@
         }
       ],
       "file": "app/components/poetry/motion/swipe_cards/component.rb",
-      "methods": [],
+      "methods": [
+        {
+          "name": "before_render",
+          "scope": "instance",
+          "group": null,
+          "signature": "before_render",
+          "docstring": "",
+          "params": [],
+          "return": null,
+          "examples": [],
+          "file": "app/components/poetry/motion/swipe_cards/component.rb",
+          "line": 81
+        }
+      ],
       "constants": [
         {
           "name": "DOCS",
@@ -1450,6 +1463,11 @@
           "name": "EASINGS",
           "value": "%i[standard emphasized exit].freeze",
           "docstring": "The easing tokens (--motion-ease-*)."
+        },
+        {
+          "name": "REQUIRED_SLOTS",
+          "value": "{ actions: \"buttons wired to swipeLeft and swipeRight - a drag is never the only way\" }.freeze",
+          "docstring": "The same fact the before_render raise enforces, stated statically\nso static checks can flag a stack with no buttons without rendering."
         },
         {
           "name": "SPRINGS",

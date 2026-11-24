@@ -5,9 +5,10 @@ module Poetry
     module SwipeCards
       # A stack of cards to swipe through, one decision each: drag the top
       # card left or right past the threshold, press the arrow keys on the
-      # focused stack, or wire your own buttons to swipeLeft and swipeRight.
-      # with_actions renders inside the stack, so its buttons reach the
-      # controller. Each swipe dispatches poetry--motion--swipe-cards:swipe with
+      # focused stack, or press a button. The buttons are required, because
+      # a drag is never the only way to decide: with_actions renders them
+      # inside the stack, wired to swipeLeft and swipeRight, so they reach
+      # the controller. Each swipe dispatches poetry--motion--swipe-cards:swipe with
       # { direction, card, index }; record it there (a form post, a Turbo
       # Stream). When the last card goes, the with_empty content shows.
       #
@@ -27,10 +28,14 @@ module Poetry
         include Poetry::Motion::Options
 
         AGENT_RULES = [
-          "Swiping is one way to decide, never the only one: give the stack a label:, and put buttons " \
-          "beside it wired to poetry--motion--swipe-cards#swipeLeft and #swipeRight.",
+          "Swiping is one way to decide, never the only one: give the stack a label:, and with_actions is " \
+          "REQUIRED - its buttons are wired to poetry--motion--swipe-cards#swipeLeft and #swipeRight.",
           "The swipe event is the decision; persist it from the event. The cards themselves are not a form."
         ].freeze
+
+        # The same fact the before_render raise enforces, stated statically
+        # so static checks can flag a stack with no buttons without rendering.
+        REQUIRED_SLOTS = { actions: "buttons wired to swipeLeft and swipeRight - a drag is never the only way" }.freeze
 
         use_behavior :drag
         use_behavior :animate
@@ -44,7 +49,8 @@ module Poetry
                      }
         renders_one :empty, doc: "What shows once every card is swiped away."
         renders_one :actions,
-                    doc: "Buttons under the stack; wire them to poetry--motion--swipe-cards#swipeLeft and #swipeRight."
+                    doc: "Required: the buttons under the stack, wired to poetry--motion--swipe-cards#swipeLeft " \
+                         "and #swipeRight, so a click does what a swipe does."
 
         use_stimulus do
           on :root do
@@ -74,6 +80,10 @@ module Poetry
 
         def before_render
           ensure_within!(:threshold, 20..600)
+          return if actions?
+
+          raise ArgumentError, "SwipeCards requires with_actions (buttons wired to swipeLeft and swipeRight - " \
+                               "a drag is never the only way)"
         end
 
         def call
@@ -82,8 +92,8 @@ module Poetry
             parts << content_tag(:div, empty, "data-slot" => "swipe-cards-empty", class: css(:empty)) if empty?
             deck = content_tag(:div, safe_join(parts.map(&:html_safe)), "data-slot" => "swipe-cards-deck",
                                                                         class: css(:deck))
-            row = (content_tag(:div, actions, "data-slot" => "swipe-cards-actions", class: css(:actions)) if actions?)
-            safe_join([deck, row].compact)
+            row = content_tag(:div, actions, "data-slot" => "swipe-cards-actions", class: css(:actions))
+            safe_join([deck, row])
           end
         end
 

@@ -1235,8 +1235,8 @@ components:
       description: What shows once every card is swiped away.
     - name: actions
       many: false
-      description: 'Buttons under the stack; wire them to poetry--motion--swipe-cards#swipeLeft
-        and #swipeRight.'
+      description: 'Required: the buttons under the stack, wired to poetry--motion--swipe-cards#swipeLeft
+        and #swipeRight, so a click does what a swipe does.'
     helper: poetry_swipe_cards
     description: A stack of cards to swipe left or right, one decision each, with
       keyboard and button paths.
@@ -1266,11 +1266,14 @@ components:
     - 'Animate toward the server-rendered state: the last keyframe is the element''s
       own style.'
     - 'Swiping is one way to decide, never the only one: give the stack a label:,
-      and put buttons beside it wired to poetry--motion--swipe-cards#swipeLeft and
-      #swipeRight.'
+      and with_actions is REQUIRED - its buttons are wired to poetry--motion--swipe-cards#swipeLeft
+      and #swipeRight.'
     - The swipe event is the decision; persist it from the event. The cards themselves
       are not a form.
     content: false
+    required_slots:
+      actions: buttons wired to swipeLeft and swipeRight - a drag is never the only
+        way
     identity: false
     parts:
     - name: swipe-cards

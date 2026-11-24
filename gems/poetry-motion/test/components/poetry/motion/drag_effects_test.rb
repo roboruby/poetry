@@ -42,11 +42,30 @@ module Poetry
         assert_raises(ArgumentError) { render_inline(SwipeCards::Component.new) { "x" } }
       end
 
+      def test_swipe_cards_need_buttons_because_a_drag_is_never_the_only_way
+        error = assert_raises(ArgumentError) do
+          render_inline(SwipeCards::Component.new(label: "Candidates")) { |stack| stack.with_card { "Ada" } }
+        end
+
+        assert_match(/requires with_actions/, error.message)
+      end
+
+      # poetry:check reports a call that leaves out a slot the registry
+      # lists as required (its missing-slot rule, tested in poetry-core);
+      # this holds the stack's buttons to that list.
+      def test_the_registry_lists_the_buttons_as_required_for_the_check
+        catalog = Poetry::Core::Check::Catalog.from_registry(Poetry::Motion.root)
+
+        assert_equal ["actions"], catalog.required_slots("poetry/motion/swipe_cards").keys
+      end
+
       def test_the_helpers_render_each_effect
         view = ApplicationController.new.view_context
 
         assert_includes view.poetry_draggable { "x" }, "data-slot=\"draggable\""
-        assert_includes view.poetry_swipe_cards(label: "Stack") { "" }, "data-slot=\"swipe-cards\""
+        stack = view.poetry_swipe_cards(label: "Stack") { |cards| cards.with_actions { "Skip" } }
+
+        assert_includes stack, "data-slot=\"swipe-cards\""
       end
     end
   end
