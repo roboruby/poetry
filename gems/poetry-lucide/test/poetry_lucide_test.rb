@@ -49,6 +49,23 @@ class PoetryLucideTest < Minitest::Test
     assert_equal "search", Poetry::Core::Icons.find("search", :lucide).first[:name]
   end
 
+  # The design tier's rule for a symbol standing in for an icon tells the
+  # reader what to look the icon up by. Every one of its words finds an
+  # icon here, and the common ones find the icon meant first.
+  def test_every_word_the_glyph_rule_looks_an_icon_up_by_finds_one
+    words = Poetry::Core::DesignLint::GLYPH_MEANINGS.values.uniq
+    first = words.to_h { |word| [word, Poetry::Core::Icons.find(word, :lucide).first&.fetch(:name)] }
+
+    assert_empty first.select { |_word, name| name.nil? }.keys
+    { "menu" => "menu", "check" => "check", "x" => "x", "chevron down" => "chevron-down",
+      "arrow right" => "arrow-right", "external link" => "external-link", "star" => "star",
+      "sparkles" => "sparkles", "warning triangle" => "triangle-alert", "reload" => "refresh-cw",
+      "alarm clock" => "alarm-clock", "settings" => "settings" }.each do |word, name|
+      assert_equal name, first.fetch(word), word
+    end
+    assert_includes %w[arrow-down-up arrow-up-down], first.fetch("sorting")
+  end
+
   # Lucide stopped drawing brands, and a brand is what an integrations
   # page asks for: the error says where brand marks are.
   def test_a_brand_asked_of_lucide_is_pointed_at_the_brand_set

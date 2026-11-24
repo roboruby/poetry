@@ -17,7 +17,7 @@ with a clean `poetry:check` run AFTER the final edit, never before it.
 
 ## The design-lint rules (what each catches)
 
-Every finding names its fix in the message. The 27 rules:
+Every finding names its fix in the message. The 28 rules:
 
 - `card-in-card` - a Card nested in a Card; flatten to one containment level.
 - `icon-tile-over-heading` - the decorative icon-in-a-tile stacked above
@@ -72,6 +72,14 @@ Every finding names its fix in the message. The 27 rules:
   (`shadow-[0_0_40px_...]`) or a blurred, rounded, positioned color blob;
   the neon hero tell. Use a flat token surface, the theme's `shadow-*`
   steps, or one directional scrim over imagery.
+- `glyph-icon` - a symbol character doing an icon's work: all an element
+  holds (`☰` in a button, `⌄` in a span, a row of `★`) or leading or
+  trailing the words (`✓ Done`, `Products ▾`, `Learn more →`); and an
+  emoji that is a button's, a link's or a summary's whole content with
+  nothing else to name it. The reader's font draws a symbol, differently
+  on every platform, and it is read aloud by its Unicode name. Render
+  `poetry_icon` (the finding says what to look it up by). Keyboard keys
+  (`⌘K`), code and a symbol between words are left alone.
 
 Motion floor (perception physics, theme-independent - they read the motion
 utilities an element carries):

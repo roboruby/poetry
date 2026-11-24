@@ -362,6 +362,64 @@ module Poetry
         assert_equal ["undersized-ui-text"], rules_hit(%(<span class="text-[10px]">x</span>))
       end
 
+      # --- a symbol or an emoji standing in for an icon ---
+
+      def test_a_symbol_that_is_all_an_element_holds_is_a_glyph_icon
+        [%(<button class="rounded-md p-1">☰</button>), %(<span class="text-gray-400">⌄</span>),
+         %(<div><span>✓</span> Show archived</div>), %(<p>★★★★☆</p>),
+         %(<button aria-label="Close">✕</button>)].each do |red|
+          assert_includes rules_hit(red), "glyph-icon", red
+        end
+      end
+
+      def test_a_symbol_that_leads_or_trails_the_words_is_a_glyph_icon
+        [%(<div>✦ Assistant is thinking…</div>), %(<span>Invoice ↕</span>), %(<a href="/pricing">Learn more →</a>),
+         %(<summary>Products ▾</summary>)].each do |red|
+          assert_includes rules_hit(red), "glyph-icon", red
+        end
+      end
+
+      # Keys are text wherever a shortcut is written out, a symbol between
+      # words is prose, and what a helper is handed is not text here.
+      def test_keys_prose_code_and_ruby_are_not_glyph_icons
+        [%(<p>Press ⌘K to search, ⇧⏎ for a new line</p>), %(<kbd>↑</kbd>), %(<code>brand → primary</code>),
+         %(<p>The import maps brand → primary and keeps the rest</p>), %(<pre>→ done</pre>),
+         %(<p>© 2026 Acme™, 5 × 3 seats</p>), %(<%= poetry_link(href: "/jobs") { "careers ↗" } %>),
+         %(<%= poetry_kbd { "⌘K" } %>)].each do |green|
+          refute_includes rules_hit(green), "glyph-icon", green
+        end
+      end
+
+      # An emoji is content more often than not, so it counts in one place:
+      # alone in a control that says nothing else of itself.
+      def test_an_emoji_counts_only_as_a_controls_whole_name
+        [%(<button>📁</button>), %(<a href="/search">🔍</a>), %(<summary>⚙️</summary>),
+         %(<button>×</button>)].each do |red|
+          assert_includes rules_hit(red), "glyph-icon", red
+        end
+        [%(<span>👍</span><span>🎉</span>), %(<button aria-label="Open files">📁</button>),
+         %(<button title="Search">🔍</button>), %(<button>📁 Files</button>), %(<p>Shipped 🚀</p>),
+         %(<div class="text-xl">📁</div>)].each do |green|
+          refute_includes rules_hit(green), "glyph-icon", green
+        end
+      end
+
+      def test_a_glyph_icon_names_the_symbol_and_how_to_find_the_icon
+        known = DesignLint.lint(%(<button>☰</button>)).find { |finding| finding.rule == "glyph-icon" }
+        unknown = DesignLint.lint(%(<span>☂</span>)).find { |finding| finding.rule == "glyph-icon" }
+
+        assert_includes known.message, %("☰" stands in for an icon)
+        assert_includes known.message, %(find_icon "menu", or bin/rails "poetry:icons[menu]")
+        assert_includes unknown.message, %(find_icon, or bin/rails "poetry:icons[...]", by what it means)
+        assert_equal :warning, known.severity
+      end
+
+      def test_an_element_is_reported_once_however_many_symbols_it_holds
+        findings = DesignLint.lint(%(<p>✓ Paid ✓</p>\n<p>Late ⚠</p>)).select { |finding| finding.rule == "glyph-icon" }
+
+        assert_equal [1, 2], findings.map(&:line)
+      end
+
       def test_blinking_cursor_glyph_and_bar
         assert_red_green("blinking-cursor",
                          red: %(<h1 class="text-5xl">Build faster<span class="animate-pulse">|</span></h1>),
@@ -407,7 +465,7 @@ module Poetry
       end
 
       def test_rules_registry_documents_every_rule_with_a_rationale
-        assert_equal 27, DesignLint::RULES.size
+        assert_equal 28, DesignLint::RULES.size
         DesignLint::RULES.each do |id, (tier, rationale)|
           assert_includes %i[ast dom], tier, id
           assert_operator rationale.to_s.length, :>=, 15,

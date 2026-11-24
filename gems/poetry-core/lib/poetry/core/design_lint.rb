@@ -9,7 +9,8 @@ module Poetry
     # values, token-less gradients, heading skips, center-everything,
     # stacked shadows, type-scale monotony, invisible surface boundaries,
     # text under the legibility floor, the fake blinking cursor, content
-    # parked at opacity-0, the radial halo and the zero-offset glow.
+    # parked at opacity-0, the radial halo and the zero-offset glow, and a
+    # symbol character or an emoji standing in for an icon.
     # No LLM scoring here - measured runs showed cold aesthetic judgment is
     # near chance; deterministic rules + paired judges are the defensible
     # modes.
@@ -62,6 +63,8 @@ module Poetry
         "content-hidden-at-rest" => [:ast, "content parked at opacity-0 for a pointer or a script is content " \
                                            "keyboard, touch and a failed script never get"],
         "radial-halo" => [:ast, "the radial glow blob and the zero-offset glow - the neon hero tell"],
+        "glyph-icon" => [:ast, "a symbol character or an emoji standing in for an icon: the reader's font " \
+                               "draws it, and it is read aloud by its Unicode name"],
         # Motion floor: perception-physics rules, theme-independent - they
         # read the utility classes the same in host ERB (poetry check /
         # design:lint) and in the extracted theme layer (design:motion
@@ -123,6 +126,40 @@ module Poetry
       RADIAL_HALO = /\Abg-(?:\[radial-gradient\(|radial(?:\z|-))/
       GLOW_SHADOW = /\A(?:drop-)?shadow-\[0(?:px)?_0(?:px)?_/
       BLUR_HALO = /\Ablur-(?:xl|2xl|3xl)\z/
+
+      # The glyph icon: a symbol character doing an icon's work. The
+      # blocks icons are borrowed from: arrows, technical symbols, geometric
+      # shapes, miscellaneous symbols, dingbats, and the later arrows and
+      # stars. Never the Emoji property, which holds the digits, # and *.
+      GLYPH_BLOCKS = [0x2190..0x21FF, 0x2300..0x23FF, 0x25A0..0x25FF, 0x2600..0x26FF, 0x2700..0x27BF,
+                      0x2B00..0x2BFF].freeze
+      # The keys of a keyboard, which sit in those blocks and are text
+      # wherever a shortcut is written out.
+      KEY_GLYPHS = %w[⌘ ⌥ ⌃ ⇧ ⇪ ⏎ ↵ ⌫ ⌦ ⇥ ⇤ ⎋ ␣].freeze
+      # Where a symbol is the text itself: code, keys and what is typed.
+      GLYPH_TEXT_TAGS = %w[kbd code pre samp script style textarea title].freeze
+      # The controls an emoji alone leaves without a name.
+      GLYPH_CONTROL_TAGS = %w[button a summary].freeze
+      # What a control says of itself when its content cannot.
+      NAMING_ATTRIBUTES = %w[aria-label aria-labelledby title].freeze
+      # A pictograph outside the symbol blocks (a folder, a rocket), with
+      # or without its variation selector.
+      PICTOGRAPH = /\A\p{Extended_Pictographic}/
+      # What the common ones mean, as the words to look an icon up by (the
+      # default icon set's tests hold every one to an icon it finds).
+      GLYPH_MEANINGS = {
+        "☰" => "menu", "✓" => "check", "✔" => "check", "✗" => "x", "✘" => "x", "✕" => "x", "✖" => "x",
+        "×" => "x", "⌄" => "chevron down", "▾" => "chevron down", "▼" => "chevron down",
+        "▿" => "chevron down", "▴" => "chevron up", "▲" => "chevron up", "▸" => "chevron right",
+        "▶" => "chevron right", "►" => "chevron right", "◂" => "chevron left", "◀" => "chevron left",
+        "◄" => "chevron left", "↕" => "sorting", "⇅" => "sorting", "→" => "arrow right", "←" => "arrow left",
+        "↑" => "arrow up", "↓" => "arrow down", "↗" => "external link", "↩" => "undo", "↻" => "reload",
+        "⟳" => "reload", "★" => "star", "☆" => "star", "✦" => "sparkles", "✧" => "sparkles",
+        "⚠" => "warning triangle", "⚙" => "settings", "♥" => "heart", "❤" => "heart", "☀" => "sun",
+        "☾" => "moon", "✎" => "pencil", "✏" => "pencil", "✉" => "mail", "☎" => "phone", "⚡" => "zap",
+        "⏱" => "timer", "⏰" => "alarm clock", "⌕" => "search", "●" => "circle", "○" => "circle",
+        "■" => "square", "□" => "square", "◆" => "diamond"
+      }.freeze
 
       # The lint tree: HTML elements plus poetry_* call blocks as
       # pseudo-nodes, so "Card inside Card" is checkable whether the card is
@@ -268,6 +305,7 @@ module Poetry
           findings.concat(motion_class_findings(child.classes, child.line)) if child.element?
           inline_undersized_text(child, findings)
           blinking_cursor(child, findings)
+          glyph_icon(child, findings)
           content_hidden_at_rest(child, findings)
           halo_blob(child, findings)
           oversized_h1(child, findings)
@@ -393,6 +431,74 @@ module Poetry
         findings << finding("blinking-cursor", node.line,
                             "a blinking cursor after copy - the fake-terminal typing tell; cut it (a real " \
                             "caret belongs to a real input)")
+      end
+
+      # The finding for a symbol character or an emoji standing in for an
+      # icon, one for each element, read from its literal text alone (what
+      # a helper is handed, and what Ruby prints, is not text here).
+      #
+      # A symbol counts when it is all a run of text holds (a button whose
+      # content is ☰, a rating of five stars) or when it leads or trails
+      # the words (a "✓" before a label, a "▾" after one, an arrow after
+      # "Learn more"). A symbol between words is prose ("brand → primary")
+      # and is left. Keyboard keys are text, and so is anything in code or
+      # in a key.
+      #
+      # An emoji is content more often than not (a reaction, a flag), so
+      # it counts in one place only: alone in a button, a link or a
+      # summary that says nothing else of itself, where it is the control's
+      # whole name.
+      def glyph_icon(node, findings)
+        return unless node.element?
+        return if ([node] + node.ancestors).any? { |element| GLYPH_TEXT_TAGS.include?(element.tag) }
+
+        glyph = standing_glyph(node) || lone_pictograph(node) or return
+        meaning = GLYPH_MEANINGS[glyph]
+        findings << finding("glyph-icon", node.line,
+                            "#{glyph.inspect} stands in for an icon - a symbol is drawn by whatever font the " \
+                            "reader has and is read aloud by its Unicode name; render an icon in its place " \
+                            "(#{icon_lookup(meaning)})")
+      end
+
+      # The first symbol character that is all of a text run of the node,
+      # or that leads or trails one, or nil.
+      def standing_glyph(node)
+        node.texts.each do |text|
+          clusters = text.strip.grapheme_clusters
+          symbols, rest = clusters.partition { |cluster| symbol_glyph?(cluster) }
+          next if symbols.empty?
+          return symbols.first if rest.all? { |cluster| cluster.match?(/\A\s*\z/) }
+          return clusters.first if symbol_glyph?(clusters.first)
+          return clusters.last if symbol_glyph?(clusters.last)
+        end
+        nil
+      end
+
+      # Whether a character is a symbol from the blocks icons are borrowed
+      # from, a keyboard key apart.
+      def symbol_glyph?(cluster)
+        return false if cluster.nil? || KEY_GLYPHS.include?(cluster)
+
+        GLYPH_BLOCKS.any? { |block| block.cover?(cluster.ord) }
+      end
+
+      # The emoji (or the multiplication sign so many close buttons hold)
+      # that is a control's whole content, when nothing else names the
+      # control, or nil.
+      def lone_pictograph(node)
+        return unless GLYPH_CONTROL_TAGS.include?(node.tag) && node.children.empty?
+        return if NAMING_ATTRIBUTES.any? { |name| node.attrs.key?(name) }
+
+        clusters = node.texts.join.strip.grapheme_clusters
+        clusters.first if clusters.size == 1 && (clusters.first.match?(PICTOGRAPH) || clusters.first == "×")
+      end
+
+      # How to find the icon: by what the symbol means where that is
+      # known, through the icon finder an agent and a terminal both have.
+      def icon_lookup(meaning)
+        return %(find_icon, or bin/rails "poetry:icons[...]", by what it means) unless meaning
+
+        %(find_icon "#{meaning}", or bin/rails "poetry:icons[#{meaning}]")
       end
 
       # The finding for content parked at opacity-0: a bare opacity-0 on an
@@ -909,6 +1015,7 @@ module Poetry
       private_class_method :bordered?, :shadowed?, :stock_theme_nudge, :finding
       private_class_method :undersized_px, :length_px, :undersized_message, :inline_undersized_text
       private_class_method :blinking_cursor, :content_hidden_at_rest, :halo_blob
+      private_class_method :glyph_icon, :standing_glyph, :symbol_glyph?, :lone_pictograph, :icon_lookup
     end
   end
 end
