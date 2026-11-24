@@ -96,13 +96,17 @@ module Poetry
 
       # The check hook's script as the install copies it into an app.
       HOOK_TEMPLATE = "lib/generators/poetry/editor/templates/poetry-check-hook"
-      # The entry the install registers it under, in .claude/settings.json
-      # (a test holds this to the generator's own constant).
+      # The entries the install registers it under, in .claude/settings.json:
+      # after an edit, and when the agent is about to finish (a test holds
+      # this to the generator's own constant).
       HOOK_SETTINGS = {
         "hooks" => {
           "PostToolUse" => [
             { "matcher" => "Edit|Write|MultiEdit",
-              "hooks" => [{ "type" => "command", "command" => "bin/poetry-check-hook", "timeout" => 120 }] }
+              "hooks" => [{ "type" => "command", "command" => "bin/poetry-check-hook claude", "timeout" => 120 }] }
+          ],
+          "Stop" => [
+            { "hooks" => [{ "type" => "command", "command" => "bin/poetry-check-hook claude stop", "timeout" => 120 }] }
           ]
         }
       }.freeze
@@ -624,9 +628,11 @@ module Poetry
 
       # What an install leaves in an app for Claude Code: the check hook,
       # byte for byte, registered as the generator registers it. The hook
-      # runs `bin/rails poetry:check[<template>]`; this fixture has no app
-      # to boot, so its bin/rails hands that one task to the gem checkout,
-      # as bin/check does.
+      # runs `bin/rails poetry:check[<template>]` after an edit and
+      # `bin/rails poetry:check` at a stop; this fixture has no app to
+      # boot, so its bin/rails hands those two to the gem checkout, as
+      # bin/check does. The fixture is no repository, so at a stop every
+      # template it holds counts as changed.
       def write_install_hook(host)
         hook = host.join("bin/poetry-check-hook")
         hook.write(@ui_root.join(HOOK_TEMPLATE).read)
@@ -638,17 +644,21 @@ module Poetry
         rails.write(<<~SH)
           #!/usr/bin/env bash
           # Fixture stand-in for an app's bin/rails: this checkout has no app
-          # to boot, so the one task the check hook runs goes to the gem checkout.
+          # to boot, so the task the check hook runs goes to the gem checkout.
           set -euo pipefail
+          host="$PWD"
           case "${1:-}" in
             "poetry:check["*"]")
               target="${1#poetry:check[}"
               target="${target%]}"
-              case "$target" in /*) abs="$target" ;; *) abs="$PWD/$target" ;; esac
+              case "$target" in /*) abs="$target" ;; *) abs="$host/$target" ;; esac
               cd #{@ui_root.to_s.inspect} && exec bundle exec rake "poetry:check[$abs]"
               ;;
+            "poetry:check")
+              cd #{@ui_root.to_s.inspect} && exec bundle exec rake "poetry:check[$host/app/**/*.html.erb]"
+              ;;
             *)
-              echo "bin/rails: only poetry:check[<template>] runs in this fixture" >&2
+              echo "bin/rails: only poetry:check and poetry:check[<template>] run in this fixture" >&2
               exit 64
               ;;
           esac

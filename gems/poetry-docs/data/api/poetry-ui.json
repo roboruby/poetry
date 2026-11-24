@@ -196,9 +196,9 @@
       "methods": [],
       "constants": [
         {
-          "name": "CLAUDE_HOOK",
-          "value": "{ \"matcher\" => \"Edit|Write|MultiEdit\",\n\"hooks\" => [{ \"type\" => \"command\", \"command\" => HOOK_SCRIPT, \"timeout\" => 120 }] }.freeze",
-          "docstring": "The Claude Code entry: PostToolUse on the file-editing tools."
+          "name": "CLAUDE_HOOKS",
+          "value": "{\n  \"PostToolUse\" => { \"matcher\" => \"Edit|Write|MultiEdit\",\n                     \"hooks\" => [{ \"type\" => \"command\", \"command\" => \"#{HOOK_SCRIPT} claude\",\n                                   \"timeout\" =",
+          "docstring": "Claude Code's entries, one for each event: PostToolUse on the\nfile-editing tools, and Stop."
         },
         {
           "name": "CODEX_CONFIG",
@@ -209,11 +209,6 @@
           "name": "CODEX_SERVER",
           "value": "<<~TOML\n  [mcp_servers.poetry]\n  command = \"bundle\"\n  args = [\"exec\", \"poetry-agent\"]\nTOML",
           "docstring": "The poetry server as Codex reads it."
-        },
-        {
-          "name": "CURSOR_HOOK",
-          "value": "{ \"command\" => HOOK_SCRIPT, \"matcher\" => \"Write\", \"timeout\" => 120 }.freeze",
-          "docstring": "Cursor's Write is its file-edit tool type; the payload is read\nleniently and the hook stays silent when it finds no path."
         },
         {
           "name": "EDITORS",
@@ -242,13 +237,13 @@
         },
         {
           "name": "HOOK_HOMES",
-          "value": "{\n  \"claude\" => \".claude/settings.json (Claude Code, PostToolUse on Edit/Write)\",\n  \"cursor\" => \".cursor/hooks.json (Cursor, postToolUse on Write)\",\n  \"codex\" => \".codex/hooks.json (Codex, PostToolUse",
-          "docstring": "Where the hook is registered, by editor."
+          "value": "{\n  \"claude\" => [\".claude/settings.json\", \"Claude Code, PostToolUse on Edit/Write\", \"Stop\"],\n  \"cursor\" => [\".cursor/hooks.json\", \"Cursor, postToolUse on Write\", \"stop\"],\n  \"codex\" => [\".codex/hooks.j",
+          "docstring": "Where the hook is registered, by editor: the file, and the two\nevents (after an edit, at a stop)."
         },
         {
           "name": "HOOK_SCRIPT",
           "value": "\"bin/poetry-check-hook\"",
-          "docstring": "The check hook: stdlib Ruby that runs `poetry check` on the one app\ntemplate an agent just edited and feeds the findings back (errors as a\nblocking report, warnings as context). Registered for Claude Code and\nCursor; the script filters to app templates itself, since neither\nhook's matcher can see a file path."
+          "docstring": "The check hook: stdlib Ruby that runs `poetry check` on the app\ntemplates an agent just edited and feeds the findings back (errors as\na blocking report, warnings as context), and again when the agent is\nabout to finish, where errors send it back once. Registered for\nClaude Code, Cursor, Codex and Gemini CLI; the script filters to app\ntemplates itself, since no hook's matcher can see a file path. Each\nregistration names its editor, so the script knows whose file made\nthe call: Cursor runs Claude Code's hooks as well as its own."
         },
         {
           "name": "MANIFEST",
@@ -269,6 +264,11 @@
           "name": "STIMULUS_LSP_VERSION",
           "value": "\"1.1.2\"",
           "docstring": "Stimulus LSP resolves identifiers from the app's controller directories\nand node_modules; controllers a gem serves through importmap are\ninvisible to it, so every hand-written `poetry--...` descriptor reads\nas an invalid controller with a quick-fix that scaffolds a bogus file.\nThe LSP's one lever is an ignore list of exact identifiers, so poetry\nlists every controller its installed gems ship. Those descriptors are\npoetry:check's to validate (kwargs included); the LSP keeps yours."
+        },
+        {
+          "name": "STOP_EVENTS",
+          "value": "{ \"claude\" => \"Stop\", \"cursor\" => \"stop\", \"codex\" => \"Stop\", \"gemini\" => \"AfterAgent\" }.freeze",
+          "docstring": "The events that are the editor's \"about to finish\", by editor: what\n--no-stop-gate leaves out, and takes out of a file that has it."
         }
       ]
     },

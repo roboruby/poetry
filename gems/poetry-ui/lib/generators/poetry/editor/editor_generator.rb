@@ -52,6 +52,9 @@ module Poetry
     class_option :editor, type: :array, default: nil,
                           desc: "The editors to wire: claude, cursor, vscode, codex, gemini, all or none. " \
                                 "Without it: the ones wired before, else the ones found, else all"
+    class_option :stop_gate, type: :boolean, default: true,
+                             desc: "Also run the check when an agent is about to finish, and send it back once " \
+                                   "when a template it changed has errors. --no-stop-gate leaves that out"
 
     # Codex keeps a project's MCP servers in a TOML file of its own.
     CODEX_CONFIG = ".codex/config.toml"
@@ -116,29 +119,40 @@ module Poetry
     # poetry:check's to validate (kwargs included); the LSP keeps yours.
     STIMULUS_LSP_VERSION = "1.1.2" # the schema's writer version; the LSP rewrites it on its own saves
 
-    # The check hook: stdlib Ruby that runs `poetry check` on the one app
-    # template an agent just edited and feeds the findings back (errors as a
-    # blocking report, warnings as context). Registered for Claude Code and
-    # Cursor; the script filters to app templates itself, since neither
-    # hook's matcher can see a file path.
+    # The check hook: stdlib Ruby that runs `poetry check` on the app
+    # templates an agent just edited and feeds the findings back (errors as
+    # a blocking report, warnings as context), and again when the agent is
+    # about to finish, where errors send it back once. Registered for
+    # Claude Code, Cursor, Codex and Gemini CLI; the script filters to app
+    # templates itself, since no hook's matcher can see a file path. Each
+    # registration names its editor, so the script knows whose file made
+    # the call: Cursor runs Claude Code's hooks as well as its own.
     HOOK_SCRIPT = "bin/poetry-check-hook"
-    # The Claude Code entry: PostToolUse on the file-editing tools.
-    CLAUDE_HOOK = { "matcher" => "Edit|Write|MultiEdit",
-                    "hooks" => [{ "type" => "command", "command" => HOOK_SCRIPT, "timeout" => 120 }] }.freeze
-    # Cursor's Write is its file-edit tool type; the payload is read
-    # leniently and the hook stays silent when it finds no path.
-    CURSOR_HOOK = { "command" => HOOK_SCRIPT, "matcher" => "Write", "timeout" => 120 }.freeze
-    # Where the hook is registered, by editor.
+    # Where the hook is registered, by editor: the file, and the two
+    # events (after an edit, at a stop).
     HOOK_HOMES = {
-      "claude" => ".claude/settings.json (Claude Code, PostToolUse on Edit/Write)",
-      "cursor" => ".cursor/hooks.json (Cursor, postToolUse on Write)",
-      "codex" => ".codex/hooks.json (Codex, PostToolUse on apply_patch)"
+      "claude" => [".claude/settings.json", "Claude Code, PostToolUse on Edit/Write", "Stop"],
+      "cursor" => [".cursor/hooks.json", "Cursor, postToolUse on Write", "stop"],
+      "codex" => [".codex/hooks.json", "Codex, PostToolUse on apply_patch", "Stop"],
+      "gemini" => [".gemini/settings.json", "Gemini CLI, AfterTool on write_file/replace", "AfterAgent"]
     }.freeze
+    # Claude Code's entries, one for each event: PostToolUse on the
+    # file-editing tools, and Stop.
+    CLAUDE_HOOKS = {
+      "PostToolUse" => { "matcher" => "Edit|Write|MultiEdit",
+                         "hooks" => [{ "type" => "command", "command" => "#{HOOK_SCRIPT} claude",
+                                       "timeout" => 120 }] },
+      "Stop" => { "hooks" => [{ "type" => "command", "command" => "#{HOOK_SCRIPT} claude stop", "timeout" => 120 }] }
+    }.freeze
+    # The events that are the editor's "about to finish", by editor: what
+    # --no-stop-gate leaves out, and takes out of a file that has it.
+    STOP_EVENTS = { "claude" => "Stop", "cursor" => "stop", "codex" => "Stop", "gemini" => "AfterAgent" }.freeze
 
     desc "Wire poetry's MCP server + component snippets + Herb and Stimulus LSP config + the check hook into " \
          "your editors (.mcp.json / .cursor/mcp.json / .vscode/mcp.json / .codex/config.toml / " \
          ".gemini/settings.json + .vscode/poetry.code-snippets + .herb.yml + .stimulus-lsp/config.json + " \
-         "bin/poetry-check-hook wired into .claude/settings.json, .cursor/hooks.json and .codex/hooks.json + " \
+         "bin/poetry-check-hook wired into .claude/settings.json, .cursor/hooks.json, .codex/hooks.json and " \
+         ".gemini/settings.json + " \
          "GEMINI.md importing AGENTS.md + the skills in .agents/skills for Codex and Gemini CLI)"
 
     # Step: upserts the poetry server into .mcp.json.
@@ -236,7 +250,7 @@ module Poetry
     def write_claude_code_hook
       return unless wire?("claude")
 
-      upsert_hook ".claude/settings.json", "PostToolUse", CLAUDE_HOOK
+      upsert_hooks "claude", claude_hooks
     end
 
     # Step: registers the hook for Cursor (upsert into .cursor/hooks.json).
@@ -244,7 +258,7 @@ module Poetry
     def write_cursor_hook
       return unless wire?("cursor")
 
-      upsert_hook ".cursor/hooks.json", "postToolUse", CURSOR_HOOK, seed: { "version" => 1 }
+      upsert_hooks "cursor", cursor_hooks, seed: { "version" => 1 }
     end
 
     # Step: registers the hook for Codex (upsert into .codex/hooks.json).
@@ -252,18 +266,33 @@ module Poetry
     def write_codex_hook
       return unless wire?("codex")
 
-      upsert_hook ".codex/hooks.json", "PostToolUse", codex_hook
+      upsert_hooks "codex", codex_hooks
+    end
+
+    # Step: registers the hook for Gemini CLI (upsert into .gemini/settings.json).
+    # @api private
+    def write_gemini_hook
+      return unless wire?("gemini")
+
+      upsert_hooks "gemini", gemini_hooks
     end
 
     # Step: explains the check hook and when each editor picks it up.
     # @api private
     def announce_check_hook
-      homes = HOOK_HOMES.select { |editor, _home| wire?(editor) }.values
-      return if homes.empty?
+      wired = HOOK_HOMES.select { |editor, _home| wire?(editor) }
+      return if wired.empty?
 
+      homes = wired.values.map do |file, edit, stop|
+        "#{file} (#{edit}#{" and #{stop}" if options[:stop_gate]})"
+      end
       say "\npoetry:editor - the check hook:", :green
       say "bin/poetry-check-hook runs poetry check on every app template an agent edits and feeds the " \
-          "findings back: registered in #{homes.join(" and ")}."
+          "findings back, the errors and the warnings that edit brought in: registered in #{homes.join(" and ")}."
+      if options[:stop_gate]
+        say "It runs again when the agent is about to finish: errors in a template changed since the last " \
+            "commit send it back to work, once. `--no-stop-gate` leaves that out."
+      end
       if wire?("claude")
         say "Claude Code reads hooks at session start - start a new session (or check /hooks) before " \
             "expecting feedback."
@@ -371,12 +400,40 @@ module Poetry
       context.is_a?(Hash) && Array(context["fileName"]).include?("AGENTS.md")
     end
 
-    # The Codex entry: PostToolUse on apply_patch, the tool Codex edits
-    # files with.
-    def codex_hook
-      { "matcher" => "apply_patch",
-        "hooks" => [{ "type" => "command", "command" => codex_hook_command, "timeout" => 120,
-                      "statusMessage" => "poetry check" }] }
+    # Claude Code's entries (a copy the upsert may write into).
+    def claude_hooks
+      JSON.parse(JSON.generate(CLAUDE_HOOKS))
+    end
+
+    # Cursor's entries: Write is its file-edit tool type (the payload is
+    # read leniently, and the hook stays silent when it finds no path);
+    # stop answers with a message Cursor continues the turn with.
+    def cursor_hooks
+      { "postToolUse" => { "command" => "#{HOOK_SCRIPT} cursor", "matcher" => "Write", "timeout" => 120 },
+        "stop" => { "command" => "#{HOOK_SCRIPT} cursor stop", "timeout" => 120 } }
+    end
+
+    # Codex's entries: PostToolUse on apply_patch, the tool Codex edits
+    # files with, and Stop.
+    def codex_hooks
+      command = codex_hook_command
+      status = { "timeout" => 120, "statusMessage" => "poetry check" }
+      { "PostToolUse" => { "matcher" => "apply_patch",
+                           "hooks" => [{ "type" => "command", "command" => "#{command} codex", **status }] },
+        "Stop" => { "hooks" => [{ "type" => "command", "command" => "#{command} codex stop", **status }] } }
+    end
+
+    # Gemini CLI's entries: AfterTool on its two file-writing tools, and
+    # AfterAgent, which fires once a turn after the final response. Its
+    # timeouts are in milliseconds, and it runs a hook with the project's
+    # folder in GEMINI_PROJECT_DIR.
+    def gemini_hooks
+      command = %("$GEMINI_PROJECT_DIR"/#{HOOK_SCRIPT})
+      edit = { "name" => "poetry-check", "type" => "command", "command" => "#{command} gemini",
+               "timeout" => 120_000 }
+      stop = { "name" => "poetry-check-stop", "type" => "command", "command" => "#{command} gemini stop",
+               "timeout" => 120_000 }
+      { "AfterTool" => { "matcher" => "write_file|replace", "hooks" => [edit] }, "AfterAgent" => { "hooks" => [stop] } }
     end
 
     # Codex runs a hook from wherever its session was started, so the
@@ -393,14 +450,21 @@ module Poetry
       HOOK_SCRIPT
     end
 
-    # Upserts one hook entry under hooks.<event>: a file already naming the
-    # script anywhere in that list is identical, other hooks and keys are
-    # kept, a JSONC file is reported and never clobbered.
-    def upsert_hook(relative, event, entry, seed: {})
+    # Upserts an editor's hook entries, one under each hooks.<event>. An
+    # earlier poetry entry is replaced where it stood (an install from
+    # before the hook took its editor's name, or one with other
+    # arguments), other hooks and keys are kept, a file that already says
+    # all of it is identical, and a JSONC file is reported and never
+    # clobbered. Without the stop gate, the entry for the editor's stop
+    # event is left out, and taken out of a file that has it.
+    def upsert_hooks(editor, entries, seed: {})
+      relative = HOOK_HOMES.fetch(editor).first
+      retired = options[:stop_gate] ? [] : [STOP_EVENTS.fetch(editor)]
+      entries = entries.except(*retired)
       path = File.join(destination_root, relative)
       unless File.exist?(path)
-        create_file relative, "#{JSON.pretty_generate(seed.merge("hooks" => { event => [entry] }))}\n"
-        return
+        created = seed.merge("hooks" => entries.transform_values { |entry| [entry] })
+        return create_file(relative, "#{JSON.pretty_generate(created)}\n")
       end
 
       data = parse_json(File.read(path))
@@ -410,15 +474,41 @@ module Poetry
       end
 
       hooks = (data["hooks"] ||= {})
-      entries = hooks.is_a?(Hash) ? (hooks[event] ||= []) : nil
-      unless entries.is_a?(Array)
+      events = entries.keys + retired
+      unless hooks.is_a?(Hash) && events.all? { |event| hooks[event].nil? || hooks[event].is_a?(Array) }
         return say_status(:skip, "#{relative} has an unexpected hooks shape - add the poetry hook by hand", :yellow)
       end
-      return say_status(:identical, relative, :blue) if JSON.generate(entries).include?(HOOK_SCRIPT)
 
-      entries << entry
+      before = JSON.generate(data)
+      entries.each { |event, entry| hooks[event] = with_poetry_hook(hooks[event] || [], entry) }
+      retired.each do |event|
+        hooks[event] = without_poetry_hook(hooks[event]) if hooks[event]
+        hooks.delete(event) if hooks[event] == []
+      end
+      return say_status(:identical, relative, :blue) if JSON.generate(data) == before
+
       write_merged path, data
-      say_status :update, "#{relative} (added the poetry check hook)", :green
+      say_status :update, "#{relative} (the poetry check hook)", :green
+    end
+
+    # A hooks list with poetry's entry in it once: where an earlier one
+    # stood, or at the end.
+    def with_poetry_hook(list, entry)
+      place = list.index { |existing| JSON.generate(existing).include?(HOOK_SCRIPT) } || list.size
+      kept = without_poetry_hook(list)
+      kept.insert([place, kept.size].min, entry)
+    end
+
+    # A hooks list without poetry's entries. A group that held another
+    # hook beside poetry's keeps that hook; a group left empty goes.
+    def without_poetry_hook(list)
+      list.filter_map do |existing|
+        next existing unless existing.is_a?(Hash)
+        next (existing unless existing["command"].to_s.include?(HOOK_SCRIPT)) unless existing["hooks"].is_a?(Array)
+
+        handlers = existing["hooks"].reject { |handler| JSON.generate(handler).include?(HOOK_SCRIPT) }
+        existing.merge("hooks" => handlers) unless handlers.empty?
+      end
     end
 
     # Writes a file this run merged into. Thor's actions hold back on a

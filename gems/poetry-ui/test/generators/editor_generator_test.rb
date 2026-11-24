@@ -161,13 +161,19 @@ module Poetry
       command = read_json(".codex/hooks.json").dig("hooks", "PostToolUse", 0, "hooks", 0, "command")
       prefix, status = Open3.capture2("git", "-C", destination_root, "rev-parse", "--show-prefix", err: File::NULL)
 
+      stop = read_json(".codex/hooks.json").dig("hooks", "Stop", 0, "hooks", 0, "command")
+
       if status.success?
-        assert_equal %("$(git rev-parse --show-toplevel)/#{prefix.strip}bin/poetry-check-hook"), command
-        resolved, = Open3.capture2("sh", "-c", "printf %s #{command}", chdir: File.join(destination_root, "bin"))
+        script = %("$(git rev-parse --show-toplevel)/#{prefix.strip}bin/poetry-check-hook")
+
+        assert_equal "#{script} codex", command
+        assert_equal "#{script} codex stop", stop
+        resolved, = Open3.capture2("sh", "-c", "printf %s #{script}", chdir: File.join(destination_root, "bin"))
 
         assert_equal File.realpath(File.join(destination_root, "bin/poetry-check-hook")), File.realpath(resolved)
       else
-        assert_equal "bin/poetry-check-hook", command
+        assert_equal "bin/poetry-check-hook codex", command
+        assert_equal "bin/poetry-check-hook codex stop", stop
       end
     end
 
@@ -202,8 +208,9 @@ module Poetry
       assert_equal({ "command" => "bundle", "args" => %w[exec poetry-agent] },
                    read_json(".gemini/settings.json").dig("mcpServers", "poetry"))
       assert_file ".agents/skills/poetry/SKILL.md"
-      assert_no_file "bin/poetry-check-hook"
+      assert_file "bin/poetry-check-hook"
       assert_no_file ".codex/config.toml"
+      assert_no_file ".claude/settings.json"
 
       assert_match(/identical\s+GEMINI\.md/, run_generator(%w[--editor gemini]))
       assert_equal "@./AGENTS.md\n", File.read(File.join(destination_root, "GEMINI.md"))
@@ -379,12 +386,87 @@ module Poetry
       entry = read_json(".claude/settings.json").dig("hooks", "PostToolUse", 0)
 
       assert_equal "Edit|Write|MultiEdit", entry["matcher"]
-      assert_equal "bin/poetry-check-hook", entry.dig("hooks", 0, "command")
+      assert_equal "bin/poetry-check-hook claude", entry.dig("hooks", 0, "command")
+      assert_equal "bin/poetry-check-hook claude stop",
+                   read_json(".claude/settings.json").dig("hooks", "Stop", 0, "hooks", 0, "command")
       cursor = read_json(".cursor/hooks.json")
 
       assert_equal 1, cursor["version"]
-      assert_equal "bin/poetry-check-hook", cursor.dig("hooks", "postToolUse", 0, "command")
+      assert_equal "bin/poetry-check-hook cursor", cursor.dig("hooks", "postToolUse", 0, "command")
       assert_equal "Write", cursor.dig("hooks", "postToolUse", 0, "matcher")
+      assert_equal "bin/poetry-check-hook cursor stop", cursor.dig("hooks", "stop", 0, "command")
+    end
+
+    # Gemini CLI: a group with a matcher on its two file-writing tools, a
+    # named handler, the project's folder from its own variable and a
+    # timeout in milliseconds; AfterAgent is its "about to finish".
+    def test_registers_the_hook_for_gemini_cli_beside_its_server
+      run_generator %w[--editor gemini]
+      settings = read_json(".gemini/settings.json")
+      edit = settings.dig("hooks", "AfterTool", 0)
+
+      assert settings.dig("mcpServers", "poetry"), "the server written to the same file is kept"
+      assert_equal "write_file|replace", edit["matcher"]
+      assert_equal({ "name" => "poetry-check", "type" => "command",
+                     "command" => %("$GEMINI_PROJECT_DIR"/bin/poetry-check-hook gemini), "timeout" => 120_000 },
+                   edit.dig("hooks", 0))
+      assert_equal %("$GEMINI_PROJECT_DIR"/bin/poetry-check-hook gemini stop),
+                   settings.dig("hooks", "AfterAgent", 0, "hooks", 0, "command")
+      assert File.executable?(File.join(destination_root, "bin/poetry-check-hook"))
+    end
+
+    def test_no_stop_gate_leaves_the_stop_out_and_takes_it_out_of_a_file_that_has_it
+      run_generator %w[--editor claude cursor codex gemini]
+
+      assert read_json(".claude/settings.json").dig("hooks", "Stop")
+      output = run_generator %w[--editor claude cursor codex gemini --no-stop-gate]
+
+      refute_includes output, "about to finish"
+      assert_nil read_json(".claude/settings.json").dig("hooks", "Stop")
+      assert_nil read_json(".cursor/hooks.json").dig("hooks", "stop")
+      assert_nil read_json(".codex/hooks.json").dig("hooks", "Stop")
+      assert_nil read_json(".gemini/settings.json").dig("hooks", "AfterAgent")
+      assert_equal "bin/poetry-check-hook claude",
+                   read_json(".claude/settings.json").dig("hooks", "PostToolUse", 0, "hooks", 0, "command")
+    end
+
+    # An install from before the hook took its editor's name: the entry is
+    # replaced where it stood, a hook of the app's own in the same group
+    # is kept, and a stop hook of the app's own stays beside poetry's.
+    def test_an_earlier_install_is_replaced_where_it_stood_and_the_apps_own_hooks_are_kept
+      FileUtils.mkdir_p(File.join(destination_root, ".claude"))
+      existing = { "hooks" => {
+        "PostToolUse" => [
+          { "matcher" => "Edit|Write|MultiEdit",
+            "hooks" => [{ "type" => "command", "command" => "bin/poetry-check-hook", "timeout" => 120 },
+                        { "type" => "command", "command" => "bin/format" }] },
+          { "matcher" => "Bash", "hooks" => [{ "type" => "command", "command" => "echo done" }] }
+        ],
+        "Stop" => [{ "hooks" => [{ "type" => "command", "command" => "say ok" }] }]
+      } }
+      File.write(File.join(destination_root, ".claude/settings.json"), JSON.pretty_generate(existing))
+      run_generator %w[--editor claude]
+      hooks = read_json(".claude/settings.json")["hooks"]
+      commands = hooks["PostToolUse"].map { |group| group["hooks"].map { |handler| handler["command"] } }
+
+      assert_equal [["bin/poetry-check-hook claude"], ["bin/format"], ["echo done"]], commands
+      assert_equal(["say ok", "bin/poetry-check-hook claude stop"],
+                   hooks["Stop"].flat_map { |group| group["hooks"].map { |handler| handler["command"] } })
+      assert_match(%r{identical\s+\.claude/settings\.json}, run_generator(%w[--editor claude]))
+    end
+
+    def test_an_earlier_cursor_install_is_replaced_and_gains_the_stop
+      FileUtils.mkdir_p(File.join(destination_root, ".cursor"))
+      existing = { "version" => 1, "hooks" => { "postToolUse" => [
+        { "command" => "bin/lint", "matcher" => "Write" },
+        { "command" => "bin/poetry-check-hook", "matcher" => "Write", "timeout" => 120 }
+      ] } }
+      File.write(File.join(destination_root, ".cursor/hooks.json"), JSON.pretty_generate(existing))
+      run_generator %w[--editor cursor]
+      hooks = read_json(".cursor/hooks.json")["hooks"]
+
+      assert_equal(["bin/lint", "bin/poetry-check-hook cursor"], hooks["postToolUse"].map { |hook| hook["command"] })
+      assert_equal(["bin/poetry-check-hook cursor stop"], hooks["stop"].map { |hook| hook["command"] })
     end
 
     def test_hook_upsert_keeps_existing_hooks_and_settings_and_is_idempotent
@@ -400,8 +482,10 @@ module Poetry
       assert_equal ["Bash(bin/rails test:*)"], merged.dig("permissions", "allow")
       assert_equal(["Bash", "Edit|Write|MultiEdit"], merged.dig("hooks", "PostToolUse").map { |hook| hook["matcher"] })
       assert_equal "say ok", merged.dig("hooks", "Stop", 0, "hooks", 0, "command")
+      assert_equal "bin/poetry-check-hook claude stop", merged.dig("hooks", "Stop", 1, "hooks", 0, "command")
       assert_match(%r{identical\s+\.claude/settings\.json}, run_generator)
       assert_equal 2, read_json(".claude/settings.json").dig("hooks", "PostToolUse").size
+      assert_equal 2, read_json(".claude/settings.json").dig("hooks", "Stop").size
     end
 
     def test_hook_upsert_never_clobbers_a_jsonc_settings_file
@@ -430,18 +514,32 @@ module Poetry
     end
 
     # Runs the generated hook against a stub bin/rails that prints canned
-    # check JSON, records that it ran, and exits as asked.
-    def hook_run(payload, rails_json:, rails_exit: 0)
+    # check JSON, records that it ran and what it was set against, and
+    # exits as asked. `arguments` are the ones the editor's registration
+    # passes (none: an install from before the hook took them).
+    def hook_run(payload, rails_json:, rails_exit: 0, arguments: [])
       run_generator
       FileUtils.mkdir_p(File.join(destination_root, File.dirname(HOOK_ERB)))
       File.write(File.join(destination_root, HOOK_ERB), "<div></div>\n")
       File.write(File.join(destination_root, "rails-stdout.json"), rails_json)
-      FileUtils.rm_f(File.join(destination_root, "rails-was-called"))
+      %w[rails-was-called rails-env].each { |file| FileUtils.rm_f(File.join(destination_root, file)) }
       stub = File.join(destination_root, "bin/rails")
-      File.write(stub, "#!/bin/sh\necho \"$1\" > rails-was-called\ncat rails-stdout.json\nexit #{rails_exit}\n")
+      File.write(stub, "#!/bin/sh\necho \"$1\" > rails-was-called\n" \
+                       "echo \"since=$POETRY_CHECK_SINCE changed=$POETRY_CHECK_CHANGED\" > rails-env\n" \
+                       "cat rails-stdout.json\nexit #{rails_exit}\n")
       File.chmod(0o755, stub)
-      Open3.capture3({ "CLAUDE_PROJECT_DIR" => destination_root }, File.join(destination_root, "bin/poetry-check-hook"),
+      Open3.capture3({ "CLAUDE_PROJECT_DIR" => destination_root },
+                     File.join(destination_root, "bin/poetry-check-hook"), *arguments,
                      stdin_data: JSON.generate(payload), chdir: destination_root)
+    end
+
+    def rails_called
+      path = File.join(destination_root, "rails-was-called")
+      File.exist?(path) ? File.read(path).strip : nil
+    end
+
+    def rails_env
+      File.read(File.join(destination_root, "rails-env")).strip
     end
 
     def test_hook_feeds_errors_back_to_claude_code_as_a_blocking_report
@@ -550,6 +648,177 @@ module Poetry
       assert_equal 1, status.exitstatus
       assert_includes stderr, "did not run"
       assert_empty stdout
+    end
+
+    # --- only what the edit brought in ---
+
+    def test_hook_sets_the_check_against_the_last_commit
+      hook_run(claude_payload(HOOK_ERB), rails_json: "[]", arguments: %w[claude])
+
+      assert_equal "poetry:check[#{HOOK_ERB}]", rails_called
+      assert_equal "since=HEAD changed=", rails_env
+    end
+
+    def test_hook_lists_the_warnings_an_edit_brought_in_and_counts_the_ones_already_there
+      findings = [{ "rule" => "raw-color", "severity" => "warning", "line" => 1, "known" => true,
+                    "message" => "raw color class bg-red-500" },
+                  { "rule" => "raw-color", "severity" => "warning", "line" => 4,
+                    "message" => "raw color class bg-blue-500" }]
+      stdout, = hook_run(claude_payload(HOOK_ERB), rails_json: JSON.generate(findings), arguments: %w[claude])
+      context = JSON.parse(stdout).dig("hookSpecificOutput", "additionalContext")
+
+      assert_includes context, "1 warning(s) in #{HOOK_ERB}"
+      assert_includes context, "bg-blue-500"
+      refute_includes context, "bg-red-500"
+      assert_includes context, "(1 more warning(s) were in this file at the last commit and are not listed)"
+    end
+
+    def test_hook_says_nothing_when_every_warning_was_there_already
+      findings = [{ "rule" => "raw-color", "severity" => "warning", "line" => 1, "known" => true, "message" => "raw" }]
+      stdout, stderr, status = hook_run(claude_payload(HOOK_ERB), rails_json: JSON.generate(findings),
+                                                                  arguments: %w[claude])
+
+      assert_equal 0, status.exitstatus
+      assert_empty stdout
+      assert_empty stderr
+    end
+
+    # --- whose registration made the call ---
+
+    # Cursor runs the hooks in Claude Code's settings file as well as its
+    # own: with both registered, the call Claude Code's file made is left
+    # to Cursor's, so the check runs once.
+    def test_a_cursor_call_from_claude_codes_registration_is_left_to_cursors_own
+      findings = [{ "rule" => "raw-color", "severity" => "warning", "line" => 1, "message" => "raw color" }]
+      stdout, _stderr, status = hook_run(cursor_payload(HOOK_ERB), rails_json: JSON.generate(findings),
+                                                                   arguments: %w[claude])
+
+      assert_equal 0, status.exitstatus
+      assert_equal "{}", stdout.strip
+      assert_nil rails_called, "bin/rails never ran"
+      stdout, = hook_run(cursor_payload(HOOK_ERB), rails_json: JSON.generate(findings), arguments: %w[cursor])
+
+      assert_includes JSON.parse(stdout)["additional_context"], "1 warning(s)"
+    end
+
+    def test_a_cursor_call_from_claude_codes_registration_is_answered_when_cursor_has_none_of_its_own
+      findings = [{ "rule" => "raw-color", "severity" => "warning", "line" => 1, "message" => "raw color" }]
+      run_generator
+      FileUtils.rm_f(File.join(destination_root, ".cursor/hooks.json"))
+      stdout, = Dir.chdir(destination_root) do
+        File.write("rails-stdout.json", JSON.generate(findings))
+        File.write("bin/rails", "#!/bin/sh\ncat rails-stdout.json\n")
+        File.chmod(0o755, "bin/rails")
+        FileUtils.mkdir_p(File.dirname(HOOK_ERB))
+        File.write(HOOK_ERB, "<div></div>\n")
+        Open3.capture3({ "CLAUDE_PROJECT_DIR" => destination_root }, "bin/poetry-check-hook", "claude",
+                       stdin_data: JSON.generate(cursor_payload(HOOK_ERB)))
+      end
+
+      assert_includes JSON.parse(stdout)["additional_context"], "1 warning(s)"
+    end
+
+    def gemini_payload(relative)
+      { "session_id" => "s", "hook_event_name" => "AfterTool", "tool_name" => "write_file", "cwd" => destination_root,
+        "tool_input" => { "file_path" => File.join(destination_root, relative), "content" => "<div></div>" } }
+    end
+
+    # Gemini CLI appends context to the tool's result and reads nothing but
+    # JSON from the hook, errors included: its stop is what holds a turn.
+    def test_hook_speaks_gemini_cli
+      findings = [{ "rule" => "unknown-variant", "severity" => "error", "line" => 3,
+                    "message" => "poetry_button has no variant primary" }]
+      stdout, stderr, status = hook_run(gemini_payload(HOOK_ERB), rails_json: JSON.generate(findings), rails_exit: 1,
+                                                                  arguments: %w[gemini])
+
+      assert_equal 0, status.exitstatus
+      assert_empty stderr
+      assert_includes JSON.parse(stdout).dig("hookSpecificOutput", "additionalContext"),
+                      "1 error(s), 0 warning(s) in #{HOOK_ERB}"
+      stdout, = hook_run(gemini_payload(HOOK_ERB), rails_json: "[]", arguments: %w[gemini])
+
+      assert_equal "{}", stdout.strip, "a clean template is an empty answer, never silence"
+    end
+
+    # --- about to finish ---
+
+    def stop_findings(*severities)
+      severities.each_with_index.map do |severity, index|
+        { "rule" => "unknown-variant", "severity" => severity, "line" => index + 2,
+          "file" => File.join(File.realpath(destination_root), HOOK_ERB),
+          "message" => "poetry_button has no variant primary" }
+      end
+    end
+
+    def test_stop_sends_claude_code_back_once_when_a_changed_template_has_errors
+      payload = { "session_id" => "s", "hook_event_name" => "Stop", "stop_hook_active" => false,
+                  "cwd" => destination_root }
+      stdout, _stderr, status = hook_run(payload, rails_json: JSON.generate(stop_findings("error", "warning")),
+                                                  rails_exit: 1, arguments: %w[claude stop])
+      answer = JSON.parse(stdout)
+
+      assert_equal 0, status.exitstatus
+      assert_equal "block", answer["decision"]
+      assert_includes answer["reason"], "1 error(s) in the templates changed since the last commit"
+      assert_includes answer["reason"], "- [error] #{HOOK_ERB} line 2: poetry_button has no variant primary"
+      refute_includes answer["reason"], "warning"
+      assert_equal "poetry:check", rails_called, "the whole sweep, cut down to what changed by the task"
+      assert_equal "since= changed=1", rails_env
+      stdout, = hook_run(payload.merge("stop_hook_active" => true), rails_json: JSON.generate(stop_findings("error")),
+                                                                    rails_exit: 1, arguments: %w[claude stop])
+
+      assert_equal "{}", stdout.strip, "a turn the hook already continued is let go"
+      assert_nil rails_called, "and nothing is checked again"
+    end
+
+    def test_stop_lets_a_turn_go_with_warnings_alone_or_with_nothing_changed
+      payload = { "hook_event_name" => "Stop", "stop_hook_active" => false, "cwd" => destination_root }
+      stdout, = hook_run(payload, rails_json: JSON.generate(stop_findings("warning")), arguments: %w[codex stop])
+
+      assert_equal "{}", stdout.strip
+      stdout, = hook_run(payload, rails_json: "[]", arguments: %w[codex stop])
+
+      assert_equal "{}", stdout.strip
+    end
+
+    def test_stop_reads_only_the_apps_own_templates
+      elsewhere = [{ "rule" => "parse-error", "severity" => "error", "line" => 1, "message" => "bad",
+                     "file" => "/gems/poetry-ui/app/components/poetry/ui/button/component.html.erb" }]
+      payload = { "hook_event_name" => "Stop", "stop_hook_active" => false, "cwd" => destination_root }
+      stdout, = hook_run(payload, rails_json: JSON.generate(elsewhere), rails_exit: 1, arguments: %w[claude stop])
+
+      assert_equal "{}", stdout.strip
+    end
+
+    def test_stop_gives_cursor_a_follow_up_and_gemini_cli_a_refusal
+      cursor = { "conversation_id" => "c", "hook_event_name" => "stop", "status" => "completed", "loop_count" => 0,
+                 "workspace_roots" => [destination_root] }
+      stdout, = hook_run(cursor, rails_json: JSON.generate(stop_findings("error")), rails_exit: 1,
+                                 arguments: %w[cursor stop])
+
+      assert_includes JSON.parse(stdout)["followup_message"], "1 error(s) in the templates changed"
+      [cursor.merge("loop_count" => 1), cursor.merge("status" => "aborted")].each do |let_go|
+        stdout, = hook_run(let_go, rails_json: JSON.generate(stop_findings("error")), rails_exit: 1,
+                                   arguments: %w[cursor stop])
+
+        assert_equal "{}", stdout.strip
+      end
+      gemini = { "hook_event_name" => "AfterAgent", "stop_hook_active" => false, "cwd" => destination_root,
+                 "prompt" => "p", "prompt_response" => "r" }
+      stdout, = hook_run(gemini, rails_json: JSON.generate(stop_findings("error")), rails_exit: 1,
+                                 arguments: %w[gemini stop])
+
+      assert_equal "block", JSON.parse(stdout)["decision"]
+    end
+
+    def test_stop_answers_with_nothing_when_the_check_cannot_run
+      payload = { "hook_event_name" => "Stop", "stop_hook_active" => false, "cwd" => destination_root }
+      stdout, stderr, status = hook_run(payload, rails_json: "boom: herb missing", rails_exit: 1,
+                                                 arguments: %w[claude stop])
+
+      assert_equal 0, status.exitstatus, "a stop is never held by a check that could not run"
+      assert_equal "{}", stdout.strip
+      assert_includes stderr, "did not run"
     end
   end
 end

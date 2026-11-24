@@ -30,16 +30,30 @@
   CODE
   hook_source = <<~CODE
     // .claude/settings.json (Claude Code) - written by poetry:editor
-    { "hooks": { "PostToolUse": [ { "matcher": "Edit|Write|MultiEdit",
-        "hooks": [ { "type": "command", "command": "bin/poetry-check-hook", "timeout": 120 } ] } ] } }
+    { "hooks": {
+        "PostToolUse": [ { "matcher": "Edit|Write|MultiEdit",
+          "hooks": [ { "type": "command", "command": "bin/poetry-check-hook claude", "timeout": 120 } ] } ],
+        "Stop": [ { "hooks": [ { "type": "command", "command": "bin/poetry-check-hook claude stop",
+                                 "timeout": 120 } ] } ] } }
 
     // .cursor/hooks.json (Cursor)
-    { "version": 1, "hooks": { "postToolUse": [ { "command": "bin/poetry-check-hook", "matcher": "Write" } ] } }
+    { "version": 1, "hooks": {
+        "postToolUse": [ { "command": "bin/poetry-check-hook cursor", "matcher": "Write", "timeout": 120 } ],
+        "stop": [ { "command": "bin/poetry-check-hook cursor stop", "timeout": 120 } ] } }
 
     // .codex/hooks.json (Codex)
-    { "hooks": { "PostToolUse": [ { "matcher": "apply_patch",
-        "hooks": [ { "type": "command", "command": "\\"$(git rev-parse --show-toplevel)/bin/poetry-check-hook\\"",
-                     "timeout": 120 } ] } ] } }
+    { "hooks": {
+        "PostToolUse": [ { "matcher": "apply_patch", "hooks": [ { "type": "command", "timeout": 120,
+          "command": "\\"$(git rev-parse --show-toplevel)/bin/poetry-check-hook\\" codex" } ] } ],
+        "Stop": [ { "hooks": [ { "type": "command", "timeout": 120,
+          "command": "\\"$(git rev-parse --show-toplevel)/bin/poetry-check-hook\\" codex stop" } ] } ] } }
+
+    // .gemini/settings.json (Gemini CLI) - timeouts in milliseconds
+    { "hooks": {
+        "AfterTool": [ { "matcher": "write_file|replace", "hooks": [ { "name": "poetry-check", "type": "command",
+          "command": "\\"$GEMINI_PROJECT_DIR\\"/bin/poetry-check-hook gemini", "timeout": 120000 } ] } ],
+        "AfterAgent": [ { "hooks": [ { "name": "poetry-check-stop", "type": "command",
+          "command": "\\"$GEMINI_PROJECT_DIR\\"/bin/poetry-check-hook gemini stop", "timeout": 120000 } ] } ] } }
   CODE
 herb_source = <<~CODE
   # .herb.yml - written by poetry:editor (kept if you already have one)
@@ -105,7 +119,7 @@ CODE
           <tr><td>Cursor</td><td><code>.cursor/mcp.json</code> + <code>.cursor/hooks.json</code></td><td>MCP + snippets + check hook</td></tr>
           <tr><td>VS Code</td><td><code>.vscode/mcp.json</code> + <code>.vscode/poetry.code-snippets</code></td><td>MCP + snippets</td></tr>
           <tr><td>Codex</td><td><code>.codex/config.toml</code> + <code>.codex/hooks.json</code> + <code>.agents/skills/</code></td><td>MCP + check hook + skills</td></tr>
-          <tr><td>Gemini CLI</td><td><code>.gemini/settings.json</code> + <code>GEMINI.md</code> + <code>.agents/skills/</code></td><td>MCP + AGENTS.md + skills</td></tr>
+          <tr><td>Gemini CLI</td><td><code>.gemini/settings.json</code> + <code>GEMINI.md</code> + <code>.agents/skills/</code></td><td>MCP + check hook + AGENTS.md + skills</td></tr>
           <tr><td>Windsurf</td><td>reads the <code>.vscode</code> snippets</td><td>MCP (paste) + snippets</td></tr>
           <tr><td>Zed / RubyMine / Neovim</td><td>a printed paste-block</td><td>MCP</td></tr>
           <tr><td>Any Herb-aware editor</td><td><code>.herb.yml</code></td><td>linter + language server config</td></tr>
@@ -148,7 +162,8 @@ CODE
         template an agent edits under <code>app/</code> is linted the moment
         the edit lands: Claude Code's <code>PostToolUse</code> hook on Edit and
         Write, Cursor's <code>postToolUse</code> on Write, Codex's
-        <code>PostToolUse</code> on <code>apply_patch</code>. Errors go straight
+        <code>PostToolUse</code> on <code>apply_patch</code>, Gemini CLI's
+        <code>AfterTool</code> on its two file-writing tools. Errors go straight
         back to the agent as feedback it has to act on, warnings arrive as
         context, and a clean template costs one Rails boot and says nothing.
         The script is plain Ruby with no dependencies and runs
@@ -158,10 +173,36 @@ CODE
         open.
       </p>
       <p>
+        The hook reports what the edit brought in. The check is set against
+        the last commit, so a warning the file already held is counted and
+        not listed: it was there before this edit, and a report that repeats
+        it on every save is a report that stops being read. An error is
+        always listed, whoever wrote it. You can ask the task the same
+        question yourself: <code>POETRY_CHECK_SINCE=HEAD bin/rails poetry:check</code>
+        (or any revision, <code>origin/main</code> for what a branch brings
+        in), and <code>POETRY_CHECK_CHANGED=1</code> sweeps only the files
+        changed since.
+      </p>
+      <p>
+        The hook runs once more when the agent is about to finish (Claude
+        Code's and Codex's <code>Stop</code>, Cursor's <code>stop</code>, Gemini
+        CLI's <code>AfterAgent</code>): errors in a template changed since
+        the last commit send it back to work, once. A turn the hook already
+        continued is let go, since a second refusal could loop on something
+        the agent cannot fix, and warnings never hold a turn.
+        <code>bin/rails g poetry:editor --no-stop-gate</code> leaves this
+        out, and takes it out of a config that has it.
+      </p>
+      <p>
         Claude Code reads hooks at session start: after generating, start a new
         session (or check <code>/hooks</code>) before expecting feedback. The
         Cursor entry is best-effort; its edit payload is read leniently and the
-        hook stays silent when it finds no path.
+        hook stays silent when it finds no path. Cursor also runs the hooks in
+        Claude Code's settings file, so each registration names its editor: a
+        call Claude Code's file made and Cursor ran is left to Cursor's own
+        registration, and the check runs once. Run the generator again to
+        give an earlier install those names; it replaces its own entries
+        where they stood and keeps yours.
       </p>
       <p>
         Codex hands a hook the patch it applied, so one edit can touch several

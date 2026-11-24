@@ -154,9 +154,11 @@ module Poetry
           assert_equal Poetry::Ui.root.join("lib/generators/poetry/editor/templates/poetry-check-hook").read,
                        host.join("bin/poetry-check-hook").read
           assert_predicate host.join("bin/poetry-check-hook"), :executable?
-          assert_equal({ "hooks" => { "PostToolUse" => [Poetry::EditorGenerator::CLAUDE_HOOK] } },
+          assert_equal({ "hooks" => Poetry::EditorGenerator::CLAUDE_HOOKS.transform_values { |entry| [entry] } },
                        JSON.parse(host.join(".claude/settings.json").read))
           assert_predicate host.join("bin/rails"), :executable?
+          assert_match(/^\s*"poetry:check"\)$/, host.join("bin/rails").read,
+                       "the fixture answers the hook's call at a stop as well as after an edit")
           refute_path_exists bench.host_root("raw_tailwind").join(".claude/settings.json")
 
           with_env("POETRY_BENCH_INSTALLED" => nil) { bench.build_hosts! }
