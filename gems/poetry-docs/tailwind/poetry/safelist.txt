@@ -207,6 +207,9 @@ backdrop:duration-450
 backdrop:opacity-[calc(1-var(--drawer-swipe-progress,0))]
 backdrop:transition-opacity
 basis-full
+before:-inset-y-1.5
+before:absolute
+before:inset-x-0
 bg-(--color-bg)
 bg-[Canvas]
 bg-background
@@ -368,6 +371,8 @@ cn-chart-tooltip-label
 cn-chart-tooltip-name
 cn-chart-tooltip-row
 cn-chart-tooltip-value
+cn-chart-zoom-button-box
+cn-chart-zoom-button-icon
 cn-checkbox
 cn-checkbox-indicator
 cn-code-block
@@ -785,7 +790,9 @@ data-active:hover:bg-muted
 data-active:text-foreground
 data-autoscrolling:scrollbar-none
 data-closed:overflow-hidden
+data-disabled:cursor-default
 data-disabled:cursor-not-allowed
+data-disabled:opacity-40
 data-disabled:opacity-50
 data-disabled:pointer-events-none
 data-dragging:cursor-grabbing
@@ -848,6 +855,7 @@ file:inline-flex
 file:text-foreground
 fill-current
 fill-foreground
+fill-none
 fixed
 flex
 flex-1
@@ -858,6 +866,7 @@ flex-wrap
 focus-visible:border-ring
 focus-visible:opacity-100
 focus-visible:outline-1
+focus-visible:outline-2
 focus-visible:outline-hidden
 focus-visible:outline-none
 focus-visible:outline-ring

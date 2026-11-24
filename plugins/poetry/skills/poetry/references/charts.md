@@ -46,13 +46,18 @@ Class: Poetry::Charts::AreaChart::Component - BEM block `poetry-charts-area_char
 - `offset:` (symbol) - one of none|expand, default "none" - Stack baseline mode - :expand normalizes each stack to percentages.
 - `sync:` (string)
 - `width:` (integer) - default 640 - ViewBox width in pixels; the rendered chart scales to its container.
-- `zoom:` (boolean) - default false - Drag-to-zoom on the plot; slices the data client-side, so it needs live: true.
-Slots: reference_lines (many; with_reference_line keywords: x:, y:, label:, stroke_dasharray: ONLY), reference_areas (many; with_reference_area keywords: x1:, x2:, y1:, y2:, label:, fill_opacity: ONLY), reference_dots (many; with_reference_dot keywords: x:, y:, r:, label: ONLY), brush (The brush strip below the x axis - drag its window to slice the visible range; needs live: true.; with_brush keywords: height: ONLY), areas (An area series bound to data_key:. Areas sharing a stack: id pile up; gradient: true fades the fill; curve: picks the interpolation.; many; with_area keywords: data_key:, stack:, curve:, fill_opacity:, gradient:, stroke_width: ONLY), x_axis (with_x_axis keywords: data_key:, tick_formatter:, tick_margin: ONLY), y_axis (The value axis: tick_count: sets how many ticks show; tick_formatter: reshapes each label; tick_margin: pads it.; with_y_axis keywords: tick_count:, tick_formatter:, tick_margin: ONLY), grid (with_grid keywords: vertical:, horizontal: ONLY), legend, tooltip.
-- PART `chart-brush` - The brush strip group (with_brush): track + window + two handles below the x axis
-- PART `chart-brush-track` - The full-width brush rail
-- PART `chart-brush-window` - The selected-range rect the drag moves
-- PART `chart-brush-handle` - One draggable window edge | states: data-edge=start|end (always - which edge)
+- `zoom:` (boolean) - default false - Drag-to-zoom on the plot, with zoom in, zoom out and show-everything buttons in its corner for a click or a key; slices the data client-side, so it needs live: true.
+Slots: reference_lines (many; with_reference_line keywords: x:, y:, label:, stroke_dasharray: ONLY), reference_areas (many; with_reference_area keywords: x1:, x2:, y1:, y2:, label:, fill_opacity: ONLY), reference_dots (many; with_reference_dot keywords: x:, y:, r:, label: ONLY), brush (The brush strip below the x axis - drag its window to slice the visible range, press the track to bring the window there, or move it and its two handles with the arrow keys; needs live: true.; with_brush keywords: height: ONLY), areas (An area series bound to data_key:. Areas sharing a stack: id pile up; gradient: true fades the fill; curve: picks the interpolation.; many; with_area keywords: data_key:, stack:, curve:, fill_opacity:, gradient:, stroke_width: ONLY), x_axis (with_x_axis keywords: data_key:, tick_formatter:, tick_margin: ONLY), y_axis (The value axis: tick_count: sets how many ticks show; tick_formatter: reshapes each label; tick_margin: pads it.; with_y_axis keywords: tick_count:, tick_formatter:, tick_margin: ONLY), grid (with_grid keywords: vertical:, horizontal: ONLY), legend, tooltip.
+- PART `chart-brush` - The brush strip group (with_brush), named for a screen reader: track + window + two handles below the x axis
+- PART `chart-brush-track` - The full-width brush rail; a press on it outside the window brings the window there
+- PART `chart-brush-window` - The selected-range rect the drag moves - a slider: the arrows, Page Up, Page Down, Home and End shift the whole window
+- PART `chart-brush-handle` - One window edge, dragged or moved by the same keys - a slider | states: data-edge=start|end (always - which edge)
 - PART `chart-zoom-selection` - The zoom drag-selection overlay (zoom: true), hidden until a drag starts
+- PART `chart-zoom-controls` - The zoom buttons (zoom: true), in the plot's top right corner: what a drag on the plot does, by a click or a key
+- PART `chart-zoom-button` - One zoom button, drawn in the SVG and pressed by a click, Enter or Space | states: data-zoom=in|out|reset (always - what it does); data-disabled (it has nothing left to do: everything shows, or two points do (aria-disabled says so to a screen reader))
+- PART `chart-zoom-button-box` - A zoom button's square
+- PART `chart-zoom-button-icon` - A zoom button's drawing
+- PART `chart-window-status` - The live region that says the range after a move made without a drag (a brush or zoom: true), read by a screen reader only
 - PART `chart-live-payload` - The embedded {spec, frame} JSON the live renderer recomputes geometry from
 - PART `chart-svg` - The chart canvas (<svg>) - server-computed geometry in a fixed viewBox; role=img, or the focusable role=application accessibilityLayer when the tooltip attaches | states: data-animate (present when animate (the default) - the motion stylesheet and controller key the entrance off it); data-motion=entrance|morph|settled (runtime - the motion rig stamps the animation lifecycle (entrance/morph, then settled)) | vars: --poetry-motion-duration (the entrance/morph duration (animation_duration, ms)); --poetry-motion-easing (the animation easing keyword (animation_easing)); --poetry-motion-delay (the pre-animation hold (animation_begin, ms))
 - PART `chart-motion-reveal` - The entrance clipPath rect (the ported area reveal) - the motion stylesheet scales it 0 -> 1; only when animate
@@ -66,12 +71,13 @@ Slots: reference_lines (many; with_reference_line keywords: x:, y:, label:, stro
 - PART `chart-x-axis` - The x-axis tick-label group (with_x_axis)
 - PART `chart-y-axis` - The y-axis tick-label group (with_y_axis)
 - PART `chart-coordinates` - The embedded per-index geometry payload (<script type=application/json>) the tooltip controller reads - zero chart math in the browser
-- WIRING frame: `poetry--charts--tooltip` (if tooltip?) registers; values sync (if) | `poetry--charts--motion` (if animate?) registers | `poetry--charts--live` (if live?) registers; actions receive on poetry-chart:update | `poetry--charts--tooltip` (if) actions refresh on poetry--charts--live:updated | `poetry--charts--window` (if window_features?) registers; values zoom, plot, brush (if)
+- WIRING frame: `poetry--charts--tooltip` (if tooltip?) registers; values sync (if) | `poetry--charts--motion` (if animate?) registers | `poetry--charts--live` (if live?) registers; actions receive on poetry-chart:update | `poetry--charts--tooltip` (if) actions refresh on poetry--charts--live:updated | `poetry--charts--window` (if window_features?) registers; values zoom, plot, brush (if), range_text, showing_text
 - WIRING svg: `poetry--charts--tooltip` (if tooltip?) actions move on pointermove, leave on pointerleave, focus on focus, blur on blur, keydown on keydown; targets svg | `poetry--charts--window` (if zoom?) actions startZoom on pointerdown, reset on dblclick
 - WIRING coordinates: `poetry--charts--tooltip` (if tooltip?) targets data
 - WIRING tooltip_layer: `poetry--charts--tooltip` (if tooltip?) targets tooltip
 - WIRING live_payload: `poetry--charts--live` targets payload
-- WIRING brush: `poetry--charts--window` (if) actions startBrush on pointerdown
+- WIRING brush: `poetry--charts--window` (if) actions startBrush on pointerdown, brushKey on keydown
+- WIRING zoom_button: `poetry--charts--window` (if zoom?) actions zoom on click, zoomKey on keydown
 - BEHAVIOR entrance_animation (on frame) - Animates the chart in toward its server-computed geometry; reduced motion shows it finished.
 - RULE: Compose from slots: with_grid / with_x_axis(data_key:) / with_area(data_key:) / with_legend.
 - RULE: Stack areas by giving them the same stack: id; offset: :expand makes the stack percent-based.
@@ -102,13 +108,18 @@ Class: Poetry::Charts::BarChart::Component - BEM block `poetry-charts-bar_chart`
 - `orientation:` (symbol) - one of vertical|horizontal, default "vertical" - :vertical = columns (the default); :horizontal = bars growing rightward - the category axis moves to the Y side (with_y_axis data_key:) and the numeric axis hides. The category strip widens to fit the longest label (up to 40% of the width; longer labels end in an ellipsis) unless margin: sets left: yourself.
 - `sync:` (string)
 - `width:` (integer) - default 640 - ViewBox width in pixels; the rendered chart scales to its container.
-- `zoom:` (boolean) - default false - Drag-to-zoom on the plot; slices the data client-side, so it needs live: true.
-Slots: reference_lines (many; with_reference_line keywords: x:, y:, label:, stroke_dasharray: ONLY), reference_areas (many; with_reference_area keywords: x1:, x2:, y1:, y2:, label:, fill_opacity: ONLY), reference_dots (many; with_reference_dot keywords: x:, y:, r:, label: ONLY), brush (The brush strip below the x axis - drag its window to slice the visible range; needs live: true.; with_brush keywords: height: ONLY), bars (A bar series bound to data_key:. Bars sharing a stack: id pile up; radius: rounds corners; labels:/label_key: stamp values; color_key:/cell_fill: color per cell; active_index: highlights one bar; error_key: adds whiskers.; many; with_bar keywords: data_key:, stack:, radius:, labels:, label_key:, color_key:, cell_fill:, active_index:, stroke_width:, error_key:, error_width: ONLY), x_axis (with_x_axis keywords: data_key:, tick_formatter:, tick_margin: ONLY), y_axis (The y axis: data_key: makes it the category axis (horizontal orientation); tick_count:/tick_formatter:/tick_margin: as on the x axis.; with_y_axis keywords: data_key:, tick_count:, tick_formatter:, tick_margin: ONLY), grid (with_grid keywords: vertical:, horizontal: ONLY), legend, tooltip.
-- PART `chart-brush` - The brush strip group (with_brush): track + window + two handles below the x axis
-- PART `chart-brush-track` - The full-width brush rail
-- PART `chart-brush-window` - The selected-range rect the drag moves
-- PART `chart-brush-handle` - One draggable window edge | states: data-edge=start|end (always - which edge)
+- `zoom:` (boolean) - default false - Drag-to-zoom on the plot, with zoom in, zoom out and show-everything buttons in its corner for a click or a key; slices the data client-side, so it needs live: true.
+Slots: reference_lines (many; with_reference_line keywords: x:, y:, label:, stroke_dasharray: ONLY), reference_areas (many; with_reference_area keywords: x1:, x2:, y1:, y2:, label:, fill_opacity: ONLY), reference_dots (many; with_reference_dot keywords: x:, y:, r:, label: ONLY), brush (The brush strip below the x axis - drag its window to slice the visible range, press the track to bring the window there, or move it and its two handles with the arrow keys; needs live: true.; with_brush keywords: height: ONLY), bars (A bar series bound to data_key:. Bars sharing a stack: id pile up; radius: rounds corners; labels:/label_key: stamp values; color_key:/cell_fill: color per cell; active_index: highlights one bar; error_key: adds whiskers.; many; with_bar keywords: data_key:, stack:, radius:, labels:, label_key:, color_key:, cell_fill:, active_index:, stroke_width:, error_key:, error_width: ONLY), x_axis (with_x_axis keywords: data_key:, tick_formatter:, tick_margin: ONLY), y_axis (The y axis: data_key: makes it the category axis (horizontal orientation); tick_count:/tick_formatter:/tick_margin: as on the x axis.; with_y_axis keywords: data_key:, tick_count:, tick_formatter:, tick_margin: ONLY), grid (with_grid keywords: vertical:, horizontal: ONLY), legend, tooltip.
+- PART `chart-brush` - The brush strip group (with_brush), named for a screen reader: track + window + two handles below the x axis
+- PART `chart-brush-track` - The full-width brush rail; a press on it outside the window brings the window there
+- PART `chart-brush-window` - The selected-range rect the drag moves - a slider: the arrows, Page Up, Page Down, Home and End shift the whole window
+- PART `chart-brush-handle` - One window edge, dragged or moved by the same keys - a slider | states: data-edge=start|end (always - which edge)
 - PART `chart-zoom-selection` - The zoom drag-selection overlay (zoom: true), hidden until a drag starts
+- PART `chart-zoom-controls` - The zoom buttons (zoom: true), in the plot's top right corner: what a drag on the plot does, by a click or a key
+- PART `chart-zoom-button` - One zoom button, drawn in the SVG and pressed by a click, Enter or Space | states: data-zoom=in|out|reset (always - what it does); data-disabled (it has nothing left to do: everything shows, or two points do (aria-disabled says so to a screen reader))
+- PART `chart-zoom-button-box` - A zoom button's square
+- PART `chart-zoom-button-icon` - A zoom button's drawing
+- PART `chart-window-status` - The live region that says the range after a move made without a drag (a brush or zoom: true), read by a screen reader only
 - PART `chart-live-payload` - The embedded {spec, frame} JSON the live renderer recomputes geometry from
 - PART `chart-svg` - The chart canvas (<svg>) - server-computed geometry in a fixed viewBox; role=img, or the focusable role=application accessibilityLayer when the tooltip attaches | states: data-animate (present when animate (the default) - the motion stylesheet and controller key the entrance off it); data-motion=entrance|morph|settled (runtime - the motion rig stamps the animation lifecycle (entrance/morph, then settled)) | vars: --poetry-motion-duration (the entrance/morph duration (animation_duration, ms)); --poetry-motion-easing (the animation easing keyword (animation_easing)); --poetry-motion-delay (the pre-animation hold (animation_begin, ms))
 - PART `chart-grid` - The gridline group (with_grid) - horizontal and/or vertical rules across the plot
@@ -120,12 +131,13 @@ Slots: reference_lines (many; with_reference_line keywords: x:, y:, label:, stro
 - PART `chart-x-axis` - The x-axis tick-label group (with_x_axis)
 - PART `chart-y-axis` - The y-axis tick-label group (with_y_axis)
 - PART `chart-coordinates` - The embedded per-index geometry payload (<script type=application/json>) the tooltip controller reads - zero chart math in the browser
-- WIRING frame: `poetry--charts--tooltip` (if tooltip?) registers; values sync (if) | `poetry--charts--motion` (if animate?) registers | `poetry--charts--live` (if live?) registers; actions receive on poetry-chart:update | `poetry--charts--tooltip` (if) actions refresh on poetry--charts--live:updated | `poetry--charts--window` (if window_features?) registers; values zoom, plot, brush (if)
+- WIRING frame: `poetry--charts--tooltip` (if tooltip?) registers; values sync (if) | `poetry--charts--motion` (if animate?) registers | `poetry--charts--live` (if live?) registers; actions receive on poetry-chart:update | `poetry--charts--tooltip` (if) actions refresh on poetry--charts--live:updated | `poetry--charts--window` (if window_features?) registers; values zoom, plot, brush (if), range_text, showing_text
 - WIRING svg: `poetry--charts--tooltip` (if tooltip?) actions move on pointermove, leave on pointerleave, focus on focus, blur on blur, keydown on keydown; targets svg | `poetry--charts--window` (if zoom?) actions startZoom on pointerdown, reset on dblclick
 - WIRING coordinates: `poetry--charts--tooltip` (if tooltip?) targets data
 - WIRING tooltip_layer: `poetry--charts--tooltip` (if tooltip?) targets tooltip
 - WIRING live_payload: `poetry--charts--live` targets payload
-- WIRING brush: `poetry--charts--window` (if) actions startBrush on pointerdown
+- WIRING brush: `poetry--charts--window` (if) actions startBrush on pointerdown, brushKey on keydown
+- WIRING zoom_button: `poetry--charts--window` (if zoom?) actions zoom on click, zoomKey on keydown
 - BEHAVIOR entrance_animation (on frame) - Animates the chart in toward its server-computed geometry; reduced motion shows it finished.
 - RULE: Compose from slots: with_grid / with_x_axis(data_key:) / with_bar(data_key:) / with_legend.
 - RULE: radius: 8 rounds all corners; stacked bars use arrays - [0,0,4,4] bottom bar, [4,4,0,0] top bar.
@@ -225,13 +237,18 @@ Class: Poetry::Charts::LineChart::Component - BEM block `poetry-charts-line_char
 - `margin:` () - Plot margin overrides ({ top:, right:, bottom:, left: }), merged over the defaults.
 - `sync:` (string)
 - `width:` (integer) - default 640 - ViewBox width in pixels; the rendered chart scales to its container.
-- `zoom:` (boolean) - default false - Drag-to-zoom on the plot; slices the data client-side, so it needs live: true.
-Slots: reference_lines (many; with_reference_line keywords: x:, y:, label:, stroke_dasharray: ONLY), reference_areas (many; with_reference_area keywords: x1:, x2:, y1:, y2:, label:, fill_opacity: ONLY), reference_dots (many; with_reference_dot keywords: x:, y:, r:, label: ONLY), brush (The brush strip below the x axis - drag its window to slice the visible range; needs live: true.; with_brush keywords: height: ONLY), lines (A line series bound to data_key:. dots: marks each point; dot_color_key: reads per-point dot colors from the row; labels: stamps each value above its point; error_key: adds error whiskers.; many; with_line keywords: data_key:, curve:, stroke_width:, dots:, dot_radius:, dot_color_key:, labels:, error_key:, error_width: ONLY), x_axis (with_x_axis keywords: data_key:, tick_formatter:, tick_margin: ONLY), y_axis (The value axis: tick_count: sets how many ticks show; tick_formatter: reshapes each label; tick_margin: pads it.; with_y_axis keywords: tick_count:, tick_formatter:, tick_margin: ONLY), grid (with_grid keywords: vertical:, horizontal: ONLY), legend, tooltip.
-- PART `chart-brush` - The brush strip group (with_brush): track + window + two handles below the x axis
-- PART `chart-brush-track` - The full-width brush rail
-- PART `chart-brush-window` - The selected-range rect the drag moves
-- PART `chart-brush-handle` - One draggable window edge | states: data-edge=start|end (always - which edge)
+- `zoom:` (boolean) - default false - Drag-to-zoom on the plot, with zoom in, zoom out and show-everything buttons in its corner for a click or a key; slices the data client-side, so it needs live: true.
+Slots: reference_lines (many; with_reference_line keywords: x:, y:, label:, stroke_dasharray: ONLY), reference_areas (many; with_reference_area keywords: x1:, x2:, y1:, y2:, label:, fill_opacity: ONLY), reference_dots (many; with_reference_dot keywords: x:, y:, r:, label: ONLY), brush (The brush strip below the x axis - drag its window to slice the visible range, press the track to bring the window there, or move it and its two handles with the arrow keys; needs live: true.; with_brush keywords: height: ONLY), lines (A line series bound to data_key:. dots: marks each point; dot_color_key: reads per-point dot colors from the row; labels: stamps each value above its point; error_key: adds error whiskers.; many; with_line keywords: data_key:, curve:, stroke_width:, dots:, dot_radius:, dot_color_key:, labels:, error_key:, error_width: ONLY), x_axis (with_x_axis keywords: data_key:, tick_formatter:, tick_margin: ONLY), y_axis (The value axis: tick_count: sets how many ticks show; tick_formatter: reshapes each label; tick_margin: pads it.; with_y_axis keywords: tick_count:, tick_formatter:, tick_margin: ONLY), grid (with_grid keywords: vertical:, horizontal: ONLY), legend, tooltip.
+- PART `chart-brush` - The brush strip group (with_brush), named for a screen reader: track + window + two handles below the x axis
+- PART `chart-brush-track` - The full-width brush rail; a press on it outside the window brings the window there
+- PART `chart-brush-window` - The selected-range rect the drag moves - a slider: the arrows, Page Up, Page Down, Home and End shift the whole window
+- PART `chart-brush-handle` - One window edge, dragged or moved by the same keys - a slider | states: data-edge=start|end (always - which edge)
 - PART `chart-zoom-selection` - The zoom drag-selection overlay (zoom: true), hidden until a drag starts
+- PART `chart-zoom-controls` - The zoom buttons (zoom: true), in the plot's top right corner: what a drag on the plot does, by a click or a key
+- PART `chart-zoom-button` - One zoom button, drawn in the SVG and pressed by a click, Enter or Space | states: data-zoom=in|out|reset (always - what it does); data-disabled (it has nothing left to do: everything shows, or two points do (aria-disabled says so to a screen reader))
+- PART `chart-zoom-button-box` - A zoom button's square
+- PART `chart-zoom-button-icon` - A zoom button's drawing
+- PART `chart-window-status` - The live region that says the range after a move made without a drag (a brush or zoom: true), read by a screen reader only
 - PART `chart-live-payload` - The embedded {spec, frame} JSON the live renderer recomputes geometry from
 - PART `chart-svg` - The chart canvas (<svg>) - server-computed geometry in a fixed viewBox; role=img, or the focusable role=application accessibilityLayer when the tooltip attaches | states: data-animate (present when animate (the default) - the motion stylesheet and controller key the entrance off it); data-motion=entrance|morph|settled (runtime - the motion rig stamps the animation lifecycle (entrance/morph, then settled)) | vars: --poetry-motion-duration (the entrance/morph duration (animation_duration, ms)); --poetry-motion-easing (the animation easing keyword (animation_easing)); --poetry-motion-delay (the pre-animation hold (animation_begin, ms))
 - PART `chart-grid` - The gridline group (with_grid) - horizontal and/or vertical rules across the plot
@@ -247,12 +264,13 @@ Slots: reference_lines (many; with_reference_line keywords: x:, y:, label:, stro
 - PART `chart-active-dot` - One hover marker - display=none until the tooltip controller reveals the active index's dot | states: data-key (the series key); data-index (the datum index); data-active (runtime - rides the marker while its index is the active one)
 - PART `chart-x-axis` - The x-axis tick-label group (with_x_axis)
 - PART `chart-coordinates` - The embedded per-index geometry payload (<script type=application/json>) the tooltip controller reads - zero chart math in the browser
-- WIRING frame: `poetry--charts--tooltip` (if tooltip?) registers; values sync (if) | `poetry--charts--motion` (if animate?) registers | `poetry--charts--live` (if live?) registers; actions receive on poetry-chart:update | `poetry--charts--tooltip` (if) actions refresh on poetry--charts--live:updated | `poetry--charts--window` (if window_features?) registers; values zoom, plot, brush (if)
+- WIRING frame: `poetry--charts--tooltip` (if tooltip?) registers; values sync (if) | `poetry--charts--motion` (if animate?) registers | `poetry--charts--live` (if live?) registers; actions receive on poetry-chart:update | `poetry--charts--tooltip` (if) actions refresh on poetry--charts--live:updated | `poetry--charts--window` (if window_features?) registers; values zoom, plot, brush (if), range_text, showing_text
 - WIRING svg: `poetry--charts--tooltip` (if tooltip?) actions move on pointermove, leave on pointerleave, focus on focus, blur on blur, keydown on keydown; targets svg | `poetry--charts--window` (if zoom?) actions startZoom on pointerdown, reset on dblclick
 - WIRING coordinates: `poetry--charts--tooltip` (if tooltip?) targets data
 - WIRING tooltip_layer: `poetry--charts--tooltip` (if tooltip?) targets tooltip
 - WIRING live_payload: `poetry--charts--live` targets payload
-- WIRING brush: `poetry--charts--window` (if) actions startBrush on pointerdown
+- WIRING brush: `poetry--charts--window` (if) actions startBrush on pointerdown, brushKey on keydown
+- WIRING zoom_button: `poetry--charts--window` (if zoom?) actions zoom on click, zoomKey on keydown
 - BEHAVIOR entrance_animation (on frame) - Animates the chart in toward its server-computed geometry; reduced motion shows it finished.
 - RULE: Compose from slots: with_grid / with_x_axis(data_key:) / with_line(data_key:) / with_legend.
 - RULE: Lines default to stroke-width 2 and NO dots (the ported block look); dots: true adds them.

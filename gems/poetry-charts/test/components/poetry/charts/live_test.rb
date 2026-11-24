@@ -163,7 +163,8 @@ module Poetry
         brush = html.css('g[data-slot="chart-brush"]').first
 
         assert brush, "the strip renders"
-        assert_equal "pointerdown->poetry--charts--window#startBrush", brush["data-action"]
+        assert_equal "pointerdown->poetry--charts--window#startBrush keydown->poetry--charts--window#brushKey",
+                     brush["data-action"]
         assert_predicate html.css('[data-slot="chart-brush-track"]'), :any?
         assert_predicate html.css('[data-slot="chart-brush-window"]'), :any?
         assert_equal(%w[start end], html.css('[data-slot="chart-brush-handle"]').map { |h| h["data-edge"] })
@@ -179,6 +180,76 @@ module Poetry
         assert_includes svg["data-action"], "pointerdown->poetry--charts--window#startZoom"
         assert_includes svg["data-action"], "dblclick->poetry--charts--window#reset"
         assert_predicate html.css('[data-slot="chart-zoom-selection"][display="none"]'), :any?
+      end
+
+      # A drag is never the only way to move the window: the brush's
+      # window and its two handles are sliders a keyboard can reach.
+      def test_the_brush_is_named_and_its_window_and_handles_are_sliders
+        html = windowed_line_chart(zoom: false, &:with_brush)
+        brush = html.css('g[data-slot="chart-brush"]').first
+
+        assert_equal ["group", "Visible range", nil], [brush["role"], brush["aria-label"], brush["aria-hidden"]]
+        sliders = html.css('[data-slot="chart-brush-window"], [data-slot="chart-brush-handle"]')
+
+        assert_equal(["Range position", "Start of range", "End of range"], sliders.map { |node| node["aria-label"] })
+        assert(sliders.all? do |node|
+          [node["role"], node["tabindex"], node["aria-orientation"]] == %w[slider 0 horizontal]
+        end)
+        last = (DATA.size - 1).to_s
+        numbers = %w[aria-valuemin aria-valuenow aria-valuemax]
+
+        assert_equal([%w[0 0 0], ["0", "0", last], ["0", last, last]],
+                     sliders.map { |node| numbers.map { |name| node[name] } })
+        assert_empty html.css('[data-slot="chart-zoom-controls"]'), "a brush alone draws no zoom buttons"
+      end
+
+      def test_a_chart_that_zooms_draws_three_buttons_in_its_plot
+        html = windowed_line_chart(zoom: true)
+        controls = html.css('g[data-slot="chart-zoom-controls"]').first
+        buttons = controls.css('[data-slot="chart-zoom-button"]')
+
+        assert_equal %w[group Zoom], [controls["role"], controls["aria-label"]]
+        assert_equal(%w[in out reset], buttons.map { |button| button["data-zoom"] })
+        assert_equal(["Zoom in", "Zoom out", "Show everything"], buttons.map { |button| button["aria-label"] })
+        assert(buttons.all? { |button| [button["role"], button["tabindex"]] == %w[button 0] })
+        assert_equal [nil, "true", "true"], buttons.map { |button| button["aria-disabled"] },
+                     "a chart renders showing everything: nothing to widen, nothing to show again"
+        assert_equal([false, true, true], buttons.map { |button| button.key?("data-disabled") })
+        assert(buttons.all? do |button|
+          button["data-action"] == "click->poetry--charts--window#zoom keydown->poetry--charts--window#zoomKey"
+        end)
+        assert_equal 3, controls.css('rect[data-slot="chart-zoom-button-box"]').size
+        assert_equal 3, controls.css('path[data-slot="chart-zoom-button-icon"]').size
+      end
+
+      def test_a_windowed_chart_has_a_status_region_and_the_words_for_a_range
+        html = windowed_line_chart(zoom: true)
+        status = html.css('[data-slot="chart-window-status"]').first
+        frame = html.css('[data-slot="chart-svg"]').first.parent
+
+        assert_equal ["status", "polite", ""], [status["role"], status["aria-live"], status.text]
+        assert_includes status["class"], "sr-only"
+        assert_equal "{from} to {to}", frame["data-poetry--charts--window-range-text-value"]
+        assert_equal "Showing {from} to {to}", frame["data-poetry--charts--window-showing-text-value"]
+      end
+
+      def test_a_chart_with_no_window_draws_none_of_it
+        html = render_inline(LineChart::Component.new(data: DATA, config: CONFIG, id: "lv", live: true)) do |chart|
+          chart.with_x_axis(data_key: :month)
+          chart.with_line(data_key: :desktop)
+        end
+
+        windowed = %w[chart-zoom-controls chart-window-status chart-brush].map { |slot| %([data-slot="#{slot}"]) }
+
+        assert_empty html.css(windowed.join(", "))
+      end
+
+      def windowed_line_chart(zoom:)
+        render_inline(LineChart::Component.new(data: DATA, config: CONFIG, id: "lv", live: true, zoom: zoom)) do |chart|
+          chart.with_x_axis(data_key: :month)
+          chart.with_line(data_key: :desktop)
+          yield chart if block_given?
+        end
       end
 
       def test_window_features_need_live

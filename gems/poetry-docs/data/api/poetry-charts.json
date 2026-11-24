@@ -514,6 +514,21 @@
           "name": "WINDOW_CONTROLLER",
           "value": "\"poetry--charts--window\"",
           "docstring": "The window controller's full-string identifier."
+        },
+        {
+          "name": "ZOOM_BUTTON",
+          "value": "24.0",
+          "docstring": "A zoom button's side, in viewBox units."
+        },
+        {
+          "name": "ZOOM_BUTTONS",
+          "value": "{\n  \"in\" => \"M7 12h10M12 7v10\",\n  \"out\" => \"M7 12h10\",\n  \"reset\" => \"M6 12h12M9 9l-3 3 3 3M15 9l3 3-3 3\"\n}.freeze",
+          "docstring": "The buttons in the order drawn, each with its drawing inside a\n24-unit square: a plus, a minus, and an arrow to both ends."
+        },
+        {
+          "name": "ZOOM_BUTTON_GAP",
+          "value": "6.0",
+          "docstring": "The gap between two zoom buttons, and between the row and the\nplot's top edge, in viewBox units."
         }
       ]
     },
@@ -1016,6 +1031,21 @@
           "name": "WINDOW_CONTROLLER",
           "value": "\"poetry--charts--window\"",
           "docstring": "The window controller's full-string identifier."
+        },
+        {
+          "name": "ZOOM_BUTTON",
+          "value": "24.0",
+          "docstring": "A zoom button's side, in viewBox units."
+        },
+        {
+          "name": "ZOOM_BUTTONS",
+          "value": "{\n  \"in\" => \"M7 12h10M12 7v10\",\n  \"out\" => \"M7 12h10\",\n  \"reset\" => \"M6 12h12M9 9l-3 3 3 3M15 9l3 3-3 3\"\n}.freeze",
+          "docstring": "The buttons in the order drawn, each with its drawing inside a\n24-unit square: a plus, a minus, and an arrow to both ends."
+        },
+        {
+          "name": "ZOOM_BUTTON_GAP",
+          "value": "6.0",
+          "docstring": "The gap between two zoom buttons, and between the row and the\nplot's top edge, in viewBox units."
         }
       ]
     },
@@ -5444,6 +5474,21 @@
           "name": "WINDOW_CONTROLLER",
           "value": "\"poetry--charts--window\"",
           "docstring": "The window controller's full-string identifier."
+        },
+        {
+          "name": "ZOOM_BUTTON",
+          "value": "24.0",
+          "docstring": "A zoom button's side, in viewBox units."
+        },
+        {
+          "name": "ZOOM_BUTTONS",
+          "value": "{\n  \"in\" => \"M7 12h10M12 7v10\",\n  \"out\" => \"M7 12h10\",\n  \"reset\" => \"M6 12h12M9 9l-3 3 3 3M15 9l3 3-3 3\"\n}.freeze",
+          "docstring": "The buttons in the order drawn, each with its drawing inside a\n24-unit square: a plus, a minus, and an arrow to both ends."
+        },
+        {
+          "name": "ZOOM_BUTTON_GAP",
+          "value": "6.0",
+          "docstring": "The gap between two zoom buttons, and between the row and the\nplot's top edge, in viewBox units."
         }
       ]
     },
@@ -5669,6 +5714,21 @@
           "name": "WINDOW_CONTROLLER",
           "value": "\"poetry--charts--window\"",
           "docstring": "The window controller's full-string identifier."
+        },
+        {
+          "name": "ZOOM_BUTTON",
+          "value": "24.0",
+          "docstring": "A zoom button's side, in viewBox units."
+        },
+        {
+          "name": "ZOOM_BUTTONS",
+          "value": "{\n  \"in\" => \"M7 12h10M12 7v10\",\n  \"out\" => \"M7 12h10\",\n  \"reset\" => \"M6 12h12M9 9l-3 3 3 3M15 9l3 3-3 3\"\n}.freeze",
+          "docstring": "The buttons in the order drawn, each with its drawing inside a\n24-unit square: a plus, a minus, and an arrow to both ends."
+        },
+        {
+          "name": "ZOOM_BUTTON_GAP",
+          "value": "6.0",
+          "docstring": "The gap between two zoom buttons, and between the row and the\nplot's top edge, in viewBox units."
         }
       ]
     },
@@ -5690,7 +5750,7 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/charts/live.rb",
-          "line": 83
+          "line": 107
         }
       ],
       "constants": []

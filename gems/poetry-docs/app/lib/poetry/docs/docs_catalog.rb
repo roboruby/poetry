@@ -238,7 +238,10 @@ module Poetry
         Entry.new(slug: "window", title: "Brush & Zoom", section: "demos",
                   description: "A year of data behind the window mechanism: drag the brush handles (or " \
                                "the window body) to slice it, drag a range on the plot to zoom in, " \
-                               "double-click to reset. Everything recomputes client-side.")
+                               "double-click to reset. A drag is never the only way: the handles and " \
+                               "the window answer the arrow keys, a press on the strip brings the " \
+                               "window there, and three buttons zoom in, zoom out and show everything. " \
+                               "Everything recomputes client-side.")
       ].freeze
 
       class << self

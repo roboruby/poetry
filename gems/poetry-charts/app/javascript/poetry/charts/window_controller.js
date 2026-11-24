@@ -1,5 +1,12 @@
 import { Controller } from "@hotwired/stimulus"
 
+// The keys a slider answers, as steps of the window: +1 and -1 are one
+// data point, the page keys a tenth of the data, Home and End the ends.
+const SLIDER_KEYS = {
+  ArrowLeft: "back", ArrowDown: "back", ArrowRight: "forward", ArrowUp: "forward",
+  PageDown: "pageBack", PageUp: "pageForward", Home: "first", End: "last"
+}
+
 /**
  * The window controller: brush + zoom over the live
  * renderer. One concept drives both - frame.window = [start, end]
@@ -10,6 +17,14 @@ import { Controller } from "@hotwired/stimulus"
  * (instant renders - no tween mid-drag), and this controller repaints
  * the strip visuals from index fractions of the server-computed rects
  * (its Stimulus values) - no chart math.
+ *
+ * A drag is never the only way to move the window. The two brush handles
+ * and the window between them are sliders: the arrows move one data
+ * point, Page Up and Page Down a tenth of the data, Home and End the
+ * ends. A press on the track outside the window brings the window there.
+ * A chart that zooms carries three buttons, zoom in, zoom out and show
+ * everything, which a click, Enter or Space presses. Each move made
+ * without a drag is said to a screen reader.
  */
 export default class ChartWindowController extends Controller {
   static values = {
@@ -18,6 +33,10 @@ export default class ChartWindowController extends Controller {
     // The plot's left and right edges in SVG units, the range a drag maps onto.
     plot: Array, // [left, right, top, bottom] in viewBox units
     brush: Array, // [x, y, width, height] in viewBox units
+    // How a range is worded for a slider; {from} and {to} are filled in.
+    rangeText: { type: String, default: "{from} to {to}" },
+    // What a screen reader hears after a move made without a drag.
+    showingText: { type: String, default: "" }
   }
 
   /** Resolves the SVG/selection nodes and paints the initial brush. */
@@ -25,6 +44,7 @@ export default class ChartWindowController extends Controller {
     this.svg = this.element.querySelector('[data-slot="chart-svg"]')
     this.selection = this.element.querySelector('[data-slot="chart-zoom-selection"]')
     this.#paintBrush()
+    this.#reflect()
   }
 
   /** Unbinds any in-flight drag listeners. */
@@ -36,7 +56,9 @@ export default class ChartWindowController extends Controller {
 
   /**
    * The strip's pointerdown action: begins a brush drag - a handle
-   * resizes its edge, the body shifts the whole window.
+   * resizes its edge, the body shifts the whole window. A press on the
+   * track outside the window brings the window there first, centred on
+   * the press, and a drag from it then shifts the window.
    *
    * @param {PointerEvent} event
    */
@@ -44,12 +66,30 @@ export default class ChartWindowController extends Controller {
     if (!this.hasBrushValue) return
     event.preventDefault()
     const handle = event.target.closest("[data-edge]")
+    const onTrack = !handle && Boolean(event.target.closest('[data-slot="chart-brush-track"]'))
+    if (onTrack) this.#apply(this.#centredOn(this.#viewBoxX(event)), { say: true })
     this.drag = {
       mode: handle ? handle.dataset.edge : "shift",
       startX: this.#viewBoxX(event),
       window: this.#window(),
     }
     this.#bind()
+  }
+
+  /**
+   * The strip's keydown action: a handle's keys move its edge, the
+   * window's keys move the whole window (the keys of a slider).
+   *
+   * @param {KeyboardEvent} event
+   */
+  brushKey(event) {
+    if (!this.hasBrushValue) return
+    const step = SLIDER_KEYS[event.key]
+    const part = event.target.closest('[data-edge], [data-slot="chart-brush-window"]')
+    if (!step || !part) return
+
+    event.preventDefault()
+    this.#apply(this.#stepped(part.dataset.edge ?? "shift", step), { say: true })
   }
 
   // -- zoom -----------------------------------------------------------------
@@ -61,12 +101,49 @@ export default class ChartWindowController extends Controller {
    * @param {PointerEvent} event
    */
   startZoom(event) {
-    if (!this.zoomValue || event.target.closest('[data-slot="chart-brush"]')) return
+    if (!this.zoomValue || event.target.closest('[data-slot="chart-brush"], [data-slot="chart-zoom-controls"]')) return
     const x = this.#viewBoxX(event)
     const [left, right] = this.plotValue
     if (x < left || x > right) return
     this.drag = { mode: "zoom", startX: x, window: this.#window() }
     this.#bind()
+  }
+
+  /**
+   * A zoom button's click action: data-zoom on the button says which -
+   * in narrows the window by a quarter from each end, out widens it the
+   * same way, reset shows everything. A button marked aria-disabled does
+   * nothing.
+   *
+   * @param {Event} event
+   */
+  zoom(event) {
+    const button = event.target.closest("[data-zoom]")
+    if (!button || button.getAttribute("aria-disabled") === "true") return
+
+    event.preventDefault()
+    const [start, end] = this.#window()
+    const last = this.#fullLength() - 1
+    const by = Math.max(1, Math.round((end - start) / 4))
+    const next = {
+      in: () => (end - start <= 1 ? [start, end] : this.#narrowed(start, end, by)),
+      out: () => [Math.max(0, start - by), Math.min(last, end + by)],
+      reset: () => [0, last]
+    }[button.dataset.zoom]
+    if (next) this.#apply(next(), { say: true })
+  }
+
+  /**
+   * A zoom button's keydown action: Enter and Space press it, as they
+   * press any button (the buttons are drawn in the SVG, where nothing
+   * does it for them).
+   *
+   * @param {KeyboardEvent} event
+   */
+  zoomKey(event) {
+    if (event.key !== "Enter" && event.key !== " ") return
+
+    this.zoom(event)
   }
 
   /** The SVG's dblclick action: restores the full window. */
@@ -139,9 +216,103 @@ export default class ChartWindowController extends Controller {
 
   // -- shared -----------------------------------------------------------------
 
-  #apply(window) {
+  #apply(window, { say = false } = {}) {
     this.#live()?.setWindow(window)
     this.#paintBrush(window)
+    this.#reflect(window)
+    if (say) this.#say(window)
+  }
+
+  // The window a slider key asks for: an edge moves alone and never
+  // crosses the other; the whole window keeps its span.
+  #stepped(mode, step) {
+    const last = this.#fullLength() - 1
+    const [start, end] = this.#window()
+    const page = Math.max(1, Math.round((last + 1) / 10))
+    const moved = (from, low, high) => {
+      const to = { back: from - 1, forward: from + 1, pageBack: from - page, pageForward: from + page,
+                   first: low, last: high }[step]
+      return Math.min(high, Math.max(low, to))
+    }
+
+    if (mode === "start") return [moved(start, 0, end), end]
+    if (mode === "end") return [start, moved(end, start, last)]
+
+    const span = end - start
+    const from = moved(start, 0, last - span)
+    return [from, from + span]
+  }
+
+  // The window with its span kept, centred on a point of the track.
+  #centredOn(x) {
+    const [left, , width] = this.brushValue
+    const last = this.#fullLength() - 1
+    const [start, end] = this.#window()
+    const span = end - start
+    const index = Math.round((Math.min(Math.max(x - left, 0), width) / width) * last)
+    const from = Math.min(Math.max(0, index - Math.round(span / 2)), last - span)
+    return [from, from + span]
+  }
+
+  // A quarter in from each end; a window too small for that keeps its
+  // two middle points.
+  #narrowed(start, end, by) {
+    if (end - by > start + by) return [start + by, end - by]
+
+    const middle = start + Math.floor((end - start - 1) / 2)
+    return [middle, middle + 1]
+  }
+
+  // What the sliders and the buttons say of themselves: each slider's
+  // value, bounds and words, and which buttons have nothing left to do.
+  #reflect(window = this.#window()) {
+    const last = this.#fullLength() - 1
+    if (last < 0) return
+    const [start, end] = window
+    const slider = (node, now, min, max, text) => {
+      if (!node) return
+      node.setAttribute("aria-valuenow", String(now))
+      node.setAttribute("aria-valuemin", String(min))
+      node.setAttribute("aria-valuemax", String(max))
+      node.setAttribute("aria-valuetext", text)
+    }
+
+    slider(this.element.querySelector('[data-slot="chart-brush-handle"][data-edge="start"]'), start, 0, end, this.#label(start))
+    slider(this.element.querySelector('[data-slot="chart-brush-handle"][data-edge="end"]'), end, start, last, this.#label(end))
+    slider(this.element.querySelector('[data-slot="chart-brush-window"]'), start, 0, last - (end - start), this.#range(window))
+
+    const full = start === 0 && end === last
+    const off = { in: end - start <= 1, out: full, reset: full }
+    for (const button of this.element.querySelectorAll('[data-slot="chart-zoom-button"]')) {
+      button.toggleAttribute("data-disabled", off[button.dataset.zoom])
+      if (off[button.dataset.zoom]) button.setAttribute("aria-disabled", "true")
+      else button.removeAttribute("aria-disabled")
+    }
+  }
+
+  // The words for a data point: its category, or its place in the data.
+  #label(index) {
+    const { data, axes } = this.#payload().spec
+    const key = (axes?.x ?? axes?.y)?.dataKey
+    const value = key === undefined ? undefined : data[index]?.[key]
+    return value === undefined || value === null ? String(index + 1) : String(value)
+  }
+
+  #range([start, end]) {
+    return this.rangeTextValue.replace("{from}", this.#label(start)).replace("{to}", this.#label(end))
+  }
+
+  // Said through the chart's own status region, which the server renders
+  // empty: a region born with its words is not read. The text lands on a
+  // frame of its own, after a clear, so the same range is said twice.
+  #say(window) {
+    const region = this.element.querySelector('[data-slot="chart-window-status"]')
+    if (!region || this.showingTextValue === "") return
+
+    const [start, end] = window
+    const words = this.showingTextValue.replace("{from}", this.#label(start)).replace("{to}", this.#label(end))
+    region.textContent = ""
+    requestAnimationFrame(() => { region.textContent = words })
   }
 
   // The strip visuals: window + handles at index fractions of the track.

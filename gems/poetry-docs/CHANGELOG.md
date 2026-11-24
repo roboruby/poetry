@@ -58,6 +58,7 @@
 
 ### Changed
 
+- Three examples show the way without a drag. The swipe cards example (`/motion/swipe-cards`) renders its Skip and Keep buttons, which the component now requires. The Drawer's snap points example says the handle can be pressed. The Brush & Zoom demo (`/demos/window`) names the keys, the press on the strip and the zoom buttons.
 - The Herb and ReActionView guide is current for Herb 0.11.2 and ReActionView 0.6.1: marcoroth/herb#2708 (fixed in 0.11.1) and marcoroth/reactionview#179 (fixed in Herb 0.11.2) move to the fixed column, the three issues filed from the optimistic form walk (herb 2772 and 2773, reactionview 188) join the table, and the editors guide's `.herb.yml` has every rule on.
 - The Community partials declare their locals with `<%# locals: (...) %>`; `_media` takes its group's classes as `group_class:` (was `class:`).
 - The header drops the divider between its appearance controls and the project's links on a phone, where it made every page 2 px wider than the screen.

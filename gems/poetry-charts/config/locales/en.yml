@@ -1,0 +1,14 @@
+en:
+  poetry:
+    charts:
+      window:
+        brush: "Visible range"
+        start: "Start of range"
+        end: "End of range"
+        position: "Range position"
+        range: "%{from} to %{to}"
+        showing: "Showing %{from} to %{to}"
+        zoom: "Zoom"
+        zoom_in: "Zoom in"
+        zoom_out: "Zoom out"
+        zoom_reset: "Show everything"

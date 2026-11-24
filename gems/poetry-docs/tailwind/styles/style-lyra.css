@@ -1934,6 +1934,14 @@
   @apply fill-muted-foreground;
 }
 
+.cn-chart-zoom-button-box {
+  @apply fill-background stroke-border;
+}
+
+.cn-chart-zoom-button-icon {
+  @apply stroke-muted-foreground;
+}
+
 .cn-chart-label {
   @apply fill-foreground;
 }
