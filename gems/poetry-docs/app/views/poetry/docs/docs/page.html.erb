@@ -77,6 +77,14 @@
     <% end %>
   <% end %>
 
+  <%# A page-specific section that reads better once the examples have been
+      seen lives beside the others as _<slug>_after.html.erb and renders
+      here, between the examples and the API. No slug ends in _after: slugs
+      are hyphenated. %>
+  <% if lookup_context.exists?("poetry/docs/docs/extras/#{@entry.section}/#{@entry.slug}_after", [], true) %>
+    <%= render "poetry/docs/docs/extras/#{@entry.section}/#{@entry.slug}_after" %>
+  <% end %>
+
   <% if (api_object = api_component_object(@entry.section, @entry.slug)) %>
     <%= render partial: "poetry/docs/docs/api", locals: { object: api_object } %>
   <% end %>
