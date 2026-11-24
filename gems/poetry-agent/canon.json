@@ -1,6 +1,7 @@
 {
   "$schema": "https://canonagent.com/schemas/canon-1.json",
   "canon": 1,
+  "cursor": "c_002108",
   "pins": [
     {
       "spec": "ag-ui",
