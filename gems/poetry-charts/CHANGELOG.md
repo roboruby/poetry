@@ -8,6 +8,7 @@
 
 ### Changed
 
+- The engine is loaded wherever Rails' is (always, under `require "poetry/core"`), and not in a process that loads the gems standing alone (`poetry/core/standalone`), which reads this gem's registry and renders nothing.
 - The brush strip is no longer hidden from assistive technology: it is a group named "Visible range" whose window and handles take focus.
 - The committed component registry carries each component's `content` fact (poetry-core 0.2.0): whether it renders its content block.
 - The released gem serves its JavaScript minified, as poetry-core does, from `dist/javascript` with a source map beside each file. The vendored d3 kernel ships as it was built.

@@ -399,4 +399,7 @@ module Poetry
   end
 end
 
-require_relative "ui/engine"
+# The engine, wherever Rails' is loaded: always under `require
+# "poetry/core"`, never in a standalone process (poetry/core/standalone),
+# which reads this gem's registry, skills and recipes and renders nothing.
+require_relative "ui/engine" if defined?(Rails::Engine)

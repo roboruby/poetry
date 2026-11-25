@@ -156,8 +156,25 @@
       "superclass": null,
       "docstring": "The framework layer of poetry: the Rails engine, the component DSL, and the\nshared primitives. Concrete components live in poetry-ui.",
       "examples": [],
-      "file": "lib/poetry/core.rb",
+      "file": "lib/poetry/core/loader.rb",
       "methods": [
+        {
+          "name": "framework?",
+          "scope": "class",
+          "group": null,
+          "signature": "framework?",
+          "docstring": "Whether the framework side is loaded: the option types,\nViewComponent and the Rails engine (core/framework).",
+          "params": [],
+          "return": {
+            "types": [
+              "Boolean"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/core/loader.rb",
+          "line": 72
+        },
         {
           "name": "javascript_path",
           "scope": "class",
@@ -181,8 +198,8 @@
             "text": ""
           },
           "examples": [],
-          "file": "lib/poetry/core.rb",
-          "line": 38
+          "file": "lib/poetry/core/loader.rb",
+          "line": 34
         },
         {
           "name": "loader",
@@ -198,8 +215,8 @@
             "text": ""
           },
           "examples": [],
-          "file": "lib/poetry/core.rb",
-          "line": 46
+          "file": "lib/poetry/core/loader.rb",
+          "line": 42
         },
         {
           "name": "root",
@@ -215,8 +232,47 @@
             "text": ""
           },
           "examples": [],
-          "file": "lib/poetry/core.rb",
-          "line": 26
+          "file": "lib/poetry/core/loader.rb",
+          "line": 22
+        },
+        {
+          "name": "standalone!",
+          "scope": "class",
+          "group": null,
+          "signature": "standalone!",
+          "docstring": "Declares that this process reads and never renders, so\n`require \"poetry/core\"` (and with it the entry file of every gem of\nthe family) loads poetry-core's own code and stops there: no Rails\nengine, no ViewComponent, no option types. What `require\n\"poetry/core/standalone\"` calls; a command of `bin/poetry` that\nanswers from the committed files is the caller it is for.\n\nIt has to come before the first `require \"poetry/core\"`. Where the\nframework side is loaded already (an app, a test suite) nothing\nchanges: ask {standalone?} for which it is.",
+          "params": [],
+          "return": {
+            "types": [
+              "void"
+            ],
+            "text": ""
+          },
+          "examples": [
+            {
+              "title": "",
+              "text": "require \"poetry/core/standalone\"\nrequire \"poetry/lucide\"\nPoetry::Core::Icons.set(:lucide).names.size # => 1890"
+            }
+          ],
+          "file": "lib/poetry/core/loader.rb",
+          "line": 101
+        },
+        {
+          "name": "standalone?",
+          "scope": "class",
+          "group": null,
+          "signature": "standalone?",
+          "docstring": "Whether this process loads poetry-core standing alone: its own code\nand none of the framework it renders through (see {standalone!}).",
+          "params": [],
+          "return": {
+            "types": [
+              "Boolean"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/core/loader.rb",
+          "line": 64
         }
       ],
       "constants": [
@@ -5850,7 +5906,7 @@
             }
           ],
           "file": "lib/poetry/core/config.rb",
-          "line": 152
+          "line": 155
         },
         {
           "name": "default",
@@ -5872,7 +5928,7 @@
             }
           ],
           "file": "lib/poetry/core/config.rb",
-          "line": 41
+          "line": 44
         },
         {
           "name": "defaults",
@@ -5894,7 +5950,7 @@
             }
           ],
           "file": "lib/poetry/core/config.rb",
-          "line": 92
+          "line": 95
         },
         {
           "name": "classname_merger",
@@ -5911,7 +5967,7 @@
           },
           "examples": [],
           "file": "lib/poetry/core/config.rb",
-          "line": 157
+          "line": 160
         },
         {
           "name": "classname_merger=",
@@ -5936,7 +5992,7 @@
           },
           "examples": [],
           "file": "lib/poetry/core/config.rb",
-          "line": 157
+          "line": 160
         },
         {
           "name": "css_mode",
@@ -5953,7 +6009,7 @@
           },
           "examples": [],
           "file": "lib/poetry/core/config.rb",
-          "line": 157
+          "line": 160
         },
         {
           "name": "css_mode=",
@@ -5978,7 +6034,7 @@
           },
           "examples": [],
           "file": "lib/poetry/core/config.rb",
-          "line": 157
+          "line": 160
         },
         {
           "name": "icon_fallback",
@@ -5996,7 +6052,7 @@
           },
           "examples": [],
           "file": "lib/poetry/core/config.rb",
-          "line": 157
+          "line": 160
         },
         {
           "name": "icon_fallback=",
@@ -6023,7 +6079,7 @@
           },
           "examples": [],
           "file": "lib/poetry/core/config.rb",
-          "line": 157
+          "line": 160
         },
         {
           "name": "icon_library",
@@ -6040,7 +6096,7 @@
           },
           "examples": [],
           "file": "lib/poetry/core/config.rb",
-          "line": 157
+          "line": 160
         },
         {
           "name": "icon_library=",
@@ -6067,7 +6123,7 @@
           },
           "examples": [],
           "file": "lib/poetry/core/config.rb",
-          "line": 157
+          "line": 160
         },
         {
           "name": "initialize",
@@ -6089,7 +6145,7 @@
             }
           ],
           "file": "lib/poetry/core/config.rb",
-          "line": 283
+          "line": 289
         },
         {
           "name": "on_missing_icon",
@@ -6107,7 +6163,7 @@
           },
           "examples": [],
           "file": "lib/poetry/core/config.rb",
-          "line": 157
+          "line": 160
         },
         {
           "name": "on_missing_icon=",
@@ -6134,7 +6190,7 @@
           },
           "examples": [],
           "file": "lib/poetry/core/config.rb",
-          "line": 157
+          "line": 160
         },
         {
           "name": "raise_on_missing_icon",
@@ -6152,7 +6208,7 @@
           },
           "examples": [],
           "file": "lib/poetry/core/config.rb",
-          "line": 157
+          "line": 160
         },
         {
           "name": "raise_on_missing_icon=",
@@ -6179,7 +6235,7 @@
           },
           "examples": [],
           "file": "lib/poetry/core/config.rb",
-          "line": 157
+          "line": 160
         },
         {
           "name": "stable_id_mode",
@@ -6196,7 +6252,7 @@
           },
           "examples": [],
           "file": "lib/poetry/core/config.rb",
-          "line": 157
+          "line": 160
         },
         {
           "name": "stable_id_mode=",
@@ -6221,7 +6277,7 @@
           },
           "examples": [],
           "file": "lib/poetry/core/config.rb",
-          "line": 157
+          "line": 160
         },
         {
           "name": "stable_id_seed",
@@ -6238,7 +6294,7 @@
           },
           "examples": [],
           "file": "lib/poetry/core/config.rb",
-          "line": 157
+          "line": 160
         },
         {
           "name": "stable_id_seed=",
@@ -6263,7 +6319,7 @@
           },
           "examples": [],
           "file": "lib/poetry/core/config.rb",
-          "line": 157
+          "line": 160
         },
         {
           "name": "stimulus_merger",
@@ -6280,7 +6336,7 @@
           },
           "examples": [],
           "file": "lib/poetry/core/config.rb",
-          "line": 157
+          "line": 160
         },
         {
           "name": "stimulus_merger=",
@@ -6305,7 +6361,7 @@
           },
           "examples": [],
           "file": "lib/poetry/core/config.rb",
-          "line": 157
+          "line": 160
         },
         {
           "name": "webmcp_registration_budget",
@@ -6322,7 +6378,7 @@
           },
           "examples": [],
           "file": "lib/poetry/core/config.rb",
-          "line": 157
+          "line": 160
         },
         {
           "name": "webmcp_registration_budget=",
@@ -6347,10 +6403,15 @@
           },
           "examples": [],
           "file": "lib/poetry/core/config.rb",
-          "line": 157
+          "line": 160
         }
       ],
       "constants": [
+        {
+          "name": "DEFAULT_ICON_LIBRARY",
+          "value": ":lucide",
+          "docstring": "The key of the icon set a host is on until it chooses another."
+        },
         {
           "name": "SETTINGS",
           "value": "%i[classname_merger stimulus_merger css_mode icon_library\nraise_on_missing_icon icon_fallback on_missing_icon\nstable_id_mode stable_id_seed\nwebmcp_registration_budget].freeze",
@@ -8200,7 +8261,7 @@
           },
           "examples": [],
           "file": "lib/poetry/core/registry.rb",
-          "line": 239
+          "line": 262
         },
         {
           "name": "helper_for",
@@ -8259,7 +8320,7 @@
           },
           "examples": [],
           "file": "lib/poetry/core/registry.rb",
-          "line": 202
+          "line": 225
         },
         {
           "name": "merged",
@@ -8293,7 +8354,7 @@
           },
           "examples": [],
           "file": "lib/poetry/core/registry.rb",
-          "line": 257
+          "line": 280
         },
         {
           "name": "published_at?",
@@ -8319,7 +8380,7 @@
           },
           "examples": [],
           "file": "lib/poetry/core/registry.rb",
-          "line": 212
+          "line": 235
         },
         {
           "name": "read_file",
@@ -8342,7 +8403,7 @@
               "Hash",
               "nil"
             ],
-            "text": ""
+            "text": "the caller's own copy"
           },
           "examples": [],
           "file": "lib/poetry/core/registry.rb",
@@ -8363,7 +8424,7 @@
           },
           "examples": [],
           "file": "lib/poetry/core/registry.rb",
-          "line": 224
+          "line": 247
         },
         {
           "name": "blocks",
@@ -8375,7 +8436,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/core/registry.rb",
-          "line": 331
+          "line": 355
         },
         {
           "name": "components",
@@ -8387,7 +8448,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/core/registry.rb",
-          "line": 327
+          "line": 351
         },
         {
           "name": "entries",
@@ -8404,7 +8465,7 @@
           },
           "examples": [],
           "file": "lib/poetry/core/registry.rb",
-          "line": 344
+          "line": 368
         },
         {
           "name": "form_builder",
@@ -8416,7 +8477,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/core/registry.rb",
-          "line": 338
+          "line": 362
         },
         {
           "name": "generate!",
@@ -8442,7 +8503,7 @@
           },
           "examples": [],
           "file": "lib/poetry/core/registry.rb",
-          "line": 369
+          "line": 393
         },
         {
           "name": "helper_args",
@@ -8454,7 +8515,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/core/registry.rb",
-          "line": 334
+          "line": 358
         },
         {
           "name": "initialize",
@@ -8542,7 +8603,7 @@
           },
           "examples": [],
           "file": "lib/poetry/core/registry.rb",
-          "line": 312
+          "line": 336
         },
         {
           "name": "source_root",
@@ -8554,7 +8615,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/core/registry.rb",
-          "line": 331
+          "line": 355
         },
         {
           "name": "to_yaml",
@@ -8571,7 +8632,7 @@
           },
           "examples": [],
           "file": "lib/poetry/core/registry.rb",
-          "line": 353
+          "line": 377
         },
         {
           "name": "verified?",
@@ -8597,7 +8658,7 @@
           },
           "examples": [],
           "file": "lib/poetry/core/registry.rb",
-          "line": 380
+          "line": 404
         }
       ],
       "constants": [

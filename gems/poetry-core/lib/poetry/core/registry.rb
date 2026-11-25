@@ -180,19 +180,42 @@ module Poetry
       # surface opened it first.
       #
       # @param root [String, Pathname]
-      # @return [Hash, nil]
+      # @return [Hash, nil] the caller's own copy
       def self.read_file(root)
+        payload = parsed_file(root)
+        payload && Marshal.load(Marshal.dump(payload))
+      end
+
+      # The file as parsed, held for as long as the file stays as it is
+      # (its modification time, size and inode). One command asks whether a
+      # root publishes a registry, then reads it, then reads it again for
+      # another surface, and poetry-ui's file is half a megabyte: parsed
+      # once, the readers after the first cost a copy. The held object is
+      # never handed out ({.read_file} copies it), so no reader can change
+      # what the next one sees.
+      #
+      # @param root [String, Pathname]
+      # @return [Hash, nil]
+      def self.parsed_file(root)
         path = Pathname.new(root).join(RELATIVE_PATH)
         return nil unless path.file?
 
-        payload = YAML.safe_load_file(path, aliases: true, permitted_classes: [Symbol])
-        return nil unless payload.is_a?(Hash) && payload["components"].is_a?(Hash)
-        return nil unless payload["components"].values.all?(Hash)
+        stat = path.stat
+        stamp = [stat.mtime, stat.size, stat.ino]
+        @parsed_files ||= {}
+        held = @parsed_files[path.to_s]
+        return held.last if held && held.first == stamp
 
-        payload
-      rescue Psych::Exception, ArgumentError
-        nil
+        payload = begin
+          YAML.safe_load_file(path, aliases: true, permitted_classes: [Symbol])
+        rescue Psych::Exception, ArgumentError
+          nil
+        end
+        valid = payload.is_a?(Hash) && payload["components"].is_a?(Hash) && payload["components"].values.all?(Hash)
+        @parsed_files[path.to_s] = [stamp, valid ? payload : nil]
+        valid ? payload : nil
       end
+      private_class_method :parsed_file
 
       # Whether the file exists but is not a registry (empty, malformed, or
       # the wrong shape) - what `poetry:check` reports as registry-invalid.
@@ -200,7 +223,7 @@ module Poetry
       # @param root [String, Pathname]
       # @return [Boolean]
       def self.invalid_at?(root)
-        Pathname.new(root).join(RELATIVE_PATH).file? && read_file(root).nil?
+        Pathname.new(root).join(RELATIVE_PATH).file? && parsed_file(root).nil?
       end
 
       # Whether a root carries a committed registry meant for consumers: the
@@ -210,7 +233,7 @@ module Poetry
       # @param root [String, Pathname]
       # @return [Boolean]
       def self.published_at?(root)
-        payload = read_file(root)
+        payload = parsed_file(root)
         !payload.nil? && payload["internal"] != true
       end
 
@@ -268,7 +291,8 @@ module Poetry
                       helpers: committed.map { |registry| registry.helpers || {} }.reduce({}, :merge),
                       helper_args: committed.map { |registry| registry.helper_args || {} }.reduce({}, :merge),
                       form_builder: committed.filter_map(&:form_builder).first,
-                      source_root: Pathname.new(source_root || roots.first))
+                      source_root: Pathname.new(source_root || roots.first),
+                      internals: committed.flat_map(&:internals).uniq)
       end
 
       # @param components [Enumerable<Class>, nil] component classes; defaults

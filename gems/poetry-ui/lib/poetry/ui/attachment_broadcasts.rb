@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "active_support/concern"
+
 module Poetry
   module Ui
     # Turbo Stream broadcasts that move an attachment's chip through its

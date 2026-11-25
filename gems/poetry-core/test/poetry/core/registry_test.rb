@@ -95,6 +95,31 @@ module Poetry
         assert_nil Registry.helper_for("demo/pill", "class_name" => "Demo::Pill::Component")
       end
 
+      # The file is parsed once for each state of it, and no reader can
+      # change what the next one reads.
+      def test_every_reader_of_a_registry_file_gets_its_own_copy_of_the_file_as_it_is_now
+        Dir.mktmpdir do |root|
+          path = Pathname.new(root).join(Registry::RELATIVE_PATH)
+          path.dirname.mkpath
+          path.write("components:\n  demo/badge:\n    helper: badge\ninternals:\n- Demo::Hidden\n")
+          first = Registry.read_file(root)
+          first["components"]["demo/badge"]["helper"] = "changed by a reader"
+          first["components"]["demo/extra"] = {}
+
+          assert_equal({ "demo/badge" => { "helper" => "badge" } }, Registry.read_file(root)["components"])
+          assert Registry.published_at?(root)
+          assert_equal ["Demo::Hidden"], Registry.merged([root]).internals
+          path.write("components:\n  demo/badge:\n    helper: pill\ninternal: true\n")
+
+          assert_equal "pill", Registry.read_file(root).dig("components", "demo/badge", "helper")
+          refute Registry.published_at?(root), "the file as it is now marks itself internal"
+          path.delete
+
+          assert_nil Registry.read_file(root)
+          refute Registry.invalid_at?(root)
+        end
+      end
+
       def test_read_file_answers_nil_for_anything_that_is_not_a_registry
         Dir.mktmpdir do |root|
           path = Pathname.new(root).join(Registry::RELATIVE_PATH)

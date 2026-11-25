@@ -121,6 +121,73 @@ module Poetry
 
       def lint(source) = Check.lint(source, catalog: CATALOG)
 
+      # --- the catalog of an app that is never booted ---
+
+      def committed_app
+        Dir.mktmpdir do |dir|
+          shipped = Pathname(dir).join("gem")
+          app = Pathname(dir).join("app")
+          shipped.join("config").mkpath
+          shipped.join(Registry::RELATIVE_PATH).write(<<~YAML)
+            components:
+              poetry/ui/button:
+                styles:
+                - name: variant
+                  variants: [default, ghost]
+            helpers:
+              poetry_button_group: {}
+            internals:
+            - Poetry::Ui::Hidden
+          YAML
+          app.join("app/components").mkpath
+          app.join("app/components/pill_component.rb").write("class PillComponent\n  helper :status_pill\nend\n")
+          app.join("app/helpers").mkpath
+          app.join("app/helpers/pager_helper.rb").write("module PagerHelper\n  def poetry_pager(page) = page\nend\n")
+          yield app, shipped
+        end
+      end
+
+      def test_the_committed_catalog_is_the_gems_registries_and_the_apps_own_files
+        committed_app do |app, shipped|
+          catalog = Check::Catalog.committed(app_root: app, roots: [shipped])
+          lint = ->(source) { Check.lint(source, catalog: catalog).map(&:message) }
+
+          %w[poetry_button poetry_button_group status_pill poetry_pager].each do |helper|
+            assert catalog.helper?(helper), "#{helper} is a helper of the app"
+          end
+          assert catalog.host_helper?("poetry_pager")
+          assert_includes catalog.internals, "Poetry::Ui::Hidden"
+          assert_includes lint.call(%(<%= poetry_button(variant: :nope) %>)).first, "is not a poetry_button variant"
+          assert_empty lint.call(%(<%= status_pill(tone: :anything) %>)), "declared in source: valid, contract unknown"
+        end
+      end
+
+      # Once the app committed its registry, the file is the truth: its
+      # contracts are checked, and the source is not read for names.
+      def test_the_committed_catalog_reads_an_apps_committed_registry_in_place_of_its_source
+        committed_app do |app, shipped|
+          app.join("config").mkpath
+          app.join(Registry::RELATIVE_PATH).write(<<~YAML)
+            components:
+              demo/chip:
+                helper: chip
+                styles:
+                - name: tone
+                  variants: [calm, loud]
+          YAML
+          catalog = Check::Catalog.committed(app_root: app, roots: [shipped, app])
+
+          assert catalog.helper?("chip")
+          refute catalog.helper?("status_pill"), "the source scan is for an app that committed nothing"
+          assert_includes Check.lint(%(<%= chip(tone: :shouting) %>), catalog: catalog).first.message,
+                          "is not a chip tone (calm, loud)"
+        end
+      end
+
+      def test_the_committed_catalog_needs_a_registry_to_read
+        assert_raises(ArgumentError) { Check::Catalog.committed(roots: []) }
+      end
+
       # An app component's entry: the declared helper maps it, so the
       # catalog, the collector, and every message use that name.
       HOST_CATALOG = Check::Catalog.new(

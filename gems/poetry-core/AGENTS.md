@@ -94,6 +94,21 @@ files against the manifest stamped at last bless.
   question and never reads standard input. A new command states the
   question no existing command answers; a job that needs new logic gets
   it in the library, where the MCP tool gets it too.
+- **The entry files** — `lib/poetry/core.rb` is `core/loader` (the
+  Zeitwerk loader, the version, the errors) then `core/framework` (the
+  option types, ViewComponent, the class merger, the engine).
+  `core/standalone` is the loader alone, for a process that reads and
+  never renders: required first, it keeps the framework out of every
+  later `require "poetry/core"`. So a file under `lib/` that is
+  reachable without the framework (the registries, the check, the
+  icons, the manifests, the token and design readers) requires the
+  piece of ActiveSupport or Action View it uses itself, and never
+  names a component class at load. A test loads the gem that way.
+- `Poetry::Core::Check::Sweep` (`lib/poetry/core/check/sweep.rb`) — one
+  run of the check over an app. The rake task, `bin/poetry check` and
+  the MCP check tool all make it; a finding added for one is added
+  here. A whole-app finding a gem above core owns is handed in as a
+  tier by the caller (poetry-ui's reset floor), never named here.
 - `Poetry::Core::Audit` — the consumer-app audit's Rails-free analyzers:
   `Inventory` (components by call sites, every declared axis against the
   literal values passed, icons) over the check linter's call sink

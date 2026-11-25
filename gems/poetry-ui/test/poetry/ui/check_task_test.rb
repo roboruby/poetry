@@ -27,15 +27,62 @@ module Poetry
         SWITCHES.each { |name| ENV.delete(name) }
       end
 
-      def run_task
+      def run_task(*globs)
+        globs = [GLOB] if globs.empty?
         capture_io do
           Rake.with_application do |rake|
             rake.define_task(Rake::Task, :environment)
             load File.expand_path("../../../lib/tasks/poetry/check.rake", __dir__)
-            rake["poetry:check"].invoke(GLOB)
+            rake["poetry:check"].invoke(*globs)
           end
         rescue SystemExit => e
           @status = e.status
+        end
+      end
+
+      # The task's run is the library's sweep: what it lists is what the
+      # sweep finds with the catalog a booted app has.
+      def test_the_task_lists_what_the_sweep_finds
+        ENV["POETRY_CHECK_JSON"] = "1"
+        output, = run_task
+        sweep = Poetry::Core::Check::Sweep.new(root: Rails.root, catalog: CheckCatalog.build(root: Rails.root),
+                                               compile: Poetry::Core::Check::Compile.tier,
+                                               shipped: Poetry::Core::Registry.roots, live: true,
+                                               tiers: CheckCatalog.tiers)
+        found = sweep.run(files: sweep.expand([GLOB]).first).findings
+
+        assert_equal JSON.parse(Poetry::Core::Check.to_json(found)), JSON.parse(output)
+        assert_equal Poetry::Core::Check::Sweep::PATTERNS, CheckCatalog::PATTERNS
+      end
+
+      def test_several_paths_are_several_arguments
+        other = @dir.join("index.html.erb")
+        other.write(%(<p class="text-green-600">Paid</p>\n))
+        ENV["POETRY_CHECK_JSON"] = "1"
+        output, = run_task("tmp/check_task_test/show.html.erb", "tmp/check_task_test/index.html.erb")
+        files = JSON.parse(output).filter_map { |finding| finding["file"] }.map { |file| File.basename(file) }
+
+        assert_includes files, "show.html.erb"
+        assert_includes files, "index.html.erb"
+      end
+
+      # The one finding of the whole app this gem owns: a Tailwind entry
+      # with neither preflight nor the reset floor.
+      def test_the_reset_floor_is_this_gems_finding_of_the_whole_app
+        Dir.mktmpdir do |dir|
+          tier = CheckCatalog.tiers.first
+
+          assert_empty tier.call(dir), "an app with no Tailwind entry is not told of one"
+          entry = Pathname(dir).join("app/assets/tailwind/application.css")
+          entry.dirname.mkpath
+          entry.write(%(@import "tailwindcss/theme.css";\n@import "tailwindcss/utilities.css";\n))
+          found = tier.call(dir)
+
+          assert_equal([["preflight-missing", :warning, "app/assets/tailwind/application.css"]],
+                       found.map { |finding| [finding.rule, finding.severity, finding.file] })
+          entry.write(%(@import "tailwindcss";\n))
+
+          assert_empty tier.call(dir)
         end
       end
 

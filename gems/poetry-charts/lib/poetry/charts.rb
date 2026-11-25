@@ -120,4 +120,6 @@ module Poetry
   end
 end
 
-require_relative "charts/engine"
+# The engine, wherever Rails' is loaded: always under `require
+# "poetry/core"`, never in a standalone process (poetry/core/standalone).
+require_relative "charts/engine" if defined?(Rails::Engine)

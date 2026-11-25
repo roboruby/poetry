@@ -145,6 +145,46 @@ module Poetry
               icon_finder: icon_finder)
         end
 
+        # The catalog for an app from what is committed, the app never
+        # booted: what the MCP server's check tool and `bin/poetry check`
+        # read. The gems' registries and the app's own file
+        # (`bin/rails poetry:registry`) give the components; an app that
+        # never committed its file has its declared helpers read from
+        # source, valid by name with contracts unknown; the app's own
+        # `poetry_*` helper methods are read from app/helpers; and the icon
+        # sets are the bundle's, the active one read from the app's
+        # configuration source ({Icons::Declared}).
+        #
+        # A booted check ({Poetry::Ui::CheckCatalog}) builds the same
+        # catalog from the loaded classes. The two agree wherever the
+        # committed files are current.
+        #
+        # @param app_root [String, Pathname, nil] the app, or nil for the gems alone
+        # @param roots [Array<String, Pathname>, nil] the registry roots;
+        #   the bundle's published registries and the app's when left out
+        # @param helpers [Array<String>, nil] the full set of valid helper
+        #   names, where the caller has it (see {#initialize})
+        # @return [Catalog]
+        # @raise [ArgumentError] with no registry root
+        def self.committed(app_root: nil, roots: nil, helpers: nil)
+          roots ||= Registry.gem_roots(app_root: app_root)
+          merged = Registry.merged(roots, source_root: roots.first)
+          helper_entries = (merged.helpers || {}).dup
+          # Only for an app that never committed its registry: once the
+          # file exists it is the truth (helpers, contracts), not the scan.
+          if app_root && !Registry.published_at?(app_root)
+            HostComponents.declared_helpers(root: app_root).each { |name| helper_entries[name] ||= {} }
+          end
+          mapped = merged.entries.filter_map { |path, entry| Registry.helper_for(path, entry) }
+          new(merged.entries,
+              helpers: helpers && (helpers + mapped).uniq,
+              helper_entries: helper_entries,
+              helper_args: merged.helper_args,
+              host_helpers: app_root ? HostComponents.helper_methods(root: app_root) : nil,
+              internals: (merged.internals + Registry.committed(Poetry::Core.root).internals).uniq.sort,
+              **Icons::Declared.catalog(root: app_root))
+        end
+
         # helpers: the FULL set of valid poetry_* helper method names (from
         # the host's ComponentsHelper) - the truth for "is this a real
         # helper". Group / provider / item helpers (poetry_bubble_group,
@@ -157,7 +197,9 @@ module Poetry
         # active icon set's valid names - when given, icon-formatted option
         # values are checked for membership, not just shape. icon_libraries:
         # every registered set's names by library key, so a call naming its
-        # set (`library: :tabler`) is checked against that set. icon_aliases:
+        # set (`library: :tabler`) is checked against that set; a key whose
+        # names are nil is a set known to exist and nothing more, so a call
+        # naming it has its icon checked for shape alone. icon_aliases:
         # the active set's old names => current names (an old name renders,
         # and check warns with the rename); icon_library_aliases: the same by
         # library key.
@@ -172,7 +214,7 @@ module Poetry
           @helper_entries = helper_entries || {}
           @helper_args = helper_args || {}
           @icon_names = icon_names&.to_set(&:to_s)
-          @icon_libraries = icon_libraries&.to_h { |key, names| [key.to_s, names.to_set(&:to_s)] }
+          @icon_libraries = icon_libraries&.to_h { |key, names| [key.to_s, names&.to_set(&:to_s)] }
           @icon_aliases = (icon_aliases || {}).to_h { |old, current| [old.to_s, current.to_s] }
           @icon_library_aliases = (icon_library_aliases || {}).to_h do |key, map|
             [key.to_s, map.to_h { |old, current| [old.to_s, current.to_s] }]
@@ -2280,11 +2322,29 @@ module Poetry
         end
 
         # The template as the Ruby Rails compiles it to, or nil where Action
-        # View is not loaded (the boot-free tools).
+        # View cannot load.
         def compiled(source)
-          return nil unless defined?(ActionView::Template::Handlers::ERB::Erubi)
+          engine = Runner.template_engine or return nil
 
-          ActionView::Template::Handlers::ERB::Erubi.new(source).src
+          engine.new(source).src
+        end
+
+        # Action View's ERB compiler, loaded the first time a template is
+        # read. A standalone process (poetry/core/standalone) has not
+        # loaded Action View, and this tier is the one part of the check
+        # that needs it: left to whoever happened to load it, the tier
+        # would be on in an app and silently off from the command line.
+        #
+        # @return [Class, nil] the compiler, or nil where Action View cannot load
+        def self.template_engine
+          return @template_engine if defined?(@template_engine)
+
+          @template_engine = begin
+            require "action_view"
+            ::ActionView::Template::Handlers::ERB::Erubi
+          rescue LoadError, NameError
+            nil
+          end
         end
 
         # Ruby that parses on its own and not as the body of the method a

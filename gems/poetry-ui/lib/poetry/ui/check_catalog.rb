@@ -31,6 +31,29 @@ module Poetry
                                    .select { |finding| finding.severity == :error }
       end
 
+      # The findings of a whole app that this gem owns, each a callable
+      # handed the app's root: what a caller of the sweep
+      # (Poetry::Core::Check::Sweep) passes as its tiers. There is one: a
+      # Tailwind entry with neither preflight nor poetry's reset floor,
+      # which leaves the components without the normalizations they lean
+      # on (measured against the golden corpus). One line, like the
+      # installer's.
+      #
+      # @return [Array<#call>]
+      def tiers
+        [lambda do |root|
+          entry = Pathname(root).join("app/assets/tailwind/application.css")
+          next [] unless entry.exist? && ResetFloor.entry_state(entry.read) == :none
+
+          [Poetry::Core::Check::Finding.new(
+            rule: "preflight-missing", severity: :warning, file: "app/assets/tailwind/application.css",
+            message: "the Tailwind entry imports neither preflight nor poetry's reset floor - run " \
+                     "`bin/rails g poetry:install --no-preflight` to vendor the floor (the components lean on " \
+                     "preflight's normalizations)"
+          )]
+        end]
+      end
+
       # The catalog for an app.
       #
       # @param root [Pathname, String] the app root

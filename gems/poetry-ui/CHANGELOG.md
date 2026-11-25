@@ -65,6 +65,8 @@
 
 ### Changed
 
+- `bin/rails poetry:check` makes its run through the library's sweep (`Poetry::Core::Check::Sweep`), the one `bin/poetry check` makes, and takes several paths: `poetry:check[app/views/a.html.erb,app/views/b.html.erb]`. What it prints is unchanged.
+- The engine is loaded wherever Rails' is (always, under `require "poetry/core"`), and not in a process that loads the gems standing alone (`poetry/core/standalone`), which reads this gem's registry, skills and recipes and renders nothing.
 - The paste blocks `poetry:editor` prints are the shape each tool's documentation gives today, and name the app's launcher by its full path. A tool that keeps its servers for the whole user starts one in a folder of its own, where `bundle exec poetry-agent` finds no Gemfile; `/path/to/app/bin/poetry mcp` works from anywhere. Zed's block is the flat `command` and `args` (it was the earlier nested form). Windsurf's documentation now lives under Devin Desktop and gives `.devin/mcp_config.json`; the block says both. Claude Desktop has a block.
 - The AGENTS.md section and the usage skill name `bin/poetry start <the task>` as the first move for an agent with no MCP connection, ahead of listing the blocks.
 - The installer's note on optimistic forms names Rails' helper, `turbo_refreshes_with(method: :morph, scroll: :preserve)`, in place of the two `<meta>` tags it renders.

@@ -41,6 +41,7 @@ internals:
 - Poetry::Core::DesignMd
 - Poetry::Core::HostComponents
 - Poetry::Core::HostHelpers
+- Poetry::Core::Icons::Declared
 - Poetry::Core::LlmsText
 - Poetry::Core::PageArchitectures
 - Poetry::Core::PartContract
