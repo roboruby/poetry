@@ -17573,6 +17573,200 @@
       "constants": []
     },
     {
+      "path": "Poetry::Agent::CLI",
+      "type": "module",
+      "superclass": null,
+      "docstring": "The reading commands of `bin/poetry`. Each one is a tool of the MCP\nserver reached from a shell: its options are the tool's own inputs,\nread from the roster ({MCP::TOOLS}), and its answer is the tool's\nanswer, asked of the same server the MCP transport serves. Nothing here\ndecides anything the server does not, so the two cannot disagree.\n\nLoading this file loads the roster and nothing else of the gem; the\nserver is assembled the first time a command runs.\n\n  bin/poetry start a pricing page with three plans\n  bin/poetry show button --detail full\n  bin/poetry check app/views/orders/index.html.erb",
+      "examples": [],
+      "file": "lib/poetry/agent/cli.rb",
+      "methods": [
+        {
+          "name": "ask",
+          "scope": "class",
+          "group": null,
+          "signature": "ask(tool, arguments)",
+          "docstring": "Asks the server one tool call and returns its text. The call goes\nthrough the server's own request handling, so the arguments are\nchecked against the tool's schema as an MCP call's are.",
+          "params": [
+            {
+              "name": "tool",
+              "types": [
+                "String"
+              ],
+              "text": "the tool's name"
+            },
+            {
+              "name": "arguments",
+              "types": [
+                "Hash"
+              ],
+              "text": "what the tool is asked, by input name"
+            }
+          ],
+          "return": {
+            "types": [
+              "String"
+            ],
+            "text": "the answer's text"
+          },
+          "examples": [],
+          "file": "lib/poetry/agent/cli.rb",
+          "line": 63
+        },
+        {
+          "name": "commands_named_in",
+          "scope": "class",
+          "group": null,
+          "signature": "commands_named_in(text)",
+          "docstring": "The tools an answer names, each with the command line that reaches it.",
+          "params": [
+            {
+              "name": "text",
+              "types": [
+                "String"
+              ],
+              "text": "a tool's answer"
+            }
+          ],
+          "return": {
+            "types": [
+              "Hash{String => String}"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/agent/cli.rb",
+          "line": 118
+        },
+        {
+          "name": "options_of",
+          "scope": "class",
+          "group": null,
+          "signature": "options_of(tool, except: [])",
+          "docstring": "A tool's inputs as a command's options, in the roster's order, less\nthe ones the command takes as arguments. The descriptions and the\nchoices are the tool's own.",
+          "params": [
+            {
+              "name": "tool",
+              "types": [
+                "String"
+              ],
+              "text": "the tool's name"
+            },
+            {
+              "name": "except",
+              "types": [
+                "Array<String>"
+              ],
+              "text": "inputs the command takes another way"
+            }
+          ],
+          "return": {
+            "types": [
+              "Array<Poetry::Core::CLI::Option>"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/agent/cli.rb",
+          "line": 155
+        },
+        {
+          "name": "result",
+          "scope": "class",
+          "group": null,
+          "signature": "result(type, tool, text, passed: true)",
+          "docstring": "A tool's answer as a command's result: the text, then the commands\nfor the tools the text names. `--json` carries the text, the tool\nand those commands apart.",
+          "params": [
+            {
+              "name": "type",
+              "types": [
+                "String"
+              ],
+              "text": "the result's type (the command's name)"
+            },
+            {
+              "name": "tool",
+              "types": [
+                "String"
+              ],
+              "text": "the tool that answered"
+            },
+            {
+              "name": "text",
+              "types": [
+                "String"
+              ],
+              "text": "its answer"
+            },
+            {
+              "name": "passed",
+              "types": [
+                "Boolean"
+              ],
+              "text": "false for a failing verdict"
+            }
+          ],
+          "return": {
+            "types": [
+              "Poetry::Core::CLI::Result"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/agent/cli.rb",
+          "line": 107
+        },
+        {
+          "name": "server",
+          "scope": "class",
+          "group": null,
+          "signature": "server",
+          "docstring": "The server the commands ask: the one assembly the MCP transports\nserve, for the app the command line is working in. Built once.",
+          "params": [],
+          "return": {
+            "types": [
+              "Poetry::Agent::MCP::Server"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/agent/cli.rb",
+          "line": 91
+        }
+      ],
+      "constants": [
+        {
+          "name": "LISTS",
+          "value": "{ \"components\" => \"list_components\", \"blocks\" => \"list_blocks\", \"recipes\" => \"list_recipes\" }.freeze",
+          "docstring": "What `list` lists, and the tool for each."
+        },
+        {
+          "name": "MISS",
+          "value": "/\\A(?:\\w+: )?no such /",
+          "docstring": "An answer that says the thing asked for does not exist: an error here."
+        },
+        {
+          "name": "OPTION_TYPES",
+          "value": "{ \"integer\" => :integer, \"boolean\" => :boolean }.freeze",
+          "docstring": "A tool input's JSON type as an option's type; anything else is a string."
+        },
+        {
+          "name": "PLAIN_NAMES",
+          "value": "{ \"check\" => /\\bcheck tool\\b/, \"compose\" => /\\bcall compose\\b/,\n\"guidance\" => /\\bguidance tool\\b/, \"screenshot\" => /\\bscreenshot tool\\b/ }.freeze",
+          "docstring": "How an answer mentions a tool whose name is an ordinary word."
+        },
+        {
+          "name": "SKILLS",
+          "value": "MCP::TOOLS.find do |tool|\n  tool[\"name\"] == \"get_skill\"\nend.dig(\"inputSchema\", \"properties\", \"name\", \"enum\").freeze",
+          "docstring": "The skills `guide` serves by name; any other word is a guidance topic."
+        },
+        {
+          "name": "TOOL_COMMANDS",
+          "value": "{\n  \"compose\" => \"start <brief>\",\n  \"build_page\" => \"build <intent>\",\n  \"list_components\" => \"list\",\n  \"describe_component\" => \"show <name>\",\n  \"list_blocks\" => \"list blocks\",\n  \"describe_block\" => \"s",
+          "docstring": "Each tool as the command line that reaches it. An answer written for\nan MCP caller names tools; the command line adds what to type."
+        }
+      ]
+    },
+    {
       "path": "Poetry::Agent::Config",
       "type": "class",
       "superclass": "Object",
@@ -18891,7 +19085,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/agent/mcp/server.rb",
-          "line": 318
+          "line": 99
         },
         {
           "name": "from_registry",
@@ -18974,7 +19168,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/agent/mcp/server.rb",
-          "line": 290
+          "line": 71
         },
         {
           "name": "mapped_helpers",
@@ -18994,7 +19188,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/agent/mcp/server.rb",
-          "line": 361
+          "line": 142
         },
         {
           "name": "apps",
@@ -19019,7 +19213,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/mcp/server.rb",
-          "line": 537
+          "line": 318
         },
         {
           "name": "configuration",
@@ -19031,7 +19225,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/agent/mcp/server.rb",
-          "line": 434
+          "line": 215
         },
         {
           "name": "handle",
@@ -19057,7 +19251,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/mcp/server.rb",
-          "line": 549
+          "line": 330
         },
         {
           "name": "initialize",
@@ -19134,7 +19328,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/mcp/server.rb",
-          "line": 382
+          "line": 163
         },
         {
           "name": "inspect",
@@ -19151,7 +19345,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/mcp/server.rb",
-          "line": 468
+          "line": 249
         },
         {
           "name": "instructed",
@@ -19177,7 +19371,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/mcp/server.rb",
-          "line": 493
+          "line": 274
         },
         {
           "name": "instructions",
@@ -19195,7 +19389,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/mcp/server.rb",
-          "line": 502
+          "line": 283
         },
         {
           "name": "mcp",
@@ -19212,7 +19406,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/mcp/server.rb",
-          "line": 478
+          "line": 259
         },
         {
           "name": "notify",
@@ -19242,7 +19436,7 @@
             }
           ],
           "file": "lib/poetry/agent/mcp/server.rb",
-          "line": 455
+          "line": 236
         },
         {
           "name": "refreshed_by",
@@ -19267,7 +19461,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/mcp/server.rb",
-          "line": 522
+          "line": 303
         },
         {
           "name": "serve",
@@ -19294,7 +19488,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/agent/mcp/server.rb",
-          "line": 559
+          "line": 340
         }
       ],
       "constants": [
