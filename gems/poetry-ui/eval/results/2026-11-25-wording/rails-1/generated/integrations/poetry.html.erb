@@ -1,0 +1,212 @@
+<%# Page framing: this screen's subject is the integrations page itself, so
+    it keeps its own container and breathing room. %>
+<div class="mx-auto max-w-6xl space-y-8 p-6">
+  <header class="space-y-1">
+    <h1 class="text-2xl font-semibold tracking-tight">Integrations</h1>
+    <p class="text-sm text-muted-foreground">Connect the tools your team already uses, and keep an eye on the ones you've linked.</p>
+  </header>
+
+  <section class="space-y-4" aria-labelledby="connected-heading">
+    <div class="space-y-1">
+      <h2 id="connected-heading" class="text-lg font-semibold tracking-tight">Connected</h2>
+      <p class="text-sm text-muted-foreground">4 services linked to this workspace.</p>
+    </div>
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <%= poetry_card(title_tag: :h3) do |card| %>
+        <% card.with_title { "Stripe" } %>
+        <% card.with_description { "Payments and billing" } %>
+        <% card.with_action { poetry_badge(variant: :success) { "Operational" } } %>
+        <% card.with_footer do %>
+          <div class="flex w-full items-center justify-between gap-4">
+            <span class="text-xs text-muted-foreground">Connected Aug 14</span>
+            <%= poetry_button(variant: :outline, size: :sm) { "Manage" } %>
+          </div>
+        <% end %>
+        <p class="text-sm text-muted-foreground">Synced 4 minutes ago.</p>
+      <% end %>
+
+      <%= poetry_card(title_tag: :h3) do |card| %>
+        <% card.with_title { "Slack" } %>
+        <% card.with_description { "Team communication" } %>
+        <% card.with_action { poetry_badge(variant: :success) { "Operational" } } %>
+        <% card.with_footer do %>
+          <div class="flex w-full items-center justify-between gap-4">
+            <span class="text-xs text-muted-foreground">Connected Jun 2</span>
+            <%= poetry_button(variant: :outline, size: :sm) { "Manage" } %>
+          </div>
+        <% end %>
+        <p class="text-sm text-muted-foreground">Posting to #orders and #support.</p>
+      <% end %>
+
+      <%= poetry_card(title_tag: :h3) do |card| %>
+        <% card.with_title { "GitHub" } %>
+        <% card.with_description { "Source control" } %>
+        <% card.with_action { poetry_badge(variant: :warning) { "Degraded" } } %>
+        <% card.with_footer do %>
+          <div class="flex w-full items-center justify-between gap-4">
+            <span class="text-xs text-muted-foreground">Connected Mar 30</span>
+            <%= poetry_button(variant: :outline, size: :sm) { "Manage" } %>
+          </div>
+        <% end %>
+        <p class="text-sm text-muted-foreground">Webhook deliveries are delayed; retrying automatically.</p>
+      <% end %>
+
+      <%= poetry_card(title_tag: :h3) do |card| %>
+        <% card.with_title { "Zendesk" } %>
+        <% card.with_description { "Customer support" } %>
+        <% card.with_action { poetry_badge(variant: :destructive) { "Disconnected" } } %>
+        <% card.with_footer do %>
+          <div class="flex w-full items-center justify-between gap-4">
+            <span class="text-xs text-muted-foreground">Connected Jan 9</span>
+            <%= poetry_button(variant: :outline, size: :sm) { "Manage" } %>
+          </div>
+        <% end %>
+        <p class="text-sm text-muted-foreground">Access token expired Nov 20. Reconnect to resume ticket sync.</p>
+      <% end %>
+    </div>
+  </section>
+
+  <%= poetry_separator %>
+
+  <section class="space-y-6" aria-labelledby="catalog-heading">
+    <div class="space-y-1">
+      <h2 id="catalog-heading" class="text-lg font-semibold tracking-tight">Browse integrations</h2>
+      <p class="text-sm text-muted-foreground">Add a new integration from the catalog below.</p>
+    </div>
+
+    <div class="space-y-3">
+      <h3 class="text-base font-semibold tracking-tight">Payments</h3>
+      <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <%= poetry_card(title_tag: :h4) do |card| %>
+          <% card.with_title { "PayPal" } %>
+          <% card.with_description { "Accept one-click PayPal checkout alongside your existing payment flows." } %>
+          <% card.with_footer do %>
+            <%= poetry_button(variant: :outline, size: :sm, class: "w-full") do |button| %>
+              <% button.with_leading { poetry_icon(name: :plus) } %>
+              Connect
+            <% end %>
+          <% end %>
+        <% end %>
+
+        <%= poetry_card(title_tag: :h4) do |card| %>
+          <% card.with_title { "Square" } %>
+          <% card.with_description { "Sync in-person Square transactions with your ledger automatically." } %>
+          <% card.with_footer do %>
+            <%= poetry_button(variant: :outline, size: :sm, class: "w-full") do |button| %>
+              <% button.with_leading { poetry_icon(name: :plus) } %>
+              Connect
+            <% end %>
+          <% end %>
+        <% end %>
+      </div>
+    </div>
+
+    <div class="space-y-3">
+      <h3 class="text-base font-semibold tracking-tight">Communication</h3>
+      <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <%= poetry_card(title_tag: :h4) do |card| %>
+          <% card.with_title { "Microsoft Teams" } %>
+          <% card.with_description { "Send alerts and approvals straight into Teams channels." } %>
+          <% card.with_footer do %>
+            <%= poetry_button(variant: :outline, size: :sm, class: "w-full") do |button| %>
+              <% button.with_leading { poetry_icon(name: :plus) } %>
+              Connect
+            <% end %>
+          <% end %>
+        <% end %>
+
+        <%= poetry_card(title_tag: :h4) do |card| %>
+          <% card.with_title { "Twilio" } %>
+          <% card.with_description { "Trigger SMS notifications for order and shipping updates." } %>
+          <% card.with_footer do %>
+            <%= poetry_button(variant: :outline, size: :sm, class: "w-full") do |button| %>
+              <% button.with_leading { poetry_icon(name: :plus) } %>
+              Connect
+            <% end %>
+          <% end %>
+        <% end %>
+      </div>
+    </div>
+
+    <div class="space-y-3">
+      <h3 class="text-base font-semibold tracking-tight">Analytics</h3>
+      <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <%= poetry_card(title_tag: :h4) do |card| %>
+          <% card.with_title { "Mixpanel" } %>
+          <% card.with_description { "Track product usage events and funnels in real time." } %>
+          <% card.with_footer do %>
+            <%= poetry_button(variant: :outline, size: :sm, class: "w-full") do |button| %>
+              <% button.with_leading { poetry_icon(name: :plus) } %>
+              Connect
+            <% end %>
+          <% end %>
+        <% end %>
+
+        <%= poetry_card(title_tag: :h4) do |card| %>
+          <% card.with_title { "Segment" } %>
+          <% card.with_description { "Route customer data to every downstream tool from one source." } %>
+          <% card.with_footer do %>
+            <%= poetry_button(variant: :outline, size: :sm, class: "w-full") do |button| %>
+              <% button.with_leading { poetry_icon(name: :plus) } %>
+              Connect
+            <% end %>
+          <% end %>
+        <% end %>
+      </div>
+    </div>
+
+    <div class="space-y-3">
+      <h3 class="text-base font-semibold tracking-tight">Developer tools</h3>
+      <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <%= poetry_card(title_tag: :h4) do |card| %>
+          <% card.with_title { "GitLab" } %>
+          <% card.with_description { "Mirror deploy status and merge requests from GitLab pipelines." } %>
+          <% card.with_footer do %>
+            <%= poetry_button(variant: :outline, size: :sm, class: "w-full") do |button| %>
+              <% button.with_leading { poetry_icon(name: :plus) } %>
+              Connect
+            <% end %>
+          <% end %>
+        <% end %>
+
+        <%= poetry_card(title_tag: :h4) do |card| %>
+          <% card.with_title { "PagerDuty" } %>
+          <% card.with_description { "Escalate incidents from your monitoring stack automatically." } %>
+          <% card.with_footer do %>
+            <%= poetry_button(variant: :outline, size: :sm, class: "w-full") do |button| %>
+              <% button.with_leading { poetry_icon(name: :plus) } %>
+              Connect
+            <% end %>
+          <% end %>
+        <% end %>
+      </div>
+    </div>
+
+    <div class="space-y-3">
+      <h3 class="text-base font-semibold tracking-tight">Marketing</h3>
+      <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <%= poetry_card(title_tag: :h4) do |card| %>
+          <% card.with_title { "Mailchimp" } %>
+          <% card.with_description { "Sync subscriber lists and campaign activity with Mailchimp." } %>
+          <% card.with_footer do %>
+            <%= poetry_button(variant: :outline, size: :sm, class: "w-full") do |button| %>
+              <% button.with_leading { poetry_icon(name: :plus) } %>
+              Connect
+            <% end %>
+          <% end %>
+        <% end %>
+
+        <%= poetry_card(title_tag: :h4) do |card| %>
+          <% card.with_title { "HubSpot" } %>
+          <% card.with_description { "Keep contact and deal records in step with HubSpot CRM." } %>
+          <% card.with_footer do %>
+            <%= poetry_button(variant: :outline, size: :sm, class: "w-full") do |button| %>
+              <% button.with_leading { poetry_icon(name: :plus) } %>
+              Connect
+            <% end %>
+          <% end %>
+        <% end %>
+      </div>
+    </div>
+  </section>
+</div>

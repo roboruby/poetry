@@ -98,3 +98,65 @@ back.
 
 Real token cost: about $75 for the 72 units, approved before the run. Never
 in CI.
+
+## The result (2026-11-25)
+
+72 units, none errored: three trials of each wording, run alternately.
+`eval/results/2026-11-25-wording/` holds the six manifests, the pages and
+`results.json`.
+
+| | Earlier wording (`bin/rails poetry:check`) | Shipped wording (`bin/poetry check`) |
+|---|---|---|
+| Units | 36 | 36 |
+| Ran a check | 9 | 16 |
+| by trial | 1, 4, 4 | 4, 5, 7 |
+| Its last check came after its last write | 9 | 16 |
+| Tried a check | 9 | 19 |
+| Pages with an error left | 1 | 1 |
+| Median seconds a unit | 196 | 209 |
+| Median turns | 21 | 24 |
+| Cost | $28.63 | $32.52 |
+
+- **P1 held.** Agents given the shipped wording checked last more often: 16
+  of 36 against 9 of 36, and more in each pair of trials. Three more tried
+  and were refused by this harness: they typed `./bin/poetry check`, and the
+  belt allows `bin/poetry`. In an app that command runs.
+- **P2 held.** One page with errors under each wording. Both came from an
+  agent that never checked. No page that was checked had an error left.
+- **P3 failed.** A unit took longer under the shipped wording, not less, and
+  cost 14% more. More agents checked, and a check is a turn or two. The
+  command being faster does not show at this scale.
+
+What I expected was little difference. That was wrong about P1: the wording
+moved how often an agent checks. Seven units in 36 is a suggestive
+difference, not a settled one (a two-proportion test gives about p = 0.08 for
+"ran a check", p = 0.02 for "tried one").
+
+The larger finding is the level, under either wording. With a shell and no
+MCP server most agents never ran a check: 27 of 36 under the earlier wording,
+20 of 36 under the shipped one. With the MCP `check` tool on the belt, 10 to 12
+of 12 did. A rule in a text is followed by some; a tool on the belt is used
+by nearly all. The check hook is what covers an agent that does not run the
+check itself, and the fixture's shell belt has no hook.
+
+Which command an agent ran followed its text: 7 of the 9 under the earlier
+wording ran `bin/rails poetry:check`, 15 of the 16 under the shipped one ran
+`bin/poetry check`.
+
+### What the run cost
+
+$61.15 for the 72 units. A further $2.24 was spent on two units that were
+run and not kept (a smoke unit, and one whose transcript stopped the first
+start of the run), and at most $4.20 on three units that were in flight when
+that start stopped and never reported what they spent. At most $67.59 in
+all, against the $75 expected.
+
+The stop was the harness's own fault: the trace read a transcript line whose
+`message` is plain text as an object. It is fixed, with a test, and the five
+units already recorded were kept.
+
+### For the next run on this belt
+
+- Allow `./bin/poetry` and `./bin/rails` as well as the bare paths.
+- The belt has no hook. A run with the installed treatment on the shell belt
+  would say what an agent without MCP gets from an install as it is.

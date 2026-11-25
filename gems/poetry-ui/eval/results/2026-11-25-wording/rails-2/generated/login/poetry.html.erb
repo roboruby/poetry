@@ -1,0 +1,50 @@
+<%# Sign-in screen: email/password with forgot-password, SSO alternative, and a request-access path for new users. %>
+<div class="flex min-h-screen w-full items-center justify-center bg-muted/30 px-6 py-12">
+  <div class="w-full max-w-sm space-y-6">
+    <div class="flex flex-col items-center gap-2 text-center">
+      <div class="flex size-10 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+        <%= poetry_icon(name: :"audio-waveform", class: "size-5") %>
+      </div>
+      <h1 class="text-xl font-semibold tracking-tight">Meridian</h1>
+    </div>
+
+    <%= poetry_card do |card| %>
+      <% card.with_title { "Sign in" } %>
+      <% card.with_description { "Enter your email and password to access your workspace." } %>
+
+      <%= form_with(url: "#", method: :post, class: "space-y-5") do %>
+        <%= poetry_field_group do %>
+          <%= poetry_field(id: "login-email", label_text: "Email", required: true) do |field| %>
+            <%= poetry_input(**field.control_attributes, type: :email, name: "email",
+                             placeholder: "you@company.com", autocomplete: "username") %>
+          <% end %>
+
+          <div class="space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <%= poetry_label(for_id: "login-password") { "Password" } %>
+              <%= poetry_link(href: "#", underline: :hover, class: "text-sm") { "Forgot password?" } %>
+            </div>
+            <%= poetry_sensitive_input(id: "login-password", name: "password",
+                                       placeholder: "Your password", required: true) %>
+          </div>
+        <% end %>
+
+        <%= poetry_button(type: :submit, class: "w-full") { "Sign in" } %>
+      <% end %>
+
+      <% card.with_footer(class: "flex flex-col gap-4") do %>
+        <%= poetry_field_separator do %>Or continue with<% end %>
+
+        <%= poetry_button(variant: :outline, class: "w-full", tag: :a, href: "#") do |button| %>
+          <% button.with_leading { poetry_icon(name: :lock) } %>
+          Single sign-on
+        <% end %>
+
+        <p class="text-center text-sm text-muted-foreground">
+          New to Meridian?
+          <%= poetry_link(href: "#", underline: :always) { "Request access" } %>
+        </p>
+      <% end %>
+    <% end %>
+  </div>
+</div>

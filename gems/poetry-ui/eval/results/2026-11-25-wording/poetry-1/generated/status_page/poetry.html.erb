@@ -1,0 +1,85 @@
+<%
+  services = [
+    { name: "API", status: "Degraded Performance", variant: :warning, uptime: "99.72%",
+      trend: [100, 100, 99.9, 100, 99.8, 99.9, 99.7, 98.9, 97.8, 96.5, 97.2, 98.1] },
+    { name: "Dashboard", status: "Degraded Performance", variant: :warning, uptime: "99.81%",
+      trend: [100, 100, 100, 99.9, 99.8, 99.9, 99.6, 99.1, 98.4, 97.9, 98.6, 99.0] },
+    { name: "Authentication", status: "Operational", variant: :success, uptime: "99.99%",
+      trend: [99.98, 100, 100, 99.99, 100, 100, 99.97, 100, 100, 99.99, 100, 100] },
+    { name: "Database", status: "Operational", variant: :success, uptime: "100.00%",
+      trend: [100, 100, 100, 99.99, 100, 100, 100, 100, 99.99, 100, 100, 100] },
+    { name: "CDN", status: "Operational", variant: :success, uptime: "99.98%",
+      trend: [99.95, 99.97, 100, 99.98, 99.96, 100, 99.99, 99.94, 99.98, 100, 99.97, 99.99] },
+    { name: "Webhooks", status: "Operational", variant: :success, uptime: "99.95%",
+      trend: [99.9, 99.95, 99.88, 99.96, 99.99, 99.92, 99.85, 99.97, 99.93, 99.9, 99.96, 99.95] },
+  ]
+%>
+<div class="mx-auto max-w-4xl p-6 space-y-8">
+
+  <div class="flex items-start justify-between gap-4">
+    <div>
+      <h1 class="text-2xl font-semibold tracking-tight">Acme Status</h1>
+      <p class="mt-1 text-sm text-muted-foreground">Real-time status and uptime history for Acme's hosted services.</p>
+      <p class="mt-1 text-xs text-muted-foreground">Last updated Nov 25, 2026 · 11:03 UTC</p>
+    </div>
+    <%= poetry_popover(content_class: "w-80") do |popover| %>
+      <% popover.with_trigger { "Subscribe to updates" } %>
+      <% popover.with_title { "Subscribe to updates" } %>
+      <% popover.with_description { "Get an email when we open, update, or resolve an incident." } %>
+      <%= form_with url: "#", method: :post, local: true, class: "space-y-4" do %>
+        <%= poetry_field(id: "subscribe-email", label_text: "Email address", required: true) do |field| %>
+          <%= poetry_input(**field.control_attributes, type: "email", name: "email", placeholder: "you@example.com", required: true) %>
+        <% end %>
+        <%= poetry_button(type: :submit, class: "w-full") { "Subscribe" } %>
+      <% end %>
+    <% end %>
+  </div>
+
+  <div class="flex items-center gap-3 rounded-lg border border-warning/30 bg-warning/10 p-4">
+    <%= poetry_icon(name: :"triangle-alert", class: "size-5 shrink-0 text-warning") %>
+    <div>
+      <p class="font-medium text-warning">Degraded Performance</p>
+      <p class="text-sm text-muted-foreground">Some services are experiencing elevated error rates. See the incident below for details.</p>
+    </div>
+  </div>
+
+  <%= poetry_card do |card| %>
+    <% card.with_title { "Services" } %>
+    <% card.with_description { "Current status and uptime over the last 90 days" } %>
+    <%= poetry_table(caption: "Service status and 90-day uptime") do %>
+      <%= poetry_table_header do %>
+        <%= poetry_table_row do %>
+          <%= poetry_table_head { "Service" } %>
+          <%= poetry_table_head { "Status" } %>
+          <%= poetry_table_head { "Uptime (90d)" } %>
+          <%= poetry_table_head { "Trend" } %>
+        <% end %>
+      <% end %>
+      <%= poetry_table_body do %>
+        <% services.each do |svc| %>
+          <%= poetry_table_row do %>
+            <%= poetry_table_cell(class: "font-medium") { svc[:name] } %>
+            <%= poetry_table_cell { poetry_badge(variant: svc[:variant]) { svc[:status] } } %>
+            <%= poetry_table_cell(class: "tabular-nums") { svc[:uptime] } %>
+            <%= poetry_table_cell do %>
+              <%= poetry_sparkline(values: svc[:trend], variant: svc[:variant], label: "#{svc[:name]} uptime trend over the last 90 days") %>
+            <% end %>
+          <% end %>
+        <% end %>
+      <% end %>
+    <% end %>
+  <% end %>
+
+  <%= poetry_card do |card| %>
+    <% card.with_title { "Elevated API Error Rates" } %>
+    <% card.with_description { "Affected: API, Dashboard" } %>
+    <% card.with_action { poetry_badge(variant: :warning) { "Investigating" } } %>
+    <p class="mb-4 text-sm text-muted-foreground">We are seeing an elevated rate of 5xx responses from the API and intermittent slow page loads on the Dashboard. We'll post updates here as we make progress.</p>
+    <%= poetry_timeline do |t| %>
+      <% t.with_item(title: "Monitoring", time: "Nov 25, 2026 · 10:42 UTC") { "Error rates have dropped back to normal thresholds. We are continuing to monitor before marking this resolved." } %>
+      <% t.with_item(title: "Identified", time: "Nov 25, 2026 · 09:58 UTC") { "We've identified a misbehaving database connection pool as the root cause and are rolling out a fix." } %>
+      <% t.with_item(title: "Investigating", time: "Nov 25, 2026 · 09:21 UTC") { "We are investigating elevated 500 error rates on the API and Dashboard services." } %>
+    <% end %>
+  <% end %>
+
+</div>

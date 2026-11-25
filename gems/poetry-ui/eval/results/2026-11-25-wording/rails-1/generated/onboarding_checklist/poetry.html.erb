@@ -1,0 +1,59 @@
+<div class="mx-auto max-w-2xl px-6 py-16">
+  <header class="space-y-3 text-center">
+    <span class="mx-auto flex size-10 items-center justify-center rounded-full bg-primary/10 text-primary">
+      <%= poetry_icon(name: :sparkles, class: "size-5") %>
+    </span>
+    <div class="space-y-1">
+      <h1 class="text-2xl font-semibold tracking-tight">Welcome to your new workspace</h1>
+      <p class="mx-auto max-w-sm text-sm text-muted-foreground">It's ready to go. Finish these three steps to get your team moving — in any order.</p>
+    </div>
+  </header>
+
+  <%= poetry_card(title_tag: :h2, class: "mt-8") do |card| %>
+    <% card.with_title { "Finish setting up" } %>
+    <% card.with_description { "Three quick steps." } %>
+    <% card.with_action do %>
+      <span class="text-sm text-muted-foreground">1 of 3 complete</span>
+    <% end %>
+
+    <ul class="divide-y divide-border">
+      <li class="flex items-start gap-4 py-5 first:pt-0 last:pb-0">
+        <span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
+          <%= poetry_icon(name: :check, class: "size-4", label: "Completed") %>
+        </span>
+        <div class="min-w-0 flex-1 space-y-1 pt-0.5">
+          <p class="text-sm font-medium">Connect a repository</p>
+          <p class="text-sm text-muted-foreground">Linked to github.com/acme/web. Commits and deploys now show up here.</p>
+        </div>
+        <div class="shrink-0 pt-0.5">
+          <%= poetry_badge(variant: :success) { "Connected" } %>
+        </div>
+      </li>
+      <li class="flex items-start gap-4 py-5 first:pt-0 last:pb-0">
+        <span class="flex size-8 shrink-0 items-center justify-center rounded-full border-2 border-primary text-sm font-semibold text-primary">2</span>
+        <div class="min-w-0 flex-1 space-y-1 pt-0.5">
+          <p class="text-sm font-medium">Invite your team</p>
+          <p class="text-sm text-muted-foreground">Add teammates by email so they can start reviewing and shipping work together.</p>
+        </div>
+        <div class="shrink-0">
+          <%= poetry_button(size: :sm) { "Invite teammates" } %>
+        </div>
+      </li>
+      <li class="flex items-start gap-4 py-5 first:pt-0 last:pb-0">
+        <span class="flex size-8 shrink-0 items-center justify-center rounded-full border border-border text-sm text-muted-foreground">3</span>
+        <div class="min-w-0 flex-1 space-y-1 pt-0.5">
+          <p class="text-sm font-medium">Create your first project</p>
+          <p class="text-sm text-muted-foreground">Projects group issues, deploys, and docs for one piece of work.</p>
+        </div>
+        <div class="shrink-0">
+          <%= poetry_button(variant: :outline, size: :sm) { "Create project" } %>
+        </div>
+      </li>
+    </ul>
+  <% end %>
+
+  <p class="mt-6 text-center text-sm text-muted-foreground">
+    Not ready yet?
+    <%= poetry_link(href: "/dashboard", underline: :always) { "Skip for now" } %>
+  </p>
+</div>

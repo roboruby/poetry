@@ -1,0 +1,123 @@
+<div class="mx-auto max-w-6xl space-y-6 p-6">
+  <%= poetry_breadcrumb do |crumb| %>
+    <% crumb.with_item("Projects", href: "#") %>
+    <% crumb.with_item("Atlas Platform Migration") %>
+  <% end %>
+
+  <%# The archive confirmation submits this hidden form - no form nests inside
+      the AlertDialog, and the activation stays the user's. %>
+  <%= form_with(url: "#", method: :patch, id: "project-archive-form", class: "hidden") { } %>
+
+  <header class="flex flex-col gap-4">
+    <div class="flex flex-wrap items-start justify-between gap-4">
+      <div class="max-w-2xl space-y-2">
+        <div class="flex items-center gap-3">
+          <h1 class="text-2xl font-semibold tracking-tight">Atlas Platform Migration</h1>
+          <%= poetry_badge(variant: :success) { "Active" } %>
+        </div>
+        <p class="text-sm text-muted-foreground">Move the legacy billing and provisioning services onto the new Atlas infrastructure without downtime for existing customers.</p>
+      </div>
+      <div class="flex shrink-0 items-center gap-2">
+        <%= poetry_button(variant: :outline) { "Edit" } %>
+        <%= poetry_alert_dialog do |dialog| %>
+          <% dialog.with_trigger(variant: :outline) { "Archive" } %>
+          <% dialog.with_title { "Archive this project?" } %>
+          <% dialog.with_description { "Atlas Platform Migration moves to your archived projects. Its tasks and milestones stay as they are, and you can unarchive it at any time." } %>
+          <% dialog.with_cancel { "Keep project" } %>
+          <% dialog.with_action(submit: "project-archive-form") { "Archive project" } %>
+        <% end %>
+      </div>
+    </div>
+    <%= poetry_separator %>
+  </header>
+
+  <div class="grid gap-6 lg:grid-cols-3">
+    <%= poetry_card(title_tag: :h2, class: "lg:col-span-1") do |card| %>
+      <% card.with_title { "Overview" } %>
+      <% card.with_description { "Owner and key dates." } %>
+      <%= poetry_metadata_list(orientation: :horizontal) do |list| %>
+        <% list.with_item(label: "Owner") do %>
+          <span class="inline-flex items-center gap-2">
+            <%= poetry_avatar(size: :sm, label: "Jordan Avery") { "JA" } %>
+            Jordan Avery
+          </span>
+        <% end %>
+        <% list.with_item(label: "Start date") { "Oct 1, 2026" } %>
+        <% list.with_item(label: "Target date") { "Dec 19, 2026" } %>
+        <% list.with_item(label: "Last updated") { "2 hours ago" } %>
+      <% end %>
+    <% end %>
+
+    <%= poetry_card(title_tag: :h2, class: "lg:col-span-2") do |card| %>
+      <% card.with_title { "Milestones" } %>
+      <% card.with_description { "The project's planned timeline." } %>
+      <%= poetry_timeline do |timeline| %>
+        <% timeline.with_item(title: "Kickoff & discovery", time: "Oct 1", completed: true) { "Requirements gathered and the migration team staffed." } %>
+        <% timeline.with_item(title: "Design sign-off", time: "Oct 24", completed: true) { "Target architecture and rollout plan approved." } %>
+        <% timeline.with_item(title: "Beta launch", time: "Nov 28", completed: true) { "Billing service cut over for the pilot cohort." } %>
+        <% timeline.with_item(title: "General availability", time: "Dec 19") { "Full cutover across every customer workspace." } %>
+      <% end %>
+    <% end %>
+  </div>
+
+  <%= poetry_card(title_tag: :h2) do |card| %>
+    <% card.with_title { "Recent tasks" } %>
+    <% card.with_description { "The five most recently updated tasks." } %>
+    <% card.with_action do %>
+      <%= poetry_link(href: "#", underline: :always) { "View all tasks" } %>
+    <% end %>
+    <%= poetry_table do %>
+      <%= poetry_table_caption(class: "sr-only") { "The five most recently updated tasks with assignee, status and due date." } %>
+      <%= poetry_table_header do %>
+        <%= poetry_table_row do %>
+          <%= poetry_table_head { "Task" } %>
+          <%= poetry_table_head { "Assignee" } %>
+          <%= poetry_table_head { "Status" } %>
+          <%= poetry_table_head(class: "text-right") { "Due" } %>
+        <% end %>
+      <% end %>
+      <%= poetry_table_body do %>
+        <%= poetry_table_row do %>
+          <%= poetry_table_cell(class: "font-medium") { "Cut over billing service" } %>
+          <%= poetry_table_cell do %>
+            <span class="flex items-center gap-2"><%= poetry_avatar(size: :sm) { "JA" } %> Jordan Avery</span>
+          <% end %>
+          <%= poetry_table_cell { poetry_badge(variant: :info) { "In progress" } } %>
+          <%= poetry_table_cell(class: "text-right tabular-nums") { "Dec 2" } %>
+        <% end %>
+        <%= poetry_table_row do %>
+          <%= poetry_table_cell(class: "font-medium") { "Write rollback runbook" } %>
+          <%= poetry_table_cell do %>
+            <span class="flex items-center gap-2"><%= poetry_avatar(size: :sm) { "RS" } %> Riley Santos</span>
+          <% end %>
+          <%= poetry_table_cell { poetry_badge(variant: :warning) { "At risk" } } %>
+          <%= poetry_table_cell(class: "text-right tabular-nums") { "Dec 4" } %>
+        <% end %>
+        <%= poetry_table_row do %>
+          <%= poetry_table_cell(class: "font-medium") { "Load test provisioning API" } %>
+          <%= poetry_table_cell do %>
+            <span class="flex items-center gap-2"><%= poetry_avatar(size: :sm) { "MT" } %> Morgan Tate</span>
+          <% end %>
+          <%= poetry_table_cell { poetry_badge(variant: :success) { "Done" } } %>
+          <%= poetry_table_cell(class: "text-right tabular-nums") { "Nov 29" } %>
+        <% end %>
+        <%= poetry_table_row do %>
+          <%= poetry_table_cell(class: "font-medium") { "Draft customer migration notice" } %>
+          <%= poetry_table_cell do %>
+            <span class="flex items-center gap-2"><%= poetry_avatar(size: :sm) { "SO" } %> Sam Okafor</span>
+          <% end %>
+          <%= poetry_table_cell { poetry_badge(variant: :outline) { "Not started" } } %>
+          <%= poetry_table_cell(class: "text-right tabular-nums") { "Dec 8" } %>
+        <% end %>
+        <%= poetry_table_row do %>
+          <%= poetry_table_cell(class: "font-medium") { "Review access control changes" } %>
+          <%= poetry_table_cell do %>
+            <span class="flex items-center gap-2"><%= poetry_avatar(size: :sm) { "PN" } %> Priya Nair</span>
+          <% end %>
+          <%= poetry_table_cell { poetry_badge(variant: :success) { "Done" } } %>
+          <%= poetry_table_cell(class: "text-right tabular-nums") { "Nov 27" } %>
+        <% end %>
+      <% end %>
+    <% end %>
+  <% end %>
+</div>

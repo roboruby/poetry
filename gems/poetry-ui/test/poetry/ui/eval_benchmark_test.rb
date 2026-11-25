@@ -252,6 +252,22 @@ module Poetry
                       "Write: app/views/eval/pricing.html.erb",
                       "Bash: bin/poetry check app/views/eval/pricing.html.erb", "Skill"],
                      Poetry::Eval::Benchmark.generation_trace(stream)
+        refusal = "#{"word " * 12}Claude requested permissions to write to /hosts/units/pricing/a/app/views/eval/x.erb"
+        held = [call.call("Read", { "file_path" => "/hosts/units/pricing/a/AGENTS.md" }),
+                call.call("Bash", { "command" => "ls /hosts/units/pricing/a" }),
+                JSON.generate("type" => "assistant", "message" => { "content" => [
+                                { "type" => "tool_use", "id" => "w", "name" => "Edit",
+                                  "input" => { "file_path" => "/hosts/units/pricing/a/app/views/eval/x.erb" } }
+                              ] }),
+                JSON.generate("type" => "user", "message" => { "content" => [
+                                { "type" => "tool_result", "tool_use_id" => "w", "is_error" => true,
+                                  "content" => refusal }
+                              ] })].join("\n")
+        read = Poetry::Eval::Benchmark.generation_trace(held, host: "/hosts/units/pricing/a")
+
+        assert_equal ["Read: AGENTS.md", "Bash: ls ."], read.first(2), "a file is named from the unit's host"
+        assert_operator read.last, :start_with?, "Edit: app/views/eval/x.erb [error: word word"
+        refute_includes read.join, "/hosts/units", "also where what came back is cut short"
       end
 
       # A call that came back as an error says so: the belt's refusal is

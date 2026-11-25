@@ -199,8 +199,11 @@ did last.
 rule from before 2026-11-25 (`bin/rails poetry:check`) in host A's AGENTS.md
 section, usage skill and llms files; unset, the host carries the shipped
 wording (`bin/poetry check`). The run that sets the two against each other,
-its pre-registered predictions and its commands are in `eval/wording.md`;
-`rake eval:wording:report` folds its manifests into `results.json`.
+its pre-registered predictions, its commands and its result are in
+`eval/wording.md`; `rake eval:wording:report` folds its manifests into
+`results.json`. The result, in a line: 16 of 36 agents ran a check under the
+shipped wording against 9 of 36 under the earlier one, with one page in 36
+left with errors under each.
 
 ### A brand color for both arms
 

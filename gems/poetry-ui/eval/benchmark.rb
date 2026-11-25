@@ -394,11 +394,18 @@ module Poetry
       # line: the tool, and for a shell command the command, for a written
       # file its path. A call that came back as an error (the belt refused
       # it, or the command failed) ends with the first words of what came
-      # back, so a check that never ran is not read as one. What "checked
-      # last" is read from.
-      def self.generation_trace(out)
+      # back, so a check that never ran is not read as one. A file is named
+      # from the unit's host, never by the machine's own path. What
+      # "checked last" is read from.
+      def self.generation_trace(out, host: nil)
         calls = []
         ended = {}
+        folders = host ? [host.to_s, (File.realpath(host.to_s) if File.exist?(host.to_s))].compact.uniq : []
+        # The host's folder cut from a text: a file inside it by its path
+        # from the host, the folder itself as a dot.
+        local = lambda do |text|
+          folders.reduce(text.to_s) { |words, folder| words.gsub("#{folder}/", "").gsub(folder, ".") }
+        end
         out.each_line do |line|
           obj = begin
             JSON.parse(line)
@@ -417,19 +424,20 @@ module Poetry
             when "tool_use"
               input = block["input"].is_a?(Hash) ? block["input"] : {}
               detail = input["command"] || input["file_path"]
-              calls << [block["id"], detail ? "#{block["name"]}: #{detail.to_s.strip[0, 240]}" : block["name"].to_s]
+              call = detail ? "#{block["name"]}: #{local.call(detail).strip[0, 240]}" : block["name"].to_s
+              calls << [block["id"], call]
             when "tool_result"
-              ended[block["tool_use_id"]] = result_words(block["content"]) if block["is_error"]
+              ended[block["tool_use_id"]] = local.call(result_words(block["content"]))[0, 90] if block["is_error"]
             end
           end
         end
         calls.map { |id, call| ended.key?(id) ? "#{call} [error: #{ended[id]}]" : call }
       end
 
-      # The first words of a tool result, on one line.
+      # A tool result's words on one line.
       def self.result_words(content)
         text = content.is_a?(Array) ? content.filter_map { |part| part["text"] if part.is_a?(Hash) }.join(" ") : content
-        text.to_s.gsub(/\s+/, " ").strip[0, 90]
+        text.to_s.gsub(/\s+/, " ").strip
       end
 
       # The ONE generation prompt - no arm parameter can exist, so no arm
@@ -1010,7 +1018,7 @@ module Poetry
         raise Error, "claude errored: #{envelope["result"].to_s[0, 200]}" if envelope["is_error"]
 
         envelope.merge("poetry_bench_attempts" => attempt, "poetry_bench_tools" => tools,
-                       "poetry_bench_trace" => self.class.generation_trace(out))
+                       "poetry_bench_trace" => self.class.generation_trace(out, host: host))
       rescue MaxTurnsError
         raise
       rescue Error, JSON::ParserError => e

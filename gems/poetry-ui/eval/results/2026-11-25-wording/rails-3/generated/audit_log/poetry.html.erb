@@ -1,0 +1,164 @@
+<div class="mx-auto max-w-6xl space-y-6 p-6">
+  <header class="flex flex-wrap items-end justify-between gap-4">
+    <div class="space-y-1">
+      <h1 class="text-2xl font-semibold tracking-tight">Audit log</h1>
+      <p class="text-sm text-muted-foreground">Security-relevant activity across the workspace, who did what, when, and from where.</p>
+    </div>
+    <%= poetry_button(tag: :a, href: "?format=csv") do |button| %>
+      <% button.with_leading { poetry_icon(name: :download) } %>
+      Export
+    <% end %>
+  </header>
+
+  <form method="get" role="search" aria-label="Filter audit log" class="flex flex-wrap items-end gap-4 rounded-lg border bg-card p-4">
+    <div class="flex flex-col gap-1.5">
+      <%= poetry_label(for_id: "audit-search", class: "text-xs font-medium text-muted-foreground") { "Search" } %>
+      <%= poetry_input_group(class: "w-56") do %>
+        <%= poetry_input_group_addon do %>
+          <%= poetry_icon(name: :search) %>
+        <% end %>
+        <%= poetry_input_group_input(id: "audit-search", name: "q", placeholder: "Actor, action, or IP…") %>
+      <% end %>
+    </div>
+    <div class="flex flex-col gap-1.5">
+      <%= poetry_label(for_id: "audit-severity", class: "text-xs font-medium text-muted-foreground") { "Severity" } %>
+      <%= poetry_native_select(id: "audit-severity", name: "severity",
+                               options: [["All severities", "all"], ["Critical", "critical"],
+                                         ["Warning", "warning"], ["Info", "info"]]) %>
+    </div>
+    <div class="flex flex-col gap-1.5">
+      <%= poetry_label(for_id: "audit-event", class: "text-xs font-medium text-muted-foreground") { "Event type" } %>
+      <%= poetry_native_select(id: "audit-event", name: "event_type",
+                               options: [["All events", "all"], ["Authentication", "authentication"],
+                                         ["Permissions", "permissions"], ["Billing", "billing"],
+                                         ["Data export", "data_export"], ["Integrations", "integrations"]]) %>
+    </div>
+    <div class="flex flex-col gap-1.5">
+      <%= poetry_label(for_id: "audit-from", class: "text-xs font-medium text-muted-foreground") { "From" } %>
+      <%= poetry_date_field(id: "audit-from", name: "from") %>
+    </div>
+    <div class="flex flex-col gap-1.5">
+      <%= poetry_label(for_id: "audit-to", class: "text-xs font-medium text-muted-foreground") { "To" } %>
+      <%= poetry_date_field(id: "audit-to", name: "to") %>
+    </div>
+    <div class="ml-auto flex items-center gap-2">
+      <%= poetry_button(tag: :a, href: "?", variant: :ghost) { "Clear" } %>
+      <%= poetry_button(type: :submit, variant: :outline) { "Filter" } %>
+    </div>
+  </form>
+
+  <% event = Struct.new(:time, :actor, :initials, :role, :action, :detail, :severity, :location, :ip, :device, :request_id, :user_agent) %>
+  <% days = {
+       "Today · November 25, 2026" => [
+         event.new("9:42 AM", "Priya Nair", "PN", "Owner", "Signed in", nil, :info,
+                   "Austin, TX", "203.0.113.42", "Chrome on macOS", "req_8a41fe",
+                   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Chrome/131.0"),
+         event.new("10:15 AM", "Priya Nair", "PN", "Owner", "Changed workspace billing plan", "Pro → Business", :warning,
+                   "Austin, TX", "203.0.113.42", "Chrome on macOS", "req_8a4203",
+                   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Chrome/131.0"),
+         event.new("11:03 AM", "System", "SY", "Automation", "Rotated API signing key", "Scheduled key rotation", :info,
+                   "Internal", "—", "Background job", "req_8a4388", "poetry-worker/1.4"),
+         event.new("1:47 PM", "Alex Chen", "AC", "Admin", "Removed workspace member", "Jordan Blake", :warning,
+                   "Seattle, WA", "198.51.100.7", "Firefox on Windows", "req_8a46a0",
+                   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Firefox/133.0"),
+         event.new("2:12 PM", "Unknown", "?", "Unverified", "Failed sign-in attempt", "5th attempt in 10 minutes · account locked", :critical,
+                   "Kyiv, UA", "45.33.12.9", "Unrecognized client", "req_8a4910", "curl/8.4.0"),
+         event.new("4:30 PM", "Alex Chen", "AC", "Admin", "Exported audit log", "Format: CSV, last 30 days", :info,
+                   "Seattle, WA", "198.51.100.7", "Firefox on Windows", "req_8a4c21",
+                   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Firefox/133.0"),
+       ],
+       "Yesterday · November 24, 2026" => [
+         event.new("8:05 AM", "Jordan Blake", "JB", "Member", "Updated personal profile", "Changed display name", :info,
+                   "Denver, CO", "192.0.2.18", "Safari on iOS", "req_8a2b01",
+                   "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X)"),
+         event.new("12:40 PM", "Priya Nair", "PN", "Owner", "Granted Admin role", "To Alex Chen", :warning,
+                   "Austin, TX", "203.0.113.42", "Chrome on macOS", "req_8a2f44",
+                   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Chrome/131.0"),
+         event.new("3:58 PM", "System", "SY", "Automation", "Completed scheduled data backup", "3.2 GB archived", :info,
+                   "Internal", "—", "Background job", "req_8a3190", "poetry-worker/1.4"),
+         event.new("6:22 PM", "Alex Chen", "AC", "Admin", "Connected Slack integration", "Workspace #alerts channel", :info,
+                   "Seattle, WA", "198.51.100.7", "Firefox on Windows", "req_8a3521",
+                   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Firefox/133.0"),
+       ],
+       "November 22, 2026" => [
+         event.new("9:00 AM", "Priya Nair", "PN", "Owner", "Renamed workspace", "Acme Labs → Acme Workspace", :info,
+                   "Austin, TX", "203.0.113.42", "Chrome on macOS", "req_89f012",
+                   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Chrome/131.0"),
+         event.new("10:30 AM", "System", "SY", "Automation", "Blocked suspicious API traffic", "Rate limit exceeded from 3 IPs", :warning,
+                   "Internal", "—", "Background job", "req_89f488", "poetry-worker/1.4"),
+         event.new("5:15 PM", "Jordan Blake", "JB", "Member", "Downloaded customer data export", "Format: ZIP, 1,204 records", :warning,
+                   "Denver, CO", "192.0.2.18", "Safari on iOS", "req_89fa3d",
+                   "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X)"),
+       ],
+     } %>
+  <% severity_badge = ->(level) {
+       case level
+       when :critical then [:destructive, "Critical"]
+       when :warning then [:warning, "Warning"]
+       else [:info, "Info"]
+       end
+     } %>
+
+  <div class="overflow-hidden rounded-lg border">
+    <%= poetry_table do %>
+      <%= poetry_table_caption(class: "sr-only") { "Security events across the workspace, grouped by day, with actor, severity, and origin." } %>
+      <%= poetry_table_header do %>
+        <%= poetry_table_row do %>
+          <%= poetry_table_head(class: "w-24") { "Time" } %>
+          <%= poetry_table_head { "Action" } %>
+          <%= poetry_table_head { "Actor" } %>
+          <%= poetry_table_head(class: "w-28") { "Severity" } %>
+          <%= poetry_table_head(class: "w-40") { "Location" } %>
+          <%= poetry_table_head(class: "w-24") { "Details" } %>
+        <% end %>
+      <% end %>
+      <% days.each do |day_label, rows| %>
+        <%= poetry_table_body do %>
+          <%= poetry_table_row(class: "bg-muted/40") do %>
+            <%= poetry_table_cell(colspan: 6, class: "py-2 text-sm font-medium text-foreground") { day_label } %>
+          <% end %>
+          <% rows.each do |ev| %>
+            <% variant, label = severity_badge.call(ev.severity) %>
+            <%= poetry_table_row do %>
+              <%= poetry_table_cell(class: "align-top text-sm tabular-nums text-muted-foreground") { ev.time } %>
+              <%= poetry_table_cell(class: "align-top") do %>
+                <div class="text-sm font-medium"><%= ev.action %></div>
+                <% if ev.detail %>
+                  <div class="text-xs text-muted-foreground"><%= ev.detail %></div>
+                <% end %>
+              <% end %>
+              <%= poetry_table_cell(class: "align-top") do %>
+                <div class="flex items-center gap-2">
+                  <%= poetry_avatar(size: :sm) { ev.initials } %>
+                  <div class="min-w-0">
+                    <div class="truncate text-sm font-medium"><%= ev.actor %></div>
+                    <div class="truncate text-xs text-muted-foreground"><%= ev.role %></div>
+                  </div>
+                </div>
+              <% end %>
+              <%= poetry_table_cell(class: "align-top") { poetry_badge(variant: variant) { label } } %>
+              <%= poetry_table_cell(class: "align-top") do %>
+                <div class="text-sm"><%= ev.location %></div>
+                <div class="text-xs text-muted-foreground font-mono"><%= ev.ip %></div>
+              <% end %>
+              <%= poetry_table_cell(class: "align-top") do %>
+                <details>
+                  <summary class="cursor-pointer text-xs font-medium text-muted-foreground hover:text-foreground">Raw details</summary>
+                  <div class="mt-1 space-y-0.5 text-xs text-muted-foreground">
+                    <p><%= ev.device %></p>
+                    <p class="font-mono"><%= ev.request_id %></p>
+                  </div>
+                </details>
+              <% end %>
+            <% end %>
+          <% end %>
+        <% end %>
+      <% end %>
+    <% end %>
+  </div>
+
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    <p class="text-sm text-muted-foreground">Showing 13 of 142 events</p>
+    <%= poetry_pagination(current: 1, total: 11, edges: :icons, path: ->(p) { "?page=#{p}" }) %>
+  </div>
+</div>

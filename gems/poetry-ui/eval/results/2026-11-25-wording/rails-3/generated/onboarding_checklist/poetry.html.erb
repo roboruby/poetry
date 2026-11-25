@@ -1,0 +1,58 @@
+<%# First-run screen after a workspace is created: a short welcome, three
+    setup steps with their own completion state, and a way to skip for now.
+    Page framing: this screen IS the page's subject, so it keeps its own
+    container and breathing room (mx-auto max-w-2xl p-6, the Stepper/Chat
+    block pattern) rather than assuming an app-shell's padded inset. %>
+<div class="mx-auto max-w-2xl space-y-8 p-6">
+  <header class="space-y-1 text-center">
+    <h1 class="text-2xl font-semibold tracking-tight">Welcome to Acme</h1>
+    <p class="text-sm text-pretty text-muted-foreground">Your workspace is ready. Finish these three steps to start shipping with your team.</p>
+  </header>
+
+  <%= poetry_card(title_tag: :h2) do |card| %>
+    <% card.with_title { "Finish setting up your workspace" } %>
+    <% card.with_description { "You can come back to any of these later." } %>
+    <% card.with_action do %>
+      <%= poetry_badge(variant: :secondary) { "1 of 3 done" } %>
+    <% end %>
+    <%= poetry_item_group do %>
+      <%# Completed: the media slot carries a filled check circle (the
+          Stepper block's completed-step marker) instead of the plain icon
+          tile below, so "done" reads at a glance against the other rows. %>
+      <%= poetry_item(size: :default, variant: :default, role: "listitem") do |item| %>
+        <% item.with_media do %>
+          <span class="flex size-9 items-center justify-center rounded-full bg-primary text-primary-foreground">
+            <%= poetry_icon(name: :check, class: "size-4", label: "Completed") %>
+          </span>
+        <% end %>
+        <% item.with_title { "Connect a repository" } %>
+        <% item.with_description { "Linked to github.com/acme/web. Pushes to main trigger a deploy." } %>
+        <% item.with_actions do %>
+          <%= poetry_badge(variant: :success) { "Connected" } %>
+        <% end %>
+      <% end %>
+      <%= poetry_item_separator %>
+      <%= poetry_item(size: :default, variant: :default, role: "listitem") do |item| %>
+        <% item.with_media(media_variant: :icon) { poetry_icon(name: :users) } %>
+        <% item.with_title { "Invite the team" } %>
+        <% item.with_description { "Add teammates by email so they can review and ship alongside you." } %>
+        <% item.with_actions do %>
+          <%= poetry_button(tag: :a, href: "/team/invitations/new", size: :sm) { "Invite teammates" } %>
+        <% end %>
+      <% end %>
+      <%= poetry_item_separator %>
+      <%= poetry_item(size: :default, variant: :default, role: "listitem") do |item| %>
+        <% item.with_media(media_variant: :icon) { poetry_icon(name: :"folder-plus") } %>
+        <% item.with_title { "Create your first project" } %>
+        <% item.with_description { "Projects group environments, deploys and settings in one place." } %>
+        <% item.with_actions do %>
+          <%= poetry_button(tag: :a, href: "/projects/new", variant: :outline, size: :sm) { "Create project" } %>
+        <% end %>
+      <% end %>
+    <% end %>
+  <% end %>
+
+  <div class="text-center">
+    <%= poetry_link(href: "/dashboard", underline: :hover, class: "text-sm text-muted-foreground") { "Skip for now" } %>
+  </div>
+</div>

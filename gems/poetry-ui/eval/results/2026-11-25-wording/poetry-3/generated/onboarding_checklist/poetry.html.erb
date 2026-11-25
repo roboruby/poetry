@@ -1,0 +1,40 @@
+<div class="mx-auto max-w-2xl px-6 py-12">
+  <div class="flex flex-wrap items-start justify-between gap-4">
+    <div class="space-y-1">
+      <h1 class="text-2xl font-semibold tracking-tight">Welcome to Acme Works</h1>
+      <p class="text-sm text-muted-foreground">Your workspace is ready. Finish a few steps to get your team moving.</p>
+    </div>
+    <%= poetry_button(tag: :a, href: "#", variant: :ghost, size: :sm) { "Skip for now" } %>
+  </div>
+
+  <%= poetry_card(title_tag: :h2, class: "mt-8") do |card| %>
+    <% card.with_title { "Setup checklist" } %>
+    <% card.with_description { "1 of 3 steps complete" } %>
+
+    <%= poetry_progress(label: "Setup progress", value: 1, max: 3, show_label: false, show_value: false) %>
+
+    <%= poetry_item_group do %>
+      <%# Completed: the task icon stays the same across states, the badge carries completion. %>
+      <%= poetry_item(variant: :muted, role: "listitem") do |item| %>
+        <% item.with_media(variant: :icon) { poetry_icon(name: :"git-branch") } %>
+        <% item.with_title { "Connect a repository" } %>
+        <% item.with_description { "acme/web is connected and syncing pull requests." } %>
+        <% item.with_actions { poetry_badge(variant: :success) { "Connected" } } %>
+      <% end %>
+      <%= poetry_item_separator %>
+      <%= poetry_item(role: "listitem") do |item| %>
+        <% item.with_media(variant: :icon) { poetry_icon(name: :users) } %>
+        <% item.with_title { "Invite your team" } %>
+        <% item.with_description { "Add teammates so they can start reviewing and shipping." } %>
+        <% item.with_actions { poetry_button(tag: :a, href: "#", size: :sm) { "Invite teammates" } } %>
+      <% end %>
+      <%= poetry_item_separator %>
+      <%= poetry_item(role: "listitem") do |item| %>
+        <% item.with_media(variant: :icon) { poetry_icon(name: :"folder-plus") } %>
+        <% item.with_title { "Create your first project" } %>
+        <% item.with_description { "Set up a project to start tracking issues and work." } %>
+        <% item.with_actions { poetry_button(tag: :a, href: "#", variant: :outline, size: :sm) { "Create project" } } %>
+      <% end %>
+    <% end %>
+  <% end %>
+</div>

@@ -1,0 +1,103 @@
+<%# Public status page: overall banner, per-service state + 90-day uptime,
+    the active incident's timeline, and a subscribe form. %>
+<div class="mx-auto max-w-4xl space-y-8 p-6">
+  <header class="flex flex-wrap items-start justify-between gap-4">
+    <div class="space-y-1">
+      <h1 class="text-2xl font-semibold tracking-tight">Northwind Status</h1>
+      <p class="text-sm text-muted-foreground">Real-time status and uptime history for Northwind's services. Last updated Nov 25, 2026, 11:05 AM UTC.</p>
+    </div>
+    <%= poetry_button(tag: :a, href: "#subscribe-updates", variant: :outline) do |button| %>
+      <% button.with_leading { poetry_icon(name: :mail) } %>
+      Subscribe to updates
+    <% end %>
+  </header>
+
+  <section class="flex items-start gap-3 rounded-lg border border-warning/40 bg-warning/10 p-4" aria-live="polite">
+    <%= poetry_icon(name: :"triangle-alert", class: "mt-0.5 size-5 shrink-0 text-warning") %>
+    <div class="space-y-0.5">
+      <p class="font-medium text-warning">Degraded performance</p>
+      <p class="text-sm text-muted-foreground">We're investigating elevated error rates on the API. See the incident below for live updates.</p>
+    </div>
+  </section>
+
+  <%= poetry_card(title_tag: :h2) do |card| %>
+    <% card.with_title { "Services" } %>
+    <% card.with_description { "Current state and uptime over the last 90 days." } %>
+    <%= poetry_item_group("aria-label": "Services") do %>
+      <%= poetry_item(variant: :outline, role: "listitem") do |item| %>
+        <% item.with_title { "API" } %>
+        <% item.with_description { "99.72% uptime over the last 90 days" } %>
+        <% item.with_actions { poetry_badge(variant: :warning) { "Degraded performance" } } %>
+        <% item.with_footer do %>
+          <%= poetry_sparkline(values: [99.98, 99.95, 99.90, 99.40, 98.10, 97.60, 98.30, 98.90, 99.50, 99.80, 99.60, 98.40, 97.90, 99.72],
+                               label: "API uptime over the last 90 days", variant: :warning, area: true) %>
+        <% end %>
+      <% end %>
+      <%= poetry_item_separator %>
+      <%= poetry_item(variant: :outline, role: "listitem") do |item| %>
+        <% item.with_title { "Web dashboard" } %>
+        <% item.with_description { "99.99% uptime over the last 90 days" } %>
+        <% item.with_actions { poetry_badge(variant: :success) { "Operational" } } %>
+        <% item.with_footer do %>
+          <%= poetry_sparkline(values: [100, 100, 99.99, 100, 100, 99.98, 100, 100, 99.97, 100, 100, 100, 99.99, 99.99],
+                               label: "Web dashboard uptime over the last 90 days", variant: :success, area: true) %>
+        <% end %>
+      <% end %>
+      <%= poetry_item_separator %>
+      <%= poetry_item(variant: :outline, role: "listitem") do |item| %>
+        <% item.with_title { "Authentication" } %>
+        <% item.with_description { "100.00% uptime over the last 90 days" } %>
+        <% item.with_actions { poetry_badge(variant: :success) { "Operational" } } %>
+        <% item.with_footer do %>
+          <%= poetry_sparkline(values: [100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100],
+                               label: "Authentication uptime over the last 90 days", variant: :success, area: true) %>
+        <% end %>
+      <% end %>
+      <%= poetry_item_separator %>
+      <%= poetry_item(variant: :outline, role: "listitem") do |item| %>
+        <% item.with_title { "Webhooks" } %>
+        <% item.with_description { "99.95% uptime over the last 90 days" } %>
+        <% item.with_actions { poetry_badge(variant: :success) { "Operational" } } %>
+        <% item.with_footer do %>
+          <%= poetry_sparkline(values: [100, 99.90, 100, 99.95, 100, 99.92, 100, 100, 99.88, 100, 100, 99.97, 100, 99.95],
+                               label: "Webhooks uptime over the last 90 days", variant: :success, area: true) %>
+        <% end %>
+      <% end %>
+      <%= poetry_item_separator %>
+      <%= poetry_item(variant: :outline, role: "listitem") do |item| %>
+        <% item.with_title { "Billing" } %>
+        <% item.with_description { "99.98% uptime over the last 90 days" } %>
+        <% item.with_actions { poetry_badge(variant: :success) { "Operational" } } %>
+        <% item.with_footer do %>
+          <%= poetry_sparkline(values: [100, 99.97, 100, 100, 99.95, 100, 100, 99.99, 100, 99.96, 100, 100, 99.98, 99.98],
+                               label: "Billing uptime over the last 90 days", variant: :success, area: true) %>
+        <% end %>
+      <% end %>
+    <% end %>
+  <% end %>
+
+  <%= poetry_card(title_tag: :h2) do |card| %>
+    <% card.with_title { "Elevated error rates on the API" } %>
+    <% card.with_description { "Started Nov 25, 2026, 9:14 AM UTC · Affected: API" } %>
+    <% card.with_action { poetry_badge(variant: :warning) { "Monitoring" } } %>
+    <%= poetry_timeline do |timeline| %>
+      <% timeline.with_item(title: "Monitoring", time: "11:02 AM UTC") { "Error rates have returned to normal levels. We're continuing to monitor before marking this incident resolved." } %>
+      <% timeline.with_item(title: "Identified", time: "10:15 AM UTC") { "We identified a misbehaving database connection pool as the cause and rolled out a fix." } %>
+      <% timeline.with_item(title: "Investigating", time: "9:32 AM UTC") { "We're investigating reports of elevated 5xx responses from the API." } %>
+      <% timeline.with_item(title: "Detected", time: "9:14 AM UTC", icon: :"triangle-alert") { "Automated monitoring detected a spike in error rates." } %>
+    <% end %>
+  <% end %>
+
+  <%= poetry_card(id: "subscribe-updates", title_tag: :h2) do |card| %>
+    <% card.with_title { "Subscribe to updates" } %>
+    <% card.with_description { "Get an email whenever we publish a new incident or status change." } %>
+    <%= form_with(url: "#", method: :post, class: "flex flex-col gap-3 sm:flex-row sm:items-end") do %>
+      <div class="flex-1">
+        <%= poetry_field(id: "subscribe-email", label_text: "Email address", required: true) do |field| %>
+          <%= poetry_input(**field.control_attributes, type: "email", name: "email", placeholder: "you@example.com") %>
+        <% end %>
+      </div>
+      <%= poetry_button(type: :submit) { "Subscribe" } %>
+    <% end %>
+  <% end %>
+</div>
