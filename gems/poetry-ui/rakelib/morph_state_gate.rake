@@ -7,7 +7,10 @@
 # change the server made on purpose (the details cookie) still lands, and
 # that a dialog closes on its own form's successful submission. Two refresh
 # paths: the dialog's form posting and redirecting back, and a stream-style
-# refresh (Turbo.session.refresh). Browser-gated like morph_identity.
+# refresh (Turbo.session.refresh). A deferred region is held to the same:
+# what it loaded stays on screen through the morph and is refreshed by
+# morphing, and the region goes when the server stops rendering it.
+# Browser-gated like morph_identity.
 namespace :test do
   desc "Morph state gate: client-changed state survives a Turbo morph, server changes still land"
   task morph_state: :"browser:assets" do
@@ -202,6 +205,97 @@ namespace :test do
     failures << "arrival path: a dialog appended by a stream did not open as a modal" unless
       landed_open.call("gate-streamed")
 
+    # Path 5: a deferred region. The region cookie puts it on the page; it
+    # loads; the reader opens a disclosure and types in it. A morphing
+    # refresh then leaves what it loaded on screen (never the placeholder
+    # again), keeps the same elements and what the reader did, and brings
+    # the server's change in by morphing the frame. A render without the
+    # region takes it off the page, and a render with it again loads it new.
+    region = <<~JS
+      (() => {
+        const frame = document.getElementById("gate-region")
+        if (!frame) return { present: false }
+        const count = document.getElementById("gate-region-count")
+        const local = document.getElementById("gate-region-local")
+        const body = document.getElementById("gate-region-local-content")
+        const field = document.getElementById("gate-region-input")
+        return {
+          present: true, complete: frame.hasAttribute("complete"), refresh: frame.getAttribute("refresh"),
+          count: count ? Number(count.dataset.count) : null,
+          sameNode: !!window.__mgateRegionNode && window.__mgateRegionNode.isConnected,
+          gone: window.__mgateRegionGone || 0, frameMorphs: window.__mgateFrameMorphs || 0,
+          open: !!local && local.hasAttribute("data-open"), bodyHidden: body ? body.hidden : null,
+          input: field ? field.value : null
+        }
+      })()
+    JS
+    watch_region = <<~JS
+      const frame = document.getElementById("gate-region")
+      window.__mgateRegionNode = document.getElementById("gate-region-local")
+      window.__mgateRegionGone = 0; window.__mgateFrameMorphs = 0
+      new MutationObserver(() => {
+        if (!document.getElementById("gate-region-count")) window.__mgateRegionGone += 1
+      }).observe(frame, { childList: true, subtree: true })
+      document.addEventListener("turbo:before-frame-morph", (e) => {
+        if (e.target.id === "gate-region") window.__mgateFrameMorphs += 1
+      })
+      document.querySelector("#gate-region-local [data-slot=collapsible-trigger]").click()
+      const field = document.getElementById("gate-region-input")
+      field.value = "typed"; field.dispatchEvent(new Event("input", { bubbles: true }))
+    JS
+    region_loaded = lambda do
+      session.execute_script("document.getElementById('gate-region')?.scrollIntoView({ block: 'center' })")
+      session.has_css?("#gate-region[complete] #gate-region-count", wait: 5)
+    end
+    region_count = -> { session.evaluate_script(region)["count"] }
+
+    session.visit("/mgate")
+    wait_ready.call
+    session.execute_script(instrument)
+    session.execute_script("document.cookie = 'region=1; path=/'")
+    refresh.call
+    raise "region path: the deferred region never loaded" unless region_loaded.call
+
+    first = region_count.call
+    session.execute_script(watch_region)
+    refresh.call
+    begin
+      Timeout.timeout(10) { sleep 0.05 until region_count.call == first + 1 }
+    rescue Timeout::Error
+      raise "region path: the region was not loaded again after the refresh (#{session.evaluate_script(region)})"
+    end
+    raise "region path: the refreshed region never finished loading" unless
+      session.has_css?("#gate-region[complete]", wait: 5)
+
+    kept = session.evaluate_script(region)
+    failures << "region path: the loaded content left the screen during the refresh (#{kept})" unless kept["gone"].zero?
+    failures << "region path: the region's elements were replaced (#{kept})" unless kept["sameNode"]
+    failures << "region path: the frame was not refreshed by morphing (#{kept})" unless kept["frameMorphs"] >= 1
+    failures << "region path: the disclosure in the region closed (#{kept})" unless
+      kept["open"] && kept["bodyHidden"] == false
+    failures << "region path: the value typed in the region was reset (#{kept})" unless kept["input"] == "typed"
+    failures << "region path: the frame is left asking Turbo to refresh it (#{kept})" unless
+      kept["refresh"].nil? && kept["complete"]
+
+    # The second region was two screens down through both refreshes and has
+    # loaded nothing: reached now, it loads.
+    failures << "region path: the far region loaded before it was reached" if
+      session.has_css?("#gate-region-far[complete]", wait: 0)
+    session.execute_script("document.getElementById('gate-region-far').scrollIntoView({ block: 'center' })")
+    failures << "region path: a region not yet loaded at the refresh never loaded once reached" unless
+      session.has_css?("#gate-region-far[complete] #gate-region-far-count", wait: 5)
+
+    session.execute_script("document.cookie = 'region=0; path=/'")
+    refresh.call
+    failures << "region path: a render without the regions left one on the page" unless
+      session.has_no_css?("#gate-region, #gate-region-far", visible: :all, wait: 5)
+
+    session.execute_script("document.cookie = 'region=1; path=/'")
+    refresh.call
+    failures << "region path: a render with the region again did not load it" unless region_loaded.call
+    again = session.evaluate_script(region)
+    failures << "region path: the region loaded again came back with the old state (#{again})" if again["open"]
+
     if failures.any?
       log = session.evaluate_script("window.__mgateLog")
       abort "Morph state gate FAILED:\n  #{failures.join("\n  ")}\n  after: #{after.inspect}\n  " \
@@ -211,6 +305,8 @@ namespace :test do
     puts "Morph state gate: the client's tab, value, disclosure and modal dialog survive a Turbo morph; " \
          "the server's change lands; the dialog closes on its own submit; a dialog the server opens is " \
          "modal, stays through the next render, stays closed once a person closes it, and closes when " \
-         "the server says so; a dialog that lands in a frame or a stream already open opens as a modal"
+         "the server says so; a dialog that lands in a frame or a stream already open opens as a modal; " \
+         "a deferred region keeps what it loaded through a morph, is refreshed by morphing, still " \
+         "loads when the refresh came before it was reached, and goes when the server stops rendering it"
   end
 end

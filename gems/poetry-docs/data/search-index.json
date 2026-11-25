@@ -588,6 +588,12 @@
     "path": "/deferred#lazy"
   },
   {
+    "title": "Under a morphing refresh",
+    "page": "Deferred Regions",
+    "section": "docs",
+    "path": "/deferred#morphing-refreshes"
+  },
+  {
     "title": "Optimistic Forms",
     "page": "Optimistic Forms",
     "section": "docs",

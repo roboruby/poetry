@@ -12189,7 +12189,7 @@
       "path": "Poetry::Ui::Deferred::Component",
       "type": "class",
       "superclass": "Poetry::Core::Component",
-      "docstring": "A deferred region: a Turbo Frame that fetches its content when it\nbecomes VISIBLE (loading: :lazy, the default - so a deferred Tabs\npanel or HoverCard body loads on first reveal with no extra\nwiring) or right after paint (:eager). The block is the loading\nplaceholder (a Skeleton renders when absent), and a failed fetch\nshows a visible, retryable error card instead of silent\nblankness.\n\n**Anatomy** (`data-slot` parts):\n\n- `deferred` - The <turbo-frame> root - src is armed at connect(); failure is a state reflected here, never silent blankness\n- `deferred-error` - The retryable error card, stamped into the frame from the slotted <template> on failure",
+      "docstring": "A deferred region: a Turbo Frame that fetches its content when it\nbecomes VISIBLE (loading: :lazy, the default - so a deferred Tabs\npanel or HoverCard body loads on first reveal with no extra\nwiring) or right after paint (:eager). The block is the loading\nplaceholder (a Skeleton renders when absent), and a failed fetch\nshows a visible, retryable error card instead of silent\nblankness. Under a morphing refresh the region keeps what it\nloaded on screen and is then reloaded and morphed in place.\n\n**Anatomy** (`data-slot` parts):\n\n- `deferred` - The <turbo-frame> root - src is armed at connect(); failure is a state reflected here, never silent blankness\n- `deferred-error` - The retryable error card, stamped into the frame from the slotted <template> on failure",
       "examples": [
         {
           "title": "",
@@ -12213,7 +12213,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/deferred/component.rb",
-          "line": 52
+          "line": 53
         },
         {
           "name": "root_attributes",
@@ -12225,7 +12225,7 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/ui/deferred/component.rb",
-          "line": 76
+          "line": 77
         },
         {
           "name": "src",
@@ -12242,7 +12242,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/deferred/component.rb",
-          "line": 51
+          "line": 52
         }
       ],
       "constants": [

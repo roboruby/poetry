@@ -4,6 +4,7 @@
 
 ### Added
 
+- The Deferred Regions guide has a section on morphing refreshes (`#morphing-refreshes`): what a region keeps through one, and the four cases that follow the server.
 - The Installation page has a section on Content Security Policy (`#content-security-policy`): the one directive an app adds for Poetry's style attributes (`policy.style_src_attr :unsafe_inline`), what Poetry writes inline and gives a nonce itself, why the nonce has to last the session under Turbo, and the one case with no nonce, a chart rendered in a job.
 - The Dialog page has a section on a dialog the server opens (`#opened-by-the-server`): what `open:` is for, the rules it follows, and a live example that reads the page's own address.
 - The Composer page (`/components/composer`): the server's half of the contract (who holds the running state, one channel or a version, stopping a RubyLLM reply, the keys) and examples that run a whole turn against a scripted reply streamed over SSE, with Stop. A section on files in a message gives the server's side of files in a message, with the direct uploads recipe for RubyLLM, and a live example takes files by the paperclip, a drop and a paste. A section on mentions and commands says what each kind of menu sends and how the server should read it, with a live example of people, files and commands; the testing page lists the Composer's tester.

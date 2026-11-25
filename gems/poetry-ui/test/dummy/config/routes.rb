@@ -33,6 +33,7 @@ Rails.application.routes.draw do
   post "/mgate" => "morph_state_gate#save"
   get "/mgate/framed" => "morph_state_gate#framed"
   get "/mgate/streamed" => "morph_state_gate#streamed"
+  get "/mgate/region" => "morph_state_gate#region"
 
   # The composer menu gate (rake test:testers): server-fed menus under
   # real Turbo - permanent for the same reason.

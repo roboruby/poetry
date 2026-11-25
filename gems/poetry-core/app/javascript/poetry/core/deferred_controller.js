@@ -24,6 +24,16 @@ import { teardown } from "@poetry/controllers/helpers/scope"
  * retry() prefers Turbo's FrameElement#reload(); environments without
  * the Turbo runtime (jsdom, dommy) fall back to re-setting src, the same
  * signal Turbo reacts to.
+ *
+ * UNDER A MORPH: the server renders the frame as it was before it loaded
+ * (the placeholder, no src), so a morphing refresh would put the
+ * placeholder back over what the frame loaded and the frame would fetch
+ * it all again - the region blanks, and whatever the reader did inside it
+ * is new elements. The controller cancels the morph of its own frame and
+ * reloads the frame by morphing once the morph is over (#keep). A frame
+ * that has loaded nothing yet is morphed like any element, which takes
+ * away the src connect() set: it is armed again afterwards (#rearm), or
+ * it would never load.
  */
 export default class DeferredController extends Controller {
   static targets = ["placeholder", "error"]
@@ -54,6 +64,12 @@ export default class DeferredController extends Controller {
     // posture retries the (transient) fetch on the restoration visit.
     useBeforeCache(this, () => this.#reset())
 
+    // A morph of the page, or of a frame this one sits in, reaches the
+    // frame as these events on the frame itself: before it, and after it
+    // when it went through.
+    useListen(this, this.element, "turbo:before-morph-element", (event) => this.#keep(event))
+    useListen(this, this.element, "turbo:morph-element", (event) => this.#rearm(event))
+
     if (!this.element.getAttribute("src")) this.element.setAttribute("src", this.srcValue)
   }
 
@@ -77,6 +93,90 @@ export default class DeferredController extends Controller {
       this.element.removeAttribute("src")
       this.element.setAttribute("src", src)
     }
+  }
+
+  /**
+   * Keeps what the frame loaded through a morph. When the new render
+   * still has this frame, with the same source, the morph of the frame is
+   * cancelled - its content, its src and its complete mark stay as they
+   * are - and the frame is reloaded by morphing on a zero timer, after
+   * the morph, so what the server changed inside still arrives.
+   *
+   * Left to the morph: a frame the new render no longer has (it goes), a
+   * frame that has loaded nothing or shows its error (it follows the
+   * server), a frame whose source changed (it starts over), and every
+   * element inside the frame (the event bubbles up from them).
+   *
+   * Turbo's own refresh="morph" is deliberately not rendered on the
+   * frame: with it, Turbo keeps a frame the new render no longer has.
+   *
+   * The timer is a plain one, not the scope's. A morph that moves the
+   * frame (or anything around it) takes the element out of the document
+   * and puts it back, Stimulus answers with a disconnect and a connect
+   * before a zero timer runs, and a timer that lived for one connect
+   * would be cancelled by the first: the content would stay and never be
+   * refreshed. The frame being in the document is what the reload asks.
+   *
+   * @param {CustomEvent} event - turbo:before-morph-element
+   */
+  #keep(event) {
+    if (event.target !== this.element) return
+
+    const next = event.detail?.newElement
+    if (!next || !this.#loaded || this.#sourceOf(next) !== this.srcValue) return
+
+    event.preventDefault()
+    setTimeout(() => this.#refresh(), 0)
+  }
+
+  /**
+   * Arms the frame again after a morph went through it. The server
+   * renders no src, so the morph takes away the one connect() set, and a
+   * frame that had not loaded yet would never load. A frame that showed
+   * its error goes back to the placeholder first: the morph removed the
+   * stamped card with everything else the server did not render.
+   *
+   * @param {CustomEvent} event - turbo:morph-element
+   */
+  #rearm(event) {
+    if (event.target !== this.element) return
+
+    if (this.#stamped) this.#reset()
+    if (!this.element.getAttribute("src")) this.element.setAttribute("src", this.srcValue)
+  }
+
+  /**
+   * Reloads the frame by morphing. Turbo reads refresh="morph" as the
+   * reload starts and not again, so the attribute is on the frame for
+   * that call alone.
+   */
+  #refresh() {
+    if (!this.element.isConnected || typeof this.element.reload !== "function") return
+
+    this.element.setAttribute("refresh", "morph")
+    this.element.reload()
+    this.element.removeAttribute("refresh")
+  }
+
+  /**
+   * Whether the frame holds content it loaded: Turbo marks a loaded frame
+   * complete, and a failed one shows the error card.
+   *
+   * @returns {boolean}
+   */
+  get #loaded() {
+    return this.element.hasAttribute("complete") && !this.element.hasAttribute("data-error")
+  }
+
+  /**
+   * The source a rendered frame names: the controller's src value, read
+   * from the element the server sent.
+   *
+   * @param {Element} frame - the frame in the new render
+   * @returns {string|null}
+   */
+  #sourceOf(frame) {
+    return frame.getAttribute(`data-${this.identifier}-src-value`)
   }
 
   #onResponse = (event) => {

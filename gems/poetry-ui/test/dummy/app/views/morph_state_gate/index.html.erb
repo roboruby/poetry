@@ -44,4 +44,14 @@
   <turbo-frame id="gate-frame"></turbo-frame>
   <a id="gate-stream-link" href="/mgate/streamed" data-turbo-stream>Load the streamed dialog</a>
   <div id="gate-streams"></div>
+
+  <%# Two deferred regions the region cookie puts on the page. What the
+      first loads stays through a morph, and it goes when the cookie says
+      so. The second sits two screens down, so a refresh finds it not yet
+      loaded; it has to load all the same when the reader reaches it. %>
+  <% if @region %>
+    <%= poetry_deferred(src: "/mgate/region", id: "gate-region") %>
+    <div id="gate-region-gap" style="height: 200vh"></div>
+    <%= poetry_deferred(src: "/mgate/region?far=1", id: "gate-region-far") %>
+  <% end %>
 </div>

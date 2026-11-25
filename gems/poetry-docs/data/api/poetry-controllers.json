@@ -6455,7 +6455,7 @@
       "path": "poetry--core--deferred",
       "type": "controller",
       "superclass": null,
-      "docstring": "Error isolation for deferred turbo-frames. Turbo owns the\nloading physics (loading=\"lazy\" fetches on visibility, \"eager\" after\npaint) but leaves failure INVISIBLE: a missing frame logs \"Content\nmissing\" or - Turbo 8 - promotes the error response to a full-page\nvisit, and a network error leaves the placeholder spinning forever.\nThis controller makes failure a state: data-error reflected on the\nframe (a bespoke boolean, deliberately not the shared open/closed\nvocabulary), the placeholder hidden, and the slotted <template> error\ncontent stamped so the region shows a real, retryable message.\n\nTHE BOOT CONTRACT: the frame renders with NO src - the URL rides\nsrcValue and connect() arms it. A visible lazy frame with src in\nmarkup can complete its fetch before the controllers module graph\nfinishes loading (caught live: a local 404 beat Stimulus and Turbo 8\nnavigated the whole page to the error response); with src armed at\nconnect, no fetch - and so no failure - can predate the instance.\n\nretry() prefers Turbo's FrameElement#reload(); environments without\nthe Turbo runtime (jsdom, dommy) fall back to re-setting src, the same\nsignal Turbo reacts to.\n\n**Targets**: `error`, `placeholder`\n\n**Values**:\n- `src` (String): The URL the frame loads; written onto the element when it carries none.",
+      "docstring": "Error isolation for deferred turbo-frames. Turbo owns the\nloading physics (loading=\"lazy\" fetches on visibility, \"eager\" after\npaint) but leaves failure INVISIBLE: a missing frame logs \"Content\nmissing\" or - Turbo 8 - promotes the error response to a full-page\nvisit, and a network error leaves the placeholder spinning forever.\nThis controller makes failure a state: data-error reflected on the\nframe (a bespoke boolean, deliberately not the shared open/closed\nvocabulary), the placeholder hidden, and the slotted <template> error\ncontent stamped so the region shows a real, retryable message.\n\nTHE BOOT CONTRACT: the frame renders with NO src - the URL rides\nsrcValue and connect() arms it. A visible lazy frame with src in\nmarkup can complete its fetch before the controllers module graph\nfinishes loading (caught live: a local 404 beat Stimulus and Turbo 8\nnavigated the whole page to the error response); with src armed at\nconnect, no fetch - and so no failure - can predate the instance.\n\nretry() prefers Turbo's FrameElement#reload(); environments without\nthe Turbo runtime (jsdom, dommy) fall back to re-setting src, the same\nsignal Turbo reacts to.\n\nUNDER A MORPH: the server renders the frame as it was before it loaded\n(the placeholder, no src), so a morphing refresh would put the\nplaceholder back over what the frame loaded and the frame would fetch\nit all again - the region blanks, and whatever the reader did inside it\nis new elements. The controller cancels the morph of its own frame and\nreloads the frame by morphing once the morph is over (#keep). A frame\nthat has loaded nothing yet is morphed like any element, which takes\naway the src connect() set: it is armed again afterwards (#rearm), or\nit would never load.\n\n**Targets**: `error`, `placeholder`\n\n**Values**:\n- `src` (String): The URL the frame loads; written onto the element when it carries none.",
       "examples": [],
       "file": "app/javascript/poetry/core/deferred_controller.js",
       "methods": [
@@ -6469,7 +6469,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/deferred_controller.js",
-          "line": 40
+          "line": 50
         },
         {
           "name": "disconnect",
@@ -6481,7 +6481,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/deferred_controller.js",
-          "line": 61
+          "line": 77
         },
         {
           "name": "retry",
@@ -6493,7 +6493,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/deferred_controller.js",
-          "line": 70
+          "line": 86
         }
       ],
       "constants": []
