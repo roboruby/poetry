@@ -29,6 +29,11 @@ the swappability door.
   from, unmodified, attribution banner included).
 - `bundle exec rake test:visual` / `test:accessibility` / `test:interaction`
   — goldens, axe, and the Chrome interaction proof.
+- `bundle exec rake test:content_security_policy` — every preview page
+  again (Chrome), in a host that sends the Content Security Policy the
+  docs tell an app to set. Anything the browser refuses fails it; the
+  frame's `<style>` block passes because it carries the request's nonce.
+  Run it on its own: the host reads the switch as it boots.
 - `bundle exec rake live:fixtures` — regenerate the two-render byte-parity
   fixtures whenever engine geometry changes (client must match Ruby exactly).
 - `bundle exec rake registry:verify` / `css:verify_compiled` /

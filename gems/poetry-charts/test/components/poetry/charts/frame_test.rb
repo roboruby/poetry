@@ -32,6 +32,37 @@ module Poetry
         assert_predicate html.css("svg"), :any?, "the content block is the chart body"
       end
 
+      # A Content Security Policy with a nonce in its style-src refuses a
+      # style block that does not carry it: the block takes the page's.
+      NONCE_GENERATOR = "action_dispatch.content_security_policy_nonce_generator"
+
+      def test_the_style_block_carries_the_pages_nonce_where_the_app_has_one
+        vc_test_request.set_header(NONCE_GENERATOR, ->(_request) { "n0nce" })
+
+        style = render_inline(Container::Component.new(config: CONFIG, id: "revenue")).css("style").first
+
+        assert_equal "n0nce", style["nonce"]
+        assert_includes style.text, "--color-desktop: var(--chart-1);"
+      end
+
+      def test_the_style_block_has_no_nonce_attribute_where_the_app_sets_no_policy
+        style = render_inline(Container::Component.new(config: CONFIG, id: "revenue")).css("style").first
+
+        refute style.key?("nonce")
+      end
+
+      # Rails' guide keeps the nonce in the session, and a broadcast
+      # rendered in a job has none to write to: the chart still renders.
+      def test_a_render_with_no_session_to_hold_the_nonce_still_renders_the_chart
+        vc_test_request.set_header(NONCE_GENERATOR, ->(request) { request.session[:nonce] ||= "n0nce" })
+        vc_test_request.set_header("rack.session", ActionDispatch::Request::Session.disabled(vc_test_request))
+
+        style = render_inline(Container::Component.new(config: CONFIG, id: "revenue")).css("style").first
+
+        refute style.key?("nonce")
+        assert_includes style.text, "[data-chart=chart-revenue] {"
+      end
+
       def test_the_container_omits_the_style_when_nothing_is_colored
         html = render_inline(Container::Component.new(config: { other: { label: "Other" } }, id: "plain"))
 

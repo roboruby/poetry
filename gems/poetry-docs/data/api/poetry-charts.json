@@ -3079,7 +3079,7 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/charts/container/component.rb",
-          "line": 66
+          "line": 84
         }
       ],
       "constants": [
