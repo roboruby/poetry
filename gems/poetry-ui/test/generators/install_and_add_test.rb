@@ -40,6 +40,30 @@ module Poetry
       assert_includes squish.call(layout), squish.call(Poetry::InstallGenerator::BASE_CSS)
     end
 
+    # bin/poetry: the app's launcher for the command line, Bundler's own
+    # binstub shape, so the version the app's bundle holds is the one that
+    # answers and the Gemfile is found from the launcher's own place.
+    def test_install_writes_the_command_lines_launcher_once_and_leaves_it_to_the_app
+      run_generator %w[--skip-bundle]
+
+      assert_file "bin/poetry" do |launcher|
+        assert_match(%r{\A#!/usr/bin/env ruby\n}, launcher)
+        assert_includes launcher, %(ENV["BUNDLE_GEMFILE"] ||= File.expand_path("../Gemfile", __dir__))
+        assert_includes launcher, %(load Gem.bin_path("poetry-core", "poetry"))
+      end
+      assert File.executable?(File.join(destination_root, "bin/poetry")), "the launcher runs as written"
+
+      File.write(File.join(destination_root, "bin/poetry"), "#!/usr/bin/env ruby\n# mine now\n")
+      run_generator %w[--skip-bundle]
+
+      assert_file "bin/poetry", "#!/usr/bin/env ruby\n# mine now\n"
+    end
+
+    def test_the_launcher_names_an_executable_poetry_core_ships
+      assert_path_exists Poetry::Core.root.join("exe/poetry")
+      assert_predicate Poetry::Core.root.join("exe/poetry"), :executable?
+    end
+
     def test_install_writes_a_test_that_holds_the_suite_to_poetry_check_and_a_ci_step
       FileUtils.mkdir_p(File.join(destination_root, "config"))
       File.write(File.join(destination_root, "config/ci.rb"), CI_FILE)

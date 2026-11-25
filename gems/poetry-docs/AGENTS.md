@@ -122,9 +122,11 @@ set to the engine root.
 - FIRST MOVE on any UI brief: call the poetry MCP `compose` tool with the
   task text, before writing any ERB. It routes to the matching vetted
   block (source included, adapt in place - the winning path for screens)
-  or to the right components. No MCP? `bin/rails g poetry:block --list`
-  and start from the closest block. Composing a screen from scratch when
-  a block matched is the known losing path.
+  or to the right components. No MCP? `bin/poetry start <the task>` gives
+  the same answer from a shell, and `bin/poetry` lists what else it has
+  (no `bin/poetry` in the app yet: `bin/rails g poetry:block --list`, and
+  start from the closest block). Composing a screen from scratch when a
+  block matched is the known losing path.
 - Compose with the `poetry_*` helpers (and the app's own components through
   the helpers they declare with `helper :name`); never hand-write `cn-*`
   classes, raw hex/oklch colors, or off-scale arbitrary values - tokens and

@@ -175,9 +175,12 @@ module Poetry
             with the task text, before writing any ERB. It routes you to the
             matching vetted block (source included, adapt in place - the
             known winning path for screens) or to the right components for
-            single-component work. No MCP? Open `references/blocks.md` and
-            `bin/rails g poetry:block --list`. Composing a screen from
-            scratch when a block matched is the known losing path.
+            single-component work. No MCP? `bin/poetry start <the task>`
+            gives the same answer from a shell, and `bin/poetry` lists what
+            else it has; with no `bin/poetry` in the app, open
+            `references/blocks.md` and `bin/rails g poetry:block --list`.
+            Composing a screen from scratch when a block matched is the
+            known losing path.
           - Compose with the `poetry_<name>` helpers; never hand-write `cn-*`
             classes, raw hex/oklch colors, or off-scale arbitrary values -
             tokens and variants carry the design.

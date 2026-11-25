@@ -4,6 +4,7 @@ require "rails/generators"
 require "yaml"
 require "date"
 require_relative "../agents_section"
+require_relative "../launcher"
 require_relative "../skills_section"
 require_relative "../editor_choice"
 
@@ -45,6 +46,7 @@ module Poetry
   #   bin/rails g poetry:install --theme vega
   class InstallGenerator < Rails::Generators::Base
     include Generators::AgentsSection
+    include Generators::Launcher
     include Generators::SkillsSection
     include Generators::EditorChoice
 
@@ -78,7 +80,8 @@ module Poetry
                                  desc: "Also write the skills to .agents/skills/, where agents other than Claude " \
                                        "Code read them (done on every run once the app has an .agents folder)"
     class_option :editor, type: :array, default: nil,
-                          desc: "Editors to wire (claude, cursor, vscode, codex, gemini, all, none). Without it: " \
+                          desc: "Editors to wire (claude, cursor, vscode, codex, gemini, opencode, all, none). " \
+                                "Without it: " \
                                 "the ones wired before, else the ones found, else none"
     class_option :skip_bundle, type: :boolean, default: false,
                                desc: "Skip `bundle install` after adding the herb gem (poetry:check's parser)"
@@ -593,6 +596,13 @@ module Poetry
         Rails::Generators.invoke("poetry:editor", ["--editor", *chosen, *pretend], behavior: behavior,
                                                                                    destination_root: destination_root)
       end
+    end
+
+    # Step: writes the app's launcher for the command line, `bin/poetry`
+    # (Generators::Launcher). The file is the app's once written.
+    # @api private
+    def write_launcher
+      seed_launcher
     end
 
     # One test that holds the app's suite to `poetry:check`: whoever, or
