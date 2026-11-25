@@ -7,6 +7,7 @@ require "time"
 require "open3"
 require_relative "../editor_choice"
 require_relative "../skills_section"
+require_relative "../launcher"
 
 module Poetry
   # `rails g poetry:editor` - wire the poetry agent surface into the editors a
@@ -23,6 +24,9 @@ module Poetry
   #   .gemini/settings.json   Gemini CLI (mcpServers)
   #   GEMINI.md            Gemini CLI    one line importing AGENTS.md, which
   #                        Gemini does not read by itself
+  #   opencode.json        OpenCode      (mcp.servers, type: local)
+  #   bin/poetry           the command line's launcher, which the paste
+  #                        blocks name by its full path (seeded, never rewritten)
   #   .agents/skills/      the skills, where Codex and Gemini CLI read them
   #   .herb.yml            Herb (linter / formatter / language server), unless
   #                        the app already has one
@@ -37,9 +41,10 @@ module Poetry
   #
   # The MCP writes are upserts: an existing config keeps its other servers and
   # gains a `poetry` entry; a config that already has one is left untouched; a
-  # JSONC file poetry can't parse is reported, never clobbered. Editors whose
-  # MCP config is global / IDE-managed (Zed, Windsurf, RubyMine) get a
-  # copy-paste block printed instead.
+  # JSONC file poetry can't parse is reported, never clobbered. Tools whose
+  # MCP config is kept for the whole user or by the IDE (Claude Desktop, Zed,
+  # Devin Desktop and Windsurf, RubyMine) get a copy-paste block printed
+  # instead, in the shape each tool's own documentation gives.
   #
   # @example
   #   bin/rails g poetry:editor
@@ -48,9 +53,10 @@ module Poetry
 
     include Generators::EditorChoice
     include Generators::SkillsSection
+    include Generators::Launcher
 
     class_option :editor, type: :array, default: nil,
-                          desc: "The editors to wire: claude, cursor, vscode, codex, gemini, all or none. " \
+                          desc: "The editors to wire: claude, cursor, vscode, codex, gemini, opencode, all or none. " \
                                 "Without it: the ones wired before, else the ones found, else all"
     class_option :stop_gate, type: :boolean, default: true,
                              desc: "Also run the check when an agent is about to finish, and send it back once " \
@@ -69,15 +75,29 @@ module Poetry
     # The line that makes AGENTS.md part of that file.
     GEMINI_IMPORT = "@./AGENTS.md"
 
-    # Editors whose MCP config is global or IDE-managed, so poetry prints a
-    # paste-block instead of writing a project file.
+    # OpenCode's project config.
+    OPENCODE_CONFIG = "opencode.json"
+    # The address of that config's schema, which a new file names.
+    OPENCODE_SCHEMA = "https://opencode.ai/config.json"
+    # The poetry server as OpenCode reads it: a local server whose command is a list.
+    OPENCODE_SERVER = { "type" => "local", "command" => %w[bundle exec poetry-agent] }.freeze
+
+    # The tools whose MCP config is kept for the whole user or by the IDE, so
+    # poetry prints a block to paste instead of writing a file. Each is the
+    # shape the tool's own documentation gives. A tool that keeps its config
+    # for the whole user starts a server in a folder of its own choosing, so
+    # those blocks name the app's launcher by its full path (%<launcher>s),
+    # which finds the app's bundle from where it is.
     MANUAL_EDITORS = <<~TEXT
-      Zed        settings.json ->
-                 "context_servers": { "poetry": { "command": { "path": "bundle", "args": ["exec", "poetry-agent"] } } }
-      Windsurf   ~/.codeium/windsurf/mcp_config.json ->
-                 { "mcpServers": { "poetry": { "command": "bundle", "args": ["exec", "poetry-agent"] } } }
-      RubyMine   Settings -> Tools -> AI Assistant -> Model Context Protocol (MCP) ->
-                 add a stdio server: command `bundle exec poetry-agent` (or import .mcp.json). RubyMine 2025.2+.
+      Claude Desktop   claude_desktop_config.json (Settings -> Developer -> Edit Config), then quit and restart ->
+                       { "mcpServers": { "poetry": { "command": "%<launcher>s", "args": ["mcp"] } } }
+      Zed              settings.json (zed: open settings file) ->
+                       "context_servers": { "poetry": { "command": "%<launcher>s", "args": ["mcp"], "env": {} } }
+      Devin Desktop    .devin/mcp_config.json in the project (or ~/.config/devin/mcp_config.json for every project) ->
+      (and Windsurf)   { "mcpServers": { "poetry": { "command": "%<launcher>s", "args": ["mcp"] } } }
+                       An older Windsurf reads ~/.codeium/windsurf/mcp_config.json, in the same shape.
+      RubyMine         Settings -> Tools -> AI Assistant -> Model Context Protocol (MCP) ->
+                       add a stdio server: command `%<launcher>s mcp` (or import .mcp.json). RubyMine 2025.2+.
     TEXT
 
     # The Herb toolchain (HTML+ERB parser, linter, formatter, language server)
@@ -150,7 +170,8 @@ module Poetry
 
     desc "Wire poetry's MCP server + component snippets + Herb and Stimulus LSP config + the check hook into " \
          "your editors (.mcp.json / .cursor/mcp.json / .vscode/mcp.json / .codex/config.toml / " \
-         ".gemini/settings.json + .vscode/poetry.code-snippets + .herb.yml + .stimulus-lsp/config.json + " \
+         ".gemini/settings.json / opencode.json + .vscode/poetry.code-snippets + .herb.yml + " \
+         ".stimulus-lsp/config.json + " \
          "bin/poetry-check-hook wired into .claude/settings.json, .cursor/hooks.json, .codex/hooks.json and " \
          ".gemini/settings.json + " \
          "GEMINI.md importing AGENTS.md + the skills in .agents/skills for Codex and Gemini CLI)"
@@ -201,6 +222,22 @@ module Poetry
       return unless wire?("gemini")
 
       upsert_mcp ".gemini/settings.json", "mcpServers", stdio: false
+    end
+
+    # Step: adds the poetry server to opencode.json.
+    # @api private
+    def write_opencode_config
+      return unless wire?("opencode")
+
+      upsert_opencode_server
+    end
+
+    # Step: seeds bin/poetry, the launcher the paste blocks name
+    # (Generators::Launcher). An app installed before the command line
+    # existed gets it here.
+    # @api private
+    def write_launcher
+      seed_launcher
     end
 
     # Step: gives Gemini CLI the guidance in AGENTS.md (one import line).
@@ -306,8 +343,8 @@ module Poetry
     # Step: prints the paste-blocks for IDE-managed MCP configs.
     # @api private
     def announce_manual_editors
-      say "\npoetry:editor - editors with global / IDE-managed MCP config (paste-blocks):", :green
-      say MANUAL_EDITORS
+      say "\npoetry:editor - tools that keep their MCP config for the whole user or in the IDE (paste-blocks):", :green
+      say format(MANUAL_EDITORS, launcher: File.join(destination_root, Generators::Launcher::LAUNCHER_PATH))
       say "\npoetry:editor - Herb (HTML+ERB linter + language server), configured by .herb.yml:", :green
       say HERB_EDITORS
       say "Full setup + a per-editor matrix: /editors on the docs site.\n"
@@ -346,6 +383,40 @@ module Poetry
       servers["poetry"] = server_entry(stdio: stdio)
       write_merged path, data
       say_status :update, "#{relative} (added the poetry server)", :green
+    end
+
+    # Adds the poetry server to OpenCode's project config, under
+    # mcp.servers. A config written the earlier way (servers directly under
+    # mcp), and one kept as JSONC, are reported and left for a person.
+    def upsert_opencode_server
+      path = File.join(destination_root, OPENCODE_CONFIG)
+      fresh = { "$schema" => OPENCODE_SCHEMA, "mcp" => { "servers" => { "poetry" => OPENCODE_SERVER } } }
+      unless File.exist?(path)
+        if File.exist?(File.join(destination_root, "opencode.jsonc"))
+          return say_status(:skip, "opencode.jsonc is JSONC - add the poetry server under mcp.servers by hand", :yellow)
+        end
+
+        return create_file(OPENCODE_CONFIG, "#{JSON.pretty_generate(fresh)}\n")
+      end
+
+      data = parse_json(File.read(path))
+      if data.nil?
+        return say_status(:skip, "#{OPENCODE_CONFIG} isn't plain JSON - add the poetry server by hand",
+                          :yellow)
+      end
+
+      mcp = (data["mcp"] ||= {})
+      if mcp.except("servers").any? { |_name, entry| entry.is_a?(Hash) && entry.key?("type") }
+        return say_status(:skip, "#{OPENCODE_CONFIG} lists its MCP servers directly under mcp - add poetry there " \
+                                 "by hand, or move them under mcp.servers", :yellow)
+      end
+
+      servers = (mcp["servers"] ||= {})
+      return say_status(:identical, OPENCODE_CONFIG, :blue) if servers["poetry"]
+
+      servers["poetry"] = OPENCODE_SERVER.dup
+      write_merged path, data
+      say_status :update, "#{OPENCODE_CONFIG} (added the poetry server)", :green
     end
 
     # Adds the poetry table to Codex's TOML config. Poetry carries no TOML

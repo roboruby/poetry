@@ -185,7 +185,7 @@
       "path": "Poetry::EditorGenerator",
       "type": "class",
       "superclass": "Rails::Generators::Base",
-      "docstring": "`rails g poetry:editor` - wire the poetry agent surface into the editors a\nRails team actually uses. poetry has no bespoke extension (a possible\nfuture direction); what it DOES have is a standard MCP stdio server and a\nsource-generated component registry, so this generator emits:\n\n  .mcp.json            Claude Code   (mcpServers)\n  .cursor/mcp.json     Cursor        (mcpServers)\n  .vscode/mcp.json     VS Code       (servers + type: stdio)\n  .vscode/poetry.code-snippets   one snippet per poetry_* helper, with the\n                                  real variant/size enums as tab-stop choices\n  .codex/config.toml   Codex         ([mcp_servers.poetry])\n  .gemini/settings.json   Gemini CLI (mcpServers)\n  GEMINI.md            Gemini CLI    one line importing AGENTS.md, which\n                       Gemini does not read by itself\n  .agents/skills/      the skills, where Codex and Gemini CLI read them\n  .herb.yml            Herb (linter / formatter / language server), unless\n                       the app already has one\n  .stimulus-lsp/config.json   poetry's controller identifiers for Stimulus LSP\n                              (upsert: an existing ignore list keeps its entries)\n\nOnly the editors in use are wired: `--editor claude cursor` names them,\nand without it the ones wired before, then the ones found (the agent\nrunning the generator, an editor's own files in the repository) are; see\nGenerators::EditorChoice. Run on purpose with nothing to go by, it wires\nevery one.\n\nThe MCP writes are upserts: an existing config keeps its other servers and\ngains a `poetry` entry; a config that already has one is left untouched; a\nJSONC file poetry can't parse is reported, never clobbered. Editors whose\nMCP config is global / IDE-managed (Zed, Windsurf, RubyMine) get a\ncopy-paste block printed instead.",
+      "docstring": "`rails g poetry:editor` - wire the poetry agent surface into the editors a\nRails team actually uses. poetry has no bespoke extension (a possible\nfuture direction); what it DOES have is a standard MCP stdio server and a\nsource-generated component registry, so this generator emits:\n\n  .mcp.json            Claude Code   (mcpServers)\n  .cursor/mcp.json     Cursor        (mcpServers)\n  .vscode/mcp.json     VS Code       (servers + type: stdio)\n  .vscode/poetry.code-snippets   one snippet per poetry_* helper, with the\n                                  real variant/size enums as tab-stop choices\n  .codex/config.toml   Codex         ([mcp_servers.poetry])\n  .gemini/settings.json   Gemini CLI (mcpServers)\n  GEMINI.md            Gemini CLI    one line importing AGENTS.md, which\n                       Gemini does not read by itself\n  opencode.json        OpenCode      (mcp.servers, type: local)\n  bin/poetry           the command line's launcher, which the paste\n                       blocks name by its full path (seeded, never rewritten)\n  .agents/skills/      the skills, where Codex and Gemini CLI read them\n  .herb.yml            Herb (linter / formatter / language server), unless\n                       the app already has one\n  .stimulus-lsp/config.json   poetry's controller identifiers for Stimulus LSP\n                              (upsert: an existing ignore list keeps its entries)\n\nOnly the editors in use are wired: `--editor claude cursor` names them,\nand without it the ones wired before, then the ones found (the agent\nrunning the generator, an editor's own files in the repository) are; see\nGenerators::EditorChoice. Run on purpose with nothing to go by, it wires\nevery one.\n\nThe MCP writes are upserts: an existing config keeps its other servers and\ngains a `poetry` entry; a config that already has one is left untouched; a\nJSONC file poetry can't parse is reported, never clobbered. Tools whose\nMCP config is kept for the whole user or by the IDE (Claude Desktop, Zed,\nDevin Desktop and Windsurf, RubyMine) get a copy-paste block printed\ninstead, in the shape each tool's own documentation gives.",
       "examples": [
         {
           "title": "",
@@ -212,7 +212,7 @@
         },
         {
           "name": "EDITORS",
-          "value": "%w[claude cursor vscode codex gemini].freeze",
+          "value": "%w[claude cursor vscode codex gemini opencode].freeze",
           "docstring": "The editors Poetry has files for."
         },
         {
@@ -246,14 +246,39 @@
           "docstring": "The check hook: stdlib Ruby that runs `poetry check` on the app\ntemplates an agent just edited and feeds the findings back (errors as\na blocking report, warnings as context), and again when the agent is\nabout to finish, where errors send it back once. Registered for\nClaude Code, Cursor, Codex and Gemini CLI; the script filters to app\ntemplates itself, since no hook's matcher can see a file path. Each\nregistration names its editor, so the script knows whose file made\nthe call: Cursor runs Claude Code's hooks as well as its own."
         },
         {
+          "name": "LAUNCHER",
+          "value": "<<~RUBY\n  #!/usr/bin/env ruby\n  # frozen_string_literal: true\n\n  # Poetry from the command line (written by `rails g poetry:install`).\n  #   bin/poetry                every command, one line each\n  # ",
+          "docstring": "The launcher: Bundler's own binstub shape, for the `poetry`\nexecutable poetry-core ships."
+        },
+        {
+          "name": "LAUNCHER_PATH",
+          "value": "\"bin/poetry\"",
+          "docstring": "Where the launcher goes in the app."
+        },
+        {
           "name": "MANIFEST",
           "value": "\"config/poetry_components.yml\"",
           "docstring": "Where the choice is remembered."
         },
         {
           "name": "MANUAL_EDITORS",
-          "value": "<<~TEXT\n  Zed        settings.json ->\n             \"context_servers\": { \"poetry\": { \"command\": { \"path\": \"bundle\", \"args\": [\"exec\", \"poetry-agent\"] } } }\n  Windsurf   ~/.codeium/windsurf/mcp_config.js",
-          "docstring": "Editors whose MCP config is global or IDE-managed, so poetry prints a\npaste-block instead of writing a project file."
+          "value": "<<~TEXT\n  Claude Desktop   claude_desktop_config.json (Settings -> Developer -> Edit Config), then quit and restart ->\n                   { \"mcpServers\": { \"poetry\": { \"command\": \"%<launcher>s\", \"args",
+          "docstring": "The tools whose MCP config is kept for the whole user or by the IDE, so\npoetry prints a block to paste instead of writing a file. Each is the\nshape the tool's own documentation gives. A tool that keeps its config\nfor the whole user starts a server in a folder of its own choosing, so\nthose blocks name the app's launcher by its full path (%<launcher>s),\nwhich finds the app's bundle from where it is."
+        },
+        {
+          "name": "OPENCODE_CONFIG",
+          "value": "\"opencode.json\"",
+          "docstring": "OpenCode's project config."
+        },
+        {
+          "name": "OPENCODE_SCHEMA",
+          "value": "\"https://opencode.ai/config.json\"",
+          "docstring": "The address of that config's schema, which a new file names."
+        },
+        {
+          "name": "OPENCODE_SERVER",
+          "value": "{ \"type\" => \"local\", \"command\" => %w[bundle exec poetry-agent] }.freeze",
+          "docstring": "The poetry server as OpenCode reads it: a local server whose command is a list."
         },
         {
           "name": "SIGNS",
@@ -305,7 +330,7 @@
           },
           "examples": [],
           "file": "lib/generators/poetry/editor_choice.rb",
-          "line": 50
+          "line": 51
         },
         {
           "name": "environment=",
@@ -317,7 +342,7 @@
           "return": null,
           "examples": [],
           "file": "lib/generators/poetry/editor_choice.rb",
-          "line": 45
+          "line": 46
         },
         {
           "name": "editor_choice",
@@ -342,13 +367,13 @@
           },
           "examples": [],
           "file": "lib/generators/poetry/editor_choice.rb",
-          "line": 60
+          "line": 61
         }
       ],
       "constants": [
         {
           "name": "EDITORS",
-          "value": "%w[claude cursor vscode codex gemini].freeze",
+          "value": "%w[claude cursor vscode codex gemini opencode].freeze",
           "docstring": "The editors Poetry has files for."
         },
         {
@@ -360,6 +385,27 @@
           "name": "SIGNS",
           "value": "{\n  \"claude\" => { env: %w[CLAUDECODE],\n                paths: %w[CLAUDE.md .claude/settings.json .claude/settings.local.json .claude/commands\n                          .claude/agents] },\n  \"cursor\" =>",
           "docstring": "How each editor shows itself: variables its shell sets, and files\nof its own in the repository. Poetry's own files (the skills under\n.claude/skills) are not on the list, or an install would find the\neditor it wired the last time."
+        }
+      ]
+    },
+    {
+      "path": "Poetry::Generators::Launcher",
+      "type": "module",
+      "superclass": null,
+      "docstring": "The app's launcher for the command line, `bin/poetry`, for the\ngenerators that write it: `poetry:install`, and `poetry:editor`,\nwhose paste blocks name it. It runs the `poetry` executable of the\nversion the app's bundle holds, from any folder (the Gemfile is found\nfrom the launcher's own place, which is how a tool configured for the\nwhole user can start `bin/poetry mcp` by its full path). The file is\nthe app's once written: a re-run never rewrites it.",
+      "examples": [],
+      "file": "lib/generators/poetry/launcher.rb",
+      "methods": [],
+      "constants": [
+        {
+          "name": "LAUNCHER",
+          "value": "<<~RUBY\n  #!/usr/bin/env ruby\n  # frozen_string_literal: true\n\n  # Poetry from the command line (written by `rails g poetry:install`).\n  #   bin/poetry                every command, one line each\n  # ",
+          "docstring": "The launcher: Bundler's own binstub shape, for the `poetry`\nexecutable poetry-core ships."
+        },
+        {
+          "name": "LAUNCHER_PATH",
+          "value": "\"bin/poetry\"",
+          "docstring": "Where the launcher goes in the app."
         }
       ]
     },
@@ -425,7 +471,7 @@
         },
         {
           "name": "EDITORS",
-          "value": "%w[claude cursor vscode codex gemini].freeze",
+          "value": "%w[claude cursor vscode codex gemini opencode].freeze",
           "docstring": "The editors Poetry has files for."
         },
         {
@@ -437,6 +483,16 @@
           "name": "HERB_GEM_LINE",
           "value": "/^\\s*gem\\s+[\"']herb[\"']/",
           "docstring": "A Gemfile line declaring herb, in any quoting, at any indentation\n(a `group :development do` block included)."
+        },
+        {
+          "name": "LAUNCHER",
+          "value": "<<~RUBY\n  #!/usr/bin/env ruby\n  # frozen_string_literal: true\n\n  # Poetry from the command line (written by `rails g poetry:install`).\n  #   bin/poetry                every command, one line each\n  # ",
+          "docstring": "The launcher: Bundler's own binstub shape, for the `poetry`\nexecutable poetry-core ships."
+        },
+        {
+          "name": "LAUNCHER_PATH",
+          "value": "\"bin/poetry\"",
+          "docstring": "Where the launcher goes in the app."
         },
         {
           "name": "MANIFEST",

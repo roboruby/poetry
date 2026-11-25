@@ -22,7 +22,7 @@ module Poetry
     # Whatever is chosen is written back to the manifest.
     module EditorChoice
       # The editors Poetry has files for.
-      EDITORS = %w[claude cursor vscode codex gemini].freeze
+      EDITORS = %w[claude cursor vscode codex gemini opencode].freeze
       # Where the choice is remembered.
       MANIFEST = "config/poetry_components.yml"
       # How each editor shows itself: variables its shell sets, and files
@@ -36,7 +36,8 @@ module Poetry
         "cursor" => { env: %w[CURSOR_AGENT CURSOR_TRACE_ID], paths: %w[.cursor .cursorrules] },
         "vscode" => { env: [], term: "vscode", paths: %w[.vscode] },
         "codex" => { env: %w[CODEX_THREAD_ID CODEX_SESSION_ID CODEX_SANDBOX], paths: %w[.codex] },
-        "gemini" => { env: %w[GEMINI_CLI], paths: %w[GEMINI.md .gemini] }
+        "gemini" => { env: %w[GEMINI_CLI], paths: %w[GEMINI.md .gemini] },
+        "opencode" => { env: [], paths: %w[opencode.json opencode.jsonc .opencode] }
       }.freeze
 
       class << self

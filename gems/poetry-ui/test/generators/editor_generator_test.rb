@@ -98,7 +98,8 @@ module Poetry
       assert_includes capture(:stderr) {
         run_generator %w[--editor emacs]
       }.to_s + run_generator(%w[--editor emacs]).to_s,
-                      "no editor called emacs - choose from claude, cursor, vscode, codex, gemini, all or none"
+                      "no editor called emacs - choose from claude, cursor, vscode, codex, gemini, opencode, " \
+                      "all or none"
     end
 
     def test_the_choice_joins_a_manifest_that_already_holds_components
@@ -367,12 +368,84 @@ module Poetry
       assert_no_file "config/poetry_components.yml"
     end
 
-    def test_prints_paste_blocks_for_ide_managed_editors
+    # A tool that keeps its config for the whole user starts a server in a
+    # folder of its own, so its block names the app's launcher by its full
+    # path; each block is the shape that tool's documentation gives.
+    def test_prints_paste_blocks_that_name_the_apps_launcher_by_its_full_path
       output = run_generator
+      launcher = File.join(destination_root, "bin/poetry")
 
-      assert_match(/Zed/, output)
+      assert_includes output, %(Claude Desktop   claude_desktop_config.json)
+      assert_includes output, %({ "mcpServers": { "poetry": { "command": "#{launcher}", "args": ["mcp"] } } })
+      assert_includes output,
+                      %("context_servers": { "poetry": { "command": "#{launcher}", "args": ["mcp"], "env": {} } })
+      refute_includes output, %("command": { "path")
+      assert_includes output, ".devin/mcp_config.json"
       assert_match(/Windsurf/, output)
-      assert_match(/RubyMine/, output)
+      assert_includes output, "command `#{launcher} mcp`"
+    end
+
+    def test_seeds_the_launcher_the_paste_blocks_name_and_never_rewrites_it
+      run_generator %w[--editor none]
+
+      assert_file "bin/poetry", /load Gem\.bin_path\("poetry-core", "poetry"\)/
+      assert File.executable?(File.join(destination_root, "bin/poetry")), "the launcher runs as written"
+
+      write_file "bin/poetry", "#!/usr/bin/env ruby\n# mine now\n"
+      run_generator %w[--editor none]
+
+      assert_file "bin/poetry", "#!/usr/bin/env ruby\n# mine now\n"
+    end
+
+    # --- OpenCode ---
+
+    def test_opencode_gets_its_server_under_mcp_servers_as_a_local_command
+      output = run_generator %w[--editor opencode]
+
+      assert_includes output, "opencode (--editor)"
+      assert_equal({ "$schema" => "https://opencode.ai/config.json",
+                     "mcp" => { "servers" => { "poetry" => { "type" => "local",
+                                                             "command" => %w[bundle exec poetry-agent] } } } },
+                   read_json("opencode.json"))
+      assert_no_file ".mcp.json"
+      assert_match(/identical\s+opencode\.json/, run_generator(%w[--editor opencode]))
+    end
+
+    def test_an_opencode_config_of_the_apps_own_keeps_its_content_and_gains_the_server
+      write_file "opencode.json",
+                 JSON.generate("theme" => "system", "mcp" => { "servers" => { "docs" => { "type" => "remote" } } })
+      run_generator %w[--editor opencode]
+      config = read_json("opencode.json")
+
+      assert_equal "system", config["theme"]
+      assert_equal %w[docs poetry], config.dig("mcp", "servers").keys
+    end
+
+    def test_opencode_is_found_by_its_own_file_in_the_repository
+      write_file "opencode.json", "{}"
+
+      assert_includes run_generator, "opencode by opencode.json"
+      assert_equal %w[bundle exec poetry-agent], read_json("opencode.json").dig("mcp", "servers", "poetry", "command")
+    end
+
+    def test_an_opencode_config_poetry_cannot_place_a_server_in_is_reported_and_left_alone
+      earlier = JSON.generate("mcp" => { "docs" => { "type" => "local", "command" => ["docs-mcp"] } })
+      write_file "opencode.json", earlier
+
+      assert_match(/skip\s+opencode\.json lists its MCP servers directly under mcp/,
+                   run_generator(%w[--editor opencode]))
+      assert_equal earlier, File.read(File.join(destination_root, "opencode.json"))
+
+      FileUtils.rm(File.join(destination_root, "opencode.json"))
+      write_file "opencode.jsonc", "{ // a comment\n}\n"
+
+      assert_match(/skip\s+opencode\.jsonc is JSONC/, run_generator(%w[--editor opencode]))
+      assert_no_file "opencode.json"
+
+      FileUtils.rm(File.join(destination_root, "opencode.jsonc"))
+      write_file "opencode.json", "{ // a comment\n}\n"
+
+      assert_match(/skip\s+opencode\.json isn't plain JSON/, run_generator(%w[--editor opencode]))
     end
 
     # --- the check hook ---
