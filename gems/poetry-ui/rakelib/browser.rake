@@ -132,6 +132,37 @@ end
 # Static assets for the preview layout
 # ---------------------------------------------------------------------------
 
+# What a page runs before any script of its own: a list of everything the
+# Content Security Policy refuses, each with its directive, the element it
+# was about and the part that element belongs to.
+POETRY_REFUSALS_JS = <<~JS
+  window.__poetryRefusals = [];
+  document.addEventListener("securitypolicyviolation", (event) => {
+    const element = event.target instanceof Element ? event.target : null;
+    const part = element && element.closest("[data-slot]");
+    window.__poetryRefusals.push([
+      event.effectiveDirective,
+      element ? element.tagName.toLowerCase() : "document",
+      part ? part.getAttribute("data-slot") : "-"
+    ].join(" "));
+  });
+JS
+
+# What the policy refused on the page the session is on. A page the policy
+# never reached, or one the listener never ran on, is a walk that checked
+# nothing, and stops the run.
+def poetry_ui_refusals(session, url)
+  policy = session.response_headers.find { |name, _value| name.casecmp?("content-security-policy") }&.last.to_s
+  unless policy.include?("style-src-attr")
+    abort "no Content Security Policy with style-src-attr at #{url} - the walk would pass on anything"
+  end
+
+  refusals = session.evaluate_script("window.__poetryRefusals")
+  abort "the refusal listener never ran at #{url}" unless refusals.is_a?(Array)
+
+  refusals
+end
+
 namespace :browser do
   desc "Generate the static assets the component_preview layout serves " \
        "(compiled Tailwind + poetry's Stimulus controllers + importmap) into test/dummy/public/assets"
@@ -296,6 +327,36 @@ namespace :test do
   # -------------------------------------------------------------------------
   # rake test:visual
   # -------------------------------------------------------------------------
+
+  desc "Load every registry component's preview examples and every block under the Content Security " \
+       "Policy the docs tell an app to set and fail on anything the browser refuses " \
+       "(not in the default gate - needs Chrome)"
+  task :content_security_policy do
+    # The dummy reads the switch as it boots, so nothing may have booted it.
+    if defined?(Rails) && Rails.application&.initialized?
+      abort "test:content_security_policy: the test app is already booted without the policy - run this task on its own"
+    end
+
+    ENV["POETRY_CONTENT_SECURITY_POLICY"] = "1"
+    Rake::Task["browser:assets"].invoke
+    session = poetry_ui_browser_session
+    session.driver.browser.page.command("Page.addScriptToEvaluateOnNewDocument", source: POETRY_REFUSALS_JS)
+
+    failures = []
+    pages = poetry_ui_preview_pages
+    pages.each do |component, example, url|
+      poetry_ui_visit_preview(session, url)
+      key = "#{component}/#{example}".ljust(48)
+      failures.concat(poetry_ui_refusals(session, url).map { |refusal| "#{key}#{refusal}" })
+    end
+
+    unless failures.empty?
+      header = "#{"component/example".ljust(48)}directive, element, part"
+      abort "refused by the Content Security Policy (#{failures.size}):\n#{header}\n#{failures.join("\n")}"
+    end
+
+    puts "content security policy: #{pages.size} preview pages, nothing refused"
+  end
 
   desc "Screenshot every registry component's preview examples and compare against " \
        "test/visual_baselines (VISUAL_REBASELINE=1 re-records; POETRY_VISUAL_ONLY=name,... " \

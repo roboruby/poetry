@@ -31,6 +31,14 @@ visual fragments under `themes/`.
 - `bundle exec rake test:accessibility` — axe over every preview page,
   light then dark (Chrome). It and `test:testers` stay out of the default
   chain; CI runs both in its `browser` job, which counts toward All green.
+- `bundle exec rake test:content_security_policy` — every preview page
+  and block again (Chrome), in a host that sends the Content Security
+  Policy the docs tell an app to set (`test/dummy/config/content_security_policy.rb`:
+  Rails' stock policy and `style_src_attr :unsafe_inline`). Anything the
+  browser refuses fails it. A component may write a `style` attribute; a
+  `<style>` or `<script>` block has to carry the request's nonce. Run it
+  on its own: the host reads the switch as it boots. CI runs it in the
+  `browser` job.
   The known-violation list in `rakelib/browser.rake` is empty: a contrast
   finding is closed in the component, as a recorded deviation, and a hold
   within a few hundredths of 4.5:1 is not a hold.

@@ -54,3 +54,8 @@ module Dummy
     config.lookbook.project_name = "poetry" if defined?(Lookbook)
   end
 end
+
+# The Content Security Policy walk (rake test:content_security_policy) boots
+# this host with the policy the docs tell an app to set; every other run
+# sends none.
+require_relative "content_security_policy" if ENV["POETRY_CONTENT_SECURITY_POLICY"]

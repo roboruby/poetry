@@ -181,6 +181,10 @@ jobs:
         run: bundle exec rake test:accessibility
       - name: Tester proofs
         run: bundle exec rake test:testers
+      # Every preview again, under the Content Security Policy the docs tell
+      # an app to set: anything the browser refuses fails the job.
+      - name: Content Security Policy walk
+        run: bundle exec rake test:content_security_policy
 
   # The suite and the behaviour tier again, in a host that compiles every
   # template through ReActionView: as the engine alone, then with slots in
