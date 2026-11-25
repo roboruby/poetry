@@ -253,6 +253,40 @@ module Poetry
                      Poetry::Eval::Benchmark.generation_trace(stream)
       end
 
+      # A call that came back as an error says so: the belt's refusal is
+      # not a check, and a failing verdict is one.
+      def test_a_traced_call_says_how_it_ended
+        require_relative "../../../eval/wording"
+        used = lambda do |id, command|
+          JSON.generate("type" => "assistant", "message" => { "content" => [
+                          { "type" => "tool_use", "id" => id, "name" => "Bash", "input" => { "command" => command } }
+                        ] })
+        end
+        came_back = lambda do |id, text, error|
+          JSON.generate("type" => "user", "message" => { "content" => [
+                          { "type" => "tool_result", "tool_use_id" => id, "is_error" => error,
+                            "content" => [{ "type" => "text", "text" => text }] }
+                        ] })
+        end
+        stream = [used.call("a", "bin/rails poetry:check"),
+                  came_back.call("a", "Claude requested permissions to use Bash, but you haven't granted it yet.",
+                                 true),
+                  used.call("b", "bin/poetry check app/views/eval/a.html.erb"),
+                  came_back.call("b", "Exit code 1\nFAIL - 1 error(s), 0 warning(s)", true),
+                  used.call("c", "bin/poetry check app/views/eval/a.html.erb"),
+                  came_back.call("c", "PASS - 0 error(s), 0 warning(s)", false)].join("\n")
+        refused, failed, passed = Poetry::Eval::Benchmark.generation_trace(stream)
+
+        assert_equal "Bash: bin/rails poetry:check [error: Claude requested permissions to use Bash, " \
+                     "but you haven't granted it yet.]", refused
+        assert_equal "Bash: bin/poetry check app/views/eval/a.html.erb " \
+                     "[error: Exit code 1 FAIL - 1 error(s), 0 warning(s)]", failed
+        assert_equal "Bash: bin/poetry check app/views/eval/a.html.erb", passed
+        assert_equal([nil, "poetry", "poetry"], [refused, failed, passed].map do |line|
+          Poetry::Eval::Wording.check(line)
+        end)
+      end
+
       def test_a_run_is_read_for_who_checked_last_and_what_was_left
         require_relative "../../../eval/wording"
         wording = Poetry::Eval::Wording

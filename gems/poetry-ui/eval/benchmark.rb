@@ -392,24 +392,41 @@ module Poetry
 
       # The agent's tool calls in the order it made them, each as one
       # line: the tool, and for a shell command the command, for a written
-      # file its path. What "checked last" is read from.
+      # file its path. A call that came back as an error (the belt refused
+      # it, or the command failed) ends with the first words of what came
+      # back, so a check that never ran is not read as one. What "checked
+      # last" is read from.
       def self.generation_trace(out)
-        out.each_line.flat_map do |line|
+        calls = []
+        ended = {}
+        out.each_line do |line|
           obj = begin
             JSON.parse(line)
           rescue JSON::ParserError
-            next []
+            next
           end
-          next [] unless obj.is_a?(Hash) && obj["type"] == "assistant"
+          next unless obj.is_a?(Hash)
 
-          Array(obj.dig("message", "content")).filter_map do |block|
-            next unless block.is_a?(Hash) && block["type"] == "tool_use"
+          Array(obj.dig("message", "content")).each do |block|
+            next unless block.is_a?(Hash)
 
-            input = block["input"].is_a?(Hash) ? block["input"] : {}
-            detail = input["command"] || input["file_path"]
-            detail ? "#{block["name"]}: #{detail.to_s.strip[0, 240]}" : block["name"].to_s
+            case block["type"]
+            when "tool_use"
+              input = block["input"].is_a?(Hash) ? block["input"] : {}
+              detail = input["command"] || input["file_path"]
+              calls << [block["id"], detail ? "#{block["name"]}: #{detail.to_s.strip[0, 240]}" : block["name"].to_s]
+            when "tool_result"
+              ended[block["tool_use_id"]] = result_words(block["content"]) if block["is_error"]
+            end
           end
         end
+        calls.map { |id, call| ended.key?(id) ? "#{call} [error: #{ended[id]}]" : call }
+      end
+
+      # The first words of a tool result, on one line.
+      def self.result_words(content)
+        text = content.is_a?(Array) ? content.filter_map { |part| part["text"] if part.is_a?(Hash) }.join(" ") : content
+        text.to_s.gsub(/\s+/, " ").strip[0, 90]
       end
 
       # The ONE generation prompt - no arm parameter can exist, so no arm
@@ -970,6 +987,9 @@ module Poetry
         # so its spend receipts and its reason stays legible.
         envelope, tools = self.class.parse_generation_stream(out)
         record_usage(envelope) if envelope
+        # The whole transcript stays beside the unit's host (never in the
+        # results): what a trace line leaves out can still be looked up.
+        host.join("transcript.ndjson").write(out) if self.class.shell?
         if envelope&.fetch("subtype", nil) == "error_max_turns"
           raise MaxTurnsError, "max turns (#{@max_turns}) exhausted, " \
                                "$#{envelope["total_cost_usd"].to_f.round(2)} spent"

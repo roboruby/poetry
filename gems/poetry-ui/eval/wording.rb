@@ -19,16 +19,22 @@ module Poetry
       # The wordings, earlier first.
       WORDINGS = %w[rails poetry].freeze
 
+      # A traced call the belt refused: it asked and nothing ran.
+      REFUSED = /\[error: [^\]]*(?:permission|requires approval|not allowed|denied|haven't granted)/i
+
       # The margin "no worse" allows, in units, over a wording's pooled trials.
       MARGIN = 2
 
       module_function
 
-      # Which check a traced call is, or nil.
+      # Which check a traced call is, or nil. A call the belt refused is
+      # none: the check did not run.
       #
       # @param line [String] one line of a unit's trace
       # @return [String, nil] "poetry", "rails" or nil
       def check(line)
+        return nil if line.match?(REFUSED)
+
         CHECKS.find { |_name, pattern| line.match?(pattern) }&.first
       end
 
