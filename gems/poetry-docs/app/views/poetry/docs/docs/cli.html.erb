@@ -27,6 +27,23 @@
     bin/poetry check --design                           # add the design tier's warnings
     bin/poetry check --changed --boot                   # the same run, made by the booted app
   CODE
+  writing_source = <<~CODE
+    $ bin/poetry add button --dry-run
+          create  app/components/poetry/ui/button/component.rb
+          create  app/components/poetry/ui/button/style.rb
+           force  config/poetry_components.yml
+
+    Dry run: nothing was written. It would:
+      create  app/components/poetry/ui/button/component.rb
+      create  app/components/poetry/ui/button/style.rb
+      update  config/poetry_components.yml
+
+    $ bin/poetry editor
+    Error: bin/poetry-check-hook differs from what the command would write; nothing was written
+
+      bin/poetry editor --force  (overwrite them)
+      bin/poetry editor --dry-run  (what it would write)
+  CODE
   doctor_source = <<~CODE
     $ bin/poetry doctor
     ok    gems         6 gems at #{Poetry::Core::VERSION}
@@ -223,6 +240,46 @@
 
   <section class="flex flex-col gap-4">
     <%= poetry_typeset(preset: "docs", class: "max-w-3xl") do %>
+      <h2 id="writing">The commands that write</h2>
+      <p>
+        <code>add</code>, <code>update</code>, <code>install</code>,
+        <code>editor</code>, <code>rename</code>, <code>registry</code>,
+        <code>audit</code> and <code>design</code> each run a generator or a
+        rake task you could run through <code>bin/rails</code>, and boot the
+        app to do it. Under <code>bin/poetry</code> they share three rules.
+      </p>
+      <ul>
+        <li>
+          <strong>A dry run.</strong> <code>--dry-run</code> names the files a
+          run would write and writes none.
+        </li>
+        <li>
+          <strong>A receipt.</strong> A run ends with the files that changed,
+          read from the app's tree before and after, and
+          <code>--json</code> carries them as fields.
+        </li>
+        <li>
+          <strong>Never a question.</strong> A generator that would overwrite
+          a file you changed is refused before anything is written, with the
+          code <code>ERR_CONFLICT</code> and the line that overwrites:
+          <code>--force</code>. A file a generator keeps for you on purpose
+          (a component you copied and edited) is kept, as it is through
+          Rails.
+        </li>
+      </ul>
+    <% end %>
+    <%= poetry_code_block(code: writing_source, language: "shell", label: "A dry run, and a refusal") %>
+    <%= poetry_typeset(preset: "docs", class: "max-w-3xl") do %>
+      <p>
+        <code>diff</code> and <code>verify</code> boot the app as well and
+        write nothing; their exit status is the job's own, so a
+        <code>verify</code> that finds a fault exits 1.
+      </p>
+    <% end %>
+  </section>
+
+  <section class="flex flex-col gap-4">
+    <%= poetry_typeset(preset: "docs", class: "max-w-3xl") do %>
       <h2 id="doctor">The health check</h2>
       <p>
         <code>bin/poetry doctor</code> reads an install and says what is
@@ -258,11 +315,11 @@
     <%= poetry_typeset(preset: "docs", class: "max-w-3xl") do %>
       <h2 id="through-rails">Through Rails for now</h2>
       <p>
-        The generators and rake tasks have no command of their own yet.
+        A few jobs have no command of their own yet.
         <code>bin/poetry</code> lists each with the line that runs it, and
         typing the word answers with that line:
-        <code>bin/poetry add button</code> names
-        <code>bin/rails g poetry:add &lt;name&gt;</code>.
+        <code>bin/poetry block pricing</code> names
+        <code>bin/rails g poetry:block &lt;name&gt;</code>.
       </p>
       <div class="overflow-x-auto"><table class="min-w-[36rem]">
         <thead>

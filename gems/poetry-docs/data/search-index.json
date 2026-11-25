@@ -1380,6 +1380,12 @@
     "path": "/cli#check-reads"
   },
   {
+    "title": "The commands that write",
+    "page": "Command Line",
+    "section": "docs",
+    "path": "/cli#writing"
+  },
+  {
     "title": "The health check",
     "page": "Command Line",
     "section": "docs",

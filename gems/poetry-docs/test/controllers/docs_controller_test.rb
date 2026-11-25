@@ -262,7 +262,9 @@ class DocsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "h1", text: "Command Line"
-    %w[launcher commands through-rails scripts never mcp].each { |id| assert_select "h2[id=?]", id }
+    %w[launcher commands check writing doctor through-rails scripts never mcp].each do |id|
+      assert_select "h2[id=?]", id
+    end
     assert_operator manifest.fetch("commands").size, :>=, 13, "the reading commands are in the docs' bundle"
     manifest.fetch("commands").each do |command|
       assert_select "td code", text: command.fetch("name")

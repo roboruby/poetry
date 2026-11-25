@@ -62,6 +62,7 @@
 
 ### Changed
 
+- The Command Line page has a section on the commands that write: the dry run, the receipt, and the refusal that stands where a question would.
 - The Command Line page has a section on the health check, `bin/poetry doctor`: a sample run and what each line checks.
 - The Command Line page has a section on the check: its options, what the run reads when the app is not booted (and where that can be behind the app's code), and `--boot`. Its sample answer shows the findings as fields. The Editors page says how the hook asks now.
 - The Editors page lists OpenCode, shows the block to paste for each tool Poetry does not write for (Claude Desktop, Zed, Devin Desktop and Windsurf), each naming the app's `bin/poetry mcp` by its full path, and says how to see that the server is connected.
