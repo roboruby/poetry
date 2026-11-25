@@ -652,14 +652,16 @@ module Poetry
     end
 
     # poetry_optimistic_form reconciles failures via a Turbo refresh, which
-    # must MORPH to be seamless - two layout metas the install cannot add
-    # for the host (the redirect trap and server contract live in
-    # the doc).
+    # must MORPH to be seamless - a setting of the layout's that the install
+    # cannot make for the host (the redirect trap and server contract live
+    # in the doc). The note names Rails' helper, which renders the two
+    # metas through yield :head; the guide shows the metas themselves for
+    # an app without turbo-rails.
     # @api private
     def announce_optimistic_form
-      say_status :note, "optimistic forms: add <meta name=\"turbo-refresh-method\" content=\"morph\"> " \
-                        "+ <meta name=\"turbo-refresh-scroll\" content=\"preserve\"> to your layout " \
-                        "<head> before using poetry_optimistic_form (the Optimistic Forms guide)", :cyan
+      say_status :note, "optimistic forms: call <%= turbo_refreshes_with(method: :morph, scroll: :preserve) %> " \
+                        "in your layout, above yield :head, before using poetry_optimistic_form " \
+                        "(the Optimistic Forms guide has the two <meta> tags it renders)", :cyan
     end
 
     # The cold start for an assistant that has none of this in front of it

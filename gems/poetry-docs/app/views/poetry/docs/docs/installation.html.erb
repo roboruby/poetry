@@ -48,6 +48,15 @@
     bin/rails g poetry:diff        # read-only: copied at / gem ships / file-by-file drift
     bin/rails g poetry:add button  # adds newly-shipped files; never overwrites yours
   CODE
+  csp_source = <<~CODE
+    # config/initializers/content_security_policy.rb
+    Rails.application.configure do
+      config.content_security_policy do |policy|
+        # ...your policy...
+        policy.style_src_attr :unsafe_inline   # style attributes, and nothing else
+      end
+    end
+  CODE
   scaffold_source = <<~CODE
     bin/rails g poetry:scaffold_templates
     bin/rails g scaffold Post title:string body:text published:boolean
@@ -200,6 +209,58 @@
         import lines. A plain re-run keeps the floor once installed. If an
         entry imports neither preflight nor the floor, the installer and
         <code>poetry:check</code> say so in one line.
+      </p>
+    <% end %>
+  </section>
+
+  <section class="flex flex-col gap-4">
+    <%= poetry_typeset(preset: "docs", class: "max-w-3xl") do %>
+      <h2 id="content-security-policy">Content Security Policy</h2>
+      <p>
+        An app that sends a Content Security Policy needs one line for
+        Poetry. A component writes a value that belongs to one instance as
+        a <code>style</code> attribute: a Progress bar's width, a Sidebar's
+        width, the color of a chart's legend swatch. The policy a new Rails
+        app ships in
+        <code>config/initializers/content_security_policy.rb</code>
+        refuses style attributes once it is switched on, and nothing is
+        raised: the bar simply draws empty.
+        <code>style_src_attr</code> allows the attribute and nothing else.
+        Scripts, stylesheets and <code>&lt;style&gt;</code> blocks stay as
+        strict as you set them.
+      </p>
+    <% end %>
+    <%= poetry_code_block(code: csp_source, language: "ruby", label: "One line for Poetry") %>
+    <%= poetry_typeset(preset: "docs", class: "max-w-3xl") do %>
+      <ul>
+        <li>
+          <strong>What Poetry writes inline carries your nonce.</strong> The
+          two scripts (<code>poetry_color_scheme_script</code>,
+          <code>poetry_id_integrity_script</code>) and the
+          <code>&lt;style&gt;</code> block a chart writes for its series
+          colors take the nonce of the request. Nothing to set.
+        </li>
+        <li>
+          <strong>Keep the nonce for the session.</strong> Rails' file does,
+          with <code>request.session.id</code>. Turbo does not reload the
+          document, so the policy of the first page stays in force, and a
+          nonce made new for every request stops matching on the next
+          visit. For the same reason Rails' guide to Hotwire says to leave
+          <code>'strict-dynamic'</code> out.
+        </li>
+        <li>
+          <strong>A chart rendered in a job has no nonce.</strong> A
+          broadcast rendered outside a request has no session, so the
+          chart's <code>&lt;style&gt;</code> block arrives without a nonce
+          the page accepts and its series colors are refused. Broadcast a
+          refresh and let the page render the chart in a request.
+        </li>
+      </ul>
+      <p>
+        Poetry's own previews are held to this policy in a browser: every
+        component and block in poetry-ui and every chart in poetry-charts
+        loads under it, and the walk fails on anything the browser refuses
+        (<code>rake test:content_security_policy</code> in each gem).
       </p>
     <% end %>
   </section>

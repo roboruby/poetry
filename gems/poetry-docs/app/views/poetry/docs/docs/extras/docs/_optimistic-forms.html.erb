@@ -34,11 +34,21 @@
 <section class="flex flex-col gap-3">
   <h2 class="text-lg font-medium" id="setup">Setup</h2>
   <p class="max-w-2xl text-muted-foreground">
-    Reconciliation rides Turbo morph page refreshes. Add these to your layout
-    <code class="text-foreground">&lt;head&gt;</code> (the install generator
-    reminds you):
+    Reconciliation rides Turbo morph page refreshes. Turn them on with the
+    helper <code class="text-foreground">turbo-rails</code> brings, in your
+    layout above <code class="text-foreground">yield :head</code>, or in a
+    view to turn them on for that page alone (the install generator reminds
+    you):
   </p>
-  <%= poetry_code_block(code: morph_meta, language: "html", label: "Layout head") %>
+  <%= poetry_code_block(code: optimistic_forms_guide_snippets[:refresh], language: "erb", label: "Layout") %>
+  <p class="max-w-2xl text-muted-foreground">
+    The helper puts two tags in the layout's
+    <code class="text-foreground">&lt;head&gt;</code> through
+    <code class="text-foreground">yield :head</code>. An app without
+    <code class="text-foreground">turbo-rails</code>, or a layout without
+    that yield, writes them itself:
+  </p>
+  <%= poetry_code_block(code: morph_meta, language: "html", label: "What it renders") %>
 </section>
 
 <section class="flex flex-col gap-3">

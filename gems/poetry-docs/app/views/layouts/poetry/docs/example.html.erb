@@ -9,7 +9,7 @@
 
     <%# Same pre-paint dark/style boot as the main layout, so the
         standalone view matches whatever the visitor chose in the docs. %>
-    <script>
+    <script nonce="<%= content_security_policy_nonce %>">
       try {
         const stored = localStorage.getItem("poetry-docs-theme")
         if (stored === "dark" || (!stored && matchMedia("(prefers-color-scheme: dark)").matches)) {

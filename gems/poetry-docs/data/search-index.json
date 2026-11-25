@@ -48,6 +48,12 @@
     "path": "/installation#preflight"
   },
   {
+    "title": "Content Security Policy",
+    "page": "Installation",
+    "section": "docs",
+    "path": "/installation#content-security-policy"
+  },
+  {
     "title": "Installing into a Jumpstart Pro app",
     "page": "Installation",
     "section": "docs",

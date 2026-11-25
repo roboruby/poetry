@@ -131,6 +131,9 @@ module Poetry
       # can't live in Ruby strings inside a template).
       def optimistic_forms_guide_snippets
         {
+          refresh: <<~ERB.strip,
+            <%= turbo_refreshes_with(method: :morph, scroll: :preserve) %>
+          ERB
           usage: <<~ERB.strip,
             <%# A favorite toggle: the template predicts the TOGGLED state,
                 the button shows the current one. %>

@@ -18,8 +18,10 @@
 
 <%# Apply the stored dark mode AND component style BEFORE first paint.
     The style axis swaps the server-rendered style-default for
-    the stored choice; style_controller.js switches it live. %>
-<script>
+    the stored choice; style_controller.js switches it live. The script
+    carries the page's nonce, so a host that sends a Content Security
+    Policy runs it. %>
+<script nonce="<%= content_security_policy_nonce %>">
   try {
     const stored = localStorage.getItem("poetry-docs-theme")
     if (stored === "dark" || (!stored && matchMedia("(prefers-color-scheme: dark)").matches)) {

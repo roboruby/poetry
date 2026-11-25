@@ -4,6 +4,7 @@
 
 ### Added
 
+- The Installation page has a section on Content Security Policy (`#content-security-policy`): the one directive an app adds for Poetry's style attributes (`policy.style_src_attr :unsafe_inline`), what Poetry writes inline and gives a nonce itself, why the nonce has to last the session under Turbo, and the one case with no nonce, a chart rendered in a job.
 - The Dialog page has a section on a dialog the server opens (`#opened-by-the-server`): what `open:` is for, the rules it follows, and a live example that reads the page's own address.
 - The Composer page (`/components/composer`): the server's half of the contract (who holds the running state, one channel or a version, stopping a RubyLLM reply, the keys) and examples that run a whole turn against a scripted reply streamed over SSE, with Stop. A section on files in a message gives the server's side of files in a message, with the direct uploads recipe for RubyLLM, and a live example takes files by the paperclip, a drop and a paste. A section on mentions and commands says what each kind of menu sends and how the server should read it, with a live example of people, files and commands; the testing page lists the Composer's tester.
 - The Composer page covers a menu the server feeds (`#server-fed-menus`): what `src:` asks, what the answering view renders, how to scope the search, and what happens while an answer is on its way or fails. A live example searches a directory of forty people on the docs server, by name and by team, eight rows at most.
@@ -59,6 +60,8 @@
 
 ### Changed
 
+- The Optimistic Forms guide turns morphing refreshes on with Rails' helper, `turbo_refreshes_with(method: :morph, scroll: :preserve)`, and shows the two `<meta>` tags as what it renders, for an app without `turbo-rails` or a layout without `yield :head`.
+- The site's two inline scripts (the dark mode and style choice applied before first paint, in the docs layout and the standalone example layout) carry the page's nonce, so a host that sends a Content Security Policy runs them.
 - Three examples show the way without a drag. The swipe cards example (`/motion/swipe-cards`) renders its Skip and Keep buttons, which the component now requires. The Drawer's snap points example says the handle can be pressed. The Brush & Zoom demo (`/demos/window`) names the keys, the press on the strip and the zoom buttons.
 - The Herb and ReActionView guide is current for Herb 0.11.2 and ReActionView 0.6.1: marcoroth/herb#2708 (fixed in 0.11.1) and marcoroth/reactionview#179 (fixed in Herb 0.11.2) move to the fixed column, the three issues filed from the optimistic form walk (herb 2772 and 2773, reactionview 188) join the table, and the editors guide's `.herb.yml` has every rule on.
 - The Community partials declare their locals with `<%# locals: (...) %>`; `_media` takes its group's classes as `group_class:` (was `class:`).
