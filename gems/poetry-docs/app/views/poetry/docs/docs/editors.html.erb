@@ -207,23 +207,23 @@ CODE
         <code>PostToolUse</code> on <code>apply_patch</code>, Gemini CLI's
         <code>AfterTool</code> on its two file-writing tools. Errors go straight
         back to the agent as feedback it has to act on, warnings arrive as
-        context, and a clean template costs one Rails boot and says nothing.
-        The script is plain Ruby with no dependencies and runs
-        <code>bin/rails poetry:check</code> on the one file, so it sees exactly
-        what the rake task sees. Anything that is not an app template is
-        ignored without booting Rails, and a check that cannot run at all fails
-        open.
+        context, and a clean template says nothing. The script is plain Ruby
+        with no dependencies and runs <code>bin/poetry check</code> on the
+        files edited: the run <code>bin/rails poetry:check</code> makes,
+        without booting the app, so an edit is answered in a fraction of the
+        time a boot takes (<%= link_to "what that run reads", cli_path(anchor: "check-reads") %>).
+        Anything that is not an app template is ignored without running
+        anything, and a check that cannot run at all fails open.
       </p>
       <p>
         The hook reports what the edit brought in. The check is set against
         the last commit, so a warning the file already held is counted and
         not listed: it was there before this edit, and a report that repeats
         it on every save is a report that stops being read. An error is
-        always listed, whoever wrote it. You can ask the task the same
-        question yourself: <code>POETRY_CHECK_SINCE=HEAD bin/rails poetry:check</code>
-        (or any revision, <code>origin/main</code> for what a branch brings
-        in), and <code>POETRY_CHECK_CHANGED=1</code> sweeps only the files
-        changed since.
+        always listed, whoever wrote it. You can ask the same question
+        yourself: <code>bin/poetry check --since HEAD</code> (or any
+        revision, <code>origin/main</code> for what a branch brings in), and
+        <code>--changed</code> reads only the files changed since.
       </p>
       <p>
         The hook runs once more when the agent is about to finish (Claude
@@ -231,7 +231,10 @@ CODE
         CLI's <code>AfterAgent</code>): errors in a template changed since
         the last commit send it back to work, once. A turn the hook already
         continued is let go, since a second refusal could loop on something
-        the agent cannot fix, and warnings never hold a turn.
+        the agent cannot fix, and warnings never hold a turn. This run boots
+        the app (<code>bin/poetry check --changed --boot</code>): once in a
+        turn, the check that knows your components as loaded is worth its
+        wait. An app that cannot boot is checked from the committed files.
         <code>bin/rails g poetry:editor --no-stop-gate</code> leaves this
         out, and takes it out of a config that has it.
       </p>

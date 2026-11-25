@@ -1368,6 +1368,18 @@
     "path": "/cli#commands"
   },
   {
+    "title": "The check",
+    "page": "Command Line",
+    "section": "docs",
+    "path": "/cli#check"
+  },
+  {
+    "title": "What it reads",
+    "page": "Command Line",
+    "section": "docs",
+    "path": "/cli#check-reads"
+  },
+  {
     "title": "Through Rails for now",
     "page": "Command Line",
     "section": "docs",

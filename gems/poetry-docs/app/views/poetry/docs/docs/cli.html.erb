@@ -18,12 +18,34 @@
     bin/poetry check app/views/orders/index.html.erb    # PASS or FAIL, with each finding
     bin/poetry help show                                # what one command takes
   CODE
+  check_source = <<~CODE
+    bin/poetry check                                    # the whole app
+    bin/poetry check app/views/orders/index.html.erb    # one template, or several
+    bin/poetry check --changed                          # what changed since the last commit
+    bin/poetry check app/views/orders/index.html.erb --since HEAD   # only what the edit brought in
+    bin/poetry check --since origin/main                # only what the branch brought in
+    bin/poetry check --design                           # add the design tier's warnings
+    bin/poetry check --changed --boot                   # the same run, made by the booted app
+  CODE
   success_source = <<~CODE
     $ bin/poetry check app/views/orders/index.html.erb --json
     {
       "poetry": 1,
       "type": "check",
       "data": {
+        "verdict": "FAIL",
+        "errors": 1,
+        "warnings": 0,
+        "known": 0,
+        "files": 1,
+        "since": null,
+        "booted": false,
+        "findings": [
+          { "rule": "unknown-variant", "severity": "error", "line": 1,
+            "file": "app/views/orders/index.html.erb",
+            "message": "variant: \\"nope\\" is not a poetry_button variant (default, destructive, ...)" }
+        ],
+        "notes": [],
         "text": "FAIL - 1 error(s), 0 warning(s)\\n- [error] app/views/orders/index.html.erb:1: ...",
         "tool": "check",
         "commands": {}
@@ -82,7 +104,8 @@
         The reading commands are the tools of the
         <%= link_to "MCP server", mcp_path %>, asked from a shell. The same
         server answers both, so an answer is the same either way, and a
-        command's options are its tool's inputs. Where an agent has the MCP
+        command's options are its tool's inputs (<code>check</code> takes
+        more: see <a href="#check">the check</a>). Where an agent has the MCP
         tools, they are the better route: one process serves the whole
         session, where each command starts one and reads the registries again.
       </p>
@@ -105,6 +128,78 @@
       <p>
         An answer written for an MCP caller names tools. Printed at a
         terminal, it ends with the line to type for each tool it names.
+      </p>
+    <% end %>
+  </section>
+
+  <section class="flex flex-col gap-4">
+    <%= poetry_typeset(preset: "docs", class: "max-w-3xl") do %>
+      <h2 id="check">The check</h2>
+      <p>
+        <code>bin/poetry check</code> makes the run
+        <code>bin/rails poetry:check</code> makes, and does not boot the app
+        to make it, so one template is answered for in a fraction of the time
+        a boot takes. Named files are checked alone. With none, the whole app
+        is swept, and the findings that belong to no one template are added:
+        a token name your stylesheets share with Poetry's, a committed
+        registry or controllers manifest gone stale.
+      </p>
+    <% end %>
+    <%= poetry_code_block(code: check_source, language: "shell", label: "bin/poetry check") %>
+    <%= poetry_typeset(preset: "docs", class: "max-w-3xl") do %>
+      <p>
+        Set against a revision with <code>--since</code>, a warning the file
+        already held there is counted and not listed, so the report is of
+        what the edit brought in. An error is always listed.
+        <code>--changed</code> reads the files changed since the revision,
+        and the ones git does not track yet. These are the rake task's
+        <code>POETRY_CHECK_SINCE</code>, <code>POETRY_CHECK_CHANGED</code>,
+        <code>POETRY_CHECK_DESIGN</code> and <code>POETRY_CHECK_JSON</code>
+        as options; the task and its switches work as they did.
+      </p>
+      <h3 id="check-reads">What it reads</h3>
+      <p>
+        With the app not booted, the check reads what is committed, the way
+        the <%= link_to "MCP server", mcp_path %> does. The two hold one
+        catalog, so the command and the server's <code>check</code> tool say
+        the same thing of the same file.
+      </p>
+      <ul>
+        <li>
+          <strong>Poetry's components</strong> come from the registries the
+          gems in your bundle publish.
+        </li>
+        <li>
+          <strong>Your own components</strong> come from
+          <code>config/component_registry.yml</code>, which
+          <code>bin/rails poetry:registry</code> writes. After changing one,
+          write the file again: until then the check holds the contract it
+          had. An app that never wrote the file has its
+          <code>helper :name</code> declarations read from source, which
+          makes the names valid and leaves their options unchecked.
+        </li>
+        <li>
+          <strong>Icons</strong> come from every icon gem in the bundle. The
+          active set is the one your configuration names
+          (<code>icon_library = :tabler</code>, read from
+          <code>config/</code>). A set your app registers itself is known by
+          its key, and an icon of it is checked for the shape of its name
+          alone.
+        </li>
+        <li>
+          <strong>A component template that does not compile under
+          Herb</strong> is a warning. Only a booted app knows it renders
+          through Herb, which makes the same finding an error.
+        </li>
+      </ul>
+      <p>
+        <code>--boot</code> hands the run to the app itself
+        (<code>bin/rails poetry:check</code>) and prints its findings in the
+        same shape. It is slower by the time your app takes to boot, and it
+        knows all four of those as the running app does. Use it where the
+        verdict gates something: the <%= link_to "check hook", editors_path(anchor: "hook") %>
+        runs the plain check after each edit and the booted one once, when
+        the agent is about to finish.
       </p>
     <% end %>
   </section>
