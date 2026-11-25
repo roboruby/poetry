@@ -138,6 +138,149 @@ module Poetry
         with_env("POETRY_BENCH_BRAND" => "teal") { assert_raises(ArgumentError) { Poetry::Eval::Benchmark.brand } }
       end
 
+      # --- the check-wording run (eval/wording.md) ---
+
+      SHELL = { "POETRY_BENCH_SHELL" => "1", "POETRY_BENCH_INSTALLED" => nil, "POETRY_BENCH_GUIDED" => nil,
+                "POETRY_BENCH_BUILD_PAGE" => nil }.freeze
+
+      def shell_host(wording)
+        require "rails/generators"
+        Dir.mktmpdir("bench-shell") do |dir|
+          bench = Poetry::Eval::Benchmark.new(results_root: File.join(dir, "results"),
+                                              hosts_root: File.join(dir, "hosts"))
+          with_env(SHELL.merge("POETRY_BENCH_CHECK_WORDING" => wording)) do
+            bench.build_hosts!
+            yield bench.host_root("poetry")
+          end
+        end
+      end
+
+      def test_the_shell_belt_is_a_shell_and_no_mcp_server
+        with_env(SHELL) do
+          belt = Poetry::Eval::Benchmark.toolbelt("poetry")
+
+          assert_equal "Read,Glob,Grep,Write,Skill,Bash(bin/poetry:*),Bash(bin/rails:*)", belt
+          refute_includes belt, "mcp__"
+          assert_equal "Read,Glob,Grep,Write,Skill", Poetry::Eval::Benchmark.toolbelt("raw_tailwind")
+        end
+        with_env(SHELL.merge("POETRY_BENCH_SHELL" => nil)) do
+          assert_includes Poetry::Eval::Benchmark.toolbelt("poetry"), "mcp__poetry__check"
+        end
+      end
+
+      def test_the_shell_host_has_the_two_commands_and_nothing_of_the_server
+        shell_host("poetry") do |host|
+          notes = host.join("AGENTS.md").read
+
+          refute_path_exists host.join(".mcp.json")
+          refute_path_exists host.join("bin/check")
+          refute_path_exists host.join("bin/poetry-check-hook")
+          %w[bin/poetry bin/rails].each do |command|
+            assert_predicate host.join(command), :executable?
+            assert_predicate Open3.capture3("ruby", "-c", host.join(command).to_s).last, :success?
+          end
+          assert_includes notes, "No MCP server is configured."
+          refute_includes notes, "bin/check"
+          assert_includes notes, "Check comes LAST: `bin/poetry check <the files you wrote>`"
+        end
+      end
+
+      # The fixture's bin/poetry is the command line itself, reading the host.
+      def test_the_shell_hosts_launcher_checks_a_page_of_the_host
+        shell_host("poetry") do |host|
+          host.join("app/views/eval/pricing.html.erb").write(%(<%= poetry_button(variant: :nope) { "Pay" } %>\n))
+          out, err, status = Bundler.with_unbundled_env do
+            Open3.capture3("bin/poetry", "check", "app/views/eval/pricing.html.erb", chdir: host.to_s)
+          end
+
+          assert_equal 1, status.exitstatus, err
+          assert_includes out, "app/views/eval/pricing.html.erb:1: variant: \"nope\" is not a poetry_button variant"
+        end
+      end
+
+      def test_the_earlier_wording_is_put_back_in_the_three_texts
+        shell_host("rails") do |host|
+          texts = [host.join("AGENTS.md"), host.join(".claude/skills/poetry/SKILL.md"), host.join("llms.txt"),
+                   host.join("llms-full.txt")].map(&:read)
+
+          texts.each { |one| refute_includes one, "bin/poetry check <the files you wrote>" }
+          assert_includes texts[0], "- Check comes LAST: `bin/rails poetry:check` as the FINAL action, after"
+          assert_includes texts[0], "`POETRY_CHECK_JSON=1` for JSON"
+          assert_includes texts[1], "- Check comes LAST: run `bin/rails poetry:check` (or the poetry MCP"
+          assert_includes texts[2],
+                          "run `bin/rails poetry:check` as the final action after the last edit - it validates"
+          assert_includes texts[3],
+                          "run `bin/rails poetry:check` as the final action after the last edit - it validates"
+        end
+        shell_host("poetry") do |host|
+          [host.join("AGENTS.md"), host.join(".claude/skills/poetry/SKILL.md"), host.join("llms.txt")].each do |file|
+            assert_includes file.read, "bin/poetry check <the files you wrote>"
+          end
+        end
+      end
+
+      def test_a_wording_that_is_neither_stops_the_run_and_so_does_a_shipped_text_that_moved_on
+        with_env("POETRY_BENCH_CHECK_WORDING" => "python") do
+          assert_raises(ArgumentError) { Poetry::Eval::Benchmark.check_wording }
+        end
+        with_env("POETRY_BENCH_CHECK_WORDING" => "rails") do
+          error = assert_raises(Poetry::Eval::Benchmark::Error) do
+            Poetry::Eval::Benchmark.reword("a section that says something else", "AGENTS.md")
+          end
+          assert_includes error.message, "bring Benchmark::WORDINGS up to date"
+        end
+        with_env("POETRY_BENCH_CHECK_WORDING" => nil) do
+          assert_equal "anything", Poetry::Eval::Benchmark.reword("anything", "AGENTS.md")
+        end
+      end
+
+      def test_the_trace_is_the_calls_in_order_with_the_command_or_the_file
+        call = lambda do |name, input|
+          JSON.generate("type" => "assistant",
+                        "message" => { "content" => [{ "type" => "tool_use", "name" => name, "input" => input }] })
+        end
+        stream = [call.call("Read", { "file_path" => "AGENTS.md" }),
+                  call.call("Bash", { "command" => "bin/poetry start a pricing page" }),
+                  "not json",
+                  JSON.generate("type" => "result", "total_cost_usd" => 0.5),
+                  call.call("Write", { "file_path" => "app/views/eval/pricing.html.erb", "content" => "x" }),
+                  call.call("Bash", { "command" => "bin/poetry check app/views/eval/pricing.html.erb" }),
+                  call.call("Skill", {})].join("\n")
+
+        assert_equal ["Read: AGENTS.md", "Bash: bin/poetry start a pricing page",
+                      "Write: app/views/eval/pricing.html.erb",
+                      "Bash: bin/poetry check app/views/eval/pricing.html.erb", "Skill"],
+                     Poetry::Eval::Benchmark.generation_trace(stream)
+      end
+
+      def test_a_run_is_read_for_who_checked_last_and_what_was_left
+        require_relative "../../../eval/wording"
+        wording = Poetry::Eval::Wording
+        last = { "trace" => ["Read: AGENTS.md", "Write: a.html.erb", "Bash: bin/poetry check a.html.erb"],
+                 "num_turns" => 9, "cost_usd" => 0.5, "duration_s" => 60.0, "artifact" => true }
+        early = last.merge("trace" => ["Bash: bin/rails \"poetry:check[a.html.erb]\"", "Write: a.html.erb"],
+                           "duration_s" => 90.0)
+        never = last.merge("trace" => ["Write: a.html.erb", "Bash: bin/poetry start a page"], "duration_s" => 80.0)
+        failed = { "error" => "max turns", "artifact" => false }
+
+        assert_equal [true, true, ["poetry"]], wording.unit(last).values_at("checked", "checked_last", "commands")
+        assert_equal [true, false, ["rails"]], wording.unit(early).values_at("checked", "checked_last", "commands")
+        assert_equal [false, false, []], wording.unit(never).values_at("checked", "checked_last", "commands")
+        result = wording.result("rails" => [wording.unit(early, errors: 2), wording.unit(never, errors: 0),
+                                            wording.unit(failed)],
+                                "poetry" => [wording.unit(last, errors: 0), wording.unit(last, errors: 1)])
+        rails, poetry = result.fetch("wordings").values_at("rails", "poetry")
+
+        assert_equal [3, 1, 1, 0, 1, 85.0], rails.values_at("units", "errored", "checked", "checked_last",
+                                                            "pages_with_errors", "median_duration_s")
+        assert_equal [2, 2, 2, 1, 60.0, { "poetry" => 2 }],
+                     poetry.values_at("units", "checked", "checked_last", "pages_with_errors", "median_duration_s",
+                                      "by_command")
+        assert_equal({ "p1_checks_last_no_less_often" => true, "p2_no_more_pages_with_errors" => true,
+                       "p3_a_unit_takes_less_time" => true }, result.fetch("predictions"))
+        assert_nil wording.result({}).dig("predictions", "p3_a_unit_takes_less_time")
+      end
+
       def test_the_installed_host_carries_the_hook_an_install_writes_and_the_standing_host_does_not
         require "rails/generators"
         require "generators/poetry/editor/editor_generator"

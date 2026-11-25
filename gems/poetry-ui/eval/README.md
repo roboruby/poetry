@@ -184,6 +184,24 @@ host built with it is built clean again for a run without it. It adds to the
 other knobs (`POETRY_BENCH_GUIDED`, `POETRY_BENCH_BUILD_PAGE`); host B and its
 belt never change.
 
+### The shell belt, and the check-wording run
+
+`POETRY_BENCH_SHELL=1` gives host A the belt of an agent with a shell and no
+MCP server, the caller `bin/poetry` is for: the file tools and two commands,
+`bin/poetry` and `bin/rails`. No MCP server is configured and `bin/check` is
+not written. The fixture's `bin/poetry` is the real command line (it borrows
+the agent gem's bundle and is told where the app is); its `bin/rails` answers
+`poetry:check` alone, through the gem checkout's task. A unit's manifest
+entry gains `trace`, its tool calls in order, so a run can ask what the agent
+did last.
+
+`POETRY_BENCH_CHECK_WORDING=rails` puts back the wording of the last-action
+rule from before 2026-11-25 (`bin/rails poetry:check`) in host A's AGENTS.md
+section, usage skill and llms files; unset, the host carries the shipped
+wording (`bin/poetry check`). The run that sets the two against each other,
+its pre-registered predictions and its commands are in `eval/wording.md`;
+`rake eval:wording:report` folds its manifests into `results.json`.
+
 ### A brand color for both arms
 
 `POETRY_BENCH_BRAND=indigo` states one brand color in both hosts. In the first

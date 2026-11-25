@@ -420,6 +420,8 @@ namespace :eval do
                           "build_page_available" => Poetry::Eval::Benchmark.build_page_available?,
                           "installed" => Poetry::Eval::Benchmark.installed?,
                           "brand" => Poetry::Eval::Benchmark.brand,
+                          "shell" => Poetry::Eval::Benchmark.shell?,
+                          "check_wording" => Poetry::Eval::Benchmark.check_wording,
                           "toolbelts" => Poetry::Eval::Benchmark.resolved_toolbelts }
       prior_receipted = manifest.prior_receipted
 
@@ -834,6 +836,49 @@ namespace :eval do
 
     desc "The full degradation pipeline: generate -> score -> capture -> judge -> aggregate"
     task run: %i[generate score capture judge aggregate]
+  end
+
+  # The check-wording run's result (protocol: eval/wording.md): the six
+  # manifests under eval/results/<POETRY_WORDING_RUN>/{rails,poetry}-{1,2,3}
+  # and the errors the check finds in each page, folded into results.json.
+  # Token-free: it reads what the generate stage wrote.
+  namespace :wording do
+    desc "Fold the check-wording run's manifests and pages into its results.json (POETRY_WORDING_RUN names the run)"
+    task :report do
+      poetry_ui_boot!
+      require_relative "../eval/wording"
+
+      run = Poetry::Ui.root.join("eval/results", ENV.fetch("POETRY_WORDING_RUN"))
+      catalog = Poetry::Ui::CheckCatalog.build(root: Rails.root)
+      units = Poetry::Eval::Wording::WORDINGS.to_h do |wording|
+        trials = Dir.glob(run.join("#{wording}-*").to_s)
+        read = trials.flat_map do |trial|
+          manifest = JSON.parse(File.read(File.join(trial, "generation-manifest.json")))
+          manifest.fetch("units").filter_map do |task, arms|
+            entry = arms["poetry"] or next
+            page = File.join(trial, "generated", task, "poetry.html.erb")
+            errors = if File.file?(page)
+                       Poetry::Core::Check.lint(File.read(page), catalog: catalog)
+                                          .count { |finding| finding.severity == :error }
+                     end
+            Poetry::Eval::Wording.unit(entry, errors: errors).merge("task" => task, "trial" => File.basename(trial))
+          end
+        end
+        [wording, read]
+      end
+      result = Poetry::Eval::Wording.result(units).merge("units" => units)
+      run.join("results.json").write("#{JSON.pretty_generate(result)}\n")
+      result.fetch("wordings").each do |wording, pooled|
+        puts format("%<wording>-7s %<units>2d units, checked %<checked>2d, checked last %<last>2d, " \
+                    "pages with errors %<pages>2d, median %<seconds>ss and %<turns>s turns, $%<cost>.2f (%<by>s)",
+                    wording: wording, units: pooled["units"], checked: pooled["checked"],
+                    last: pooled["checked_last"], pages: pooled["pages_with_errors"],
+                    seconds: pooled["median_duration_s"], turns: pooled["median_turns"], cost: pooled["cost_usd"],
+                    by: pooled["by_command"].map { |name, count| "#{name} #{count}" }.join(", "))
+      end
+      result.fetch("predictions").each { |name, held| puts "#{name}: #{held.inspect}" }
+      puts "results: #{run.join("results.json")}"
+    end
   end
 end
 
