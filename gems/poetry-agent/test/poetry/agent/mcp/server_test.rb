@@ -448,6 +448,70 @@ module Poetry
         assert_equal 1, asked
       end
 
+      # One catalog for the check tool and for `bin/poetry check`: the
+      # assembly hands the server the catalog `Bundled.catalog` builds, and
+      # it knows every icon set in the bundle by key.
+      def test_the_assembled_server_checks_against_the_catalog_the_command_line_reads
+        app = Dir.mktmpdir
+        server = MCP::Bundled.assemble(app_root: app, instructions: false)
+        catalog = MCP::Bundled.catalog(app_root: app)
+        held = server.instance_variable_get(:@catalog)
+
+        assert_equal catalog.helper_names.sort, held.helper_names.sort
+        assert_equal catalog.icon_libraries.keys, held.icon_libraries.keys
+        assert_includes held.icon_libraries.keys, "lucide"
+        assert_equal catalog.internals, held.internals
+        refute_empty held.internals
+      end
+
+      # A call that names a set is checked against that set. It was once
+      # checked against the active one, which refused every name of another.
+      def test_check_reads_a_call_that_names_its_icon_set_against_that_set
+        server = MCP::Bundled.assemble(app_root: Dir.mktmpdir, instructions: false)
+        named = call_on(server, "check", "source" => %(<%= poetry_icon(name: :trash, library: :lucide) %>))
+        unknown = call_on(server, "check", "source" => %(<%= poetry_icon(name: :github, library: :simple_icons) %>))
+
+        assert_match(/\APASS/, named)
+        assert_includes unknown, "library: :simple_icons is not a registered icon set"
+      end
+
+      # The app's own choice of set answers find_icon and check: read from
+      # its configuration source, never assumed.
+      def test_the_active_icon_set_is_the_one_the_apps_configuration_names
+        app = Dir.mktmpdir
+        FileUtils.mkdir_p(File.join(app, "config/initializers"))
+
+        assert_equal Poetry::Core::Icons.set(:lucide), MCP::Bundled.icon_set(app)
+        assert_equal Poetry::Core::Icons.set(:lucide).names, MCP::Bundled.icon_names
+        File.write(File.join(app, "config/initializers/poetry.rb"),
+                   "Poetry::Core::Config.current.icon_library = :house_icons\n")
+
+        assert_nil MCP::Bundled.icon_set(app), "a set no bundled gem provides: its names are the app's"
+        assert_nil MCP::Bundled.icon_names(app)
+        assert_nil MCP::Bundled.icon_tags(app)
+        server = MCP::Bundled.assemble(app_root: app, instructions: false)
+
+        assert_match(/\APASS/, call_on(server, "check", "source" => %(<%= poetry_icon(name: :"any-name") %>)),
+                     "an icon of a set that cannot be read is checked for shape alone")
+        assert_includes call_on(server, "check", "source" => %(<%= poetry_icon(name: :bad_shape) %>)),
+                        "is not an icon name"
+      end
+
+      # The check over files is the library's sweep: a component's template
+      # is compiled as the app's own task compiles it.
+      def test_check_over_files_makes_the_run_the_apps_own_task_makes
+        app = Dir.mktmpdir
+        FileUtils.mkdir_p(File.join(app, "app/components"))
+        File.write(File.join(app, "app/components/tile_component.html.erb"), "<div <%= attrs %>></div>\n")
+        server = MCP::Bundled.assemble(app_root: app, instructions: false)
+        text = call_on(server, "check", "path" => "app/components/tile_component.html.erb")
+        sweep = MCP::Bundled.sweep(app_root: app)
+        found = sweep.run(files: [File.join(app, "app/components/tile_component.html.erb")], app: false).findings
+
+        assert_includes text, "does not compile under Herb"
+        assert_equal(found.map(&:message), text.lines.drop(1).map { |line| line.split(": ", 2).last.chomp })
+      end
+
       def test_an_assembly_for_a_caller_that_never_shakes_hands_composes_no_instructions
         app = Dir.mktmpdir
 

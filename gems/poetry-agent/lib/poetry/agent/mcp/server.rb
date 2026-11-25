@@ -95,12 +95,16 @@ module Poetry
         #   the skill's file map (see above)
         # @param app_root [String, nil] the host app directory (Dir.pwd for the exe)
         # @param recipes [Array<Hash>] registry-item summaries from the owning gem
+        # @param catalog [Poetry::Core::Check::Catalog, #call, nil] what the
+        #   check tool reads against, or a zero-arg callable returning it
+        #   (asked again when the server takes its state from changed
+        #   files); nil builds one from the roots and the icon names given
         # rubocop:disable Metrics/ParameterLists
         def self.from_registries(roots, helpers: nil, icon_names: nil, skills: {}, app_root: nil, recipes: [],
-                                 icon_aliases: nil, icon_tags: nil, icon_hint: nil)
+                                 icon_aliases: nil, icon_tags: nil, icon_hint: nil, catalog: nil)
           # rubocop:enable Metrics/ParameterLists
           given = { helpers: helpers, icon_names: icon_names, skills: skills, app_root: app_root, recipes: recipes,
-                    icon_aliases: icon_aliases, icon_tags: icon_tags, icon_hint: icon_hint }
+                    icon_aliases: icon_aliases, icon_tags: icon_tags, icon_hint: icon_hint, catalog: catalog }
           committed = Poetry::Core::Registry.merged(roots, source_root: roots.first)
           # The app's own components declare their helpers in source
           # (`helper :name`); a boot-free scan of app_root's component files
@@ -120,13 +124,14 @@ module Poetry
           host_helpers = app_root ? Poetry::Core::HostComponents.helper_methods(root: app_root) : nil
           icons = icon_names && Poetry::Core::Icons::Finder.new(names: icon_names, aliases: icon_aliases || {},
                                                                 tags: icon_tags || {}, hint: icon_hint)
-          catalog = Poetry::Core::Check::Catalog.new(committed.entries, helpers: helpers,
-                                                                        helper_entries: helper_entries,
-                                                                        icon_names: icon_names,
-                                                                        icon_aliases: icon_aliases,
-                                                                        helper_args: committed.helper_args,
-                                                                        host_helpers: host_helpers,
-                                                                        icon_finder: icons)
+          catalog = catalog.call if catalog.respond_to?(:call)
+          catalog ||= Poetry::Core::Check::Catalog.new(committed.entries, helpers: helpers,
+                                                                          helper_entries: helper_entries,
+                                                                          icon_names: icon_names,
+                                                                          icon_aliases: icon_aliases,
+                                                                          helper_args: committed.helper_args,
+                                                                          host_helpers: host_helpers,
+                                                                          icon_finder: icons)
           # The server re-reads these roots when one of their files changes
           # (see #refreshed_by): the same call again, with what it was given.
           new(entries: committed.entries, catalog: catalog, blocks: committed.blocks || {},
@@ -471,9 +476,10 @@ module Poetry
           verdict(Poetry::Core::Check.lint(arguments["source"].to_s, catalog: @catalog)) { |finding| "line #{finding.line}" }
         end
 
-        # The check over files of the app: the same run `bin/rails
-        # poetry:check` makes, each finding under its file and line. A path
-        # is read from the app's root and nowhere else.
+        # The check over files of the app: the run `bin/rails poetry:check`
+        # and `bin/poetry check` make of those files (the library's sweep),
+        # each finding under its file and line. A path is read from the
+        # app's root and nowhere else.
         def check_files(paths)
           return "check: this server has no app to read files from - send the template as source:" unless @app_root
 
@@ -486,7 +492,9 @@ module Poetry
           missing = files.reject(&:file?)
           return "check: no such file in the app: #{named.call(missing)}" if missing.any?
 
-          findings = Poetry::Core::Check::Runner.new(@catalog).run(files.map(&:to_s), root: root.to_s)
+          sweep = Poetry::Core::Check::Sweep.new(root: root, catalog: @catalog,
+                                                 compile: Poetry::Core::Check::Compile.tier)
+          findings = sweep.run(files: files.map(&:to_s), app: false).findings
           verdict(findings) { |finding| "#{Pathname(finding.file).relative_path_from(root)}:#{finding.line}" }
         end
 

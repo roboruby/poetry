@@ -18,6 +18,10 @@ module Poetry
     #   bin/poetry start a pricing page with three plans
     #   bin/poetry show button --detail full
     #   bin/poetry check app/views/orders/index.html.erb
+    #
+    # `check` is the one command with a run of its own (poetry/agent/cli/check):
+    # the sweep `bin/rails poetry:check` makes, over files or the whole app,
+    # with the options that task takes as environment switches.
     module CLI
       # Each tool as the command line that reaches it. An answer written for
       # an MCP caller names tools; the command line adds what to type.
@@ -49,6 +53,27 @@ module Poetry
       MISS = /\A(?:\w+: )?no such /
       # A tool input's JSON type as an option's type; anything else is a string.
       OPTION_TYPES = { "integer" => :integer, "boolean" => :boolean }.freeze
+      # What `check` takes beyond the check tool's inputs: the rake task's
+      # environment switches as options, and the run that boots the app.
+      CHECK_OPTIONS = [
+        Poetry::Core::CLI::Option.new(
+          name: "since", type: :string,
+          description: "a revision to set the run against (HEAD, main, a commit): a warning a file already " \
+                       "held there is counted and not listed"
+        ),
+        Poetry::Core::CLI::Option.new(
+          name: "changed", type: :boolean,
+          description: "only the files changed since the revision (HEAD unless --since names one), and the " \
+                       "ones git does not track yet"
+        ),
+        Poetry::Core::CLI::Option.new(name: "design", type: :boolean,
+                                      description: "add the design tier's warnings"),
+        Poetry::Core::CLI::Option.new(
+          name: "boot", type: :boolean,
+          description: "boot the app for the run (bin/rails poetry:check): slower, and it knows the app's " \
+                       "components as loaded, every icon set it registers and the compiler it renders with"
+        )
+      ].freeze
 
       module_function
 
@@ -89,11 +114,14 @@ module Poetry
       # command answers once and exits, so it loads the server alone
       # (poetry/agent/mcp_server, none of the HTTP mount, the sign-in or
       # the agent protocols) and asks for no handshake text, which only
-      # `initialize` reads. A tool's answer is the same either way.
+      # `initialize` reads. It reads and never renders, so the gems load
+      # standing alone (poetry/core/standalone): no Rails, no ViewComponent.
+      # A tool's answer is the same either way.
       #
       # @return [Poetry::Agent::MCP::Server]
       def server
         @server ||= begin
+          require "poetry/core/standalone"
           require "poetry/agent/mcp_server"
           MCP::Bundled.assemble(root: nil, app_root: Poetry::Core::CLI.app_root, instructions: false)
         end
@@ -281,17 +309,24 @@ end
 Poetry::Core::CLI.command("check") do |command|
   cli = Poetry::Agent::CLI
   command.summary = "The linter's verdict on templates of the app: PASS or FAIL, with each finding"
+  command.description = "The run `bin/rails poetry:check` makes, from the committed files: the app is not " \
+                        "booted, so an edit is checked in a fraction of the time. Named files are checked alone; " \
+                        "with none, the whole app is swept, and the findings that belong to no one template " \
+                        "are added. --boot hands the run to the app itself."
   command.tools = ["check"]
-  command.arguments = [Poetry::Core::CLI::Argument.new(name: "paths", required: false, rest: true, list: true,
-                                                       description: "templates of the app, from its root")]
-  command.options = cli.options_of("check", except: %w[path paths])
-  command.examples = ["bin/poetry check app/views/orders/index.html.erb",
-                      "bin/poetry check app/views/orders/index.html.erb app/views/orders/show.html.erb"]
+  command.arguments = [Poetry::Core::CLI::Argument.new(
+    name: "paths", required: false, rest: true, list: true,
+    description: "templates of the app, from its root; the whole app when left out"
+  )]
+  command.options = cli.options_of("check", except: %w[path paths]) + cli::CHECK_OPTIONS
+  command.examples = ["bin/poetry check", "bin/poetry check app/views/orders/index.html.erb",
+                      "bin/poetry check app/views/orders/index.html.erb --since HEAD",
+                      "bin/poetry check --changed", "bin/poetry check --changed --boot"]
   command.run = lambda do |input|
-    arguments = cli.given(input, "source")
-    arguments["paths"] = input["paths"] if input["paths"]
-    text = cli.ask("check", arguments)
-    cli.result("check", "check", text, passed: !text.start_with?("FAIL"))
+    require "poetry/core/standalone"
+    require "poetry/core"
+    require_relative "cli/check"
+    cli::Check.run(input)
   end
 end
 

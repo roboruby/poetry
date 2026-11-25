@@ -15,8 +15,15 @@ component contract. Three ship:
   disagree; tests hold both. A command answers once and exits, so it
   loads the server alone, through `lib/poetry/agent/mcp_server.rb`: a
   file the server needs goes in that list (never only in `agent.rb`),
-  and nothing a one-shot command does not need goes in it. A test counts
-  what a reading command loads.
+  and nothing a one-shot command does not need goes in it. The gems
+  load standing alone (`poetry/core/standalone`), so nothing a command
+  reaches may lean on Rails, ViewComponent or an ActiveSupport
+  extension it did not require: a test runs each command that way and
+  holds its answer to the one the whole framework gives. `check` is
+  the one command with a run of its own (`lib/poetry/agent/cli/check.rb`):
+  the library's sweep, never the server, with the catalog the server
+  also holds (`MCP::Bundled.catalog`), so the command and the check
+  tool cannot differ on a file.
 - **The WebMCP runtime** — `registerPoetryAgent(application)` registers a
   rendered component's declared tools with the browser's
   `document.modelContext` (`app/javascript/poetry/agent/`: the adapter over

@@ -4,11 +4,13 @@ module Poetry
   module Agent
     module MCP
       # The server as the exe assembles it: the registry root defaults to
-      # the bundled poetry-ui gem, poetry-lucide's icon names power check's
-      # icon-membership tier, and poetry-ui's skills, helper names, and
-      # recipes ride along when the gem is bundled - each a soft require,
-      # so the same assembly serves a core-only host. ONE assembly for the
-      # exe and the HTTP mount, so no surface can lag another.
+      # the bundled poetry-ui gem, the bundle's icon sets power check's
+      # icon-membership tier (the app's active one answers find_icon), and
+      # poetry-ui's skills, helper names, and recipes ride along when the
+      # gem is bundled - each a soft require, so the same assembly serves a
+      # core-only host. ONE assembly for the exe and the HTTP mount, and
+      # one catalog for the server's check tool and `bin/poetry check`
+      # ({.catalog}), so no surface can lag another.
       module Bundled
         module_function
 
@@ -61,11 +63,7 @@ module Poetry
         def assemble(root: nil, app_root: Dir.pwd, local: true, instructions: true)
           ui = soft_require("poetry/ui")
           roots = Poetry::Core::Registry.gem_roots(app_root: app_root).map(&:to_s)
-          # Controllers manifests by the same convention, boot-free: every
-          # bundled gem's and the app's own, so the check tool validates
-          # chart, agent and host controllers like core's.
-          manifest_roots = Poetry::Core::Registry.gem_roots(app_root: app_root, registry: false)
-          Poetry::Core::Stimulus::Manifest.register_roots(manifest_roots)
+          register_manifests(app_root)
           roots.unshift(root) if root && !roots.include?(root)
           raise ArgumentError, "no published component registry in the bundle - pass a root" if roots.empty?
 
@@ -82,52 +80,109 @@ module Poetry
           # gem helper and the app's declared ones; poetry-ui's live names
           # ride along when the gem is loaded, for a registry that predates
           # the sections.
-          Server.from_registries(roots, icon_names: icon_names, helpers: helpers, skills: skills,
-                                        app_root: app_root, recipes: recipes, icon_aliases: icon_aliases,
-                                        icon_tags: icon_tags, icon_hint: icon_hint)
+          # The catalog goes in as a callable, so a server that takes its
+          # state again from changed files builds it again.
+          set = icon_set(app_root)
+          Server.from_registries(roots, icon_names: set&.names, helpers: helpers, skills: skills,
+                                        app_root: app_root, recipes: recipes,
+                                        icon_aliases: (set.aliases if set.respond_to?(:aliases)),
+                                        icon_tags: (set.tags if set.respond_to?(:tags)),
+                                        icon_hint: (set.hint if set.respond_to?(:hint)),
+                                        catalog: -> { catalog(app_root: app_root, roots: roots) })
                 .instructed(ui && instructions ? Instructions.for(app_root: app_root, local: local) : nil)
         end
 
-        # The lucide names, or nil for a host without poetry-lucide (check
-        # then validates icon-name shape only).
-        def icon_names
-          return nil unless soft_require("poetry/lucide")
-
-          Poetry::Core::Icons.set(:lucide).names
-        rescue Poetry::Core::Error
-          nil
+        # What an app's templates are checked against where the app is
+        # never booted: the catalog of its committed files
+        # (Poetry::Core::Check::Catalog.committed), with poetry-ui's full
+        # helper names when the gem is bundled. The server's check tool and
+        # `bin/poetry check` both ask here, so they hold one catalog.
+        #
+        # @param app_root [String] the host app
+        # @param roots [Array<String>, nil] the registry roots; the bundle's
+        #   and the app's when left out
+        # @return [Poetry::Core::Check::Catalog]
+        # @raise [ArgumentError] when no component registry is found
+        def catalog(app_root: Dir.pwd, roots: nil)
+          helpers = soft_require("poetry/ui") ? Poetry::Ui.helper_names : nil
+          Poetry::Core::Check::Catalog.committed(app_root: app_root, roots: roots, helpers: helpers)
         end
 
-        # Lucide's renamed names => current names, or nil without poetry-lucide.
-        def icon_aliases
-          return nil unless soft_require("poetry/lucide")
+        # The check's run over an app that is never booted: the sweep
+        # `bin/rails poetry:check` makes (Poetry::Core::Check::Sweep), told
+        # what the committed files say. `bin/poetry check` asks here.
+        #
+        # @param app_root [String] the host app
+        # @return [Poetry::Core::Check::Sweep]
+        # @raise [ArgumentError] when no component registry is found
+        def sweep(app_root: Dir.pwd)
+          ui = soft_require("poetry/ui")
+          register_manifests(app_root)
+          Poetry::Core::Check::Sweep.new(root: app_root, catalog: catalog(app_root: app_root),
+                                         compile: Poetry::Core::Check::Compile.tier,
+                                         shipped: -> { Poetry::Core::Registry.gem_roots },
+                                         tiers: ui ? Poetry::Ui::CheckCatalog.tiers : [])
+        end
 
-          set = Poetry::Core::Icons.set(:lucide)
+        # Controllers manifests by the registries' convention, boot-free:
+        # every bundled gem's and the app's own, so the check validates
+        # chart, agent and host controllers like core's.
+        #
+        # @param app_root [String] the host app
+        # @return [void]
+        def register_manifests(app_root)
+          manifest_roots = Poetry::Core::Registry.gem_roots(app_root: app_root, registry: false)
+          Poetry::Core::Stimulus::Manifest.register_roots(manifest_roots)
+        end
+
+        # The app's active icon set: the one its configuration names
+        # (Poetry::Core::Icons::Declared), from the icon gems in the bundle.
+        # nil where the app's choice cannot be read, or names a set no
+        # bundled gem provides (check then validates icon-name shape only).
+        #
+        # @param app_root [String, nil] the host app; nil answers for the default set
+        # @return [Object, nil] the set
+        def icon_set(app_root = nil)
+          declared = Poetry::Core::Icons::Declared
+          sets = declared.load_bundled
+          key = app_root ? declared.library(root: app_root) : Poetry::Core::Config::DEFAULT_ICON_LIBRARY
+          key && sets[key]
+        end
+
+        # The active set's names, or nil for a host without one.
+        #
+        # @param app_root [String, nil] the host app
+        # @return [Array<String>, nil]
+        def icon_names(app_root = nil)
+          icon_set(app_root)&.names
+        end
+
+        # The active set's renamed names => current names, or nil.
+        #
+        # @param app_root [String, nil] the host app
+        # @return [Hash{String => String}, nil]
+        def icon_aliases(app_root = nil)
+          set = icon_set(app_root)
           set.respond_to?(:aliases) ? set.aliases : nil
-        rescue Poetry::Core::Error
-          nil
         end
 
-        # The words Lucide files each icon under, or nil without poetry-lucide
-        # (find_icon then searches by name alone).
-        def icon_tags
-          return nil unless soft_require("poetry/lucide")
-
-          set = Poetry::Core::Icons.set(:lucide)
+        # The words the active set files each icon under, or nil (find_icon
+        # then searches by name alone).
+        #
+        # @param app_root [String, nil] the host app
+        # @return [Hash{String => Array<String>}, nil]
+        def icon_tags(app_root = nil)
+          set = icon_set(app_root)
           set.respond_to?(:tags) ? set.tags : nil
-        rescue Poetry::Core::Error
-          nil
         end
 
-        # What Lucide says it does not draw (brand marks), or nil without
-        # poetry-lucide.
-        def icon_hint
-          return nil unless soft_require("poetry/lucide")
-
-          set = Poetry::Core::Icons.set(:lucide)
+        # What the active set says it does not draw (Lucide's brand marks), or nil.
+        #
+        # @param app_root [String, nil] the host app
+        # @return [String, nil]
+        def icon_hint(app_root = nil)
+          set = icon_set(app_root)
           set.respond_to?(:hint) ? set.hint : nil
-        rescue Poetry::Core::Error
-          nil
         end
 
         # Requires a feature and answers whether it loaded.

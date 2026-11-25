@@ -6,6 +6,8 @@ require "json"
 require "open3"
 require "stringio"
 require "tmpdir"
+require "yaml"
+require "fileutils"
 
 module Poetry
   module Agent
@@ -20,8 +22,11 @@ module Poetry
                        "describe_block" => %w[name], "find_icon" => %w[query], "get_skill" => %w[name],
                        "guidance" => %w[topic], "check" => %w[path paths], "report_gap" => %w[summary],
                        "screenshot" => %w[path] }.freeze
-      # Options a command has that are no input of a tool.
-      OWN_OPTIONS = { "show" => %w[block] }.freeze
+      # Options a command has that are no input of a tool. check's are the
+      # rake task's environment switches and the run that boots the app:
+      # the check tool answers for the files it is handed, and the command
+      # is also the whole run `bin/rails poetry:check` makes.
+      OWN_OPTIONS = { "show" => %w[block], "check" => %w[since changed design boot] }.freeze
 
       ROOT = Poetry::Core::CLI
 
@@ -166,26 +171,173 @@ module Poetry
         assert_empty err
       end
 
-      def test_check_with_nothing_to_check_is_the_tools_own_refusal
-        status, data = run_json("check")
-
-        assert_equal 1, status
-        assert_equal "ERR_MISSING_ARGUMENT", data["code"]
-        assert_includes data["error"], "check: missing required argument"
-        assert_equal "bin/poetry help check", data.dig("suggestions", 0, "run")
-      end
+      BAD = %(<%= poetry_button(variant: :nope) { "Pay" } %>\n)
+      GOOD = %(<%= poetry_button { "Pay" } %>\n)
+      RAW = %(<div class="bg-red-500">x</div>\n)
 
       def test_check_reads_templates_of_the_app_it_is_working_in
-        in_app("app/views/orders/index.html.erb" => %(<%= poetry_button(variant: :nope) { "Pay" } %>\n),
-               "app/views/orders/show.html.erb" => %(<%= poetry_button { "Pay" } %>\n)) do
+        in_app("app/views/orders/index.html.erb" => BAD, "app/views/orders/show.html.erb" => GOOD) do
           bad, failed = run_json("check", "app/views/orders/index.html.erb", "app/views/orders/show.html.erb")
           good, = run_json("check", "app/views/orders/show.html.erb")
           gone, missing = run_json("check", "app/views/orders/none.html.erb")
+          _away, outside = run_json("check", File.expand_path(__FILE__))
 
           assert_equal [1, 0, 1], [bad, good, gone]
           assert_includes failed.dig("data", "text"), "app/views/orders/index.html.erb:1"
           assert_equal "ERR_INVALID_ARGUMENT", missing["code"]
           assert_includes missing["error"], "no such file in the app"
+          assert_equal "ERR_INVALID_ARGUMENT", outside["code"]
+          assert_includes outside["error"], "is outside the app"
+        end
+      end
+
+      # The findings are fields as well as lines: what a script reads.
+      def test_check_as_json_carries_each_finding_as_fields
+        in_app("app/views/orders/index.html.erb" => BAD + RAW) do
+          status, answer = run_json("check", "app/views/orders/index.html.erb")
+          data = answer.fetch("data")
+          error, warning = data.fetch("findings")
+
+          assert_equal 1, status
+          assert_equal ["FAIL", 1, 1, 0, 1, false],
+                       data.values_at("verdict", "errors", "warnings", "known", "files", "booted")
+          assert_equal ["unknown-variant", "error", "app/views/orders/index.html.erb", 1],
+                       error.values_at("rule", "severity", "file", "line")
+          assert_equal ["raw-color", "warning", 2, "bg-destructive"],
+                       warning.values_at("rule", "severity", "line", "suggestion")
+          assert_match(%r{\AFAIL - 1 error\(s\), 1 warning\(s\)\n- \[error\] app/views/orders/index.html.erb:1: },
+                       data.fetch("text"))
+        end
+      end
+
+      # One run for the command and for the check tool: the same files give
+      # the same lines.
+      def test_check_of_named_files_is_the_check_tools_answer
+        in_app("app/views/orders/index.html.erb" => BAD + RAW, "app/views/orders/show.html.erb" => GOOD,
+               "app/components/tile_component.html.erb" => "<% LIMIT = 3 %>\n<div></div>\n") do
+          paths = %w[app/views/orders/index.html.erb app/views/orders/show.html.erb
+                     app/components/tile_component.html.erb]
+          _status, out, = run_line("check", *paths)
+
+          assert_equal tool_text("check", "paths" => paths), out.chomp
+          assert_includes out, "this Ruby cannot run inside a template"
+        end
+      end
+
+      # No path is the whole app, with the findings that belong to no one
+      # template; a named file is read alone.
+      def test_check_with_no_path_sweeps_the_whole_app
+        in_app("app/views/orders/index.html.erb" => BAD, "app/views/orders/show.html.erb" => RAW,
+               "config/component_registry.yml" => "not a registry\n") do
+          status, answer = run_json("check")
+          rules = answer.dig("data", "findings").map { |finding| finding["rule"] }
+          _status, named = run_json("check", "app/views/orders/show.html.erb")
+
+          assert_equal 1, status
+          assert_equal %w[raw-color registry-invalid unknown-variant], rules.sort
+          assert_equal 2, answer.dig("data", "files")
+          assert_equal(%w[raw-color], named.dig("data", "findings").map { |finding| finding["rule"] })
+        end
+      end
+
+      # Set against a revision, a warning the file already held is counted
+      # and not listed; --changed reads what changed since, and the files
+      # git does not track yet.
+      def test_check_since_a_revision_lists_what_the_edit_brought_in
+        in_app("app/views/orders/index.html.erb" => RAW, "app/views/orders/show.html.erb" => GOOD) do |app|
+          commit_all(app)
+          File.write(File.join(app, "app/views/orders/index.html.erb"), %(#{RAW}<p class="text-blue-600">y</p>\n))
+          File.write(File.join(app, "app/views/orders/new.html.erb"), BAD)
+          _status, since = run_json("check", "app/views/orders/index.html.erb", "--since", "HEAD")
+          text = run_line("check", "app/views/orders/index.html.erb", "--since", "HEAD")[1]
+          status, changed = run_json("check", "--changed")
+          _status, wrong = run_json("check", "--since", "no revision")
+
+          assert_equal [1, 1, "HEAD"], since.fetch("data").values_at("warnings", "known", "since")
+          assert_includes text, "text-blue-600"
+          refute_includes text, "bg-red-500"
+          assert_includes text, "(1 more warning(s) were there at HEAD and are not listed)"
+          assert_equal 1, status
+          assert_equal 2, changed.dig("data", "files"), "the edited template and the new one"
+          assert_equal "ERR_INVALID_ARGUMENT", wrong["code"]
+        end
+      end
+
+      def test_check_changed_with_nothing_changed_says_so_and_passes
+        in_app("app/views/orders/index.html.erb" => BAD) do |app|
+          commit_all(app)
+          status, out, = run_line("check", "--changed")
+
+          assert_equal 0, status
+          assert_equal "PASS - 0 error(s), 0 warning(s)\nNo file changed since HEAD.\n", out
+        end
+      end
+
+      def test_check_design_adds_the_taste_tier
+        page = %(<div class="bg-gradient-to-r from-purple-500 to-pink-500 p-4">x</div>\n)
+        in_app("app/views/orders/index.html.erb" => page) do
+          plain = run_json("check", "app/views/orders/index.html.erb")[1].dig("data", "findings")
+          taste = run_json("check", "app/views/orders/index.html.erb", "--design")[1].dig("data", "findings")
+
+          assert_operator taste.size, :>, plain.size
+        end
+      end
+
+      # --boot hands the run to the app's own task: its switches as the
+      # task reads them, its findings in the command's own shape.
+      def test_check_boot_hands_the_run_to_the_apps_own_task
+        found = [{ "rule" => "unknown-variant", "severity" => "error", "line" => 1, "message" => "no variant nope" }]
+        in_app("app/views/orders/index.html.erb" => BAD) do |app|
+          found.first["file"] = File.join(File.realpath(app), "app/views/orders/index.html.erb")
+          stub_rails(app, found)
+          status, answer = run_json("check", "app/views/orders/index.html.erb", "--boot", "--since", "HEAD")
+          asked = File.read(File.join(app, "rails-was-asked")).strip
+          _status, comma = run_json("check", "app/views/orders/index.html.erb", "a,b", "--boot")
+
+          assert_equal 1, status
+          assert_equal "poetry:check[app/views/orders/index.html.erb] json=1 since=HEAD changed= design=", asked
+          assert_equal [true, "FAIL", 1], answer.fetch("data").values_at("booted", "verdict", "errors")
+          assert_equal "app/views/orders/index.html.erb", answer.dig("data", "findings", 0, "file")
+          assert_equal "ERR_INVALID_ARGUMENT", comma["code"]
+        end
+      end
+
+      def test_check_boot_says_why_when_the_app_does_not_answer
+        in_app("app/views/orders/index.html.erb" => BAD) do |app|
+          _status, none = run_json("check", "--boot")
+          stub_rails(app, nil)
+          _status, broken = run_json("check", "--changed", "--boot")
+
+          assert_equal "ERR_COMMAND_FAILED", none["code"]
+          assert_includes none["error"], "has none"
+          assert_equal "ERR_COMMAND_FAILED", broken["code"]
+          assert_includes broken["error"], "the app's own check did not run (bin/rails poetry:check, exit 1): boom"
+        end
+      end
+
+      def test_check_of_markup_takes_nothing_that_belongs_to_a_file
+        status, data = run_json("check", "--source", "<div></div>", "--since", "HEAD")
+
+        assert_equal 1, status
+        assert_equal "ERR_INVALID_ARGUMENT", data["code"]
+        assert_includes data["error"], "--source is markup that is in no file"
+      end
+
+      # A run from the committed files can be behind the app's code in one
+      # place, the app's own components: an error that names one says so.
+      def test_check_says_what_a_committed_registry_may_not_know_yet
+        tone = { "name" => "tone", "type" => "symbol", "variants" => %w[calm loud], "default" => "calm" }
+        pill = { "helper" => "status_pill", "styles" => [tone], "slots" => [], "options" => [] }
+        registry = { "components" => { "demo/pill" => pill } }
+        in_app("app/views/orders/index.html.erb" => %(<%= status_pill(tone: :shouting) %>\n),
+               "config/component_registry.yml" => YAML.dump(registry)) do
+          _status, out, = run_line("check", "app/views/orders/index.html.erb")
+
+          assert_includes out, %(tone: "shouting" is not a status_pill tone (calm, loud))
+          assert_includes out, "After changing one, run `bin/rails poetry:registry`, or check with --boot."
+        end
+        in_app("app/views/orders/index.html.erb" => BAD) do
+          refute_includes run_line("check", "app/views/orders/index.html.erb")[1], "poetry:registry"
         end
       end
 
@@ -237,7 +389,9 @@ module Poetry
 
       def test_every_example_in_help_runs_as_printed
         in_app("app/views/orders/index.html.erb" => %(<%= poetry_button { "Pay" } %>\n),
-               "app/views/orders/show.html.erb" => %(<%= poetry_button { "Pay" } %>\n)) do
+               "app/views/orders/show.html.erb" => %(<%= poetry_button { "Pay" } %>\n)) do |app|
+          commit_all(app)
+          stub_rails(app, [])
           commands.except("screenshot").each do |name, command|
             refute_empty command.examples, "#{name} has no example"
             command.examples.each do |example|
@@ -285,6 +439,53 @@ module Poetry
         assert_equal "0", out.lines.first.strip, "help loaded the server or the framework"
         %w[start build list show icons guide check gap screenshot mcp].each { |name| assert_match(/^  #{name}\s/, out) }
         assert_includes out, "The same answer through the MCP server: describe_component, describe_block"
+      end
+
+      # The reading commands load the gems standing alone: nothing of
+      # Rails, ViewComponent, the option types or the class merger. Each
+      # line is run in a process of its own kind and held against the
+      # answer this process gives with the whole framework loaded. The
+      # check's last tier needs Action View's compiler and loads that one
+      # piece itself: left out, a template whose Ruby cannot compile passed.
+      LINES = [%w[list], %w[list blocks], %w[list recipes], %w[show button --detail full], %w[show pricing],
+               %w[icons external link --limit 3], %w[guide], %w[guide deciding], %w[guide poetry-design],
+               %w[start a pricing page with three plans], %w[build an orders dashboard --step plan],
+               %w[build an orders dashboard --step probe], %w[gap Badge has no warning variant],
+               %w[show buton], ["check", "--source", BAD], %w[check app/views/orders/index.html.erb],
+               %w[check], %w[check --design]].freeze
+
+      def test_the_reading_commands_answer_alone_as_they_do_with_the_framework_loaded
+        script = <<~RUBY
+          require "bundler/setup"
+          require "poetry/core/cli"
+          require "stringio"
+          require "json"
+          ENV["BUNDLE_GEMFILE"] = ARGV.shift
+          answers = JSON.parse(ARGV.shift).map do |line|
+            out = StringIO.new
+            err = StringIO.new
+            [Poetry::Core::CLI.run(line, out: out, err: err), out.string, err.string]
+          end
+          heavy = $LOADED_FEATURES.grep(%r{/(view_component|railties|actionpack|activemodel|tailwind_merge)-})
+          puts JSON.generate("answers" => answers, "heavy" => heavy, "standalone" => Poetry::Core.standalone?)
+        RUBY
+        in_app("app/views/orders/index.html.erb" => "<% LIMIT = 3 %>\n#{BAD}#{RAW}",
+               "app/views/orders/show.html.erb" => GOOD) do |app|
+          out, err, status = Open3.capture3({ "BUNDLE_GEMFILE" => Poetry::Agent.root.join("Gemfile").to_s },
+                                            "ruby", "-e", script, File.join(app, "Gemfile"), JSON.generate(LINES),
+                                            chdir: Poetry::Agent.root.to_s)
+
+          assert_predicate status, :success?, err
+          alone = JSON.parse(out)
+
+          assert alone.fetch("standalone")
+          assert_empty alone.fetch("heavy"), "a reading command loaded part of the framework"
+          LINES.zip(alone.fetch("answers")).each do |line, answer|
+            assert_equal run_line(*line), answer, "bin/poetry #{line.join(" ")}"
+          end
+          assert_includes alone.fetch("answers")[LINES.index(%w[check app/views/orders/index.html.erb])][1],
+                          "this Ruby cannot run inside a template"
+        end
       end
 
       # A command answers once and exits, so what it loads is its cost. It
@@ -340,11 +541,34 @@ module Poetry
           end
           ENV["BUNDLE_GEMFILE"] = File.join(dir, "Gemfile")
           CLI.instance_variable_set(:@server, nil)
-          yield
+          yield dir
         end
       ensure
         ENV["BUNDLE_GEMFILE"] = original
         CLI.instance_variable_set(:@server, nil)
+      end
+
+      # Makes the app a repository with everything in it committed.
+      def commit_all(app)
+        env = { "GIT_AUTHOR_NAME" => "t", "GIT_AUTHOR_EMAIL" => "t@example.com",
+                "GIT_COMMITTER_NAME" => "t", "GIT_COMMITTER_EMAIL" => "t@example.com" }
+        [%w[init -q], %w[add -A], %w[commit -q -m first]].each do |words|
+          _out, err, status = Open3.capture3(env, "git", *words, chdir: app)
+          raise "git #{words.first}: #{err}" unless status.success?
+        end
+      end
+
+      # A bin/rails that answers the check task with these findings (nil: it
+      # fails), and records the task and the switches it was run with.
+      def stub_rails(app, findings)
+        FileUtils.mkdir_p(File.join(app, "bin"))
+        answer = findings ? "echo '#{JSON.generate(findings)}'" : "echo boom >&2; exit 1"
+        File.write(File.join(app, "bin/rails"), <<~SH)
+          #!/bin/sh
+          echo "$1 json=$POETRY_CHECK_JSON since=$POETRY_CHECK_SINCE changed=$POETRY_CHECK_CHANGED design=$POETRY_CHECK_DESIGN" > rails-was-asked
+          #{answer}
+        SH
+        File.chmod(0o755, File.join(app, "bin/rails"))
       end
     end
   end

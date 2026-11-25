@@ -17576,7 +17576,7 @@
       "path": "Poetry::Agent::CLI",
       "type": "module",
       "superclass": null,
-      "docstring": "The reading commands of `bin/poetry`. Each one is a tool of the MCP\nserver reached from a shell: its options are the tool's own inputs,\nread from the roster ({MCP::TOOLS}), and its answer is the tool's\nanswer, asked of the same server the MCP transport serves. Nothing here\ndecides anything the server does not, so the two cannot disagree.\n\nLoading this file loads the roster and nothing else of the gem; the\nserver is assembled the first time a command runs.\n\n  bin/poetry start a pricing page with three plans\n  bin/poetry show button --detail full\n  bin/poetry check app/views/orders/index.html.erb",
+      "docstring": "The reading commands of `bin/poetry`. Each one is a tool of the MCP\nserver reached from a shell: its options are the tool's own inputs,\nread from the roster ({MCP::TOOLS}), and its answer is the tool's\nanswer, asked of the same server the MCP transport serves. Nothing here\ndecides anything the server does not, so the two cannot disagree.\n\nLoading this file loads the roster and nothing else of the gem; the\nserver is assembled the first time a command runs.\n\n  bin/poetry start a pricing page with three plans\n  bin/poetry show button --detail full\n  bin/poetry check app/views/orders/index.html.erb\n\n`check` is the one command with a run of its own (poetry/agent/cli/check):\nthe sweep `bin/rails poetry:check` makes, over files or the whole app,\nwith the options that task takes as environment switches.",
       "examples": [],
       "file": "lib/poetry/agent/cli.rb",
       "methods": [
@@ -17610,7 +17610,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/cli.rb",
-          "line": 63
+          "line": 88
         },
         {
           "name": "commands_named_in",
@@ -17635,7 +17635,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/cli.rb",
-          "line": 122
+          "line": 150
         },
         {
           "name": "options_of",
@@ -17667,7 +17667,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/cli.rb",
-          "line": 159
+          "line": 187
         },
         {
           "name": "result",
@@ -17713,14 +17713,14 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/cli.rb",
-          "line": 111
+          "line": 139
         },
         {
           "name": "server",
           "scope": "class",
           "group": null,
           "signature": "server",
-          "docstring": "The server the commands ask: the one assembly the MCP transports\nserve, for the app the command line is working in. Built once. A\ncommand answers once and exits, so it loads the server alone\n(poetry/agent/mcp_server, none of the HTTP mount, the sign-in or\nthe agent protocols) and asks for no handshake text, which only\n`initialize` reads. A tool's answer is the same either way.",
+          "docstring": "The server the commands ask: the one assembly the MCP transports\nserve, for the app the command line is working in. Built once. A\ncommand answers once and exits, so it loads the server alone\n(poetry/agent/mcp_server, none of the HTTP mount, the sign-in or\nthe agent protocols) and asks for no handshake text, which only\n`initialize` reads. It reads and never renders, so the gems load\nstanding alone (poetry/core/standalone): no Rails, no ViewComponent.\nA tool's answer is the same either way.",
           "params": [],
           "return": {
             "types": [
@@ -17730,10 +17730,15 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/cli.rb",
-          "line": 95
+          "line": 122
         }
       ],
       "constants": [
+        {
+          "name": "CHECK_OPTIONS",
+          "value": "[\n  Poetry::Core::CLI::Option.new(\n    name: \"since\", type: :string,\n    description: \"a revision to set the run against (HEAD, main, a commit): a warning a file already \" \\\n                 \"held the",
+          "docstring": "What `check` takes beyond the check tool's inputs: the rake task's\nenvironment switches as options, and the run that boots the app."
+        },
         {
           "name": "LISTS",
           "value": "{ \"components\" => \"list_components\", \"blocks\" => \"list_blocks\", \"recipes\" => \"list_recipes\" }.freeze",
@@ -18669,7 +18674,7 @@
       "path": "Poetry::Agent::MCP::Bundled",
       "type": "module",
       "superclass": null,
-      "docstring": "The server as the exe assembles it: the registry root defaults to\nthe bundled poetry-ui gem, poetry-lucide's icon names power check's\nicon-membership tier, and poetry-ui's skills, helper names, and\nrecipes ride along when the gem is bundled - each a soft require,\nso the same assembly serves a core-only host. ONE assembly for the\nexe and the HTTP mount, so no surface can lag another.",
+      "docstring": "The server as the exe assembles it: the registry root defaults to\nthe bundled poetry-ui gem, the bundle's icon sets power check's\nicon-membership tier (the app's active one answers find_icon), and\npoetry-ui's skills, helper names, and recipes ride along when the\ngem is bundled - each a soft require, so the same assembly serves a\ncore-only host. ONE assembly for the exe and the HTTP mount, and\none catalog for the server's check tool and `bin/poetry check`\n({.catalog}), so no surface can lag another.",
       "examples": [],
       "file": "lib/poetry/agent/mcp/bundled.rb",
       "methods": [
@@ -18718,55 +18723,200 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/mcp/bundled.rb",
-          "line": 61
+          "line": 63
+        },
+        {
+          "name": "catalog",
+          "scope": "class",
+          "group": null,
+          "signature": "catalog(app_root: Dir.pwd, roots: nil)",
+          "docstring": "What an app's templates are checked against where the app is\nnever booted: the catalog of its committed files\n(Poetry::Core::Check::Catalog.committed), with poetry-ui's full\nhelper names when the gem is bundled. The server's check tool and\n`bin/poetry check` both ask here, so they hold one catalog.",
+          "params": [
+            {
+              "name": "app_root",
+              "types": [
+                "String"
+              ],
+              "text": "the host app"
+            },
+            {
+              "name": "roots",
+              "types": [
+                "Array<String>",
+                "nil"
+              ],
+              "text": "the registry roots; the bundle's\nand the app's when left out"
+            }
+          ],
+          "return": {
+            "types": [
+              "Poetry::Core::Check::Catalog"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/agent/mcp/bundled.rb",
+          "line": 106
         },
         {
           "name": "icon_aliases",
           "scope": "class",
           "group": null,
-          "signature": "icon_aliases",
-          "docstring": "Lucide's renamed names => current names, or nil without poetry-lucide.",
-          "params": [],
-          "return": null,
+          "signature": "icon_aliases(app_root = nil)",
+          "docstring": "The active set's renamed names => current names, or nil.",
+          "params": [
+            {
+              "name": "app_root",
+              "types": [
+                "String",
+                "nil"
+              ],
+              "text": "the host app"
+            }
+          ],
+          "return": {
+            "types": [
+              "Hash{String => String}",
+              "nil"
+            ],
+            "text": ""
+          },
           "examples": [],
           "file": "lib/poetry/agent/mcp/bundled.rb",
-          "line": 102
+          "line": 164
         },
         {
           "name": "icon_hint",
           "scope": "class",
           "group": null,
-          "signature": "icon_hint",
-          "docstring": "What Lucide says it does not draw (brand marks), or nil without\npoetry-lucide.",
-          "params": [],
-          "return": null,
+          "signature": "icon_hint(app_root = nil)",
+          "docstring": "What the active set says it does not draw (Lucide's brand marks), or nil.",
+          "params": [
+            {
+              "name": "app_root",
+              "types": [
+                "String",
+                "nil"
+              ],
+              "text": "the host app"
+            }
+          ],
+          "return": {
+            "types": [
+              "String",
+              "nil"
+            ],
+            "text": ""
+          },
           "examples": [],
           "file": "lib/poetry/agent/mcp/bundled.rb",
-          "line": 124
+          "line": 183
         },
         {
           "name": "icon_names",
           "scope": "class",
           "group": null,
-          "signature": "icon_names",
-          "docstring": "The lucide names, or nil for a host without poetry-lucide (check\nthen validates icon-name shape only).",
-          "params": [],
-          "return": null,
+          "signature": "icon_names(app_root = nil)",
+          "docstring": "The active set's names, or nil for a host without one.",
+          "params": [
+            {
+              "name": "app_root",
+              "types": [
+                "String",
+                "nil"
+              ],
+              "text": "the host app"
+            }
+          ],
+          "return": {
+            "types": [
+              "Array<String>",
+              "nil"
+            ],
+            "text": ""
+          },
           "examples": [],
           "file": "lib/poetry/agent/mcp/bundled.rb",
-          "line": 93
+          "line": 156
+        },
+        {
+          "name": "icon_set",
+          "scope": "class",
+          "group": null,
+          "signature": "icon_set(app_root = nil)",
+          "docstring": "The app's active icon set: the one its configuration names\n(Poetry::Core::Icons::Declared), from the icon gems in the bundle.\nnil where the app's choice cannot be read, or names a set no\nbundled gem provides (check then validates icon-name shape only).",
+          "params": [
+            {
+              "name": "app_root",
+              "types": [
+                "String",
+                "nil"
+              ],
+              "text": "the host app; nil answers for the default set"
+            }
+          ],
+          "return": {
+            "types": [
+              "Object",
+              "nil"
+            ],
+            "text": "the set"
+          },
+          "examples": [],
+          "file": "lib/poetry/agent/mcp/bundled.rb",
+          "line": 145
         },
         {
           "name": "icon_tags",
           "scope": "class",
           "group": null,
-          "signature": "icon_tags",
-          "docstring": "The words Lucide files each icon under, or nil without poetry-lucide\n(find_icon then searches by name alone).",
-          "params": [],
-          "return": null,
+          "signature": "icon_tags(app_root = nil)",
+          "docstring": "The words the active set files each icon under, or nil (find_icon\nthen searches by name alone).",
+          "params": [
+            {
+              "name": "app_root",
+              "types": [
+                "String",
+                "nil"
+              ],
+              "text": "the host app"
+            }
+          ],
+          "return": {
+            "types": [
+              "Hash{String => Array<String>}",
+              "nil"
+            ],
+            "text": ""
+          },
           "examples": [],
           "file": "lib/poetry/agent/mcp/bundled.rb",
-          "line": 113
+          "line": 174
+        },
+        {
+          "name": "register_manifests",
+          "scope": "class",
+          "group": null,
+          "signature": "register_manifests(app_root)",
+          "docstring": "Controllers manifests by the registries' convention, boot-free:\nevery bundled gem's and the app's own, so the check validates\nchart, agent and host controllers like core's.",
+          "params": [
+            {
+              "name": "app_root",
+              "types": [
+                "String"
+              ],
+              "text": "the host app"
+            }
+          ],
+          "return": {
+            "types": [
+              "void"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/agent/mcp/bundled.rb",
+          "line": 133
         },
         {
           "name": "server",
@@ -18806,7 +18956,32 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/mcp/bundled.rb",
-          "line": 27
+          "line": 29
+        },
+        {
+          "name": "sweep",
+          "scope": "class",
+          "group": null,
+          "signature": "sweep(app_root: Dir.pwd)",
+          "docstring": "The check's run over an app that is never booted: the sweep\n`bin/rails poetry:check` makes (Poetry::Core::Check::Sweep), told\nwhat the committed files say. `bin/poetry check` asks here.",
+          "params": [
+            {
+              "name": "app_root",
+              "types": [
+                "String"
+              ],
+              "text": "the host app"
+            }
+          ],
+          "return": {
+            "types": [
+              "Poetry::Core::Check::Sweep"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/agent/mcp/bundled.rb",
+          "line": 118
         },
         {
           "name": "watched_roots",
@@ -18832,7 +19007,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/mcp/bundled.rb",
-          "line": 41
+          "line": 43
         }
       ],
       "constants": []
@@ -19016,7 +19191,7 @@
           "name": "from_registries",
           "scope": "class",
           "group": null,
-          "signature": "from_registries(roots, helpers: nil, icon_names: nil, skills: {}, app_root: nil, recipes: [], icon_aliases: nil, icon_tags: nil, icon_hint: nil)",
+          "signature": "from_registries(roots, helpers: nil, icon_names: nil, skills: {}, app_root: nil, recipes: [], icon_aliases: nil, icon_tags: nil, icon_hint: nil, catalog: nil)",
           "docstring": "Several registry roots as one catalog (Registry.merged: later\nroots win a path collision, block templates resolve to absolute\npaths): the gems' published registries and, when the app\ncommitted its own with `bin/rails poetry:registry`, the app's -\nits components then describe, check and compose like a gem's.\n\nrubocop:disable Metrics/ParameterLists",
           "params": [
             {
@@ -19087,12 +19262,21 @@
                 "Array<Hash>"
               ],
               "text": "registry-item summaries from the owning gem"
+            },
+            {
+              "name": "catalog",
+              "types": [
+                "Poetry::Core::Check::Catalog",
+                "#call",
+                "nil"
+              ],
+              "text": "what the\ncheck tool reads against, or a zero-arg callable returning it\n(asked again when the server takes its state from changed\nfiles); nil builds one from the roots and the icon names given"
             }
           ],
           "return": null,
           "examples": [],
           "file": "lib/poetry/agent/mcp/server.rb",
-          "line": 99
+          "line": 103
         },
         {
           "name": "from_registry",
@@ -19195,7 +19379,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/agent/mcp/server.rb",
-          "line": 142
+          "line": 147
         },
         {
           "name": "apps",
@@ -19220,7 +19404,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/mcp/server.rb",
-          "line": 320
+          "line": 325
         },
         {
           "name": "configuration",
@@ -19232,7 +19416,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/agent/mcp/server.rb",
-          "line": 217
+          "line": 222
         },
         {
           "name": "handle",
@@ -19258,7 +19442,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/mcp/server.rb",
-          "line": 332
+          "line": 337
         },
         {
           "name": "initialize",
@@ -19336,7 +19520,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/mcp/server.rb",
-          "line": 165
+          "line": 170
         },
         {
           "name": "inspect",
@@ -19353,7 +19537,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/mcp/server.rb",
-          "line": 251
+          "line": 256
         },
         {
           "name": "instructed",
@@ -19379,7 +19563,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/mcp/server.rb",
-          "line": 276
+          "line": 281
         },
         {
           "name": "instructions",
@@ -19397,7 +19581,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/mcp/server.rb",
-          "line": 285
+          "line": 290
         },
         {
           "name": "mcp",
@@ -19414,7 +19598,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/mcp/server.rb",
-          "line": 261
+          "line": 266
         },
         {
           "name": "notify",
@@ -19444,7 +19628,7 @@
             }
           ],
           "file": "lib/poetry/agent/mcp/server.rb",
-          "line": 238
+          "line": 243
         },
         {
           "name": "refreshed_by",
@@ -19469,7 +19653,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/mcp/server.rb",
-          "line": 305
+          "line": 310
         },
         {
           "name": "serve",
@@ -19496,7 +19680,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/agent/mcp/server.rb",
-          "line": 342
+          "line": 347
         }
       ],
       "constants": [
