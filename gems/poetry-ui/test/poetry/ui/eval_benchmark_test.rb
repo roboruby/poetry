@@ -2,6 +2,7 @@
 
 require "test_helper"
 require "tmpdir"
+require "open3"
 require_relative "../../../eval/runner"
 require_relative "../../../eval/judge"
 require_relative "../../../eval/benchmark"
@@ -156,9 +157,10 @@ module Poetry
           assert_predicate host.join("bin/poetry-check-hook"), :executable?
           assert_equal({ "hooks" => Poetry::EditorGenerator::CLAUDE_HOOKS.transform_values { |entry| [entry] } },
                        JSON.parse(host.join(".claude/settings.json").read))
-          assert_predicate host.join("bin/rails"), :executable?
-          assert_match(/^\s*"poetry:check"\)$/, host.join("bin/rails").read,
-                       "the fixture answers the hook's call at a stop as well as after an edit")
+          assert_predicate host.join("bin/poetry"), :executable?
+          assert_includes host.join("bin/poetry").read, %(File.join(host, "app/**/*.html.erb")),
+                          "the fixture answers the hook's call at a stop as well as after an edit"
+          assert_predicate Open3.capture3("ruby", "-c", host.join("bin/poetry").to_s).last, :success?
           refute_path_exists bench.host_root("raw_tailwind").join(".claude/settings.json")
 
           with_env("POETRY_BENCH_INSTALLED" => nil) { bench.build_hosts! }

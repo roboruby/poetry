@@ -111,7 +111,7 @@ module Poetry
         }
       }.freeze
       # The files the installed treatment adds, from the host's root.
-      INSTALL_FILES = %w[bin/poetry-check-hook bin/rails .claude/settings.json].freeze
+      INSTALL_FILES = %w[bin/poetry-check-hook bin/poetry .claude/settings.json].freeze
 
       def self.toolbelt(arm)
         belt = TOOLBELTS.fetch(arm)
@@ -628,11 +628,12 @@ module Poetry
 
       # What an install leaves in an app for Claude Code: the check hook,
       # byte for byte, registered as the generator registers it. The hook
-      # runs `bin/rails poetry:check[<template>]` after an edit and
-      # `bin/rails poetry:check` at a stop; this fixture has no app to
-      # boot, so its bin/rails hands those two to the gem checkout, as
-      # bin/check does. The fixture is no repository, so at a stop every
-      # template it holds counts as changed.
+      # runs `bin/poetry check <templates> --since HEAD` after an edit and
+      # `bin/poetry check --changed` at a stop; this fixture has no app and
+      # no bundle of its own, so its bin/poetry hands that one command to
+      # the gem checkout's task, as bin/check does, and prints the findings
+      # in the document the command line prints. The fixture is no
+      # repository, so at a stop every template it holds counts as changed.
       def write_install_hook(host)
         hook = host.join("bin/poetry-check-hook")
         hook.write(@ui_root.join(HOOK_TEMPLATE).read)
@@ -640,30 +641,49 @@ module Poetry
         settings = host.join(".claude/settings.json")
         FileUtils.mkdir_p(settings.dirname)
         settings.write("#{JSON.pretty_generate(HOOK_SETTINGS)}\n")
-        rails = host.join("bin/rails")
-        rails.write(<<~SH)
-          #!/usr/bin/env bash
-          # Fixture stand-in for an app's bin/rails: this checkout has no app
-          # to boot, so the task the check hook runs goes to the gem checkout.
-          set -euo pipefail
-          host="$PWD"
-          case "${1:-}" in
-            "poetry:check["*"]")
-              target="${1#poetry:check[}"
-              target="${target%]}"
-              case "$target" in /*) abs="$target" ;; *) abs="$host/$target" ;; esac
-              cd #{@ui_root.to_s.inspect} && exec bundle exec rake "poetry:check[$abs]"
-              ;;
-            "poetry:check")
-              cd #{@ui_root.to_s.inspect} && exec bundle exec rake "poetry:check[$host/app/**/*.html.erb]"
-              ;;
-            *)
-              echo "bin/rails: only poetry:check and poetry:check[<template>] run in this fixture" >&2
-              exit 64
-              ;;
-          esac
-        SH
-        rails.chmod(0o755)
+        FileUtils.rm_f(host.join("bin/rails"))
+        launcher = host.join("bin/poetry")
+        launcher.write(<<~RUBY)
+          #!/usr/bin/env ruby
+          # frozen_string_literal: true
+
+          # Fixture stand-in for an app's bin/poetry: this checkout has no app
+          # and no bundle of its own, so the one command the check hook runs,
+          # `check`, goes to the gem checkout's task, and its findings come
+          # back in the document the command line prints.
+          require "json"
+          require "open3"
+
+          host = Dir.pwd
+          words = ARGV.dup
+          unless words.shift == "check"
+            warn "bin/poetry: only check runs in this fixture"
+            exit 64
+          end
+          since = words.index("--since")
+          words.slice!(since, 2) if since
+          paths = words.reject { |word| word.start_with?("--") }
+          targets = paths.empty? ? [File.join(host, "app/**/*.html.erb")] : paths.map { |path| File.expand_path(path, host) }
+          out, err, status = Open3.capture3({ "POETRY_CHECK_JSON" => "1" }, "bundle", "exec", "rake",
+                                            "poetry:check[\#{targets.join(",")}]", chdir: #{@ui_root.to_s.inspect})
+          findings = begin
+            JSON.parse(out)
+          rescue JSON::ParserError
+            nil
+          end
+          unless findings.is_a?(Array)
+            puts JSON.generate("poetry" => 1, "code" => "ERR_COMMAND_FAILED", "suggestions" => [],
+                               "error" => "the check did not run (exit \#{status.exitstatus}): \#{err.lines.last(3).join.strip}")
+            exit 1
+          end
+          findings.each { |finding| finding["file"] = finding["file"].to_s.delete_prefix("\#{host}/") }
+          errors = findings.count { |finding| finding["severity"] == "error" }
+          puts JSON.generate("poetry" => 1, "type" => "check",
+                             "data" => { "verdict" => errors.zero? ? "PASS" : "FAIL", "errors" => errors,
+                                         "warnings" => findings.size - errors, "findings" => findings })
+          exit(errors.zero? ? 0 : 1)
+        RUBY
+        launcher.chmod(0o755)
       end
 
       # The bundle the server runs out of. The executable has shipped in

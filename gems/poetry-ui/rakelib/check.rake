@@ -28,16 +28,16 @@ def poetry_check_compile
 end
 
 namespace :poetry do
-  desc "Lint consumer ERB against the poetry registry (glob arg; POETRY_CHECK_JSON=1 for JSON)"
+  desc "Lint consumer ERB against the poetry registry (a glob arg, or several; POETRY_CHECK_JSON=1 for JSON)"
   task :check, [:glob] do |_task, args|
     poetry_ui_boot!
 
-    glob = args[:glob] || "app/**/*.html.erb"
-    paths = Dir.glob(glob)
+    globs = [args[:glob] || "app/**/*.html.erb", *args.extras]
+    paths = globs.flat_map { |glob| Dir.glob(glob) }.uniq
     if paths.empty?
       # Tripwire floor: an empty glob means the path is wrong (or the boot
       # is broken), and a linter that scanned nothing must not pass green.
-      abort "poetry check: no files matched #{glob.inspect} - check the glob/path"
+      abort "poetry check: no files matched #{globs.join(", ").inspect} - check the glob/path"
     end
 
     findings = Poetry::Core::Check::Runner.new(poetry_check_catalog, compile: poetry_check_compile).run(paths)

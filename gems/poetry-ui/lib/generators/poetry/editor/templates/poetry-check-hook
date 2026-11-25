@@ -5,8 +5,14 @@
 # `poetry check` on the app templates an agent touched and hands the
 # findings straight back to the agent, so the check runs after EVERY edit
 # and before the agent finishes, instead of when it remembers to. Stdlib
-# only; the check itself runs through bin/rails, so it sees the same
-# registry, icon set, and charts the rake task sees.
+# only; the check itself is `bin/poetry check`, the run `bin/rails
+# poetry:check` makes.
+#
+# After an edit the app is not booted: the check reads the committed
+# registries, the bundle's icon sets and the app's own files, and answers
+# in a fraction of the time a boot takes. At a stop it is: once in a
+# turn, the run that knows the app's components as loaded is worth its
+# wait. An app that cannot boot is still checked, from the committed files.
 #
 #   bin/poetry-check-hook [editor] [event]
 #
@@ -40,10 +46,10 @@
 # Claude Code's file registered and Cursor made is left to Cursor's own
 # registration when the project has one, so the check never runs twice.
 #
-# Anything that is not an app template exits 0 without booting Rails. After
-# an edit, a check that cannot run at all exits 1, which every editor reads
-# as "no verdict"; at a stop it answers {} and explains on stderr. Either
-# way the loop fails open, never closed.
+# Anything that is not an app template exits 0 without running the check.
+# After an edit, a check that cannot run at all exits 1, which every editor
+# reads as "no verdict"; at a stop it answers {} and explains on stderr.
+# Either way the loop fails open, never closed.
 
 require "json"
 require "open3"
@@ -57,22 +63,28 @@ def quiet
   exit 0
 end
 
-# poetry:check over one glob (or the default sweep), as parsed findings.
-# nil when the check could not run or did not answer with a list.
-def run_check(root, glob: nil, env: {})
-  task = glob ? "poetry:check[#{glob}]" : "poetry:check"
-  stdout, stderr, status = Open3.capture3({ "POETRY_CHECK_JSON" => "1" }.merge(env), "bin/rails", task, chdir: root)
-  findings = begin
+# `bin/poetry check` with these words, as parsed findings: each names its
+# file from the app's root. nil when the check could not run or did not
+# answer with a verdict (a failing verdict exits 1 too, so the answer is
+# read whatever the status). An app whose launcher is gone is asked
+# through Bundler.
+def run_check(root, *words)
+  launcher = File.file?(File.join(root, "bin/poetry")) ? ["bin/poetry"] : %w[bundle exec poetry]
+  stdout, stderr, status = Open3.capture3(*launcher, "check", *words, "--json", chdir: root)
+  answer = begin
     JSON.parse(stdout)
   rescue JSON::ParserError
     nil
   end
+  answer = {} unless answer.is_a?(Hash)
+  findings = answer["data"]["findings"] if answer["data"].is_a?(Hash)
   return findings if findings.is_a?(Array)
 
-  warn "poetry check hook: poetry:check did not run (exit #{status.exitstatus})\n#{stderr.lines.last(10).join}"
+  why = answer["error"] || stderr.lines.last(10).join
+  warn "poetry check hook: poetry check did not run (exit #{status.exitstatus})\n#{why}"
   nil
 rescue SystemCallError => e
-  warn "poetry check hook: could not run bin/rails (#{e.message})"
+  warn "poetry check hook: could not run #{launcher.join(" ")} (#{e.message})"
   nil
 end
 
@@ -151,16 +163,23 @@ if event == "stop"
               end
   quiet if continued
 
-  findings = run_check(root, env: { "POETRY_CHECK_CHANGED" => "1" })
+  # The run that boots the app; where the app cannot boot, the run from
+  # the committed files, so a turn is never let go unchecked for a
+  # reason the templates had no part in.
+  findings = run_check(root, "--changed", "--boot") || run_check(root, "--changed")
   quiet if findings.nil?
 
-  inside = ->(file) { [root, resolved].uniq.find { |folder| file.to_s.start_with?("#{folder}/app/") } }
-  errors = findings.select { |finding| finding["severity"] == "error" && inside.call(finding["file"]) }
+  # A file as the app names it: the check answers from the app's root,
+  # and a path that came back whole is cut at either spelling of it.
+  named = lambda do |file|
+    [root, resolved].uniq.reduce(file.to_s) { |name, folder| name.delete_prefix("#{folder}/") }
+  end
+  errors = findings.select do |finding|
+    finding["severity"] == "error" && named.call(finding["file"]).start_with?("app/")
+  end
   quiet if errors.empty?
 
-  lines = errors.map do |finding|
-    line_for(finding, file: finding["file"].delete_prefix("#{inside.call(finding["file"])}/"))
-  end
+  lines = errors.map { |finding| line_for(finding, file: named.call(finding["file"])) }
   report = ["poetry check: #{errors.size} error(s) in the templates changed since the last commit - an error " \
             "raises or misrenders at render time; fix them before finishing, then re-run poetry check",
             *lines].join("\n")
@@ -185,13 +204,15 @@ templates = edited.filter_map do |path|
 end
 exit 0 if templates.empty?
 
-# Set against the last commit: a warning the file held there comes back
-# marked known, and is counted here without being listed.
-checked = templates.to_h do |template|
-  findings = run_check(root, glob: template, env: { "POETRY_CHECK_SINCE" => "HEAD" })
-  exit 1 if findings.nil?
+# One run for every template edited, set against the last commit: a
+# warning the file held there comes back marked known, and is counted
+# here without being listed.
+findings = run_check(root, *templates, "--since", "HEAD")
+exit 1 if findings.nil?
 
-  known, fresh = findings.partition { |finding| finding["known"] }
+checked = templates.to_h do |template|
+  own = findings.select { |finding| [template, File.join(resolved, template)].include?(finding["file"]) }
+  known, fresh = own.partition { |finding| finding["known"] }
   [template, [fresh, known.size]]
 end
 checked = checked.reject { |_template, (fresh, _known)| fresh.empty? }

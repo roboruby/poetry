@@ -174,8 +174,10 @@ leaves in an app today and the first hosts did not have: the check hook
 template the agent writes and its errors go back to the agent, and runs once
 more when the agent is about to finish, where errors send it back once (since
 2026-11-24; a run before that had the edit's check alone), and
-`find_icon` on the belt. The fixture has no app to boot, so its `bin/rails`
-hands the hook's task to the gem checkout, as `bin/check` does. Off by
+`find_icon` on the belt. The hook runs `bin/poetry check` (since 2026-11-25; before
+that it ran `bin/rails poetry:check`). The fixture has no app and no bundle of
+its own, so its `bin/poetry` hands that one command to the gem checkout and
+prints the findings as the command line does, as `bin/check` does. Off by
 default: the standing benchmark's hosts stay as they were pre-registered. A
 run with it on records `"installed": true` in its manifest's config, and a
 host built with it is built clean again for a run without it. It adds to the

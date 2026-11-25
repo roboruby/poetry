@@ -2167,7 +2167,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/attachment_broadcasts.rb",
-          "line": 132
+          "line": 134
         },
         {
           "name": "broadcast_blob",
@@ -2199,7 +2199,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/attachment_broadcasts.rb",
-          "line": 161
+          "line": 163
         },
         {
           "name": "broadcasts_attachment_updates_for",
@@ -2241,7 +2241,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/attachment_broadcasts.rb",
-          "line": 46
+          "line": 48
         },
         {
           "name": "channel",
@@ -2253,7 +2253,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/ui/attachment_broadcasts.rb",
-          "line": 91
+          "line": 93
         },
         {
           "name": "logger",
@@ -2271,7 +2271,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/attachment_broadcasts.rb",
-          "line": 151
+          "line": 153
         },
         {
           "name": "register",
@@ -2320,7 +2320,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/attachment_broadcasts.rb",
-          "line": 102
+          "line": 104
         },
         {
           "name": "registration_for",
@@ -2354,7 +2354,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/attachment_broadcasts.rb",
-          "line": 115
+          "line": 117
         },
         {
           "name": "registrations",
@@ -2371,7 +2371,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/attachment_broadcasts.rb",
-          "line": 56
+          "line": 58
         },
         {
           "name": "renderer",
@@ -2388,7 +2388,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/attachment_broadcasts.rb",
-          "line": 67
+          "line": 69
         },
         {
           "name": "renderer=",
@@ -2406,7 +2406,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/ui/attachment_broadcasts.rb",
-          "line": 76
+          "line": 78
         },
         {
           "name": "rendering_controller",
@@ -2423,7 +2423,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/attachment_broadcasts.rb",
-          "line": 84
+          "line": 86
         }
       ],
       "constants": []
@@ -2451,7 +2451,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/attachment_broadcasts.rb",
-          "line": 29
+          "line": 31
         },
         {
           "name": "stream=",
@@ -2476,7 +2476,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/attachment_broadcasts.rb",
-          "line": 29
+          "line": 31
         },
         {
           "name": "stream_for",
@@ -2501,7 +2501,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/attachment_broadcasts.rb",
-          "line": 34
+          "line": 36
         },
         {
           "name": "variant",
@@ -2518,7 +2518,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/attachment_broadcasts.rb",
-          "line": 29
+          "line": 31
         },
         {
           "name": "variant=",
@@ -2543,7 +2543,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/attachment_broadcasts.rb",
-          "line": 29
+          "line": 31
         }
       ],
       "constants": []
@@ -5675,7 +5675,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/check_catalog.rb",
-          "line": 38
+          "line": 61
         },
         {
           "name": "errors",
@@ -5707,6 +5707,23 @@
           ],
           "file": "lib/poetry/ui/check_catalog.rb",
           "line": 26
+        },
+        {
+          "name": "tiers",
+          "scope": "class",
+          "group": null,
+          "signature": "tiers",
+          "docstring": "The findings of a whole app that this gem owns, each a callable\nhanded the app's root: what a caller of the sweep\n(Poetry::Core::Check::Sweep) passes as its tiers. There is one: a\nTailwind entry with neither preflight nor poetry's reset floor,\nwhich leaves the components without the normalizations they lean\non (measured against the golden corpus). One line, like the\ninstaller's.",
+          "params": [],
+          "return": {
+            "types": [
+              "Array<#call>"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/ui/check_catalog.rb",
+          "line": 43
         }
       ],
       "constants": [
