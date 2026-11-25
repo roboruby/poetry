@@ -8,6 +8,7 @@ require "open3"
 require_relative "../editor_choice"
 require_relative "../skills_section"
 require_relative "../launcher"
+require_relative "../check_hook"
 
 module Poetry
   # `rails g poetry:editor` - wire the poetry agent surface into the editors a
@@ -147,15 +148,11 @@ module Poetry
     # templates itself, since no hook's matcher can see a file path. Each
     # registration names its editor, so the script knows whose file made
     # the call: Cursor runs Claude Code's hooks as well as its own.
-    HOOK_SCRIPT = "bin/poetry-check-hook"
+    HOOK_SCRIPT = Generators::CheckHook::SCRIPT
     # Where the hook is registered, by editor: the file, and the two
-    # events (after an edit, at a stop).
-    HOOK_HOMES = {
-      "claude" => [".claude/settings.json", "Claude Code, PostToolUse on Edit/Write", "Stop"],
-      "cursor" => [".cursor/hooks.json", "Cursor, postToolUse on Write", "stop"],
-      "codex" => [".codex/hooks.json", "Codex, PostToolUse on apply_patch", "Stop"],
-      "gemini" => [".gemini/settings.json", "Gemini CLI, AfterTool on write_file/replace", "AfterAgent"]
-    }.freeze
+    # events (after an edit, at a stop). `bin/poetry doctor` reads the
+    # same names back (Generators::CheckHook).
+    HOOK_HOMES = Generators::CheckHook::HOMES
     # Claude Code's entries, one for each event: PostToolUse on the
     # file-editing tools, and Stop.
     CLAUDE_HOOKS = {
@@ -166,7 +163,7 @@ module Poetry
     }.freeze
     # The events that are the editor's "about to finish", by editor: what
     # --no-stop-gate leaves out, and takes out of a file that has it.
-    STOP_EVENTS = { "claude" => "Stop", "cursor" => "stop", "codex" => "Stop", "gemini" => "AfterAgent" }.freeze
+    STOP_EVENTS = Generators::CheckHook::STOP_EVENTS
 
     desc "Wire poetry's MCP server + component snippets + Herb and Stimulus LSP config + the check hook into " \
          "your editors (.mcp.json / .cursor/mcp.json / .vscode/mcp.json / .codex/config.toml / " \

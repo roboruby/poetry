@@ -14604,6 +14604,7 @@ form_builder:
   - enum
 internals:
 - Poetry::Generators::AgentsSection
+- Poetry::Generators::CheckHook
 - Poetry::Generators::SkillsSection
 - Poetry::Ui::Autocomplete::Component::Item
 - Poetry::Ui::Breadcrumb::Component::Entry
@@ -14629,6 +14630,7 @@ internals:
 - Poetry::Ui::ContextMenu::RadioGroup
 - Poetry::Ui::ContextMenu::Sub
 - Poetry::Ui::DataTable::Component::Column
+- Poetry::Ui::Doctor
 - Poetry::Ui::DropdownMenu::Group
 - Poetry::Ui::DropdownMenu::RadioGroup
 - Poetry::Ui::DropdownMenu::Sub

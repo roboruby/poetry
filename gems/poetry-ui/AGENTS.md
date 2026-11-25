@@ -78,6 +78,17 @@ visual fragments under `themes/`.
 - CI (`.github/workflows/main.yml`) adds `bundle-audit` and the Herb
   linter (`rake herb:lint`, rules pinned in `.herb.yml`).
 
+## The health check
+
+`bin/poetry doctor` (`lib/poetry/ui/doctor.rb`, registered in
+`lib/poetry/ui/cli.rb`) reads an install back against what this version
+writes. It lives here because the generators do. A new file a generator
+writes for agents or editors gets a check there, with an app that fails
+it and an app that passes it in `test/poetry/ui/doctor_test.rb`. It never
+writes and never boots the app: what needs the classes loaded is named as
+left to `bin/rails poetry:verify`. The hook's names are shared with the
+editor generator through `Poetry::Generators::CheckHook`.
+
 ## The two fidelity ledgers
 
 Every theme and every dictionary is held against the pinned source (a
