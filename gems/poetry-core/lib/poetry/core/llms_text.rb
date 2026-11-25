@@ -26,9 +26,10 @@ module Poetry
         "derives label, value, error and required from the object; never hand-wire a field inside one.",
         "State lives in the record, the form, the URL, a cookie or an attribute on the element, never in a " \
         "client-side store - a Turbo morph keeps what the client changed.",
-        "Check comes LAST: run `bin/rails poetry:check` as the final action after the last edit - it validates " \
-        "components, options, variants, icon names and Stimulus wiring against these contracts, and an edit " \
-        "made after the last check is unverified markup."
+        "Check comes LAST: run `bin/poetry check <the files you wrote>` as the final action after the last edit " \
+        "(`bin/rails poetry:check` in an app with no `bin/poetry` yet) - it validates components, options, " \
+        "variants, icon names and Stimulus wiring against these contracts, and an edit made after the last " \
+        "check is unverified markup."
       ].freeze
 
       # The rules as the markdown section the surfaces print.

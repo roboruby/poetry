@@ -68,6 +68,7 @@
 
 ### Changed
 
+- The usage skill and the llms.txt usage rule name `bin/poetry check <the files you wrote>` as the last action, with `bin/rails poetry:check` for an app with no `bin/poetry` yet.
 - A registry file is parsed once for each state of it (its modification time, size and inode), and every reader gets a copy of its own. One command asked whether a root publishes a registry, then read it, then read it again for another surface, and poetry-ui's file is half a megabyte.
 - The tier of the check that reads a template's own Ruby (an icon named in its data, Ruby that cannot compile inside a template) loads Action View's compiler itself. It ran wherever something else had loaded Action View, and was silently off where nothing had.
 - A dialog closes when a form inside it submits successfully (`turbo:submit-end` with `success`): the redirect back is a morph refresh, and the morph guard would otherwise keep open the dialog the client opened. A failed submission re-renders inside it, so it stays; a form outside the panel does not close it. Sheet and Drawer inherit it.

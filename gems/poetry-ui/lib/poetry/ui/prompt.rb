@@ -24,7 +24,7 @@ module Poetry
           3. Usage rules:
           #{rules}
           4. The catalog: /poetry/llms.txt (index and blocks) and /poetry/llms-full.txt (full contracts and Stimulus wiring) on this app, or the poetry MCP server when poetry-agent is bundled (`bin/rails g poetry:editor` wires it into every editor) - prefer its `compose` tool to start and its `check` tool while iterating.
-          5. Check comes LAST: run `bin/rails poetry:check` as your final action, after your last edit, and report what it found.
+          5. Check comes LAST: run `bin/poetry check` on the files you wrote as your final action, after your last edit, and report what it found.
         PROMPT
       end
     end

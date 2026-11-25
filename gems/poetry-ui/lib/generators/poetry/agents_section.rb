@@ -84,13 +84,15 @@ module Poetry
             entry written by hand in the same file is kept across regenerations.
           - Machine catalog: `/poetry/llms.txt` (index + blocks) and `/poetry/llms-full.txt`
             (full contracts + Stimulus wiring: targets / values / actions / events).
-          - Check comes LAST: `bin/rails poetry:check` as the FINAL action, after
-            the last edit (unknown components/slots/variants/wiring, icon names,
-            enum values, typed-slot props, helper + setter arity, yield-less
-            blocks, setter keywords, required content blocks, required slots,
-            component templates Herb will not compile, did-you-mean,
-            `POETRY_CHECK_JSON=1` for JSON; `poetry:install` adds the `herb` gem it
-            parses with, unless Rails brings it). An edit
+          - Check comes LAST: `bin/poetry check <the files you wrote>` as the FINAL
+            action, after the last edit (unknown components/slots/variants/wiring,
+            icon names, enum values, typed-slot props, helper + setter arity,
+            yield-less blocks, setter keywords, required content blocks,
+            required slots, component templates Herb will not compile,
+            did-you-mean, `--json` for JSON; it does not boot the app. No
+            `bin/poetry` in the app yet: `bin/rails poetry:check`.
+            `poetry:install` adds the `herb` gem it parses with, unless Rails
+            brings it). An edit
             made after your last check is unverified markup - re-run it. Mailer
             templates (`*_mailer/`, the mailer layout) keep their inline colors:
             email has no tokens, so the raw-color rule is quiet there. Values that

@@ -48,10 +48,11 @@ poetry gems, regenerate with `bin/rails g poetry:skill`.
   at `full` lists them); a form becomes a tool with
   `poetry_webmcp_form(tool: { name:, description: })` (autosubmit is
   GET-only). Needs the poetry-agent gem; check gates the opt-ins.
-- Check comes LAST: run `bin/rails poetry:check` (or the poetry MCP
-  `check` tool - instant, no app boot) as the FINAL action, after
-  your last edit. An edit made after your last check is unverified
-  markup - re-run check before finishing, every time.
+- Check comes LAST: run `bin/poetry check <the files you wrote>` (or
+  the poetry MCP `check` tool; neither boots the app) as the FINAL action, after
+  your last edit. No `bin/poetry` in the app yet:
+  `bin/rails poetry:check`. An edit made after your last check is
+  unverified markup - re-run check before finishing, every time.
 
 ## Find your component
 

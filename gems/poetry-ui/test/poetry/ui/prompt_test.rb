@@ -17,7 +17,8 @@ module Poetry
         assert_includes prompt, "bin/rails g poetry:editor"
         assert_includes prompt, "/poetry/llms-full.txt"
         Poetry::Core::LlmsText::USAGE_RULES.each { |rule| assert_includes prompt, "- #{rule}" }
-        assert_match(%r{\A5\. Check comes LAST: run `bin/rails poetry:check` as your final action}, prompt.lines.last)
+        assert_match(%r{\A5\. Check comes LAST: run `bin/poetry check` on the files you wrote as your final action},
+                     prompt.lines.last)
       end
 
       def test_the_rake_task_prints_the_prompt
