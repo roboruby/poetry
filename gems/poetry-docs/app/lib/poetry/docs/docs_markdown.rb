@@ -89,7 +89,7 @@ module Poetry
           <<~MD
             #{header(entry)}
 
-            `bin/rails g poetry:editor` wires Poetry's MCP server and registry-driven snippets into the editors in use (VS Code, Cursor, Claude Code, Codex, Gemini CLI; a paste-block for Zed and RubyMine): safe MCP-config upserts (`.mcp.json`: command `bundle`, args `["exec", "poetry-agent"]`), per-editor snippet formats, and the Figma / Paper design-tool token bridges. The MCP server serves thirteen tools from the live registry with no app boot - `compose`, `build_page`, `list_components`, `describe_component`, `check`, `list_blocks`, `describe_block`, `list_recipes`, `find_icon`, `get_skill`, `guidance`, `report_gap`, and `screenshot`.
+            `bin/rails g poetry:editor` wires Poetry's MCP server and registry-driven snippets into the editors in use (VS Code, Cursor, Claude Code, Codex, Gemini CLI, OpenCode; a paste-block for Claude Desktop, Zed, Devin Desktop and RubyMine, which name the app's `bin/poetry mcp` by its full path): safe MCP-config upserts (`.mcp.json`: command `bundle`, args `["exec", "poetry-agent"]`), per-editor snippet formats, and the Figma / Paper design-tool token bridges. The MCP server serves thirteen tools from the live registry with no app boot - `compose`, `build_page`, `list_components`, `describe_component`, `check`, `list_blocks`, `describe_block`, `list_recipes`, `find_icon`, `get_skill`, `guidance`, `report_gap`, and `screenshot`.
 
             Rails 8.2 made Herb its ERB engine and Poetry's templates are gated to parse and compile under it, so the Herb toolchain works on a Poetry app: the language server (VS Code Herb LSP, Zed's Ruby extension, `@herb-tools/language-server` for Neovim; Stimulus LSP runs on the same language service and resolves your controllers, while `poetry:editor` lists Poetry's identifiers in `.stimulus-lsp/config.json` so hand-written `poetry--...` descriptors are never "invalid controllers" - `bin/rails poetry:check` validates those, `data:` keywords on Poetry helpers included), `npx --yes @herb-tools/linter app` in CI, and `bundle exec herb actionview check .` for the render graph. `poetry:editor` also writes `.herb.yml` (kept if you have one): `framework: actionview`, a pinned linter `version`, and one rule off until the upstream fix lands - `html-no-nested-forms`, which reads a form inside a block helper as a form nested in another form (marcoroth/herb#2708). The formatter is an upstream preview; Poetry's own templates are not run through it because it rewraps the inline one-liners the components depend on. What Poetry guarantees under Herb, ReActionView and slots is in the Herb and ReActionView guide (/herb).
           MD
@@ -201,6 +201,19 @@ module Poetry
             #{header(entry)}
 
             `Poetry::Ui::DataTable::State.from_params(params, sortable: %w[...])` sanitizes at the door - `sort` survives only the whitelist, `dir` only asc/desc - so `state.order_clause` is injection-safe by construction; the controller owns the scope and passes `total:` as a page count. In the view, `poetry_data_table(rows:, state:, total:, path:)` declares columns with `table.with_column("Title", key: :title, sortable: true) { |row| ... }`; a sortable key missing from the whitelist raises at render. `sticky_header: true` needs a `container_class:` height cap; `selectable:` adds a checkbox column posting `selected_ids[]`; `frame:` scopes Turbo round trips while the URL advances. Sort affordances are real links with `aria-sort`; the filter is a labelled GET form.
+          MD
+        end
+
+        # The Command Line page's mirror.
+        def cli(entry)
+          <<~MD
+            #{header(entry)}
+
+            `bin/poetry` is one front door to what Poetry answers from a terminal. `bin/rails g poetry:install` writes it into the app beside `bin/rails`; it runs the version of Poetry the bundle holds. Run it as `bin/poetry`: a bare `poetry` on the path may be another program of that name.
+
+            The reading commands are the tools of the MCP server asked from a shell (`start`, `build`, `list`, `show`, `icons`, `guide`, `check`, `gap`, `screenshot`): the same server answers, so an answer is the same either way, and a command's options are its tool's inputs. Where an agent has the MCP tools they are the better route, since one process serves the whole session. `bin/poetry mcp` starts that server, and by its full path it does so from any folder. The generators and rake tasks have no command of their own yet; `bin/poetry` lists each with the line that runs it.
+
+            For a script: `--json` on any command answers with one JSON document, `{poetry, type, data, meta}` for an answer and `{poetry, error, code, suggestions}` for a refusal. The exit status is 0 or 1, the same with and without `--json`, and 1 also for a failing verdict. An error's code keeps its meaning and is never removed. `bin/poetry manifest --json` is the whole command line as data. It never asks a question, never reads standard input, and prints the same bytes to a terminal and to a pipe.
           MD
         end
 

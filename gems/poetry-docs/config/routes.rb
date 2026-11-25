@@ -38,6 +38,7 @@ Poetry::Docs::Engine.routes.draw do
   get "herb" => "docs#herb", as: :herb_guide
   get "stable-ids" => "docs#stable_ids", as: :stable_ids
   get "data-table" => "docs#data_table", as: :data_table_guide
+  get "cli" => "docs#cli", as: :cli
   get "mcp-server" => "docs#mcp", as: :mcp
   get "webmcp" => "docs#webmcp", as: :webmcp
   get "ag-ui" => "docs#agui", as: :agui

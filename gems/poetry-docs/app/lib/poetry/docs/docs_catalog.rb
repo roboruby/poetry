@@ -152,6 +152,11 @@ module Poetry
                   description: "What Poetry guarantees by construction - required accessible names, " \
                            "Field-chain aria wiring, native form participation, overlay focus - " \
                            "and the keyboard and screen-reader checklist for verifying your app."),
+        Entry.new(slug: "cli", title: "Command Line", section: "docs", icon: :terminal,
+                  description: "bin/poetry: one front door to what Poetry answers from a terminal - where to " \
+                               "begin a page, what a component takes, the linter's verdict - for an agent " \
+                               "with a shell and no MCP connection, and for a person. JSON on every " \
+                               "command, an exit status of 0 or 1, and error codes that only grow."),
         Entry.new(slug: "mcp-server", title: "MCP Server", section: "docs", icon: :plug,
                   description: "The boot-free MCP server behind agent workflows: what each of the " \
                            "ten registry-backed tools does and when an agent reaches for it, " \
@@ -287,7 +292,7 @@ module Poetry
           "Advanced" => %w[accessibility forms uploads pagination data-table deferred optimistic-forms caching stable-ids
                            engines
                            herb],
-          "AI Native" => %w[mcp-server webmcp agent-skills recipes ag-ui a2ui mcp-apps page-agent]
+          "AI Native" => %w[mcp-server cli webmcp agent-skills recipes ag-ui a2ui mcp-apps page-agent]
         }.freeze
 
         # DOC_SECTIONS resolved to entries. Raises when the section map and

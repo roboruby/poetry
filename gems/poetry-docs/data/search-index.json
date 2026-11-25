@@ -948,6 +948,18 @@
     "path": "/editors#mcp"
   },
   {
+    "title": "Tools that keep their config outside the project",
+    "page": "Editors",
+    "section": "docs",
+    "path": "/editors#paste-blocks"
+  },
+  {
+    "title": "Is it connected?",
+    "page": "Editors",
+    "section": "docs",
+    "path": "/editors#connected"
+  },
+  {
     "title": "The check hook",
     "page": "Editors",
     "section": "docs",
@@ -1336,6 +1348,48 @@
     "page": "Accessibility",
     "section": "docs",
     "path": "/accessibility#recording"
+  },
+  {
+    "title": "Command Line",
+    "page": "Command Line",
+    "section": "docs",
+    "path": "/cli"
+  },
+  {
+    "title": "The launcher",
+    "page": "Command Line",
+    "section": "docs",
+    "path": "/cli#launcher"
+  },
+  {
+    "title": "The commands",
+    "page": "Command Line",
+    "section": "docs",
+    "path": "/cli#commands"
+  },
+  {
+    "title": "Through Rails for now",
+    "page": "Command Line",
+    "section": "docs",
+    "path": "/cli#through-rails"
+  },
+  {
+    "title": "For a script",
+    "page": "Command Line",
+    "section": "docs",
+    "path": "/cli#scripts"
+  },
+  {
+    "title": "What it never does",
+    "page": "Command Line",
+    "section": "docs",
+    "path": "/cli#never"
+  },
+  {
+    "title": "The MCP server by its full path",
+    "page": "Command Line",
+    "section": "docs",
+    "path": "/cli#mcp"
   },
   {
     "title": "MCP Server",

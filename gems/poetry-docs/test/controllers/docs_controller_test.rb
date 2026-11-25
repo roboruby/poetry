@@ -252,6 +252,34 @@ class DocsControllerTest < ActionDispatch::IntegrationTest
     assert_select "[data-slot=code-block]", minimum: 7 # every recipe ships its source
   end
 
+  # The Command Line page's tables are the command line's own manifest, so
+  # the page cannot name a command, a job or an error code the tool lacks.
+  test "the Command Line page lists every command, job and error code of bin/poetry" do
+    require "poetry/core/cli"
+    manifest = Poetry::Core::CLI.manifest
+
+    get "/cli"
+
+    assert_response :success
+    assert_select "h1", text: "Command Line"
+    %w[launcher commands through-rails scripts never mcp].each { |id| assert_select "h2[id=?]", id }
+    assert_operator manifest.fetch("commands").size, :>=, 13, "the reading commands are in the docs' bundle"
+    manifest.fetch("commands").each do |command|
+      assert_select "td code", text: command.fetch("name")
+      assert_select "td", text: command.fetch("summary")
+    end
+    manifest.fetch("commands").flat_map { |command| command.fetch("tools", []) }.each do |tool|
+      assert_select "td code", text: tool
+    end
+    manifest.fetch("elsewhere").each { |job| assert_select "td code", text: job.fetch("run") }
+    manifest.fetch("errorCodes").each { |entry| assert_select "td code", text: entry.fetch("code") }
+
+    get "/cli.md"
+
+    assert_response :success
+    assert_includes response.body, "`bin/poetry manifest --json`"
+  end
+
   test "the installation guide documents the upgrade path and the ownership tiers" do
     get "/installation"
 

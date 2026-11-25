@@ -9,7 +9,7 @@
   # Heredocs live inside ONE scriptlet tag; keep ERB delimiters out of them.
   generate_source = <<~CODE
     bin/rails g poetry:editor                          # the editors wired before, or the ones it can find
-    bin/rails g poetry:editor --editor claude cursor   # or name them: claude, cursor, vscode, codex, gemini, all, none
+    bin/rails g poetry:editor --editor claude cursor   # or name them: claude, cursor, vscode, codex, gemini, opencode, all, none
   CODE
   mcp_source = <<~CODE
     // .mcp.json (Claude Code) / .cursor/mcp.json (Cursor) / .gemini/settings.json (Gemini CLI)
@@ -17,6 +17,9 @@
 
     // .vscode/mcp.json (VS Code)
     { "servers": { "poetry": { "type": "stdio", "command": "bundle", "args": ["exec", "poetry-agent"] } } }
+
+    // opencode.json (OpenCode)
+    { "mcp": { "servers": { "poetry": { "type": "local", "command": ["bundle", "exec", "poetry-agent"] } } } }
   CODE
   codex_source = <<~CODE
     # .codex/config.toml (Codex)
@@ -24,9 +27,21 @@
     command = "bundle"
     args = ["exec", "poetry-agent"]
   CODE
-  zed_source = <<~CODE
-    // Zed settings.json
-    "context_servers": { "poetry": { "command": { "path": "bundle", "args": ["exec", "poetry-agent"] } } }
+  paste_source = <<~CODE
+    // Claude Desktop: claude_desktop_config.json (Settings, Developer, Edit Config), then quit and restart
+    { "mcpServers": { "poetry": { "command": "/path/to/your/app/bin/poetry", "args": ["mcp"] } } }
+
+    // Zed: settings.json (zed: open settings file)
+    "context_servers": { "poetry": { "command": "/path/to/your/app/bin/poetry", "args": ["mcp"], "env": {} } }
+
+    // Devin Desktop and Windsurf: .devin/mcp_config.json in the project,
+    // or ~/.config/devin/mcp_config.json for every project
+    { "mcpServers": { "poetry": { "command": "/path/to/your/app/bin/poetry", "args": ["mcp"] } } }
+  CODE
+  connected_source = <<~CODE
+    claude mcp list      # Claude Code; or /mcp inside a session
+    opencode mcp list    # OpenCode; or /mcps inside a session
+    devin mcp list       # Devin Desktop and Windsurf
   CODE
   hook_source = <<~CODE
     // .claude/settings.json (Claude Code) - written by poetry:editor
@@ -120,8 +135,9 @@ CODE
           <tr><td>VS Code</td><td><code>.vscode/mcp.json</code> + <code>.vscode/poetry.code-snippets</code></td><td>MCP + snippets</td></tr>
           <tr><td>Codex</td><td><code>.codex/config.toml</code> + <code>.codex/hooks.json</code> + <code>.agents/skills/</code></td><td>MCP + check hook + skills</td></tr>
           <tr><td>Gemini CLI</td><td><code>.gemini/settings.json</code> + <code>GEMINI.md</code> + <code>.agents/skills/</code></td><td>MCP + check hook + AGENTS.md + skills</td></tr>
-          <tr><td>Windsurf</td><td>reads the <code>.vscode</code> snippets</td><td>MCP (paste) + snippets</td></tr>
-          <tr><td>Zed / RubyMine / Neovim</td><td>a printed paste-block</td><td>MCP</td></tr>
+          <tr><td>OpenCode</td><td><code>opencode.json</code></td><td>MCP</td></tr>
+          <tr><td>Windsurf / Devin Desktop</td><td>a paste-block; reads the <code>.vscode</code> snippets</td><td>MCP (paste) + snippets</td></tr>
+          <tr><td>Claude Desktop / Zed / RubyMine</td><td>a paste-block, printed with your app's own path</td><td>MCP</td></tr>
           <tr><td>Any Herb-aware editor</td><td><code>.herb.yml</code></td><td>linter + language server config</td></tr>
         </tbody>
       </table></div>
@@ -141,13 +157,39 @@ CODE
     <% end %>
     <%= poetry_code_block(code: mcp_source, language: "json", label: "MCP config") %>
     <%= poetry_code_block(code: codex_source, language: "toml", label: "Codex") %>
-    <%= poetry_code_block(code: zed_source, language: "json", label: "Zed") %>
+    <%= poetry_typeset(preset: "docs", class: "max-w-2xl") do %>
+      <h3 id="paste-blocks">Tools that keep their config outside the project</h3>
+      <p>
+        Claude Desktop, Zed and Devin Desktop keep their MCP servers in a file
+        for the whole user, and start a server in a folder of their own
+        choosing, where <code>bundle exec</code> finds no Gemfile. Name the
+        app's launcher by its full path: <code>bin/poetry mcp</code> starts
+        the same server and finds the app's bundle from where it is (see the
+        <%= link_to "command line", cli_path %>). The generator prints these
+        blocks with your app's path filled in.
+      </p>
+    <% end %>
+    <%= poetry_code_block(code: paste_source, language: "json", label: "Paste blocks") %>
     <%= poetry_typeset(preset: "docs", class: "max-w-2xl") do %>
       <p>
         RubyMine 2025.2+ is already an MCP client: Settings, then Tools, AI
         Assistant, Model Context Protocol; add a stdio server running
-        <code>bundle exec poetry-agent</code> or import the
+        <code>/path/to/your/app/bin/poetry mcp</code>, or import the
         <code>.mcp.json</code>.
+      </p>
+      <h3 id="connected">Is it connected?</h3>
+      <p>
+        Each tool has a place that lists its servers. In Zed, Settings, AI,
+        MCP Servers shows a green dot beside a running one. In Claude Desktop,
+        the connectors list shows the server and its tools after a restart.
+        From a terminal:
+      </p>
+    <% end %>
+    <%= poetry_code_block(code: connected_source, language: "shell", label: "List the servers") %>
+    <%= poetry_typeset(preset: "docs", class: "max-w-2xl") do %>
+      <p>
+        A connected Poetry server lists thirteen tools, <code>compose</code>
+        first.
       </p>
     <% end %>
   </section>

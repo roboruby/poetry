@@ -1,0 +1,204 @@
+<% content_for :title, "Command Line" %>
+<% content_for :breadcrumb do %>
+  <%= poetry_breadcrumb do |crumb| %>
+    <% crumb.with_item("Docs", href: introduction_path) %>
+    <% crumb.with_item("Command Line") %>
+  <% end %>
+<% end %>
+<%
+  # Heredocs live inside ONE scriptlet tag; keep ERB delimiters out of them.
+  # The tables below are made from the command line's own manifest
+  # (Poetry::Core::CLI.manifest), so the page cannot name a command, an
+  # option or an error code the tool does not have.
+  first_source = <<~CODE
+    bin/poetry                                          # every command, one line each
+    bin/poetry start a pricing page with three plans    # where to begin
+    bin/poetry show button                              # one component's contract
+    bin/poetry icons delete                             # an icon by what it should mean
+    bin/poetry check app/views/orders/index.html.erb    # PASS or FAIL, with each finding
+    bin/poetry help show                                # what one command takes
+  CODE
+  success_source = <<~CODE
+    $ bin/poetry check app/views/orders/index.html.erb --json
+    {
+      "poetry": 1,
+      "type": "check",
+      "data": {
+        "text": "FAIL - 1 error(s), 0 warning(s)\\n- [error] app/views/orders/index.html.erb:1: ...",
+        "tool": "check",
+        "commands": {}
+      },
+      "meta": { "version": "#{Poetry::Core::VERSION}", "ok": false }
+    }
+    $ echo $?
+    1
+  CODE
+  failure_source = <<~CODE
+    $ bin/poetry describe button --json
+    {
+      "poetry": 1,
+      "error": "\\"describe\\" is not a command",
+      "code": "ERR_UNKNOWN_COMMAND",
+      "suggestions": [
+        { "run": "bin/poetry show button", "reason": "what describe is called here" }
+      ]
+    }
+  CODE
+  mcp_source = <<~CODE
+    bin/poetry mcp                      # the same server as: bundle exec poetry-agent
+    /path/to/your/app/bin/poetry mcp    # from any folder, for a tool configured for the whole user
+  CODE
+%>
+
+<div class="flex flex-col gap-8">
+  <header class="flex flex-col gap-3">
+    <h1 class="text-4xl font-semibold tracking-tight">Command Line</h1>
+    <p class="max-w-2xl text-lg text-muted-foreground">
+      <code>bin/poetry</code> is one front door to what Poetry answers from a
+      terminal: where to begin a page, what a component takes, the linter's
+      verdict. An agent with a shell and no MCP connection uses it, and so
+      does a person.
+    </p>
+  </header>
+
+  <section class="flex flex-col gap-4">
+    <%= poetry_typeset(preset: "docs", class: "max-w-2xl") do %>
+      <h2 id="launcher">The launcher</h2>
+      <p>
+        <code>bin/rails g poetry:install</code> writes <code>bin/poetry</code>
+        into the app, beside <code>bin/rails</code>. It runs the version of
+        Poetry your bundle holds, so the answers are for the components you
+        have. Run it as <code>bin/poetry</code>: a bare <code>poetry</code> on
+        your path may be another program of that name.
+      </p>
+    <% end %>
+    <%= poetry_code_block(code: first_source, language: "shell", label: "A first look") %>
+  </section>
+
+  <section class="flex flex-col gap-4">
+    <%= poetry_typeset(preset: "docs", class: "max-w-3xl") do %>
+      <h2 id="commands">The commands</h2>
+      <p>
+        The reading commands are the tools of the
+        <%= link_to "MCP server", mcp_path %>, asked from a shell. The same
+        server answers both, so an answer is the same either way, and a
+        command's options are its tool's inputs. Where an agent has the MCP
+        tools, they are the better route: one process serves the whole
+        session, where each command starts one and reads the registries again.
+      </p>
+      <div class="overflow-x-auto"><table class="min-w-[40rem]">
+        <thead>
+          <tr><th>Command</th><th>What it answers</th><th>MCP tool</th></tr>
+        </thead>
+        <tbody>
+          <% @manifest.fetch("commands").each do |command| %>
+            <tr>
+              <td><code><%= command.fetch("name") %></code></td>
+              <td><%= command.fetch("summary") %></td>
+              <td>
+                <% command.fetch("tools", []).each_with_index do |tool, index| %><%= ", " unless index.zero? %><code><%= tool %></code><% end %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table></div>
+      <p>
+        An answer written for an MCP caller names tools. Printed at a
+        terminal, it ends with the line to type for each tool it names.
+      </p>
+    <% end %>
+  </section>
+
+  <section class="flex flex-col gap-4">
+    <%= poetry_typeset(preset: "docs", class: "max-w-3xl") do %>
+      <h2 id="through-rails">Through Rails for now</h2>
+      <p>
+        The generators and rake tasks have no command of their own yet.
+        <code>bin/poetry</code> lists each with the line that runs it, and
+        typing the word answers with that line:
+        <code>bin/poetry add button</code> names
+        <code>bin/rails g poetry:add &lt;name&gt;</code>.
+      </p>
+      <div class="overflow-x-auto"><table class="min-w-[36rem]">
+        <thead>
+          <tr><th>Run</th><th>What it does</th></tr>
+        </thead>
+        <tbody>
+          <% @manifest.fetch("elsewhere").each do |job| %>
+            <tr><td><code><%= job.fetch("run") %></code></td><td><%= job.fetch("summary") %></td></tr>
+          <% end %>
+        </tbody>
+      </table></div>
+    <% end %>
+  </section>
+
+  <section class="flex flex-col gap-4">
+    <%= poetry_typeset(preset: "docs", class: "max-w-3xl") do %>
+      <h2 id="scripts">For a script</h2>
+      <p>
+        <code>--json</code> on any command answers with one JSON document on
+        standard output and nothing else. An answer has four members:
+        <code>poetry</code> (the version of this shape),
+        <code>type</code>, <code>data</code> and <code>meta</code>. A
+        refusal has <code>error</code>, <code>code</code> and, where there is
+        something to run in its place, <code>suggestions</code>.
+      </p>
+    <% end %>
+    <%= poetry_code_block(code: success_source, language: "shell", label: "An answer") %>
+    <%= poetry_code_block(code: failure_source, language: "shell", label: "A refusal") %>
+    <%= poetry_typeset(preset: "docs", class: "max-w-3xl") do %>
+      <ul>
+        <li>
+          <strong>The exit status is 0 or 1</strong>, the same with and
+          without <code>--json</code>: 1 for a refusal, and for an answer
+          that is a failing verdict, as a <code>check</code> that says FAIL.
+          <code>meta.ok</code> says which.
+        </li>
+        <li>
+          <strong>Branch on the code, never the wording.</strong> A code that
+          has shipped keeps its meaning and is never removed; the sentence
+          beside it may change.
+        </li>
+        <li>
+          <strong>The whole command line is data.</strong>
+          <code>bin/poetry manifest --json</code> lists every command with
+          its arguments, options and examples, and every error code. The
+          tables on this page are made from it.
+        </li>
+      </ul>
+      <div class="overflow-x-auto"><table class="min-w-[36rem]">
+        <thead>
+          <tr><th>Code</th><th>When</th></tr>
+        </thead>
+        <tbody>
+          <% @manifest.fetch("errorCodes").each do |entry| %>
+            <tr><td><code><%= entry.fetch("code") %></code></td><td><%= entry.fetch("meaning") %></td></tr>
+          <% end %>
+        </tbody>
+      </table></div>
+    <% end %>
+  </section>
+
+  <section class="flex flex-col gap-4">
+    <%= poetry_typeset(preset: "docs", class: "max-w-2xl") do %>
+      <h2 id="never">What it never does</h2>
+      <p>
+        It is written for a caller nobody is watching. It never asks a
+        question and never reads standard input, so a run cannot hang on an
+        answer. It prints no color, and the same bytes to a terminal and to a
+        pipe. A command it prints, in an answer or beside a refusal, starts
+        with <code>bin/poetry</code> or <code>bin/rails</code> and runs as
+        printed.
+      </p>
+      <h2 id="mcp">The MCP server by its full path</h2>
+      <p>
+        <code>bin/poetry mcp</code> starts the MCP server. The launcher finds
+        the app's Gemfile from its own place, so a tool configured for the
+        whole user, which starts servers in some other folder, can name the
+        launcher by its full path. The <%= link_to "editors guide", editors_path %>
+        has the entry for each tool.
+      </p>
+    <% end %>
+    <%= poetry_code_block(code: mcp_source, language: "shell", label: "Starting the server") %>
+  </section>
+</div>

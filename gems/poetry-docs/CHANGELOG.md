@@ -4,6 +4,7 @@
 
 ### Added
 
+- The Command Line page (`/cli`): the launcher, the commands, the jobs still done through Rails, and the contract for a script. Its tables are made from `bin/poetry manifest`, so the page cannot name a command, an option or an error code the tool does not have.
 - The Deferred Regions guide has a section on morphing refreshes (`#morphing-refreshes`): what a region keeps through one, and the four cases that follow the server.
 - The Installation page has a section on Content Security Policy (`#content-security-policy`): the one directive an app adds for Poetry's style attributes (`policy.style_src_attr :unsafe_inline`), what Poetry writes inline and gives a nonce itself, why the nonce has to last the session under Turbo, and the one case with no nonce, a chart rendered in a job.
 - The Dialog page has a section on a dialog the server opens (`#opened-by-the-server`): what `open:` is for, the rules it follows, and a live example that reads the page's own address.
@@ -61,6 +62,7 @@
 
 ### Changed
 
+- The Editors page lists OpenCode, shows the block to paste for each tool Poetry does not write for (Claude Desktop, Zed, Devin Desktop and Windsurf), each naming the app's `bin/poetry mcp` by its full path, and says how to see that the server is connected.
 - The Optimistic Forms guide turns morphing refreshes on with Rails' helper, `turbo_refreshes_with(method: :morph, scroll: :preserve)`, and shows the two `<meta>` tags as what it renders, for an app without `turbo-rails` or a layout without `yield :head`.
 - The site's two inline scripts (the dark mode and style choice applied before first paint, in the docs layout and the standalone example layout) carry the page's nonce, so a host that sends a Content Security Policy runs them.
 - Three examples show the way without a drag. The swipe cards example (`/motion/swipe-cards`) renders its Skip and Keep buttons, which the component now requires. The Drawer's snap points example says the handle can be pressed. The Brush & Zoom demo (`/demos/window`) names the keys, the press on the strip and the zoom buttons.

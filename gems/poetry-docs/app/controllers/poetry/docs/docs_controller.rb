@@ -65,6 +65,14 @@ module Poetry
       def data_table
       end
 
+      # The Command Line page is made from the command line's own manifest:
+      # its tables are the commands, the jobs still done through Rails and
+      # the error codes, as bin/poetry itself lists them.
+      def cli
+        require "poetry/core/cli"
+        @manifest = Poetry::Core::CLI.manifest
+      end
+
       def mcp
       end
 
@@ -239,6 +247,7 @@ module Poetry
         when "herb" then DocsMarkdown.herb(guide_entry("herb"))
         when "stable_ids" then DocsMarkdown.stable_ids(guide_entry("stable-ids"))
         when "data_table" then DocsMarkdown.data_table(guide_entry("data-table"))
+        when "cli" then DocsMarkdown.cli(guide_entry("cli"))
         when "mcp" then DocsMarkdown.mcp(guide_entry("mcp-server"))
         when "webmcp" then DocsMarkdown.webmcp(guide_entry("webmcp"))
         when "agui" then DocsMarkdown.agui(guide_entry("ag-ui"))
