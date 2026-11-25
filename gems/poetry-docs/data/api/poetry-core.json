@@ -857,6 +857,1576 @@
       ]
     },
     {
+      "path": "Poetry::Core::CLI",
+      "type": "module",
+      "superclass": null,
+      "docstring": "The command line: `bin/poetry`, one front door over what Poetry does\nfrom a terminal. This file is the door itself - the list of commands,\nhow a line is read, how an answer is printed - and holds no command of\nits own beyond help, the version and the manifest. Each gem in the\nbundle adds its commands from a file of its own ({EXTENSIONS}).\n\nWHO CALLS IT. An agent running it in a subprocess, with nobody\nwatching; a person at a terminal reads the same output. So it never\nasks a question and never reads standard input, prints no color, and\nprints the same bytes to a terminal and to a pipe.\n\nTHE CONTRACT, which a script may rely on:\n\n- `--json` on every command answers with one JSON document on standard\n  output. Success is `{poetry, type, data, meta}`; failure is\n  `{poetry, error, code, suggestions}`. Nothing else is printed.\n- The exit status is 0 or 1: 1 for an error, and for a command whose\n  answer is a failing verdict (a check that says FAIL). It is the same\n  with and without `--json`.\n- An error's `code` is one of {ERROR_CODES}. The list only grows: the\n  wording of an error may change, its code never does.\n- Every command a refusal or an answer prints starts with {RUNNER} and\n  runs as printed.\n\nIt loads nothing of the framework: the door answers `--help`,\n`--version` and `manifest` on the standard library alone, and a command\nloads what it needs when it runs.",
+      "examples": [
+        {
+          "title": "The executable",
+          "text": "exit Poetry::Core::CLI.run(ARGV)"
+        },
+        {
+          "title": "A gem adding a command (lib/poetry/<gem>/cli.rb)",
+          "text": "Poetry::Core::CLI.command(\"icons\") do |command|\n  command.summary = \"An icon by what it should mean\"\n  command.arguments = [Poetry::Core::CLI::Argument.new(name: \"meaning\", required: true, rest: true)]\n  command.run = ->(input) { Poetry::Core::CLI::Result.new(type: \"icons\", text: find(input[\"meaning\"])) }\nend"
+        }
+      ],
+      "file": "lib/poetry/core/cli.rb",
+      "methods": [
+        {
+          "name": "also_called",
+          "scope": "class",
+          "group": null,
+          "signature": "also_called(words)",
+          "docstring": "Maps a word other tools use onto the command that does that job.",
+          "params": [
+            {
+              "name": "words",
+              "types": [
+                "Hash{String => String}"
+              ],
+              "text": "the word, and the command line after `bin/poetry`"
+            }
+          ],
+          "return": null,
+          "examples": [],
+          "file": "lib/poetry/core/cli.rb",
+          "line": 184
+        },
+        {
+          "name": "app_root",
+          "scope": "class",
+          "group": null,
+          "signature": "app_root",
+          "docstring": "The app the command line is working in: where the bundle's Gemfile\nis when the launcher set one, so a command started by its full path\nfrom another folder still reads its own app; else the folder it\nwas started in.",
+          "params": [],
+          "return": {
+            "types": [
+              "String"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/core/cli.rb",
+          "line": 210
+        },
+        {
+          "name": "command",
+          "scope": "class",
+          "group": null,
+          "signature": "command(name)",
+          "docstring": "Adds a command. The block fills in a {Command}; what it leaves out\nis empty.",
+          "params": [
+            {
+              "name": "name",
+              "types": [
+                "String"
+              ],
+              "text": "the word after `bin/poetry`"
+            }
+          ],
+          "return": {
+            "types": [
+              "Command"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/core/cli.rb",
+          "line": 164
+        },
+        {
+          "name": "commands",
+          "scope": "class",
+          "group": null,
+          "signature": "commands",
+          "docstring": "Every command, by name, with each gem's added.",
+          "params": [],
+          "return": {
+            "types": [
+              "Hash{String => Command}"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/core/cli.rb",
+          "line": 191
+        },
+        {
+          "name": "elsewhere",
+          "scope": "class",
+          "group": null,
+          "signature": "elsewhere(word, run:, summary:)",
+          "docstring": "Says where a job is done while it has no command of its own: a\ngenerator or a rake task. Help lists it, and typing the word names it.",
+          "params": [
+            {
+              "name": "word",
+              "types": [
+                "String"
+              ],
+              "text": "the word a person would type"
+            },
+            {
+              "name": "run",
+              "types": [
+                "String"
+              ],
+              "text": "the line that does the job today"
+            },
+            {
+              "name": "summary",
+              "types": [
+                "String"
+              ],
+              "text": "what it does"
+            }
+          ],
+          "return": null,
+          "examples": [],
+          "file": "lib/poetry/core/cli.rb",
+          "line": 177
+        },
+        {
+          "name": "jobs_elsewhere",
+          "scope": "class",
+          "group": null,
+          "signature": "jobs_elsewhere",
+          "docstring": "The jobs done elsewhere for now, by word.",
+          "params": [],
+          "return": {
+            "types": [
+              "Hash{String => Hash}"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/core/cli.rb",
+          "line": 199
+        },
+        {
+          "name": "manifest",
+          "scope": "class",
+          "group": null,
+          "signature": "manifest",
+          "docstring": "The whole command line as data: what `manifest --json` answers\nwith, and what the docs page and the tests are made from.",
+          "params": [],
+          "return": {
+            "types": [
+              "Hash"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/core/cli.rb",
+          "line": 219
+        },
+        {
+          "name": "run",
+          "scope": "class",
+          "group": null,
+          "signature": "run(argv, out: $stdout, err: $stderr)",
+          "docstring": "Runs one command line and returns the exit status. Never raises\nand never reads standard input.",
+          "params": [
+            {
+              "name": "argv",
+              "types": [
+                "Array<String>"
+              ],
+              "text": "the words after `bin/poetry`"
+            },
+            {
+              "name": "out",
+              "types": [
+                "IO"
+              ],
+              "text": "where answers go"
+            },
+            {
+              "name": "err",
+              "types": [
+                "IO"
+              ],
+              "text": "where an error's text goes (nothing, under --json)"
+            }
+          ],
+          "return": {
+            "types": [
+              "Integer"
+            ],
+            "text": "0 or 1"
+          },
+          "examples": [],
+          "file": "lib/poetry/core/cli.rb",
+          "line": 235
+        }
+      ],
+      "constants": [
+        {
+          "name": "ENVELOPE",
+          "value": "1",
+          "docstring": "The version of the JSON envelope, in its `poetry` member. It moves\nonly when a member is removed or changes meaning."
+        },
+        {
+          "name": "ERROR_CODES",
+          "value": "{\n  \"ERR_UNKNOWN_COMMAND\" => \"the first word is not a command\",\n  \"ERR_UNKNOWN_OPTION\" => \"the command does not take that option\",\n  \"ERR_MISSING_ARGUMENT\" => \"an argument the command needs was not gi",
+          "docstring": "Every code an error can carry, with what it means. Append-only: a\ncode that has shipped keeps its meaning and is never removed."
+        },
+        {
+          "name": "EXTENSIONS",
+          "value": "%w[poetry/agent/cli poetry/ui/cli].freeze",
+          "docstring": "The files that add commands, one for each gem that has any, in the\norder help lists them. One the bundle does not hold is passed over."
+        },
+        {
+          "name": "GLOBAL_OPTIONS",
+          "value": "{\n  \"--json\" => \"Answer as one JSON document (the shapes: #{RUNNER} manifest --json)\",\n  \"--help\" => \"What a command takes\",\n  \"--version\" => \"The version that answers\"\n}.freeze",
+          "docstring": "The options every command takes."
+        },
+        {
+          "name": "RUNNER",
+          "value": "\"bin/poetry\"",
+          "docstring": "How a command is written in everything this prints: the app's own\nlauncher, which runs the version the app's bundle holds."
+        }
+      ]
+    },
+    {
+      "path": "Poetry::Core::CLI::Argument",
+      "type": "class",
+      "superclass": "Struct",
+      "docstring": "A positional argument. `rest` takes every remaining word, joined by\nspaces, so a sentence needs no quotes; with `list` the words stay\napart, as an Array (several paths).",
+      "examples": [],
+      "file": "lib/poetry/core/cli.rb",
+      "methods": [
+        {
+          "name": "choices",
+          "scope": "instance",
+          "group": null,
+          "signature": "choices",
+          "docstring": "Returns the value of attribute choices",
+          "params": [],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the current value of choices"
+          },
+          "examples": [],
+          "file": "lib/poetry/core/cli.rb",
+          "line": 100
+        },
+        {
+          "name": "choices=",
+          "scope": "instance",
+          "group": null,
+          "signature": "choices=(value)",
+          "docstring": "Sets the attribute choices",
+          "params": [
+            {
+              "name": "value",
+              "types": [
+                "Object"
+              ],
+              "text": "the value to set the attribute choices to."
+            }
+          ],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the newly set value"
+          },
+          "examples": [],
+          "file": "lib/poetry/core/cli.rb",
+          "line": 100
+        },
+        {
+          "name": "description",
+          "scope": "instance",
+          "group": null,
+          "signature": "description",
+          "docstring": "Returns the value of attribute description",
+          "params": [],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the current value of description"
+          },
+          "examples": [],
+          "file": "lib/poetry/core/cli.rb",
+          "line": 100
+        },
+        {
+          "name": "description=",
+          "scope": "instance",
+          "group": null,
+          "signature": "description=(value)",
+          "docstring": "Sets the attribute description",
+          "params": [
+            {
+              "name": "value",
+              "types": [
+                "Object"
+              ],
+              "text": "the value to set the attribute description to."
+            }
+          ],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the newly set value"
+          },
+          "examples": [],
+          "file": "lib/poetry/core/cli.rb",
+          "line": 100
+        },
+        {
+          "name": "list",
+          "scope": "instance",
+          "group": null,
+          "signature": "list",
+          "docstring": "Returns the value of attribute list",
+          "params": [],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the current value of list"
+          },
+          "examples": [],
+          "file": "lib/poetry/core/cli.rb",
+          "line": 100
+        },
+        {
+          "name": "list=",
+          "scope": "instance",
+          "group": null,
+          "signature": "list=(value)",
+          "docstring": "Sets the attribute list",
+          "params": [
+            {
+              "name": "value",
+              "types": [
+                "Object"
+              ],
+              "text": "the value to set the attribute list to."
+            }
+          ],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the newly set value"
+          },
+          "examples": [],
+          "file": "lib/poetry/core/cli.rb",
+          "line": 100
+        },
+        {
+          "name": "name",
+          "scope": "instance",
+          "group": null,
+          "signature": "name",
+          "docstring": "Returns the value of attribute name",
+          "params": [],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the current value of name"
+          },
+          "examples": [],
+          "file": "lib/poetry/core/cli.rb",
+          "line": 100
+        },
+        {
+          "name": "name=",
+          "scope": "instance",
+          "group": null,
+          "signature": "name=(value)",
+          "docstring": "Sets the attribute name",
+          "params": [
+            {
+              "name": "value",
+              "types": [
+                "Object"
+              ],
+              "text": "the value to set the attribute name to."
+            }
+          ],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the newly set value"
+          },
+          "examples": [],
+          "file": "lib/poetry/core/cli.rb",
+          "line": 100
+        },
+        {
+          "name": "required",
+          "scope": "instance",
+          "group": null,
+          "signature": "required",
+          "docstring": "Returns the value of attribute required",
+          "params": [],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the current value of required"
+          },
+          "examples": [],
+          "file": "lib/poetry/core/cli.rb",
+          "line": 100
+        },
+        {
+          "name": "required=",
+          "scope": "instance",
+          "group": null,
+          "signature": "required=(value)",
+          "docstring": "Sets the attribute required",
+          "params": [
+            {
+              "name": "value",
+              "types": [
+                "Object"
+              ],
+              "text": "the value to set the attribute required to."
+            }
+          ],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the newly set value"
+          },
+          "examples": [],
+          "file": "lib/poetry/core/cli.rb",
+          "line": 100
+        },
+        {
+          "name": "rest",
+          "scope": "instance",
+          "group": null,
+          "signature": "rest",
+          "docstring": "Returns the value of attribute rest",
+          "params": [],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the current value of rest"
+          },
+          "examples": [],
+          "file": "lib/poetry/core/cli.rb",
+          "line": 100
+        },
+        {
+          "name": "rest=",
+          "scope": "instance",
+          "group": null,
+          "signature": "rest=(value)",
+          "docstring": "Sets the attribute rest",
+          "params": [
+            {
+              "name": "value",
+              "types": [
+                "Object"
+              ],
+              "text": "the value to set the attribute rest to."
+            }
+          ],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the newly set value"
+          },
+          "examples": [],
+          "file": "lib/poetry/core/cli.rb",
+          "line": 100
+        },
+        {
+          "name": "to_h",
+          "scope": "instance",
+          "group": null,
+          "signature": "to_h",
+          "docstring": "The argument as the manifest carries it.",
+          "params": [],
+          "return": null,
+          "examples": [],
+          "file": "lib/poetry/core/cli.rb",
+          "line": 102
+        }
+      ],
+      "constants": []
+    },
+    {
+      "path": "Poetry::Core::CLI::Command",
+      "type": "class",
+      "superclass": "Struct",
+      "docstring": "One command. `run` takes the parsed input (a Hash of argument and\noption names to values) and returns a {Result}, or raises {Failure}.\n`tools` names the MCP tools that give the same answer, when there\nare any; `writes` and `app` say whether it changes files and whether\nit boots the app.",
+      "examples": [],
+      "file": "lib/poetry/core/cli.rb",
+      "methods": [
+        {
+          "name": "app",
+          "scope": "instance",
+          "group": null,
+          "signature": "app",
+          "docstring": "Returns the value of attribute app",
+          "params": [],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the current value of app"
+          },
+          "examples": [],
+          "file": "lib/poetry/core/cli.rb",
+          "line": 77
+        },
+        {
+          "name": "app=",
+          "scope": "instance",
+          "group": null,
+          "signature": "app=(value)",
+          "docstring": "Sets the attribute app",
+          "params": [
+            {
+              "name": "value",
+              "types": [
+                "Object"
+              ],
+              "text": "the value to set the attribute app to."
+            }
+          ],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the newly set value"
+          },
+          "examples": [],
+          "file": "lib/poetry/core/cli.rb",
+          "line": 77
+        },
+        {
+          "name": "arguments",
+          "scope": "instance",
+          "group": null,
+          "signature": "arguments",
+          "docstring": "Returns the value of attribute arguments",
+          "params": [],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the current value of arguments"
+          },
+          "examples": [],
+          "file": "lib/poetry/core/cli.rb",
+          "line": 77
+        },
+        {
+          "name": "arguments=",
+          "scope": "instance",
+          "group": null,
+          "signature": "arguments=(value)",
+          "docstring": "Sets the attribute arguments",
+          "params": [
+            {
+              "name": "value",
+              "types": [
+                "Object"
+              ],
+              "text": "the value to set the attribute arguments to."
+            }
+          ],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the newly set value"
+          },
+          "examples": [],
+          "file": "lib/poetry/core/cli.rb",
+          "line": 77
+        },
+        {
+          "name": "description",
+          "scope": "instance",
+          "group": null,
+          "signature": "description",
+          "docstring": "Returns the value of attribute description",
+          "params": [],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the current value of description"
+          },
+          "examples": [],
+          "file": "lib/poetry/core/cli.rb",
+          "line": 77
+        },
+        {
+          "name": "description=",
+          "scope": "instance",
+          "group": null,
+          "signature": "description=(value)",
+          "docstring": "Sets the attribute description",
+          "params": [
+            {
+              "name": "value",
+              "types": [
+                "Object"
+              ],
+              "text": "the value to set the attribute description to."
+            }
+          ],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the newly set value"
+          },
+          "examples": [],
+          "file": "lib/poetry/core/cli.rb",
+          "line": 77
+        },
+        {
+          "name": "examples",
+          "scope": "instance",
+          "group": null,
+          "signature": "examples",
+          "docstring": "Returns the value of attribute examples",
+          "params": [],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the current value of examples"
+          },
+          "examples": [],
+          "file": "lib/poetry/core/cli.rb",
+          "line": 77
+        },
+        {
+          "name": "examples=",
+          "scope": "instance",
+          "group": null,
+          "signature": "examples=(value)",
+          "docstring": "Sets the attribute examples",
+          "params": [
+            {
+              "name": "value",
+              "types": [
+                "Object"
+              ],
+              "text": "the value to set the attribute examples to."
+            }
+          ],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the newly set value"
+          },
+          "examples": [],
+          "file": "lib/poetry/core/cli.rb",
+          "line": 77
+        },
+        {
+          "name": "json",
+          "scope": "instance",
+          "group": null,
+          "signature": "json",
+          "docstring": "Returns the value of attribute json",
+          "params": [],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the current value of json"
+          },
+          "examples": [],
+          "file": "lib/poetry/core/cli.rb",
+          "line": 77
+        },
+        {
+          "name": "json=",
+          "scope": "instance",
+          "group": null,
+          "signature": "json=(value)",
+          "docstring": "Sets the attribute json",
+          "params": [
+            {
+              "name": "value",
+              "types": [
+                "Object"
+              ],
+              "text": "the value to set the attribute json to."
+            }
+          ],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the newly set value"
+          },
+          "examples": [],
+          "file": "lib/poetry/core/cli.rb",
+          "line": 77
+        },
+        {
+          "name": "name",
+          "scope": "instance",
+          "group": null,
+          "signature": "name",
+          "docstring": "Returns the value of attribute name",
+          "params": [],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the current value of name"
+          },
+          "examples": [],
+          "file": "lib/poetry/core/cli.rb",
+          "line": 77
+        },
+        {
+          "name": "name=",
+          "scope": "instance",
+          "group": null,
+          "signature": "name=(value)",
+          "docstring": "Sets the attribute name",
+          "params": [
+            {
+              "name": "value",
+              "types": [
+                "Object"
+              ],
+              "text": "the value to set the attribute name to."
+            }
+          ],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the newly set value"
+          },
+          "examples": [],
+          "file": "lib/poetry/core/cli.rb",
+          "line": 77
+        },
+        {
+          "name": "options",
+          "scope": "instance",
+          "group": null,
+          "signature": "options",
+          "docstring": "Returns the value of attribute options",
+          "params": [],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the current value of options"
+          },
+          "examples": [],
+          "file": "lib/poetry/core/cli.rb",
+          "line": 77
+        },
+        {
+          "name": "options=",
+          "scope": "instance",
+          "group": null,
+          "signature": "options=(value)",
+          "docstring": "Sets the attribute options",
+          "params": [
+            {
+              "name": "value",
+              "types": [
+                "Object"
+              ],
+              "text": "the value to set the attribute options to."
+            }
+          ],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the newly set value"
+          },
+          "examples": [],
+          "file": "lib/poetry/core/cli.rb",
+          "line": 77
+        },
+        {
+          "name": "run",
+          "scope": "instance",
+          "group": null,
+          "signature": "run",
+          "docstring": "Returns the value of attribute run",
+          "params": [],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the current value of run"
+          },
+          "examples": [],
+          "file": "lib/poetry/core/cli.rb",
+          "line": 77
+        },
+        {
+          "name": "run=",
+          "scope": "instance",
+          "group": null,
+          "signature": "run=(value)",
+          "docstring": "Sets the attribute run",
+          "params": [
+            {
+              "name": "value",
+              "types": [
+                "Object"
+              ],
+              "text": "the value to set the attribute run to."
+            }
+          ],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the newly set value"
+          },
+          "examples": [],
+          "file": "lib/poetry/core/cli.rb",
+          "line": 77
+        },
+        {
+          "name": "summary",
+          "scope": "instance",
+          "group": null,
+          "signature": "summary",
+          "docstring": "Returns the value of attribute summary",
+          "params": [],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the current value of summary"
+          },
+          "examples": [],
+          "file": "lib/poetry/core/cli.rb",
+          "line": 77
+        },
+        {
+          "name": "summary=",
+          "scope": "instance",
+          "group": null,
+          "signature": "summary=(value)",
+          "docstring": "Sets the attribute summary",
+          "params": [
+            {
+              "name": "value",
+              "types": [
+                "Object"
+              ],
+              "text": "the value to set the attribute summary to."
+            }
+          ],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the newly set value"
+          },
+          "examples": [],
+          "file": "lib/poetry/core/cli.rb",
+          "line": 77
+        },
+        {
+          "name": "to_h",
+          "scope": "instance",
+          "group": null,
+          "signature": "to_h",
+          "docstring": "The command as the manifest carries it.",
+          "params": [],
+          "return": null,
+          "examples": [],
+          "file": "lib/poetry/core/cli.rb",
+          "line": 80
+        },
+        {
+          "name": "tools",
+          "scope": "instance",
+          "group": null,
+          "signature": "tools",
+          "docstring": "Returns the value of attribute tools",
+          "params": [],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the current value of tools"
+          },
+          "examples": [],
+          "file": "lib/poetry/core/cli.rb",
+          "line": 77
+        },
+        {
+          "name": "tools=",
+          "scope": "instance",
+          "group": null,
+          "signature": "tools=(value)",
+          "docstring": "Sets the attribute tools",
+          "params": [
+            {
+              "name": "value",
+              "types": [
+                "Object"
+              ],
+              "text": "the value to set the attribute tools to."
+            }
+          ],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the newly set value"
+          },
+          "examples": [],
+          "file": "lib/poetry/core/cli.rb",
+          "line": 77
+        },
+        {
+          "name": "usage",
+          "scope": "instance",
+          "group": null,
+          "signature": "usage",
+          "docstring": "The usage line: the command, its arguments, then its options.",
+          "params": [],
+          "return": null,
+          "examples": [],
+          "file": "lib/poetry/core/cli.rb",
+          "line": 87
+        },
+        {
+          "name": "writes",
+          "scope": "instance",
+          "group": null,
+          "signature": "writes",
+          "docstring": "Returns the value of attribute writes",
+          "params": [],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the current value of writes"
+          },
+          "examples": [],
+          "file": "lib/poetry/core/cli.rb",
+          "line": 77
+        },
+        {
+          "name": "writes=",
+          "scope": "instance",
+          "group": null,
+          "signature": "writes=(value)",
+          "docstring": "Sets the attribute writes",
+          "params": [
+            {
+              "name": "value",
+              "types": [
+                "Object"
+              ],
+              "text": "the value to set the attribute writes to."
+            }
+          ],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the newly set value"
+          },
+          "examples": [],
+          "file": "lib/poetry/core/cli.rb",
+          "line": 77
+        }
+      ],
+      "constants": []
+    },
+    {
+      "path": "Poetry::Core::CLI::Failure",
+      "type": "class",
+      "superclass": "StandardError",
+      "docstring": "An error a command or the door answers with: a message, a code from\n{ERROR_CODES}, and the commands that would work.",
+      "examples": [],
+      "file": "lib/poetry/core/cli.rb",
+      "methods": [
+        {
+          "name": "code",
+          "scope": "instance",
+          "group": null,
+          "signature": "code",
+          "docstring": "The code a script branches on.",
+          "params": [],
+          "return": {
+            "types": [
+              "String"
+            ],
+            "text": "one of ERROR_CODES"
+          },
+          "examples": [],
+          "file": "lib/poetry/core/cli.rb",
+          "line": 134
+        },
+        {
+          "name": "initialize",
+          "scope": "instance",
+          "group": null,
+          "signature": "initialize(message, code: \"ERR_COMMAND_FAILED\", suggestions: [])",
+          "docstring": "A failure with its code and what to run.",
+          "params": [
+            {
+              "name": "message",
+              "types": [
+                "String"
+              ],
+              "text": "what went wrong, in one sentence"
+            },
+            {
+              "name": "code",
+              "types": [
+                "String"
+              ],
+              "text": "one of ERROR_CODES"
+            },
+            {
+              "name": "suggestions",
+              "types": [
+                "Array<Suggestion>"
+              ],
+              "text": "commands that would work"
+            }
+          ],
+          "return": {
+            "types": [
+              "Failure"
+            ],
+            "text": "a new instance of Failure"
+          },
+          "examples": [],
+          "file": "lib/poetry/core/cli.rb",
+          "line": 145
+        },
+        {
+          "name": "suggestions",
+          "scope": "instance",
+          "group": null,
+          "signature": "suggestions",
+          "docstring": "What to run in its place.",
+          "params": [],
+          "return": {
+            "types": [
+              "Array<Suggestion>"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/core/cli.rb",
+          "line": 138
+        }
+      ],
+      "constants": []
+    },
+    {
+      "path": "Poetry::Core::CLI::Option",
+      "type": "class",
+      "superclass": "Struct",
+      "docstring": "A named option: `--name value`, or `--name` alone for a boolean.",
+      "examples": [],
+      "file": "lib/poetry/core/cli.rb",
+      "methods": [
+        {
+          "name": "choices",
+          "scope": "instance",
+          "group": null,
+          "signature": "choices",
+          "docstring": "Returns the value of attribute choices",
+          "params": [],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the current value of choices"
+          },
+          "examples": [],
+          "file": "lib/poetry/core/cli.rb",
+          "line": 109
+        },
+        {
+          "name": "choices=",
+          "scope": "instance",
+          "group": null,
+          "signature": "choices=(value)",
+          "docstring": "Sets the attribute choices",
+          "params": [
+            {
+              "name": "value",
+              "types": [
+                "Object"
+              ],
+              "text": "the value to set the attribute choices to."
+            }
+          ],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the newly set value"
+          },
+          "examples": [],
+          "file": "lib/poetry/core/cli.rb",
+          "line": 109
+        },
+        {
+          "name": "description",
+          "scope": "instance",
+          "group": null,
+          "signature": "description",
+          "docstring": "Returns the value of attribute description",
+          "params": [],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the current value of description"
+          },
+          "examples": [],
+          "file": "lib/poetry/core/cli.rb",
+          "line": 109
+        },
+        {
+          "name": "description=",
+          "scope": "instance",
+          "group": null,
+          "signature": "description=(value)",
+          "docstring": "Sets the attribute description",
+          "params": [
+            {
+              "name": "value",
+              "types": [
+                "Object"
+              ],
+              "text": "the value to set the attribute description to."
+            }
+          ],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the newly set value"
+          },
+          "examples": [],
+          "file": "lib/poetry/core/cli.rb",
+          "line": 109
+        },
+        {
+          "name": "name",
+          "scope": "instance",
+          "group": null,
+          "signature": "name",
+          "docstring": "Returns the value of attribute name",
+          "params": [],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the current value of name"
+          },
+          "examples": [],
+          "file": "lib/poetry/core/cli.rb",
+          "line": 109
+        },
+        {
+          "name": "name=",
+          "scope": "instance",
+          "group": null,
+          "signature": "name=(value)",
+          "docstring": "Sets the attribute name",
+          "params": [
+            {
+              "name": "value",
+              "types": [
+                "Object"
+              ],
+              "text": "the value to set the attribute name to."
+            }
+          ],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the newly set value"
+          },
+          "examples": [],
+          "file": "lib/poetry/core/cli.rb",
+          "line": 109
+        },
+        {
+          "name": "to_h",
+          "scope": "instance",
+          "group": null,
+          "signature": "to_h",
+          "docstring": "The option as the manifest carries it.",
+          "params": [],
+          "return": null,
+          "examples": [],
+          "file": "lib/poetry/core/cli.rb",
+          "line": 111
+        },
+        {
+          "name": "type",
+          "scope": "instance",
+          "group": null,
+          "signature": "type",
+          "docstring": "Returns the value of attribute type",
+          "params": [],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the current value of type"
+          },
+          "examples": [],
+          "file": "lib/poetry/core/cli.rb",
+          "line": 109
+        },
+        {
+          "name": "type=",
+          "scope": "instance",
+          "group": null,
+          "signature": "type=(value)",
+          "docstring": "Sets the attribute type",
+          "params": [
+            {
+              "name": "value",
+              "types": [
+                "Object"
+              ],
+              "text": "the value to set the attribute type to."
+            }
+          ],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the newly set value"
+          },
+          "examples": [],
+          "file": "lib/poetry/core/cli.rb",
+          "line": 109
+        }
+      ],
+      "constants": []
+    },
+    {
+      "path": "Poetry::Core::CLI::Result",
+      "type": "class",
+      "superclass": "Struct",
+      "docstring": "A command's answer. `text` is what a person reads; `data` is what\n`--json` carries (the text itself when the command has nothing more\nstructured). `ok: false` is a failing verdict: the answer is printed\nas an answer and the exit status is 1.",
+      "examples": [],
+      "file": "lib/poetry/core/cli.rb",
+      "methods": [
+        {
+          "name": "data",
+          "scope": "instance",
+          "group": null,
+          "signature": "data",
+          "docstring": "Returns the value of attribute data",
+          "params": [],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the current value of data"
+          },
+          "examples": [],
+          "file": "lib/poetry/core/cli.rb",
+          "line": 120
+        },
+        {
+          "name": "data=",
+          "scope": "instance",
+          "group": null,
+          "signature": "data=(value)",
+          "docstring": "Sets the attribute data",
+          "params": [
+            {
+              "name": "value",
+              "types": [
+                "Object"
+              ],
+              "text": "the value to set the attribute data to."
+            }
+          ],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the newly set value"
+          },
+          "examples": [],
+          "file": "lib/poetry/core/cli.rb",
+          "line": 120
+        },
+        {
+          "name": "ok",
+          "scope": "instance",
+          "group": null,
+          "signature": "ok",
+          "docstring": "Returns the value of attribute ok",
+          "params": [],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the current value of ok"
+          },
+          "examples": [],
+          "file": "lib/poetry/core/cli.rb",
+          "line": 120
+        },
+        {
+          "name": "ok=",
+          "scope": "instance",
+          "group": null,
+          "signature": "ok=(value)",
+          "docstring": "Sets the attribute ok",
+          "params": [
+            {
+              "name": "value",
+              "types": [
+                "Object"
+              ],
+              "text": "the value to set the attribute ok to."
+            }
+          ],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the newly set value"
+          },
+          "examples": [],
+          "file": "lib/poetry/core/cli.rb",
+          "line": 120
+        },
+        {
+          "name": "ok?",
+          "scope": "instance",
+          "group": null,
+          "signature": "ok?",
+          "docstring": "Whether the answer is a passing one (true unless said otherwise).",
+          "params": [],
+          "return": {
+            "types": [
+              "Boolean"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/core/cli.rb",
+          "line": 122
+        },
+        {
+          "name": "text",
+          "scope": "instance",
+          "group": null,
+          "signature": "text",
+          "docstring": "Returns the value of attribute text",
+          "params": [],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the current value of text"
+          },
+          "examples": [],
+          "file": "lib/poetry/core/cli.rb",
+          "line": 120
+        },
+        {
+          "name": "text=",
+          "scope": "instance",
+          "group": null,
+          "signature": "text=(value)",
+          "docstring": "Sets the attribute text",
+          "params": [
+            {
+              "name": "value",
+              "types": [
+                "Object"
+              ],
+              "text": "the value to set the attribute text to."
+            }
+          ],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the newly set value"
+          },
+          "examples": [],
+          "file": "lib/poetry/core/cli.rb",
+          "line": 120
+        },
+        {
+          "name": "type",
+          "scope": "instance",
+          "group": null,
+          "signature": "type",
+          "docstring": "Returns the value of attribute type",
+          "params": [],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the current value of type"
+          },
+          "examples": [],
+          "file": "lib/poetry/core/cli.rb",
+          "line": 120
+        },
+        {
+          "name": "type=",
+          "scope": "instance",
+          "group": null,
+          "signature": "type=(value)",
+          "docstring": "Sets the attribute type",
+          "params": [
+            {
+              "name": "value",
+              "types": [
+                "Object"
+              ],
+              "text": "the value to set the attribute type to."
+            }
+          ],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the newly set value"
+          },
+          "examples": [],
+          "file": "lib/poetry/core/cli.rb",
+          "line": 120
+        }
+      ],
+      "constants": []
+    },
+    {
+      "path": "Poetry::Core::CLI::Suggestion",
+      "type": "class",
+      "superclass": "Struct",
+      "docstring": "A suggestion beside an error: a command to run, and why.",
+      "examples": [],
+      "file": "lib/poetry/core/cli.rb",
+      "methods": [
+        {
+          "name": "reason",
+          "scope": "instance",
+          "group": null,
+          "signature": "reason",
+          "docstring": "Returns the value of attribute reason",
+          "params": [],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the current value of reason"
+          },
+          "examples": [],
+          "file": "lib/poetry/core/cli.rb",
+          "line": 126
+        },
+        {
+          "name": "reason=",
+          "scope": "instance",
+          "group": null,
+          "signature": "reason=(value)",
+          "docstring": "Sets the attribute reason",
+          "params": [
+            {
+              "name": "value",
+              "types": [
+                "Object"
+              ],
+              "text": "the value to set the attribute reason to."
+            }
+          ],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the newly set value"
+          },
+          "examples": [],
+          "file": "lib/poetry/core/cli.rb",
+          "line": 126
+        },
+        {
+          "name": "run",
+          "scope": "instance",
+          "group": null,
+          "signature": "run",
+          "docstring": "Returns the value of attribute run",
+          "params": [],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the current value of run"
+          },
+          "examples": [],
+          "file": "lib/poetry/core/cli.rb",
+          "line": 126
+        },
+        {
+          "name": "run=",
+          "scope": "instance",
+          "group": null,
+          "signature": "run=(value)",
+          "docstring": "Sets the attribute run",
+          "params": [
+            {
+              "name": "value",
+              "types": [
+                "Object"
+              ],
+              "text": "the value to set the attribute run to."
+            }
+          ],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the newly set value"
+          },
+          "examples": [],
+          "file": "lib/poetry/core/cli.rb",
+          "line": 126
+        }
+      ],
+      "constants": []
+    },
+    {
       "path": "Poetry::Core::CSS",
       "type": "module",
       "superclass": null,

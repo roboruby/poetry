@@ -83,6 +83,17 @@ files against the manifest stamped at last bless.
   rules: twenty-four on the Herb AST (ERB or plain HTML, the motion floor
   and the craft floor among them), four on computed styles. Warnings name
   the fix; provenance cited per rule.
+- `Poetry::Core::CLI` (`lib/poetry/core/cli.rb`, `exe/poetry`) — the
+  command line's door: the registry of commands, how a line is read, the
+  JSON envelope, the error codes, help and the manifest. It holds no
+  command of its own beyond those; a gem adds its commands from
+  `lib/poetry/<gem>/cli.rb` (listed in `CLI::EXTENSIONS`). The file is
+  outside Zeitwerk and requires the standard library alone: keep it so,
+  a test counts what the door loads. An error code that has shipped is
+  never removed (the `SHIPPED` list in its test). A command never asks a
+  question and never reads standard input. A new command states the
+  question no existing command answers; a job that needs new logic gets
+  it in the library, where the MCP tool gets it too.
 - `Poetry::Core::Audit` — the consumer-app audit's Rails-free analyzers:
   `Inventory` (components by call sites, every declared axis against the
   literal values passed, icons) over the check linter's call sink
