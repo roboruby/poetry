@@ -27,6 +27,23 @@
     bin/poetry check --design                           # add the design tier's warnings
     bin/poetry check --changed --boot                   # the same run, made by the booted app
   CODE
+  doctor_source = <<~CODE
+    $ bin/poetry doctor
+    ok    gems         6 gems at #{Poetry::Core::VERSION}
+    ok    launcher     bin/poetry runs the bundle's poetry
+    ok    registry     the app has no components of its own to commit
+    ok    controllers  the app commits no controllers manifest
+    ok    mcp          `bin/poetry mcp` starts and lists 13 tools
+    FAIL  hook         bin/poetry-check-hook is not the script this version writes (an earlier one boots the app for every edit)
+          fix: bin/rails g poetry:editor
+    ok    hook         .claude/settings.json runs it after an edit and at the finish
+    ok    agents       AGENTS.md's Poetry section is this version's
+    ok    skills       .claude/skills holds this version's skills
+    skip  csp          the app sends no Content Security Policy
+    skip  morphing     the app uses no optimistic form
+
+    1 failing, 0 to look at, 8 ok
+  CODE
   success_source = <<~CODE
     $ bin/poetry check app/views/orders/index.html.erb --json
     {
@@ -200,6 +217,39 @@
         verdict gates something: the <%= link_to "check hook", editors_path(anchor: "hook") %>
         runs the plain check after each edit and the booted one once, when
         the agent is about to finish.
+      </p>
+    <% end %>
+  </section>
+
+  <section class="flex flex-col gap-4">
+    <%= poetry_typeset(preset: "docs", class: "max-w-3xl") do %>
+      <h2 id="doctor">The health check</h2>
+      <p>
+        <code>bin/poetry doctor</code> reads an install and says what is
+        broken or behind the gems, one line for each thing checked, with the
+        line that fixes it. It writes nothing and does not boot the app. Run
+        it after updating the gems, and when an agent's tools stop
+        answering.
+      </p>
+    <% end %>
+    <%= poetry_code_block(code: doctor_source, language: "shell", label: "bin/poetry doctor") %>
+    <%= poetry_typeset(preset: "docs", class: "max-w-3xl") do %>
+      <ul>
+        <li><strong>gems</strong>: every Poetry gem in the bundle is at one version. The family is released and tested together.</li>
+        <li><strong>launcher</strong>: <code>bin/poetry</code> is there and runs.</li>
+        <li><strong>registry</strong> and <strong>controllers</strong>: the files you commit for your own components and Stimulus controllers name what the app's files declare. Names are compared; <code>bin/rails poetry:verify</code> compares the contracts, which needs the app booted.</li>
+        <li><strong>mcp</strong>: the MCP server starts, the way an editor starts it, and lists its tools.</li>
+        <li><strong>hook</strong>: the check hook is the script this version writes, and each editor's registration names its editor and has the check at the agent's finish.</li>
+        <li><strong>agents</strong> and <strong>skills</strong>: the section in AGENTS.md and the skill files are the ones this version writes.</li>
+        <li><strong>csp</strong>: a Content Security Policy, where the app sends one, allows style attributes (<%= link_to "why", installation_path(anchor: "content-security-policy") %>).</li>
+        <li><strong>morphing</strong>: an app that uses optimistic forms has a layout that turns morphing refreshes on.</li>
+      </ul>
+      <p>
+        The exit status is 1 only when something fails. A line marked
+        <code>warn</code> is something to look at and may be a choice of
+        yours (a hook installed without its check at the finish); a line
+        marked <code>skip</code> had nothing to check.
+        <code>--json</code> carries each line as fields.
       </p>
     <% end %>
   </section>

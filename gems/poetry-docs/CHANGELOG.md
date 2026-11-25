@@ -62,6 +62,7 @@
 
 ### Changed
 
+- The Command Line page has a section on the health check, `bin/poetry doctor`: a sample run and what each line checks.
 - The Command Line page has a section on the check: its options, what the run reads when the app is not booted (and where that can be behind the app's code), and `--boot`. Its sample answer shows the findings as fields. The Editors page says how the hook asks now.
 - The Editors page lists OpenCode, shows the block to paste for each tool Poetry does not write for (Claude Desktop, Zed, Devin Desktop and Windsurf), each naming the app's `bin/poetry mcp` by its full path, and says how to see that the server is connected.
 - The Optimistic Forms guide turns morphing refreshes on with Rails' helper, `turbo_refreshes_with(method: :morph, scroll: :preserve)`, and shows the two `<meta>` tags as what it renders, for an app without `turbo-rails` or a layout without `yield :head`.

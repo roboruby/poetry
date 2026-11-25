@@ -1380,6 +1380,12 @@
     "path": "/cli#check-reads"
   },
   {
+    "title": "The health check",
+    "page": "Command Line",
+    "section": "docs",
+    "path": "/cli#doctor"
+  },
+  {
     "title": "Through Rails for now",
     "page": "Command Line",
     "section": "docs",
