@@ -405,9 +405,12 @@ module Poetry
           rescue JSON::ParserError
             next
           end
-          next unless obj.is_a?(Hash)
+          # A line's "message" is an object for the agent's and the tools'
+          # turns, and plain text on a few of the CLI's own lines.
+          message = obj["message"] if obj.is_a?(Hash)
+          next unless message.is_a?(Hash)
 
-          Array(obj.dig("message", "content")).each do |block|
+          Array(message["content"]).each do |block|
             next unless block.is_a?(Hash)
 
             case block["type"]

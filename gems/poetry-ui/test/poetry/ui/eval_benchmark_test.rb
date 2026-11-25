@@ -241,7 +241,8 @@ module Poetry
         end
         stream = [call.call("Read", { "file_path" => "AGENTS.md" }),
                   call.call("Bash", { "command" => "bin/poetry start a pricing page" }),
-                  "not json",
+                  "not json", "[1, 2]", JSON.generate("type" => "system", "message" => "a line of plain text"),
+                  JSON.generate("type" => "user", "message" => { "content" => "a turn of plain text" }),
                   JSON.generate("type" => "result", "total_cost_usd" => 0.5),
                   call.call("Write", { "file_path" => "app/views/eval/pricing.html.erb", "content" => "x" }),
                   call.call("Bash", { "command" => "bin/poetry check app/views/eval/pricing.html.erb" }),
@@ -300,6 +301,9 @@ module Poetry
         assert_equal [true, true, ["poetry"]], wording.unit(last).values_at("checked", "checked_last", "commands")
         assert_equal [true, false, ["rails"]], wording.unit(early).values_at("checked", "checked_last", "commands")
         assert_equal [false, false, []], wording.unit(never).values_at("checked", "checked_last", "commands")
+        rewrite = last.merge("trace" => last["trace"] + ["Write: a.html.erb [error: Claude requested permissions to write]"])
+
+        assert wording.unit(rewrite)["checked_last"], "a write the belt refused changed nothing after the check"
         result = wording.result("rails" => [wording.unit(early, errors: 2), wording.unit(never, errors: 0),
                                             wording.unit(failed)],
                                 "poetry" => [wording.unit(last, errors: 0), wording.unit(last, errors: 1)])

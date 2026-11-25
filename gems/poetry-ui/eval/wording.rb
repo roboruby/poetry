@@ -46,7 +46,7 @@ module Poetry
       def unit(entry, errors: nil)
         trace = Array(entry["trace"])
         checks = trace.each_index.select { |index| check(trace[index]) }
-        wrote = trace.rindex { |line| line.start_with?("Write") }
+        wrote = trace.rindex { |line| line.start_with?("Write") && !line.match?(REFUSED) }
         { "checked" => checks.any?,
           "checked_last" => checks.any? && !wrote.nil? && checks.last > wrote,
           "commands" => checks.map { |index| check(trace[index]) }.uniq.sort,
