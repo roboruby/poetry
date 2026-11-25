@@ -625,7 +625,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/ui.rb",
-          "line": 264
+          "line": 265
         },
         {
           "name": "block_components",
@@ -652,7 +652,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/ui.rb",
-          "line": 391
+          "line": 392
         },
         {
           "name": "charts_registry",
@@ -664,7 +664,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/ui.rb",
-          "line": 219
+          "line": 220
         },
         {
           "name": "committed_charts_registry",
@@ -676,7 +676,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/ui.rb",
-          "line": 297
+          "line": 298
         },
         {
           "name": "committed_island_registry",
@@ -688,7 +688,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/ui.rb",
-          "line": 317
+          "line": 318
         },
         {
           "name": "committed_motion_registry",
@@ -700,7 +700,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/ui.rb",
-          "line": 307
+          "line": 308
         },
         {
           "name": "helper_names",
@@ -712,7 +712,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/ui.rb",
-          "line": 115
+          "line": 116
         },
         {
           "name": "host_registry",
@@ -724,7 +724,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/ui.rb",
-          "line": 209
+          "line": 210
         },
         {
           "name": "island_registry",
@@ -736,7 +736,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/ui.rb",
-          "line": 241
+          "line": 242
         },
         {
           "name": "motion_registry",
@@ -748,7 +748,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/ui.rb",
-          "line": 230
+          "line": 231
         },
         {
           "name": "recipe_items",
@@ -760,7 +760,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/ui.rb",
-          "line": 167
+          "line": 168
         },
         {
           "name": "registry",
@@ -772,7 +772,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/ui.rb",
-          "line": 128
+          "line": 129
         },
         {
           "name": "registry_blocks",
@@ -792,7 +792,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/ui.rb",
-          "line": 365
+          "line": 366
         },
         {
           "name": "registry_descriptions",
@@ -804,7 +804,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/ui.rb",
-          "line": 145
+          "line": 146
         },
         {
           "name": "registry_helpers",
@@ -824,7 +824,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/ui.rb",
-          "line": 349
+          "line": 350
         },
         {
           "name": "registry_items",
@@ -836,7 +836,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/ui.rb",
-          "line": 155
+          "line": 156
         },
         {
           "name": "root",
@@ -848,7 +848,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/ui.rb",
-          "line": 99
+          "line": 100
         },
         {
           "name": "skill_files",
@@ -869,7 +869,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/ui.rb",
-          "line": 184
+          "line": 185
         },
         {
           "name": "template_classes",
@@ -886,7 +886,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui.rb",
-          "line": 105
+          "line": 106
         },
         {
           "name": "theme_owned_names",
@@ -911,7 +911,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui.rb",
-          "line": 201
+          "line": 202
         }
       ],
       "constants": [
@@ -4278,6 +4278,244 @@
       "file": "app/components/poetry/ui/button_group/style.rb",
       "methods": [],
       "constants": []
+    },
+    {
+      "path": "Poetry::Ui::CLI",
+      "type": "module",
+      "superclass": null,
+      "docstring": "What poetry-ui adds to `bin/poetry`: the commands that write (each a\ngenerator or a rake task of this gem, run through the app's own\n`bin/rails` by Poetry::Ui::Jobs, with a dry run, a receipt and never\na question), and the health check. Loading this file loads the door\nand nothing of the gem; a command loads what it needs when it runs.",
+      "examples": [],
+      "file": "lib/poetry/ui/cli.rb",
+      "methods": [
+        {
+          "name": "answer",
+          "scope": "class",
+          "group": null,
+          "signature": "answer(type, retry_with)",
+          "docstring": "Runs a block that returns a Jobs::Outcome and answers with it: the\njob's own words, then the receipt. A conflict or a job that stopped\nis the command's refusal, with what was written before it stopped.",
+          "params": [
+            {
+              "name": "type",
+              "types": [
+                "String"
+              ],
+              "text": "the command"
+            },
+            {
+              "name": "retry_with",
+              "types": [
+                "String"
+              ],
+              "text": "the line to type again with --force"
+            }
+          ],
+          "return": {
+            "types": [
+              "Poetry::Core::CLI::Result"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/ui/cli.rb",
+          "line": 78
+        },
+        {
+          "name": "data_of",
+          "scope": "class",
+          "group": null,
+          "signature": "data_of(outcome)",
+          "docstring": "An outcome as fields.",
+          "params": [
+            {
+              "name": "outcome",
+              "types": [
+                "Poetry::Ui::Jobs::Outcome"
+              ],
+              "text": ""
+            }
+          ],
+          "return": {
+            "types": [
+              "Hash"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/ui/cli.rb",
+          "line": 131
+        },
+        {
+          "name": "left_by",
+          "scope": "class",
+          "group": null,
+          "signature": "left_by(failure)",
+          "docstring": "What a job that stopped left in the tree, in words.",
+          "params": [
+            {
+              "name": "failure",
+              "types": [
+                "Poetry::Ui::Jobs::Failed"
+              ],
+              "text": ""
+            }
+          ],
+          "return": {
+            "types": [
+              "String"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/ui/cli.rb",
+          "line": 94
+        },
+        {
+          "name": "options_of",
+          "scope": "class",
+          "group": null,
+          "signature": "options_of(name)",
+          "docstring": "A command's own options, as the door declares them.",
+          "params": [
+            {
+              "name": "name",
+              "types": [
+                "String"
+              ],
+              "text": "the command"
+            }
+          ],
+          "return": {
+            "types": [
+              "Array<Poetry::Core::CLI::Option>"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/ui/cli.rb",
+          "line": 50
+        },
+        {
+          "name": "passed",
+          "scope": "class",
+          "group": null,
+          "signature": "passed(name, input)",
+          "docstring": "The words a generator is handed for the options given.",
+          "params": [
+            {
+              "name": "name",
+              "types": [
+                "String"
+              ],
+              "text": "the command"
+            },
+            {
+              "name": "input",
+              "types": [
+                "Hash"
+              ],
+              "text": "the command's parsed input"
+            }
+          ],
+          "return": {
+            "types": [
+              "Array<String>"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/ui/cli.rb",
+          "line": 61
+        },
+        {
+          "name": "refusal_of",
+          "scope": "class",
+          "group": null,
+          "signature": "refusal_of(outcome)",
+          "docstring": "The line a dry run adds when the real run would be refused.",
+          "params": [
+            {
+              "name": "outcome",
+              "types": [
+                "Poetry::Ui::Jobs::Outcome"
+              ],
+              "text": ""
+            }
+          ],
+          "return": {
+            "types": [
+              "Array<String>"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/ui/cli.rb",
+          "line": 121
+        },
+        {
+          "name": "root",
+          "scope": "class",
+          "group": null,
+          "signature": "root",
+          "docstring": "The app the command line is working in.",
+          "params": [],
+          "return": {
+            "types": [
+              "String"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/ui/cli.rb",
+          "line": 139
+        },
+        {
+          "name": "text_of",
+          "scope": "class",
+          "group": null,
+          "signature": "text_of(outcome)",
+          "docstring": "An outcome as lines: what the job printed, then the receipt.",
+          "params": [
+            {
+              "name": "outcome",
+              "types": [
+                "Poetry::Ui::Jobs::Outcome"
+              ],
+              "text": ""
+            }
+          ],
+          "return": {
+            "types": [
+              "String"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/ui/cli.rb",
+          "line": 105
+        }
+      ],
+      "constants": [
+        {
+          "name": "DRY_RUN",
+          "value": "Poetry::Core::CLI::Option.new(\n  name: \"dry-run\", type: :boolean, description: \"name the files it would write, and write none\"\n)",
+          "docstring": "The option every writing command takes."
+        },
+        {
+          "name": "FORCE",
+          "value": "Poetry::Core::CLI::Option.new(\n  name: \"force\", type: :boolean, description: \"overwrite a file the app changed, where it would refuse\"\n)",
+          "docstring": "The option of a command that can meet a file the app changed."
+        },
+        {
+          "name": "PASSED",
+          "value": "{\n  \"install\" => {\n    \"theme\" => [\"a theme to install or switch to (vega, nova, ...)\", :string, \"--theme\"],\n    \"charts\" => [\"wire poetry-charts as well\", :boolean, \"--charts\"],\n    \"motion\" => [\"wir",
+          "docstring": "The generators' own options a command passes on, by command: the\noption here, then its description, its type, and the word the\ngenerator takes for it."
+        },
+        {
+          "name": "RENAMED",
+          "value": "/\\A(\\S+?):\\d+: .+ -> /",
+          "docstring": "How a dry run of the rename task names a file it would change."
+        }
+      ]
     },
     {
       "path": "Poetry::Ui::Calendar",

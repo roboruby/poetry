@@ -16,6 +16,7 @@ require_relative "ui/prompt"
 require_relative "ui/check_catalog"
 require_relative "ui/audit"
 require_relative "ui/reset_floor"
+require_relative "ui/dry_run"
 require_relative "ui/attachment_lifecycle"
 require_relative "ui/attachment_broadcasts"
 

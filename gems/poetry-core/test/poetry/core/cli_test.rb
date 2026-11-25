@@ -16,7 +16,7 @@ module Poetry
       # Every code that has shipped. Add a code here when it ships; never
       # delete one - a script branches on these.
       SHIPPED = %w[ERR_UNKNOWN_COMMAND ERR_UNKNOWN_OPTION ERR_MISSING_ARGUMENT ERR_INVALID_ARGUMENT
-                   ERR_JSON_UNSUPPORTED ERR_COMMAND_FAILED ERR_UNKNOWN].freeze
+                   ERR_JSON_UNSUPPORTED ERR_COMMAND_FAILED ERR_UNKNOWN ERR_CONFLICT].freeze
 
       # Commands to read lines against, added once.
       CLI.command("probe") do |command|

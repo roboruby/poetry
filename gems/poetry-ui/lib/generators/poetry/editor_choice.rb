@@ -130,7 +130,7 @@ module Poetry
         data = manifest_data
         return if data["editors"] == chosen
 
-        create_file MANIFEST, YAML.dump(data.merge("editors" => chosen)), force: true, verbose: false
+        create_file MANIFEST, YAML.dump(data.merge("editors" => chosen)), force: true
       end
 
       # The manifest as a Hash (empty when there is none yet).

@@ -9,7 +9,7 @@
 namespace :poetry do
   desc "Audit the app: components and axes used, raw colors, font sizes, findings, dead partials, routes and " \
        "edges -> .poetry/audit/ (POETRY_AUDIT_JSON=1 prints the summary as JSON; POETRY_COMPILED_CSS overrides " \
-       "the stylesheet the report inlines)"
+       "the stylesheet the report inlines; DRY_RUN=1 names the reports and writes none)"
   task audit: :environment do
     unless Poetry::Core::CSS::TemplateClasses.available?
       abort "poetry:audit: the herb gem is required to parse templates - " \
@@ -22,6 +22,16 @@ namespace :poetry do
                                   routes: Poetry::Ui::Audit.routes_from(Rails.application.routes),
                                   compiled_css: compiled, app: Rails.application.class.module_parent_name)
     audit.run
+    if Poetry::Ui::DryRun.on?
+      # The reports are rewritten on every run: named, never compared.
+      names = audit.data.keys.map { |name| "#{name}.json" } + ["report.html"]
+      puts audit.summary_text
+      names.each do |name|
+        puts "poetry:audit: #{Poetry::Ui::DryRun.line(Rails.root.join(Poetry::Ui::Audit::OUTPUT, name), nil,
+                                                      root: Rails.root)}"
+      end
+      next
+    end
     files = audit.write
 
     if ENV["POETRY_AUDIT_JSON"] == "1"

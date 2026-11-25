@@ -14634,8 +14634,10 @@ internals:
 - Poetry::Ui::DropdownMenu::Group
 - Poetry::Ui::DropdownMenu::RadioGroup
 - Poetry::Ui::DropdownMenu::Sub
+- Poetry::Ui::DryRun
 - Poetry::Ui::FileInput::Uploads
 - Poetry::Ui::HoverCard::Trigger
+- Poetry::Ui::Jobs
 - Poetry::Ui::Menubar::Group
 - Poetry::Ui::Menubar::Helpers
 - Poetry::Ui::Menubar::ItemSlots

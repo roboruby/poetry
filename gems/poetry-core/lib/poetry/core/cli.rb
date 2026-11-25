@@ -60,7 +60,8 @@ module Poetry
         "ERR_INVALID_ARGUMENT" => "an argument or an option's value is not one the command accepts",
         "ERR_JSON_UNSUPPORTED" => "the command cannot answer as JSON",
         "ERR_COMMAND_FAILED" => "the command ran and could not answer",
-        "ERR_UNKNOWN" => "something failed that the command did not expect"
+        "ERR_UNKNOWN" => "something failed that the command did not expect",
+        "ERR_CONFLICT" => "the command would overwrite a file the app changed; nothing was written"
       }.freeze
       # The options every command takes.
       GLOBAL_OPTIONS = {

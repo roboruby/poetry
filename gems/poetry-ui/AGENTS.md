@@ -89,6 +89,18 @@ writes and never boots the app: what needs the classes loaded is named as
 left to `bin/rails poetry:verify`. The hook's names are shared with the
 editor generator through `Poetry::Generators::CheckHook`.
 
+## The writing commands
+
+`bin/poetry add`, `install`, `editor` and the rest (`lib/poetry/ui/cli.rb`)
+run this gem's generators and rake tasks through the app's `bin/rails`;
+`Poetry::Ui::Jobs` is the one runner. It holds every job to a dry run, a
+receipt read from the tree, and never a question. So: a generator that
+writes a file says so with a status line, in a pretend run too (a write
+with `verbose: false` is a file the dry run cannot name); a task that
+writes a file honours `DRY_RUN=1` through `Poetry::Ui::DryRun`; and a
+test that runs a stand-in `bin/rails` clears `RUBYOPT` and
+`BUNDLE_LOCKFILE` first, or the child rewrites this gem's lockfile.
+
 ## The two fidelity ledgers
 
 Every theme and every dictionary is held against the pinned source (a

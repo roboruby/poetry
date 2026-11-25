@@ -15,8 +15,18 @@
 # Loaded automatically by the engine (lib/tasks).
 namespace :poetry do
   namespace :stimulus do
-    desc "Write config/controllers_manifest.json from app/javascript/controllers (commit it)"
+    desc "Write config/controllers_manifest.json from app/javascript/controllers (commit it; DRY_RUN=1 only " \
+         "says what it would do)"
     task manifest: :environment do
+      if Poetry::Ui::DryRun.on?
+        # The manifest is compared as data (an entry written by hand is
+        # the app's): fresh is identical, anything else is a write.
+        manifest = Poetry::Core::Stimulus::HostManifest
+        path = Rails.root.join(manifest::RELATIVE_PATH)
+        fresh = manifest.state(root: Rails.root) == :fresh
+        puts "poetry:stimulus:manifest: #{Poetry::Ui::DryRun.line(path, fresh ? path.read : nil, root: Rails.root)}"
+        next
+      end
       result = Poetry::Core::Stimulus::HostManifest.generate!(root: Rails.root)
       count = result.definitions.size
       puts "poetry:stimulus:manifest: wrote #{result.path.relative_path_from(Rails.root)} " \
