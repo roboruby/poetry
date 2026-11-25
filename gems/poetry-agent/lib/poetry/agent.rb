@@ -1,14 +1,6 @@
 # frozen_string_literal: true
 
-require "pathname"
-require "poetry/core"
-require_relative "agent/version"
-require_relative "agent/config"
-require_relative "agent/gap_report"
-require_relative "agent/mcp/server"
-require_relative "agent/mcp/sources"
-require_relative "agent/mcp/instructions"
-require_relative "agent/mcp/bundled"
+require_relative "agent/mcp_server"
 require_relative "agent/mcp/http"
 require_relative "agent/mcp/auth"
 require_relative "agent/webmcp"

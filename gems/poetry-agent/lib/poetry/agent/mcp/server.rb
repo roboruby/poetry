@@ -157,7 +157,9 @@ module Poetry
         # @param root [String, nil] the registry root, for boot-free source reads
         # @param skills [Hash{String => #call}] skill name => a zero-arg callable returning the skill's file map
         # @param app_root [String, nil] the host app directory (see above)
-        # @param recipes [Array<Hash>] registry-item summaries (see above)
+        # @param recipes [Array<Hash>, #call] registry-item summaries (see
+        #   above), or a zero-arg callable returning them, asked the first
+        #   time a tool needs them
         # @param icons [Poetry::Core::Icons::Finder, nil] the active icon set's finder, or nil
         #   for a bundle with no icon set (find_icon then says so)
         def initialize(entries:, catalog:, blocks: {}, root: nil, skills: {}, app_root: nil, recipes: [], icons: nil) # rubocop:disable Metrics/ParameterLists
@@ -929,11 +931,19 @@ module Poetry
           end.join("\n")
         end
 
+        # The registry-item summaries. Where the server was handed a
+        # callable in their place it is asked here, once, the first time a
+        # tool needs them.
+        def recipes
+          @recipes = @recipes.call if @recipes.respond_to?(:call)
+          @recipes
+        end
+
         # The list_recipes tool: one line per recipe.
         def list_recipes
-          return "no recipes in this registry" if @recipes.empty?
+          return "no recipes in this registry" if recipes.empty?
 
-          @recipes.map do |recipe|
+          recipes.map do |recipe|
             targets = recipe["files"].map { |file| file["target"] }.join(", ")
             "- #{recipe["name"]}: #{recipe["title"]} - #{recipe["description"]} [installs: #{targets}]"
           end.join("\n")

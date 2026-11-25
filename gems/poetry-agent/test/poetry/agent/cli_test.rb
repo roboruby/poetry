@@ -287,6 +287,33 @@ module Poetry
         assert_includes out, "The same answer through the MCP server: describe_component, describe_block"
       end
 
+      # A command answers once and exits, so what it loads is its cost. It
+      # loads the server and nothing of the HTTP mount, the sign-in or the
+      # agent protocols, composes no handshake text, and reads the recipes
+      # only for the command that lists them - and the answer is the one the
+      # whole of poetry/agent gives.
+      def test_a_reading_command_loads_the_server_alone_and_answers_as_the_whole_gem_does
+        script = <<~RUBY
+          require "bundler/setup"
+          require "poetry/core/cli"
+          require "stringio"
+          out = StringIO.new
+          status = Poetry::Core::CLI.run(%w[show button], out: out, err: StringIO.new)
+          server = Poetry::Agent::CLI.server
+          extra = $LOADED_FEATURES.grep(%r{poetry/agent/(agui|a2ui|apps|webmcp|engine|mcp/http|mcp/auth)|poetry/agent\\.rb})
+          puts [status, extra.size, server.instructions.inspect,
+                server.instance_variable_get(:@recipes).respond_to?(:call)].join(" ")
+          puts out.string
+        RUBY
+        out, err, status = Open3.capture3({ "BUNDLE_GEMFILE" => Poetry::Agent.root.join("Gemfile").to_s },
+                                          "ruby", "-e", script, chdir: Poetry::Agent.root.to_s)
+
+        assert_predicate status, :success?, err
+        assert_equal "0 0 nil true", out.lines.first.strip,
+                     "exit status, files loaded beyond the server, the handshake text, recipes still unread"
+        assert_equal run_line("show", "button")[1], out.lines.drop(1).join
+      end
+
       def test_the_executable_serves_mcp_for_the_app_its_launcher_belongs_to
         requests = [{ "jsonrpc" => "2.0", "id" => 1, "method" => "tools/list" }]
         stdout, stderr, status = Open3.capture3(

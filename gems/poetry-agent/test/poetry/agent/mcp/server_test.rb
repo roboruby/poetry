@@ -428,6 +428,35 @@ module Poetry
         assert_includes call("list_recipes"), "no recipes in this registry"
       end
 
+      # The bundled assembly hands the recipes over as a callable: reading
+      # them costs a server that is never asked for them nothing.
+      def test_recipes_handed_over_as_a_callable_are_read_once_and_only_when_asked_for
+        asked = 0
+        recipes = lambda do
+          asked += 1
+          [{ "name" => "skill-poetry", "title" => "poetry skill bundle", "description" => "The usage skill.",
+             "files" => [{ "path" => "SKILL.md", "target" => ".claude/skills/poetry/SKILL.md" }] }]
+        end
+        catalog = Poetry::Core::Check::Catalog.new(ENTRIES, helper_entries: HELPER_ENTRIES)
+        server = MCP::Server.new(entries: ENTRIES, catalog: catalog, recipes: recipes)
+        call_on(server, "list_components")
+
+        assert_equal 0, asked, "a tool that does not need the recipes read them"
+        assert_includes call_on(server, "list_recipes"), "- skill-poetry: poetry skill bundle - The usage skill."
+        call_on(server, "list_recipes")
+
+        assert_equal 1, asked
+      end
+
+      def test_an_assembly_for_a_caller_that_never_shakes_hands_composes_no_instructions
+        app = Dir.mktmpdir
+
+        assert_nil MCP::Bundled.assemble(app_root: app, instructions: false).instructions
+        assert_includes MCP::Bundled.assemble(app_root: app).instructions, "FIRST MOVE on any UI brief"
+        assert_equal call_on(MCP::Bundled.assemble(app_root: app), "list_recipes"),
+                     call_on(MCP::Bundled.assemble(app_root: app, instructions: false), "list_recipes")
+      end
+
       def test_describe_block_inlines_the_source_without_the_metadata_header
         with_blocks_server do |blocks_server|
           text = call_on(blocks_server, "describe_block", "name" => "data_index")

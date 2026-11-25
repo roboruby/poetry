@@ -35,7 +35,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent.rb",
-          "line": 54
+          "line": 46
         },
         {
           "name": "configure",
@@ -57,7 +57,7 @@
             }
           ],
           "file": "lib/poetry/agent.rb",
-          "line": 66
+          "line": 58
         },
         {
           "name": "root",
@@ -74,7 +74,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent.rb",
-          "line": 47
+          "line": 39
         }
       ],
       "constants": [
@@ -17635,7 +17635,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/cli.rb",
-          "line": 118
+          "line": 122
         },
         {
           "name": "options_of",
@@ -17667,7 +17667,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/cli.rb",
-          "line": 155
+          "line": 159
         },
         {
           "name": "result",
@@ -17713,14 +17713,14 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/cli.rb",
-          "line": 107
+          "line": 111
         },
         {
           "name": "server",
           "scope": "class",
           "group": null,
           "signature": "server",
-          "docstring": "The server the commands ask: the one assembly the MCP transports\nserve, for the app the command line is working in. Built once.",
+          "docstring": "The server the commands ask: the one assembly the MCP transports\nserve, for the app the command line is working in. Built once. A\ncommand answers once and exits, so it loads the server alone\n(poetry/agent/mcp_server, none of the HTTP mount, the sign-in or\nthe agent protocols) and asks for no handshake text, which only\n`initialize` reads. A tool's answer is the same either way.",
           "params": [],
           "return": {
             "types": [
@@ -17730,7 +17730,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/cli.rb",
-          "line": 91
+          "line": 95
         }
       ],
       "constants": [
@@ -18677,7 +18677,7 @@
           "name": "assemble",
           "scope": "class",
           "group": null,
-          "signature": "assemble(root: nil, app_root: Dir.pwd, local: true)",
+          "signature": "assemble(root: nil, app_root: Dir.pwd, local: true, instructions: true)",
           "docstring": "One assembly of the server from the files as they are now: what\n{#server} returns first, and what it takes its state from again\nwhen one of those files changes.",
           "params": [
             {
@@ -18701,6 +18701,13 @@
                 "Boolean"
               ],
               "text": "whether the client can read the app's own files"
+            },
+            {
+              "name": "instructions",
+              "types": [
+                "Boolean"
+              ],
+              "text": "whether to compose what the server\nsays about itself on initialize; false for a caller that never\nmakes that handshake (a command of `bin/poetry`, which asks one\ntool and exits)"
             }
           ],
           "return": {
@@ -18711,7 +18718,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/mcp/bundled.rb",
-          "line": 57
+          "line": 61
         },
         {
           "name": "icon_aliases",
@@ -18723,7 +18730,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/agent/mcp/bundled.rb",
-          "line": 95
+          "line": 102
         },
         {
           "name": "icon_hint",
@@ -18735,7 +18742,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/agent/mcp/bundled.rb",
-          "line": 117
+          "line": 124
         },
         {
           "name": "icon_names",
@@ -18747,7 +18754,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/agent/mcp/bundled.rb",
-          "line": 86
+          "line": 93
         },
         {
           "name": "icon_tags",
@@ -18759,7 +18766,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/agent/mcp/bundled.rb",
-          "line": 106
+          "line": 113
         },
         {
           "name": "server",
@@ -19213,7 +19220,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/mcp/server.rb",
-          "line": 318
+          "line": 320
         },
         {
           "name": "configuration",
@@ -19225,7 +19232,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/agent/mcp/server.rb",
-          "line": 215
+          "line": 217
         },
         {
           "name": "handle",
@@ -19251,7 +19258,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/mcp/server.rb",
-          "line": 330
+          "line": 332
         },
         {
           "name": "initialize",
@@ -19307,9 +19314,10 @@
             {
               "name": "recipes",
               "types": [
-                "Array<Hash>"
+                "Array<Hash>",
+                "#call"
               ],
-              "text": "registry-item summaries (see above)"
+              "text": "registry-item summaries (see\nabove), or a zero-arg callable returning them, asked the first\ntime a tool needs them"
             },
             {
               "name": "icons",
@@ -19328,7 +19336,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/mcp/server.rb",
-          "line": 163
+          "line": 165
         },
         {
           "name": "inspect",
@@ -19345,7 +19353,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/mcp/server.rb",
-          "line": 249
+          "line": 251
         },
         {
           "name": "instructed",
@@ -19371,7 +19379,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/mcp/server.rb",
-          "line": 274
+          "line": 276
         },
         {
           "name": "instructions",
@@ -19389,7 +19397,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/mcp/server.rb",
-          "line": 283
+          "line": 285
         },
         {
           "name": "mcp",
@@ -19406,7 +19414,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/mcp/server.rb",
-          "line": 259
+          "line": 261
         },
         {
           "name": "notify",
@@ -19436,7 +19444,7 @@
             }
           ],
           "file": "lib/poetry/agent/mcp/server.rb",
-          "line": 236
+          "line": 238
         },
         {
           "name": "refreshed_by",
@@ -19461,7 +19469,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/mcp/server.rb",
-          "line": 303
+          "line": 305
         },
         {
           "name": "serve",
@@ -19488,7 +19496,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/agent/mcp/server.rb",
-          "line": 340
+          "line": 342
         }
       ],
       "constants": [

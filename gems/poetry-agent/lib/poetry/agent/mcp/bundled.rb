@@ -52,9 +52,13 @@ module Poetry
         # @param root [String, nil] one more registry root to serve
         # @param app_root [String] the host app
         # @param local [Boolean] whether the client can read the app's own files
+        # @param instructions [Boolean] whether to compose what the server
+        #   says about itself on initialize; false for a caller that never
+        #   makes that handshake (a command of `bin/poetry`, which asks one
+        #   tool and exits)
         # @return [Server]
         # @raise [ArgumentError] when no component registry is found
-        def assemble(root: nil, app_root: Dir.pwd, local: true)
+        def assemble(root: nil, app_root: Dir.pwd, local: true, instructions: true)
           ui = soft_require("poetry/ui")
           roots = Poetry::Core::Registry.gem_roots(app_root: app_root).map(&:to_s)
           # Controllers manifests by the same convention, boot-free: every
@@ -65,9 +69,12 @@ module Poetry
           roots.unshift(root) if root && !roots.include?(root)
           raise ArgumentError, "no published component registry in the bundle - pass a root" if roots.empty?
 
+          # The recipes go in as a callable: one tool reads them
+          # (list_recipes), and a server never asked for it never does.
           skills, helpers, recipes =
             if ui
-              [Poetry::Ui.agent_skills(app_root: app_root), Poetry::Ui.helper_names, Poetry::Ui.recipe_items.summaries]
+              [Poetry::Ui.agent_skills(app_root: app_root), Poetry::Ui.helper_names,
+               -> { Poetry::Ui.recipe_items.summaries }]
             else
               [{}, nil, []]
             end
@@ -78,7 +85,7 @@ module Poetry
           Server.from_registries(roots, icon_names: icon_names, helpers: helpers, skills: skills,
                                         app_root: app_root, recipes: recipes, icon_aliases: icon_aliases,
                                         icon_tags: icon_tags, icon_hint: icon_hint)
-                .instructed(ui ? Instructions.for(app_root: app_root, local: local) : nil)
+                .instructed(ui && instructions ? Instructions.for(app_root: app_root, local: local) : nil)
         end
 
         # The lucide names, or nil for a host without poetry-lucide (check

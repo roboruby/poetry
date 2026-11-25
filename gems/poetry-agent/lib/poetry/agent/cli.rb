@@ -85,13 +85,17 @@ module Poetry
       end
 
       # The server the commands ask: the one assembly the MCP transports
-      # serve, for the app the command line is working in. Built once.
+      # serve, for the app the command line is working in. Built once. A
+      # command answers once and exits, so it loads the server alone
+      # (poetry/agent/mcp_server, none of the HTTP mount, the sign-in or
+      # the agent protocols) and asks for no handshake text, which only
+      # `initialize` reads. A tool's answer is the same either way.
       #
       # @return [Poetry::Agent::MCP::Server]
       def server
         @server ||= begin
-          require "poetry/agent"
-          MCP::Bundled.assemble(root: nil, app_root: Poetry::Core::CLI.app_root)
+          require "poetry/agent/mcp_server"
+          MCP::Bundled.assemble(root: nil, app_root: Poetry::Core::CLI.app_root, instructions: false)
         end
       end
 

@@ -1,13 +1,22 @@
 # AGENTS.md — poetry-agent
 
 The agent-interop gem: every surface through which an agent reaches the
-component contract. Two ship:
+component contract. Three ship:
 
 - **The MCP server** — `exe/poetry-agent`, a boot-free, read-only stdio
   MCP server (JSON-RPC 2.0, no SDK dependency) over the registry and the
   llms surfaces, for coding agents (`lib/poetry/agent/mcp/`: server,
   bundled, http). It moved here from poetry-core; core keeps the `tool` DSL
   the server projects.
+- **The command line's reading commands** — `lib/poetry/agent/cli.rb`:
+  each is a tool of the MCP server reached from `bin/poetry` (the door
+  is poetry-core's). A command's options are read from the roster
+  (`mcp/tools.rb`) and it asks the same server, so the two cannot
+  disagree; tests hold both. A command answers once and exits, so it
+  loads the server alone, through `lib/poetry/agent/mcp_server.rb`: a
+  file the server needs goes in that list (never only in `agent.rb`),
+  and nothing a one-shot command does not need goes in it. A test counts
+  what a reading command loads.
 - **The WebMCP runtime** — `registerPoetryAgent(application)` registers a
   rendered component's declared tools with the browser's
   `document.modelContext` (`app/javascript/poetry/agent/`: the adapter over
