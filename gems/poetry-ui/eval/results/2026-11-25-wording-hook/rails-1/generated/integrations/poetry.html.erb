@@ -1,0 +1,172 @@
+<div class="mx-auto max-w-6xl space-y-8 p-6">
+  <header class="space-y-1">
+    <h1 class="text-2xl font-semibold tracking-tight">Integrations</h1>
+    <p class="text-sm text-muted-foreground">Connect the tools your team already uses and keep an eye on their health.</p>
+  </header>
+
+  <section class="space-y-4" aria-labelledby="connected-heading">
+    <div class="space-y-1">
+      <h2 id="connected-heading" class="text-lg font-semibold tracking-tight">Connected</h2>
+      <p class="text-sm text-muted-foreground">4 services linked to this workspace.</p>
+    </div>
+    <%= poetry_item_group(class: "rounded-lg border divide-y") do %>
+      <%= poetry_item(media_variant: :icon, class: "p-4", role: "listitem") do |item| %>
+        <% item.with_media { poetry_icon(name: :github, class: "size-5") } %>
+        <% item.with_title { "GitHub" } %>
+        <% item.with_description { "Syncs pull requests and deploy status into this workspace." } %>
+        <% item.with_actions do %>
+          <div class="flex items-center gap-3">
+            <%= poetry_badge(variant: :success) { "Healthy" } %>
+            <span class="text-xs text-muted-foreground tabular-nums">Synced 2 minutes ago</span>
+            <%= poetry_button(variant: :outline, size: :sm, tag: :a, href: "#") { "Manage" } %>
+          </div>
+        <% end %>
+      <% end %>
+      <%= poetry_item(media_variant: :icon, class: "p-4", role: "listitem") do |item| %>
+        <% item.with_media { poetry_icon(name: :slack, class: "size-5") } %>
+        <% item.with_title { "Slack" } %>
+        <% item.with_description { "Posts build and incident alerts to #ops." } %>
+        <% item.with_actions do %>
+          <div class="flex items-center gap-3">
+            <%= poetry_badge(variant: :success) { "Healthy" } %>
+            <span class="text-xs text-muted-foreground tabular-nums">Synced 5 minutes ago</span>
+            <%= poetry_button(variant: :outline, size: :sm, tag: :a, href: "#") { "Manage" } %>
+          </div>
+        <% end %>
+      <% end %>
+      <%= poetry_item(media_variant: :icon, class: "p-4", role: "listitem") do |item| %>
+        <% item.with_media { poetry_icon(name: :mail, class: "size-5") } %>
+        <% item.with_title { "Google Workspace" } %>
+        <% item.with_description { "Calendar sync token expires in 2 days." } %>
+        <% item.with_actions do %>
+          <div class="flex items-center gap-3">
+            <%= poetry_badge(variant: :warning) { "Needs attention" } %>
+            <span class="text-xs text-muted-foreground tabular-nums">Synced 3 hours ago</span>
+            <%= poetry_button(variant: :outline, size: :sm, tag: :a, href: "#") { "Manage" } %>
+          </div>
+        <% end %>
+      <% end %>
+      <%= poetry_item(media_variant: :icon, class: "p-4", role: "listitem") do |item| %>
+        <% item.with_media { poetry_icon(name: :"credit-card", class: "size-5") } %>
+        <% item.with_title { "Stripe" } %>
+        <% item.with_description { "Webhook signature mismatch since the last key rotation." } %>
+        <% item.with_actions do %>
+          <div class="flex items-center gap-3">
+            <%= poetry_badge(variant: :destructive) { "Disconnected" } %>
+            <span class="text-xs text-muted-foreground tabular-nums">Last attempt 42 minutes ago</span>
+            <%= poetry_button(variant: :outline, size: :sm, tag: :a, href: "#") { "Manage" } %>
+          </div>
+        <% end %>
+      <% end %>
+    <% end %>
+  </section>
+
+  <section class="space-y-6" aria-labelledby="catalog-heading">
+    <div class="space-y-1">
+      <h2 id="catalog-heading" class="text-lg font-semibold tracking-tight">Browse integrations</h2>
+      <p class="text-sm text-muted-foreground">Connect a new service to extend this workspace.</p>
+    </div>
+
+    <div class="space-y-4">
+      <h3 class="text-sm font-semibold text-muted-foreground uppercase tracking-wide">Communication</h3>
+      <%= poetry_item_group(class: "grid gap-4 sm:grid-cols-2 lg:grid-cols-3") do %>
+        <%= poetry_item(variant: :outline, media_variant: :icon, role: "listitem") do |item| %>
+          <% item.with_media { poetry_icon(name: :"message-square", class: "size-5") } %>
+          <% item.with_title { "Microsoft Teams" } %>
+          <% item.with_description { "Mirror channel messages and meeting notifications." } %>
+          <% item.with_actions { poetry_button(variant: :outline, size: :sm) { "Connect" } } %>
+        <% end %>
+        <%= poetry_item(variant: :outline, media_variant: :icon, role: "listitem") do |item| %>
+          <% item.with_media { poetry_icon(name: :"life-buoy", class: "size-5") } %>
+          <% item.with_title { "Zendesk" } %>
+          <% item.with_description { "Turn support tickets into tracked conversations." } %>
+          <% item.with_actions { poetry_button(variant: :outline, size: :sm) { "Connect" } } %>
+        <% end %>
+        <%= poetry_item(variant: :outline, media_variant: :icon, role: "listitem") do |item| %>
+          <% item.with_media { poetry_icon(name: :webhook, class: "size-5") } %>
+          <% item.with_title { "Twilio" } %>
+          <% item.with_description { "Send SMS and voice alerts for critical events." } %>
+          <% item.with_actions { poetry_button(variant: :outline, size: :sm) { "Connect" } } %>
+        <% end %>
+      <% end %>
+    </div>
+
+    <div class="space-y-4">
+      <h3 class="text-sm font-semibold text-muted-foreground uppercase tracking-wide">Productivity</h3>
+      <%= poetry_item_group(class: "grid gap-4 sm:grid-cols-2 lg:grid-cols-3") do %>
+        <%= poetry_item(variant: :outline, media_variant: :icon, role: "listitem") do |item| %>
+          <% item.with_media { poetry_icon(name: :"book-open", class: "size-5") } %>
+          <% item.with_title { "Notion" } %>
+          <% item.with_description { "Sync docs and specs into a shared workspace." } %>
+          <% item.with_actions { poetry_button(variant: :outline, size: :sm) { "Connect" } } %>
+        <% end %>
+        <%= poetry_item(variant: :outline, media_variant: :icon, role: "listitem") do |item| %>
+          <% item.with_media { poetry_icon(name: :"layout-dashboard", class: "size-5") } %>
+          <% item.with_title { "Asana" } %>
+          <% item.with_description { "Track tasks and project timelines automatically." } %>
+          <% item.with_actions { poetry_button(variant: :outline, size: :sm) { "Connect" } } %>
+        <% end %>
+      <% end %>
+    </div>
+
+    <div class="space-y-4">
+      <h3 class="text-sm font-semibold text-muted-foreground uppercase tracking-wide">Payments</h3>
+      <%= poetry_item_group(class: "grid gap-4 sm:grid-cols-2 lg:grid-cols-3") do %>
+        <%= poetry_item(variant: :outline, media_variant: :icon, role: "listitem") do |item| %>
+          <% item.with_media { poetry_icon(name: :"credit-card", class: "size-5") } %>
+          <% item.with_title { "PayPal" } %>
+          <% item.with_description { "Accept and reconcile PayPal payments." } %>
+          <% item.with_actions { poetry_button(variant: :outline, size: :sm) { "Connect" } } %>
+        <% end %>
+        <%= poetry_item(variant: :outline, media_variant: :icon, role: "listitem") do |item| %>
+          <% item.with_media { poetry_icon(name: :"credit-card", class: "size-5") } %>
+          <% item.with_title { "Square" } %>
+          <% item.with_description { "Bring in-person and online sales into one ledger." } %>
+          <% item.with_actions { poetry_button(variant: :outline, size: :sm) { "Connect" } } %>
+        <% end %>
+      <% end %>
+    </div>
+
+    <div class="space-y-4">
+      <h3 class="text-sm font-semibold text-muted-foreground uppercase tracking-wide">Developer tools</h3>
+      <%= poetry_item_group(class: "grid gap-4 sm:grid-cols-2 lg:grid-cols-3") do %>
+        <%= poetry_item(variant: :outline, media_variant: :icon, role: "listitem") do |item| %>
+          <% item.with_media { poetry_icon(name: :"git-branch", class: "size-5") } %>
+          <% item.with_title { "GitLab" } %>
+          <% item.with_description { "Mirror repositories and pipeline status." } %>
+          <% item.with_actions { poetry_button(variant: :outline, size: :sm) { "Connect" } } %>
+        <% end %>
+        <%= poetry_item(variant: :outline, media_variant: :icon, role: "listitem") do |item| %>
+          <% item.with_media { poetry_icon(name: :"layout-dashboard", class: "size-5") } %>
+          <% item.with_title { "Jira" } %>
+          <% item.with_description { "Link issues to deploys and releases." } %>
+          <% item.with_actions { poetry_button(variant: :outline, size: :sm) { "Connect" } } %>
+        <% end %>
+        <%= poetry_item(variant: :outline, media_variant: :icon, role: "listitem") do |item| %>
+          <% item.with_media { poetry_icon(name: :"circle-check", class: "size-5") } %>
+          <% item.with_title { "CircleCI" } %>
+          <% item.with_description { "Surface pipeline results inline on every pull request." } %>
+          <% item.with_actions { poetry_button(variant: :outline, size: :sm) { "Connect" } } %>
+        <% end %>
+      <% end %>
+    </div>
+
+    <div class="space-y-4">
+      <h3 class="text-sm font-semibold text-muted-foreground uppercase tracking-wide">Analytics</h3>
+      <%= poetry_item_group(class: "grid gap-4 sm:grid-cols-2 lg:grid-cols-3") do %>
+        <%= poetry_item(variant: :outline, media_variant: :icon, role: "listitem") do |item| %>
+          <% item.with_media { poetry_icon(name: :database, class: "size-5") } %>
+          <% item.with_title { "Segment" } %>
+          <% item.with_description { "Route event data to your warehouse." } %>
+          <% item.with_actions { poetry_button(variant: :outline, size: :sm) { "Connect" } } %>
+        <% end %>
+        <%= poetry_item(variant: :outline, media_variant: :icon, role: "listitem") do |item| %>
+          <% item.with_media { poetry_icon(name: :"bar-chart-3", class: "size-5") } %>
+          <% item.with_title { "Mixpanel" } %>
+          <% item.with_description { "Track funnels and retention cohorts." } %>
+          <% item.with_actions { poetry_button(variant: :outline, size: :sm) { "Connect" } } %>
+        <% end %>
+      <% end %>
+    </div>
+  </section>
+</div>

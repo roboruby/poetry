@@ -1,0 +1,41 @@
+<div class="flex min-h-dvh flex-col items-center justify-center gap-8 bg-muted/30 px-6 py-12">
+  <div class="inline-flex items-center gap-2 text-sm font-semibold">
+    <div class="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+      <%= poetry_icon(name: :"audio-waveform", class: "size-4") %>
+    </div>
+    Meridian
+  </div>
+
+  <%= poetry_card(title_tag: :h1, class: "w-full max-w-sm") do |card| %>
+    <% card.with_title { "Sign in to Meridian" } %>
+    <% card.with_description { "Enter your email and password to access your workspace." } %>
+    <% card.with_footer(class: "justify-center gap-1 text-sm text-muted-foreground") do %>
+      <span>New to Meridian?</span>
+      <%= poetry_link(href: "/request-access", underline: :always, class: "font-medium") { "Request access" } %>
+    <% end %>
+
+    <div class="space-y-6">
+      <%= form_with(url: "#", method: :post) do %>
+        <%= poetry_field_group do %>
+          <%= poetry_field(id: "login-email", label_text: "Email", required: true) do |field| %>
+            <%= poetry_input(type: "email", name: "email", placeholder: "you@company.com", autocomplete: "email", **field.control_attributes) %>
+          <% end %>
+
+          <div class="space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <%= poetry_label(for_id: "login-password") { "Password" } %>
+              <%= poetry_link(href: "/password/new", underline: :hover, class: "text-sm") { "Forgot password?" } %>
+            </div>
+            <%= poetry_input(type: "password", name: "password", id: "login-password", autocomplete: "current-password", required: true) %>
+          </div>
+        <% end %>
+
+        <%= poetry_button(type: :submit, class: "mt-6 w-full") { "Sign in" } %>
+      <% end %>
+
+      <%= poetry_field_separator do %>Or continue with<% end %>
+
+      <%= poetry_button(href: "/sso", variant: :outline, class: "w-full") { "Continue with SSO" } %>
+    </div>
+  <% end %>
+</div>

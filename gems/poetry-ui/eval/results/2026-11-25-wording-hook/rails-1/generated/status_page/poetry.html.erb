@@ -1,0 +1,83 @@
+<%# Public status page: overall status, per-service uptime, the active
+    incident's timeline, and an email subscription. Page framing: this
+    section IS the page, so it keeps its own container and breathing
+    room rather than relying on the layout. %>
+<div class="mx-auto max-w-3xl space-y-8 p-6">
+  <header class="space-y-1">
+    <h1 class="text-2xl font-semibold tracking-tight">Lumen Status</h1>
+    <p class="text-sm text-muted-foreground">Live status for Lumen's services and infrastructure.</p>
+  </header>
+
+  <%# Overall status banner: color-coded with the status vocabulary
+      (warning here, since one service is degraded below). %>
+  <section class="flex items-start gap-4 rounded-xl border border-warning/50 bg-warning/5 p-6" aria-labelledby="overall-status-title">
+    <%= poetry_icon(name: :"triangle-alert", class: "mt-0.5 size-6 shrink-0 text-warning") %>
+    <div class="space-y-1">
+      <h2 id="overall-status-title" class="text-lg font-semibold text-warning">Degraded performance</h2>
+      <p class="text-sm text-muted-foreground">Billing is experiencing elevated error rates. All other services are operating normally.</p>
+    </div>
+    <p class="ms-auto shrink-0 text-xs text-muted-foreground tabular-nums">Updated 4 minutes ago</p>
+  </section>
+
+  <section class="space-y-4" aria-labelledby="services-title">
+    <h2 id="services-title" class="text-lg font-semibold tracking-tight">Services</h2>
+    <%= poetry_item_group(class: "rounded-xl border") do %>
+      <%= poetry_item(role: "listitem", media_variant: :icon) do |item| %>
+        <% item.with_media { poetry_icon(name: :"circle-check", class: "text-success") } %>
+        <% item.with_title { "API" } %>
+        <% item.with_actions { poetry_badge(variant: :success) { "Operational" } } %>
+        <%= poetry_meter(label: "API uptime, last 90 days", value: 100, value_text: "99.98%") %>
+      <% end %>
+      <%= poetry_item_separator %>
+      <%= poetry_item(role: "listitem", media_variant: :icon) do |item| %>
+        <% item.with_media { poetry_icon(name: :"circle-check", class: "text-success") } %>
+        <% item.with_title { "Web dashboard" } %>
+        <% item.with_actions { poetry_badge(variant: :success) { "Operational" } } %>
+        <%= poetry_meter(label: "Web dashboard uptime, last 90 days", value: 100, value_text: "100%") %>
+      <% end %>
+      <%= poetry_item_separator %>
+      <%= poetry_item(role: "listitem", media_variant: :icon) do |item| %>
+        <% item.with_media { poetry_icon(name: :"circle-alert", class: "text-warning") } %>
+        <% item.with_title { "Billing" } %>
+        <% item.with_actions { poetry_badge(variant: :warning) { "Degraded performance" } } %>
+        <%= poetry_meter(label: "Billing uptime, last 90 days", value: 100, value_text: "99.82%") %>
+      <% end %>
+      <%= poetry_item_separator %>
+      <%= poetry_item(role: "listitem", media_variant: :icon) do |item| %>
+        <% item.with_media { poetry_icon(name: :"circle-check", class: "text-success") } %>
+        <% item.with_title { "Email delivery" } %>
+        <% item.with_actions { poetry_badge(variant: :success) { "Operational" } } %>
+        <%= poetry_meter(label: "Email delivery uptime, last 90 days", value: 100, value_text: "99.95%") %>
+      <% end %>
+    <% end %>
+  </section>
+
+  <section aria-labelledby="incident-title">
+    <h2 id="incident-title" class="text-lg font-semibold tracking-tight">Active incident</h2>
+    <%= poetry_card(title_tag: :h3, class: "mt-4") do |card| %>
+      <% card.with_title { "Elevated error rates on Billing" } %>
+      <% card.with_description { "Affecting Billing · Started Nov 25, 2026 at 1:58 PM UTC" } %>
+      <% card.with_action { poetry_badge(variant: :warning) { "Monitoring" } } %>
+      <%= poetry_timeline do |timeline| %>
+        <% timeline.with_item(title: "Monitoring", time: "2:41 PM UTC") { "A fix has been deployed and error rates have returned to normal. We are continuing to monitor the results." } %>
+        <% timeline.with_item(title: "Identified", time: "2:20 PM UTC") { "The issue has been identified as database connection pool exhaustion on the primary billing cluster. A fix is being deployed." } %>
+        <% timeline.with_item(title: "Investigating", time: "1:58 PM UTC") { "We are investigating reports of elevated error rates and failed charges on Billing. Approximately 8% of requests are affected." } %>
+      <% end %>
+    <% end %>
+  </section>
+
+  <section aria-labelledby="subscribe-title">
+    <h2 id="subscribe-title" class="text-lg font-semibold tracking-tight">Subscribe to updates</h2>
+    <%= form_with(url: "#", method: :post, class: "mt-4 contents") do %>
+      <%= poetry_card do |card| %>
+        <% card.with_description { "Get an email the moment we open, update, or resolve an incident." } %>
+        <% card.with_footer do %>
+          <%= poetry_button(type: :submit) { "Subscribe" } %>
+        <% end %>
+        <%= poetry_field(id: "subscribe-email", label_text: "Email address", hint: "We'll only email you about incidents and maintenance.") do |field| %>
+          <%= poetry_input(**field.control_attributes, type: "email", name: "subscriber[email]", placeholder: "you@example.com", required: true) %>
+        <% end %>
+      <% end %>
+    <% end %>
+  </section>
+</div>

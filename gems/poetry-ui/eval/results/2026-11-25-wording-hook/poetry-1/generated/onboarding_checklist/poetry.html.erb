@@ -1,0 +1,52 @@
+<%# First-run screen after a workspace is created: a short welcome, three
+    setup steps with completion states, and a way to skip the checklist. %>
+<div class="mx-auto max-w-2xl space-y-8 p-6">
+  <header class="space-y-2 text-center">
+    <h1 class="text-2xl font-semibold tracking-tight">Welcome to your new workspace</h1>
+    <p class="mx-auto max-w-md text-sm text-pretty text-muted-foreground">
+      Your workspace is ready. Finish a few quick steps to get your team up and running.
+    </p>
+  </header>
+
+  <%= poetry_card(title_tag: :h2) do |card| %>
+    <% card.with_title { "Finish setting up" } %>
+    <% card.with_description { "1 of 3 steps complete" } %>
+    <% card.with_footer(class: "justify-between") do %>
+      <p class="text-xs text-muted-foreground">You can finish these anytime from Settings.</p>
+      <%= poetry_button(tag: :a, href: "/dashboard", variant: :ghost, size: :sm) { "Skip for now" } %>
+    <% end %>
+
+    <%= poetry_progress(value: 1, max: 3, label: "Setup progress", show_label: false) %>
+
+    <%= poetry_item_group("aria-label": "Setup steps", class: "mt-2 divide-y") do %>
+      <%= poetry_item(role: "listitem", media_variant: :icon, variant: :muted) do |item| %>
+        <% item.with_media { poetry_icon(name: :"circle-check", class: "size-5 text-success", label: "Completed") } %>
+        <% item.with_title { "Connect a repository" } %>
+        <% item.with_description { "Link your codebase so commits and deploys show up here." } %>
+        <% item.with_actions { poetry_badge(variant: :success) { "Done" } } %>
+      <% end %>
+
+      <%= poetry_item_separator %>
+
+      <%= poetry_item(role: "listitem", media_variant: :icon) do |item| %>
+        <% item.with_media { poetry_icon(name: :circle, class: "size-5 text-muted-foreground", label: "Not completed") } %>
+        <% item.with_title { "Invite your team" } %>
+        <% item.with_description { "Add teammates so they can start collaborating right away." } %>
+        <% item.with_actions do %>
+          <%= poetry_button(tag: :a, href: "/settings/members/new", size: :sm) { "Invite team" } %>
+        <% end %>
+      <% end %>
+
+      <%= poetry_item_separator %>
+
+      <%= poetry_item(role: "listitem", media_variant: :icon) do |item| %>
+        <% item.with_media { poetry_icon(name: :circle, class: "size-5 text-muted-foreground", label: "Not completed") } %>
+        <% item.with_title { "Create your first project" } %>
+        <% item.with_description { "Projects are where your team's work gets organized." } %>
+        <% item.with_actions do %>
+          <%= poetry_button(tag: :a, href: "/projects/new", variant: :outline, size: :sm) { "Create a project" } %>
+        <% end %>
+      <% end %>
+    <% end %>
+  <% end %>
+</div>

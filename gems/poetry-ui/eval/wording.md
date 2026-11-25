@@ -212,3 +212,63 @@ costs, and whether an error it reports gets fixed.
       bundle exec rake eval:benchmark:generate
 
     POETRY_WORDING_RUN=2026-11-25-wording-hook bundle exec rake eval:wording:report
+
+### The result of the run with the hook (2026-11-25)
+
+24 units, none errored. `eval/results/2026-11-25-wording-hook/` holds the two
+manifests, the pages and `results.json`.
+
+| | Earlier wording | Shipped wording | Without the hook (72 units) |
+|---|---|---|---|
+| Units | 12 | 12 | 72 |
+| Went back to its page after writing it | 4 | 6 | 16 |
+| of those, rewrote it | 3 | 4 | 8 |
+| Ran a check itself | 6 | 2 | 25 |
+| Pages with an error left | 1 | 0 | 2 |
+| Cost a unit | $0.92 | $0.91 | $0.85 |
+
+- **H1 failed.** One page was left with two errors, and the hook had done its
+  part. It reported both after the write (two brand icons Lucide does not
+  draw); the agent tried eight times to correct those lines with `Edit`; this
+  belt allows `Write` and not `Edit`, so each try was refused, and the agent
+  ended by asking for the permission. It never rewrote the page.
+- **H2 failed on that one unit.** Ten agents went back to their page after
+  writing it. The seven that rewrote it handed over a page with no error. Two
+  more only tried `Edit` and were refused; their pages had no error to begin
+  with (a warning, or a rename). The tenth is the unit above.
+- **H3 held for the shipped wording and missed for the earlier one.** A unit
+  cost $0.91 against $0.90 without the hook under the shipped wording, and
+  $0.92 against $0.80 under the earlier one, 15.5% more.
+
+What the run shows. The hook reaches an agent that has no MCP server and does
+not check for itself: 10 of 24 went back to their page (42%), against 16 of 72
+without the hook (22%), and every one that could act on what it was told
+ended clean. With both the shipped wording and the hook, no page was left
+with an error. As written before the run, 24 units cannot show that the hook
+lowers the rate of pages left with errors.
+
+Three things about the fixture, found by this run:
+
+- **The belt has no `Edit`.** An agent told of an error by the hook reaches
+  for `Edit` first: 10 of 24 tried it here. In an app that edit runs. In this
+  benchmark every belt has `Write` alone, so a correction means writing the
+  whole page again, and one agent in 24 never did.
+- **The hook's report after a write is not in the transcript.** Claude Code
+  hands it to the model and does not print it in the stream, so "the hook
+  reported an error" cannot be counted. What is counted is what the agent did
+  next. The report at the finish is printed.
+- **The check that boots the app could not run here.** The fixture's
+  `bin/rails` kept the caller's bundle, so at the finish the hook fell back
+  to the check from the committed files, each time. That is the fallback
+  doing its work (it held the one finish it should have), and it means the
+  booted check went unexercised. The stand-in drops the caller's bundle now.
+
+What it cost: $21.88 for the 24 units, and $0.10 for a call made before them
+to prove the hook fires for this agent. $21.98, against the $25 expected.
+
+### For the next run on this belt
+
+- Allow `Edit` and `MultiEdit`, as well as `./bin/poetry`. They were left
+  out to keep these runs comparable with each other.
+- More units before saying anything about errors left: three trials at
+  least.

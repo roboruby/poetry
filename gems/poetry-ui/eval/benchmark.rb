@@ -754,6 +754,9 @@ module Poetry
           end
           paths = task[/\\[(.+)\\]/, 1].to_s.split(",")
           targets = paths.empty? ? [File.join(host, "app/**/*.html.erb")] : paths.map { |path| File.expand_path(path, host) }
+          # The caller's bundle is not this task's: bin/poetry hands down the
+          # agent gem's when it runs this for `check --boot`.
+          %w[BUNDLE_GEMFILE BUNDLE_LOCKFILE RUBYOPT RUBYLIB].each { |name| ENV.delete(name) }
           Dir.chdir(#{@ui_root.to_s.inspect})
           exec "bundle", "exec", "rake", "poetry:check[\#{targets.join(",")}]"
         RUBY

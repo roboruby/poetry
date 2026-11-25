@@ -205,6 +205,12 @@ its pre-registered predictions, its commands and its result are in
 shipped wording against 9 of 36 under the earlier one, with one page in 36
 left with errors under each.
 
+The same belt with the installed hook (`POETRY_BENCH_INSTALLED=1` beside
+`POETRY_BENCH_SHELL=1`) was run once for each wording, 24 units: 10 agents
+went back to their page after writing it, against 16 of 72 without the hook,
+and one page was left with errors because the belt refuses `Edit`. The
+protocol and the result follow the first run in `eval/wording.md`.
+
 ### A brand color for both arms
 
 `POETRY_BENCH_BRAND=indigo` states one brand color in both hosts. In the first
