@@ -185,6 +185,27 @@ module Poetry
         end
       end
 
+      # With the installed treatment the shell host carries the hook, and
+      # the hook's bin/poetry is still the command line itself.
+      def test_the_shell_host_can_carry_the_installed_hook
+        require "rails/generators"
+        require "generators/poetry/editor/editor_generator"
+        Dir.mktmpdir("bench-shell-hook") do |dir|
+          bench = Poetry::Eval::Benchmark.new(results_root: File.join(dir, "results"),
+                                              hosts_root: File.join(dir, "hosts"))
+          with_env(SHELL.merge("POETRY_BENCH_INSTALLED" => "1")) do
+            bench.build_hosts!
+            host = bench.host_root("poetry")
+
+            assert_predicate host.join("bin/poetry-check-hook"), :executable?
+            assert_path_exists host.join(".claude/settings.json")
+            assert_includes host.join("bin/poetry").read, "Poetry::Core::CLI.run(ARGV)"
+            assert_predicate host.join("bin/rails"), :executable?
+            refute_path_exists host.join(".mcp.json")
+          end
+        end
+      end
+
       # The fixture's bin/poetry is the command line itself, reading the host.
       def test_the_shell_hosts_launcher_checks_a_page_of_the_host
         shell_host("poetry") do |host|

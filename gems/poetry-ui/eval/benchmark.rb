@@ -706,7 +706,11 @@ module Poetry
           #{self.class.brand_note("poetry")}
         MD
         %w[bin/check .mcp.json].each { |relative| FileUtils.rm_f(host.join(relative)) }
-        remove_install_hook(host)
+        # With the installed treatment the host carries the hook as well.
+        # The commands are written after it: the hook's bin/poetry here is
+        # the command line itself, not the stand-in a standing host gets.
+        FileUtils.mkdir_p(host.join("bin"))
+        self.class.installed? ? write_install_hook(host) : remove_install_hook(host)
         write_skills(host)
         write_shell_commands(host)
       end

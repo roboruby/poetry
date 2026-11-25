@@ -160,3 +160,55 @@ units already recorded were kept.
 - Allow `./bin/poetry` and `./bin/rails` as well as the bare paths.
 - The belt has no hook. A run with the installed treatment on the shell belt
   would say what an agent without MCP gets from an install as it is.
+
+## The same belt with the hook
+
+Written 2026-11-25, after the result above and before any unit of this run.
+
+The larger finding above was that most agents with a shell and no MCP server
+never run the check. An install leaves more than text, though: the check hook
+runs after every template an agent writes and once more at its finish, whether
+the agent checks or not. This run asks what such an agent gets from an install
+as it is.
+
+### The arms
+
+The shell belt as above, with the installed treatment
+(`POETRY_BENCH_INSTALLED=1`): the hook script and its registration for Claude
+Code, byte for byte what `poetry:editor` writes. The hook calls
+`bin/poetry check`, which in this fixture is the command line itself. One
+trial of each wording, the 12 page-scale briefs: 24 units, about $25,
+approved before the run.
+
+The belt is the one the first run used, `./bin/poetry` still refused, so the
+two runs differ by the hook alone.
+
+### What is read
+
+The same as above. And, from the transcripts kept beside each unit's host,
+whether the hook sent the agent a report of errors.
+
+### Predictions, written before the run
+
+- **H1.** No page is left with an error.
+- **H2.** Where the hook reports an error to the agent, the page it hands
+  over has none.
+- **H3.** A unit costs no more than 15% above the same wording's units in the
+  first run.
+
+### What this run cannot show
+
+Without the hook 2 pages in 72 were left with errors. At that rate 24 units
+would hold fewer than one, so "none" here would not show that the hook lowers
+it. The run can show that the hook works end to end for this agent, what it
+costs, and whether an error it reports gets fixed.
+
+### Commands
+
+    POETRY_BENCH_SPEC=pagescale POETRY_BENCH_ARMS=poetry POETRY_BENCH_SHELL=1 \
+      POETRY_BENCH_INSTALLED=1 POETRY_BENCH_CHECK_WORDING=rails \
+      POETRY_BENCH_DATE=2026-11-25-wording-hook/rails-1 \
+      POETRY_BENCH_HOSTS=/tmp/ui-eval-wording-hook/earlier-1 \
+      bundle exec rake eval:benchmark:generate
+
+    POETRY_WORDING_RUN=2026-11-25-wording-hook bundle exec rake eval:wording:report
