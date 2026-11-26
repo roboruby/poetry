@@ -17903,17 +17903,17 @@
       "constants": []
     },
     {
-      "path": "Poetry::Agent::GapReport",
+      "path": "Poetry::Agent::FeedbackReport",
       "type": "class",
       "superclass": "Object",
-      "docstring": "Something the library lacked for a task, written up so its owner can\nhear of it: a component, a variant, an option or a block that was\nmissing, or documentation that was wrong. An agent that works around\na gap usually tells no one; this turns what it knows into an issue a\nperson can file with one click.\n\nNothing is sent from here. The report is a title, a body and a link\nthat opens the repository's gap report form with its fields filled\nin; the person the agent is working for reads it and decides.\n\nThe link names a form, never a label. A link can label an issue only\nfor a person allowed to label issues there, and for anyone else\nGitHub answers a page not found. The form (`.github/ISSUE_TEMPLATE`\nin the repository) adds the label for every reporter, and a person\nwith no agent can open the same form by hand.",
+      "docstring": "Something about Poetry that got in the way of a task, or that could\nbe better, written up so its owner can hear of it: a component, a\nvariant, an option or a block the library lacked; documentation that\nwas wrong; a component that misbehaved; a check finding that was\nwrong; an answer from a tool or a command that was wrong or hard to\nuse; or an idea. An agent that works around a problem usually tells\nno one; this turns what it knows into an issue a person can file\nwith one click.\n\nNothing is sent from here. The report is a title, a body and a link\nthat opens the repository's feedback form with its fields filled\nin; the person the agent is working for reads it and decides.\n\nThe link names a form, never a label. A link can label an issue only\nfor a person allowed to label issues there, and for anyone else\nGitHub answers a page not found. The form (`.github/ISSUE_TEMPLATE`\nin the repository) adds the label for every reporter, and a person\nwith no agent can open the same form by hand.",
       "examples": [
         {
           "title": "",
-          "text": "report = GapReport.new(summary: \"Badge has no warning variant\", kind: \"variant\", component: \"badge\")\nreport.url # => \"https://github.com/roboruby/poetry/issues/new?template=gap.yml&title=Gap%3A+Badge+has+...\""
+          "text": "report = FeedbackReport.new(summary: \"Badge has no warning variant\", kind: \"variant\", component: \"badge\")\nreport.url # => \"https://github.com/roboruby/poetry/issues/new?template=feedback.yml&title=Feedback%3A+...\""
         }
       ],
-      "file": "lib/poetry/agent/gap_report.rb",
+      "file": "lib/poetry/agent/feedback_report.rb",
       "methods": [
         {
           "name": "body",
@@ -17929,8 +17929,8 @@
             "text": ""
           },
           "examples": [],
-          "file": "lib/poetry/agent/gap_report.rb",
-          "line": 92
+          "file": "lib/poetry/agent/feedback_report.rb",
+          "line": 100
         },
         {
           "name": "fields",
@@ -17946,22 +17946,22 @@
             "text": ""
           },
           "examples": [],
-          "file": "lib/poetry/agent/gap_report.rb",
-          "line": 83
+          "file": "lib/poetry/agent/feedback_report.rb",
+          "line": 91
         },
         {
           "name": "initialize",
           "scope": "instance",
           "group": null,
           "signature": "initialize(summary:, kind: \"other\", component: nil, wanted: nil, workaround: nil, client: nil)",
-          "docstring": "A report of one gap; every field but the summary is optional.",
+          "docstring": "A report of one thing; every field but the summary is optional.",
           "params": [
             {
               "name": "summary",
               "types": [
                 "String"
               ],
-              "text": "the gap in one line"
+              "text": "the feedback in one line"
             },
             {
               "name": "kind",
@@ -17976,7 +17976,7 @@
                 "String",
                 "nil"
               ],
-              "text": "the component or block it concerns"
+              "text": "the component, block, tool or command it concerns"
             },
             {
               "name": "wanted",
@@ -17984,7 +17984,7 @@
                 "String",
                 "nil"
               ],
-              "text": "what the task needed"
+              "text": "what the task needed, or what was expected"
             },
             {
               "name": "workaround",
@@ -18000,25 +18000,25 @@
                 "String",
                 "nil"
               ],
-              "text": "the agent that met the gap, as it named itself"
+              "text": "the agent that reports, as it named itself"
             }
           ],
           "return": {
             "types": [
-              "GapReport"
+              "FeedbackReport"
             ],
-            "text": "a new instance of GapReport"
+            "text": "a new instance of FeedbackReport"
           },
           "examples": [],
-          "file": "lib/poetry/agent/gap_report.rb",
-          "line": 55
+          "file": "lib/poetry/agent/feedback_report.rb",
+          "line": 63
         },
         {
           "name": "source",
           "scope": "instance",
           "group": null,
           "signature": "source",
-          "docstring": "Where the report came from: this gem's version and, when it named\nitself, the agent that met the gap.",
+          "docstring": "Where the report came from: this gem's version and, when it named\nitself, the agent that reports.",
           "params": [],
           "return": {
             "types": [
@@ -18027,8 +18027,8 @@
             "text": ""
           },
           "examples": [],
-          "file": "lib/poetry/agent/gap_report.rb",
-          "line": 75
+          "file": "lib/poetry/agent/feedback_report.rb",
+          "line": 83
         },
         {
           "name": "title",
@@ -18044,8 +18044,8 @@
             "text": ""
           },
           "examples": [],
-          "file": "lib/poetry/agent/gap_report.rb",
-          "line": 67
+          "file": "lib/poetry/agent/feedback_report.rb",
+          "line": 75
         },
         {
           "name": "to_s",
@@ -18061,15 +18061,15 @@
             "text": ""
           },
           "examples": [],
-          "file": "lib/poetry/agent/gap_report.rb",
-          "line": 112
+          "file": "lib/poetry/agent/feedback_report.rb",
+          "line": 120
         },
         {
           "name": "url",
           "scope": "instance",
           "group": null,
           "signature": "url",
-          "docstring": "The link that opens the gap report form with the report filled in.\nIt sets no label: the form does that, for every reporter.",
+          "docstring": "The link that opens the feedback form with the report filled in.\nIt sets no label: the form does that, for every reporter.",
           "params": [],
           "return": {
             "types": [
@@ -18078,8 +18078,8 @@
             "text": ""
           },
           "examples": [],
-          "file": "lib/poetry/agent/gap_report.rb",
-          "line": 104
+          "file": "lib/poetry/agent/feedback_report.rb",
+          "line": 112
         }
       ],
       "constants": [
@@ -18100,8 +18100,8 @@
         },
         {
           "name": "KINDS",
-          "value": "%w[component variant option block docs other].freeze",
-          "docstring": "What a gap can be: the options of the form's kind field."
+          "value": "%w[component variant option block docs bug check tool idea other].freeze",
+          "docstring": "What a report can be about: the options of the form's kind field,\nin its order. The first four are things the library lacks. `docs`\nis documentation that is wrong or missing, `bug` a component that\nmisbehaves, `check` a check finding that is wrong or one that is\nmissing, `tool` an answer from an MCP tool or a `bin/poetry`\ncommand that is wrong or hard to use, and `idea` a suggestion."
         },
         {
           "name": "SUMMARY_BYTES",
@@ -18115,7 +18115,7 @@
         },
         {
           "name": "TEMPLATE",
-          "value": "\"gap.yml\"",
+          "value": "\"feedback.yml\"",
           "docstring": "The form a report is filed through: a file under\n`.github/ISSUE_TEMPLATE` on the repository's default branch, whose\nfield ids are this link's parameters."
         }
       ]

@@ -125,7 +125,7 @@
           <tr><td><code>find_icon</code></td><td>the icon names that answer a meaning (<code>delete</code>, <code>warning</code>), best first, with the words each is filed under</td><td>before writing an icon name it has not seen</td></tr>
           <tr><td><code>get_skill</code></td><td>an installed Poetry skill, served at runtime</td><td>hosts that cannot write skill files</td></tr>
           <tr><td><code>guidance</code></td><td>curated composition guidance by topic</td><td>deciding which component fits</td></tr>
-          <tr><td><code>report_gap</code></td><td>a link that opens a prefilled issue for something the library lacked; nothing is sent</td><td>after working around a missing component, variant or option</td></tr>
+          <tr><td><code>report_feedback</code></td><td>a link that opens a prefilled issue for what got in the way or could be better; nothing is sent</td><td>after working around something missing, a bug, a wrong check finding or a confusing answer</td></tr>
           <tr><td><code>screenshot</code></td><td>a picture of a page of the running app, as an image and as a file</td><td>before calling a screen done: <code>check</code> proves it renders, a picture shows how it reads</td></tr>
         </tbody>
       </table></div>
@@ -136,17 +136,29 @@
     <%= poetry_typeset(preset: "docs", class: "max-w-2xl") do %>
       <h2 id="hearing-back">Hearing back from agents</h2>
       <p>
-        An agent that works around a missing variant usually tells no one.
-        <code>report_gap</code> turns what it knows into a link that opens
-        this repository's gap report form with its fields filled in: what
-        was missing, what the task needed, what was done instead. The
-        server sends nothing. The agent shows the link to the person it is
-        working for, who decides whether to file it.
-        <code>bin/rails "poetry:gap[Badge has no warning variant]"</code>
-        prints the same link from a terminal. Anyone with a GitHub account
-        can file one, and the
-        <%= poetry_link(href: "https://github.com/roboruby/poetry/issues/new?template=gap.yml") { "same form" } %>
+        An agent that works around a missing variant, a wrong check finding
+        or a confusing answer usually tells no one.
+        <code>report_feedback</code> turns what it knows into a link that
+        opens this repository's feedback form with its fields filled in:
+        what it is about, what was needed or expected, what was done
+        instead. The server sends nothing. The agent shows the link to the
+        person it is working for, who decides whether to file it.
+        <code>bin/poetry feedback Badge has no warning variant</code>
+        prints the same link from a terminal, and so does
+        <code>bin/rails "poetry:feedback[Badge has no warning variant]"</code>.
+        Anyone with a GitHub account can file one, and the
+        <%= poetry_link(href: "https://github.com/roboruby/poetry/issues/new?template=feedback.yml") { "same form" } %>
         can be opened and filled in by hand.
+      </p>
+      <p>
+        A report has a kind. Four are things the library lacks:
+        <code>component</code>, <code>variant</code>, <code>option</code>
+        and <code>block</code>. The others are <code>docs</code> (wrong or
+        missing documentation), <code>bug</code> (a component that
+        misbehaves), <code>check</code> (a finding that is wrong, or one
+        that is missing), <code>tool</code> (an answer from an MCP tool or
+        a <code>bin/poetry</code> command that is wrong or hard to use),
+        <code>idea</code> and <code>other</code>.
       </p>
       <p>
         To see how agents use the library in your own app, subscribe to two

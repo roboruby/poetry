@@ -162,7 +162,8 @@ set to the engine root.
   with no app boot - `compose`, `build_page`, `list_components`,
   `describe_component`, `check`, `list_blocks`, `describe_block`,
   `list_recipes`, `find_icon` (which icon means this), `get_skill`, `guidance`,
-  `report_gap` (a link that reports something the library lacked; nothing is sent), and
+  `report_feedback` (a link that reports what got in the way or could be better; nothing is
+  sent), and
   `screenshot` (a picture of a page of the running app: look before you call a screen done).
   Prefer `compose` (or `build_page` for a
   whole screen) to start, and its `check` tool when iterating (pass `path:`
