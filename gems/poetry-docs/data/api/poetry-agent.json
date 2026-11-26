@@ -17576,7 +17576,7 @@
       "path": "Poetry::Agent::CLI",
       "type": "module",
       "superclass": null,
-      "docstring": "The reading commands of `bin/poetry`. Each one is a tool of the MCP\nserver reached from a shell: its options are the tool's own inputs,\nread from the roster ({MCP::TOOLS}), and its answer is the tool's\nanswer, asked of the same server the MCP transport serves. Nothing here\ndecides anything the server does not, so the two cannot disagree.\n\nLoading this file loads the roster and nothing else of the gem; the\nserver is assembled the first time a command runs.\n\n  bin/poetry start a pricing page with three plans\n  bin/poetry show button --detail full\n  bin/poetry check app/views/orders/index.html.erb\n\n`check` is the one command with a run of its own (poetry/agent/cli/check):\nthe sweep `bin/rails poetry:check` makes, over files or the whole app,\nwith the options that task takes as environment switches.",
+      "docstring": "The reading commands of `bin/poetry`. Each one is a tool of the MCP\nserver reached from a shell: its options are the tool's own inputs,\nread from the roster ({MCP::TOOLS}), and its answer is the tool's\nanswer, asked of the same server the MCP transport serves. Nothing here\ndecides anything the server does not, so the two cannot disagree.\n\nLoading this file loads the roster and nothing else of the gem; the\nserver is assembled the first time a command runs.\n\n  bin/poetry start a pricing page with three plans\n  bin/poetry show button --detail full\n  bin/poetry check app/views/orders/index.html.erb\n\n`check` is the one command with a run of its own (poetry/agent/cli/check):\nthe sweep `bin/rails poetry:check` makes, over files or the whole app,\nwith the options that task takes as environment switches. `search` is\nthe one command no tool answers: the server's own search over\neverything it names (poetry/agent/cli/search).",
       "examples": [],
       "file": "lib/poetry/agent/cli.rb",
       "methods": [
@@ -17610,7 +17610,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/cli.rb",
-          "line": 88
+          "line": 90
         },
         {
           "name": "commands_named_in",
@@ -17635,7 +17635,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/cli.rb",
-          "line": 150
+          "line": 152
         },
         {
           "name": "options_of",
@@ -17667,7 +17667,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/cli.rb",
-          "line": 187
+          "line": 189
         },
         {
           "name": "result",
@@ -17713,7 +17713,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/cli.rb",
-          "line": 139
+          "line": 141
         },
         {
           "name": "server",
@@ -17730,7 +17730,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/cli.rb",
-          "line": 122
+          "line": 124
         }
       ],
       "constants": [
@@ -19276,7 +19276,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/agent/mcp/server.rb",
-          "line": 103
+          "line": 104
         },
         {
           "name": "from_registry",
@@ -19359,7 +19359,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/agent/mcp/server.rb",
-          "line": 71
+          "line": 72
         },
         {
           "name": "mapped_helpers",
@@ -19379,7 +19379,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/agent/mcp/server.rb",
-          "line": 147
+          "line": 148
         },
         {
           "name": "apps",
@@ -19404,7 +19404,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/mcp/server.rb",
-          "line": 325
+          "line": 326
         },
         {
           "name": "configuration",
@@ -19416,7 +19416,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/agent/mcp/server.rb",
-          "line": 222
+          "line": 223
         },
         {
           "name": "handle",
@@ -19442,7 +19442,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/mcp/server.rb",
-          "line": 337
+          "line": 338
         },
         {
           "name": "initialize",
@@ -19520,7 +19520,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/mcp/server.rb",
-          "line": 170
+          "line": 171
         },
         {
           "name": "inspect",
@@ -19537,7 +19537,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/mcp/server.rb",
-          "line": 256
+          "line": 257
         },
         {
           "name": "instructed",
@@ -19563,7 +19563,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/mcp/server.rb",
-          "line": 281
+          "line": 282
         },
         {
           "name": "instructions",
@@ -19581,7 +19581,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/mcp/server.rb",
-          "line": 290
+          "line": 291
         },
         {
           "name": "mcp",
@@ -19598,7 +19598,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/mcp/server.rb",
-          "line": 266
+          "line": 267
         },
         {
           "name": "notify",
@@ -19628,7 +19628,7 @@
             }
           ],
           "file": "lib/poetry/agent/mcp/server.rb",
-          "line": 243
+          "line": 244
         },
         {
           "name": "refreshed_by",
@@ -19653,7 +19653,24 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/mcp/server.rb",
-          "line": 310
+          "line": 311
+        },
+        {
+          "name": "search",
+          "scope": "instance",
+          "group": null,
+          "signature": "search",
+          "docstring": "The search over everything this server names: components, blocks,\nrecipes, the written guidance and icons. What `bin/poetry search`\nasks, and what a command offers when a name it was given is none.\nRead from the files as they are now, as a tool's answer is.",
+          "params": [],
+          "return": {
+            "types": [
+              "Search"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/agent/mcp/server.rb",
+          "line": 349
         },
         {
           "name": "serve",
@@ -19680,7 +19697,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/agent/mcp/server.rb",
-          "line": 347
+          "line": 361
         }
       ],
       "constants": [

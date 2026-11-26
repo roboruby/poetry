@@ -13,10 +13,36 @@
   first_source = <<~CODE
     bin/poetry                                          # every command, one line each
     bin/poetry start a pricing page with three plans    # where to begin
+    bin/poetry search modal                             # what Poetry calls it, and what reads it
     bin/poetry show button                              # one component's contract
     bin/poetry icons delete                             # an icon by what it should mean
     bin/poetry check app/views/orders/index.html.erb    # PASS or FAIL, with each finding
     bin/poetry help show                                # what one command takes
+  CODE
+  search_source = <<~CODE
+    $ bin/poetry search modal confirm delete
+    6 results for "modal confirm delete", best first:
+      bin/poetry show alert_dialog               component: A modal dialog that interrupts the user and expects a response.
+      bin/poetry show destructive-panel --block  block: Destructive panel (a whole section, with its source)
+      bin/poetry show dialog                     component: A window overlaid on the page for content that requires attention.
+      bin/poetry show sheet                      component: A dialog that slides in from a screen edge.
+      bin/poetry show command_dialog             component: The command palette in a modal dialog, summonable from anywhere.
+      bin/poetry icons modal confirm delete      icon: delete, strikethrough, eraser - poetry_icon(name: :delete)
+  CODE
+  show_source = <<~CODE
+    $ bin/poetry show badge stat
+    # badge (`poetry_badge`)
+    A small count or status descriptor.
+    - content block REQUIRED (the visible status text)
+    - variant: symbol (default|secondary|destructive|outline|ghost|link|success|warning|info) - The intent axis; ...
+    - href: string - Renders the pill as a real <a> - a navigational chip; ...
+
+    # stat (`poetry_stat`)
+    A single KPI: a muted label over a large metric value.
+    ...
+
+    The rest of badge (4 rules, 1 part): bin/poetry show badge --detail full
+    The rest of stat (4 rules, 6 parts): bin/poetry show stat --detail full
   CODE
   check_source = <<~CODE
     bin/poetry check                                    # the whole app
@@ -139,7 +165,9 @@
         <%= link_to "MCP server", mcp_path %>, asked from a shell. The same
         server answers both, so an answer is the same either way, and a
         command's options are its tool's inputs (<code>check</code> takes
-        more: see <a href="#check">the check</a>). Where an agent has the MCP
+        more: see <a href="#check">the check</a>). <code>search</code> is the
+        one command no tool answers: see
+        <a href="#finding">finding and reading</a>. Where an agent has the MCP
         tools, they are the better route: one process serves the whole
         session, where each command starts one and reads the registries again.
       </p>
@@ -164,6 +192,39 @@
         terminal, it ends with the line to type for each tool it names.
       </p>
     <% end %>
+  </section>
+
+  <section class="flex flex-col gap-4">
+    <%= poetry_typeset(preset: "docs", class: "max-w-3xl") do %>
+      <h2 id="finding">Finding and reading</h2>
+      <p>
+        <code>bin/poetry search</code> answers one question: what does Poetry
+        call the thing you have a word for. It is one list over the
+        components, the blocks, the recipes, the written guidance and the
+        icons, best first. Each line begins with the command that reads the
+        result, so every line runs as printed.
+      </p>
+    <% end %>
+    <%= poetry_code_block(code: search_source, language: "shell", label: "bin/poetry search") %>
+    <%= poetry_typeset(preset: "docs", class: "max-w-3xl") do %>
+      <ul>
+        <li>A word from elsewhere finds its name here: a modal is a Dialog or an Alert Dialog, a snackbar is a Toast, a navbar is the Navigation Menu.</li>
+        <li>A word nothing holds is read as the name nearest it, and the answer says so: <code>"buton" was read as "button".</code></li>
+        <li>The list holds ten results unless <code>--limit</code> says otherwise. A list that was cut says how many there were, with the line that prints them all.</li>
+        <li><code>--kind</code> lists one kind alone: <code>component</code>, <code>block</code>, <code>recipe</code>, <code>guide</code> or <code>icon</code>.</li>
+        <li>A result for the written guidance says how long the file is. A family's file holds every component of the family in full; <code>show</code> prints one.</li>
+        <li>For a whole task, <code>bin/poetry start</code> is the first move. A search of four words or more names it.</li>
+      </ul>
+      <p>
+        <code>bin/poetry show</code> prints what a call needs: what the
+        component requires, its options with their values, and its slots. It
+        takes several names in one call. The answer ends with the line that
+        prints the rest of each component (its rules, parts and wiring) and
+        says how much that is. A name that is neither a component nor a block
+        is refused with the names it most likely meant.
+      </p>
+    <% end %>
+    <%= poetry_code_block(code: show_source, language: "shell", label: "bin/poetry show") %>
   </section>
 
   <section class="flex flex-col gap-4">

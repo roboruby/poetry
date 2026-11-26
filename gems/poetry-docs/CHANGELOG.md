@@ -4,6 +4,7 @@
 
 ### Added
 
+- The Command Line page has a section on finding and reading (`#finding`): `bin/poetry search`, with what it reads a word as, and what `bin/poetry show` prints, for one name or several.
 - The Command Line page (`/cli`): the launcher, the commands, the jobs still done through Rails, and the contract for a script. Its tables are made from `bin/poetry manifest`, so the page cannot name a command, an option or an error code the tool does not have.
 - The Deferred Regions guide has a section on morphing refreshes (`#morphing-refreshes`): what a region keeps through one, and the four cases that follow the server.
 - The Installation page has a section on Content Security Policy (`#content-security-policy`): the one directive an app adds for Poetry's style attributes (`policy.style_src_attr :unsafe_inline`), what Poetry writes inline and gives a nonce itself, why the nonce has to last the session under Turbo, and the one case with no nonce, a chart rendered in a job.
