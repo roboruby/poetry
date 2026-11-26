@@ -4,6 +4,7 @@ require "json"
 require "mcp"
 require "active_support/notifications"
 require_relative "tools"
+require_relative "search"
 
 module Poetry
   module Agent
@@ -337,6 +338,19 @@ module Poetry
         def handle(request)
           response = mcp.handle_json(JSON.generate(request))
           response && JSON.parse(response)
+        end
+
+        # The search over everything this server names: components, blocks,
+        # recipes, the written guidance and icons. What `bin/poetry search`
+        # asks, and what a command offers when a name it was given is none.
+        # Read from the files as they are now, as a tool's answer is.
+        #
+        # @return [Search]
+        def search
+          refresh
+          components = @entries.map { |path, entry| { "name" => title(path), "summary" => summary(entry) } }
+          guides = -> { @skills.to_h { |name, loader| [name, (@skill_files[name] ||= loader.call)] } }
+          Search.new(components: components, blocks: @blocks, recipes: recipes, icons: @icons, guides: guides)
         end
 
         # The thin stdio loop: newline-delimited JSON-RPC in, replies out.

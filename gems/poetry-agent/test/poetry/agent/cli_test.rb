@@ -142,16 +142,168 @@ module Poetry
       end
 
       def test_a_name_that_is_neither_is_a_refusal_that_says_where_the_names_are
-        status, data = run_json("show", "buton")
-        text_status, out, err = run_line("show", "buton")
+        status, data = run_json("show", "zzzqq")
+        text_status, out, err = run_line("show", "zzzqq")
 
         assert_equal [1, 1], [status, text_status]
         assert_equal "ERR_INVALID_ARGUMENT", data["code"]
-        assert_includes data["error"], %(no such component: "buton")
+        assert_includes data["error"], %(no such component: "zzzqq")
         assert_equal [{ "run" => "bin/poetry list", "reason" => "what the answer calls list_components" }],
                      data["suggestions"]
         assert_empty out
         assert_includes err, "bin/poetry list  (what the answer calls list_components)"
+      end
+
+      # A word from elsewhere, or a slip of the hand, is refused with the
+      # names it most likely meant ahead of the whole list.
+      def test_a_name_that_is_none_is_offered_the_names_it_may_mean
+        status, data = run_json("show", "modal")
+        _status, slip = run_json("show", "buton")
+
+        offered = data["suggestions"].map { |entry| entry["run"] }
+
+        assert_equal 1, status
+        assert_equal ["bin/poetry show alert_dialog", "bin/poetry show dialog", "bin/poetry show sheet",
+                      "bin/poetry list"], offered
+        assert_equal %(a component "modal" may mean), data.dig("suggestions", 0, "reason")
+        assert_equal "bin/poetry show button", slip.dig("suggestions", 0, "run")
+      end
+
+      # The answer printed by default is what a call needs; the command
+      # line adds the line that prints the rest, and how much that is.
+      def test_show_ends_with_the_line_that_prints_the_rest_and_how_much_it_is
+        _status, data = run_json("show", "button")
+        _status, out, = run_line("show", "button")
+        full = tool_text("describe_component", { "name" => "button", "detail" => "full" })
+
+        assert_equal tool_text("describe_component", { "name" => "button" }), data.dig("data", "text")
+        assert_equal "bin/poetry show button --detail full", data.dig("data", "more", "run")
+        assert_equal "#{full.scan(/^- RULE:/).size} rules, #{full.scan(/^- part \[/).size} parts",
+                     data.dig("data", "more", "holds")
+        assert_equal "The rest of button (#{data.dig("data", "more", "holds")}): " \
+                     "bin/poetry show button --detail full", out.lines.last.chomp
+      end
+
+      def test_the_summary_names_the_contract_and_the_whole_of_it_names_nothing
+        _status, brief = run_json("show", "button", "--detail", "brief")
+        _status, full = run_json("show", "button", "--detail", "full")
+        _status, block = run_json("show", "pricing", "--block")
+
+        assert_equal "bin/poetry show button", brief.dig("data", "more", "run")
+        refute full.fetch("data").key?("more")
+        refute block.fetch("data").key?("more")
+      end
+
+      def test_show_answers_several_names_in_one_call
+        status, data = run_json("show", "badge", "stat", "pricing")
+        _status, out, = run_line("show", "badge", "stat", "pricing")
+        shown = data.dig("data", "shown")
+        names, tools, texts = %w[name tool text].map { |key| shown.map { |answer| answer[key] } }
+        rest = out.lines.last(2).map { |line| line[/\AThe rest of \w+/] }
+
+        assert_equal 0, status
+        assert_equal %w[badge stat pricing], names
+        assert_equal %w[describe_component describe_component describe_block], tools
+        assert_equal tool_text("describe_component", { "name" => "stat" }), texts[1]
+        assert_equal texts.join("\n\n"), data.dig("data", "text")
+        assert_equal ["The rest of badge", "The rest of stat"], rest
+      end
+
+      def test_one_name_that_is_none_among_several_refuses_the_call
+        status, out, err = run_line("show", "badge", "zzzqq")
+
+        assert_equal 1, status
+        assert_empty out
+        assert_includes err, %(no such component: "zzzqq")
+      end
+
+      # --- search ---
+
+      def test_search_leads_each_line_with_the_command_that_reads_it
+        status, data = run_json("search", "modal")
+        _status, out, = run_line("search", "modal")
+        results = data.dig("data", "results")
+
+        assert_equal 0, status
+        assert_equal "search", data["type"]
+        assert_equal "bin/poetry show alert_dialog", results.first["run"]
+        assert_equal %w[kind name run score summary], results.first.keys.sort
+        assert_equal %(#{results.size} results for "modal", best first:), out.lines.first.chomp
+        results.each_with_index do |result, index|
+          assert_operator out.lines[index + 1], :start_with?, "  #{result["run"]} "
+          assert_includes out.lines[index + 1], "#{result["kind"]}: "
+        end
+      end
+
+      def test_a_capped_list_says_how_many_there_were_and_prints_the_rest_as_told
+        _status, data = run_json("search", "button", "--limit", "2")
+        _status, out, = run_line("search", "button", "--limit", "2")
+        count = data.dig("data", "count")
+        _status, all = run_json(*data.dig("data", "more").split.drop(1))
+
+        assert_operator count, :>, 2
+        assert_equal 2, data.dig("data", "results").size
+        assert_equal %(#{count} results for "button"; the best 2:), out.lines.first.chomp
+        assert_equal "#{count - 2} more: bin/poetry search button --limit #{count}", out.lines.last.chomp
+        assert_equal count, all.dig("data", "results").size
+        refute all.fetch("data").key?("more")
+      end
+
+      def test_the_searchs_own_count_is_the_one_help_states
+        options = ROOT.commands.fetch("search").options.to_h { |option| [option.name, option] }
+
+        require "poetry/agent/mcp_server"
+
+        assert_includes options.fetch("limit").description, "#{MCP::Search::LIMIT} when left out"
+        assert_equal MCP::Search::KINDS, options.fetch("kind").choices
+      end
+
+      def test_search_says_what_it_read_a_slip_as
+        _status, data = run_json("search", "buton")
+        _status, out, = run_line("search", "buton")
+
+        assert_equal({ "buton" => "button" }, data.dig("data", "read_as"))
+        assert_equal %("buton" was read as "button".), out.lines.first.chomp
+      end
+
+      def test_search_that_finds_nothing_succeeds_and_says_where_else_to_look
+        status, out, err = run_line("search", "zzzqq")
+        _status, data = run_json("search", "zzzqq")
+
+        assert_equal 0, status
+        assert_empty err
+        assert_equal %(Nothing here answers "zzzqq".), out.lines.first.chomp
+        assert_includes out, "bin/poetry start <the task>"
+        assert_equal [0, []], [data.dig("data", "count"), data.dig("data", "results")]
+      end
+
+      def test_search_names_start_for_what_reads_as_a_whole_task
+        _status, data = run_json("search", "status", "page", "uptime", "incident")
+        _status, short = run_json("search", "status", "badge")
+
+        assert_equal "bin/poetry start status page uptime incident", data.dig("data", "start")
+        refute short.fetch("data").key?("start")
+      end
+
+      def test_search_refuses_a_kind_it_does_not_have_and_a_limit_that_is_no_count
+        status, data = run_json("search", "button", "--kind", "widget")
+        zero, none = run_json("search", "button", "--limit", "0")
+
+        assert_equal [1, 1], [status, zero]
+        assert_equal %w[ERR_INVALID_ARGUMENT ERR_INVALID_ARGUMENT], [data["code"], none["code"]]
+        assert_includes data["error"], "component, block, recipe, guide, icon"
+      end
+
+      def test_searchs_examples_run_as_printed
+        command = ROOT.commands.fetch("search")
+
+        refute_empty command.examples
+        command.examples.each do |example|
+          status, out, err = run_line(*example.split.drop(1))
+
+          assert_equal 0, status, "#{example}: #{err}"
+          refute_includes out, "Nothing here answers", example
+        end
       end
 
       # --- check ---
@@ -378,7 +530,7 @@ module Poetry
 
       def test_the_words_other_tools_use_name_the_command_here
         { %w[describe button] => "bin/poetry show button", %w[lint app/views] => "bin/poetry check app/views",
-          %w[compose a page] => "bin/poetry start a page",
+          %w[compose a page] => "bin/poetry start a page", %w[find modal] => "bin/poetry search modal",
           %w[blocks] => "bin/poetry list blocks" }.each do |line, meant|
           status, data = run_json(*line)
 
@@ -413,7 +565,8 @@ module Poetry
         original = $stdin
         $stdin = held
         [%w[list], %w[show button], %w[icons delete], %w[guide deciding], %w[start a page], %w[build a page],
-         %w[check --source x], %w[gap something missing], %w[show buton]].each { |line| run_line(*line) }
+         %w[check --source x], %w[gap something missing], %w[show buton], %w[search modal],
+         %w[show badge stat]].each { |line| run_line(*line) }
       ensure
         $stdin = original
       end
@@ -452,7 +605,9 @@ module Poetry
                %w[start a pricing page with three plans], %w[build an orders dashboard --step plan],
                %w[build an orders dashboard --step probe], %w[gap Badge has no warning variant],
                %w[show buton], ["check", "--source", BAD], %w[check app/views/orders/index.html.erb],
-               %w[check], %w[check --design]].freeze
+               %w[check], %w[check --design], %w[show button], %w[show badge stat pricing], %w[show modal],
+               %w[search modal confirm delete], %w[search buton], %w[search forms --kind guide],
+               %w[search delete --limit 3]].freeze
 
       def test_the_reading_commands_answer_alone_as_they_do_with_the_framework_loaded
         script = <<~RUBY

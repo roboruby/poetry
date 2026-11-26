@@ -21,7 +21,9 @@ module Poetry
     #
     # `check` is the one command with a run of its own (poetry/agent/cli/check):
     # the sweep `bin/rails poetry:check` makes, over files or the whole app,
-    # with the options that task takes as environment switches.
+    # with the options that task takes as environment switches. `search` is
+    # the one command no tool answers: the server's own search over
+    # everything it names (poetry/agent/cli/search).
     module CLI
       # Each tool as the command line that reaches it. An answer written for
       # an MCP caller names tools; the command line adds what to type.
@@ -248,27 +250,46 @@ end
 
 Poetry::Core::CLI.command("show") do |command|
   cli = Poetry::Agent::CLI
-  command.summary = "One component's contract, or one block's contract and source"
+  command.summary = "One component's contract, or one block's contract and source; several names in one call"
+  command.description = "A component's answer is what a call needs: what it requires, its options with their " \
+                        "values, its slots. It ends with the line that prints the rest (the rules, parts and " \
+                        "wiring) and says how much that is. A name that is neither a component nor a block is " \
+                        "refused with the names it most likely meant."
   command.tools = %w[describe_component describe_block]
-  command.arguments = [Poetry::Core::CLI::Argument.new(name: "name", required: true,
-                                                       description: "a component (button) or a block (pricing)")]
+  command.arguments = [Poetry::Core::CLI::Argument.new(
+    name: "name", required: true, rest: true, list: true,
+    description: "a component (button) or a block (pricing); several are answered in one call"
+  )]
   command.options = cli.options_of("describe_component", except: ["name"]) +
                     [Poetry::Core::CLI::Option.new(name: "block", type: :boolean,
                                                    description: "the block of that name, where a component shares it")]
-  command.examples = ["bin/poetry show button", "bin/poetry show button --detail full", "bin/poetry show pricing"]
+  command.examples = ["bin/poetry show button", "bin/poetry show badge data_table stat",
+                      "bin/poetry show button --detail full", "bin/poetry show pricing"]
   command.run = lambda do |input|
-    next cli.result("show", "describe_block", cli.ask("describe_block", cli.given(input, "name"))) if input["block"]
+    require_relative "cli/show"
+    cli::Show.run(input)
+  end
+end
 
-    begin
-      cli.result("show", "describe_component", cli.ask("describe_component", cli.given(input, "name", "detail")))
-    rescue Poetry::Core::CLI::Failure => e
-      # A name that is no component may be a block: the same word, the other list.
-      begin
-        cli.result("show", "describe_block", cli.ask("describe_block", cli.given(input, "name")))
-      rescue Poetry::Core::CLI::Failure
-        raise e
-      end
-    end
+Poetry::Core::CLI.command("search") do |command|
+  cli = Poetry::Agent::CLI
+  command.summary = "What Poetry calls the thing you have a word for, and the command that reads it"
+  command.description = "One list over the components, the blocks, the recipes, the written guidance and the " \
+                        "icons, best first, each line led by the command that reads it. A word from elsewhere " \
+                        "finds its name here (modal, snackbar, navbar), and a word nothing holds is read as " \
+                        "the name nearest it. For a whole task, `bin/poetry start` is the first move."
+  command.arguments = [cli.words("words", "what you are looking for, in your own words", required: true)]
+  command.options = [
+    Poetry::Core::CLI::Option.new(name: "limit", type: :integer,
+                                  description: "how many results to print (10 when left out)"),
+    Poetry::Core::CLI::Option.new(name: "kind", type: :string, choices: %w[component block recipe guide icon],
+                                  description: "results of one kind alone")
+  ]
+  command.examples = ["bin/poetry search modal", "bin/poetry search date picker --kind component",
+                      "bin/poetry search pricing --limit 3"]
+  command.run = lambda do |input|
+    require_relative "cli/search"
+    cli::Search.run(input)
   end
 end
 
@@ -376,5 +397,6 @@ Poetry::Core::CLI.also_called(
   "describe" => "show", "info" => "show", "view" => "show", "get" => "show", "component" => "show", "block" => "show",
   "ls" => "list", "components" => "list", "blocks" => "list blocks", "recipes" => "list recipes",
   "icon" => "icons", "lint" => "check", "skill" => "guide", "docs" => "guide", "guidance" => "guide",
-  "report" => "gap", "serve" => "mcp", "server" => "mcp", "picture" => "screenshot"
+  "report" => "gap", "serve" => "mcp", "server" => "mcp", "picture" => "screenshot",
+  "find" => "search", "lookup" => "search", "query" => "search"
 )
