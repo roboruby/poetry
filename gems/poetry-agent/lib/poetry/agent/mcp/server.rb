@@ -385,7 +385,9 @@ module Poetry
           TOOLS.map do |tool|
             name = tool["name"]
             schema = JSON.parse(JSON.generate(tool["inputSchema"]), symbolize_names: true)
-            annotations = { read_only_hint: tool.dig("annotations", "readOnlyHint") }
+            hints = tool.fetch("annotations")
+            annotations = { read_only_hint: hints["readOnlyHint"], destructive_hint: hints["destructiveHint"],
+                            idempotent_hint: hints["idempotentHint"], open_world_hint: hints["openWorldHint"] }
             ::MCP::Tool.define(name: name, description: tool["description"], input_schema: schema,
                                annotations: annotations) do |**arguments|
               poetry.send(:dispatch, name, arguments.transform_keys(&:to_s))
@@ -465,7 +467,7 @@ module Poetry
         # The describe_component tool: a component's contract at the requested detail.
         def describe_component(arguments)
           path = resolve(arguments["name"])
-          return "no such component: #{arguments["name"].inspect} - call list_components" unless path
+          return missing("component", arguments["name"], "list_components") unless path
 
           entry = @entries.fetch(path)
           detail = arguments.fetch("detail", "detailed")
@@ -1059,7 +1061,7 @@ module Poetry
         def describe_block(arguments)
           name = arguments["name"].to_s.tr("_", "-")
           entry = @blocks[name]
-          return "no such block: #{arguments["name"].inspect} - call list_blocks" unless entry
+          return missing("block", arguments["name"], "list_blocks") unless entry
 
           source = Pathname.new(@root).join(entry.fetch("template")).read
                            .sub(/\A<%#\s*poetry:block[^%]*%>\n?/, "").rstrip
@@ -1069,6 +1071,20 @@ module Poetry
            "", "Source (adapt freely - the sample content is meant to be replaced):", "", source].join("\n")
         rescue StandardError => e
           "block source unavailable: #{e.message}"
+        end
+
+        # The answer for a name that is none: the names it may mean (an
+        # everyday word for one, a slip of the hand), then where every name
+        # is. A name of the other kind says so: asked for the component
+        # "pricing", the answer is the block.
+        def missing(kind, name, list)
+          meant = search.named(name).map do |result|
+            result.kind == kind ? result.name : "the #{result.kind} #{result.name}"
+          end
+          return "no such #{kind}: #{name.inspect} - call #{list}" if meant.empty?
+
+          names = meant.size > 1 ? "#{meant[0..-2].join(", ")} or #{meant.last}" : meant.first
+          "no such #{kind}: #{name.inspect} - it may be #{names} (#{list} has every name)"
         end
 
         # --- shared projections ---

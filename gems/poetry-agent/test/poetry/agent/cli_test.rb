@@ -85,6 +85,17 @@ module Poetry
         assert_equal :integer, limit.type
       end
 
+      # A command that writes is a tool that says it writes, and no other is.
+      def test_a_command_writes_exactly_when_its_tool_is_not_declared_read_only
+        hints = MCP::TOOLS.to_h { |tool| [tool["name"], tool.fetch("annotations")] }
+
+        commands.each do |name, command|
+          read_only = command.tools.map { |tool| hints.fetch(tool).fetch("readOnlyHint") }.uniq
+
+          assert_equal [!command.writes], read_only, "#{name}: writes #{command.writes}, its tools' hints #{read_only}"
+        end
+      end
+
       # --- the same answer ---
 
       def test_each_command_answers_with_its_tools_answer
@@ -166,6 +177,8 @@ module Poetry
         assert_equal ["bin/poetry show alert_dialog", "bin/poetry show dialog", "bin/poetry show sheet",
                       "bin/poetry list"], offered
         assert_equal %(a component "modal" may mean), data.dig("suggestions", 0, "reason")
+        assert_equal %(no such component: "modal" - it may be alert_dialog, dialog or sheet ) +
+                     "(list_components has every name)", data["error"], "the server's own answer names them"
         assert_equal "bin/poetry show button", slip.dig("suggestions", 0, "run")
       end
 

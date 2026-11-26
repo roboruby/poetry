@@ -10,8 +10,21 @@ require_relative "../feedback_report"
 module Poetry
   module Agent
     module MCP
+      # The hints of a tool that reads and changes nothing. The protocol's
+      # defaults for the other three say the opposite of what is true here
+      # (destructive, not idempotent, open world), so each is stated: such
+      # a tool is safe to call again, and all it touches is the app's own
+      # committed files.
+      READS = { "readOnlyHint" => true, "destructiveHint" => false, "idempotentHint" => true,
+                "openWorldHint" => false }.freeze
+      # The hints of the one tool that writes. screenshot saves a picture
+      # to the system's temporary folder, the same file for the same page:
+      # it adds a file of its own, and photographs this machine's own app.
+      SAVES = READS.merge("readOnlyHint" => false).freeze
+
       # The tool roster the server advertises (tools/list): MCP Tool-shaped
-      # definitions, read-only by construction.
+      # definitions. Every tool reads ({READS}) but screenshot ({SAVES}),
+      # and none edits the app.
       TOOLS = [
         {
           "name" => "compose",
@@ -27,7 +40,7 @@ module Poetry
                            "description" => "the task text, verbatim (a sentence is enough)" }
             }
           },
-          "annotations" => { "readOnlyHint" => true }
+          "annotations" => READS
         },
         {
           "name" => "build_page",
@@ -51,7 +64,7 @@ module Poetry
                             "description" => "verify step only: the ERB you built, to run through check" }
             }
           },
-          "annotations" => { "readOnlyHint" => true }
+          "annotations" => READS
         },
         {
           "name" => "list_components",
@@ -59,7 +72,7 @@ module Poetry
                            "AFTER compose has routed the brief; then describe_component for the full " \
                            "contract.",
           "inputSchema" => { "type" => "object", "properties" => {} },
-          "annotations" => { "readOnlyHint" => true }
+          "annotations" => READS
         },
         {
           "name" => "describe_component",
@@ -73,7 +86,7 @@ module Poetry
             },
             "required" => ["name"]
           },
-          "annotations" => { "readOnlyHint" => true }
+          "annotations" => READS
         },
         {
           "name" => "check",
@@ -99,7 +112,7 @@ module Poetry
               "source" => { "type" => "string", "description" => "ERB template source, when there is no file" }
             }
           },
-          "annotations" => { "readOnlyHint" => true }
+          "annotations" => READS
         },
         {
           "name" => "list_blocks",
@@ -107,7 +120,7 @@ module Poetry
                            "compose(brief) routes to the right one automatically; browse here when " \
                            "you want the full catalog, then describe_block for source.",
           "inputSchema" => { "type" => "object", "properties" => {} },
-          "annotations" => { "readOnlyHint" => true }
+          "annotations" => READS
         },
         {
           "name" => "describe_block",
@@ -120,7 +133,7 @@ module Poetry
             },
             "required" => ["name"]
           },
-          "annotations" => { "readOnlyHint" => true }
+          "annotations" => READS
         },
         {
           "name" => "list_recipes",
@@ -129,7 +142,7 @@ module Poetry
                            "poetry registry. Install one with `bin/rails g poetry:add <name>` or " \
                            "any shadcn-compatible client.",
           "inputSchema" => { "type" => "object", "properties" => {} },
-          "annotations" => { "readOnlyHint" => true }
+          "annotations" => READS
         },
         {
           "name" => "find_icon",
@@ -148,7 +161,7 @@ module Poetry
             },
             "required" => ["query"]
           },
-          "annotations" => { "readOnlyHint" => true }
+          "annotations" => READS
         },
         {
           "name" => "get_skill",
@@ -170,7 +183,7 @@ module Poetry
                                            "(omit for SKILL.md + the file index)" }
             }
           },
-          "annotations" => { "readOnlyHint" => true }
+          "annotations" => READS
         },
         {
           "name" => "guidance",
@@ -185,7 +198,7 @@ module Poetry
             },
             "required" => ["topic"]
           },
-          "annotations" => { "readOnlyHint" => true }
+          "annotations" => READS
         },
         {
           "name" => "report_feedback",
@@ -212,7 +225,7 @@ module Poetry
             },
             "required" => ["summary"]
           },
-          "annotations" => { "readOnlyHint" => true }
+          "annotations" => READS
         },
         {
           "name" => "screenshot",
@@ -232,7 +245,7 @@ module Poetry
             },
             "required" => ["path"]
           },
-          "annotations" => { "readOnlyHint" => true }
+          "annotations" => SAVES
         }
       ].freeze
     end

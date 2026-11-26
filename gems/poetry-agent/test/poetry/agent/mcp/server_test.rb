@@ -351,7 +351,9 @@ module Poetry
 
         assert_equal %w[compose build_page list_components describe_component check list_blocks
                         describe_block list_recipes find_icon get_skill guidance report_feedback screenshot], names
-        assert(tools.all? { |tool| tool.dig("annotations", "readOnlyHint") })
+        writers = tools.reject { |tool| tool.dig("annotations", "readOnlyHint") }.map { |tool| tool["name"] }
+
+        assert_equal ["screenshot"], writers, "every tool reads but the one that saves a picture"
         compose = tools.first
 
         assert_includes compose["description"], "CALL THIS FIRST"
@@ -546,8 +548,8 @@ module Poetry
 
       def test_describe_block_unknown_name_points_at_list_blocks
         with_blocks_server do |blocks_server|
-          assert_includes call_on(blocks_server, "describe_block", "name" => "nope"),
-                          "no such block"
+          assert_equal %(no such block: "nope" - call list_blocks),
+                       call_on(blocks_server, "describe_block", "name" => "nope")
         end
       end
 
@@ -799,7 +801,42 @@ module Poetry
       end
 
       def test_describe_an_unknown_component_guides_to_the_list
-        assert_includes call("describe_component", "name" => "buton"), "no such component"
+        assert_equal %(no such component: "zzzqq" - call list_components),
+                     call("describe_component", "name" => "zzzqq")
+      end
+
+      # A slip of the hand and an everyday word are answered with the
+      # names they may mean, ahead of the whole list.
+      def test_describe_an_unknown_component_offers_the_names_it_may_mean
+        assert_equal %(no such component: "buton" - it may be button (list_components has every name)),
+                     call("describe_component", "name" => "buton")
+        assert_equal %(no such component: "banner" - it may be alert (list_components has every name)),
+                     call("describe_component", "name" => "banner")
+      end
+
+      # Asked for a component by a block's name, the answer says it is a block.
+      def test_a_name_of_the_other_kind_is_named_as_what_it_is
+        with_blocks_server do |blocks_server|
+          block = BLOCKS.keys.first
+          answer = call_on(blocks_server, "describe_component", "name" => block)
+
+          assert_equal "no such component: #{block.inspect} - it may be the block #{block} " \
+                       "(list_components has every name)", answer
+        end
+      end
+
+      # What a client is told of each tool is what is true of it. The
+      # protocol's defaults say a tool is destructive, not safe to repeat
+      # and open to the world; none of that holds for a tool that reads
+      # the app's own committed files.
+      def test_each_tool_is_served_with_the_hints_that_are_true_of_it
+        tools = server.handle("jsonrpc" => "2.0", "id" => 2, "method" => "tools/list").dig("result", "tools")
+        hints = tools.to_h { |tool| [tool["name"], tool["annotations"]] }
+        reads = { "readOnlyHint" => true, "destructiveHint" => false, "idempotentHint" => true,
+                  "openWorldHint" => false }
+
+        assert_equal reads.merge("readOnlyHint" => false), hints.delete("screenshot")
+        hints.each { |name, served| assert_equal reads, served, name }
       end
 
       # --- check (verdict-returning) ---
