@@ -1,0 +1,147 @@
+<%
+  services = [
+    { name: "API", status: :operational, uptime: "99.98%", incidents: {} },
+    { name: "Web dashboard", status: :operational, uptime: "99.99%", incidents: {} },
+    { name: "Database", status: :operational, uptime: "99.95%", incidents: { 52 => :degraded } },
+    { name: "Payments processing", status: :degraded, uptime: "98.41%",
+      incidents: { 89 => :degraded, 88 => :degraded, 87 => :degraded, 19 => :outage } },
+    { name: "Background jobs", status: :operational, uptime: "99.90%", incidents: { 35 => :degraded, 34 => :degraded } },
+    { name: "Email delivery", status: :operational, uptime: "100.00%", incidents: {} },
+  ]
+
+  status_copy = {
+    operational: ["Operational", :success],
+    degraded: ["Degraded performance", :warning],
+    outage: ["Major outage", :destructive],
+  }
+  day_tone = { operational: "bg-success", degraded: "bg-warning", outage: "bg-destructive" }
+
+  overall_status =
+    if services.any? { |s| s[:status] == :outage }
+      :outage
+    elsif services.any? { |s| s[:status] == :degraded }
+      :degraded
+    else
+      :operational
+    end
+
+  banner_copy = {
+    operational: ["All Systems Operational", "Every service is running normally.", :success, :"circle-check"],
+    degraded: ["Degraded Performance", "We're seeing elevated error rates on one service. See the incident below for details.", :warning, :"triangle-alert"],
+    outage: ["Partial System Outage", "One or more services are unavailable. See the incident below for details.", :destructive, :"triangle-alert"],
+  }
+  banner_title, banner_description, banner_tone, banner_icon = banner_copy.fetch(overall_status)
+  banner_surface = {
+    success: "border-success/30 bg-success/10",
+    warning: "border-warning/30 bg-warning/10",
+    destructive: "border-destructive/30 bg-destructive/10",
+  }.fetch(banner_tone)
+  banner_badge = {
+    success: "bg-success/15 text-success",
+    warning: "bg-warning/15 text-warning",
+    destructive: "bg-destructive/15 text-destructive",
+  }.fetch(banner_tone)
+%>
+<div class="mx-auto max-w-4xl space-y-8 p-6">
+  <header class="flex flex-wrap items-start justify-between gap-4">
+    <div class="space-y-1">
+      <h1 class="text-2xl font-semibold tracking-tight">Nimbus Status</h1>
+      <p class="text-sm text-muted-foreground">Live status and uptime history for Nimbus services.</p>
+    </div>
+    <%= poetry_button(tag: :a, href: "#subscribe", variant: :outline) do |button| %>
+      <% button.with_leading { poetry_icon(name: :bell) } %>
+      Subscribe to updates
+    <% end %>
+  </header>
+
+  <section class="rounded-xl border p-6 <%= banner_surface %>" aria-live="polite">
+    <div class="flex items-start gap-4">
+      <span class="flex size-10 shrink-0 items-center justify-center rounded-full <%= banner_badge %>">
+        <%= poetry_icon(name: banner_icon, class: "size-5") %>
+      </span>
+      <div class="min-w-0 flex-1 space-y-1">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-lg font-semibold tracking-tight"><%= banner_title %></h2>
+          <p class="text-xs text-muted-foreground">Updated <%= time_ago_in_words(2.minutes.ago) %> ago</p>
+        </div>
+        <p class="text-sm text-muted-foreground"><%= banner_description %></p>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="services-heading" class="space-y-4">
+    <h2 id="services-heading" class="text-lg font-semibold tracking-tight">Service status</h2>
+    <div class="rounded-xl border">
+      <%= poetry_item_group do %>
+        <% services.each_with_index do |service, index| %>
+          <%= poetry_item(key: service[:name], role: "listitem") do |item| %>
+            <% item.with_title { service[:name] } %>
+            <% item.with_actions do %>
+              <%= poetry_badge(variant: status_copy[service[:status]][1]) { status_copy[service[:status]][0] } %>
+            <% end %>
+            <% item.with_footer do %>
+              <div class="mt-3 w-full space-y-1.5">
+                <div class="flex gap-0.5" aria-hidden="true">
+                  <% 90.times do |i| %>
+                    <% day_status = service[:incidents][i] || :operational %>
+                    <span class="h-6 flex-1 rounded-sm <%= day_tone[day_status] %>"
+                          title="<%= (Date.current - (89 - i).days).strftime("%b %-d") %>: <%= status_copy[day_status][0] %>"></span>
+                  <% end %>
+                </div>
+                <div class="flex items-center justify-between text-xs text-muted-foreground">
+                  <span>90 days ago</span>
+                  <span class="font-medium text-foreground"><%= service[:uptime] %> uptime</span>
+                  <span>Today</span>
+                </div>
+              </div>
+            <% end %>
+          <% end %>
+          <%= poetry_item_separator(key: "#{service[:name]}-separator") unless index == services.length - 1 %>
+        <% end %>
+      <% end %>
+    </div>
+  </section>
+
+  <section aria-labelledby="incident-heading" class="space-y-4">
+    <h2 id="incident-heading" class="text-lg font-semibold tracking-tight">Active incident</h2>
+    <div class="space-y-4 rounded-xl border border-warning/30 bg-warning/5 p-6">
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div class="space-y-1">
+          <h3 class="text-base font-semibold">Elevated error rates on Payments processing</h3>
+          <p class="text-sm text-muted-foreground">Started Nov 25, 11:48 UTC · Affects Payments processing</p>
+        </div>
+        <%= poetry_badge(variant: :warning) { "Monitoring" } %>
+      </div>
+      <%= poetry_timeline do |timeline| %>
+        <% timeline.with_item(title: "Monitoring", time: "Nov 25, 14:32 UTC", completed: true) do %>
+          Error rates have dropped back to normal levels. We're continuing to monitor before marking this resolved.
+        <% end %>
+        <% timeline.with_item(title: "Identified", time: "Nov 25, 12:20 UTC", completed: true) do %>
+          The issue has been identified as a misconfigured rate limit on our payments gateway. A fix is being rolled out.
+        <% end %>
+        <% timeline.with_item(title: "Investigating", time: "Nov 25, 11:48 UTC", completed: true) do %>
+          We're investigating elevated error rates and slow responses on payment processing.
+        <% end %>
+      <% end %>
+    </div>
+  </section>
+
+  <section id="subscribe" aria-labelledby="subscribe-heading" class="rounded-xl bg-muted/40 p-6 sm:p-8">
+    <div class="mx-auto max-w-md space-y-4 text-center">
+      <h2 id="subscribe-heading" class="text-lg font-semibold tracking-tight">Get notified</h2>
+      <p class="text-sm text-muted-foreground">Subscribe to receive an email whenever we open, update, or resolve an incident.</p>
+      <%= form_with(url: "#", method: :post, class: "flex flex-col gap-2 sm:flex-row sm:items-start") do %>
+        <div class="flex-1 text-left">
+          <%= poetry_label(for_id: "subscribe-email", class: "sr-only") { "Email address" } %>
+          <%= poetry_input_group do %>
+            <%= poetry_input_group_addon do %>
+              <%= poetry_icon(name: :mail) %>
+            <% end %>
+            <%= poetry_input_group_input(id: "subscribe-email", name: "email", type: "email", placeholder: "you@example.com", required: true) %>
+          <% end %>
+        </div>
+        <%= poetry_button(type: :submit) { "Subscribe" } %>
+      <% end %>
+    </div>
+  </section>
+</div>

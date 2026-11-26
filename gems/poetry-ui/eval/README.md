@@ -225,6 +225,11 @@ unit also records how many characters its tools handed it, by source
 (`reading` in the manifest). The run that sets the two texts against each
 other, its reason and its four predictions are in `eval/routing.md`;
 `rake eval:routing:report` folds its manifests into `results.json`.
+The result, in a line: under the `show` text 14 of 36 agents took the route
+against 7 of 36, a unit read half the family-file characters and cost 11%
+less, no page of the 72 was left with an error, and two of the four
+predictions failed (the saving was not a fifth, and the design tier left
+four warnings against one).
 
 ### A brand color for both arms
 

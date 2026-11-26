@@ -1,0 +1,150 @@
+<%# Global search results for the query "deployment": results grouped by
+    record type (Projects, Documents, People), each row with a context
+    snippet (the matched term marked inline) and its metadata, a count
+    badge per group, and a helpful empty state for the group with no
+    matches (People). %>
+<div class="mx-auto max-w-4xl space-y-8 p-6">
+  <header class="space-y-4">
+    <div class="space-y-1">
+      <h1 class="text-2xl font-semibold tracking-tight">Search results</h1>
+      <p class="text-sm text-muted-foreground">
+        7 results for <span class="font-medium text-foreground">“deployment”</span>
+      </p>
+    </div>
+    <%= form_with(url: "#", method: :get, html: { role: "search", class: "max-w-md" }) do %>
+      <%= poetry_search_field(name: "q", value: "deployment", label: "Search projects, documents and people",
+                              placeholder: "Search projects, documents and people…") %>
+    <% end %>
+  </header>
+
+  <%# Projects - 3 matches %>
+  <section aria-labelledby="results-projects-heading" class="space-y-3">
+    <div class="flex items-center gap-2">
+      <%= poetry_icon(name: :folder, class: "size-4 text-muted-foreground") %>
+      <h2 id="results-projects-heading" class="text-lg font-semibold tracking-tight">Projects</h2>
+      <%= poetry_badge(variant: :secondary) { "3" } %>
+    </div>
+    <%= poetry_item_group(class: "divide-y rounded-lg border bg-card") do %>
+      <%= poetry_item(role: "listitem", tag: :a, href: "/projects/deployment-pipeline-revamp", media_variant: :icon) do |item| %>
+        <% item.with_media { poetry_icon(name: :folder) } %>
+        <% item.with_title { "Deployment Pipeline Revamp" } %>
+        <% item.with_description do %>
+          Automates the <mark>deployment</mark> pipeline across staging and production environments, cutting release time in half.
+        <% end %>
+        <div class="flex items-center gap-3 text-xs text-muted-foreground">
+          <span>Engineering</span>
+          <span aria-hidden="true">·</span>
+          <span>Updated 2 days ago</span>
+        </div>
+      <% end %>
+      <%= poetry_item(role: "listitem", tag: :a, href: "/projects/q4-infrastructure-deployment", media_variant: :icon) do |item| %>
+        <% item.with_media { poetry_icon(name: :folder) } %>
+        <% item.with_title { "Q4 Infrastructure Deployment" } %>
+        <% item.with_description do %>
+          Coordinates the <mark>deployment</mark> schedule for Q4 infrastructure upgrades across every region.
+        <% end %>
+        <div class="flex items-center gap-3 text-xs text-muted-foreground">
+          <span>Platform</span>
+          <span aria-hidden="true">·</span>
+          <span>Updated 5 days ago</span>
+        </div>
+      <% end %>
+      <%= poetry_item(role: "listitem", tag: :a, href: "/projects/mobile-app-deployment-checklist", media_variant: :icon) do |item| %>
+        <% item.with_media { poetry_icon(name: :folder) } %>
+        <% item.with_title { "Mobile App Deployment Checklist" } %>
+        <% item.with_description do %>
+          Pre-<mark>deployment</mark> checklist covering build signing, store submission, and staged rollout.
+        <% end %>
+        <div class="flex items-center gap-3 text-xs text-muted-foreground">
+          <span>Mobile</span>
+          <span aria-hidden="true">·</span>
+          <span>Updated 1 week ago</span>
+        </div>
+      <% end %>
+    <% end %>
+  </section>
+
+  <%# Documents - 4 matches %>
+  <section aria-labelledby="results-documents-heading" class="space-y-3">
+    <div class="flex items-center gap-2">
+      <%= poetry_icon(name: :"file-text", class: "size-4 text-muted-foreground") %>
+      <h2 id="results-documents-heading" class="text-lg font-semibold tracking-tight">Documents</h2>
+      <%= poetry_badge(variant: :secondary) { "4" } %>
+    </div>
+    <%= poetry_item_group(class: "divide-y rounded-lg border bg-card") do %>
+      <%= poetry_item(role: "listitem", tag: :a, href: "/documents/deployment-runbook", media_variant: :icon) do |item| %>
+        <% item.with_media { poetry_icon(name: :"file-text") } %>
+        <% item.with_title { "Deployment Runbook.md" } %>
+        <% item.with_description do %>
+          Step-by-step <mark>deployment</mark> runbook for production releases, including rollback procedures.
+        <% end %>
+        <div class="flex items-center gap-3 text-xs text-muted-foreground">
+          <span>Docs workspace</span>
+          <span aria-hidden="true">·</span>
+          <span>Updated yesterday</span>
+          <span aria-hidden="true">·</span>
+          <span>Markdown</span>
+        </div>
+      <% end %>
+      <%= poetry_item(role: "listitem", tag: :a, href: "/documents/zero-downtime-deployment-strategy", media_variant: :icon) do |item| %>
+        <% item.with_media { poetry_icon(name: :"file-text") } %>
+        <% item.with_title { "Zero-downtime Deployment Strategy.pdf" } %>
+        <% item.with_description do %>
+          Outlines the blue-green <mark>deployment</mark> strategy that keeps zero downtime during cutover.
+        <% end %>
+        <div class="flex items-center gap-3 text-xs text-muted-foreground">
+          <span>Engineering wiki</span>
+          <span aria-hidden="true">·</span>
+          <span>Updated 3 days ago</span>
+          <span aria-hidden="true">·</span>
+          <span>PDF</span>
+        </div>
+      <% end %>
+      <%= poetry_item(role: "listitem", tag: :a, href: "/documents/cicd-deployment-architecture", media_variant: :icon) do |item| %>
+        <% item.with_media { poetry_icon(name: :"file-text") } %>
+        <% item.with_title { "CI/CD Deployment Architecture.docx" } %>
+        <% item.with_description do %>
+          Reviews the current <mark>deployment</mark> architecture across every environment, from build to release.
+        <% end %>
+        <div class="flex items-center gap-3 text-xs text-muted-foreground">
+          <span>Platform docs</span>
+          <span aria-hidden="true">·</span>
+          <span>Updated 1 week ago</span>
+          <span aria-hidden="true">·</span>
+          <span>Word Document</span>
+        </div>
+      <% end %>
+      <%= poetry_item(role: "listitem", tag: :a, href: "/documents/deployment-incident-postmortem-nov-12", media_variant: :icon) do |item| %>
+        <% item.with_media { poetry_icon(name: :"file-text") } %>
+        <% item.with_title { "Deployment Incident Postmortem — Nov 12" } %>
+        <% item.with_description do %>
+          Root cause of the failed <mark>deployment</mark> and the mitigation steps taken afterward.
+        <% end %>
+        <div class="flex items-center gap-3 text-xs text-muted-foreground">
+          <span>Incident reports</span>
+          <span aria-hidden="true">·</span>
+          <span>Updated 2 weeks ago</span>
+          <span aria-hidden="true">·</span>
+          <span>Markdown</span>
+        </div>
+      <% end %>
+    <% end %>
+  </section>
+
+  <%# People - no matches %>
+  <section aria-labelledby="results-people-heading" class="space-y-3">
+    <div class="flex items-center gap-2">
+      <%= poetry_icon(name: :users, class: "size-4 text-muted-foreground") %>
+      <h2 id="results-people-heading" class="text-lg font-semibold tracking-tight">People</h2>
+      <%= poetry_badge(variant: :secondary) { "0" } %>
+    </div>
+    <div class="rounded-lg border bg-card">
+      <%= poetry_empty(media_variant: :icon) do |empty| %>
+        <% empty.with_media { poetry_icon(name: :users) } %>
+        <% empty.with_title { "No people matched “deployment”" } %>
+        <% empty.with_description { "Try a teammate's name, a team, or check the spelling." } %>
+        <%= poetry_button(tag: :a, href: "/people", variant: :outline, size: :sm) { "Browse all people" } %>
+      <% end %>
+    </div>
+  </section>
+</div>

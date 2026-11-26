@@ -117,3 +117,84 @@ The `family` arm is the shipped text on a belt that now allows `Edit`. Set
 against the 48 earlier units under the same wording it shows what the belt
 change did, with nothing held equal between them. It is reported, and it is
 not a result.
+
+## The result (2026-11-25)
+
+72 units, none errored. `eval/results/2026-11-25-routing/` holds the six
+manifests, the pages and `results.json`.
+
+| A unit, on average | `family` (shipped) | `show` |
+|---|---|---|
+| Units | 36 | 36 |
+| Cost | $0.892 | $0.796 |
+| Turns (median) | 25 | 27 |
+| Characters of family files read | 134,744 | 65,732 |
+| Characters from the command line | 5,661 | 16,791 |
+| Characters from every tool | 171,432 | 120,206 |
+| Units that ran `show` or `search` | 7 | 14 |
+| Units that opened no family file | 4 | 11 |
+| Pages left with an error | 0 | 0 |
+| Warnings the check left | 0 | 0 |
+| Warnings the design tier left | 1 | 4 |
+
+- **R1 failed.** A `show` unit cost 10.7% less, not a fifth. Set brief
+  against brief, the difference is $0.095 a unit with a standard error of
+  $0.029, and `show` was the cheaper on 9 of the 12 briefs. Taken as two
+  piles of 36 the costs overlap widely (a permutation test gives p = 0.23):
+  the briefs differ from each other far more than the texts do.
+- **R2 held.** A `show` unit read 49% of the family-file characters a
+  `family` unit read.
+- **R3 held.** No page was left with an error under either text: 72 pages,
+  none.
+- **R4 failed.** Four warnings were left under `show` against one under
+  `family`, where the prediction allowed three. All five are the design
+  tier's: three rows of identical cards (one under `family`, two under
+  `show`) and two heading levels skipped (both under `show`). Two of the
+  four were in units that ran neither `show` nor `search`.
+
+By the rule written before the run, the `show` text is not worth shipping
+as it stands: R1 and R4 failed.
+
+What the run shows:
+
+- **The paragraph moves some agents and not most.** 14 of 36 took the route
+  against 7 of 36 under the shipped text. Those 14 read 19,000 characters of
+  family files (9 opened none) and cost $0.72 a unit. The 22 that did not
+  take it read 95,000 and cost $0.85.
+- **Where the route is taken it is cheaper, and the pages check as clean.**
+  The saving over the whole arm is small because 22 of 36 read the family
+  files as before.
+- **Agents that ask for a contract want its rules.** 40 of the 82 `show`
+  calls under the `show` text asked for `--detail full`, and 32 of the 82
+  named several components in one call.
+- **The design guidance was read less under `show`**: the design skill's
+  composition reference in 12 of 36 units against 18. Five warnings in 72
+  pages are too few to say that is why the design tier found more.
+
+The early stop was asked after the first trial of each text: 2 of the 12
+`show` units had run `show` or `search`, and they had read 61% of what the
+`family` units read. The second number was under the line, so the run went
+on.
+
+### Beside the comparison
+
+The `family` arm is the shipped text with the hook, on the belt that now
+allows `Edit`: what the run with the hook in `eval/wording.md` asked to be
+run again. No page of its 36 was left with an error. 13 units edited their
+page (32 edits) and 3 calls were refused, where the earlier belt refused
+every `Edit` and every command typed with a leading `./`. Across the two
+arms 72 commands were typed that way, and 8 calls of any kind were
+refused. Nothing is held equal between this arm and the earlier runs, so
+it is a reading and not a result.
+
+### What it cost
+
+$60.77 for the 72 units, the smoke unit among them, against $65 expected.
+
+### Not built, and suggested by the run
+
+- **A default `show` that carries the rules.** Half the calls went back for
+  them.
+- **A reference file for each component.** Most agents read files and do
+  not run commands. A file that holds one component would let that habit
+  fetch one component.

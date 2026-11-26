@@ -1,0 +1,91 @@
+<%# The activity inbox: a stream of mentions, assignments and status
+    changes with unread indicators, per-item actions, a type filter, and
+    an end-of-feed state. The filter is real: ?type= narrows the sample
+    stream server-side, the way this app's own data-index/pagination
+    links do - no client JS needed. Mark-as-read posts to "#" (the
+    destructive-panel block's own convention for a demo action this
+    isolated view has no controller to back). %>
+<%
+  activity_struct = Struct.new(:id, :type, :icon, :actor, :title, :context, :time, :unread, :href)
+  activities = [
+    activity_struct.new(1, "mention", :"at-sign", "Jamie Kim", "mentioned you in “Checkout flow QA”", "Website redesign", "2m ago", true, "/tasks/checkout-flow-qa"),
+    activity_struct.new(2, "assignment", :"user-plus", "Alex Lee", "assigned you “Payment gateway investigation”", "Mobile app v2", "18m ago", true, "/tasks/payment-gateway-investigation"),
+    activity_struct.new(3, "status", :"refresh-cw", "Riley Santos", "moved ORD-1042 to Fulfilled", "Order fulfillment", "32m ago", true, "/orders/1042"),
+    activity_struct.new(4, "mention", :"at-sign", "Morgan Tate", "mentioned you in “Vendor contract review”", "Customer portal", "1h ago", false, "/tasks/vendor-contract-review"),
+    activity_struct.new(5, "assignment", :"user-plus", "Priya Nair", "assigned you “Onboarding flow copy pass”", "Onboarding flow", "3h ago", false, "/tasks/onboarding-flow-copy-pass"),
+    activity_struct.new(6, "status", :"refresh-cw", "Sam Okafor", "moved Customer portal to At risk", "Customer portal", "5h ago", false, "/projects/customer-portal"),
+    activity_struct.new(7, "mention", :"at-sign", "Dana Park", "mentioned you in “Billing overhaul”", "Billing overhaul", "Yesterday", false, "/tasks/billing-overhaul"),
+  ]
+  filters = [["All", nil], ["Mentions", "mention"], ["Assignments", "assignment"], ["Status changes", "status"]]
+  current_type = params[:type].presence_in(%w[mention assignment status])
+  visible_activities = current_type ? activities.select { |a| a.type == current_type } : activities
+  unread_count = activities.count(&:unread)
+%>
+<div class="mx-auto max-w-3xl space-y-6 p-6">
+  <header class="flex flex-wrap items-end justify-between gap-4">
+    <div class="space-y-1">
+      <h1 class="text-2xl font-semibold tracking-tight">Activity</h1>
+      <p class="text-sm text-muted-foreground">
+        <% if unread_count > 0 %>
+          <%= pluralize(unread_count, "unread update") %> across mentions, assignments, and status changes.
+        <% else %>
+          You're all caught up.
+        <% end %>
+      </p>
+    </div>
+    <% if unread_count > 0 %>
+      <%= form_with(url: "#", method: :patch) do %>
+        <%= poetry_button(type: :submit, variant: :outline, size: :sm) do |button| %>
+          <% button.with_leading { poetry_icon(name: :check) } %>
+          Mark all as read
+        <% end %>
+      <% end %>
+    <% end %>
+  </header>
+
+  <%= poetry_button_group("aria-label": "Filter by type") do %>
+    <% filters.each do |label, type| %>
+      <%= poetry_button(tag: :a, href: type ? "?type=#{type}" : "?", variant: current_type == type ? :default : :outline, size: :sm) { label } %>
+    <% end %>
+  <% end %>
+
+  <div class="overflow-hidden rounded-xl border">
+    <%= poetry_item_group("aria-label": "Activity stream") do %>
+      <% visible_activities.each_with_index do |activity, index| %>
+        <%= poetry_item(key: activity.id, role: "listitem", media_variant: :icon) do |item| %>
+          <% item.with_media { poetry_icon(name: activity.icon) } %>
+          <% item.with_title do %>
+            <span class="flex items-center gap-2">
+              <% if activity.unread %>
+                <span class="size-2 shrink-0 rounded-full bg-primary" aria-hidden="true"></span>
+              <% end %>
+              <span class="<%= activity.unread ? "font-semibold" : "font-medium" %>">
+                <strong><%= activity.actor %></strong> <%= activity.title %>
+              </span>
+              <% if activity.unread %><span class="sr-only">Unread</span><% end %>
+            </span>
+          <% end %>
+          <% item.with_description { "#{activity.context} · #{activity.time}" } %>
+          <% item.with_actions do %>
+            <%= poetry_button(tag: :a, href: activity.href, variant: :ghost, size: :sm) { "Open" } %>
+            <% if activity.unread %>
+              <%= form_with(url: "#", method: :patch, class: "contents") do %>
+                <%= poetry_button(type: :submit, variant: :ghost, size: :"icon-sm", label: "Mark as read") { poetry_icon(name: :check) } %>
+              <% end %>
+            <% end %>
+          <% end %>
+        <% end %>
+        <% unless index == visible_activities.length - 1 %>
+          <%= poetry_item_separator(key: "separator-#{activity.id}") %>
+        <% end %>
+      <% end %>
+    <% end %>
+    <div class="border-t p-10">
+      <%= poetry_empty(media_variant: :icon, title_tag: :h2) do |empty| %>
+        <% empty.with_media { poetry_icon(name: :"circle-check") } %>
+        <% empty.with_title { "You're all caught up" } %>
+        <% empty.with_description { "No more activity to show right now." } %>
+      <% end %>
+    </div>
+  </div>
+</div>

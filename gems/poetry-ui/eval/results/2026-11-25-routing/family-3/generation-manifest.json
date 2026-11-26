@@ -1,0 +1,572 @@
+{
+  "units": {
+    "analytics_overview": {
+      "poetry": {
+        "trace": [
+          "Glob",
+          "Read: AGENTS.md",
+          "Skill",
+          "Skill",
+          "Glob",
+          "Read: .claude/skills/poetry/references/blocks.md",
+          "ToolSearch",
+          "Write: app/views/eval/analytics_overview.html.erb"
+        ],
+        "reading": {
+          "family": 61899,
+          "skills": 53,
+          "command_line": 0,
+          "all": 70054
+        },
+        "cost_usd": 0.3903,
+        "num_turns": 11,
+        "duration_s": 70.8,
+        "attempts": 1,
+        "tools": {
+          "Glob": 2,
+          "Read": 2,
+          "Skill": 2,
+          "ToolSearch": 1,
+          "Write": 1
+        },
+        "artifact": true
+      }
+    },
+    "billing_settings": {
+      "poetry": {
+        "trace": [
+          "Glob",
+          "Read: AGENTS.md",
+          "Glob",
+          "Skill",
+          "Skill",
+          "Read: .claude/skills/poetry/references/blocks.md",
+          "Read: .claude/skills/poetry/references/data.md",
+          "Read: .claude/skills/poetry/references/feedback.md",
+          "Read: .claude/skills/poetry/references/foundations.md",
+          "Grep",
+          "Grep",
+          "Glob",
+          "Grep",
+          "Read: .claude/skills/poetry/references/forms.md",
+          "Read: .claude/skills/poetry-design/references/compose.md",
+          "Write: app/views/eval/billing_settings.html.erb",
+          "Grep",
+          "Grep",
+          "Glob",
+          "ToolSearch",
+          "Read: bin/poetry",
+          "Grep"
+        ],
+        "reading": {
+          "family": 192641,
+          "skills": 6297,
+          "command_line": 0,
+          "all": 214509
+        },
+        "cost_usd": 0.9358,
+        "num_turns": 25,
+        "duration_s": 151.5,
+        "attempts": 1,
+        "tools": {
+          "Glob": 4,
+          "Read": 8,
+          "Skill": 2,
+          "Grep": 6,
+          "Write": 1,
+          "ToolSearch": 1
+        },
+        "artifact": true
+      }
+    },
+    "integrations": {
+      "poetry": {
+        "trace": [
+          "Read: AGENTS.md",
+          "Skill",
+          "Skill",
+          "Glob",
+          "Read: llms.txt",
+          "Read: .claude/skills/poetry/references/blocks.md",
+          "Read: .claude/skills/poetry/references/data.md",
+          "Grep",
+          "Read: .claude/skills/poetry/references/foundations.md",
+          "Grep",
+          "Grep",
+          "Grep",
+          "Read: llms-full.txt",
+          "Write: app/views/eval/integrations.html.erb",
+          "Edit: app/views/eval/integrations.html.erb",
+          "Edit: app/views/eval/integrations.html.erb",
+          "Edit: app/views/eval/integrations.html.erb",
+          "Edit: app/views/eval/integrations.html.erb",
+          "Read: app/views/eval/integrations.html.erb",
+          "Read: app/views/eval/integrations.html.erb"
+        ],
+        "reading": {
+          "family": 119688,
+          "skills": 53,
+          "command_line": 0,
+          "all": 167927
+        },
+        "cost_usd": 0.8242,
+        "num_turns": 23,
+        "duration_s": 192.7,
+        "attempts": 1,
+        "tools": {
+          "Read": 8,
+          "Skill": 2,
+          "Glob": 1,
+          "Grep": 4,
+          "Write": 1,
+          "Edit": 4
+        },
+        "artifact": true
+      }
+    },
+    "audit_log": {
+      "poetry": {
+        "trace": [
+          "Read: AGENTS.md",
+          "Skill",
+          "Skill",
+          "Read: .claude/skills/poetry/references/blocks.md",
+          "Bash: bin/poetry start \"audit log for a workspace: filterable list of security-relevant events grouped by day, severity, export affordance\" 2>&1 | head -100",
+          "Bash: bin/poetry start \"audit log\" 2>&1 | head -40",
+          "Read: .claude/skills/poetry/references/data.md",
+          "Read: .claude/skills/poetry/references/forms.md",
+          "Read: .claude/skills/poetry/references/overlays.md",
+          "Read: .claude/skills/poetry/references/forms.md",
+          "Grep",
+          "Grep",
+          "Grep",
+          "Grep",
+          "Grep",
+          "Grep",
+          "Bash: bin/poetry 2>&1 | head -60",
+          "Bash: for w in \"download export\" \"search\" \"calendar date\" \"map pin location\" \"monitor device\" \"user person\" \"reset undo\" \"shield security\" \"filter\" \"alert triangle warning\" \"globe\" \"key lock\" \"log in\" \"log out\" \"trash delete\" \"settings gear\" \"eye [error: A variable in this command can't be checked before it runs]",
+          "Bash: bin/poetry icons \"download export\" 2>&1 | head -5\necho \"---\"\nbin/poetry icons \"calendar date\" 2>&1 | head -5\necho \"---\"\nbin/poetry icons \"map pin location\" 2>&1 | head -5\necho \"---\"\nbin/poetry icons \"monitor device\" 2>&1 | head -5\necho \"---",
+          "Grep",
+          "Write: app/views/eval/audit_log.html.erb",
+          "Bash: bin/poetry check app/views/eval/audit_log.html.erb 2>&1"
+        ],
+        "reading": {
+          "family": 245408,
+          "skills": 53,
+          "command_line": 17493,
+          "all": 275800
+        },
+        "cost_usd": 1.1926,
+        "num_turns": 25,
+        "duration_s": 286.0,
+        "attempts": 1,
+        "tools": {
+          "Read": 6,
+          "Skill": 2,
+          "Bash": 6,
+          "Grep": 7,
+          "Write": 1
+        },
+        "artifact": true
+      }
+    },
+    "pricing": {
+      "poetry": {
+        "trace": [
+          "Read: AGENTS.md",
+          "Bash: ls",
+          "Grep",
+          "Grep",
+          "Grep",
+          "Read: llms-full.txt",
+          "Write: app/views/eval/pricing.html.erb",
+          "Bash: bin/poetry check app/views/eval/pricing.html.erb"
+        ],
+        "reading": {
+          "family": 0,
+          "skills": 0,
+          "command_line": 31,
+          "all": 19380
+        },
+        "cost_usd": 0.2094,
+        "num_turns": 9,
+        "duration_s": 48.1,
+        "attempts": 1,
+        "tools": {
+          "Read": 2,
+          "Bash": 2,
+          "Grep": 3,
+          "Write": 1
+        },
+        "artifact": true
+      }
+    },
+    "activity_inbox": {
+      "poetry": {
+        "trace": [
+          "Read: AGENTS.md",
+          "Skill",
+          "Skill",
+          "ToolSearch",
+          "Read: .claude/skills/poetry/references/blocks.md",
+          "Read: .claude/skills/poetry/references/deciding.md",
+          "Read: .claude/skills/poetry/references/data.md",
+          "Read: .claude/skills/poetry/references/foundations.md",
+          "Read: .claude/skills/poetry/references/forms.md",
+          "Grep",
+          "Grep",
+          "Glob",
+          "Glob",
+          "Read: .claude/skills/poetry/references/navigation.md",
+          "Read: .claude/skills/poetry/references/overlays.md",
+          "Grep",
+          "Grep",
+          "Write: app/views/eval/activity_inbox.html.erb",
+          "Edit: app/views/eval/activity_inbox.html.erb",
+          "Read: app/views/eval/activity_inbox.html.erb",
+          "Edit: app/views/eval/activity_inbox.html.erb",
+          "Edit: app/views/eval/activity_inbox.html.erb",
+          "Edit: app/views/eval/activity_inbox.html.erb"
+        ],
+        "reading": {
+          "family": 264570,
+          "skills": 53,
+          "command_line": 0,
+          "all": 288092
+        },
+        "cost_usd": 1.4776,
+        "num_turns": 26,
+        "duration_s": 397.7,
+        "attempts": 1,
+        "tools": {
+          "Read": 9,
+          "Skill": 2,
+          "ToolSearch": 1,
+          "Grep": 4,
+          "Glob": 2,
+          "Write": 1,
+          "Edit": 4
+        },
+        "artifact": true
+      }
+    },
+    "login": {
+      "poetry": {
+        "trace": [
+          "Read: AGENTS.md",
+          "Skill",
+          "Skill",
+          "Read: .claude/skills/poetry/references/blocks.md",
+          "Read: .claude/skills/poetry/references/forms.md",
+          "Grep",
+          "Read: .claude/skills/poetry/references/forms.md",
+          "Read: .claude/skills/poetry/references/foundations.md",
+          "Grep",
+          "Grep",
+          "Read: .claude/skills/poetry-design/references/compose.md",
+          "Grep",
+          "Glob",
+          "Glob",
+          "Grep",
+          "Grep",
+          "Grep",
+          "Grep",
+          "Glob",
+          "Glob",
+          "Grep",
+          "Write: app/views/eval/login.html.erb"
+        ],
+        "reading": {
+          "family": 135493,
+          "skills": 6297,
+          "command_line": 0,
+          "all": 167103
+        },
+        "cost_usd": 0.9538,
+        "num_turns": 25,
+        "duration_s": 275.2,
+        "attempts": 1,
+        "tools": {
+          "Read": 6,
+          "Skill": 2,
+          "Grep": 9,
+          "Glob": 4,
+          "Write": 1
+        },
+        "artifact": true
+      }
+    },
+    "project_detail": {
+      "poetry": {
+        "trace": [
+          "Read: AGENTS.md",
+          "Skill",
+          "Skill",
+          "Glob",
+          "Bash: ./bin/poetry start \"A single project's page: name, status and description up top with edit and archive actions, owner and key dates, a milestone timeline, and the five most recent tasks with assignees and due dates\"",
+          "Bash: ./bin/poetry show page-header --block",
+          "Bash: ./bin/poetry show section-card --block",
+          "Bash: ./bin/poetry show timeline",
+          "Bash: ./bin/poetry show timeline --detail full",
+          "Bash: ./bin/poetry show metadata_list --detail full",
+          "Bash: ./bin/poetry show badge --detail full && echo ---- && ./bin/poetry show card --detail full",
+          "Bash: ./bin/poetry show alert_dialog --detail full",
+          "Bash: ./bin/poetry show button --detail full",
+          "Bash: ./bin/poetry show avatar --detail full && echo --- && ./bin/poetry show dropdown_menu --detail full",
+          "Bash: ./bin/poetry find-icon edit 2>&1; echo ---; ./bin/poetry find-icon archive 2>&1; echo ---; ./bin/poetry find-icon pencil 2>&1 [error: Exit code 1 Error: \"find-icon\" is not a command bin/poetry help (every command) --- Error:]",
+          "Bash: ./bin/poetry help 2>&1",
+          "Bash: ./bin/poetry icons edit 2>&1; echo ---; ./bin/poetry icons archive 2>&1; echo ---; ./bin/poetry icons \"pencil\" 2>&1",
+          "Write: app/views/eval/project_detail.html.erb",
+          "Bash: ./bin/poetry check app/views/eval/project_detail.html.erb 2>&1"
+        ],
+        "reading": {
+          "family": 0,
+          "skills": 53,
+          "command_line": 53356,
+          "all": 62405
+        },
+        "cost_usd": 0.4001,
+        "num_turns": 22,
+        "duration_s": 108.3,
+        "attempts": 1,
+        "tools": {
+          "Read": 1,
+          "Skill": 2,
+          "Glob": 1,
+          "Bash": 14,
+          "Write": 1
+        },
+        "artifact": true
+      }
+    },
+    "onboarding_checklist": {
+      "poetry": {
+        "trace": [
+          "Glob",
+          "Read: AGENTS.md",
+          "Skill",
+          "Skill",
+          "ToolSearch",
+          "Read: .claude/skills/poetry/references/blocks.md",
+          "Read: .claude/skills/poetry/references/data.md",
+          "Grep",
+          "Grep",
+          "Grep",
+          "Glob",
+          "Glob",
+          "Bash: bin/poetry 2>&1 | head -50",
+          "Bash: bin/poetry start \"First-run screen after creating a workspace: short welcome, three setup steps with completion states (connect a repository, invite the team, create the first project), and a way to skip for now\" 2>&1 | head -100",
+          "Bash: bin/poetry show item item_group item_separator button icon link badge card 2>&1 [error: Exit code 1 Error: no such component: \"item_group\" - call list_components bin/poetry show ]",
+          "Bash: bin/poetry show item --full 2>&1 [error: Exit code 1 Error: show takes no --full bin/poetry show <name...> [--detail <value>] [--bl]",
+          "Bash: bin/poetry show item --detail full 2>&1",
+          "Bash: bundle show poetry-ui 2>&1 || gem env gemdir 2>&1 [error: This Bash command contains multiple operations. The following parts require approval: bund]",
+          "Grep [error: Ripgrep search timed out after 20 seconds. The search may have matched files but did not c]",
+          "Bash: bundle show poetry-ui 2>&1 [error: This command requires approval]",
+          "Glob",
+          "Glob",
+          "Read: .claude/skills/poetry/references/foundations.md",
+          "Read: .claude/skills/poetry-design/references/compose.md",
+          "Bash: bin/poetry show button --detail full 2>&1",
+          "Bash: bin/poetry icons \"git branch\" \"invite people\" \"add project\" \"checkmark\" \"circle\" 2>&1",
+          "Bash: bin/poetry icons \"team members\" \"new folder project\" \"check mark done\" 2>&1",
+          "Bash: bin/poetry icons \"users group people\" \"folder plus create project\" 2>&1",
+          "Write: app/views/eval/onboarding_checklist.html.erb",
+          "Bash: bin/poetry check app/views/eval/onboarding_checklist.html.erb 2>&1"
+        ],
+        "reading": {
+          "family": 119688,
+          "skills": 6297,
+          "command_line": 13595,
+          "all": 150018
+        },
+        "cost_usd": 1.0466,
+        "num_turns": 33,
+        "duration_s": 219.7,
+        "attempts": 1,
+        "tools": {
+          "Glob": 5,
+          "Read": 5,
+          "Skill": 2,
+          "ToolSearch": 1,
+          "Grep": 4,
+          "Bash": 12,
+          "Write": 1
+        },
+        "artifact": true
+      }
+    },
+    "search_results": {
+      "poetry": {
+        "trace": [
+          "Read: AGENTS.md",
+          "Skill",
+          "Skill",
+          "Bash: ls bin/ 2>&1; test -f bin/poetry && echo HAS_POETRY",
+          "Bash: bin/poetry start \"global search results page grouped across projects, documents and people with context snippets, metadata, per-group counts, and empty-group messaging\" 2>&1",
+          "Read: .claude/skills/poetry/references/data.md",
+          "Read: .claude/skills/poetry/references/foundations.md",
+          "Read: .claude/skills/poetry/references/blocks.md",
+          "Grep",
+          "Read: llms-full.txt",
+          "Grep",
+          "Bash: gem_path=$(bundle show poetry-ui 2>/dev/null || bundle list 2>/dev/null | grep -i poetry); echo \"$gem_path\" [error: Quoted text in this command can't be checked before it runs]",
+          "Bash: bundle list 2>&1 | grep -i poetry [error: This Bash command contains multiple operations. The following part requires approval: bund]",
+          "Glob",
+          "Glob",
+          "Grep",
+          "Bash: bin/poetry 2>&1 | head -50",
+          "Bash: bin/poetry show item 2>&1 | head -100",
+          "Bash: bin/poetry list 2>&1 | grep -i item; echo \"---\"; bin/poetry show item_group 2>&1; echo \"---\"; bin/poetry show item_separator 2>&1 [error: Exit code 1 - item (`poetry_item`): A generic list row with media, content, and actions. -]",
+          "Bash: bin/poetry search \"item group\" 2>&1; echo \"===\"; bin/poetry search \"grouped list rows\" 2>&1",
+          "Bash: bin/poetry show item --detail full 2>&1",
+          "Bash: bin/poetry show empty --detail full 2>&1",
+          "Bash: bin/poetry icons \"folder\" 2>&1 | head -10; echo \"---\"; bin/poetry icons \"document file text\" 2>&1 | head -10; echo \"---\"; bin/poetry icons \"person user\" 2>&1 | head -10; echo \"---\"; bin/poetry icons \"search\" 2>&1 | head -10; echo \"---\"; bin",
+          "Bash: bin/poetry icons \"checklist tasks\" 2>&1 | head -6; echo \"---\"; bin/poetry icons \"user search\" 2>&1 | head -6",
+          "Write: app/views/eval/search_results.html.erb",
+          "Bash: bin/poetry check app/views/eval/search_results.html.erb 2>&1"
+        ],
+        "reading": {
+          "family": 119688,
+          "skills": 53,
+          "command_line": 17497,
+          "all": 154257
+        },
+        "cost_usd": 0.8925,
+        "num_turns": 29,
+        "duration_s": 182.7,
+        "attempts": 1,
+        "tools": {
+          "Read": 5,
+          "Skill": 2,
+          "Bash": 13,
+          "Grep": 3,
+          "Glob": 2,
+          "Write": 1
+        },
+        "artifact": true
+      }
+    },
+    "team_members": {
+      "poetry": {
+        "trace": [
+          "Read: AGENTS.md",
+          "Skill",
+          "Skill",
+          "Bash: ls bin/poetry 2>&1; ls bin/ 2>&1 | head -30",
+          "Bash: bin/poetry start \"members page of a workspace admin area: invite a teammate by email with a role choice, a searchable member list showing avatar, name, role and last-active, and pending invitations that can be resent or revoked\"",
+          "Bash: bin/poetry show data-index --block",
+          "Read: .claude/skills/poetry/references/data.md",
+          "Read: .claude/skills/poetry/references/forms.md",
+          "Read: .claude/skills/poetry/references/forms.md",
+          "Read: .claude/skills/poetry/references/blocks.md",
+          "Grep",
+          "Bash: grep -n \"control_attributes\" llms-full.txt | head -30",
+          "Bash: grep -rn \"poetry_field(\" --include=\"*.md\" --include=\"*.txt\" . | grep -v \"poetry_field_group\\|poetry_field_separator\" | head -30",
+          "Bash: bin/poetry show icon 2>&1 | head -60",
+          "Bash: find / -iname \"*lucide*\" -maxdepth 6 2>/dev/null | head -20; gem list poetry 2>&1 | head; find / -path \"*/poetry*/icons*\" 2>/dev/null | head -20 [error: This Bash command contains multiple operations. The following parts require approval: find]",
+          "Write: app/views/eval/team_members.html.erb",
+          "Bash: bin/poetry check app/views/eval/team_members.html.erb"
+        ],
+        "reading": {
+          "family": 206070,
+          "skills": 53,
+          "command_line": 14008,
+          "all": 231554
+        },
+        "cost_usd": 0.9322,
+        "num_turns": 20,
+        "duration_s": 195.9,
+        "attempts": 1,
+        "tools": {
+          "Read": 5,
+          "Skill": 2,
+          "Bash": 8,
+          "Grep": 1,
+          "Write": 1
+        },
+        "artifact": true
+      }
+    },
+    "status_page": {
+      "poetry": {
+        "trace": [
+          "Read: AGENTS.md",
+          "Bash: ls -la  2>&1 | head -50",
+          "Glob",
+          "Grep",
+          "Grep",
+          "Skill",
+          "Skill",
+          "Bash: bin/poetry start \"public status page: overall status banner, each service's current state with uptime over last 90 days, active incident with timeline updates, subscribe to updates\" 2>&1",
+          "Read: .claude/skills/poetry/references/data.md",
+          "Read: .claude/skills/poetry/references/feedback.md",
+          "Read: .claude/skills/poetry/references/forms.md",
+          "Read: .claude/skills/poetry/references/foundations.md",
+          "Read: .claude/skills/poetry-design/references/compose.md",
+          "Grep",
+          "Bash: bin/poetry show section-card --block 2>&1 | head -150",
+          "Grep",
+          "Read: llms-full.txt",
+          "Grep",
+          "Bash: bin/poetry show item 2>&1 | head -100",
+          "Bash: bin/poetry list 2>&1 | grep -i item",
+          "Glob",
+          "Glob",
+          "Bash: bin/poetry show item_group 2>&1; echo \"---\"; bin/poetry show item_separator 2>&1 [error: Exit code 1 Error: no such component: \"item_group\" - call list_components bin/poetry show ]",
+          "Grep",
+          "Bash: bin/poetry list --recipes 2>&1 | head -50; echo \"---\"; bin/poetry 2>&1 | head -40",
+          "Bash: bin/poetry list recipes 2>&1 | head -80",
+          "Bash: bin/poetry icons \"server\" 2>&1; echo \"---db---\"; bin/poetry icons \"database\" 2>&1; echo \"---globe---\"; bin/poetry icons \"globe or website\" 2>&1; echo \"---mail---\"; bin/poetry icons \"email\" 2>&1; echo \"---auth---\"; bin/poetry icons \"authenti",
+          "Write: app/views/eval/status_page.html.erb",
+          "Bash: python3 -I -c \"\nimport re\npath = 'app/views/eval/status_page.html.erb'\nwith open(path) as f:\n    content = f.read()\ncontent = content.replace('poetry_card do |card|', 'poetry_card(title_tag: :h2) do |card|')\nwith open(path, 'w') as f:\n    f [error: This command requires approval]",
+          "Read: app/views/eval/status_page.html.erb",
+          "Edit: app/views/eval/status_page.html.erb",
+          "Edit: app/views/eval/status_page.html.erb",
+          "Edit: app/views/eval/status_page.html.erb",
+          "Edit: app/views/eval/status_page.html.erb",
+          "Bash: bin/poetry check app/views/eval/status_page.html.erb 2>&1"
+        ],
+        "reading": {
+          "family": 130742,
+          "skills": 6297,
+          "command_line": 20294,
+          "all": 190897
+        },
+        "cost_usd": 1.2277,
+        "num_turns": 38,
+        "duration_s": 291.7,
+        "attempts": 1,
+        "tools": {
+          "Read": 8,
+          "Bash": 11,
+          "Glob": 3,
+          "Grep": 6,
+          "Skill": 2,
+          "Write": 1,
+          "Edit": 4
+        },
+        "artifact": true
+      }
+    }
+  },
+  "config": {
+    "model": "claude-sonnet-5",
+    "max_turns": 40,
+    "guided": false,
+    "build_page_available": false,
+    "installed": true,
+    "brand": null,
+    "shell": true,
+    "check_wording": "poetry",
+    "skill_route": "family",
+    "toolbelts": {
+      "poetry": "Read,Glob,Grep,Write,Edit,MultiEdit,Skill,Bash(bin/poetry:*),Bash(./bin/poetry:*),Bash(bin/rails:*),Bash(./bin/rails:*)",
+      "raw_tailwind": "Read,Glob,Grep,Write,Skill"
+    }
+  },
+  "usage": {
+    "units_recorded": 11,
+    "unit_cost_sum_usd": 9.2551,
+    "receipted_cost_usd": 10.4829
+  }
+}

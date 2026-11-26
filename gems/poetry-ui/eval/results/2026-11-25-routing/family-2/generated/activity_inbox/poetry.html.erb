@@ -1,0 +1,259 @@
+<%# locals: () %>
+<%# A static activity inbox screen: mentions, assignments and status changes
+    as one chronological stream, filterable by type (Tabs - a client-side
+    view switch over one context, never a URL change), with an unread dot
+    + muted/default Item variant marking read state, per-item mark-read/open
+    actions, and an all-caught-up Empty state closing each filtered stream. %>
+<% type_labels = { mention: "Mention", assignment: "Assignment", status_change: "Status change" } %>
+<% type_icons  = { mention: :"at-sign", assignment: :"user-plus", status_change: :"refresh-cw" } %>
+<% caught_up_copy = {
+     all: "No more activity to review right now.",
+     mention: "No more mentions to review.",
+     assignment: "No more assignments to review.",
+     status_change: "No more status changes to review.",
+   } %>
+
+<% activity = Struct.new(:id, :kind, :actor, :action, :subject, :time, :unread) %>
+<% activity_items = [
+     activity.new(1, :mention, "Jamie Kim", "mentioned you in", "Checkout flow QA", "2 minutes ago", true),
+     activity.new(2, :assignment, "Alex Lee", "assigned you to", "Payment gateway investigation", "18 minutes ago", true),
+     activity.new(3, :status_change, "Riley Santos", "moved", "API migration to In review", "1 hour ago", true),
+     activity.new(4, :mention, "Morgan Tate", "mentioned you in", "Vendor contract review", "3 hours ago", false),
+     activity.new(5, :status_change, "Sam Okafor", "closed", "Data pipeline incident #482", "5 hours ago", false),
+     activity.new(6, :assignment, "Priya Nair", "assigned you to", "Welcome screens review", "Yesterday", false),
+     activity.new(7, :mention, "Dana Park", "mentioned you in", "Billing overhaul notes", "Yesterday", false),
+   ] %>
+<% mention_items = activity_items.select { |row| row.kind == :mention } %>
+<% assignment_items = activity_items.select { |row| row.kind == :assignment } %>
+<% status_change_items = activity_items.select { |row| row.kind == :status_change } %>
+<% unread_count = activity_items.count(&:unread) %>
+
+<div class="mx-auto max-w-3xl space-y-6 p-6">
+  <header class="flex flex-wrap items-end justify-between gap-4">
+    <div class="space-y-1">
+      <div class="flex items-center gap-2">
+        <h1 class="text-2xl font-semibold tracking-tight">Activity</h1>
+        <%= poetry_badge(variant: :secondary) { "#{unread_count} unread" } %>
+      </div>
+      <p class="text-sm text-muted-foreground">Mentions, assignments, and status changes across your work.</p>
+    </div>
+    <%= poetry_button(variant: :outline) do |button| %>
+      <% button.with_leading { poetry_icon(name: :"check-check") } %>
+      Mark all as read
+    <% end %>
+  </header>
+
+  <%= poetry_tabs(default: "all", label: "Filter activity by type", variant: :line) do |tabs| %>
+    <% tabs.with_tab("All (#{activity_items.size})", value: "all") do %>
+      <div class="space-y-4">
+        <div class="overflow-hidden rounded-lg border">
+          <%= poetry_item_group do %>
+            <% activity_items.each_with_index do |row, index| %>
+              <%= poetry_item(key: row.id, variant: row.unread ? :default : :muted, media_variant: :icon, role: "listitem") do |item| %>
+                <% item.with_media { poetry_icon(name: type_icons[row.kind]) } %>
+                <% item.with_title do %>
+                  <span class="flex items-center gap-2">
+                    <% if row.unread %>
+                      <span class="size-2 shrink-0 rounded-full bg-primary" aria-hidden="true"></span>
+                      <span class="sr-only">Unread:</span>
+                    <% else %>
+                      <span class="size-2 shrink-0" aria-hidden="true"></span>
+                    <% end %>
+                    <span><span class="font-medium"><%= row.actor %></span> <%= row.action %> <span class="font-medium"><%= row.subject %></span></span>
+                  </span>
+                <% end %>
+                <% item.with_description do %>
+                  <span class="inline-flex items-center gap-2">
+                    <%= poetry_badge(variant: :outline) { type_labels[row.kind] } %>
+                    <span><%= row.time %></span>
+                  </span>
+                <% end %>
+                <% item.with_actions do %>
+                  <div class="flex items-center gap-1">
+                    <% if row.unread %>
+                      <%= poetry_button(variant: :ghost, size: :"icon-sm", label: "Mark as read") do %>
+                        <%= poetry_icon(name: :check) %>
+                      <% end %>
+                    <% end %>
+                    <%= poetry_button(tag: :a, href: "#", variant: :ghost, size: :"icon-sm", label: "Open #{row.subject}") do %>
+                      <%= poetry_icon(name: :"arrow-up-right") %>
+                    <% end %>
+                  </div>
+                <% end %>
+              <% end %>
+              <% unless index == activity_items.length - 1 %>
+                <%= poetry_item_separator(key: "sep-#{row.id}") %>
+              <% end %>
+            <% end %>
+          <% end %>
+        </div>
+        <div class="rounded-lg border border-dashed">
+          <%= poetry_empty(media_variant: :icon, title_tag: :h2) do |empty| %>
+            <% empty.with_media { poetry_icon(name: :"check-check") } %>
+            <% empty.with_title { "You're all caught up" } %>
+            <% empty.with_description { caught_up_copy[:all] } %>
+          <% end %>
+        </div>
+      </div>
+    <% end %>
+
+    <% tabs.with_tab("Mentions (#{mention_items.size})", value: "mentions") do %>
+      <div class="space-y-4">
+        <div class="overflow-hidden rounded-lg border">
+          <%= poetry_item_group do %>
+            <% mention_items.each_with_index do |row, index| %>
+              <%= poetry_item(key: row.id, variant: row.unread ? :default : :muted, media_variant: :icon, role: "listitem") do |item| %>
+                <% item.with_media { poetry_icon(name: type_icons[row.kind]) } %>
+                <% item.with_title do %>
+                  <span class="flex items-center gap-2">
+                    <% if row.unread %>
+                      <span class="size-2 shrink-0 rounded-full bg-primary" aria-hidden="true"></span>
+                      <span class="sr-only">Unread:</span>
+                    <% else %>
+                      <span class="size-2 shrink-0" aria-hidden="true"></span>
+                    <% end %>
+                    <span><span class="font-medium"><%= row.actor %></span> <%= row.action %> <span class="font-medium"><%= row.subject %></span></span>
+                  </span>
+                <% end %>
+                <% item.with_description do %>
+                  <span class="inline-flex items-center gap-2">
+                    <%= poetry_badge(variant: :outline) { type_labels[row.kind] } %>
+                    <span><%= row.time %></span>
+                  </span>
+                <% end %>
+                <% item.with_actions do %>
+                  <div class="flex items-center gap-1">
+                    <% if row.unread %>
+                      <%= poetry_button(variant: :ghost, size: :"icon-sm", label: "Mark as read") do %>
+                        <%= poetry_icon(name: :check) %>
+                      <% end %>
+                    <% end %>
+                    <%= poetry_button(tag: :a, href: "#", variant: :ghost, size: :"icon-sm", label: "Open #{row.subject}") do %>
+                      <%= poetry_icon(name: :"arrow-up-right") %>
+                    <% end %>
+                  </div>
+                <% end %>
+              <% end %>
+              <% unless index == mention_items.length - 1 %>
+                <%= poetry_item_separator(key: "sep-#{row.id}") %>
+              <% end %>
+            <% end %>
+          <% end %>
+        </div>
+        <div class="rounded-lg border border-dashed">
+          <%= poetry_empty(media_variant: :icon, title_tag: :h2) do |empty| %>
+            <% empty.with_media { poetry_icon(name: :"check-check") } %>
+            <% empty.with_title { "You're all caught up" } %>
+            <% empty.with_description { caught_up_copy[:mention] } %>
+          <% end %>
+        </div>
+      </div>
+    <% end %>
+
+    <% tabs.with_tab("Assignments (#{assignment_items.size})", value: "assignments") do %>
+      <div class="space-y-4">
+        <div class="overflow-hidden rounded-lg border">
+          <%= poetry_item_group do %>
+            <% assignment_items.each_with_index do |row, index| %>
+              <%= poetry_item(key: row.id, variant: row.unread ? :default : :muted, media_variant: :icon, role: "listitem") do |item| %>
+                <% item.with_media { poetry_icon(name: type_icons[row.kind]) } %>
+                <% item.with_title do %>
+                  <span class="flex items-center gap-2">
+                    <% if row.unread %>
+                      <span class="size-2 shrink-0 rounded-full bg-primary" aria-hidden="true"></span>
+                      <span class="sr-only">Unread:</span>
+                    <% else %>
+                      <span class="size-2 shrink-0" aria-hidden="true"></span>
+                    <% end %>
+                    <span><span class="font-medium"><%= row.actor %></span> <%= row.action %> <span class="font-medium"><%= row.subject %></span></span>
+                  </span>
+                <% end %>
+                <% item.with_description do %>
+                  <span class="inline-flex items-center gap-2">
+                    <%= poetry_badge(variant: :outline) { type_labels[row.kind] } %>
+                    <span><%= row.time %></span>
+                  </span>
+                <% end %>
+                <% item.with_actions do %>
+                  <div class="flex items-center gap-1">
+                    <% if row.unread %>
+                      <%= poetry_button(variant: :ghost, size: :"icon-sm", label: "Mark as read") do %>
+                        <%= poetry_icon(name: :check) %>
+                      <% end %>
+                    <% end %>
+                    <%= poetry_button(tag: :a, href: "#", variant: :ghost, size: :"icon-sm", label: "Open #{row.subject}") do %>
+                      <%= poetry_icon(name: :"arrow-up-right") %>
+                    <% end %>
+                  </div>
+                <% end %>
+              <% end %>
+              <% unless index == assignment_items.length - 1 %>
+                <%= poetry_item_separator(key: "sep-#{row.id}") %>
+              <% end %>
+            <% end %>
+          <% end %>
+        </div>
+        <div class="rounded-lg border border-dashed">
+          <%= poetry_empty(media_variant: :icon, title_tag: :h2) do |empty| %>
+            <% empty.with_media { poetry_icon(name: :"check-check") } %>
+            <% empty.with_title { "You're all caught up" } %>
+            <% empty.with_description { caught_up_copy[:assignment] } %>
+          <% end %>
+        </div>
+      </div>
+    <% end %>
+
+    <% tabs.with_tab("Status changes (#{status_change_items.size})", value: "status-changes") do %>
+      <div class="space-y-4">
+        <div class="overflow-hidden rounded-lg border">
+          <%= poetry_item_group do %>
+            <% status_change_items.each_with_index do |row, index| %>
+              <%= poetry_item(key: row.id, variant: row.unread ? :default : :muted, media_variant: :icon, role: "listitem") do |item| %>
+                <% item.with_media { poetry_icon(name: type_icons[row.kind]) } %>
+                <% item.with_title do %>
+                  <span class="flex items-center gap-2">
+                    <% if row.unread %>
+                      <span class="size-2 shrink-0 rounded-full bg-primary" aria-hidden="true"></span>
+                      <span class="sr-only">Unread:</span>
+                    <% else %>
+                      <span class="size-2 shrink-0" aria-hidden="true"></span>
+                    <% end %>
+                    <span><span class="font-medium"><%= row.actor %></span> <%= row.action %> <span class="font-medium"><%= row.subject %></span></span>
+                  </span>
+                <% end %>
+                <% item.with_description do %>
+                  <span class="inline-flex items-center gap-2">
+                    <%= poetry_badge(variant: :outline) { type_labels[row.kind] } %>
+                    <span><%= row.time %></span>
+                  </span>
+                <% end %>
+                <% item.with_actions do %>
+                  <div class="flex items-center gap-1">
+                    <% if row.unread %>
+                      <%= poetry_button(variant: :ghost, size: :"icon-sm", label: "Mark as read") do %>
+                        <%= poetry_icon(name: :check) %>
+                      <% end %>
+                    <% end %>
+                    <%= poetry_button(tag: :a, href: "#", variant: :ghost, size: :"icon-sm", label: "Open #{row.subject}") do %>
+                      <%= poetry_icon(name: :"arrow-up-right") %>
+                    <% end %>
+                  </div>
+                <% end %>
+              <% end %>
+              <% unless index == status_change_items.length - 1 %>
+                <%= poetry_item_separator(key: "sep-#{row.id}") %>
+              <% end %>
+            <% end %>
+          <% end %>
+        </div>
+        <div class="rounded-lg border border-dashed">
+          <%= poetry_empty(media_variant: :icon, title_tag: :h2) do |empty| %>
+            <% empty.with_media { poetry_icon(name: :"check-check") } %>
+            <% empty.with_title { "You're all caught up" } %>
+            <% empty.with_description { caught_up_copy[:status_change] } %>
+          <% end %>
+        </div>
+      </div>
+    <% end %>
+  <% end %>
+</div>

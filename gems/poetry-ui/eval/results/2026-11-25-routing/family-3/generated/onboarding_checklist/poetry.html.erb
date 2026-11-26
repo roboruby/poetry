@@ -1,0 +1,58 @@
+<%# A first-run screen: a short welcome, then the setup checklist contained
+    in one card so the three steps read as one region, each showing its own
+    completion state (done / in progress / not started) rather than all the
+    same state, with Skip for now as the one way out that is not a step. %>
+<div class="mx-auto max-w-2xl space-y-8 p-6">
+  <header class="space-y-1">
+    <h1 class="text-2xl font-semibold tracking-tight">Welcome to Meridian</h1>
+    <p class="text-sm text-muted-foreground">Your workspace is ready. Finish a few quick steps to get your team moving — or skip them for now and come back later.</p>
+  </header>
+
+  <%= poetry_card(title_tag: :h2) do |card| %>
+    <% card.with_title { "Finish setting up" } %>
+    <% card.with_description { "Three quick steps, in any order." } %>
+    <% card.with_action do %>
+      <%= poetry_badge(variant: :outline) { "1 of 3 complete" } %>
+    <% end %>
+    <% card.with_footer(class: "flex flex-wrap items-center justify-between gap-4") do %>
+      <p class="text-xs text-muted-foreground">You can finish these anytime from Settings.</p>
+      <%= poetry_link(href: "/", underline: :hover) { "Skip for now" } %>
+    <% end %>
+
+    <%= poetry_item_group(label: "Setup steps") do %>
+      <%= poetry_item(media_variant: :icon, role: "listitem") do |item| %>
+        <% item.with_media { poetry_icon(name: :check, class: "text-success") } %>
+        <% item.with_title { "Connect a repository" } %>
+        <% item.with_description { "Connected to github.com/acme/web." } %>
+        <% item.with_actions { poetry_badge(variant: :success) { "Connected" } } %>
+      <% end %>
+      <%= poetry_item_separator %>
+      <%= poetry_item(media_variant: :icon, role: "listitem") do |item| %>
+        <% item.with_media { poetry_icon(name: :users, class: "text-info") } %>
+        <% item.with_title { "Invite the team" } %>
+        <% item.with_description { "2 of 5 teammates invited so far." } %>
+        <% item.with_actions do %>
+          <div class="flex items-center gap-3">
+            <%= poetry_badge(variant: :info) { "In progress" } %>
+            <%= poetry_button(tag: :a, href: "#", variant: :outline, size: :sm) do |button| %>
+              <% button.with_leading { poetry_icon(name: :"user-plus") } %>
+              Invite more
+            <% end %>
+          </div>
+        <% end %>
+      <% end %>
+      <%= poetry_item_separator %>
+      <%= poetry_item(media_variant: :icon, role: "listitem") do |item| %>
+        <% item.with_media { poetry_icon(name: :"folder-plus") } %>
+        <% item.with_title { "Create your first project" } %>
+        <% item.with_description { "Spin up a project to start tracking work." } %>
+        <% item.with_actions do %>
+          <%= poetry_button(tag: :a, href: "#", size: :sm) do |button| %>
+            <% button.with_leading { poetry_icon(name: :plus) } %>
+            Create a project
+          <% end %>
+        <% end %>
+      <% end %>
+    <% end %>
+  <% end %>
+</div>

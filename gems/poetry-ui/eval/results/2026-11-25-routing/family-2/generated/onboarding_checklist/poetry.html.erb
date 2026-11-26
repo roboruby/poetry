@@ -1,0 +1,45 @@
+<%# First-run screen after a new workspace is created: a short welcome,
+    a three-step setup checklist with completion states, and a way to
+    skip the checklist for now. %>
+<div class="mx-auto max-w-2xl space-y-8 p-6">
+  <header class="space-y-2">
+    <h1 class="text-2xl font-semibold tracking-tight">Welcome to your new workspace</h1>
+    <p class="text-sm text-muted-foreground">It's ready to go. Finish a few quick steps to get your team up and running.</p>
+  </header>
+
+  <%= poetry_card(title_tag: :h2) do |card| %>
+    <% card.with_title { "Setup checklist" } %>
+    <% card.with_description { "1 of 3 steps complete" } %>
+    <% card.with_footer(class: "flex flex-wrap items-center justify-between gap-4") do %>
+      <p class="text-sm text-muted-foreground">You can finish these steps anytime from Settings.</p>
+      <%= poetry_button(href: "/dashboard", variant: :ghost, size: :sm) { "Skip for now" } %>
+    <% end %>
+
+    <div class="space-y-4">
+      <%= poetry_progress(value: 1, max: 3, label: "Setup checklist progress", show_label: false, show_value: false) %>
+
+      <%= poetry_item_group(class: "rounded-lg border", "aria-label": "Setup checklist") do %>
+        <%= poetry_item(media_variant: :icon, role: "listitem") do |item| %>
+          <% item.with_media { poetry_icon(name: :check, class: "text-success", label: "Completed") } %>
+          <% item.with_title { "Connect a repository" } %>
+          <% item.with_description { "Connected to acme/web-app — commits sync automatically." } %>
+          <% item.with_actions { poetry_badge(variant: :success) { "Connected" } } %>
+        <% end %>
+        <%= poetry_item_separator %>
+        <%= poetry_item(media_variant: :icon, role: "listitem") do |item| %>
+          <% item.with_media { poetry_icon(name: :users) } %>
+          <% item.with_title { "Invite the team" } %>
+          <% item.with_description { "Add teammates by email so they can start collaborating." } %>
+          <% item.with_actions { poetry_button(href: "/team/invitations/new", size: :sm) { "Invite teammates" } } %>
+        <% end %>
+        <%= poetry_item_separator %>
+        <%= poetry_item(media_variant: :icon, role: "listitem") do |item| %>
+          <% item.with_media { poetry_icon(name: :"folder-plus") } %>
+          <% item.with_title { "Create your first project" } %>
+          <% item.with_description { "Set up a project to organize your team's work." } %>
+          <% item.with_actions { poetry_button(href: "/projects/new", variant: :outline, size: :sm) { "Create project" } } %>
+        <% end %>
+      <% end %>
+    </div>
+  <% end %>
+</div>

@@ -1,0 +1,140 @@
+<%# Activity inbox: mentions, assignments and status changes in one stream,
+    filterable by type, each row markable as read or opened.
+    Page framing: this section IS the page's subject, so it keeps its own
+    container and breathing room rather than sitting at the viewport edge. %>
+<%
+  activity_struct = Struct.new(:id, :type, :type_label, :actor, :initials, :headline, :context, :time, :unread)
+
+  activities = [
+    activity_struct.new(1, :mention, "Mention", "Priya Nair", "PN",
+                         "mentioned you in Checkout flow QA",
+                         "Website redesign · comment thread", "2m ago", true),
+    activity_struct.new(2, :assignment, "Assignment", "Alex Lee", "AL",
+                         "assigned you Payment gateway retry logic",
+                         "Mobile app v2 · task #482", "18m ago", true),
+    activity_struct.new(3, :status_change, "Status change", "Riley Santos", "RS",
+                         "marked API migration as On track",
+                         "API migration · status update", "41m ago", true),
+    activity_struct.new(4, :mention, "Mention", "Jamie Kim", "JK",
+                         "mentioned you in the release notes draft",
+                         "Website redesign · comment thread", "1h ago", false),
+    activity_struct.new(5, :status_change, "Status change", "Sam Okafor", "SO",
+                         "moved Data pipeline ingest to Blocked",
+                         "Data pipeline · status update", "3h ago", false),
+    activity_struct.new(6, :assignment, "Assignment", "Morgan Tate", "MT",
+                         "assigned you Vendor contract review",
+                         "Customer portal · task #217", "Yesterday", false),
+    activity_struct.new(7, :mention, "Mention", "Dana Park", "DP",
+                         "mentioned you in Invoicing follow-up",
+                         "Billing overhaul · comment thread", "Yesterday", false),
+  ]
+
+  mentions = activities.select { |a| a.type == :mention }
+  assignments = activities.select { |a| a.type == :assignment }
+  status_changes = activities.select { |a| a.type == :status_change }
+  unread_count = activities.count(&:unread)
+%>
+<% render_activity = lambda do |a| %>
+  <% capture do %>
+    <%= poetry_item(variant: a.unread ? :outline : :muted, role: "listitem") do |item| %>
+      <% item.with_media { poetry_avatar(size: :sm, label: a.actor) { a.initials } } %>
+      <% item.with_title do %>
+        <% if a.unread %>
+          <span class="me-1.5 inline-block size-2 rounded-full bg-primary align-middle" aria-hidden="true"></span>
+          <span class="sr-only">Unread.</span>
+        <% end %>
+        <span class="font-medium"><%= a.actor %></span> <%= a.headline %>
+      <% end %>
+      <% item.with_description do %>
+        <span class="inline-flex items-center gap-2">
+          <%= poetry_badge(variant: :outline) { a.type_label } %>
+          <span><%= a.context %></span>
+          <span class="tabular-nums">· <%= a.time %></span>
+        </span>
+      <% end %>
+      <% item.with_actions do %>
+        <div class="flex items-center gap-1">
+          <% if a.unread %>
+            <%= poetry_button(variant: :ghost, size: :"icon-sm", label: "Mark as read") do %>
+              <%= poetry_icon(name: :check) %>
+            <% end %>
+          <% end %>
+          <%= poetry_button(tag: :a, href: "#", variant: :outline, size: :sm) { "Open" } %>
+        </div>
+      <% end %>
+    <% end %>
+  <% end %>
+<% end %>
+
+<% caught_up_panel = capture do %>
+  <%= poetry_empty(media_variant: :icon, class: "py-10") do |empty| %>
+    <% empty.with_media { poetry_icon(name: :check, class: "size-5") } %>
+    <% empty.with_title(title_tag: :h3) { "You're all caught up" } %>
+    <% empty.with_description { "No more activity to review right now." } %>
+  <% end %>
+<% end %>
+
+<div class="mx-auto max-w-3xl space-y-6 p-6">
+  <div class="flex flex-wrap items-end justify-between gap-4">
+    <div class="space-y-1">
+      <h1 class="text-2xl font-semibold tracking-tight">Activity</h1>
+      <p class="text-sm text-muted-foreground">Mentions, assignments and status changes across your projects.</p>
+    </div>
+    <%= poetry_button(variant: :outline) do |button| %>
+      <% button.with_leading { poetry_icon(name: :check) } %>
+      Mark all as read
+    <% end %>
+  </div>
+
+  <%= poetry_tabs(default: "all", label: "Filter activity by type") do |tabs| %>
+    <% tabs.with_tab("All (#{unread_count})", value: "all") do %>
+      <div class="space-y-4">
+        <%= poetry_item_group(class: "divide-y rounded-lg border") do %>
+          <% activities.each do |a| %>
+            <%= render_activity.call(a) %>
+          <% end %>
+        <% end %>
+        <%= caught_up_panel %>
+      </div>
+    <% end %>
+
+    <% tabs.with_tab("Mentions (#{mentions.count(&:unread)})", value: "mentions") do %>
+      <div class="space-y-4">
+        <% if mentions.any? %>
+          <%= poetry_item_group(class: "divide-y rounded-lg border") do %>
+            <% mentions.each do |a| %>
+              <%= render_activity.call(a) %>
+            <% end %>
+          <% end %>
+        <% end %>
+        <%= caught_up_panel %>
+      </div>
+    <% end %>
+
+    <% tabs.with_tab("Assignments (#{assignments.count(&:unread)})", value: "assignments") do %>
+      <div class="space-y-4">
+        <% if assignments.any? %>
+          <%= poetry_item_group(class: "divide-y rounded-lg border") do %>
+            <% assignments.each do |a| %>
+              <%= render_activity.call(a) %>
+            <% end %>
+          <% end %>
+        <% end %>
+        <%= caught_up_panel %>
+      </div>
+    <% end %>
+
+    <% tabs.with_tab("Status changes (#{status_changes.count(&:unread)})", value: "status_changes") do %>
+      <div class="space-y-4">
+        <% if status_changes.any? %>
+          <%= poetry_item_group(class: "divide-y rounded-lg border") do %>
+            <% status_changes.each do |a| %>
+              <%= render_activity.call(a) %>
+            <% end %>
+          <% end %>
+        <% end %>
+        <%= caught_up_panel %>
+      </div>
+    <% end %>
+  <% end %>
+</div>

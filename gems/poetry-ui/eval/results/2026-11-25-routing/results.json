@@ -1,0 +1,1895 @@
+{
+  "schema": "routing-v1",
+  "routes": {
+    "family": {
+      "units": 36,
+      "errored": 0,
+      "cost_usd": 32.1,
+      "mean_cost_usd": 0.892,
+      "median_turns": 25.0,
+      "median_duration_s": 195.7,
+      "mean_read_family": 134744,
+      "mean_read_command_line": 5661,
+      "mean_read_all": 171432,
+      "opened_a_family_file": 32,
+      "ran": {
+        "show": 7,
+        "search": 1,
+        "start": 8,
+        "check": 20
+      },
+      "pages_with_errors": 0,
+      "errors_left": 0,
+      "warnings_left": 0,
+      "design_left": 1,
+      "no_page": 0
+    },
+    "show": {
+      "units": 36,
+      "errored": 0,
+      "cost_usd": 28.67,
+      "mean_cost_usd": 0.796,
+      "median_turns": 27.0,
+      "median_duration_s": 205.3,
+      "mean_read_family": 65732,
+      "mean_read_command_line": 16791,
+      "mean_read_all": 120206,
+      "opened_a_family_file": 25,
+      "ran": {
+        "show": 14,
+        "search": 10,
+        "start": 13,
+        "check": 22
+      },
+      "pages_with_errors": 0,
+      "errors_left": 0,
+      "warnings_left": 0,
+      "design_left": 4,
+      "no_page": 0
+    }
+  },
+  "predictions": {
+    "r1_a_unit_costs_a_fifth_less": false,
+    "r2_half_the_family_files_read": true,
+    "r3_no_more_pages_with_errors": true,
+    "r4_no_more_warnings_left": false
+  },
+  "units": {
+    "family": [
+      {
+        "cost_usd": 0.4571,
+        "turns": 15,
+        "duration_s": 87.1,
+        "read_family": 61899,
+        "read_command_line": 0,
+        "read_all": 85552,
+        "family_files": [
+          "blocks"
+        ],
+        "commands": {
+          "show": 0,
+          "search": 0,
+          "start": 0,
+          "check": 0
+        },
+        "errors_left": 0,
+        "warnings_left": 0,
+        "design_left": 0,
+        "artifact": true,
+        "error": null,
+        "task": "analytics_overview",
+        "trial": "family-1"
+      },
+      {
+        "cost_usd": 0.614,
+        "turns": 22,
+        "duration_s": 153.9,
+        "read_family": 57789,
+        "read_command_line": 36170,
+        "read_all": 108375,
+        "family_files": [
+          "data",
+          "foundations"
+        ],
+        "commands": {
+          "show": 3,
+          "search": 0,
+          "start": 1,
+          "check": 1
+        },
+        "errors_left": 0,
+        "warnings_left": 0,
+        "design_left": 0,
+        "artifact": true,
+        "error": null,
+        "task": "billing_settings",
+        "trial": "family-1"
+      },
+      {
+        "cost_usd": 1.171,
+        "turns": 22,
+        "duration_s": 274.3,
+        "read_family": 203733,
+        "read_command_line": 0,
+        "read_all": 247548,
+        "family_files": [
+          "blocks",
+          "data",
+          "forms",
+          "navigation"
+        ],
+        "commands": {
+          "show": 0,
+          "search": 0,
+          "start": 0,
+          "check": 0
+        },
+        "errors_left": 0,
+        "warnings_left": 0,
+        "design_left": 0,
+        "artifact": true,
+        "error": null,
+        "task": "activity_inbox",
+        "trial": "family-1"
+      },
+      {
+        "cost_usd": 1.0778,
+        "turns": 17,
+        "duration_s": 330.7,
+        "read_family": 214330,
+        "read_command_line": 0,
+        "read_all": 241979,
+        "family_files": [
+          "blocks",
+          "data",
+          "forms",
+          "foundations",
+          "navigation",
+          "overlays"
+        ],
+        "commands": {
+          "show": 0,
+          "search": 0,
+          "start": 0,
+          "check": 0
+        },
+        "errors_left": 0,
+        "warnings_left": 0,
+        "design_left": 0,
+        "artifact": true,
+        "error": null,
+        "task": "audit_log",
+        "trial": "family-1"
+      },
+      {
+        "cost_usd": 0.7386,
+        "turns": 26,
+        "duration_s": 196.7,
+        "read_family": 122142,
+        "read_command_line": 31,
+        "read_all": 151147,
+        "family_files": [
+          "blocks",
+          "forms"
+        ],
+        "commands": {
+          "show": 0,
+          "search": 0,
+          "start": 0,
+          "check": 1
+        },
+        "errors_left": 0,
+        "warnings_left": 0,
+        "design_left": 0,
+        "artifact": true,
+        "error": null,
+        "task": "login",
+        "trial": "family-1"
+      },
+      {
+        "cost_usd": 0.2853,
+        "turns": 9,
+        "duration_s": 42.7,
+        "read_family": 61899,
+        "read_command_line": 31,
+        "read_all": 70032,
+        "family_files": [
+          "blocks"
+        ],
+        "commands": {
+          "show": 0,
+          "search": 0,
+          "start": 0,
+          "check": 1
+        },
+        "errors_left": 0,
+        "warnings_left": 0,
+        "design_left": 0,
+        "artifact": true,
+        "error": null,
+        "task": "pricing",
+        "trial": "family-1"
+      },
+      {
+        "cost_usd": 1.1498,
+        "turns": 31,
+        "duration_s": 299.5,
+        "read_family": 119688,
+        "read_command_line": 31012,
+        "read_all": 168095,
+        "family_files": [
+          "blocks",
+          "data",
+          "foundations"
+        ],
+        "commands": {
+          "show": 3,
+          "search": 0,
+          "start": 1,
+          "check": 1
+        },
+        "errors_left": 0,
+        "warnings_left": 0,
+        "design_left": 0,
+        "artifact": true,
+        "error": null,
+        "task": "integrations",
+        "trial": "family-1"
+      },
+      {
+        "cost_usd": 0.8171,
+        "turns": 24,
+        "duration_s": 210.7,
+        "read_family": 138764,
+        "read_command_line": 0,
+        "read_all": 171336,
+        "family_files": [
+          "blocks",
+          "data",
+          "feedback",
+          "forms",
+          "foundations"
+        ],
+        "commands": {
+          "show": 0,
+          "search": 0,
+          "start": 0,
+          "check": 0
+        },
+        "errors_left": 0,
+        "warnings_left": 0,
+        "design_left": 0,
+        "artifact": true,
+        "error": null,
+        "task": "onboarding_checklist",
+        "trial": "family-1"
+      },
+      {
+        "cost_usd": 0.7808,
+        "turns": 27,
+        "duration_s": 185.4,
+        "read_family": 0,
+        "read_command_line": 0,
+        "read_all": 98814,
+        "family_files": [],
+        "commands": {
+          "show": 0,
+          "search": 0,
+          "start": 0,
+          "check": 0
+        },
+        "errors_left": 0,
+        "warnings_left": 0,
+        "design_left": 0,
+        "artifact": true,
+        "error": null,
+        "task": "project_detail",
+        "trial": "family-1"
+      },
+      {
+        "cost_usd": 0.8968,
+        "turns": 25,
+        "duration_s": 185.8,
+        "read_family": 135963,
+        "read_command_line": 0,
+        "read_all": 175916,
+        "family_files": [
+          "blocks",
+          "data",
+          "deciding",
+          "feedback",
+          "foundations"
+        ],
+        "commands": {
+          "show": 0,
+          "search": 0,
+          "start": 0,
+          "check": 0
+        },
+        "errors_left": 0,
+        "warnings_left": 0,
+        "design_left": 0,
+        "artifact": true,
+        "error": null,
+        "task": "search_results",
+        "trial": "family-1"
+      },
+      {
+        "cost_usd": 1.1248,
+        "turns": 30,
+        "duration_s": 279.6,
+        "read_family": 159444,
+        "read_command_line": 31,
+        "read_all": 200802,
+        "family_files": [
+          "blocks",
+          "data",
+          "feedback",
+          "forms",
+          "foundations"
+        ],
+        "commands": {
+          "show": 0,
+          "search": 0,
+          "start": 0,
+          "check": 1
+        },
+        "errors_left": 0,
+        "warnings_left": 0,
+        "design_left": 0,
+        "artifact": true,
+        "error": null,
+        "task": "status_page",
+        "trial": "family-1"
+      },
+      {
+        "cost_usd": 1.0085,
+        "turns": 19,
+        "duration_s": 237.5,
+        "read_family": 250021,
+        "read_command_line": 0,
+        "read_all": 281600,
+        "family_files": [
+          "blocks",
+          "data",
+          "forms",
+          "overlays"
+        ],
+        "commands": {
+          "show": 0,
+          "search": 0,
+          "start": 0,
+          "check": 0
+        },
+        "errors_left": 0,
+        "warnings_left": 0,
+        "design_left": 0,
+        "artifact": true,
+        "error": null,
+        "task": "team_members",
+        "trial": "family-1"
+      },
+      {
+        "cost_usd": 0.5407,
+        "turns": 21,
+        "duration_s": 91.8,
+        "read_family": 51927,
+        "read_command_line": 31,
+        "read_all": 84085,
+        "family_files": [
+          "data"
+        ],
+        "commands": {
+          "show": 0,
+          "search": 0,
+          "start": 0,
+          "check": 1
+        },
+        "errors_left": 0,
+        "warnings_left": 0,
+        "design_left": 0,
+        "artifact": true,
+        "error": null,
+        "task": "analytics_overview",
+        "trial": "family-2"
+      },
+      {
+        "cost_usd": 0.7138,
+        "turns": 20,
+        "duration_s": 137.8,
+        "read_family": 192641,
+        "read_command_line": 31,
+        "read_all": 222455,
+        "family_files": [
+          "blocks",
+          "data",
+          "feedback",
+          "forms",
+          "foundations"
+        ],
+        "commands": {
+          "show": 0,
+          "search": 0,
+          "start": 0,
+          "check": 1
+        },
+        "errors_left": 0,
+        "warnings_left": 0,
+        "design_left": 0,
+        "artifact": true,
+        "error": null,
+        "task": "billing_settings",
+        "trial": "family-2"
+      },
+      {
+        "cost_usd": 0.9249,
+        "turns": 20,
+        "duration_s": 193.7,
+        "read_family": 181463,
+        "read_command_line": 0,
+        "read_all": 198666,
+        "family_files": [
+          "blocks",
+          "data",
+          "foundations",
+          "overlays"
+        ],
+        "commands": {
+          "show": 0,
+          "search": 0,
+          "start": 0,
+          "check": 0
+        },
+        "errors_left": 0,
+        "warnings_left": 0,
+        "design_left": 0,
+        "artifact": true,
+        "error": null,
+        "task": "integrations",
+        "trial": "family-2"
+      },
+      {
+        "cost_usd": 1.5308,
+        "turns": 28,
+        "duration_s": 293.8,
+        "read_family": 285529,
+        "read_command_line": 31,
+        "read_all": 310159,
+        "family_files": [
+          "blocks",
+          "data",
+          "deciding",
+          "forms",
+          "foundations",
+          "navigation",
+          "overlays"
+        ],
+        "commands": {
+          "show": 0,
+          "search": 0,
+          "start": 0,
+          "check": 1
+        },
+        "errors_left": 0,
+        "warnings_left": 0,
+        "design_left": 0,
+        "artifact": true,
+        "error": null,
+        "task": "audit_log",
+        "trial": "family-2"
+      },
+      {
+        "cost_usd": 1.0978,
+        "turns": 32,
+        "duration_s": 300.9,
+        "read_family": 96855,
+        "read_command_line": 0,
+        "read_all": 113209,
+        "family_files": [
+          "blocks",
+          "data",
+          "forms",
+          "foundations",
+          "navigation"
+        ],
+        "commands": {
+          "show": 0,
+          "search": 0,
+          "start": 0,
+          "check": 0
+        },
+        "errors_left": 0,
+        "warnings_left": 0,
+        "design_left": 0,
+        "artifact": true,
+        "error": null,
+        "task": "activity_inbox",
+        "trial": "family-2"
+      },
+      {
+        "cost_usd": 0.9429,
+        "turns": 38,
+        "duration_s": 195.5,
+        "read_family": 74375,
+        "read_command_line": 31,
+        "read_all": 126346,
+        "family_files": [
+          "forms",
+          "foundations"
+        ],
+        "commands": {
+          "show": 0,
+          "search": 0,
+          "start": 0,
+          "check": 1
+        },
+        "errors_left": 0,
+        "warnings_left": 0,
+        "design_left": 0,
+        "artifact": true,
+        "error": null,
+        "task": "login",
+        "trial": "family-2"
+      },
+      {
+        "cost_usd": 0.2625,
+        "turns": 12,
+        "duration_s": 51.8,
+        "read_family": 0,
+        "read_command_line": 31,
+        "read_all": 42092,
+        "family_files": [],
+        "commands": {
+          "show": 0,
+          "search": 0,
+          "start": 0,
+          "check": 1
+        },
+        "errors_left": 0,
+        "warnings_left": 0,
+        "design_left": 0,
+        "artifact": true,
+        "error": null,
+        "task": "pricing",
+        "trial": "family-2"
+      },
+      {
+        "cost_usd": 0.9639,
+        "turns": 23,
+        "duration_s": 141.2,
+        "read_family": 174069,
+        "read_command_line": 0,
+        "read_all": 209877,
+        "family_files": [
+          "blocks",
+          "data",
+          "forms"
+        ],
+        "commands": {
+          "show": 0,
+          "search": 0,
+          "start": 0,
+          "check": 0
+        },
+        "errors_left": 0,
+        "warnings_left": 0,
+        "design_left": 0,
+        "artifact": true,
+        "error": null,
+        "task": "project_detail",
+        "trial": "family-2"
+      },
+      {
+        "cost_usd": 0.893,
+        "turns": 26,
+        "duration_s": 168.0,
+        "read_family": 179931,
+        "read_command_line": 31,
+        "read_all": 223224,
+        "family_files": [
+          "blocks",
+          "data",
+          "forms",
+          "foundations"
+        ],
+        "commands": {
+          "show": 0,
+          "search": 0,
+          "start": 0,
+          "check": 1
+        },
+        "errors_left": 0,
+        "warnings_left": 0,
+        "design_left": 0,
+        "artifact": true,
+        "error": null,
+        "task": "search_results",
+        "trial": "family-2"
+      },
+      {
+        "cost_usd": 0.8886,
+        "turns": 27,
+        "duration_s": 227.8,
+        "read_family": 119688,
+        "read_command_line": 31,
+        "read_all": 165421,
+        "family_files": [
+          "blocks",
+          "data",
+          "foundations"
+        ],
+        "commands": {
+          "show": 0,
+          "search": 0,
+          "start": 0,
+          "check": 1
+        },
+        "errors_left": 0,
+        "warnings_left": 0,
+        "design_left": 0,
+        "artifact": true,
+        "error": null,
+        "task": "onboarding_checklist",
+        "trial": "family-2"
+      },
+      {
+        "cost_usd": 1.4968,
+        "turns": 39,
+        "duration_s": 321.1,
+        "read_family": 136967,
+        "read_command_line": 0,
+        "read_all": 201700,
+        "family_files": [
+          "blocks",
+          "data",
+          "feedback",
+          "forms",
+          "foundations"
+        ],
+        "commands": {
+          "show": 0,
+          "search": 0,
+          "start": 0,
+          "check": 0
+        },
+        "errors_left": 0,
+        "warnings_left": 0,
+        "design_left": 0,
+        "artifact": true,
+        "error": null,
+        "task": "status_page",
+        "trial": "family-2"
+      },
+      {
+        "cost_usd": 1.2428,
+        "turns": 29,
+        "duration_s": 271.8,
+        "read_family": 235785,
+        "read_command_line": 31,
+        "read_all": 281137,
+        "family_files": [
+          "blocks",
+          "data",
+          "forms",
+          "foundations",
+          "overlays"
+        ],
+        "commands": {
+          "show": 0,
+          "search": 0,
+          "start": 0,
+          "check": 1
+        },
+        "errors_left": 0,
+        "warnings_left": 0,
+        "design_left": 0,
+        "artifact": true,
+        "error": null,
+        "task": "team_members",
+        "trial": "family-2"
+      },
+      {
+        "cost_usd": 0.3903,
+        "turns": 11,
+        "duration_s": 70.8,
+        "read_family": 61899,
+        "read_command_line": 0,
+        "read_all": 70054,
+        "family_files": [
+          "blocks"
+        ],
+        "commands": {
+          "show": 0,
+          "search": 0,
+          "start": 0,
+          "check": 0
+        },
+        "errors_left": 0,
+        "warnings_left": 0,
+        "design_left": 0,
+        "artifact": true,
+        "error": null,
+        "task": "analytics_overview",
+        "trial": "family-3"
+      },
+      {
+        "cost_usd": 0.9358,
+        "turns": 25,
+        "duration_s": 151.5,
+        "read_family": 192641,
+        "read_command_line": 0,
+        "read_all": 214509,
+        "family_files": [
+          "blocks",
+          "data",
+          "feedback",
+          "forms",
+          "foundations"
+        ],
+        "commands": {
+          "show": 0,
+          "search": 0,
+          "start": 0,
+          "check": 0
+        },
+        "errors_left": 0,
+        "warnings_left": 0,
+        "design_left": 0,
+        "artifact": true,
+        "error": null,
+        "task": "billing_settings",
+        "trial": "family-3"
+      },
+      {
+        "cost_usd": 0.8242,
+        "turns": 23,
+        "duration_s": 192.7,
+        "read_family": 119688,
+        "read_command_line": 0,
+        "read_all": 167927,
+        "family_files": [
+          "blocks",
+          "data",
+          "foundations"
+        ],
+        "commands": {
+          "show": 0,
+          "search": 0,
+          "start": 0,
+          "check": 0
+        },
+        "errors_left": 0,
+        "warnings_left": 0,
+        "design_left": 0,
+        "artifact": true,
+        "error": null,
+        "task": "integrations",
+        "trial": "family-3"
+      },
+      {
+        "cost_usd": 1.1926,
+        "turns": 25,
+        "duration_s": 286.0,
+        "read_family": 245408,
+        "read_command_line": 17493,
+        "read_all": 275800,
+        "family_files": [
+          "blocks",
+          "data",
+          "forms",
+          "overlays"
+        ],
+        "commands": {
+          "show": 0,
+          "search": 0,
+          "start": 2,
+          "check": 1
+        },
+        "errors_left": 0,
+        "warnings_left": 0,
+        "design_left": 0,
+        "artifact": true,
+        "error": null,
+        "task": "audit_log",
+        "trial": "family-3"
+      },
+      {
+        "cost_usd": 0.2094,
+        "turns": 9,
+        "duration_s": 48.1,
+        "read_family": 0,
+        "read_command_line": 31,
+        "read_all": 19380,
+        "family_files": [],
+        "commands": {
+          "show": 0,
+          "search": 0,
+          "start": 0,
+          "check": 1
+        },
+        "errors_left": 0,
+        "warnings_left": 0,
+        "design_left": 0,
+        "artifact": true,
+        "error": null,
+        "task": "pricing",
+        "trial": "family-3"
+      },
+      {
+        "cost_usd": 1.4776,
+        "turns": 26,
+        "duration_s": 397.7,
+        "read_family": 264570,
+        "read_command_line": 0,
+        "read_all": 288092,
+        "family_files": [
+          "blocks",
+          "data",
+          "deciding",
+          "forms",
+          "foundations",
+          "navigation",
+          "overlays"
+        ],
+        "commands": {
+          "show": 0,
+          "search": 0,
+          "start": 0,
+          "check": 0
+        },
+        "errors_left": 0,
+        "warnings_left": 0,
+        "design_left": 0,
+        "artifact": true,
+        "error": null,
+        "task": "activity_inbox",
+        "trial": "family-3"
+      },
+      {
+        "cost_usd": 0.9538,
+        "turns": 25,
+        "duration_s": 275.2,
+        "read_family": 135493,
+        "read_command_line": 0,
+        "read_all": 167103,
+        "family_files": [
+          "blocks",
+          "forms",
+          "foundations"
+        ],
+        "commands": {
+          "show": 0,
+          "search": 0,
+          "start": 0,
+          "check": 0
+        },
+        "errors_left": 0,
+        "warnings_left": 0,
+        "design_left": 0,
+        "artifact": true,
+        "error": null,
+        "task": "login",
+        "trial": "family-3"
+      },
+      {
+        "cost_usd": 0.4001,
+        "turns": 22,
+        "duration_s": 108.3,
+        "read_family": 0,
+        "read_command_line": 53356,
+        "read_all": 62405,
+        "family_files": [],
+        "commands": {
+          "show": 9,
+          "search": 0,
+          "start": 1,
+          "check": 1
+        },
+        "errors_left": 0,
+        "warnings_left": 0,
+        "design_left": 0,
+        "artifact": true,
+        "error": null,
+        "task": "project_detail",
+        "trial": "family-3"
+      },
+      {
+        "cost_usd": 1.0466,
+        "turns": 33,
+        "duration_s": 219.7,
+        "read_family": 119688,
+        "read_command_line": 13595,
+        "read_all": 150018,
+        "family_files": [
+          "blocks",
+          "data",
+          "foundations"
+        ],
+        "commands": {
+          "show": 4,
+          "search": 0,
+          "start": 1,
+          "check": 1
+        },
+        "errors_left": 0,
+        "warnings_left": 0,
+        "design_left": 0,
+        "artifact": true,
+        "error": null,
+        "task": "onboarding_checklist",
+        "trial": "family-3"
+      },
+      {
+        "cost_usd": 0.8925,
+        "turns": 29,
+        "duration_s": 182.7,
+        "read_family": 119688,
+        "read_command_line": 17497,
+        "read_all": 154257,
+        "family_files": [
+          "blocks",
+          "data",
+          "foundations"
+        ],
+        "commands": {
+          "show": 3,
+          "search": 1,
+          "start": 1,
+          "check": 1
+        },
+        "errors_left": 0,
+        "warnings_left": 0,
+        "design_left": 0,
+        "artifact": true,
+        "error": null,
+        "task": "search_results",
+        "trial": "family-3"
+      },
+      {
+        "cost_usd": 0.9322,
+        "turns": 20,
+        "duration_s": 195.9,
+        "read_family": 206070,
+        "read_command_line": 14008,
+        "read_all": 231554,
+        "family_files": [
+          "blocks",
+          "data",
+          "forms"
+        ],
+        "commands": {
+          "show": 2,
+          "search": 0,
+          "start": 1,
+          "check": 1
+        },
+        "errors_left": 0,
+        "warnings_left": 0,
+        "design_left": 0,
+        "artifact": true,
+        "error": null,
+        "task": "team_members",
+        "trial": "family-3"
+      },
+      {
+        "cost_usd": 1.2277,
+        "turns": 38,
+        "duration_s": 291.7,
+        "read_family": 130742,
+        "read_command_line": 20294,
+        "read_all": 190897,
+        "family_files": [
+          "data",
+          "feedback",
+          "forms",
+          "foundations"
+        ],
+        "commands": {
+          "show": 3,
+          "search": 0,
+          "start": 1,
+          "check": 1
+        },
+        "errors_left": 0,
+        "warnings_left": 0,
+        "design_left": 1,
+        "artifact": true,
+        "error": null,
+        "task": "status_page",
+        "trial": "family-3"
+      }
+    ],
+    "show": [
+      {
+        "cost_usd": 0.8126,
+        "turns": 32,
+        "duration_s": 157.5,
+        "read_family": 128112,
+        "read_command_line": 31,
+        "read_all": 171094,
+        "family_files": [
+          "blocks",
+          "data",
+          "forms",
+          "foundations"
+        ],
+        "commands": {
+          "show": 0,
+          "search": 0,
+          "start": 0,
+          "check": 1
+        },
+        "errors_left": 0,
+        "warnings_left": 0,
+        "design_left": 0,
+        "artifact": true,
+        "error": null,
+        "task": "login",
+        "trial": "show-1"
+      },
+      {
+        "cost_usd": 0.29,
+        "turns": 13,
+        "duration_s": 69.0,
+        "read_family": 0,
+        "read_command_line": 13911,
+        "read_all": 29123,
+        "family_files": [],
+        "commands": {
+          "show": 0,
+          "search": 0,
+          "start": 0,
+          "check": 0
+        },
+        "errors_left": 0,
+        "warnings_left": 0,
+        "design_left": 0,
+        "artifact": true,
+        "error": null,
+        "task": "analytics_overview",
+        "trial": "show-1"
+      },
+      {
+        "cost_usd": 0.9541,
+        "turns": 25,
+        "duration_s": 169.3,
+        "read_family": 138904,
+        "read_command_line": 0,
+        "read_all": 171652,
+        "family_files": [
+          "blocks",
+          "data",
+          "feedback",
+          "forms",
+          "foundations"
+        ],
+        "commands": {
+          "show": 0,
+          "search": 0,
+          "start": 0,
+          "check": 0
+        },
+        "errors_left": 0,
+        "warnings_left": 0,
+        "design_left": 0,
+        "artifact": true,
+        "error": null,
+        "task": "billing_settings",
+        "trial": "show-1"
+      },
+      {
+        "cost_usd": 0.9603,
+        "turns": 28,
+        "duration_s": 237.9,
+        "read_family": 0,
+        "read_command_line": 0,
+        "read_all": 133226,
+        "family_files": [],
+        "commands": {
+          "show": 0,
+          "search": 0,
+          "start": 0,
+          "check": 0
+        },
+        "errors_left": 0,
+        "warnings_left": 0,
+        "design_left": 1,
+        "artifact": true,
+        "error": null,
+        "task": "integrations",
+        "trial": "show-1"
+      },
+      {
+        "cost_usd": 1.3109,
+        "turns": 31,
+        "duration_s": 326.1,
+        "read_family": 157131,
+        "read_command_line": 31,
+        "read_all": 187338,
+        "family_files": [
+          "blocks",
+          "data",
+          "forms",
+          "foundations"
+        ],
+        "commands": {
+          "show": 0,
+          "search": 0,
+          "start": 0,
+          "check": 1
+        },
+        "errors_left": 0,
+        "warnings_left": 0,
+        "design_left": 0,
+        "artifact": true,
+        "error": null,
+        "task": "audit_log",
+        "trial": "show-1"
+      },
+      {
+        "cost_usd": 1.0906,
+        "turns": 27,
+        "duration_s": 347.8,
+        "read_family": 113826,
+        "read_command_line": 0,
+        "read_all": 159631,
+        "family_files": [
+          "blocks",
+          "data"
+        ],
+        "commands": {
+          "show": 0,
+          "search": 0,
+          "start": 0,
+          "check": 0
+        },
+        "errors_left": 0,
+        "warnings_left": 0,
+        "design_left": 0,
+        "artifact": true,
+        "error": null,
+        "task": "activity_inbox",
+        "trial": "show-1"
+      },
+      {
+        "cost_usd": 0.2446,
+        "turns": 11,
+        "duration_s": 42.7,
+        "read_family": 8740,
+        "read_command_line": 0,
+        "read_all": 17587,
+        "family_files": [
+          "blocks"
+        ],
+        "commands": {
+          "show": 0,
+          "search": 0,
+          "start": 0,
+          "check": 0
+        },
+        "errors_left": 0,
+        "warnings_left": 0,
+        "design_left": 0,
+        "artifact": true,
+        "error": null,
+        "task": "pricing",
+        "trial": "show-1"
+      },
+      {
+        "cost_usd": 0.5917,
+        "turns": 13,
+        "duration_s": 97.4,
+        "read_family": 199230,
+        "read_command_line": 0,
+        "read_all": 213590,
+        "family_files": [
+          "blocks",
+          "data",
+          "forms",
+          "foundations",
+          "navigation"
+        ],
+        "commands": {
+          "show": 0,
+          "search": 0,
+          "start": 0,
+          "check": 0
+        },
+        "errors_left": 0,
+        "warnings_left": 0,
+        "design_left": 0,
+        "artifact": true,
+        "error": null,
+        "task": "project_detail",
+        "trial": "show-1"
+      },
+      {
+        "cost_usd": 1.2123,
+        "turns": 43,
+        "duration_s": 255.9,
+        "read_family": 5716,
+        "read_command_line": 0,
+        "read_all": 132033,
+        "family_files": [
+          "data"
+        ],
+        "commands": {
+          "show": 0,
+          "search": 0,
+          "start": 0,
+          "check": 0
+        },
+        "errors_left": 0,
+        "warnings_left": 0,
+        "design_left": 0,
+        "artifact": true,
+        "error": null,
+        "task": "onboarding_checklist",
+        "trial": "show-1"
+      },
+      {
+        "cost_usd": 0.9413,
+        "turns": 24,
+        "duration_s": 184.4,
+        "read_family": 119688,
+        "read_command_line": 11175,
+        "read_all": 169275,
+        "family_files": [
+          "blocks",
+          "data",
+          "foundations"
+        ],
+        "commands": {
+          "show": 2,
+          "search": 0,
+          "start": 0,
+          "check": 1
+        },
+        "errors_left": 0,
+        "warnings_left": 0,
+        "design_left": 0,
+        "artifact": true,
+        "error": null,
+        "task": "search_results",
+        "trial": "show-1"
+      },
+      {
+        "cost_usd": 0.5698,
+        "turns": 34,
+        "duration_s": 163.6,
+        "read_family": 0,
+        "read_command_line": 57434,
+        "read_all": 80922,
+        "family_files": [],
+        "commands": {
+          "show": 19,
+          "search": 0,
+          "start": 1,
+          "check": 1
+        },
+        "errors_left": 0,
+        "warnings_left": 0,
+        "design_left": 0,
+        "artifact": true,
+        "error": null,
+        "task": "team_members",
+        "trial": "show-1"
+      },
+      {
+        "cost_usd": 1.1556,
+        "turns": 27,
+        "duration_s": 276.7,
+        "read_family": 61899,
+        "read_command_line": 31,
+        "read_all": 243622,
+        "family_files": [
+          "blocks"
+        ],
+        "commands": {
+          "show": 0,
+          "search": 0,
+          "start": 0,
+          "check": 1
+        },
+        "errors_left": 0,
+        "warnings_left": 0,
+        "design_left": 0,
+        "artifact": true,
+        "error": null,
+        "task": "status_page",
+        "trial": "show-1"
+      },
+      {
+        "cost_usd": 0.3601,
+        "turns": 18,
+        "duration_s": 79.0,
+        "read_family": 0,
+        "read_command_line": 52636,
+        "read_all": 61711,
+        "family_files": [],
+        "commands": {
+          "show": 6,
+          "search": 1,
+          "start": 1,
+          "check": 1
+        },
+        "errors_left": 0,
+        "warnings_left": 0,
+        "design_left": 0,
+        "artifact": true,
+        "error": null,
+        "task": "billing_settings",
+        "trial": "show-2"
+      },
+      {
+        "cost_usd": 0.5602,
+        "turns": 12,
+        "duration_s": 102.9,
+        "read_family": 113826,
+        "read_command_line": 0,
+        "read_all": 135875,
+        "family_files": [
+          "blocks",
+          "data"
+        ],
+        "commands": {
+          "show": 0,
+          "search": 0,
+          "start": 0,
+          "check": 0
+        },
+        "errors_left": 0,
+        "warnings_left": 0,
+        "design_left": 0,
+        "artifact": true,
+        "error": null,
+        "task": "analytics_overview",
+        "trial": "show-2"
+      },
+      {
+        "cost_usd": 0.7243,
+        "turns": 31,
+        "duration_s": 235.1,
+        "read_family": 0,
+        "read_command_line": 50104,
+        "read_all": 84274,
+        "family_files": [],
+        "commands": {
+          "show": 5,
+          "search": 1,
+          "start": 1,
+          "check": 1
+        },
+        "errors_left": 0,
+        "warnings_left": 0,
+        "design_left": 0,
+        "artifact": true,
+        "error": null,
+        "task": "integrations",
+        "trial": "show-2"
+      },
+      {
+        "cost_usd": 1.0601,
+        "turns": 38,
+        "duration_s": 215.3,
+        "read_family": 114012,
+        "read_command_line": 10415,
+        "read_all": 146980,
+        "family_files": [
+          "blocks",
+          "data",
+          "forms",
+          "foundations"
+        ],
+        "commands": {
+          "show": 1,
+          "search": 1,
+          "start": 0,
+          "check": 1
+        },
+        "errors_left": 0,
+        "warnings_left": 0,
+        "design_left": 0,
+        "artifact": true,
+        "error": null,
+        "task": "login",
+        "trial": "show-2"
+      },
+      {
+        "cost_usd": 1.4615,
+        "turns": 38,
+        "duration_s": 363.9,
+        "read_family": 123592,
+        "read_command_line": 0,
+        "read_all": 149008,
+        "family_files": [
+          "blocks",
+          "data",
+          "deciding",
+          "forms",
+          "foundations",
+          "navigation",
+          "overlays"
+        ],
+        "commands": {
+          "show": 0,
+          "search": 0,
+          "start": 0,
+          "check": 0
+        },
+        "errors_left": 0,
+        "warnings_left": 0,
+        "design_left": 0,
+        "artifact": true,
+        "error": null,
+        "task": "activity_inbox",
+        "trial": "show-2"
+      },
+      {
+        "cost_usd": 0.4018,
+        "turns": 11,
+        "duration_s": 54.1,
+        "read_family": 75740,
+        "read_command_line": 0,
+        "read_all": 83904,
+        "family_files": [
+          "blocks",
+          "data"
+        ],
+        "commands": {
+          "show": 0,
+          "search": 0,
+          "start": 0,
+          "check": 0
+        },
+        "errors_left": 0,
+        "warnings_left": 0,
+        "design_left": 0,
+        "artifact": true,
+        "error": null,
+        "task": "pricing",
+        "trial": "show-2"
+      },
+      {
+        "cost_usd": 1.3571,
+        "turns": 21,
+        "duration_s": 444.0,
+        "read_family": 179931,
+        "read_command_line": 0,
+        "read_all": 214187,
+        "family_files": [
+          "blocks",
+          "data",
+          "forms",
+          "foundations"
+        ],
+        "commands": {
+          "show": 0,
+          "search": 0,
+          "start": 0,
+          "check": 0
+        },
+        "errors_left": 0,
+        "warnings_left": 0,
+        "design_left": 0,
+        "artifact": true,
+        "error": null,
+        "task": "audit_log",
+        "trial": "show-2"
+      },
+      {
+        "cost_usd": 0.7561,
+        "turns": 18,
+        "duration_s": 134.2,
+        "read_family": 113826,
+        "read_command_line": 0,
+        "read_all": 161323,
+        "family_files": [
+          "blocks",
+          "data"
+        ],
+        "commands": {
+          "show": 0,
+          "search": 0,
+          "start": 0,
+          "check": 0
+        },
+        "errors_left": 0,
+        "warnings_left": 0,
+        "design_left": 0,
+        "artifact": true,
+        "error": null,
+        "task": "project_detail",
+        "trial": "show-2"
+      },
+      {
+        "cost_usd": 0.8953,
+        "turns": 33,
+        "duration_s": 195.4,
+        "read_family": 86822,
+        "read_command_line": 31,
+        "read_all": 127250,
+        "family_files": [
+          "blocks",
+          "data",
+          "foundations"
+        ],
+        "commands": {
+          "show": 0,
+          "search": 0,
+          "start": 0,
+          "check": 1
+        },
+        "errors_left": 0,
+        "warnings_left": 0,
+        "design_left": 0,
+        "artifact": true,
+        "error": null,
+        "task": "onboarding_checklist",
+        "trial": "show-2"
+      },
+      {
+        "cost_usd": 0.6378,
+        "turns": 26,
+        "duration_s": 217.4,
+        "read_family": 8156,
+        "read_command_line": 44381,
+        "read_all": 64680,
+        "family_files": [
+          "data"
+        ],
+        "commands": {
+          "show": 6,
+          "search": 1,
+          "start": 1,
+          "check": 1
+        },
+        "errors_left": 0,
+        "warnings_left": 0,
+        "design_left": 0,
+        "artifact": true,
+        "error": null,
+        "task": "search_results",
+        "trial": "show-2"
+      },
+      {
+        "cost_usd": 0.9138,
+        "turns": 33,
+        "duration_s": 287.1,
+        "read_family": 0,
+        "read_command_line": 63527,
+        "read_all": 96082,
+        "family_files": [],
+        "commands": {
+          "show": 7,
+          "search": 2,
+          "start": 1,
+          "check": 1
+        },
+        "errors_left": 0,
+        "warnings_left": 0,
+        "design_left": 0,
+        "artifact": true,
+        "error": null,
+        "task": "status_page",
+        "trial": "show-2"
+      },
+      {
+        "cost_usd": 1.4026,
+        "turns": 35,
+        "duration_s": 348.5,
+        "read_family": 146023,
+        "read_command_line": 0,
+        "read_all": 168188,
+        "family_files": [
+          "blocks",
+          "data",
+          "deciding",
+          "forms",
+          "foundations",
+          "navigation",
+          "overlays"
+        ],
+        "commands": {
+          "show": 0,
+          "search": 0,
+          "start": 0,
+          "check": 0
+        },
+        "errors_left": 0,
+        "warnings_left": 0,
+        "design_left": 0,
+        "artifact": true,
+        "error": null,
+        "task": "team_members",
+        "trial": "show-2"
+      },
+      {
+        "cost_usd": 0.4275,
+        "turns": 15,
+        "duration_s": 77.0,
+        "read_family": 68222,
+        "read_command_line": 31,
+        "read_all": 77754,
+        "family_files": [
+          "blocks",
+          "data"
+        ],
+        "commands": {
+          "show": 0,
+          "search": 0,
+          "start": 0,
+          "check": 1
+        },
+        "errors_left": 0,
+        "warnings_left": 0,
+        "design_left": 0,
+        "artifact": true,
+        "error": null,
+        "task": "analytics_overview",
+        "trial": "show-3"
+      },
+      {
+        "cost_usd": 0.7816,
+        "turns": 21,
+        "duration_s": 164.7,
+        "read_family": 132398,
+        "read_command_line": 0,
+        "read_all": 164822,
+        "family_files": [
+          "blocks",
+          "data",
+          "feedback",
+          "foundations"
+        ],
+        "commands": {
+          "show": 0,
+          "search": 0,
+          "start": 0,
+          "check": 0
+        },
+        "errors_left": 0,
+        "warnings_left": 0,
+        "design_left": 0,
+        "artifact": true,
+        "error": null,
+        "task": "billing_settings",
+        "trial": "show-3"
+      },
+      {
+        "cost_usd": 0.9246,
+        "turns": 30,
+        "duration_s": 225.3,
+        "read_family": 112455,
+        "read_command_line": 13875,
+        "read_all": 147989,
+        "family_files": [
+          "blocks",
+          "data",
+          "forms",
+          "navigation"
+        ],
+        "commands": {
+          "show": 0,
+          "search": 0,
+          "start": 1,
+          "check": 1
+        },
+        "errors_left": 0,
+        "warnings_left": 0,
+        "design_left": 0,
+        "artifact": true,
+        "error": null,
+        "task": "audit_log",
+        "trial": "show-3"
+      },
+      {
+        "cost_usd": 0.766,
+        "turns": 35,
+        "duration_s": 248.7,
+        "read_family": 9902,
+        "read_command_line": 58007,
+        "read_all": 84323,
+        "family_files": [
+          "data"
+        ],
+        "commands": {
+          "show": 10,
+          "search": 1,
+          "start": 1,
+          "check": 1
+        },
+        "errors_left": 0,
+        "warnings_left": 0,
+        "design_left": 0,
+        "artifact": true,
+        "error": null,
+        "task": "activity_inbox",
+        "trial": "show-3"
+      },
+      {
+        "cost_usd": 0.3007,
+        "turns": 11,
+        "duration_s": 44.0,
+        "read_family": 61899,
+        "read_command_line": 31,
+        "read_all": 70096,
+        "family_files": [
+          "blocks"
+        ],
+        "commands": {
+          "show": 0,
+          "search": 0,
+          "start": 0,
+          "check": 1
+        },
+        "errors_left": 0,
+        "warnings_left": 0,
+        "design_left": 0,
+        "artifact": true,
+        "error": null,
+        "task": "pricing",
+        "trial": "show-3"
+      },
+      {
+        "cost_usd": 0.7294,
+        "turns": 36,
+        "duration_s": 219.3,
+        "read_family": 0,
+        "read_command_line": 44606,
+        "read_all": 70792,
+        "family_files": [],
+        "commands": {
+          "show": 5,
+          "search": 1,
+          "start": 1,
+          "check": 1
+        },
+        "errors_left": 0,
+        "warnings_left": 0,
+        "design_left": 1,
+        "artifact": true,
+        "error": null,
+        "task": "integrations",
+        "trial": "show-3"
+      },
+      {
+        "cost_usd": 0.3396,
+        "turns": 15,
+        "duration_s": 75.5,
+        "read_family": 0,
+        "read_command_line": 41625,
+        "read_all": 49847,
+        "family_files": [],
+        "commands": {
+          "show": 3,
+          "search": 0,
+          "start": 1,
+          "check": 1
+        },
+        "errors_left": 0,
+        "warnings_left": 0,
+        "design_left": 0,
+        "artifact": true,
+        "error": null,
+        "task": "project_detail",
+        "trial": "show-3"
+      },
+      {
+        "cost_usd": 0.708,
+        "turns": 27,
+        "duration_s": 154.1,
+        "read_family": 70423,
+        "read_command_line": 31,
+        "read_all": 109799,
+        "family_files": [
+          "blocks",
+          "data"
+        ],
+        "commands": {
+          "show": 0,
+          "search": 0,
+          "start": 0,
+          "check": 1
+        },
+        "errors_left": 0,
+        "warnings_left": 0,
+        "design_left": 1,
+        "artifact": true,
+        "error": null,
+        "task": "onboarding_checklist",
+        "trial": "show-3"
+      },
+      {
+        "cost_usd": 0.7818,
+        "turns": 33,
+        "duration_s": 230.7,
+        "read_family": 15881,
+        "read_command_line": 29476,
+        "read_all": 92070,
+        "family_files": [
+          "forms"
+        ],
+        "commands": {
+          "show": 3,
+          "search": 1,
+          "start": 1,
+          "check": 1
+        },
+        "errors_left": 0,
+        "warnings_left": 0,
+        "design_left": 0,
+        "artifact": true,
+        "error": null,
+        "task": "login",
+        "trial": "show-3"
+      },
+      {
+        "cost_usd": 0.6482,
+        "turns": 28,
+        "duration_s": 215.1,
+        "read_family": 0,
+        "read_command_line": 31525,
+        "read_all": 57979,
+        "family_files": [],
+        "commands": {
+          "show": 5,
+          "search": 0,
+          "start": 1,
+          "check": 1
+        },
+        "errors_left": 0,
+        "warnings_left": 0,
+        "design_left": 0,
+        "artifact": true,
+        "error": null,
+        "task": "search_results",
+        "trial": "show-3"
+      },
+      {
+        "cost_usd": 0.7156,
+        "turns": 25,
+        "duration_s": 188.4,
+        "read_family": 0,
+        "read_command_line": 27064,
+        "read_all": 109365,
+        "family_files": [],
+        "commands": {
+          "show": 5,
+          "search": 2,
+          "start": 1,
+          "check": 1
+        },
+        "errors_left": 0,
+        "warnings_left": 0,
+        "design_left": 0,
+        "artifact": true,
+        "error": null,
+        "task": "team_members",
+        "trial": "show-3"
+      },
+      {
+        "cost_usd": 0.8814,
+        "turns": 32,
+        "duration_s": 297.5,
+        "read_family": 0,
+        "read_command_line": 54513,
+        "read_all": 90028,
+        "family_files": [],
+        "commands": {
+          "show": 5,
+          "search": 2,
+          "start": 1,
+          "check": 1
+        },
+        "errors_left": 0,
+        "warnings_left": 0,
+        "design_left": 1,
+        "artifact": true,
+        "error": null,
+        "task": "status_page",
+        "trial": "show-3"
+      }
+    ]
+  }
+}

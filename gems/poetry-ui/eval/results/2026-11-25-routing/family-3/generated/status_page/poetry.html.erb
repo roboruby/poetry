@@ -1,0 +1,120 @@
+<div class="mx-auto max-w-3xl p-6 space-y-8">
+  <header class="space-y-1">
+    <h1 class="text-2xl font-semibold tracking-tight">Lumen Cloud Status</h1>
+    <p class="text-sm text-muted-foreground">Current status and incident history for Lumen Cloud services.</p>
+  </header>
+
+  <%# Overall status banner %>
+  <%= poetry_card(title_tag: :h2) do |card| %>
+    <% card.with_title { "System status" } %>
+    <% card.with_description { "Last updated November 25, 2026 at 9:42 AM UTC" } %>
+    <% card.with_action do %>
+      <%= poetry_badge(variant: :warning) { "Degraded Performance" } %>
+    <% end %>
+    <div class="flex items-start gap-3 text-sm">
+      <%= poetry_icon(name: :"triangle-alert", class: "mt-0.5 size-4 shrink-0 text-warning") %>
+      <p>We're investigating elevated error rates affecting the API. All other services are operating normally. Follow the incident below for live updates.</p>
+    </div>
+  <% end %>
+
+  <%# Services %>
+  <%= poetry_card(title_tag: :h2) do |card| %>
+    <% card.with_title { "Services" } %>
+    <% card.with_description { "Uptime calculated over the trailing 90 days." } %>
+    <%= poetry_table(caption: "Current status and 90-day uptime for each service") do %>
+      <%= poetry_table_header do %>
+        <%= poetry_table_row do %>
+          <%= poetry_table_head { "Service" } %>
+          <%= poetry_table_head { "Status" } %>
+          <%= poetry_table_head { "90-day uptime" } %>
+        <% end %>
+      <% end %>
+      <%= poetry_table_body do %>
+        <%= poetry_table_row do %>
+          <%= poetry_table_cell do %>
+            <div class="flex items-center gap-2">
+              <%= poetry_icon(name: :server, class: "size-4 text-muted-foreground") %>
+              <span>API</span>
+            </div>
+          <% end %>
+          <%= poetry_table_cell { poetry_badge(variant: :warning) { "Degraded Performance" } } %>
+          <%= poetry_table_cell { poetry_meter(label: "90-day uptime", value: 97, value_text: "97.42% uptime") } %>
+        <% end %>
+        <%= poetry_table_row do %>
+          <%= poetry_table_cell do %>
+            <div class="flex items-center gap-2">
+              <%= poetry_icon(name: :globe, class: "size-4 text-muted-foreground") %>
+              <span>Web Dashboard</span>
+            </div>
+          <% end %>
+          <%= poetry_table_cell { poetry_badge(variant: :success) { "Operational" } } %>
+          <%= poetry_table_cell { poetry_meter(label: "90-day uptime", value: 100, value_text: "99.98% uptime") } %>
+        <% end %>
+        <%= poetry_table_row do %>
+          <%= poetry_table_cell do %>
+            <div class="flex items-center gap-2">
+              <%= poetry_icon(name: :database, class: "size-4 text-muted-foreground") %>
+              <span>Database</span>
+            </div>
+          <% end %>
+          <%= poetry_table_cell { poetry_badge(variant: :success) { "Operational" } } %>
+          <%= poetry_table_cell { poetry_meter(label: "90-day uptime", value: 100, value_text: "99.99% uptime") } %>
+        <% end %>
+        <%= poetry_table_row do %>
+          <%= poetry_table_cell do %>
+            <div class="flex items-center gap-2">
+              <%= poetry_icon(name: :"shield-lock", class: "size-4 text-muted-foreground") %>
+              <span>Authentication</span>
+            </div>
+          <% end %>
+          <%= poetry_table_cell { poetry_badge(variant: :success) { "Operational" } } %>
+          <%= poetry_table_cell { poetry_meter(label: "90-day uptime", value: 100, value_text: "100.00% uptime") } %>
+        <% end %>
+        <%= poetry_table_row do %>
+          <%= poetry_table_cell do %>
+            <div class="flex items-center gap-2">
+              <%= poetry_icon(name: :mail, class: "size-4 text-muted-foreground") %>
+              <span>Email Delivery</span>
+            </div>
+          <% end %>
+          <%= poetry_table_cell { poetry_badge(variant: :success) { "Operational" } } %>
+          <%= poetry_table_cell { poetry_meter(label: "90-day uptime", value: 99, value_text: "99.61% uptime") } %>
+        <% end %>
+      <% end %>
+    <% end %>
+  <% end %>
+
+  <%# Active incident %>
+  <%= poetry_card(title_tag: :h2) do |card| %>
+    <% card.with_title { "Elevated error rates on the API" } %>
+    <% card.with_description { "Impact: Degraded performance · Started November 25, 2026 at 8:15 AM UTC" } %>
+    <% card.with_action do %>
+      <%= poetry_badge(variant: :info) { "Monitoring" } %>
+    <% end %>
+    <%= poetry_timeline do |timeline| %>
+      <% timeline.with_item(title: "Monitoring", time: Time.utc(2026, 11, 25, 9, 42), completed: true) do %>
+        A fix has been deployed and we're monitoring the results. Error rates have returned to normal levels.
+      <% end %>
+      <% timeline.with_item(title: "Identified", time: Time.utc(2026, 11, 25, 9, 5), completed: true) do %>
+        We've identified the cause as a misconfigured rate limiter and are rolling out a fix.
+      <% end %>
+      <% timeline.with_item(title: "Investigating", time: Time.utc(2026, 11, 25, 8, 15), completed: true) do %>
+        We're investigating reports of elevated error rates on the API.
+      <% end %>
+    <% end %>
+  <% end %>
+
+  <%# Subscribe to updates %>
+  <%= poetry_card(title_tag: :h2) do |card| %>
+    <% card.with_title { "Subscribe to updates" } %>
+    <% card.with_description { "Get an email when we create, update, or resolve an incident." } %>
+    <%= form_tag("#", method: :post, class: "flex items-end gap-3") do %>
+      <div class="flex-1">
+        <%= poetry_field(id: "subscribe-email", label_text: "Email address", hint: "We'll only email you about status changes.") do |field| %>
+          <%= poetry_input(**field.control_attributes, type: "email", name: "email", placeholder: "you@example.com") %>
+        <% end %>
+      </div>
+      <%= poetry_button(type: :submit) { "Subscribe" } %>
+    <% end %>
+  <% end %>
+</div>

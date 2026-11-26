@@ -1,0 +1,144 @@
+<%
+  event = Struct.new(:time, :name, :email, :initials, :action, :severity, :ip, :location)
+
+  events_today = [
+    event.new("4:52 PM", "Priya Nair", "priya@meridian.io", "PN", "Signed in", :info, "203.0.118.6", "San Francisco, CA, US"),
+    event.new("3:10 PM", "Jordan Avery", "jordan@meridian.io", "JA", "Downloaded audit log export (CSV)", :info, "198.51.100.23", "Austin, TX, US"),
+    event.new("1:47 PM", "Dana Park", "dana@meridian.io", "DP", "Changed member role: Alex Lee → Admin", :warning, "192.0.2.17", "Seattle, WA, US"),
+    event.new("11:05 AM", "Unknown", "—", "?", "Failed sign-in attempt (5th in 10 minutes)", :critical, "45.33.12.190", "Bucharest, RO"),
+    event.new("9:42 AM", "Riley Santos", "riley@meridian.io", "RS", "Rotated API key for Billing integration", :warning, "203.0.113.42", "Chicago, IL, US"),
+  ]
+  events_yesterday = [
+    event.new("6:18 PM", "Sam Okafor", "sam@meridian.io", "SO", "Disabled two-factor authentication requirement", :critical, "172.16.254.3", "Denver, CO, US"),
+    event.new("2:30 PM", "Morgan Tate", "morgan@meridian.io", "MT", "Signed in", :info, "203.0.118.6", "San Francisco, CA, US"),
+    event.new("10:14 AM", "Alex Lee", "alex@meridian.io", "AL", "Removed member from workspace: contractor@external.com", :warning, "192.0.2.44", "Seattle, WA, US"),
+    event.new("8:02 AM", "Jamie Kim", "jamie@meridian.io", "JK", "Updated workspace billing settings", :info, "198.51.100.9", "Austin, TX, US"),
+  ]
+  events_older = [
+    event.new("5:45 PM", "Priya Nair", "priya@meridian.io", "PN", "Granted admin access to Dana Park", :warning, "203.0.118.6", "San Francisco, CA, US"),
+    event.new("1:00 PM", "Automated system", "system@meridian.io", "SY", "Exported customer data (bulk, 12,480 records)", :critical, "10.0.4.2", "Internal network"),
+    event.new("9:30 AM", "Jamie Kim", "jamie@meridian.io", "JK", "Signed in", :info, "198.51.100.9", "Austin, TX, US"),
+  ]
+
+  day_groups = [
+    ["Today", "November 25, 2026", events_today],
+    ["Yesterday", "November 24, 2026", events_yesterday],
+    ["Wednesday", "November 18, 2026", events_older],
+  ]
+
+  severity_variant = { critical: :destructive, warning: :warning, info: :info }
+  severity_label = { critical: "Critical", warning: "Warning", info: "Info" }
+%>
+<div class="mx-auto max-w-6xl space-y-6 p-6">
+  <%= poetry_breadcrumb do |crumb| %>
+    <% crumb.with_item("Meridian", href: "/") %>
+    <% crumb.with_item("Settings", href: "/settings") %>
+    <% crumb.with_item("Audit log") %>
+  <% end %>
+
+  <div class="flex flex-wrap items-end justify-between gap-4">
+    <div class="space-y-1">
+      <h1 class="text-2xl font-semibold tracking-tight">Audit log</h1>
+      <p class="text-sm text-muted-foreground">Security-relevant activity across the Meridian workspace — sign-ins, permission changes, and data access, with who, when, and from where.</p>
+    </div>
+    <%= poetry_dropdown_menu do |menu| %>
+      <% menu.with_trigger(variant: :outline) do %>
+        <%= poetry_icon(name: :download) %>
+        Export
+      <% end %>
+      <% menu.with_item(href: "?format=csv") { "Export as CSV" } %>
+      <% menu.with_item(href: "?format=json") { "Export as JSON" } %>
+    <% end %>
+  </div>
+
+  <%= form_with(url: "", method: :get, html: { role: "search", class: "flex flex-wrap items-end gap-3 rounded-lg border bg-card p-4" }) do %>
+    <div class="flex flex-col gap-1.5">
+      <%= poetry_label(for_id: "audit-search", class: "text-xs") { "Search" } %>
+      <%= poetry_input_group(class: "w-64") do %>
+        <%= poetry_input_group_addon do %>
+          <%= poetry_icon(name: :search) %>
+        <% end %>
+        <%= poetry_input_group_input(id: "audit-search", name: "q", placeholder: "Actor, action, or IP address…") %>
+      <% end %>
+    </div>
+    <div class="flex flex-col gap-1.5">
+      <%= poetry_label(for_id: "audit-severity", class: "text-xs") { "Severity" } %>
+      <%= poetry_native_select(id: "audit-severity", name: "severity",
+                               options: [["All severities", ""], ["Critical", "critical"], ["Warning", "warning"], ["Info", "info"]]) %>
+    </div>
+    <div class="flex flex-col gap-1.5">
+      <%= poetry_label(for_id: "audit-event-type", class: "text-xs") { "Event type" } %>
+      <%= poetry_native_select(id: "audit-event-type", name: "event_type",
+                               options: [["All events", ""], ["Authentication", "authentication"], ["Permissions", "permissions"],
+                                         ["Data export", "data_export"], ["Workspace settings", "settings"], ["API tokens", "api_tokens"]]) %>
+    </div>
+    <div class="flex flex-col gap-1.5">
+      <%= poetry_label(for_id: "audit-date-range", class: "text-xs") { "Date range" } %>
+      <%= poetry_date_picker(id: "audit-date-range", name: "occurred_on", mode: :range, placeholder: "Any time") %>
+    </div>
+    <div class="ml-auto flex items-center gap-2">
+      <%= poetry_button(variant: :ghost, tag: :a, href: "?") { "Reset" } %>
+      <%= poetry_button(type: :submit) { "Apply filters" } %>
+    </div>
+  <% end %>
+
+  <% day_groups.each_with_index do |(day_label, day_date, events), index| %>
+    <% heading_id = "audit-day-#{index}" %>
+    <section class="space-y-3" aria-labelledby="<%= heading_id %>">
+      <div class="flex items-baseline justify-between gap-4">
+        <h2 id="<%= heading_id %>" class="text-sm font-semibold">
+          <%= day_label %> <span class="font-normal text-muted-foreground">· <%= day_date %></span>
+        </h2>
+        <span class="text-xs text-muted-foreground tabular-nums"><%= events.size %> events</span>
+      </div>
+      <div class="overflow-hidden rounded-lg border">
+        <%= poetry_table do %>
+          <%= poetry_table_caption(class: "sr-only") { "Security events on #{day_date}." } %>
+          <%= poetry_table_header do %>
+            <%= poetry_table_row do %>
+              <%= poetry_table_head(class: "w-24") { "Time" } %>
+              <%= poetry_table_head { "Actor" } %>
+              <%= poetry_table_head { "Event" } %>
+              <%= poetry_table_head(class: "w-28") { "Severity" } %>
+              <%= poetry_table_head { "Location" } %>
+              <%= poetry_table_head(class: "w-10") { content_tag(:span, "Details", class: "sr-only") } %>
+            <% end %>
+          <% end %>
+          <%= poetry_table_body do %>
+            <% events.each do |ev| %>
+              <%= poetry_table_row do %>
+                <%= poetry_table_cell(class: "text-sm tabular-nums text-muted-foreground") { ev.time } %>
+                <%= poetry_table_cell do %>
+                  <div class="flex items-center gap-2">
+                    <%= poetry_avatar(size: :sm) { ev.initials } %>
+                    <div class="min-w-0">
+                      <div class="truncate text-sm font-medium"><%= ev.name %></div>
+                      <div class="truncate text-xs text-muted-foreground"><%= ev.email %></div>
+                    </div>
+                  </div>
+                <% end %>
+                <%= poetry_table_cell(class: "text-sm") { ev.action } %>
+                <%= poetry_table_cell { poetry_badge(variant: severity_variant.fetch(ev.severity)) { severity_label.fetch(ev.severity) } } %>
+                <%= poetry_table_cell do %>
+                  <div class="text-sm tabular-nums"><%= ev.ip %></div>
+                  <div class="text-xs text-muted-foreground"><%= ev.location %></div>
+                <% end %>
+                <%= poetry_table_cell(class: "text-right") do %>
+                  <%= poetry_button(variant: :ghost, size: :"icon-sm", tag: :a, href: "#",
+                                    label: "View details for #{ev.action}") do %>
+                    <%= poetry_icon(name: :"arrow-right") %>
+                  <% end %>
+                <% end %>
+              <% end %>
+            <% end %>
+          <% end %>
+        <% end %>
+      </div>
+    </section>
+  <% end %>
+
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    <p class="text-sm text-muted-foreground">Showing 12 of 214 events</p>
+    <%= poetry_pagination(current: 1, total: 18, current_variant: :filled, path: ->(page) { "?page=#{page}" }) %>
+  </div>
+</div>

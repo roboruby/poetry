@@ -287,6 +287,11 @@ module Poetry
                               ] })].join("\n")
         read = Poetry::Eval::Benchmark.generation_trace(held, host: "/hosts/units/pricing/a")
 
+        saved = "#{Dir.home}/.claude/projects/-hosts-units-pricing-a/1b2c/tool-results/x.txt"
+        outside = Poetry::Eval::Benchmark.generation_trace(call.call("Read", { "file_path" => saved }),
+                                                           host: "/hosts/units/pricing/a")
+
+        assert_equal ["Read: ~/.claude/projects/-/1b2c/tool-results/x.txt"], outside, "nor a path of the machine"
         assert_equal ["Read: AGENTS.md", "Bash: ls ."], read.first(2), "a file is named from the unit's host"
         assert_operator read.last, :start_with?, "Edit: app/views/eval/x.erb [error: word word"
         refute_includes read.join, "/hosts/units", "also where what came back is cut short"

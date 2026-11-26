@@ -1,0 +1,140 @@
+<%
+  services = [
+    {
+      name: "API",
+      icon: :globe,
+      status: "Operational",
+      variant: :success,
+      uptime: "99.99%",
+      trend: Array.new(90, 100),
+    },
+    {
+      name: "Web Dashboard",
+      icon: :"layout-dashboard",
+      status: "Operational",
+      variant: :success,
+      uptime: "99.97%",
+      trend: Array.new(90, 100),
+    },
+    {
+      name: "Database",
+      icon: :database,
+      status: "Operational",
+      variant: :success,
+      uptime: "99.95%",
+      trend: Array.new(61, 100) + [97] + Array.new(28, 100),
+    },
+    {
+      name: "Authentication",
+      icon: :"circle-alert",
+      status: "Degraded Performance",
+      variant: :warning,
+      uptime: "98.42%",
+      trend: Array.new(80, 100) + [92, 82, 68, 60, 65, 76, 85, 90, 94, 93],
+    },
+    {
+      name: "Email Delivery",
+      icon: :mail,
+      status: "Operational",
+      variant: :success,
+      uptime: "100.00%",
+      trend: Array.new(90, 100),
+    },
+    {
+      name: "Webhooks",
+      icon: :webhook,
+      status: "Operational",
+      variant: :success,
+      uptime: "99.99%",
+      trend: Array.new(90, 100),
+    },
+  ]
+
+  incident_updates = [
+    {
+      title: "Investigating",
+      time: "Nov 25, 13:05 UTC",
+      completed: true,
+      description: "We are investigating elevated error rates and increased latency on sign-in and token refresh requests.",
+    },
+    {
+      title: "Identified",
+      time: "Nov 25, 13:50 UTC",
+      completed: true,
+      description: "We've identified a misconfigured rate limit on our authentication provider as the root cause and are rolling out a fix.",
+    },
+    {
+      title: "Monitoring",
+      time: "Nov 25, 14:32 UTC",
+      completed: true,
+      description: "A fix has been deployed and error rates have returned to normal levels. We are continuing to monitor the service closely before marking this incident resolved.",
+    },
+  ]
+%>
+<div class="mx-auto max-w-3xl space-y-8 p-6">
+  <div class="flex items-start justify-between gap-4">
+    <div class="space-y-1">
+      <h1 class="text-2xl font-semibold tracking-tight">Acme Cloud Status</h1>
+      <p class="text-sm text-muted-foreground">Real-time status and uptime history for Acme Cloud services.</p>
+    </div>
+    <p class="shrink-0 text-xs text-muted-foreground">Last checked 2 minutes ago</p>
+  </div>
+
+  <div class="flex items-center gap-3 rounded-lg border border-warning/50 bg-warning/10 p-4" role="status">
+    <%= poetry_icon(name: :"triangle-alert", class: "size-5 shrink-0 text-warning") %>
+    <div>
+      <p class="font-semibold text-warning">Degraded Performance</p>
+      <p class="text-sm text-muted-foreground">The Authentication service is experiencing issues. See the active incident below for details.</p>
+    </div>
+  </div>
+
+  <%= poetry_card(title_tag: :h2) do |card| %>
+    <% card.with_title { "Service status" } %>
+    <% card.with_description { "Current state of every Acme Cloud service, updated continuously." } %>
+    <%= poetry_item_group do %>
+      <% services.each_with_index do |svc, index| %>
+        <%= poetry_item(role: "listitem", media_variant: :icon, key: svc[:name]) do |item| %>
+          <% item.with_media { poetry_icon(name: svc[:icon], class: "size-5 #{svc[:variant] == :warning ? "text-warning" : "text-success"}") } %>
+          <% item.with_title { svc[:name] } %>
+          <% item.with_description { "#{svc[:uptime]} uptime over the last 90 days" } %>
+          <% item.with_actions { poetry_badge(variant: svc[:variant]) { svc[:status] } } %>
+          <% item.with_footer do %>
+            <%= poetry_sparkline(values: svc[:trend], variant: svc[:variant], area: true, label: "#{svc[:name]} uptime trend over the last 90 days") %>
+          <% end %>
+        <% end %>
+        <% unless index == services.length - 1 %>
+          <%= poetry_item_separator(key: "#{svc[:name]}-separator") %>
+        <% end %>
+      <% end %>
+    <% end %>
+  <% end %>
+
+  <%= poetry_card(title_tag: :h2) do |card| %>
+    <% card.with_title { "Active incident" } %>
+    <% card.with_action { poetry_badge(variant: :info) { "Monitoring" } } %>
+    <div class="space-y-4">
+      <div class="space-y-1">
+        <h3 class="text-sm font-semibold">Elevated error rates on Authentication service</h3>
+        <p class="text-sm text-muted-foreground">Affected service: Authentication</p>
+      </div>
+      <%= poetry_timeline do |timeline| %>
+        <% incident_updates.each do |update| %>
+          <% timeline.with_item(title: update[:title], time: update[:time], completed: update[:completed]) do %>
+            <%= update[:description] %>
+          <% end %>
+        <% end %>
+      <% end %>
+    </div>
+  <% end %>
+
+  <%= poetry_card(title_tag: :h2) do |card| %>
+    <% card.with_title { "Subscribe to updates" } %>
+    <% card.with_description { "Get an email the moment we open, update, or resolve an incident." } %>
+    <%= form_with(url: "#", method: :post, scope: :subscriber, html: { class: "flex flex-col gap-4 sm:flex-row sm:items-end" }) do |f| %>
+      <div class="flex-1">
+        <%= f.input :email, as: :email, label: "Email address", placeholder: "you@example.com", required: true %>
+      </div>
+      <%= f.submit "Subscribe" %>
+    <% end %>
+  <% end %>
+</div>

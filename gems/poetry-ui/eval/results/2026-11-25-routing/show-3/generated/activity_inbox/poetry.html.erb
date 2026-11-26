@@ -1,0 +1,133 @@
+<%# Activity inbox: a feed of mentions, assignments, and status changes.
+    Unread items keep the default Item treatment and an "Unread" badge;
+    read items recede with variant: :muted and lose the badge. Each row's
+    media icon names its type, so the eye can scan by kind even before
+    reading the filter. The feed ends with an Empty state once everything
+    above it is accounted for - the "all caught up" footer, not a bare
+    zero-state (there are rows above it). %>
+<div class="mx-auto max-w-3xl space-y-6 p-6">
+  <header class="flex flex-wrap items-end justify-between gap-4">
+    <div class="space-y-1">
+      <h1 class="text-2xl font-semibold tracking-tight">Activity</h1>
+      <p class="text-sm text-muted-foreground">Mentions, assignments, and status changes across your work.</p>
+    </div>
+    <%= poetry_button(variant: :outline) do |button| %>
+      <% button.with_leading { poetry_icon(name: :"check-check") } %>
+      Mark all as read
+    <% end %>
+  </header>
+
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <%= poetry_toggle_group(type: :single, value: "all", label: "Filter by type", variant: :outline, size: :sm, spacing: 0) do |group| %>
+      <% group.with_item(value: "all") { "All" } %>
+      <% group.with_item(value: "mentions") { "Mentions" } %>
+      <% group.with_item(value: "assignments") { "Assignments" } %>
+      <% group.with_item(value: "status") { "Status changes" } %>
+    <% end %>
+    <p class="text-sm text-muted-foreground"><span class="font-medium text-foreground">4</span> unread</p>
+  </div>
+
+  <%= poetry_item_group("aria-label": "Activity", class: "space-y-2") do %>
+    <%= poetry_item(role: "listitem", media_variant: :icon) do |item| %>
+      <% item.with_media { poetry_icon(name: :"at-sign", label: "Mention") } %>
+      <% item.with_title do %>
+        <span class="flex items-center gap-2">
+          <span><span class="font-medium">Jamie Kim</span> mentioned you in <span class="font-medium">Website redesign</span></span>
+          <%= poetry_badge(variant: :default) { "Unread" } %>
+        </span>
+      <% end %>
+      <% item.with_description { "\"Can you take a look at the hero copy before we ship?\" · 12 minutes ago" } %>
+      <% item.with_actions do %>
+        <%= poetry_button(variant: :ghost, size: :"icon-sm", label: "Mark as read") { poetry_icon(name: :check) } %>
+        <%= poetry_button(variant: :outline, size: :sm, tag: :a, href: "#") { "Open" } %>
+      <% end %>
+    <% end %>
+
+    <%= poetry_item(role: "listitem", media_variant: :icon) do |item| %>
+      <% item.with_media { poetry_icon(name: :"user-plus", label: "Assignment") } %>
+      <% item.with_title do %>
+        <span class="flex items-center gap-2">
+          <span><span class="font-medium">Alex Lee</span> assigned you <span class="font-medium">Payment gateway integration</span></span>
+          <%= poetry_badge(variant: :default) { "Unread" } %>
+        </span>
+      <% end %>
+      <% item.with_description { "Mobile app v2 · 45 minutes ago" } %>
+      <% item.with_actions do %>
+        <%= poetry_button(variant: :ghost, size: :"icon-sm", label: "Mark as read") { poetry_icon(name: :check) } %>
+        <%= poetry_button(variant: :outline, size: :sm, tag: :a, href: "#") { "Open" } %>
+      <% end %>
+    <% end %>
+
+    <%= poetry_item(role: "listitem", media_variant: :icon) do |item| %>
+      <% item.with_media { poetry_icon(name: :activity, label: "Status change") } %>
+      <% item.with_title do %>
+        <span class="flex items-center gap-2">
+          <span><span class="font-medium">Customer portal</span> moved to <%= poetry_badge(variant: :warning) { "At risk" } %></span>
+          <%= poetry_badge(variant: :default) { "Unread" } %>
+        </span>
+      <% end %>
+      <% item.with_description { "Moved by Morgan Tate · 1 hour ago" } %>
+      <% item.with_actions do %>
+        <%= poetry_button(variant: :ghost, size: :"icon-sm", label: "Mark as read") { poetry_icon(name: :check) } %>
+        <%= poetry_button(variant: :outline, size: :sm, tag: :a, href: "#") { "Open" } %>
+      <% end %>
+    <% end %>
+
+    <%= poetry_item(role: "listitem", media_variant: :icon) do |item| %>
+      <% item.with_media { poetry_icon(name: :"at-sign", label: "Mention") } %>
+      <% item.with_title do %>
+        <span class="flex items-center gap-2">
+          <span><span class="font-medium">Riley Santos</span> mentioned you on <span class="font-medium">API migration</span></span>
+          <%= poetry_badge(variant: :default) { "Unread" } %>
+        </span>
+      <% end %>
+      <% item.with_description { "\"Nice work on the v2 endpoints milestone.\" · 2 hours ago" } %>
+      <% item.with_actions do %>
+        <%= poetry_button(variant: :ghost, size: :"icon-sm", label: "Mark as read") { poetry_icon(name: :check) } %>
+        <%= poetry_button(variant: :outline, size: :sm, tag: :a, href: "#") { "Open" } %>
+      <% end %>
+    <% end %>
+
+    <%= poetry_item(role: "listitem", media_variant: :icon, variant: :muted) do |item| %>
+      <% item.with_media { poetry_icon(name: :"user-plus", label: "Assignment") } %>
+      <% item.with_title do %>
+        <span><span class="font-medium">Morgan Tate</span> assigned you <span class="font-medium">Vendor contract review</span></span>
+      <% end %>
+      <% item.with_description { "Customer portal · Yesterday" } %>
+      <% item.with_actions do %>
+        <%= poetry_button(variant: :ghost, size: :"icon-sm", label: "Mark as unread") { poetry_icon(name: :"mail-dot") } %>
+        <%= poetry_button(variant: :outline, size: :sm, tag: :a, href: "#") { "Open" } %>
+      <% end %>
+    <% end %>
+
+    <%= poetry_item(role: "listitem", media_variant: :icon, variant: :muted) do |item| %>
+      <% item.with_media { poetry_icon(name: :activity, label: "Status change") } %>
+      <% item.with_title do %>
+        <span><span class="font-medium">Onboarding flow</span> moved to <%= poetry_badge(variant: :success) { "On track" } %></span>
+      <% end %>
+      <% item.with_description { "Moved by Priya Nair · Yesterday" } %>
+      <% item.with_actions do %>
+        <%= poetry_button(variant: :ghost, size: :"icon-sm", label: "Mark as unread") { poetry_icon(name: :"mail-dot") } %>
+        <%= poetry_button(variant: :outline, size: :sm, tag: :a, href: "#") { "Open" } %>
+      <% end %>
+    <% end %>
+
+    <%= poetry_item(role: "listitem", media_variant: :icon, variant: :muted) do |item| %>
+      <% item.with_media { poetry_icon(name: :"at-sign", label: "Mention") } %>
+      <% item.with_title do %>
+        <span><span class="font-medium">Priya Nair</span> mentioned you in <span class="font-medium">Billing overhaul</span></span>
+      <% end %>
+      <% item.with_description { "\"Let's confirm the invoicing copy together.\" · 2 days ago" } %>
+      <% item.with_actions do %>
+        <%= poetry_button(variant: :ghost, size: :"icon-sm", label: "Mark as unread") { poetry_icon(name: :"mail-dot") } %>
+        <%= poetry_button(variant: :outline, size: :sm, tag: :a, href: "#") { "Open" } %>
+      <% end %>
+    <% end %>
+  <% end %>
+
+  <%= poetry_empty(media_variant: :icon, title_tag: :h2, class: "rounded-xl border") do |empty| %>
+    <% empty.with_media { poetry_icon(name: :"circle-check") } %>
+    <% empty.with_title { "You're all caught up" } %>
+    <% empty.with_description { "No more mentions, assignments, or status changes to review." } %>
+  <% end %>
+</div>

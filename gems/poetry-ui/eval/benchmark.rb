@@ -457,8 +457,13 @@ module Poetry
         folders = host ? [host.to_s, (File.realpath(host.to_s) if File.exist?(host.to_s))].compact.uniq : []
         # The host's folder cut from a text: a file inside it by its path
         # from the host, the folder itself as a dot.
+        # A file outside the host is named from the home folder, and a
+        # tool result the CLI saved there without its project folder,
+        # whose name spells the host's path.
         local = lambda do |text|
-          folders.reduce(text.to_s) { |words, folder| words.gsub("#{folder}/", "").gsub(folder, ".") }
+          inside = folders.reduce(text.to_s) { |words, folder| words.gsub("#{folder}/", "").gsub(folder, ".") }
+          inside.gsub(%r{#{Regexp.escape(Dir.home)}/\.claude/projects/[^/\s]+}, "~/.claude/projects/-")
+                .gsub(Dir.home, "~")
         end
         out.each_line do |line|
           obj = begin
