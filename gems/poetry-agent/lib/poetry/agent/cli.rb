@@ -39,7 +39,7 @@ module Poetry
         "get_skill" => "guide <skill> --file <path>",
         "guidance" => "guide <topic>",
         "check" => "check <paths>",
-        "report_gap" => "gap <what was missing>",
+        "report_feedback" => "feedback <in one line>",
         "screenshot" => "screenshot <path>"
       }.freeze
       # How an answer mentions a tool whose name is an ordinary word.
@@ -351,16 +351,19 @@ Poetry::Core::CLI.command("check") do |command|
   end
 end
 
-Poetry::Core::CLI.command("gap") do |command|
+Poetry::Core::CLI.command("feedback") do |command|
   cli = Poetry::Agent::CLI
-  command.summary = "A link that reports something Poetry lacked. Nothing is sent"
-  command.tools = ["report_gap"]
-  command.arguments = [cli.words("summary", cli.inputs("report_gap").dig("summary", "description"), required: true)]
-  command.options = cli.options_of("report_gap", except: ["summary"])
-  command.examples = ["bin/poetry gap Badge has no warning variant --kind variant --component badge"]
+  command.summary = "A link that reports what got in the way or could be better. Nothing is sent"
+  command.tools = ["report_feedback"]
+  command.arguments = [
+    cli.words("summary", cli.inputs("report_feedback").dig("summary", "description"), required: true)
+  ]
+  command.options = cli.options_of("report_feedback", except: ["summary"])
+  command.examples = ["bin/poetry feedback Badge has no warning variant --kind variant --component badge",
+                      "bin/poetry feedback The check passed a page that raises --kind check"]
   command.run = lambda do |input|
     arguments = cli.given(input, "summary", "kind", "component", "wanted", "workaround")
-    cli.result("gap", "report_gap", cli.ask("report_gap", arguments))
+    cli.result("feedback", "report_feedback", cli.ask("report_feedback", arguments))
   end
 end
 
@@ -397,6 +400,7 @@ Poetry::Core::CLI.also_called(
   "describe" => "show", "info" => "show", "view" => "show", "get" => "show", "component" => "show", "block" => "show",
   "ls" => "list", "components" => "list", "blocks" => "list blocks", "recipes" => "list recipes",
   "icon" => "icons", "lint" => "check", "skill" => "guide", "docs" => "guide", "guidance" => "guide",
-  "report" => "gap", "serve" => "mcp", "server" => "mcp", "picture" => "screenshot",
+  "report" => "feedback", "gap" => "feedback", "bug" => "feedback", "suggest" => "feedback", "issue" => "feedback",
+  "serve" => "mcp", "server" => "mcp", "picture" => "screenshot",
   "find" => "search", "lookup" => "search", "query" => "search"
 )

@@ -177,17 +177,17 @@ module Poetry
         assert_equal "#<Poetry::Core::Icons::Finder 4 icons>", icon_server.instance_variable_get(:@icons).inspect
       end
 
-      def test_report_gap_answers_with_a_link_and_sends_nothing
-        text = call("report_gap", "summary" => "Badge has no warning variant", "kind" => "variant",
-                                  "component" => "badge", "wanted" => "An amber badge for a late order.",
-                                  "workaround" => "Used the outline badge with a class.")
+      def test_report_feedback_answers_with_a_link_and_sends_nothing
+        text = call("report_feedback", "summary" => "Badge has no warning variant", "kind" => "variant",
+                                       "component" => "badge", "wanted" => "An amber badge for a late order.",
+                                       "workaround" => "Used the outline badge with a class.")
         link = text.lines[1].chomp
         query = URI.decode_www_form(URI(link).query).to_h
 
         assert_equal "Nothing was sent. To report this, open the link and press Submit:", text.lines.first.chomp
         assert_equal "https://github.com/roboruby/poetry/issues/new", link.split("?").first
-        assert_equal "Gap: Badge has no warning variant", query["title"]
-        assert_equal "gap.yml", query["template"]
+        assert_equal "Feedback: Badge has no warning variant", query["title"]
+        assert_equal "feedback.yml", query["template"]
         assert_equal %w[variant badge], query.values_at("kind", "component")
         assert_equal "Used the outline badge with a class.", query["workaround"]
         assert_equal "poetry-agent #{Poetry::Agent::VERSION}", query["source"]
@@ -195,11 +195,23 @@ module Poetry
         assert_includes text, "**What was done instead:** Used the outline badge with a class."
       end
 
-      def test_report_gap_requires_a_summary_and_reads_an_unknown_kind_as_other
-        missing = tool_result(server, "report_gap", "summary" => "")
+      def test_report_feedback_requires_a_summary_and_reads_no_kind_as_other
+        missing = tool_result(server, "report_feedback", "summary" => "")
 
         assert missing["isError"]
-        assert_includes call("report_gap", "summary" => "No timeline component"), "**Kind:** other"
+        assert_includes call("report_feedback", "summary" => "No timeline component"), "**Kind:** other"
+      end
+
+      # The tool's kinds are the report's own, and the three that a word
+      # does not explain are explained in the schema, once.
+      def test_report_feedback_takes_the_reports_kinds_and_explains_the_three_that_need_it
+        tool = MCP::TOOLS.find { |entry| entry["name"] == "report_feedback" }
+        kind = tool.dig("inputSchema", "properties", "kind")
+
+        assert_equal Poetry::Agent::FeedbackReport::KINDS, kind["enum"]
+        %w[bug: check: tool:].each { |word| assert_includes kind["description"], word }
+        assert_includes call("report_feedback", "summary" => "A wrong finding", "kind" => "check"), "**Kind:** check"
+        refute MCP::TOOLS.any? { |entry| entry["name"] == "report_gap" }, "one tool reports, under one name"
       end
 
       def test_every_request_is_an_event_naming_the_tool_and_leaving_its_arguments_out
@@ -338,7 +350,7 @@ module Poetry
         names = tools.map { |tool| tool["name"] }
 
         assert_equal %w[compose build_page list_components describe_component check list_blocks
-                        describe_block list_recipes find_icon get_skill guidance report_gap screenshot], names
+                        describe_block list_recipes find_icon get_skill guidance report_feedback screenshot], names
         assert(tools.all? { |tool| tool.dig("annotations", "readOnlyHint") })
         compose = tools.first
 

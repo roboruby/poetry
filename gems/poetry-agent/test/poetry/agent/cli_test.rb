@@ -20,7 +20,7 @@ module Poetry
       # input of the tool is one of the command's options.
       AS_ARGUMENTS = { "compose" => %w[brief], "build_page" => %w[intent], "describe_component" => %w[name],
                        "describe_block" => %w[name], "find_icon" => %w[query], "get_skill" => %w[name],
-                       "guidance" => %w[topic], "check" => %w[path paths], "report_gap" => %w[summary],
+                       "guidance" => %w[topic], "check" => %w[path paths], "report_feedback" => %w[summary],
                        "screenshot" => %w[path] }.freeze
       # Options a command has that are no input of a tool. check's are the
       # rake task's environment switches and the run that boots the app:
@@ -100,8 +100,8 @@ module Poetry
           %w[guide poetry-design --file references/audit.md] =>
             ["get_skill", { "name" => "poetry-design", "file" => "references/audit.md" }],
           %w[guide deciding] => ["guidance", { "topic" => "deciding" }],
-          %w[gap Badge has no warning variant --kind variant --component badge] =>
-            ["report_gap",
+          %w[feedback Badge has no warning variant --kind variant --component badge] =>
+            ["report_feedback",
              { "summary" => "Badge has no warning variant", "kind" => "variant", "component" => "badge" }] }
           .each do |line, (tool, arguments)|
           status, data = run_json(*line)
@@ -514,11 +514,32 @@ module Poetry
         assert_equal "bin/poetry help icons", data.dig("suggestions", 0, "run")
       end
 
-      def test_gap_sends_nothing
-        _status, out, = run_line("gap", "Badge", "has", "no", "warning", "variant")
+      def test_feedback_sends_nothing
+        _status, out, = run_line("feedback", "Badge", "has", "no", "warning", "variant")
 
         assert_includes out, "Nothing was sent."
-        assert_includes out, "issues/new?template=gap.yml"
+        assert_includes out, "issues/new?template=feedback.yml"
+      end
+
+      # Feedback is more than something missing: each kind is one the tool takes.
+      def test_feedback_takes_a_kind_past_what_the_library_lacks
+        status, data = run_json("feedback", "The", "check", "passed", "a", "page", "that", "raises", "--kind", "check")
+        refused, error = run_json("feedback", "Something", "--kind", "praise")
+        kind = ROOT.commands.fetch("feedback").options.find { |option| option.name == "kind" }
+
+        assert_equal 0, status
+        assert_includes data.dig("data", "text"), "**Kind:** check"
+        assert_equal [1, "ERR_INVALID_ARGUMENT"], [refused, error["code"]]
+        assert_equal %w[component variant option block docs bug check tool idea other], kind.choices
+        assert_includes kind.description, "check: a finding is wrong, or one is missing"
+      end
+
+      # The word the command went by while it reported only what was missing.
+      def test_gap_names_feedback
+        status, data = run_json("gap", "Badge", "has", "no", "warning", "variant")
+
+        assert_equal 1, status
+        assert_equal "bin/poetry feedback Badge has no warning variant", data.dig("suggestions", 0, "run")
       end
 
       def test_the_server_command_cannot_answer_as_json_and_says_so
@@ -565,7 +586,7 @@ module Poetry
         original = $stdin
         $stdin = held
         [%w[list], %w[show button], %w[icons delete], %w[guide deciding], %w[start a page], %w[build a page],
-         %w[check --source x], %w[gap something missing], %w[show buton], %w[search modal],
+         %w[check --source x], %w[feedback something missing], %w[show buton], %w[search modal],
          %w[show badge stat]].each { |line| run_line(*line) }
       ensure
         $stdin = original
@@ -590,7 +611,9 @@ module Poetry
 
         assert_predicate status, :success?, err
         assert_equal "0", out.lines.first.strip, "help loaded the server or the framework"
-        %w[start build list show icons guide check gap screenshot mcp].each { |name| assert_match(/^  #{name}\s/, out) }
+        %w[start build list show search icons guide check feedback screenshot mcp].each do |name|
+          assert_match(/^  #{name}\s/, out)
+        end
         assert_includes out, "The same answer through the MCP server: describe_component, describe_block"
       end
 
@@ -603,7 +626,7 @@ module Poetry
       LINES = [%w[list], %w[list blocks], %w[list recipes], %w[show button --detail full], %w[show pricing],
                %w[icons external link --limit 3], %w[guide], %w[guide deciding], %w[guide poetry-design],
                %w[start a pricing page with three plans], %w[build an orders dashboard --step plan],
-               %w[build an orders dashboard --step probe], %w[gap Badge has no warning variant],
+               %w[build an orders dashboard --step probe], %w[feedback Badge has no warning variant],
                %w[show buton], ["check", "--source", BAD], %w[check app/views/orders/index.html.erb],
                %w[check], %w[check --design], %w[show button], %w[show badge stat pricing], %w[show modal],
                %w[search modal confirm delete], %w[search buton], %w[search forms --kind guide],

@@ -1,0 +1,60 @@
+# The form feedback on Poetry is filed through, by anyone with a GitHub
+# account.
+#
+# Poetry's MCP server (the report_feedback tool), `bin/poetry feedback` and
+# `bin/rails "poetry:feedback[...]"` print a link that opens this form with
+# its fields filled in. The ids below are that link's parameters, so they
+# are a contract: poetry-agent's tests hold them, and the kinds, to
+# Poetry::Agent::FeedbackReport. The label is added here, for every
+# reporter; a link cannot label an issue for a person who may not label
+# issues.
+name: Feedback
+description: Something about Poetry that got in the way of a task, or that could be better (something it lacks, a bug, a wrong check finding, a confusing answer, an idea).
+title: "Feedback: "
+labels: ["feedback"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Something about Poetry that got in the way of a task, or that could be better. Say it in one line in the title, for example "Feedback: Badge has no warning variant".
+
+        An agent can prepare this report for you: Poetry's MCP server has a `report_feedback` tool, and `bin/poetry feedback Badge has no warning variant` prints the same link from a terminal. Either way nothing is sent until you press the button below, and every field can be changed first.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What kind of feedback
+      description: "The first four are things Poetry lacks. bug: a component that misbehaves. check: a check finding that is wrong, or one that is missing. tool: an answer from an MCP tool or a bin/poetry command that is wrong or hard to use. idea: a suggestion."
+      options:
+        - component
+        - variant
+        - option
+        - block
+        - docs
+        - bug
+        - check
+        - tool
+        - idea
+        - other
+      default: 9
+    validations:
+      required: true
+  - type: input
+    id: component
+    attributes:
+      label: About
+      description: The component, block, tool or command it concerns, if any.
+      placeholder: badge
+  - type: textarea
+    id: wanted
+    attributes:
+      label: What was needed or expected
+      description: In a sentence or two.
+  - type: textarea
+    id: workaround
+    attributes:
+      label: What was done instead
+  - type: input
+    id: source
+    attributes:
+      label: Reported through
+      description: Filled in by the tool that prepared the report. Leave it empty when you file by hand.

@@ -437,7 +437,7 @@ module Poetry
             when "describe_block" then describe_block(arguments)
             when "list_recipes" then list_recipes
             when "find_icon" then find_icon(arguments)
-            when "report_gap" then report_gap(arguments)
+            when "report_feedback" then report_feedback(arguments)
             when "get_skill" then get_skill(arguments)
             when "guidance" then guidance(arguments)
             end
@@ -971,10 +971,11 @@ module Poetry
           end.join("\n")
         end
 
-        # The report_gap tool: what the task lacked, as a link that opens a
-        # prefilled issue. Nothing leaves the server.
-        def report_gap(arguments)
-          Poetry::Agent::GapReport.new(
+        # The report_feedback tool: what got in the way of the task or
+        # could be better, as a link that opens a prefilled issue. Nothing
+        # leaves the server.
+        def report_feedback(arguments)
+          Poetry::Agent::FeedbackReport.new(
             summary: arguments["summary"], kind: arguments.fetch("kind", "other"), component: arguments["component"],
             wanted: arguments["wanted"], workaround: arguments["workaround"]
           ).to_s

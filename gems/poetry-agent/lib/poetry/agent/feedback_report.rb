@@ -4,14 +4,17 @@ require "uri"
 
 module Poetry
   module Agent
-    # Something the library lacked for a task, written up so its owner can
-    # hear of it: a component, a variant, an option or a block that was
-    # missing, or documentation that was wrong. An agent that works around
-    # a gap usually tells no one; this turns what it knows into an issue a
-    # person can file with one click.
+    # Something about Poetry that got in the way of a task, or that could
+    # be better, written up so its owner can hear of it: a component, a
+    # variant, an option or a block the library lacked; documentation that
+    # was wrong; a component that misbehaved; a check finding that was
+    # wrong; an answer from a tool or a command that was wrong or hard to
+    # use; or an idea. An agent that works around a problem usually tells
+    # no one; this turns what it knows into an issue a person can file
+    # with one click.
     #
     # Nothing is sent from here. The report is a title, a body and a link
-    # that opens the repository's gap report form with its fields filled
+    # that opens the repository's feedback form with its fields filled
     # in; the person the agent is working for reads it and decides.
     #
     # The link names a form, never a label. A link can label an issue only
@@ -21,17 +24,22 @@ module Poetry
     # with no agent can open the same form by hand.
     #
     # @example
-    #   report = GapReport.new(summary: "Badge has no warning variant", kind: "variant", component: "badge")
-    #   report.url # => "https://github.com/roboruby/poetry/issues/new?template=gap.yml&title=Gap%3A+Badge+has+..."
-    class GapReport
+    #   report = FeedbackReport.new(summary: "Badge has no warning variant", kind: "variant", component: "badge")
+    #   report.url # => "https://github.com/roboruby/poetry/issues/new?template=feedback.yml&title=Feedback%3A+..."
+    class FeedbackReport
       # Where a report is filed.
       ISSUES = "https://github.com/roboruby/poetry/issues/new"
       # The form a report is filed through: a file under
       # `.github/ISSUE_TEMPLATE` on the repository's default branch, whose
       # field ids are this link's parameters.
-      TEMPLATE = "gap.yml"
-      # What a gap can be: the options of the form's kind field.
-      KINDS = %w[component variant option block docs other].freeze
+      TEMPLATE = "feedback.yml"
+      # What a report can be about: the options of the form's kind field,
+      # in its order. The first four are things the library lacks. `docs`
+      # is documentation that is wrong or missing, `bug` a component that
+      # misbehaves, `check` a check finding that is wrong or one that is
+      # missing, `tool` an answer from an MCP tool or a `bin/poetry`
+      # command that is wrong or hard to use, and `idea` a suggestion.
+      KINDS = %w[component variant option block docs bug check tool idea other].freeze
       # The most characters kept of the summary, and of each longer field:
       # the whole report has to fit in a link.
       SUMMARY_LIMIT = 120
@@ -44,14 +52,14 @@ module Poetry
       # The most bytes each longer field may take in the link once encoded.
       FIELD_BYTES = 2400
 
-      # A report of one gap; every field but the summary is optional.
+      # A report of one thing; every field but the summary is optional.
       #
-      # @param summary [String] the gap in one line
+      # @param summary [String] the feedback in one line
       # @param kind [String] one of {KINDS}; anything else reads as "other"
-      # @param component [String, nil] the component or block it concerns
-      # @param wanted [String, nil] what the task needed
+      # @param component [String, nil] the component, block, tool or command it concerns
+      # @param wanted [String, nil] what the task needed, or what was expected
       # @param workaround [String, nil] what was done instead
-      # @param client [String, nil] the agent that met the gap, as it named itself
+      # @param client [String, nil] the agent that reports, as it named itself
       def initialize(summary:, kind: "other", component: nil, wanted: nil, workaround: nil, client: nil)
         @summary = clip(summary, SUMMARY_LIMIT, SUMMARY_BYTES)
         @kind = KINDS.include?(kind.to_s) ? kind.to_s : "other"
@@ -65,11 +73,11 @@ module Poetry
       #
       # @return [String]
       def title
-        "Gap: #{@summary}"
+        "Feedback: #{@summary}"
       end
 
       # Where the report came from: this gem's version and, when it named
-      # itself, the agent that met the gap.
+      # itself, the agent that reports.
       #
       # @return [String]
       def source
@@ -90,14 +98,14 @@ module Poetry
       #
       # @return [String]
       def body
-        lines = { "Kind" => @kind, "Component" => @component, "What the task needed" => @wanted,
+        lines = { "Kind" => @kind, "About" => @component, "What was needed or expected" => @wanted,
                   "What was done instead" => @workaround }.filter_map do |label, value|
           "**#{label}:** #{value}" unless value.empty?
         end
         (lines + ["", "Reported through #{source}."]).join("\n")
       end
 
-      # The link that opens the gap report form with the report filled in.
+      # The link that opens the feedback form with the report filled in.
       # It sets no label: the form does that, for every reporter.
       #
       # @return [String]

@@ -1,11 +1,11 @@
 # frozen_string_literal: true
 
-# The MCP tool roster, in a file of its own: it requires the kinds of a gap
+# The MCP tool roster, in a file of its own: it requires the kinds of a feedback
 # report and nothing else, so the server (mcp/server) and the command line
 # (poetry/agent/cli) read one list of tools and cannot disagree.
 
 require_relative "../version"
-require_relative "../gap_report"
+require_relative "../feedback_report"
 
 module Poetry
   module Agent
@@ -188,20 +188,26 @@ module Poetry
           "annotations" => { "readOnlyHint" => true }
         },
         {
-          "name" => "report_gap",
-          "description" => "The library lacked something this task needed: a component, a variant, an option " \
-                           "or a block, or its documentation was wrong. Describe it and get back a link that " \
+          "name" => "report_feedback",
+          "description" => "Something about Poetry got in the way of this task, or could be better: " \
+                           "something it lacks, wrong documentation, a bug, a wrong check finding, an answer " \
+                           "that was wrong or hard to use, or an idea. Describe it and get back a link that " \
                            "opens a prefilled issue. Nothing is sent from here: show the link to the person " \
-                           "you are working for, who decides whether to file it. Call it after you have " \
-                           "worked around the gap, never instead of finishing the task.",
+                           "you are working for, who decides whether to file it. Call it once the task is " \
+                           "done or worked around, never instead of finishing the task.",
           "inputSchema" => {
             "type" => "object",
             "properties" => {
               "summary" => { "type" => "string",
-                             "description" => "the gap in one line, e.g. Badge has no warning variant" },
-              "kind" => { "type" => "string", "enum" => Poetry::Agent::GapReport::KINDS, "default" => "other" },
-              "component" => { "type" => "string", "description" => "the component or block it concerns, if any" },
-              "wanted" => { "type" => "string", "description" => "what the task needed, in a sentence or two" },
+                             "description" => "the feedback in one line, e.g. Badge has no warning variant" },
+              "kind" => { "type" => "string", "enum" => Poetry::Agent::FeedbackReport::KINDS, "default" => "other",
+                          "description" => "the first four are things the library lacks; bug: a component " \
+                                           "misbehaves; check: a finding is wrong, or one is missing; tool: " \
+                                           "an answer from a tool or a command is wrong or hard to use" },
+              "component" => { "type" => "string",
+                               "description" => "the component, block, tool or command it concerns, if any" },
+              "wanted" => { "type" => "string",
+                            "description" => "what the task needed, or what you expected, in a sentence or two" },
               "workaround" => { "type" => "string", "description" => "what you did instead" }
             },
             "required" => ["summary"]
