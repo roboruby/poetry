@@ -18135,6 +18135,16 @@
           "docstring": "The latest MCP protocol revision this server negotiates (the gem's); a\nclient asking for an older supported revision is answered in that one."
         },
         {
+          "name": "READS",
+          "value": "{ \"readOnlyHint\" => true, \"destructiveHint\" => false, \"idempotentHint\" => true,\n\"openWorldHint\" => false }.freeze",
+          "docstring": "The hints of a tool that reads and changes nothing. The protocol's\ndefaults for the other three say the opposite of what is true here\n(destructive, not idempotent, open world), so each is stated: such\na tool is safe to call again, and all it touches is the app's own\ncommitted files."
+        },
+        {
+          "name": "SAVES",
+          "value": "READS.merge(\"readOnlyHint\" => false).freeze",
+          "docstring": "The hints of the one tool that writes. screenshot saves a picture\nto the system's temporary folder, the same file for the same page:\nit adds a file of its own, and photographs this machine's own app."
+        },
+        {
           "name": "SERVER_INFO",
           "value": "{ \"name\" => \"poetry-agent\", \"version\" => Poetry::Agent::VERSION }.freeze",
           "docstring": "The serverInfo payload returned by the initialize handshake."
@@ -18147,7 +18157,7 @@
         {
           "name": "TOOLS",
           "value": "[\n  {\n    \"name\" => \"compose\",\n    \"description\" => \"CALL THIS FIRST for every brief, before writing any ERB. Give it the task \" \\\n                     \"text; it routes to the right starting point: a ",
-          "docstring": "The tool roster the server advertises (tools/list): MCP Tool-shaped\ndefinitions, read-only by construction."
+          "docstring": "The tool roster the server advertises (tools/list): MCP Tool-shaped\ndefinitions. Every tool reads ({READS}) but screenshot ({SAVES}),\nand none edits the app."
         }
       ]
     },

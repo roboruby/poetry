@@ -62,7 +62,10 @@
         soon as <code>bin/rails poetry:registry</code> has run, with no
         restart. And it is
         read-only by design: every tool describes or verifies, none can edit
-        your app.
+        your app. Each tool tells the client as much in the hints it is
+        served with: twelve only read the app's own committed files, and
+        <code>screenshot</code> says it writes, since it saves a picture to
+        the system's temporary folder.
       </p>
     <% end %>
     <%= poetry_code_block(code: serve_source, language: "shell", label: "Run") %>
@@ -129,6 +132,14 @@
           <tr><td><code>screenshot</code></td><td>a picture of a page of the running app, as an image and as a file</td><td>before calling a screen done: <code>check</code> proves it renders, a picture shows how it reads</td></tr>
         </tbody>
       </table></div>
+      <p>
+        A name that is none is answered with the names it may mean. Asked
+        for <code>modal</code>, <code>describe_component</code> names
+        <code>alert_dialog</code>, <code>dialog</code> and
+        <code>sheet</code>; a slip such as <code>buton</code> is answered
+        with <code>button</code>; and a block's name asked of
+        <code>describe_component</code> is named as the block it is.
+      </p>
     <% end %>
   </section>
 
