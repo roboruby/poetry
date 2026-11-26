@@ -85,6 +85,21 @@ The `show` text is worth shipping if R1, R3 and R4 hold. If R1 fails there
 is no saving to ship it for. If R3 or R4 fails, the family files are doing
 work that `show` does not, and the next question is which lines of them.
 
+## When the run stops early
+
+Added after the run's one-unit smoke and before any trial. That unit
+(`show-1`, the login brief) loaded the skill with the `show` text, read
+128,000 characters of family files and never ran `bin/poetry show`. One
+unit decides nothing, and it is reason to say in advance when more units
+would not either.
+
+After the first trial of each text (24 units): the run stops there if fewer
+than 3 of the 12 `show` units ran `bin/poetry show` or `bin/poetry search`,
+and the `show` units read more than 80% of the characters of family files
+the `family` units read. In that case the two texts did not change what an
+agent does, the four predictions are reported on 12 units a side, and the
+remaining 48 units are not bought to confirm it.
+
 ## What this run cannot show
 
 - **An agent with the MCP server.** It has `describe_component` already;
