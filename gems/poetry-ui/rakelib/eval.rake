@@ -422,6 +422,7 @@ namespace :eval do
                           "brand" => Poetry::Eval::Benchmark.brand,
                           "shell" => Poetry::Eval::Benchmark.shell?,
                           "check_wording" => Poetry::Eval::Benchmark.check_wording,
+                          "skill_route" => Poetry::Eval::Benchmark.skill_route,
                           "toolbelts" => Poetry::Eval::Benchmark.resolved_toolbelts }
       prior_receipted = manifest.prior_receipted
 
@@ -875,6 +876,55 @@ namespace :eval do
                     last: pooled["checked_last"], pages: pooled["pages_with_errors"],
                     seconds: pooled["median_duration_s"], turns: pooled["median_turns"], cost: pooled["cost_usd"],
                     by: pooled["by_command"].map { |name, count| "#{name} #{count}" }.join(", "))
+      end
+      result.fetch("predictions").each { |name, held| puts "#{name}: #{held.inspect}" }
+      puts "results: #{run.join("results.json")}"
+    end
+  end
+
+  # The routing run's result (protocol: eval/routing.md): the manifests
+  # under eval/results/<POETRY_ROUTING_RUN>/{family,show}-{1,2,3} and what
+  # the check finds in each page (errors, warnings, the design tier's
+  # warnings), folded into results.json. Token-free: it reads what the
+  # generate stage wrote.
+  namespace :routing do
+    desc "Fold the routing run's manifests and pages into its results.json (POETRY_ROUTING_RUN names the run)"
+    task :report do
+      poetry_ui_boot!
+      require_relative "../eval/routing"
+
+      run = Poetry::Ui.root.join("eval/results", ENV.fetch("POETRY_ROUTING_RUN"))
+      catalog = Poetry::Ui::CheckCatalog.build(root: Rails.root)
+      units = Poetry::Eval::Routing::ROUTES.to_h do |route|
+        read = Dir.glob(run.join("#{route}-*").to_s).flat_map do |trial|
+          manifest = JSON.parse(File.read(File.join(trial, "generation-manifest.json")))
+          manifest.fetch("units").filter_map do |task, arms|
+            entry = arms["poetry"] or next
+            page = File.join(trial, "generated", task, "poetry.html.erb")
+            findings = if File.file?(page)
+                         found = Poetry::Core::Check.lint(File.read(page), catalog: catalog)
+                         { "errors" => found.count { |finding| finding.severity == :error },
+                           "warnings" => found.count { |finding| finding.severity == :warning },
+                           "design" => Poetry::Core::DesignLint.lint(File.read(page)).size }
+                       end
+            Poetry::Eval::Routing.unit(entry, findings: findings)
+                                 .merge("task" => task, "trial" => File.basename(trial))
+          end
+        end
+        [route, read]
+      end
+      result = Poetry::Eval::Routing.result(units).merge("units" => units)
+      run.join("results.json").write("#{JSON.pretty_generate(result)}\n")
+      result.fetch("routes").each do |route, pooled|
+        puts format("%<route>-6s %<units>2d units, $%<mean>.3f a unit ($%<cost>.2f), median %<turns>s turns; read " \
+                    "%<family>s of family files and %<line>s from the command line a unit; opened a family " \
+                    "file %<opened>d; pages with errors %<pages>d, warnings %<warnings>d, design %<design>d (%<ran>s)",
+                    route: route, units: pooled["units"], mean: pooled["mean_cost_usd"].to_f, cost: pooled["cost_usd"],
+                    turns: pooled["median_turns"], family: pooled["mean_read_family"],
+                    line: pooled["mean_read_command_line"], opened: pooled["opened_a_family_file"],
+                    pages: pooled["pages_with_errors"], warnings: pooled["warnings_left"],
+                    design: pooled["design_left"],
+                    ran: pooled["ran"].map { |name, count| "#{name} #{count}" }.join(", "))
       end
       result.fetch("predictions").each { |name, held| puts "#{name}: #{held.inspect}" }
       puts "results: #{run.join("results.json")}"

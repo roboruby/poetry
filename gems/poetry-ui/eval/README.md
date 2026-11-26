@@ -211,6 +211,21 @@ went back to their page after writing it, against 16 of 72 without the hook,
 and one page was left with errors because the belt refuses `Edit`. The
 protocol and the result follow the first run in `eval/wording.md`.
 
+The belt allows `Edit`, `MultiEdit` and the two commands typed with a
+leading `./` since 2026-11-25; the runs above refused them, and their
+manifests record the belt they ran on.
+
+### Where the skill sends an agent for a contract
+
+`POETRY_BENCH_SKILL_ROUTE=show` rewrites one paragraph of the usage skill in
+host A: a component's contract is `bin/poetry show <name>`, and a family's
+reference file is for the whole family. Left out, the paragraph is the
+shipped one, which sends an agent to the family's file. Every shell-belt
+unit also records how many characters its tools handed it, by source
+(`reading` in the manifest). The run that sets the two texts against each
+other, its reason and its four predictions are in `eval/routing.md`;
+`rake eval:routing:report` folds its manifests into `results.json`.
+
 ### A brand color for both arms
 
 `POETRY_BENCH_BRAND=indigo` states one brand color in both hosts. In the first

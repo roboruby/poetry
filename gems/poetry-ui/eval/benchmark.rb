@@ -126,8 +126,57 @@ module Poetry
       # The files the shell belt's host has and the standing host does not.
       SHELL_FILES = %w[bin/poetry bin/rails].freeze
 
-      # Host A's belt under POETRY_BENCH_SHELL=1.
-      SHELL_BELT = "Read,Glob,Grep,Write,Skill,Bash(bin/poetry:*),Bash(bin/rails:*)"
+      # Host A's belt under POETRY_BENCH_SHELL=1. Edit and MultiEdit, and
+      # the two commands typed with a leading `./`, joined it on 2026-11-25:
+      # the runs before then refused them, and an agent told of an error
+      # reaches for Edit first (eval/wording.md, the run with the hook).
+      SHELL_BELT = "Read,Glob,Grep,Write,Edit,MultiEdit,Skill,Bash(bin/poetry:*),Bash(./bin/poetry:*)," \
+                   "Bash(bin/rails:*),Bash(./bin/rails:*)"
+
+      # Where the usage skill sends an agent for a component's contract
+      # (POETRY_BENCH_SKILL_ROUTE): `family`, the shipped text, to the
+      # family's reference file; `show`, to `bin/poetry show` for one
+      # component, with the family's file kept for a whole family. The two
+      # are run against each other (protocol: eval/routing.md).
+      def self.skill_route
+        name = ENV.fetch("POETRY_BENCH_SKILL_ROUTE", "family")
+        return name if %w[family show].include?(name)
+
+        raise ArgumentError, "unknown POETRY_BENCH_SKILL_ROUTE #{name.inspect} (family | show)"
+      end
+
+      # The skill's routing paragraph as shipped, and as the `show` route reads.
+      ROUTES = [<<~SHIPPED, <<~ROUTED].freeze
+        Load the reference for the family you are composing in - each file
+        carries the full contracts (options, variants, slots, wiring, RULE
+        lines) for its components:
+      SHIPPED
+        One component's contract: `bin/poetry show <name>` - what a call
+        needs, on one screen. Several names go in one call (`bin/poetry show
+        badge stat data_table`), and `--detail full` adds a component's RULE
+        lines and wiring. A block's source: `bin/poetry show <name> --block`.
+        Not sure what it is called: `bin/poetry search <words>`. With the
+        poetry MCP server, `describe_component` gives the same. Each
+        family's file below holds EVERY component of the family in full and
+        runs to tens of thousands of characters: open one when the whole
+        family is the subject, or when the app has neither `bin/poetry` nor
+        the MCP server:
+      ROUTED
+
+      # The usage skill's SKILL.md under the route this run asks for. The
+      # shipped paragraph has to be there to be replaced: a text that has
+      # moved on stops the run, since it would be measured against itself.
+      def self.route(text)
+        return text if skill_route == "family"
+
+        shipped, routed = ROUTES
+        unless text.include?(shipped)
+          raise Error, "the shipped routing paragraph was not found in SKILL.md - " \
+                       "bring Benchmark::ROUTES up to date before a run with POETRY_BENCH_SKILL_ROUTE=show"
+        end
+
+        text.sub(shipped) { routed }
+      end
 
       # The wording of the last-action rule in host A's text
       # (POETRY_BENCH_CHECK_WORDING): `poetry`, the shipped text, names
@@ -346,7 +395,12 @@ module Poetry
           envelope = claude_generate(prompt, host: host, toolbelt: self.class.toolbelt(arm))
           # The order of the calls, for a run that asks what an agent did
           # last (the shell belt's): the tally below cannot say.
-          trace = self.class.shell? ? { "trace" => envelope.fetch("poetry_bench_trace", []) } : {}
+          trace = if self.class.shell?
+                    { "trace" => envelope.fetch("poetry_bench_trace", []),
+                      "reading" => envelope.fetch("poetry_bench_reading", {}) }
+                  else
+                    {}
+                  end
           trace.merge(
             "cost_usd" => envelope["total_cost_usd"].to_f.round(4),
             "num_turns" => envelope["num_turns"],
@@ -432,6 +486,57 @@ module Poetry
           end
         end
         calls.map { |id, call| ended.key?(id) ? "#{call} [error: #{ended[id]}]" : call }
+      end
+
+      # How many characters a unit's tools handed the agent, by where they
+      # came from: the usage skill's family reference files, the rest of
+      # the skills, the command line, and everything together. Counted from
+      # the stream, so a run can ask what an agent read without keeping it.
+      def self.generation_reading(out)
+        asked = {}
+        read = { "family" => 0, "skills" => 0, "command_line" => 0, "all" => 0 }
+        out.each_line do |line|
+          obj = begin
+            JSON.parse(line)
+          rescue JSON::ParserError
+            next
+          end
+          message = obj["message"] if obj.is_a?(Hash)
+          next unless message.is_a?(Hash)
+
+          Array(message["content"]).each do |block|
+            next unless block.is_a?(Hash)
+
+            case block["type"]
+            when "tool_use" then asked[block["id"]] = reading_source(block)
+            when "tool_result"
+              size = result_text(block["content"]).size
+              read["all"] += size
+              source = asked[block["tool_use_id"]]
+              read[source] += size if source
+            end
+          end
+        end
+        read
+      end
+
+      # A shell command that runs `bin/poetry`: at its start, or after a
+      # separator. A command that only names the file (`ls bin/poetry`) is not one.
+      COMMAND_LINE = %r{(?:\A|[;&|(])\s*(?:\./)?bin/poetry\b}
+
+      # Which of the counted sources a tool call reads from, or nil.
+      def self.reading_source(block)
+        input = block["input"].is_a?(Hash) ? block["input"] : {}
+        path = input["file_path"].to_s
+        return "family" if block["name"] == "Read" && path.include?(".claude/skills/poetry/references/")
+        return "skills" if block["name"] == "Skill" || (block["name"] == "Read" && path.include?(".claude/skills/"))
+
+        "command_line" if block["name"] == "Bash" && input["command"].to_s.match?(COMMAND_LINE)
+      end
+
+      # A tool result's text as the agent was handed it.
+      def self.result_text(content)
+        content.is_a?(Array) ? content.filter_map { |part| part["text"] if part.is_a?(Hash) }.join : content.to_s
       end
 
       # A tool result's words on one line.
@@ -796,7 +901,7 @@ module Poetry
       def write_skills(host)
         design = Object.new.extend(Poetry::Generators::SkillsSection)
         usage = Poetry::Ui.skill_files.to_h do |relative, content|
-          [relative, relative == "SKILL.md" ? self.class.reword(content, "SKILL.md") : content]
+          [relative, relative == "SKILL.md" ? self.class.route(self.class.reword(content, "SKILL.md")) : content]
         end
         { ".claude/skills/poetry" => usage,
           ".claude/skills/poetry-design" => design.design_skill_files }.each do |dir, files|
@@ -1025,7 +1130,8 @@ module Poetry
         raise Error, "claude errored: #{envelope["result"].to_s[0, 200]}" if envelope["is_error"]
 
         envelope.merge("poetry_bench_attempts" => attempt, "poetry_bench_tools" => tools,
-                       "poetry_bench_trace" => self.class.generation_trace(out, host: host))
+                       "poetry_bench_trace" => self.class.generation_trace(out, host: host),
+                       "poetry_bench_reading" => self.class.generation_reading(out))
       rescue MaxTurnsError
         raise
       rescue Error, JSON::ParserError => e

@@ -159,7 +159,8 @@ module Poetry
         with_env(SHELL) do
           belt = Poetry::Eval::Benchmark.toolbelt("poetry")
 
-          assert_equal "Read,Glob,Grep,Write,Skill,Bash(bin/poetry:*),Bash(bin/rails:*)", belt
+          assert_equal "Read,Glob,Grep,Write,Edit,MultiEdit,Skill,Bash(bin/poetry:*),Bash(./bin/poetry:*)," \
+                       "Bash(bin/rails:*),Bash(./bin/rails:*)", belt
           refute_includes belt, "mcp__"
           assert_equal "Read,Glob,Grep,Write,Skill", Poetry::Eval::Benchmark.toolbelt("raw_tailwind")
         end
@@ -544,6 +545,125 @@ module Poetry
         assert_equal "tied", winners["hierarchy"]
         assert_equal "poetry", winners["composition"]
         assert_empty Poetry::Eval::Benchmark.axis_winners(nil)
+      end
+
+      # --- the routing run (eval/routing.md) ---
+
+      def test_the_show_route_rewrites_one_paragraph_of_the_usage_skill
+        shipped, routed = Poetry::Eval::Benchmark::ROUTES
+        skill = Poetry::Ui.skill_files.fetch("SKILL.md")
+
+        assert_includes skill, shipped, "the shipped paragraph is the one the generator writes"
+        with_env("POETRY_BENCH_SKILL_ROUTE" => nil) { assert_equal skill, Poetry::Eval::Benchmark.route(skill) }
+        with_env("POETRY_BENCH_SKILL_ROUTE" => "show") do
+          rewritten = Poetry::Eval::Benchmark.route(skill)
+
+          assert_includes rewritten, routed
+          refute_includes rewritten, shipped
+          assert_equal skill.sub(shipped) { routed }, rewritten, "nothing else in the skill differs"
+          assert_includes rewritten, "- **forms** (`references/forms.md`)", "the families are still listed"
+        end
+      end
+
+      def test_the_show_route_reaches_the_hosts_skill_and_nothing_else
+        with_env("POETRY_BENCH_SKILL_ROUTE" => "show") do
+          shell_host("poetry") do |host|
+            skill = host.join(".claude/skills/poetry/SKILL.md").read
+
+            assert_includes skill, "One component's contract: `bin/poetry show <name>`"
+            refute_includes host.join("AGENTS.md").read, "One component's contract"
+            assert_equal Poetry::Ui.skill_files.fetch("references/forms.md"),
+                         host.join(".claude/skills/poetry/references/forms.md").read
+          end
+        end
+      end
+
+      def test_a_route_that_is_neither_stops_the_run_and_so_does_a_skill_that_moved_on
+        with_env("POETRY_BENCH_SKILL_ROUTE" => "grep") do
+          assert_raises(ArgumentError) { Poetry::Eval::Benchmark.skill_route }
+        end
+        with_env("POETRY_BENCH_SKILL_ROUTE" => "show") do
+          error = assert_raises(Poetry::Eval::Benchmark::Error) { Poetry::Eval::Benchmark.route("another skill") }
+
+          assert_includes error.message, "bring Benchmark::ROUTES up to date"
+        end
+      end
+
+      # The routed paragraph names two commands, both the agent gem's (its
+      # own suite holds them; this bundle has no agent gem to ask).
+      def test_the_routed_paragraph_names_show_and_search_and_no_other_command
+        routed = Poetry::Eval::Benchmark::ROUTES.last
+        named = routed.gsub(/\s+/, " ").scan(%r{`bin/poetry (\w+)}).flatten.uniq
+
+        assert_equal %w[search show], named.sort
+      end
+
+      def test_what_a_unit_read_is_counted_by_where_it_came_from
+        use = lambda do |id, name, input|
+          JSON.generate("type" => "assistant", "message" => { "content" => [
+                          { "type" => "tool_use", "id" => id, "name" => name, "input" => input }
+                        ] })
+        end
+        got = lambda do |id, content|
+          JSON.generate("type" => "user", "message" => { "content" => [
+                          { "type" => "tool_result", "tool_use_id" => id, "content" => content }
+                        ] })
+        end
+        stream = [use.call("a", "Read", { "file_path" => "/h/.claude/skills/poetry/references/forms.md" }),
+                  got.call("a", "f" * 300),
+                  use.call("b", "Read", { "file_path" => "/h/.claude/skills/poetry-design/references/audit.md" }),
+                  got.call("b", [{ "type" => "text", "text" => "d" * 40 }]),
+                  use.call("c", "Bash", { "command" => "./bin/poetry show badge stat" }), got.call("c", "s" * 70),
+                  use.call("d", "Bash", { "command" => "ls bin/poetry" }), got.call("d", "l" * 5),
+                  use.call("e", "Read", { "file_path" => "/h/AGENTS.md" }), got.call("e", "g" * 11),
+                  "not json", JSON.generate("type" => "system", "message" => "plain text")].join("\n")
+
+        assert_equal({ "family" => 300, "skills" => 40, "command_line" => 70, "all" => 426 },
+                     Poetry::Eval::Benchmark.generation_reading(stream))
+      end
+
+      def test_the_routing_report_reads_a_unit_and_pools_a_route
+        require_relative "../../../eval/routing"
+        entry = { "cost_usd" => 0.5, "num_turns" => 12, "duration_s" => 80.0, "artifact" => true,
+                  "reading" => { "family" => 1000, "command_line" => 200, "all" => 1500 },
+                  "trace" => ["Read: .claude/skills/poetry/references/data.md",
+                              "Read: .claude/skills/poetry/references/data.md",
+                              "Bash: bin/poetry show badge stat", "Bash: ./bin/poetry search modal",
+                              "Bash: bin/poetry show zzz [error: This command requires approval]",
+                              "Write: app/views/eval/x.html.erb", "Bash: bin/poetry check app/views/eval/x.html.erb"] }
+        unit = Poetry::Eval::Routing.unit(entry, findings: { "errors" => 1, "warnings" => 2, "design" => 0 })
+
+        assert_equal ["data"], unit["family_files"]
+        assert_equal({ "show" => 1, "search" => 1, "start" => 0, "check" => 1 }, unit["commands"])
+        assert_equal [1000, 200], unit.values_at("read_family", "read_command_line")
+        assert_equal [1, 2], unit.values_at("errors_left", "warnings_left")
+
+        failed = Poetry::Eval::Routing.unit({ "error" => "boom" })
+        pooled = Poetry::Eval::Routing.pool([unit, unit.merge("cost_usd" => 0.7), failed])
+
+        assert_equal [3, 1, 1.2, 0.6], pooled.values_at("units", "errored", "cost_usd", "mean_cost_usd")
+        assert_equal [2, 2, 4, 1000], pooled.values_at("opened_a_family_file", "pages_with_errors", "warnings_left",
+                                                       "mean_read_family")
+        assert_equal({ "show" => 2, "search" => 2, "start" => 0, "check" => 2 }, pooled["ran"])
+      end
+
+      def test_the_routing_predictions_are_the_protocols_four
+        require_relative "../../../eval/routing"
+        one = lambda do |cost, family, errors, warnings|
+          { "cost_usd" => cost, "turns" => 10, "duration_s" => 60.0, "read_family" => family, "read_command_line" => 0,
+            "read_all" => family, "family_files" => [], "commands" => {}, "errors_left" => errors,
+            "warnings_left" => warnings, "design_left" => 0, "artifact" => true }
+        end
+        held = Poetry::Eval::Routing.result("family" => [one.call(1.0, 100_000, 0, 1)],
+                                            "show" => [one.call(0.8, 50_000, 0, 3)])
+        failed = Poetry::Eval::Routing.result("family" => [one.call(1.0, 100_000, 0, 0)],
+                                              "show" => Array.new(3) { one.call(0.81, 50_001, 1, 1) })
+
+        assert_equal [true, true, true, true], held.fetch("predictions").values
+        assert_equal [false, false, false, false], failed.fetch("predictions").values
+        assert_equal %w[r1_a_unit_costs_a_fifth_less r2_half_the_family_files_read r3_no_more_pages_with_errors
+                        r4_no_more_warnings_left], held.fetch("predictions").keys
+        assert_nil Poetry::Eval::Routing.result({}).dig("predictions", "r1_a_unit_costs_a_fifth_less")
       end
 
       # --- the runner's swappable corpus ------------------------------------
