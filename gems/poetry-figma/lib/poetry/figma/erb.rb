@@ -249,6 +249,8 @@ module Poetry
       # --- frames and text --------------------------------------------------
 
       def frame(snap, depth, lines, root: false)
+        return if snap["name"] == "spacer" && Array(snap["children"]).empty?
+
         classes = layout_classes(snap["layout"])
         classes << "bg-#{snap["fill"]}" if snap["fill"]
         classes << "w-[#{snap["width"].round}px]" if root && snap.dig("sizing", "h") == "FIXED"

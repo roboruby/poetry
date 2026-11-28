@@ -42,6 +42,8 @@ module Poetry
       # Tailwind's leading steps, as line height over font size.
       LEADING_STEPS = { 1.0 => "leading-none", 1.25 => "leading-tight", 1.375 => "leading-snug",
                         1.5 => "leading-normal", 1.625 => "leading-relaxed", 2.0 => "leading-loose" }.freeze
+      # Displays whose box CSS sizes around a line strut no auto layout has.
+      STRUT = %w[inline inline-block].freeze
       # Positions that take an element out of the flow.
       OUT_OF_FLOW = %w[absolute fixed].freeze
 
@@ -143,8 +145,10 @@ module Poetry
         frame = box(el, ctx, name)
         layout = layout(el, kids)
         frame["layout"] = layout
+        gaps = layout.delete("gaps")
         child_ctx = { mode: layout["mode"], parent: el, stretch: layout.delete("stretch"), grid: layout["grid"],
-                      flow: layout.delete("flow"), wrap: layout["wrap"] }
+                      flow: layout.delete("flow"), wrap: layout["wrap"], parent_sizing: frame["sizing"],
+                      all_grow: all_grow?(kids) }
         # Block flow stacks in visual order (a table's caption can sit below its rows).
         if child_ctx[:flow] && kids.all? { |kid| kid["kind"] == "element" }
           kids = kids.sort_by.with_index do |kid, i|
@@ -162,12 +166,64 @@ module Poetry
           node["absolute"] = true if kid["kind"] == "element" && OUT_OF_FLOW.include?(kid.dig("style", "position"))
           node
         end
+        add_spacers(frame, kids, gaps, layout) if gaps
         wrap_items(frame, kids, layout) if ctx.nil?
+        keep_root_height(frame, el, layout) if ctx.nil?
         role = @roles[name]
         frame["slot"] = role[:slot] if role&.key?(:slot)
         texts = frame["children"].select { |child| child["type"] == "TEXT" }
         texts.first["property"] ||= role[:text] if role&.key?(:text) && texts.length == 1
         frame
+      end
+
+      # Whether every in-flow element child grows.
+      def all_grow?(kids)
+        flow = kids.select { |kid| kid["kind"] == "element" && !OUT_OF_FLOW.include?(kid.dig("style", "position")) }
+        !flow.empty? && flow.all? { |kid| kid.dig("style", "flexGrow").to_f.positive? }
+      end
+
+      # Where block children sit at different distances, an invisible spacer
+      # layer makes up each difference over the smallest gap.
+      def add_spacers(frame, kids, gaps, layout)
+        return unless kids.all? { |kid| kid["kind"] == "element" } && kids.length == frame["children"].length
+
+        base = layout.dig("gap", "value").to_f
+        out = []
+        frame["children"].each_with_index do |node, index|
+          out << node
+          extra = (gaps[index].to_f - base).round(2)
+          next unless index < gaps.length && extra > 0.5
+
+          out << { "type" => "FRAME", "name" => "spacer", "x" => 0, "y" => 0, "w" => 1, "h" => extra,
+                   "sizing" => { "h" => "FIXED", "v" => "FIXED" }, "fills" => [], "clips" => false,
+                   "layout" => { "mode" => "VERTICAL", "padding" => { "t" => 0, "r" => 0, "b" => 0, "l" => 0 } },
+                   "children" => [] }
+        end
+        frame["children"] = out
+      end
+
+      # A root taller than what it holds (a menu centered in a fixed band, say)
+      # keeps Chrome's height instead of hugging; text counts at its line height.
+      def keep_root_height(frame, el, layout)
+        return unless frame.dig("sizing", "v") == "HUG" && %w[VERTICAL HORIZONTAL].include?(layout["mode"])
+
+        flow = frame["children"].reject { |node| node["absolute"] }
+        heights = flow.map { |node| node_height(node) }
+        pad = layout["padding"]
+        border = stroke_widths(el)
+        content = if layout["mode"] == "VERTICAL"
+                    heights.sum + (layout.dig("gap", "value").to_f * [flow.length - 1, 0].max)
+                  else
+                    heights.max.to_f
+                  end
+        content += pad["t"].to_f + pad["b"].to_f + border["t"] + border["b"]
+        frame["sizing"]["v"] = "FIXED" if el.dig("rect", "h").to_f - content > 2
+      end
+
+      def node_height(node)
+        return node["h"].to_f unless node["type"] == "TEXT"
+
+        [node["h"].to_f, @text_styles.dig(node["style"], "lineHeight").to_f].max
       end
 
       # A component's top layer cannot be a slot, so items that sit directly
@@ -317,9 +373,10 @@ module Poetry
         end
         unless gaps.empty?
           layout["gap"] = { "value" => gaps.min.round(2).clamp(0, Float::INFINITY) }
+          layout["gaps"] = gaps if gaps.uniq.length > 1
           if gaps.uniq.length > 1
             warn(el.dig("attrs", "data-slot") || el["tag"],
-                 "uneven spacing between children, the smallest kept")
+                 "uneven spacing between children: the smallest is the gap, the rest are spacer layers")
           end
         end
         layout["gap"] ||= { "value" => 0 }
@@ -396,9 +453,14 @@ module Poetry
         # Auto layout holds no ratio: an aspect-ratio box keeps the height Chrome gave it.
         fixed_h = explicit?(declared["height"]) || explicit?(declared["min-height"]) ||
                   !["auto", "", nil].include?(style["aspectRatio"])
-        grows = style["flexGrow"].to_f.positive?
-        return { "h" => "FIXED", "v" => "FILL" } if style["display"] == "table-cell" && ctx
+        # When every child grows in a hugging parent, CSS ignores the growth and Figma collapses
+        # them all (a timeline's items); with a sibling of definite size, Figma shares like CSS.
+        hugging = ctx && ctx[:parent_sizing] && ctx[:parent_sizing][ctx[:mode] == "HORIZONTAL" ? "h" : "v"] == "HUG"
+        grows = style["flexGrow"].to_f.positive? && !(hugging && ctx[:all_grow])
+        # A table cell keeps Chrome's box: its row's height is the tallest cell's in CSS.
+        return { "h" => "FIXED", "v" => "FIXED" } if style["display"] == "table-cell" && ctx
 
+        fixed_h ||= STRUT.include?(style["display"])
         self_stretch = %w[auto normal stretch].include?(style["alignSelf"])
         case ctx && ctx[:mode]
         when nil
