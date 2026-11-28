@@ -66,6 +66,9 @@ FONT_CSS = <<~HTML.freeze
   <style>
     #{Poetry::Figma::Fonts.css("/pf/fonts")}
     :root { --font-sans: "Inter", sans-serif; }
+    /* Every state is read at rest: no transition or animation mid-way. */
+    *, *::before, *::after { transition: none !important; animation: none !important; }
+    .pf-page.pf-open { padding: 160px; }
     html, body { font-family: var(--font-sans); }
     .pf-page { display: flex; flex-direction: column; align-items: flex-start; gap: 24px; padding: 24px; }
   </style>
@@ -95,11 +98,12 @@ components.select! { |component| ONLY.include?(component["path"]) } unless ONLY.
 # --- rendering previews in-process ------------------------------------------
 
 MOCK = Rack::MockRequest.new(Rails.application)
+PSEUDO = Poetry::Figma::Library::PSEUDO_STATES
 
-def render_preview(path, example, overrides, options = {})
-  # Axis values are symbols; option values (a sentinel string, say) pass as they are.
-  merged = overrides.to_h { |axis, value| [axis.to_sym, value.to_sym] }.merge(options.transform_keys(&:to_sym))
-  $poetry_figma_overrides = merged.empty? ? nil : merged
+# A preview's body, rendered with the options given (style values as
+# symbols, open: and disabled: as booleans, sentinels as strings).
+def render_preview(path, example, options = {})
+  $poetry_figma_overrides = options.empty? ? nil : options.transform_keys(&:to_sym)
   response = MOCK.get("/previews/#{path}/#{example}")
   return nil unless response.status == 200
 
@@ -110,14 +114,19 @@ ensure
   $poetry_figma_overrides = nil
 end
 
+# A body with its per-render ids taken out, to tell whether an option changed anything.
+def normalized(body)
+  body.to_s.gsub(/\h{16}/, "")
+end
+
 # Which string options draw visible text, and where: each option is rendered
 # once with a sentinel value, and the sentinel is looked for in the page - as a
 # placeholder, or as text inside a named part. Nothing is written per component.
-def option_parts(path, example, props, entry)
+def option_parts(path, example, base, entry)
   names = Array(entry["options"]).select { |option| option["type"] == "string" }.map { |option| option["name"] }
   names.filter_map do |name|
     sentinel = "Pfz#{name.delete("_")}q"
-    body = render_preview(path, example, props, name => sentinel)
+    body = render_preview(path, example, base.merge(name.to_sym => sentinel))
     next unless body&.include?(sentinel)
 
     if body.include?(%(placeholder="#{sentinel}"))
@@ -146,11 +155,11 @@ def hook_items(klass, slot)
   klass.prepend(hook)
 end
 
-def item_parts(path, example, props, slots, dashed)
+def item_parts(path, example, base, slots, dashed)
   slots.select { |_, slot| slot["many"] }.to_h do |name, slot|
     item = name.singularize
     $poetry_figma_item_sentinels = true
-    body = render_preview(path, example, props)
+    body = render_preview(path, example, base)
     $poetry_figma_item_sentinels = false
     found = { "item" => "#{dashed}-#{item.tr("_", "-")}", "method" => "with_#{item}",
               "required" => slot["required"], "keywords" => {} }
@@ -166,7 +175,7 @@ def item_parts(path, example, props, slots, dashed)
   end
 end
 
-# Whether the component's root in the rendered body carries every axis value asked for.
+# Whether the component's root in the rendered body carries every style value asked for.
 def applied?(body, dir, props)
   tag = body.to_s[/<[a-z0-9-]+\s[^>]*data-component="#{dir}"[^>]*>/]
   return false unless tag
@@ -175,6 +184,53 @@ def applied?(body, dir, props)
     found = tag[/\sdata-#{axis}="([^"]*)"/, 1]
     found.nil? || found == value
   end
+end
+
+# Whether a pointer or keyboard has something of the component's own to
+# act on: an interactive root, or its own trigger, control or input (a
+# nested component's has states of its own). The capture's MARK_STATES
+# finds the same element in the page.
+def interactive?(body, dir)
+  dashed = dir.tr("_", "-")
+  root = body.to_s[/<[a-z0-9-]+\s[^>]*data-component="#{dir}"[^>]*>/].to_s
+  return true if root.match?(/\A<(button|a|input|textarea|select)\s/) ||
+                 root.match?(/\srole="(button|switch|checkbox|combobox)"/)
+
+  # One such part only: a hover on the first of an accordion's triggers is not the accordion's hover.
+  body.to_s.scan(/<(button|input|textarea|select|a)\s([^>]*)>/).one? do |_, attributes|
+    attributes.match?(/data-slot="#{dashed}-(trigger|control|input)"/) && !attributes.include?("data-component=")
+  end
+end
+
+def style_props(axes, props)
+  props.slice(*axes.select { |axis| axis["kind"] == "style" }.map { |axis| axis["name"] })
+end
+
+# The same variant at rest: every open and state axis at its default.
+def at_rest(axes, props)
+  props.merge(axes.reject { |axis| axis["kind"] == "style" }.to_h { |axis| [axis["name"], axis["default"]] })
+end
+
+# One variant's cell: a pointer or keyboard state is marked for the capture
+# to force; the component's overlays portal into the cell's own container.
+def cell_html(dir, index, variant, body, width)
+  portal = "pf-portal-#{dir}-#{index}"
+  body = body.sub(/(<[a-z0-9-]+\s[^>]*?)(data-component="#{dir}")/) do
+    "#{Regexp.last_match(1)}data-poetry-portal-container=\"#{portal}\" #{Regexp.last_match(2)}"
+  end
+  state = variant["props"]["state"]
+  forced = PSEUDO.include?(state) ? %( data-pf-state="#{state}") : ""
+  %(<div class="pf-cell" data-pf-component="#{dir}" data-pf-index="#{dir}-#{index}"#{forced} ) +
+    %(data-pf-cell="#{variant["key"]}" style="width: #{width}px;">#{body}<div id="#{portal}" data-pf-portal></div></div>)
+end
+
+def write_page(name, cells, open: false)
+  html = ApplicationController.render(
+    html: "#{FONT_CSS}<div class=\"pf-page#{" pf-open" if open}\">#{cells.join("\n")}</div>".html_safe,
+    layout: "component_preview"
+  )
+  File.write(File.join(OUT, "pages/#{name}"), html)
+  name
 end
 
 slots.each do |path, info|
@@ -193,26 +249,45 @@ pages = components.filter_map do |component|
     next
   end
 
+  axes = component["axes"]
   ordered = (examples.include?("default") ? ["default"] : []) + (examples - ["default"])
-  if component["axes"].empty?
-    # A lone component takes the example that draws the most of its parts.
-    bodies = ordered.filter_map { |example| (body = render_preview(path, example, {})) && [example, body] }
+  rest = at_rest(axes, component["variants"].first["props"])
+  if axes.none? { |axis| axis["kind"] == "style" }
+    # A component with no style axes takes the example that draws the most of its parts.
+    bodies = ordered.filter_map do |example|
+      (body = render_preview(path, example, Poetry::Figma::Library.overrides(axes, rest))) && [example, body]
+    end
     best = bodies.max_by do |example, body|
       [body.scan(/data-slot="([^"]+)"/).flatten.uniq.length, example == "default" ? 1 : 0]
     end
-    rendered = best ? [[component["variants"].first, best[0], best[1]]] : []
-  else
-    rendered = component["variants"].filter_map do |variant|
-      hit = nil
-      ordered.each do |example|
-        body = render_preview(path, example, variant["props"])
-        next unless body && applied?(body, dir, variant["props"])
+    ordered = [best[0]] + (ordered - [best[0]]) if best
+  end
+  first_body = ordered.lazy.filter_map { |example| render_preview(path, example, Poetry::Figma::Library.overrides(axes, rest)) }.first
+  if first_body && interactive?(first_body, dir)
+    axes = component["axes"] = Poetry::Figma::Library.with_pseudo_states(axes)
+    component["variants"] = library.variants(axes)
+  end
 
-        hit = [variant, example, body]
-        break
+  rendered = component["variants"].filter_map do |variant|
+    props = variant["props"]
+    pseudo = PSEUDO.include?(props["state"])
+    # Hover, pressed and focus render at rest; the capture forces the state in Chrome.
+    drawn = pseudo ? props.merge("state" => "default") : props
+    resting = at_rest(axes, props)
+    hit = nil
+    ordered.each do |example|
+      body = render_preview(path, example, Poetry::Figma::Library.overrides(axes, drawn))
+      next unless body && applied?(body, dir, style_props(axes, props))
+
+      # An open or disabled variant counts only when the option changed what the example draws.
+      if !pseudo && drawn != resting
+        base = render_preview(path, example, Poetry::Figma::Library.overrides(axes, resting))
+        next if base && normalized(base) == normalized(body)
       end
-      hit
+      hit = [variant, example, body]
+      break
     end
+    hit
   end
   built = rendered.map(&:first)
   dropped = component["variants"] - built
@@ -222,24 +297,29 @@ pages = components.filter_map do |component|
 
   component["variants"] = built
   first_variant, first_example, = rendered.first
-  component["option_parts"] = option_parts(path, first_example, first_variant["props"], registry.fetch(path))
-  component["item_parts"] = item_parts(path, first_example, first_variant["props"], slots.fetch(path, {}),
-                                       dir.tr("_", "-"))
+  base = Poetry::Figma::Library.overrides(axes, first_variant["props"])
+  component["option_parts"] = option_parts(path, first_example, base, registry.fetch(path))
+  component["item_parts"] = item_parts(path, first_example, base, slots.fetch(path, {}), dir.tr("_", "-"))
   $poetry_figma_props_log = []
-  render_preview(path, first_example, first_variant["props"])
+  render_preview(path, first_example, base)
   logged = $poetry_figma_props_log.first || {}
   $poetry_figma_props_log = nil
   component["example_props"] = logged.to_h { |key, value| [key.to_s, value.inspect] }
   report[path]["options"] = component["option_parts"]
   report[path]["items"] = component["item_parts"]
   width = WIDE.include?(dir) ? 760 : 480
-  cells = rendered.each_with_index.map do |(variant, _, body), index|
-    %(<div class="pf-cell" data-pf-component="#{dir}" data-pf-index="#{dir}-#{index}" ) +
-      %(data-pf-cell="#{variant["key"]}" style="width: #{width}px;">#{body}</div>)
+  # Open variants get a page each: a modal takes the top layer, an open panel needs room around it.
+  shut = []
+  component["pages"] = []
+  rendered.each_with_index do |(variant, _, body), index|
+    cell = cell_html(dir, index, variant, body, width)
+    if variant["props"]["open"] == "true"
+      component["pages"] << write_page("#{dir}--open-#{index}.html", [cell], open: true)
+    else
+      shut << cell
+    end
   end
-  html = ApplicationController.render(html: "#{FONT_CSS}<div class=\"pf-page\">#{cells.join("\n")}</div>".html_safe,
-                                      layout: "component_preview")
-  File.write(File.join(OUT, "pages/#{dir}.html"), html)
+  component["pages"].unshift(write_page("#{dir}.html", shut)) unless shut.empty?
   component
 end
 
@@ -250,7 +330,7 @@ app = Rack::Builder.new do
   run Rails.application
 end.to_app
 Capybara.register_driver(:poetry_figma) do |rack|
-  Capybara::Cuprite::Driver.new(rack, window_size: [1400, 1000], headless: true, timeout: 60, process_timeout: 30)
+  Capybara::Cuprite::Driver.new(rack, window_size: [1440, 900], headless: true, timeout: 60, process_timeout: 30)
 end
 Capybara.server = :puma, { Silent: true }
 session = Capybara::Session.new(:poetry_figma, app)
@@ -259,33 +339,188 @@ browser.page.command("Emulation.setEmulatedMedia",
                      features: [{ "name" => "prefers-reduced-motion", "value" => "reduce" }])
 token_names = Poetry::Figma::Tokens.color_names(File.read(File.join(Poetry::Core.root, "tokens/tokens.css")))
 
+# A cell's look, for telling whether a forced state changed anything:
+# without the walker's numbering or each render's ids, and without the
+# boxes Chrome gives no size (a text run's, a display: contents element's),
+# which read as offset by their cell.
+def signature(node)
+  case node
+  when Hash
+    kept = node.except("id", "declared")
+    rect = kept["rect"]
+    kept = kept.except("rect") if node["kind"] == "text" || (rect && rect["w"].to_f.zero? && rect["h"].to_f.zero?)
+    kept.transform_values { |value| signature(value) }
+  when Array then node.map { |value| signature(value) }
+  when String then node.gsub(/\s*data-pf-id="\d+"/, "").gsub(/\h{16}/, "")
+  else node
+  end
+end
+
+# Pointer and keyboard states a component shows no difference in are dropped.
+def drop_unseen_states(component, cells)
+  state = component["axes"].find { |axis| axis["name"] == "state" }
+  return unless state
+
+  by_key = cells.to_h { |cell| [cell["key"], cell] }
+  key_of = component["variants"].to_h { |variant| [variant["props"], variant["key"]] }
+  shown = component["variants"].filter_map do |variant|
+    value = variant["props"]["state"]
+    next unless PSEUDO.include?(value)
+
+    # Pressing holds the hover too: pressed shows something only where it differs from hover.
+    rest = key_of[variant["props"].merge("state" => value == "pressed" ? "hover" : "default")]
+    value if rest && by_key[variant["key"]] && by_key[rest] &&
+             signature(by_key[variant["key"]]["root"]) != signature(by_key[rest]["root"])
+  end.uniq
+  unseen = (state["values"] & PSEUDO) - shown
+  gone = component["variants"].select { |variant| unseen.include?(variant["props"]["state"]) }
+  gone.each { |variant| FileUtils.rm_f(File.join(OUT, "chrome", Poetry::Figma::Library.png_name(component["dir"], variant["key"]))) }
+  cells.reject! { |cell| gone.any? { |variant| variant["key"] == cell["key"] } }
+  component["variants"] -= gone
+end
+
+# An open or state axis keeps only the values some variant has; one left,
+# and the axis goes, the variants taking their names without it.
+def settle_axes(component, cells, library)
+  by_key = cells.to_h { |cell| [cell["key"], cell] }
+  component["axes"].reject { |axis| axis["kind"] == "style" }.each do |axis|
+    axis["values"] &= component["variants"].map { |variant| variant["props"][axis["name"]] }
+    next if axis["values"].length > 1
+
+    component["axes"] = component["axes"] - [axis]
+    renamed = library.variants(component["axes"]).to_h { |variant| [variant["props"], variant] }
+    component["variants"] = component["variants"].map do |variant|
+      fresh = renamed.fetch(variant["props"].except(axis["name"]))
+      cell = by_key.delete(variant["key"])
+      if cell
+        cell["key"] = fresh["key"]
+        by_key[fresh["key"]] = cell
+      end
+      chrome = File.join(OUT, "chrome", Poetry::Figma::Library.png_name(component["dir"], variant["key"]))
+      if File.exist?(chrome)
+        File.rename(chrome, File.join(OUT, "chrome", Poetry::Figma::Library.png_name(component["dir"], fresh["key"])))
+      end
+      fresh
+    end
+  end
+end
+
 facts = {}
 pages.each do |component|
   dir = component["dir"]
-  begin
-    session.visit("/pf/pages/#{dir}.html")
+  path = component["path"]
+  index_of = component["variants"].each_with_index.to_h { |variant, index| [variant["key"], index] }
+  component["pages"].each do |name|
+    open = name.include?("--open-")
+    page = browser.page
+    page.set_viewport(width: 1440, height: 900, scale_factor: 1)
+    session.visit("/pf/pages/#{name}")
     browser.execute("document.fonts.load('16px Inter'); document.fonts.load('500 16px Inter')")
     50.times do
       sleep 0.1
       break if browser.evaluate("document.fonts.check('16px Inter') && !!document.documentElement.dataset.poetryReady")
     end
-    page = browser.page
-    facts[component["path"]] = Poetry::Figma::Capture.new(page).read(token_names.map { |entry| entry[:name] })
-    height = browser.evaluate("Math.ceil(document.documentElement.scrollHeight)").to_i
-    page.set_viewport(width: 1400, height: [height, 1000].max, scale_factor: 2)
-    component["variants"].each_with_index do |variant, index|
-      selector = %([data-pf-index="#{dir}-#{index}"] [data-component="#{dir}"])
-      browser.screenshot(path: File.join(OUT, "chrome", Poetry::Figma::Library.png_name(dir, variant["key"])),
+    # Anchored panels are placed a frame or two after their controllers connect.
+    sleep 0.4 if open
+    read = Poetry::Figma::Capture.new(page).read(token_names.map { |entry| entry[:name] })
+    if facts[path]
+      facts[path]["cells"].concat(read["cells"])
+    else
+      facts[path] = read
+    end
+    # A page of closed variants is shot in one tall viewport; an open one at the size it was read.
+    if open
+      page.set_viewport(width: 1440, height: 900, scale_factor: 2)
+    else
+      height = browser.evaluate("Math.ceil(document.documentElement.scrollHeight)").to_i
+      page.set_viewport(width: 1440, height: [height, 900].max, scale_factor: 2)
+    end
+    read["cells"].each do |cell|
+      index = index_of.fetch(cell["key"])
+      cell_selector = %([data-pf-index="#{dir}-#{index}"])
+      overlay = browser.evaluate(%(!!document.querySelector('#{cell_selector} [data-pf-overlay]')))
+      selector = overlay ? "#{cell_selector} [data-pf-overlay]" : %(#{cell_selector} [data-component="#{dir}"])
+      browser.screenshot(path: File.join(OUT, "chrome", Poetry::Figma::Library.png_name(dir, cell["key"])),
                          selector: selector)
     rescue StandardError => e
-      (report[component["path"]]["errors"] ||= []) << "screenshot #{variant["key"]}: #{e.class}"
+      (report[path]["errors"] ||= []) << "screenshot #{cell["key"]}: #{e.class}"
     end
-    page.set_viewport(width: 1400, height: 1000, scale_factor: 1)
   rescue StandardError => e
-    report[component["path"]]["errors"] = ["capture: #{e.class}: #{e.message[0, 200]}"]
+    (report[path]["errors"] ||= []) << "capture #{name}: #{e.class}: #{e.message[0, 200]}"
   end
+  next unless facts[path]
+
+  drop_unseen_states(component, facts[path]["cells"])
+  settle_axes(component, facts[path]["cells"], library)
+end
+report.each do |path, entry|
+  component = pages.find { |candidate| candidate["path"] == path }
+  next unless component
+
+  entry["axes"] = component["axes"].reject { |axis| axis["kind"] == "style" }.to_h { |axis| [axis["name"], axis["values"]] }
 end
 File.write(File.join(OUT, "facts.json"), JSON.generate(facts))
+
+# Prototype interactions between a component's variants: hovering shows
+# the hover state, pressing the pressed one, a click (or, for a tooltip or
+# hover card, hovering) opens an overlay; a click on its trigger, an item
+# or the close button, or Escape, closes it. Open modals are left to the
+# designer's own frames: changing a button into a dialog in place would
+# put the dialog where the button was.
+CLOSING_PARTS = %w[trigger close item].freeze
+
+def interactions(component, cells)
+  dashed = component["dir"].tr("_", "-")
+  key_of = component["variants"].to_h { |variant| [variant["props"], variant["key"]] }
+  out = []
+  component["variants"].each do |variant|
+    props = variant["props"]
+    key = variant["key"]
+    state = props.fetch("state", "default")
+    next if state == "disabled"
+
+    if state == "default" && props["open"] != "true" && (hover = key_of[props.merge("state" => "hover")])
+      out << { "from" => key, "trigger" => "ON_HOVER", "to" => hover, "transition" => "SMART_ANIMATE" }
+    end
+    if state == "hover" && (pressed = key_of[props.merge("state" => "pressed")])
+      out << { "from" => key, "trigger" => "ON_PRESS", "to" => pressed, "transition" => "SMART_ANIMATE" }
+    end
+    next unless props["open"] == "false"
+
+    opened_props = props.merge("open" => "true")
+    opened_props["state"] = "default" if props.key?("state")
+    opened = key_of[opened_props]
+    next unless opened && cells[opened] && !cells[opened]["modal"]
+
+    by_hover = hover_opened?(cells[key])
+    out << { "from" => key, "trigger" => by_hover ? "ON_HOVER" : "ON_CLICK", "to" => opened, "transition" => "DISSOLVE" }
+    next if by_hover || state != "default"
+
+    CLOSING_PARTS.each do |part|
+      out << { "from" => opened, "layer" => "#{dashed}-#{part}", "trigger" => "ON_CLICK", "to" => key,
+               "transition" => "DISSOLVE" }
+    end
+    next unless cells[opened]["root"]["children"].any? { |child| child["portaled"] }
+
+    out << { "from" => opened, "trigger" => "ON_KEY_DOWN", "keys" => [27], "to" => key, "transition" => "DISSOLVE" }
+  end
+  out
+end
+
+# Whether the component opens on hover: its markup listens for the pointer
+# coming over it, and no click or context-menu opens it.
+def hover_opened?(cell)
+  actions = []
+  stack = [cell&.dig("root")].compact
+  until stack.empty?
+    el = stack.pop
+    actions.concat(el.dig("attrs", "data-action").to_s.split)
+    stack.concat(Array(el["children"]).select { |child| child["kind"] == "element" })
+  end
+  return false if actions.any? { |action| action.match?(/\A(click|contextmenu)->[^#]+#(open|toggle|show)\b/) }
+
+  actions.any? { |action| action.match?(/\A(pointerenter|mouseenter|pointerover|pointermove)->[^#]+#(?!press)/i) }
+end
 
 # --- compiling ----------------------------------------------------------------
 
@@ -334,13 +569,20 @@ end
 compiler = Poetry::Figma::Compiler.new(
   colors: colors, spacing: Poetry::Figma::Tokens.pixels(probe["spacing"]),
   radius: Poetry::Figma::Tokens.pixels(probe["radius"]), radius_names: radius_names,
-  components: built.to_h { |component| [component["path"], component["axes"].map { |axis| axis["name"] }] },
+  # A nested instance reads its style axes off the element; its open and state axes stay at rest.
+  components: built.to_h do |component|
+    [component["path"], component["axes"].select { |axis| axis["kind"] == "style" }.map { |axis| axis["name"] }]
+  end,
   text_properties: text_properties,
   component_sizes: built.to_h do |component|
-    [component["path"], component["variants"].each_with_index.to_h do |variant, index|
+    style = component["axes"].select { |axis| axis["kind"] == "style" }
+    [component["path"], component["variants"].each_with_index.filter_map do |variant, index|
       root = roots[component["path"]][index]
-      [variant["key"], root ? [root.dig("rect", "w").to_f, root.dig("rect", "h").to_f] : nil]
-    end.compact]
+      next unless root && variant["props"] == at_rest(component["axes"], variant["props"])
+
+      key = style.empty? ? "default" : style.map { |axis| "#{axis["name"]}=#{variant["props"][axis["name"]]}" }.join(", ")
+      [key, [root.dig("rect", "w").to_f, root.dig("rect", "h").to_f]]
+    end.to_h]
   end
 )
 
@@ -350,8 +592,8 @@ order.each do |path|
   before = compiler.warnings.length
   variants = component["variants"].each_with_index.filter_map do |variant, index|
     root = roots[path][index]
-    root && { "props" => variant["props"],
-              "tree" => compiler.variant(root, roles: derived[path]["roles"], self_path: path) }
+    root && { "props" => variant["props"], "aliases" => variant["aliases"],
+              "tree" => compiler.variant(root, roles: derived[path]["roles"], self_path: path) }.compact
   rescue StandardError => e
     (report[path]["errors"] ||= []) << "compile #{variant["key"]}: #{e.class}: #{e.message[0, 160]}"
     nil
@@ -363,7 +605,8 @@ order.each do |path|
   plan.component(id: path, name: component["name"], axes: component["axes"], variants: variants,
                  description: "#{component["description"]}\n\nIn ERB: #{component["helper"]}",
                  docs: "https://poetryui.com/components/#{component["dir"].tr("_", "-")}",
-                 properties: derived[path]["properties"], code: derived[path]["code"])
+                 properties: derived[path]["properties"], code: derived[path]["code"],
+                 interactions: interactions(component, facts[path]["cells"].to_h { |cell| [cell["key"], cell] }))
 end
 plan.collection(color_collection)
 plan.collection(Poetry::Figma::Tokens.size_collection(compiler.sizes))

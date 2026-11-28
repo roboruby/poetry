@@ -8,7 +8,7 @@
 #   poetry-figma send status                          what the plugin sees in its file
 #   poetry-figma send apply <plan.json> [--code] [--force]  apply a plan (served from the bridge's --dir, or
 #                                                     sent with the applier as code; --force rebuilds all)
-#   poetry-figma send export <out-dir>                save every built variant as a PNG
+#   poetry-figma send export <out-dir> [--code]       save every built variant as a PNG (--code: as eval, by component)
 #   poetry-figma send read [out.json]                 the file's Poetry objects, as a snapshot
 #   poetry-figma send eval <file.js | ->              run Plugin API code in the open file
 #   poetry-figma send read-design <layer> [out.json]  a designed frame, read back as Poetry instances
@@ -74,7 +74,7 @@ when "send"
                slices.each_with_index do |slice, index|
                  name = slice["components"].first&.dig("name") || "setup"
                  code = "#{applier}\nreturn await PoetryApplier.apply(#{JSON.generate(slice)}, { force: #{force} })"
-                 reply = send_command(port, "eval", { "code" => code }, wait: 60, retries: 3)
+                 reply = send_command(port, "eval", { "code" => code }, wait: 240, retries: 2)
                  if reply["ok"]
                    report = reply["value"]
                    counts.each { |key| total[key] += report[key].to_i }
@@ -93,8 +93,27 @@ when "send"
     puts JSON.pretty_generate(result)
     exit 1 unless result["ok"]
   when "export"
-    out = args.shift || abort("poetry-figma send export <out-dir>")
-    result = send_command(port, "export", {})
+    as_code = !args.delete("--code").nil?
+    out = args.shift || abort("poetry-figma send export <out-dir> [--code]")
+    result = if as_code
+               # The agent route: the exporter sent as code, one component per call.
+               applier = File.read(File.join(__dir__, "../plugin/dist/applier.js"))
+               run = lambda do |call, wait|
+                 send_command(port, "eval", { "code" => "#{applier}\nreturn await #{call}" }, wait:, retries: 3)
+               end
+               listing = run.call("PoetryApplier.componentIds()", 60)
+               images = []
+               errors = Array(listing["error"])
+               Array(listing["value"]).each do |id|
+                 reply = run.call("PoetryApplier.exportVariants(#{JSON.generate(id)})", 120)
+                 images.concat(Array(reply.dig("value", "images")))
+                 errors.concat(Array(reply.dig("value", "errors")))
+                 errors << "#{id}: #{reply["error"]}" unless reply["ok"]
+               end
+               { "images" => images, "errors" => errors }
+             else
+               send_command(port, "export", {})
+             end
     FileUtils.mkdir_p(out)
     Array(result["images"]).each do |image|
       File.binwrite(File.join(out, image.fetch("name")), Base64.decode64(image.fetch("png")))

@@ -40,6 +40,7 @@ interface Base {
   name: string; x: number; y: number; w: number; h: number; sizing?: Sizing
   grid?: { row: number; column: number; rowSpan?: number; columnSpan?: number }
   absolute?: boolean
+  overlay?: boolean
 }
 export interface FrameSpec extends Base {
   type: "FRAME"; layout?: Layout; fills?: Paint[]; strokes?: Paint[]
@@ -61,10 +62,17 @@ export type NodeSpec = FrameSpec | TextSpec | IconSpec | InstanceSpec
 
 export interface PlanProperty { type: "TEXT" | "SLOT" | "INSTANCE_SWAP" | "BOOLEAN"; name: string; default?: string; preferred?: string[] }
 export interface PlanAxis { name: string; values: string[]; default: string }
-export interface PlanVariant { id: string; key: string; hash: string; props: Record<string, string>; tree: FrameSpec }
+export interface PlanVariant {
+  id: string; key: string; hash: string; props: Record<string, string>; tree: FrameSpec; aliases?: string[]
+}
+export interface PlanInteraction {
+  from: string; to: string; layer?: string
+  trigger: "ON_CLICK" | "ON_HOVER" | "ON_PRESS" | "ON_KEY_DOWN"; keys?: number[]
+  transition?: "DISSOLVE" | "SMART_ANIMATE"
+}
 export interface PlanComponent {
   id: string; name: string; description: string; docs: string | null
-  axes: PlanAxis[]; properties: PlanProperty[]; variants: PlanVariant[]
+  axes: PlanAxis[]; properties: PlanProperty[]; variants: PlanVariant[]; interactions?: PlanInteraction[]
 }
 
 export interface Plan {

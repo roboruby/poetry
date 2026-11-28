@@ -7,7 +7,7 @@
 //   read     the file's Poetry objects and their hashes, as a snapshot
 //   eval     Plugin API code an agent sends (the agent-built route)
 
-import { apply, message, poetryPage } from "./apply"
+import { apply, exportVariants, message, poetryPage, variantNodes } from "./apply"
 import { pngName } from "./names"
 import type { Plan } from "./plan"
 
@@ -68,28 +68,6 @@ async function status() {
       modes: c.modes.map((m) => m.name), variables: c.variableIds.length })),
     textStyles: (await figma.getLocalTextStylesAsync()).length
   }
-}
-
-function variantNodes(page: PageNode): ComponentNode[] {
-  return page.findAll((n) => n.type === "COMPONENT" && n.getSharedPluginData(NS, "variant") !== "") as ComponentNode[]
-}
-
-async function exportVariants() {
-  const page = await poetryPage(false)
-  const images: { name: string; png: string; w: number; h: number }[] = []
-  const errors: string[] = []
-  for (const node of variantNodes(page)) {
-    const id = node.getSharedPluginData(NS, "variant")
-    const [component, key] = id.split("#")
-    try {
-      const bytes = await node.exportAsync({ format: "PNG", constraint: { type: "SCALE", value: 2 },
-        useAbsoluteBounds: true })
-      images.push({ name: pngName(component, key), png: figma.base64Encode(bytes), w: node.width, h: node.height })
-    } catch (error) {
-      errors.push(`${id}: ${message(error)}`)
-    }
-  }
-  return { images, errors }
 }
 
 async function read() {

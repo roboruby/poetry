@@ -18,6 +18,42 @@ module Poetry
     class Capture
       # The walker's source, run in the page.
       WALKER = File.read(File.join(__dir__, "walker.js"))
+      # Finds, in each cell marked data-pf-state, the element a pointer or
+      # keyboard would put in that state: the component's root when it is
+      # interactive, else its own trigger, control or input (never a nested
+      # component's, which has states of its own). Marks it, and the
+      # elements around it up to the cell, for {FORCED}.
+      MARK_STATES = <<~JS
+        (() => {
+          const INTERACTIVE = "button, a[href], input, textarea, select, [role=button], [role=switch], " +
+            "[role=checkbox], [role=combobox], [tabindex]:not([tabindex='-1'])";
+          for (const cell of document.querySelectorAll("[data-pf-state]")) {
+            const dir = cell.getAttribute("data-pf-component");
+            const root = cell.querySelector(`[data-component="${dir}"]`);
+            if (!root) continue;
+            let target = root.matches(INTERACTIVE) ? root : null;
+            for (const el of target ? [] : root.querySelectorAll(`[data-slot^="${dir.replace(/_/g, "-")}-"]`)) {
+              if (!/-(trigger|control|input)$/.test(el.dataset.slot) || el.closest("[data-component]") !== root) continue;
+              target = el.matches(INTERACTIVE) ? el
+                : [...el.querySelectorAll(INTERACTIVE)].find((inner) => inner.closest("[data-component]") === root);
+              if (target) break;
+            }
+            if (!target) continue;
+            const state = cell.getAttribute("data-pf-state");
+            target.setAttribute("data-pf-force", state);
+            for (let up = target.parentElement; up && up !== cell; up = up.parentElement) {
+              up.setAttribute("data-pf-force-up", state);
+            }
+          }
+        })()
+      JS
+      # The pseudo-classes each state forces: on the element, and around it
+      # (a hovered element's ancestors are hovered too; a focused one's hold focus within).
+      FORCED = {
+        "hover" => [%w[hover], %w[hover]],
+        "pressed" => [%w[hover active], %w[hover active]],
+        "focus" => [%w[focus focus-visible focus-within], %w[focus-within]]
+      }.freeze
       # The longhands whose declared value the compiler reads.
       LONGHANDS = Css::SOURCES.keys.freeze
       # Every property name worth keeping from a matched rule: the
@@ -34,20 +70,38 @@ module Poetry
       # @param token_names [Array<String>] the color tokens to resolve in light and dark
       # @return [Hash] {"cells" => [...], "tokens" => {...}}
       def read(token_names)
+        command("DOM.enable")
+        command("CSS.enable")
+        document = command("DOM.getDocument", depth: 0).dig("root", "nodeId")
+        force_states(document)
         json = @page.evaluate("JSON.stringify((#{WALKER.strip.delete_suffix(";")})(#{JSON.generate(token_names)}))")
         facts = JSON.parse(json)
-        declared = declarations
+        declared = declarations(document)
         facts.fetch("cells").each { |cell| merge(cell.fetch("root"), declared) }
         facts
       end
 
       private
 
+      # Puts each state cell's element in its state, as DevTools' :hov
+      # panel does; the states hold for the screenshots taken after.
+      def force_states(document)
+        @page.evaluate(MARK_STATES)
+        ids = command("DOM.querySelectorAll", nodeId: document,
+                                              selector: "[data-pf-force], [data-pf-force-up]").fetch("nodeIds")
+        ids.each do |node_id|
+          attributes = command("DOM.getAttributes", nodeId: node_id).fetch("attributes").each_slice(2).to_h
+          classes = if attributes["data-pf-force"]
+                      FORCED.fetch(attributes["data-pf-force"]).first
+                    else
+                      FORCED.fetch(attributes["data-pf-force-up"]).last
+                    end
+          command("CSS.forcePseudoState", nodeId: node_id, forcedPseudoClasses: classes)
+        end
+      end
+
       # data-pf-id => {longhand => [value, inherited?]} for every element the walker numbered.
-      def declarations
-        command("DOM.enable")
-        command("CSS.enable")
-        root = command("DOM.getDocument", depth: 0).dig("root", "nodeId")
+      def declarations(root)
         ids = command("DOM.querySelectorAll", nodeId: root, selector: "[data-pf-id]").fetch("nodeIds")
         ids.to_h do |node_id|
           attributes = command("DOM.getAttributes", nodeId: node_id).fetch("attributes").each_slice(2).to_h

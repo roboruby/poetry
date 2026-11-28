@@ -7,9 +7,9 @@
 
 import type {
   FrameSpec, IconSpec, InstanceSpec, Layout, NodeSpec, Paint, Plan, PlanCollection, PlanComponent, PlanIcon,
-  PlanProperty, PlanTextStyle, Sizing, TextSpec
+  PlanInteraction, PlanProperty, PlanTextStyle, Sizing, TextSpec
 } from "./plan"
-import { INTER_STYLES } from "./names"
+import { INTER_STYLES, pngName } from "./names"
 
 const NS = "poetry"
 
@@ -290,12 +290,16 @@ async function applyComponent(spec: PlanComponent, page: PageNode,
     return component
   }
 
-  let set = existing as ComponentSetNode | undefined
+  // A component that had no axes before is the resting variant now: same node, same key.
+  const lone = existing && existing.type === "COMPONENT" ? existing as ComponentNode : undefined
+  let set = lone ? undefined : existing as ComponentSetNode | undefined
   const variants: ComponentNode[] = []
   for (const variant of spec.variants) {
-    let component = set && set.children.find((n) => n.getSharedPluginData(NS, "variant") === variant.id) as
-      ComponentNode | undefined
-    if (component && !ctx.force && component.getSharedPluginData(NS, "hash") === variant.hash) {
+    const ids = [variant.id, ...(variant.aliases || [])]
+    const members = set ? set.children as ComponentNode[] : lone ? [lone] : []
+    let component = members.find((n) => ids.includes(n.getSharedPluginData(NS, "variant")))
+    if (component && !ctx.force && component.getSharedPluginData(NS, "hash") === variant.hash &&
+        component.getSharedPluginData(NS, "variant") === variant.id) {
       ctx.report.unchanged++
       variants.push(component)
       continue
@@ -308,23 +312,142 @@ async function applyComponent(spec: PlanComponent, page: PageNode,
     } else {
       clear(component)
     }
-    await buildRoot(component, variant.tree, ctx)
-    component.name = variant.key
+    // Slots are made in each variant and joined into one property per name once the set exists.
+    ctx.slotOwner = component
+    ctx.slotKeys = []
+    try {
+      await buildRoot(component, variant.tree, ctx)
+    } finally {
+      // Building names the root for its layer; a variant must keep its name, or the whole set is in error.
+      ctx.slotOwner = null
+      component.name = variant.key
+    }
     component.setSharedPluginData(NS, "variant", variant.id)
     component.setSharedPluginData(NS, "hash", variant.hash)
     count(ctx.report, created, true)
     variants.push(component)
   }
   if (!set) {
+    const place = lone ? { x: lone.x, y: lone.y } : null
     set = figma.combineAsVariants(variants, page)
     set.setSharedPluginData(NS, "id", spec.id)
+    if (place) {
+      set.x = place.x
+      set.y = place.y
+    }
   }
   set.name = spec.name
   describe(set, spec)
+  unifySlots(set, ctx)
   arrange(set, spec, variants)
   bindProperties(set, spec, variants, ctx)
+  await interact(set, spec, ctx)
   ctx.components.set(spec.id, { spec, node: set })
   return set
+}
+
+// Every variant made its own slot for each slotted part; the set keeps one
+// property per part, named for it, and every variant's slot points at it.
+function unifySlots(set: ComponentSetNode, ctx: Context) {
+  const groups = new Map<string, SlotNode[]>()
+  for (const variant of set.children as ComponentNode[]) {
+    for (const slot of variant.findAll((n) => n.type === "SLOT") as SlotNode[]) {
+      const name = slot.getSharedPluginData(NS, "slot")
+      if (name) groups.set(name, [...(groups.get(name) || []), slot])
+    }
+  }
+  if (groups.size === 0) return
+  try {
+    const used = new Set<string>()
+    for (const [name, slots] of groups) {
+      const keys = slots.map((s) => slotRef(s))
+        .filter((k): k is string => !!k)
+      const keep = keys.find((k) => k.split("#")[0] === name) || keys[0]
+      if (!keep) continue
+      used.add(keep)
+      for (const slot of slots) {
+        if (slotRef(slot) !== keep) setSlotRef(slot, keep)
+      }
+    }
+    const definitions = set.componentPropertyDefinitions
+    for (const key of Object.keys(definitions)) {
+      if (definitions[key].type === "SLOT" && !used.has(key)) set.deleteComponentProperty(key)
+    }
+    for (const [name] of groups) {
+      const key = Object.keys(set.componentPropertyDefinitions).find((k) => used.has(k) &&
+        groups.get(name)!.some((s) => slotRef(s) === k))
+      // Figma refuses a rename to the name it already has.
+      if (key && key.split("#")[0] !== name) set.editComponentProperty(key, { name })
+    }
+  } catch (error) {
+    ctx.report.warnings.push(`${set.name}: slots (${message(error)})`)
+  }
+}
+
+// A slot's property, which the typings do not name yet.
+type SlotRefs = { componentPropertyReferences: Record<string, string> | null }
+function slotRef(slot: SlotNode): string | undefined {
+  const refs = (slot as unknown as SlotRefs).componentPropertyReferences
+  return refs ? refs.slotContentId : undefined
+}
+function setSlotRef(slot: SlotNode, key: string) {
+  (slot as unknown as SlotRefs).componentPropertyReferences = { slotContentId: key }
+}
+
+// Prototype interactions between the variants: hovering, pressing, opening
+// and closing change the instance to the variant that shows it.
+async function interact(set: ComponentSetNode, spec: PlanComponent, ctx: Context) {
+  const list = spec.interactions || []
+  const digest = JSON.stringify(list)
+  if (!ctx.force && set.getSharedPluginData(NS, "interactions") === digest) return
+  const byKey = new Map((set.children as ComponentNode[]).map((n) => [n.name, n]))
+  const wanted = new Map<SceneNode, Reaction[]>()
+  for (const entry of list) {
+    const from = byKey.get(entry.from)
+    const to = byKey.get(entry.to)
+    if (!from || !to) continue
+    const hosts: SceneNode[] = entry.layer
+      ? from.findAll((n) => n.name === entry.layer) as SceneNode[]
+      : [from]
+    for (const host of hosts) wanted.set(host, [...(wanted.get(host) || []), reaction(entry, to)])
+  }
+  // Every node this set's interactions touch is rewritten, the rest cleared of ours.
+  const touched = new Set(wanted.keys())
+  for (const variant of set.children as ComponentNode[]) {
+    for (const node of [variant, ...variant.findAll(() => true)] as SceneNode[]) {
+      if (!("reactions" in node) || touched.has(node)) continue
+      if (node.getSharedPluginData(NS, "reactions") === "1") {
+        await (node as FrameNode).setReactionsAsync([])
+        node.setSharedPluginData(NS, "reactions", "")
+      }
+    }
+  }
+  for (const [node, reactions] of wanted) {
+    try {
+      await (node as FrameNode).setReactionsAsync(reactions)
+      node.setSharedPluginData(NS, "reactions", "1")
+    } catch (error) {
+      ctx.report.warnings.push(`${spec.name}: interaction on ${node.name} (${message(error)})`)
+    }
+  }
+  set.setSharedPluginData(NS, "interactions", digest)
+}
+
+function reaction(entry: PlanInteraction, to: ComponentNode): Reaction {
+  const trigger: Trigger = entry.trigger === "ON_KEY_DOWN"
+    ? { type: "ON_KEY_DOWN", device: "KEYBOARD", keyCodes: entry.keys || [27] }
+    : { type: entry.trigger } as Trigger
+  const transition: Transition | null = entry.transition === "SMART_ANIMATE"
+    ? { type: "SMART_ANIMATE", easing: { type: "EASE_OUT" }, duration: 0.15 }
+    : entry.transition === "DISSOLVE" ? { type: "DISSOLVE", easing: { type: "EASE_OUT" }, duration: 0.15 } : null
+  // Cast: the DOM library's Navigation interface shadows the plugin typings' type of that name.
+  const action = {
+    type: "NODE", destinationId: to.id, navigation: "CHANGE_TO", transition, resetVideoPosition: false
+  } as unknown as Action
+  return {
+    trigger,
+    actions: [action]
+  }
 }
 
 function describe(node: ComponentSetNode | ComponentNode, spec: PlanComponent) {
@@ -343,18 +466,33 @@ function arrange(set: ComponentSetNode, spec: PlanComponent, variants: Component
     const key = variant.props[first.name]
     rows.set(key, [...(rows.get(key) || []), variants[index]])
   })
-  const width = Math.max(...variants.map((v) => v.width))
-  const height = Math.max(...variants.map((v) => v.height))
+  const extents = new Map(variants.map((v) => [v, extent(v)]))
+  const width = Math.max(...[...extents.values()].map((e) => e.right - e.left))
+  const height = Math.max(...[...extents.values()].map((e) => e.bottom - e.top))
   let row = 0
   for (const members of rows.values()) {
     members.forEach((node, column) => {
-      node.x = gap + column * (width + gap)
-      node.y = gap + row * (height + gap)
+      const e = extents.get(node)!
+      node.x = gap + column * (width + gap) - e.left
+      node.y = gap + row * (height + gap) - e.top
     })
     row++
   }
   const columns = Math.max(...[...rows.values()].map((r) => r.length))
   set.resizeWithoutConstraints(gap + columns * (width + gap), gap + rows.size * (height + gap))
+}
+
+// A variant's box with the open panels it draws outside itself.
+function extent(variant: ComponentNode) {
+  const e = { left: 0, top: 0, right: variant.width, bottom: variant.height }
+  for (const child of variant.children) {
+    if (child.getSharedPluginData(NS, "overlay") !== "1") continue
+    e.left = Math.min(e.left, child.x)
+    e.top = Math.min(e.top, child.y)
+    e.right = Math.max(e.right, child.x + child.width)
+    e.bottom = Math.max(e.bottom, child.y + child.height)
+  }
+  return e
 }
 
 // The component's TEXT and INSTANCE_SWAP properties, defined once on the
@@ -468,6 +606,10 @@ async function buildNode(spec: NodeSpec, parent: Parent, layout: Layout | undefi
   if (layout && layout.mode === "NONE") {
     node.x = spec.x
     node.y = spec.y
+  }
+  if (spec.overlay) node.setSharedPluginData(NS, "overlay", "1")
+  if (layout && layout.mode === "NONE") {
+    // placed above
   } else if (spec.absolute && layout && "layoutPositioning" in node) {
     // Out of the flow in CSS: out of auto layout here, where Chrome put it.
     try {
@@ -510,10 +652,13 @@ async function buildFrame(spec: FrameSpec, parent: Parent, ctx: Context): Promis
   let frame: FrameNode | SlotNode
   if (spec.slot && ctx.slotOwner) {
     const owner = ctx.slotOwner
-    const before = new Set(Object.keys(owner.componentPropertyDefinitions))
+    // A variant's properties are its set's: Figma reads them only there.
+    const holder = owner.parent && owner.parent.type === "COMPONENT_SET" ? owner.parent : owner
+    const before = new Set(Object.keys(holder.componentPropertyDefinitions))
     frame = owner.createSlot()
     parent.appendChild(frame)
-    ctx.slotKeys.push([Object.keys(owner.componentPropertyDefinitions).find((k) => !before.has(k)), spec.slot])
+    frame.setSharedPluginData(NS, "slot", spec.slot)
+    ctx.slotKeys.push([Object.keys(holder.componentPropertyDefinitions).find((k) => !before.has(k)), spec.slot])
   } else {
     if (spec.slot) ctx.report.warnings.push(`${spec.name}: slots are built only on a single component in this spike`)
     frame = figma.createFrame()
@@ -527,7 +672,9 @@ async function buildFrame(spec: FrameSpec, parent: Parent, ctx: Context): Promis
 }
 
 function styleFrame(frame: FrameNode | ComponentNode | SlotNode, spec: FrameSpec, ctx: Context) {
-  frame.name = spec.name
+  // A variant's name is its axis values; named for its layer, it would put the whole set in error.
+  const variant = frame.type === "COMPONENT" && !!frame.parent && frame.parent.type === "COMPONENT_SET"
+  if (!variant) frame.name = spec.name
   setPaints(frame, "fills", spec.fills, ctx)
   setPaints(frame, "strokes", spec.strokes, ctx)
   if (spec.strokeWeights) {
@@ -779,4 +926,36 @@ export function digest(text: string): string {
 
 export function message(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
+}
+
+export function variantNodes(page: PageNode): ComponentNode[] {
+  return page.findAll((n) => n.type === "COMPONENT" && n.getSharedPluginData(NS, "variant") !== "") as ComponentNode[]
+}
+
+// Every built variant as a PNG at 2x (only one component's, when named), for the parity check.
+export async function exportVariants(only?: string) {
+  const page = await poetryPage(false)
+  const images: { name: string; png: string; w: number; h: number }[] = []
+  const errors: string[] = []
+  for (const node of variantNodes(page)) {
+    const id = node.getSharedPluginData(NS, "variant")
+    const [component, key] = id.split("#")
+    if (only && component !== only) continue
+    try {
+      // An open variant is compared by its panel, as Chrome's picture of it is.
+      const overlay = node.findOne((n) => n.getSharedPluginData(NS, "overlay") === "1")
+      const bytes = await (overlay || node).exportAsync({ format: "PNG", constraint: { type: "SCALE", value: 2 },
+        useAbsoluteBounds: true })
+      images.push({ name: pngName(component, key), png: figma.base64Encode(bytes), w: node.width, h: node.height })
+    } catch (error) {
+      errors.push(`${id}: ${message(error)}`)
+    }
+  }
+  return { images, errors }
+}
+
+// The plan ids of the components built on the Poetry page.
+export async function componentIds(): Promise<string[]> {
+  const page = await poetryPage(false)
+  return page.children.map((n) => n.getSharedPluginData(NS, "id")).filter((id) => id !== "" && !id.startsWith("frame/") && !id.startsWith("icon/"))
 }

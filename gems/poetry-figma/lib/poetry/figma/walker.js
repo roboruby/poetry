@@ -59,7 +59,12 @@
       attrs: {} };
     for (const p of STYLE) node.style[p] = cs[p];
     for (const p of COLORS) node.colors[p] = cs[p];
-    for (const a of el.attributes) if (KEPT.test(a.name) && a.name !== "data-pf-id") node.attrs[a.name] = a.value;
+    // The capture's own marks (data-pf-*, the cell's portal container) are not the component's.
+    for (const a of el.attributes) {
+      if (KEPT.test(a.name) && !a.name.startsWith("data-pf-") && a.name !== "data-poetry-portal-container") {
+        node.attrs[a.name] = a.value;
+      }
+    }
     if (node.tag === "svg") {
       node.svg = svgMarkup(el, cs);
       return node;
@@ -132,11 +137,32 @@
     return { colors: out, radius, spacing };
   }
 
+  // A cell's component, with what it draws outside itself: an open modal
+  // draws in the top layer, away from its trigger, so the panel is the
+  // variant; an open popover, menu or tooltip portals its panel out of the
+  // component (into the cell's container), and the panel joins it. The
+  // overlay is marked for the screenshot.
   const cells = [...document.querySelectorAll("[data-pf-cell]")].map((cell) => {
+    const key = cell.getAttribute("data-pf-cell");
     const wanted = cell.getAttribute("data-pf-component");
-    const root = (wanted && cell.querySelector(`[data-component="${wanted}"]`)) || cell.firstElementChild;
-    const origin = root.getBoundingClientRect();
-    return { key: cell.getAttribute("data-pf-cell"), root: element(root, origin) };
+    const home = (wanted && cell.querySelector(`[data-component="${wanted}"]`)) || cell.firstElementChild;
+    const modal = [...cell.querySelectorAll("dialog")].find((dialog) => dialog.matches(":modal"));
+    if (modal) {
+      modal.setAttribute("data-pf-overlay", "");
+      return { key, root: element(modal, modal.getBoundingClientRect()), modal: true };
+    }
+    const origin = home.getBoundingClientRect();
+    const root = element(home, origin);
+    const portal = cell.querySelector("[data-pf-portal]");
+    for (const child of portal ? [...portal.children] : []) {
+      const r = child.getBoundingClientRect();
+      if (child.hidden || getComputedStyle(child).display === "none" || r.width === 0 || r.height === 0) continue;
+      const node = element(child, origin);
+      node.portaled = true;
+      root.children.push(node);
+      if (!cell.querySelector("[data-pf-overlay]")) child.setAttribute("data-pf-overlay", "");
+    }
+    return { key, root };
   });
   return { cells, tokens: probeTokens() };
 })

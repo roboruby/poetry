@@ -21,6 +21,10 @@ module Poetry
     class Library
       # Slot names that hold an icon.
       ICON_SLOTS = %w[icon leading trailing].freeze
+      # The states a pointer or keyboard puts an element in, which Chrome is
+      # made to show (the capture forces them); a component keeps those that
+      # change how it looks.
+      PSEUDO_STATES = %w[hover pressed focus].freeze
       # The parts of the ERB hints that merge across variants.
       CODE_KINDS = %w[texts swaps slots].freeze
 
@@ -53,24 +57,78 @@ module Poetry
 
           dir = path.split("/").last
           axes = Array(entry["styles"]).map do |style|
-            { "name" => style["name"], "values" => style["variants"].map(&:to_s), "default" => style["default"].to_s }
+            { "name" => style["name"], "values" => style["variants"].map(&:to_s), "default" => style["default"].to_s,
+              "kind" => "style" }
           end
+          axes.concat(option_axes(entry))
           { "path" => path, "dir" => dir, "name" => title(dir), "helper" => entry["helper"],
             "description" => entry["description"].to_s, "axes" => axes, "variants" => variants(axes) }
         end
       end
 
-      # Every combination of the axes' values, in axis order.
+      # Every combination of the axes' values, in axis order. An open
+      # overlay is drawn in its resting state only (hovering or disabling an
+      # open one adds nothing). A variant whose state and open axes sit at
+      # their defaults also answers to the name it had before those axes
+      # existed, so an earlier library's nodes are updated, not duplicated.
       #
-      # @return [Array<Hash>] key and props
+      # @return [Array<Hash>] key, props and (where there is one) aliases
       def variants(axes)
         return [{ "key" => "default", "props" => {} }] if axes.empty?
 
         combos = axes.map { |axis| axis["values"].map { |value| [axis["name"], value] } }
-        combos.first.product(*combos.drop(1)).map do |pairs|
+        added = axes.reject { |axis| axis["kind"].nil? || axis["kind"] == "style" }
+        combos.first.product(*combos.drop(1)).filter_map do |pairs|
           props = pairs.to_h
-          { "key" => pairs.map { |name, value| "#{name}=#{value}" }.join(", "), "props" => props }
+          next if props["open"] == "true" && props.fetch("state", "default") != "default"
+
+          variant = { "key" => pairs.map { |name, value| "#{name}=#{value}" }.join(", "), "props" => props }
+          if !added.empty? && added.all? { |axis| props[axis["name"]] == axis["default"] }
+            legacy = pairs.reject { |name, _| added.any? { |axis| axis["name"] == name } }
+            variant["aliases"] = [if legacy.empty?
+                                    "default"
+                                  else
+                                    legacy.map do |name, value|
+                                      "#{name}=#{value}"
+                                    end.join(", ")
+                                  end]
+          end
+          variant
         end
+      end
+
+      # The options a variant renders with: style values as symbols, the
+      # open axis as the open: option, the disabled state as disabled: true.
+      # Hover, pressed and focus are not options (the capture forces them).
+      #
+      # @param axes [Array<Hash>]
+      # @param props [Hash{String => String}]
+      # @return [Hash{Symbol => Object}]
+      def self.overrides(axes, props)
+        axes.each_with_object({}) do |axis, out|
+          value = props[axis["name"]]
+          next if value.nil?
+
+          case axis["kind"]
+          when nil, "style" then out[axis["name"].to_sym] = value.to_sym
+          # Said either way: an example may render its overlay open, or its control disabled.
+          when "open" then out[:open] = value == "true"
+          when "state" then out[:disabled] = value == "disabled" if axis.fetch("options", {}).key?("disabled")
+          end
+        end
+      end
+
+      # A state axis with the pointer and keyboard states added (the host
+      # knows the component has an element they apply to).
+      #
+      # @param axes [Array<Hash>] a component's axes
+      # @return [Array<Hash>] the axes with the state axis holding every candidate
+      def self.with_pseudo_states(axes)
+        state = axes.find { |axis| axis["name"] == "state" }
+        values = ["default"] + PSEUDO_STATES + (state ? state["values"] - ["default"] : [])
+        axis = { "name" => "state", "values" => values, "default" => "default", "kind" => "state",
+                 "options" => state ? state["options"] : {} }
+        axes.reject { |entry| entry["name"] == "state" } + [axis]
       end
 
       # The parts of a rendered component that become Figma properties, as
@@ -82,12 +140,18 @@ module Poetry
       def derive(component, root)
         dashed = component["dir"].tr("_", "-")
         slots = @slots.fetch(component["path"], {})
-        lone = component["axes"].empty?
+        # Slots belong to components with no style axes (their open and state variants share them).
+        lone = component["axes"].none? { |axis| axis["kind"].nil? || axis["kind"] == "style" }
         roles = {}
         properties = []
         code = { "helper" => component["helper"], "block" => component["dir"],
                  "axes" => component["axes"].to_h do |axis|
-                   [axis["name"], { "to" => "style", "default" => axis["default"] }]
+                   if axis["kind"].nil? || axis["kind"] == "style"
+                     [axis["name"], { "to" => "style", "default" => axis["default"] }]
+                   else
+                     # The open and state axes become options (open: true, disabled: true) or nothing.
+                     [axis["name"], { "values" => axis.fetch("options", {}) }]
+                   end
                  end,
                  "texts" => {}, "swaps" => {}, "slots" => {} }
         parts = index(root)
@@ -194,6 +258,26 @@ module Poetry
       end
 
       private
+
+      # The axes a component's options give it: open (a boolean open: option)
+      # and state (disabled, when it has a boolean disabled: option).
+      def option_axes(entry)
+        options = Array(entry["options"]).to_h { |option| [option["name"], option] }
+        axes = []
+        open = options["open"]
+        if open && open["type"] == "boolean"
+          default = open["default"] ? "true" : "false"
+          other = default == "true" ? "false" : "true"
+          axes << { "name" => "open", "values" => %w[false true], "default" => default, "kind" => "open",
+                    "options" => { other => { "open" => other == "true" } } }
+        end
+        disabled = options["disabled"]
+        if disabled && disabled["type"] == "boolean"
+          axes << { "name" => "state", "values" => %w[default disabled], "default" => "default", "kind" => "state",
+                    "options" => { "disabled" => { "disabled" => true } } }
+        end
+        axes
+      end
 
       # A part becomes a TEXT property when it holds only text, a SLOT
       # property when it holds elements and the component has no axes.

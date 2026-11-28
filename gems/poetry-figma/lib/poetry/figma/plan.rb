@@ -66,16 +66,25 @@ module Poetry
       # @param docs [String, nil] the documentation page
       # @param properties [Array<Hash>] the TEXT, SLOT and INSTANCE_SWAP properties
       # @param code [Hash, nil] how an instance becomes ERB (see {Erb}); outside the variants' hashes
-      def component(id:, name:, axes:, variants:, description:, docs: nil, properties: [], code: nil)
-        @components << {
+      # @param [Array<Object>] interactions
+      def component(id:, name:, axes:, variants:, description:, docs: nil, properties: [], code: nil,
+                    interactions: [])
+        entry = {
           "id" => id, "name" => name, "description" => description, "docs" => docs,
-          "axes" => axes, "properties" => properties, "code" => code,
+          "axes" => axes.map { |axis| axis.slice("name", "values", "default") }, "properties" => properties,
+          "code" => code,
           "variants" => variants.map do |variant|
             key = variant_key(axes, variant["props"])
             body = { "props" => variant["props"], "tree" => variant["tree"] }
-            body.merge("id" => "#{id}##{key}", "key" => key, "hash" => digest(body))
+            out = body.merge("id" => "#{id}##{key}", "key" => key, "hash" => digest(body))
+            # The ids this variant had before (a plan with fewer axes); the plugin updates that node.
+            out["aliases"] = variant["aliases"].map { |old| "#{id}##{old}" } if variant["aliases"]
+            out
           end
         }
+        # Prototype interactions between the variants ("change to"), applied once the set exists.
+        entry["interactions"] = interactions unless interactions.empty?
+        @components << entry
         self
       end
 

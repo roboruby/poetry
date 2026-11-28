@@ -176,6 +176,15 @@ module Poetry
           node["grid"] = grid_position(kid, layout, el) if layout["mode"] == "GRID"
           # Out of the flow in CSS (a slider's thumb, a select's chevron): out of auto layout in Figma.
           node["absolute"] = true if kid["kind"] == "element" && OUT_OF_FLOW.include?(kid.dig("style", "position"))
+          # An open overlay's panel: drawn outside the component, which does not clip it.
+          if kid["portaled"]
+            node["absolute"] = true
+            node["overlay"] = true
+          end
+          # Out of auto layout nothing fills: a slider's range or a tooltip keeps the size Chrome gave it.
+          if node["absolute"] && node["sizing"]
+            node["sizing"] = node["sizing"].transform_values { |value| value == "FILL" ? "FIXED" : value }
+          end
           node
         end
         add_spacers(frame, kids, gaps, layout) if gaps
@@ -924,7 +933,10 @@ module Poetry
         end
         runs = []
         collect_text(el, runs)
-        node = { "type" => "INSTANCE", "name" => title, "component" => target, "props" => props,
+        # A nested component that is one of this component's parts (a popover's trigger) is named for the part.
+        slot = attrs["data-slot"].to_s
+        own = @self && slot.start_with?("#{@self.split("/").last.tr("_", "-")}-")
+        node = { "type" => "INSTANCE", "name" => own ? slot : title, "component" => target, "props" => props,
                  "x" => el.dig("rect", "x").round(2), "y" => el.dig("rect", "y").round(2),
                  "w" => el.dig("rect", "w").round(2), "h" => el.dig("rect", "h").round(2),
                  "sizing" => sizing(el, ctx) }
