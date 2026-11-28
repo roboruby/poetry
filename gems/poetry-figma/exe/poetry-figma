@@ -11,6 +11,8 @@
 #   poetry-figma send export <out-dir>                save every built variant as a PNG
 #   poetry-figma send read [out.json]                 the file's Poetry objects, as a snapshot
 #   poetry-figma send eval <file.js | ->              run Plugin API code in the open file
+#   poetry-figma send read-design <layer> [out.json]  a designed frame, read back as Poetry instances
+#   poetry-figma erb <snapshot.json> <plan.json>      the snapshot as poetry_* ERB (report on stderr)
 #   poetry-figma parity <chrome-dir> <figma-dir>      compare Chrome's renders with Figma's exports
 
 require_relative "../lib/poetry/figma"
@@ -76,6 +78,14 @@ when "send"
     source = args.shift || abort("poetry-figma send eval <file.js | ->")
     code = source == "-" ? $stdin.read : File.read(source)
     puts JSON.pretty_generate(send_command(port, "eval", { "code" => code }, wait: 300))
+  when "read-design"
+    target = args.shift || abort("poetry-figma send read-design <layer name> [out.json]")
+    reader = File.read(File.join(__dir__, "../plugin/dist/reader.js"))
+    reply = send_command(port, "eval",
+                         { "code" => "#{reader}\nreturn await PoetryReader.read(#{JSON.generate(target)})" })
+    abort JSON.pretty_generate(reply) unless reply["ok"]
+    out = args.shift
+    out ? File.write(out, JSON.pretty_generate(reply["value"])) : puts(JSON.pretty_generate(reply["value"]))
   when "read"
     result = send_command(port, "read", {})
     out = args.shift
@@ -83,6 +93,12 @@ when "send"
   else
     abort "poetry-figma send status|apply|export|read|eval"
   end
+when "erb"
+  snapshot, plan = args
+  abort "poetry-figma erb <snapshot.json> <plan.json>" unless snapshot && plan
+  emitter = Poetry::Figma::Erb.new(JSON.parse(File.read(plan)))
+  print emitter.render(JSON.parse(File.read(snapshot)).fetch("root"))
+  emitter.warnings.each { |line| warn "warning: #{line}" }
 when "parity"
   chrome, figma = args
   abort "poetry-figma parity <chrome-dir> <figma-dir>" unless chrome && figma

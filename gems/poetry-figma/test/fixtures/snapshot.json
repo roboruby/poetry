@@ -1,0 +1,235 @@
+{
+  "root": {
+    "kind": "frame",
+    "name": "Checkout",
+    "layout": {
+      "mode": "VERTICAL",
+      "gap": 16,
+      "gapVar": "spacing/4",
+      "primary": "MIN",
+      "counter": "MIN",
+      "wrap": false,
+      "padding": {
+        "t": 24,
+        "r": 24,
+        "b": 24,
+        "l": 24
+      },
+      "paddingVars": {
+        "t": "spacing/6",
+        "r": "spacing/6",
+        "b": "spacing/6",
+        "l": "spacing/6"
+      }
+    },
+    "fill": "background",
+    "width": 440,
+    "sizing": {
+      "h": "FIXED",
+      "v": "HUG"
+    },
+    "children": [
+      {
+        "kind": "text",
+        "characters": "Checkout",
+        "style": "text-base/semibold",
+        "fill": "foreground"
+      },
+      {
+        "kind": "frame",
+        "name": "Badges",
+        "layout": {
+          "mode": "HORIZONTAL",
+          "gap": 8,
+          "gapVar": "spacing/2",
+          "primary": "MIN",
+          "counter": "MIN",
+          "wrap": false,
+          "padding": {
+            "t": 0,
+            "r": 0,
+            "b": 0,
+            "l": 0
+          },
+          "paddingVars": {}
+        },
+        "width": 116,
+        "sizing": {
+          "h": "HUG",
+          "v": "HUG"
+        },
+        "children": [
+          {
+            "kind": "component",
+            "id": "poetry/ui/badge",
+            "name": "Badge",
+            "variant": {
+              "variant": "secondary"
+            },
+            "texts": {
+              "Label": "Pending"
+            },
+            "swaps": {},
+            "slots": {},
+            "sizing": {
+              "h": "HUG",
+              "v": "HUG"
+            }
+          },
+          {
+            "kind": "component",
+            "id": "poetry/ui/badge",
+            "name": "Badge",
+            "variant": {
+              "variant": "outline"
+            },
+            "texts": {
+              "Label": "Visa"
+            },
+            "swaps": {},
+            "slots": {},
+            "sizing": {
+              "h": "HUG",
+              "v": "HUG"
+            }
+          }
+        ]
+      },
+      {
+        "kind": "component",
+        "id": "poetry/ui/card",
+        "name": "Card",
+        "variant": {},
+        "texts": {
+          "Description": "Update the card on file.",
+          "Title": "Payment"
+        },
+        "swaps": {},
+        "slots": {
+          "Content": {
+            "layout": {
+              "mode": "VERTICAL",
+              "gap": 12,
+              "gapVar": "spacing/3",
+              "primary": "MIN",
+              "counter": "MIN",
+              "wrap": false,
+              "padding": {
+                "t": 0,
+                "r": 24,
+                "b": 0,
+                "l": 24
+              },
+              "paddingVars": {
+                "r": "spacing/6",
+                "l": "spacing/6"
+              }
+            },
+            "children": [
+              {
+                "kind": "component",
+                "id": "poetry/ui/alert",
+                "name": "Alert",
+                "variant": {
+                  "variant": "destructive"
+                },
+                "texts": {
+                  "Description": "Your card was declined.",
+                  "Title": "Payment failed"
+                },
+                "swaps": {
+                  "Icon": "triangle-alert"
+                },
+                "slots": {},
+                "sizing": {
+                  "h": "FILL",
+                  "v": "HUG"
+                }
+              },
+              {
+                "kind": "component",
+                "id": "poetry/ui/input",
+                "name": "Input",
+                "variant": {
+                  "state": "invalid"
+                },
+                "texts": {
+                  "Placeholder": "Card number"
+                },
+                "swaps": {},
+                "slots": {},
+                "sizing": {
+                  "h": "FILL",
+                  "v": "FIXED"
+                }
+              }
+            ]
+          },
+          "Footer": {
+            "layout": {
+              "mode": "HORIZONTAL",
+              "gap": 8,
+              "gapVar": "spacing/2",
+              "primary": "MIN",
+              "counter": "CENTER",
+              "wrap": false,
+              "padding": {
+                "t": 0,
+                "r": 24,
+                "b": 0,
+                "l": 24
+              },
+              "paddingVars": {
+                "r": "spacing/6",
+                "l": "spacing/6"
+              }
+            },
+            "children": [
+              {
+                "kind": "component",
+                "id": "poetry/ui/button",
+                "name": "Button",
+                "variant": {
+                  "variant": "outline",
+                  "size": "default"
+                },
+                "texts": {
+                  "Label": "Cancel"
+                },
+                "swaps": {},
+                "slots": {},
+                "sizing": {
+                  "h": "HUG",
+                  "v": "FIXED"
+                }
+              },
+              {
+                "kind": "component",
+                "id": "poetry/ui/button",
+                "name": "Button",
+                "variant": {
+                  "variant": "default",
+                  "size": "default"
+                },
+                "texts": {
+                  "Label": "Retry"
+                },
+                "swaps": {},
+                "slots": {},
+                "sizing": {
+                  "h": "HUG",
+                  "v": "FIXED"
+                }
+              }
+            ]
+          }
+        },
+        "sizing": {
+          "h": "FILL",
+          "v": "HUG"
+        }
+      }
+    ]
+  },
+  "name": "Checkout"
+}

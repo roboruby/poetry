@@ -9,6 +9,7 @@ require_relative "figma/plan"
 require_relative "figma/capture"
 require_relative "figma/bridge"
 require_relative "figma/parity"
+require_relative "figma/erb"
 
 module Poetry
   # Poetry in Figma, both ways. The compiler renders each component through

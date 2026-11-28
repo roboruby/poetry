@@ -65,10 +65,11 @@ module Poetry
       # @param description [String]
       # @param docs [String, nil] the documentation page
       # @param properties [Array<Hash>] the TEXT, SLOT and INSTANCE_SWAP properties
-      def component(id:, name:, axes:, variants:, description:, docs: nil, properties: [])
+      # @param code [Hash, nil] how an instance becomes ERB (see {Erb}); outside the variants' hashes
+      def component(id:, name:, axes:, variants:, description:, docs: nil, properties: [], code: nil)
         @components << {
           "id" => id, "name" => name, "description" => description, "docs" => docs,
-          "axes" => axes, "properties" => properties,
+          "axes" => axes, "properties" => properties, "code" => code,
           "variants" => variants.map do |variant|
             key = variant_key(axes, variant["props"])
             body = { "props" => variant["props"], "tree" => variant["tree"] }

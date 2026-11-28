@@ -126,7 +126,8 @@ Spike::MATRIX.each do |component|
   entry = registry.fetch(component[:path])
   plan.component(id: component[:path], name: component[:name], axes: component[:axes], variants: variants,
                  description: "#{entry["description"]}\n\nIn ERB: #{component[:usage]}",
-                 docs: "https://poetryui.com/components/#{component[:id]}", properties: component[:properties])
+                 docs: "https://poetryui.com/components/#{component[:id]}", properties: component[:properties],
+                 code: component[:code])
 end
 icon_cells = facts.fetch("icons").fetch("cells")
 icon_cells.each { |cell| compiler.variant(cell["root"]) }

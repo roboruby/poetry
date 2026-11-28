@@ -1,0 +1,60 @@
+# frozen_string_literal: true
+
+require "test_helper"
+
+# The round trip's last leg, on a design read back from Figma on
+# 2026-11-28: a Card whose slots hold an Alert with a swapped icon, an
+# invalid Input and two Buttons, beside Badges and a heading.
+class ErbTest < Minitest::Test
+  include FigmaFixtures
+
+  def emitter
+    Poetry::Figma::Erb.new(JSON.parse(File.read(File.join(FIXTURES, "plan-code.json"))))
+  end
+
+  def snapshot
+    JSON.parse(File.read(File.join(FIXTURES, "snapshot.json"))).fetch("root")
+  end
+
+  def test_the_checkout_design_becomes_the_erb_poetry_check_passed
+    erb = emitter
+    output = erb.render(snapshot)
+
+    assert_equal File.read(File.join(FIXTURES, "checkout.html.erb")), output
+    assert_empty erb.warnings
+  end
+
+  def test_instances_become_helper_calls_by_lookup
+    output = emitter.render(snapshot)
+
+    assert_includes output, %(<%= poetry_button(variant: :outline) { "Cancel" } %>)
+    assert_includes output, %(<%= poetry_button { "Retry" } %>)
+    assert_includes output, %(<%= poetry_input(invalid: true, placeholder: "Card number") %>)
+    assert_includes output, %(<% alert.with_icon(name: :"triangle-alert") %>)
+    assert_includes output, %(<% card.with_footer do %>)
+  end
+
+  def test_a_slot_whose_gap_changed_is_wrapped_without_the_slots_own_padding
+    output = emitter.render(snapshot)
+
+    assert_includes output, %(<div class="flex flex-col gap-3">)
+    refute_match(/gap-3 px-6/, output)
+  end
+
+  def test_what_it_cannot_translate_is_reported_not_guessed
+    erb = emitter
+    output = erb.render({ "kind" => "unknown", "type" => "VECTOR", "name" => "Blob" })
+
+    assert_includes output, %(<%# Figma: VECTOR "Blob" not translated %>)
+    assert_equal 1, erb.warnings.length
+  end
+
+  def test_off_scale_spacing_is_an_arbitrary_value_and_a_warning
+    erb = emitter
+    frame = { "kind" => "frame", "name" => "Row", "width" => 100, "sizing" => { "h" => "HUG" }, "children" => [],
+              "layout" => { "mode" => "HORIZONTAL", "gap" => 13, "padding" => {}, "paddingVars" => {} } }
+
+    assert_includes erb.render(frame), "gap-[13.0px]"
+    assert_equal ["gap 13px is not on Poetry's spacing scale"], erb.warnings
+  end
+end

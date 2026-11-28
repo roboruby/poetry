@@ -23,7 +23,8 @@ Poetry notes (Components Library - Figma Integration Plan).
 - A paint bound to a color variable takes the variable's alpha when first
   assigned; assign again with the opacity to keep it (`setPaints` in apply.ts).
 - A variant cannot read `componentPropertyDefinitions`; its set owns them.
-- `createSlot()` names its property after the layer; rename after building.
+- `createSlot()` names its property after the layer; rename after building. Renaming the
+  property renames the slot layer too, so slots read back by their property name.
 - Starter allows one mode per collection (`addMode` throws "Limited to 1 modes only").
 - `new Function` runs in the plugin sandbox, so `eval` works on every plan.
 - Figma reloads a development plugin's code only when the plugin is launched;

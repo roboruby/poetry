@@ -35,6 +35,10 @@ module Spike
              { "name" => "size", "values" => BUTTON_SIZES, "default" => "default" }],
       properties: [{ "type" => "TEXT", "name" => "Label", "default" => "Button" }],
       roles: { "label" => { text: "Label" } },
+      code: { "helper" => "poetry_button",
+              "axes" => { "variant" => { "to" => "style", "default" => "default" },
+                          "size" => { "to" => "style", "default" => "default" } },
+              "texts" => { "Label" => { "to" => "content" } } },
       variants: BUTTON_VARIANTS.product(BUTTON_SIZES).map do |variant, size|
         { key: "variant=#{variant}, size=#{size}", props: { "variant" => variant, "size" => size },
           erb: button_erb(variant, size) }
@@ -46,6 +50,8 @@ module Spike
       axes: [{ "name" => "variant", "values" => BADGE_VARIANTS, "default" => "default" }],
       properties: [{ "type" => "TEXT", "name" => "Label", "default" => "Badge" }],
       roles: { "text" => { text: "Label" } },
+      code: { "helper" => "poetry_badge", "axes" => { "variant" => { "to" => "style", "default" => "default" } },
+              "texts" => { "Label" => { "to" => "content" } } },
       variants: BADGE_VARIANTS.map do |variant|
         { key: "variant=#{variant}", props: { "variant" => variant },
           erb: %(<%= poetry_badge(variant: :#{variant}) { "Badge" } %>) }
@@ -57,6 +63,10 @@ module Spike
       axes: [{ "name" => "state", "values" => %w[default disabled invalid], "default" => "default" }],
       properties: [{ "type" => "TEXT", "name" => "Placeholder", "default" => "Email" }],
       roles: { "placeholder" => { text: "Placeholder" } },
+      code: { "helper" => "poetry_input",
+              "axes" => { "state" => { "values" => { "disabled" => { "disabled" => true },
+                                                     "invalid" => { "invalid" => true } } } },
+              "texts" => { "Placeholder" => { "to" => "option", "name" => "placeholder" } } },
       variants: [
         { key: "state=default", props: { "state" => "default" }, erb: %(<%= poetry_input(placeholder: "Email") %>) },
         { key: "state=disabled", props: { "state" => "disabled" },
@@ -76,6 +86,10 @@ module Spike
                      "preferred" => ALERT_ICONS.map { |name| "icon/#{name}" } }],
       roles: { "alert-title" => { text: "Title" }, "alert-description" => { text: "Description" },
                "icon:alert" => { swap: "Icon" } },
+      code: { "helper" => "poetry_alert", "block" => "alert",
+              "axes" => { "variant" => { "to" => "style", "default" => "default" } },
+              "texts" => { "Title" => { "to" => "slot", "name" => "title" }, "Description" => { "to" => "content" } },
+              "swaps" => { "Icon" => { "name" => "icon", "argument" => "name" } } },
       variants: %w[default destructive].map do |variant|
         { key: "variant=#{variant}", props: { "variant" => variant },
           erb: [%(<%= poetry_alert(variant: :#{variant}) do |alert| %><% alert.with_icon(name: :"circle-alert") %>),
@@ -91,6 +105,10 @@ module Spike
                    { "type" => "SLOT", "name" => "Content" }, { "type" => "SLOT", "name" => "Footer" }],
       roles: { "card-title" => { text: "Title" }, "card-description" => { text: "Description" },
                "card-content" => { slot: "Content" }, "card-footer" => { slot: "Footer" } },
+      code: { "helper" => "poetry_card", "block" => "card",
+              "texts" => { "Title" => { "to" => "slot", "name" => "title" },
+                           "Description" => { "to" => "slot", "name" => "description" } },
+              "slots" => { "Content" => { "to" => "content" }, "Footer" => { "to" => "slot", "name" => "footer" } } },
       variants: [
         { key: "default", props: {},
           erb: [%(<%= poetry_card do |card| %><% card.with_title { "Notifications" } %>),
