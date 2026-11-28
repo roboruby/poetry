@@ -50,15 +50,19 @@ module Poetry
       # @param spacing [Float] the pixel size of var(--spacing)
       # @param radius [Float] the pixel size of var(--radius)
       # @param radius_names [Hash{String => String}] radius expression (no spaces) => Tailwind name
-      # @param components [Array<String>] the components the plan builds, which a nested one may instance
+      # @param components [Array<String>, Hash{String => Array<String>}] the components the plan builds, which a
+      #   nested one may instance (as a Hash: each one's style axis names, read off a nested root's data-<axis>)
       # @param icon_shapes [Hash{String => String}] an icon's drawing (see {.shape}) => its name
-      def initialize(colors:, spacing:, radius:, radius_names: {}, components: [], icon_shapes: {})
+      # @param text_properties [Hash{String => String, nil}] component => the TEXT property its content sets
+      def initialize(colors:, spacing:, radius:, radius_names: {}, components: [], icon_shapes: {},
+                     text_properties: {})
         @colors = colors
         @spacing = spacing
         @radius = radius
         @radius_names = radius_names
         @components = components
         @icon_shapes = icon_shapes
+        @text_properties = text_properties
         @sizes = {}
         @text_styles = {}
         @icons = {}
@@ -123,7 +127,14 @@ module Poetry
         frame = box(el, ctx, name)
         layout = layout(el, kids)
         frame["layout"] = layout
-        child_ctx = { mode: layout["mode"], parent: el, stretch: layout.delete("stretch"), grid: layout["grid"] }
+        child_ctx = { mode: layout["mode"], parent: el, stretch: layout.delete("stretch"), grid: layout["grid"],
+                      flow: layout.delete("flow") }
+        # Block flow stacks in visual order (a table's caption can sit below its rows).
+        if child_ctx[:flow] && kids.all? { |kid| kid["kind"] == "element" }
+          kids = kids.sort_by.with_index do |kid, i|
+            [kid.dig("rect", "y").to_f, i]
+          end
+        end
         frame["children"] = kids.map do |kid|
           node = if kid["kind"] == "text"
                    text(kid, kid["owner"] || el, child_ctx, kid["role"] || "text")
@@ -142,7 +153,10 @@ module Poetry
 
       # The path a nested component's data-component names, when the plan builds it.
       def nested_target(title)
-        @components.find { |path| path.split("/").last == title.tr("-", "_") }
+        return nil if title == "icon"
+
+        paths = @components.is_a?(Hash) ? @components.keys : @components
+        paths.find { |path| path.split("/").last == title.tr("-", "_") }
       end
 
       # An element's children with display: contents ones dissolved into
@@ -200,6 +214,9 @@ module Poetry
         case style["display"]
         when "flex", "inline-flex" then flex(el)
         when "grid", "inline-grid" then grid(el, kids)
+        when "table-row"
+          { "mode" => "HORIZONTAL", "primary" => "MIN", "counter" => "MIN", "stretch" => true,
+            "gap" => { "value" => 0 }, "padding" => padding(el) }
         else block(el, kids)
         end
       end
@@ -247,7 +264,7 @@ module Poetry
       # whose gap is the space between them.
       def block(el, kids)
         layout = { "mode" => "VERTICAL", "primary" => "MIN", "counter" => "MIN", "stretch" => true,
-                   "padding" => padding(el) }
+                   "flow" => "block", "padding" => padding(el) }
         elements = kids.select { |kid| kid["kind"] == "element" }
         gaps = elements.each_cons(2).map do |above, below|
           below.dig("rect", "y") - (above.dig("rect", "y") + above.dig("rect", "h"))
@@ -298,8 +315,12 @@ module Poetry
         style = el["style"] || {}
         full_width = declared["width"] == "100%"
         fixed_w = explicit?(declared["width"]) || explicit?(declared["min-width"])
-        fixed_h = explicit?(declared["height"]) || explicit?(declared["min-height"])
+        # Auto layout holds no ratio: an aspect-ratio box keeps the height Chrome gave it.
+        fixed_h = explicit?(declared["height"]) || explicit?(declared["min-height"]) ||
+                  !["auto", "", nil].include?(style["aspectRatio"])
         grows = style["flexGrow"].to_f.positive?
+        return { "h" => "FIXED", "v" => "FILL" } if style["display"] == "table-cell" && ctx
+
         self_stretch = %w[auto normal stretch].include?(style["alignSelf"])
         case ctx && ctx[:mode]
         when nil
@@ -314,7 +335,8 @@ module Poetry
                    else "HUG"
                    end }
         when "VERTICAL"
-          { "h" => if full_width || (ctx[:stretch] && self_stretch && !fixed_w) then "FILL"
+          inline = ctx[:flow] == "block" && INLINE.include?(style["display"])
+          { "h" => if full_width || (ctx[:stretch] && self_stretch && !fixed_w && !inline) then "FILL"
                    elsif fixed_w then "FIXED"
                    else "HUG"
                    end,
@@ -547,16 +569,19 @@ module Poetry
         node["decoration"] = "UNDERLINE" if style["textDecorationLine"].to_s.include?("underline")
         fill = paint(owner, "color", owner.dig("colors", "color"), by_value: by_value)
         node["fills"] = fill ? [fill] : []
-        node["sizing"] = text_sizing(ctx, run)
+        node["sizing"] = text_sizing(ctx, run, node["align"])
         role = @roles[name]
         node["property"] = role[:text] if role&.key?(:text)
         node
       end
 
-      def text_sizing(ctx, run)
+      def text_sizing(ctx, run, align = "LEFT")
         multi = run["lines"].to_i > 1
         case ctx && ctx[:mode]
-        when "VERTICAL" then { "h" => ctx[:stretch] ? "FILL" : "HUG", "v" => "HUG", "wrap" => ctx[:stretch] || multi }
+        when "VERTICAL"
+          return { "h" => "HUG", "v" => "HUG", "wrap" => false } if !multi && align == "LEFT"
+
+          { "h" => ctx[:stretch] ? "FILL" : "HUG", "v" => "HUG", "wrap" => ctx[:stretch] || multi }
         when "GRID" then { "h" => "FILL", "v" => "HUG", "wrap" => true }
         when "NONE" then { "h" => "FIXED", "v" => "FIXED", "wrap" => multi }
         else { "h" => multi ? "FIXED" : "HUG", "v" => "HUG", "wrap" => multi }
@@ -639,16 +664,21 @@ module Poetry
       # component set, never a copy of its layers.
       def instance(el, ctx, title)
         attrs = el["attrs"] || {}
-        props = {}
-        props["variant"] = attrs["data-variant"] if attrs["data-variant"]
-        props["size"] = attrs["data-size"] if attrs["data-size"]
+        target = nested_target(title)
+        # Each style axis of the target is on its root as data-<axis>.
+        axes = @components.is_a?(Hash) ? Array(@components[target]) : %w[variant size]
+        props = axes.each_with_object({}) do |axis, out|
+          value = attrs["data-#{axis}"]
+          out[axis] = value if value
+        end
         runs = []
         collect_text(el, runs)
-        node = { "type" => "INSTANCE", "name" => title, "component" => nested_target(title), "props" => props,
+        node = { "type" => "INSTANCE", "name" => title, "component" => target, "props" => props,
                  "x" => el.dig("rect", "x").round(2), "y" => el.dig("rect", "y").round(2),
                  "w" => el.dig("rect", "w").round(2), "h" => el.dig("rect", "h").round(2),
                  "sizing" => sizing(el, ctx) }
-        node["texts"] = { "Label" => runs.join(" ") } unless runs.empty?
+        text_property = @text_properties.fetch(target, "Label")
+        node["texts"] = { text_property => runs.join(" ") } if !runs.empty? && text_property
         node
       end
 

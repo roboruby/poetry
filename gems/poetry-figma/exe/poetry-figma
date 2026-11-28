@@ -28,11 +28,17 @@ def option(args, flag, default)
   index ? args.delete_at(index + 1).tap { args.delete_at(index) } : default
 end
 
-def send_command(port, operation, payload = {}, wait: 600)
+def send_command(port, operation, payload = {}, wait: 600, retries: 0)
   http = Net::HTTP.new("127.0.0.1", port)
   http.read_timeout = wait + 10
   response = http.post("/command", JSON.generate("op" => operation, "payload" => payload, "wait" => wait),
                        "Content-Type" => "application/json")
+  # A command can be lost to a poll the plugin had already given up on; every command
+  # here is safe to send again (applying is idempotent), so a timeout is retried.
+  if response.code == "504" && retries.positive?
+    warn "poetry-figma: no answer to #{operation}, sending it again"
+    return send_command(port, operation, payload, wait: wait, retries: retries - 1)
+  end
   abort "poetry-figma: #{response.code} #{response.body}" unless response.code == "200"
   JSON.parse(response.body)
 rescue Errno::ECONNREFUSED
@@ -55,11 +61,32 @@ when "send"
     as_code = !args.delete("--code").nil?
     path = args.shift || abort("poetry-figma send apply <plan.json> [--code] [--force]")
     result = if as_code
-               # The agent route: the applier bundle and the plan, sent as code to run in the file.
+               # The agent route: the applier bundle and the plan, sent as code to run in the file,
+               # one slice per call (the shared setup, then one component each), the way use_figma takes it.
                applier = File.read(File.join(__dir__, "../plugin/dist/applier.js"))
-               code = "#{applier}\nreturn await PoetryApplier.apply(#{File.read(path)}, { force: #{force} })"
-               reply = send_command(port, "eval", { "code" => code })
-               reply["ok"] ? { "ok" => true, "report" => reply["value"] } : reply
+               plan = JSON.parse(File.read(path))
+               base = plan.except("components")
+               slices = [base.merge("components" => [])] + plan["components"].map do |c|
+                 base.merge("components" => [c])
+               end
+               counts = %w[created updated unchanged]
+               total = { "created" => 0, "updated" => 0, "unchanged" => 0, "warnings" => [], "errors" => [] }
+               slices.each_with_index do |slice, index|
+                 name = slice["components"].first&.dig("name") || "setup"
+                 code = "#{applier}\nreturn await PoetryApplier.apply(#{JSON.generate(slice)}, { force: #{force} })"
+                 reply = send_command(port, "eval", { "code" => code }, wait: 60, retries: 3)
+                 if reply["ok"]
+                   report = reply["value"]
+                   counts.each { |key| total[key] += report[key].to_i }
+                   total["warnings"] |= Array(report["warnings"])
+                   warn format("%3d/%d %-22s %4d ms  +%d ~%d =%d", index + 1, slices.length, name, report["ms"].to_i,
+                               report["created"], report["updated"], report["unchanged"])
+                 else
+                   total["errors"] << "#{name}: #{reply["error"]}"
+                   warn "#{index + 1}/#{slices.length} #{name}: FAILED #{reply["error"]}"
+                 end
+               end
+               { "ok" => total["errors"].empty?, "report" => total }
              else
                send_command(port, "apply", { "plan" => "http://localhost:#{port}/files/#{File.basename(path)}" })
              end

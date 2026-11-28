@@ -19,7 +19,7 @@
     "borderBottomLeftRadius", "backgroundImage", "opacity", "boxShadow", "fontFamily", "fontSize",
     "fontWeight", "fontStyle", "lineHeight", "letterSpacing", "textAlign", "textTransform",
     "textDecorationLine", "whiteSpace", "overflowX", "overflowY", "width", "height", "minWidth",
-    "minHeight", "visibility", "textOverflow"
+    "minHeight", "visibility", "textOverflow", "aspectRatio"
   ];
   const COLORS = ["backgroundColor", "color", "borderTopColor", "borderRightColor", "borderBottomColor",
     "borderLeftColor"];
@@ -119,7 +119,8 @@
   }
 
   const cells = [...document.querySelectorAll("[data-pf-cell]")].map((cell) => {
-    const root = cell.firstElementChild;
+    const wanted = cell.getAttribute("data-pf-component");
+    const root = (wanted && cell.querySelector(`[data-component="${wanted}"]`)) || cell.firstElementChild;
     const origin = root.getBoundingClientRect();
     return { key: cell.getAttribute("data-pf-cell"), root: element(root, origin) };
   });

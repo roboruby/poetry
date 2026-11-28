@@ -22,6 +22,7 @@ interface Context {
   components: Map<string, { spec: PlanComponent; node: ComponentSetNode | ComponentNode }>
   report: Report
   slotOwner: ComponentNode | null
+  page: PageNode
   slotKeys: [string | undefined, string][]
   force: boolean
 }
@@ -38,6 +39,7 @@ export async function apply(plan: Plan, options: Options = {}): Promise<Report> 
   const fonts = await interFonts()
   for (const style of new Set(plan.textStyles.map((s) => s.weight))) await figma.loadFontAsync(fonts(style))
   const ctx: Context = {
+    page,
     vars: await applyVariables(plan.collections, report),
     styles: await applyTextStyles(plan.textStyles, fonts, report),
     icons: await applyIcons(plan.icons, page, report),
@@ -47,12 +49,15 @@ export async function apply(plan: Plan, options: Options = {}): Promise<Report> 
     slotKeys: [],
     force: !!options.force
   }
-  let y = 200
   for (const component of plan.components) {
+    const placed = page.children.some((n) => n.getSharedPluginData(NS, "id") === component.id)
     const node = await applyComponent(component, page, ctx)
-    node.x = 0
-    node.y = y
-    y += node.height + 120
+    if (!placed) {
+      // A new component goes below everything on the page; one that was there keeps its place.
+      const others = page.children.filter((n) => n !== node)
+      node.x = 0
+      node.y = Math.max(200, ...others.map((n) => n.y + n.height)) + 120
+    }
   }
   report.ms = Date.now() - started
   return report
@@ -362,6 +367,15 @@ function bindProperties(owner: ComponentSetNode | ComponentNode, spec: PlanCompo
     for (const variant of variants) {
       const nodes = variant.findAll((n) => n.getSharedPluginData(NS, "property") === property.name)
       for (const node of nodes) {
+        // A layer inside a nested instance belongs to that instance's own properties.
+        if (insideInstance(node, variant)) continue
+        // Figma does not bind a property to a layer inside a slot's default content.
+        if (insideSlot(node, variant)) {
+          if (!ctx.report.warnings.includes(`${spec.name}: ${property.name} sits in a slot, so it stays unbound`)) {
+            ctx.report.warnings.push(`${spec.name}: ${property.name} sits in a slot, so it stays unbound`)
+          }
+          continue
+        }
         if (property.type === "TEXT" && node.type === "TEXT") {
           if (!node.componentPropertyReferences || node.componentPropertyReferences.characters !== key) {
             node.componentPropertyReferences = { characters: key }
@@ -374,6 +388,24 @@ function bindProperties(owner: ComponentSetNode | ComponentNode, spec: PlanCompo
       }
     }
   }
+}
+
+function insideInstance(node: BaseNode, top: BaseNode): boolean {
+  let current = node.parent
+  while (current && current !== top) {
+    if (current.type === "INSTANCE") return true
+    current = current.parent
+  }
+  return false
+}
+
+function insideSlot(node: BaseNode, top: BaseNode): boolean {
+  let current = node.parent
+  while (current && current !== top) {
+    if (current.type === "SLOT") return true
+    current = current.parent
+  }
+  return false
 }
 
 function ensureProperty(owner: ComponentSetNode | ComponentNode, property: PlanProperty, ctx: Context): string | null {
@@ -596,19 +628,22 @@ function buildIcon(spec: IconSpec, parent: Parent, ctx: Context): SceneNode {
 
 function buildInstance(spec: InstanceSpec, parent: Parent, ctx: Context): SceneNode {
   const target = ctx.components.get(spec.component)
-  if (!target) {
-    ctx.report.warnings.push(`${spec.name}: ${spec.component} is built after this component; drawn as an empty frame`)
+  let main: ComponentNode | undefined
+  if (target && target.node.type === "COMPONENT_SET") {
+    const key = target.spec.axes.map((a) => `${a.name}=${spec.props[a.name] || a.default}`).join(", ")
+    main = (target.node.children.find((c) => c.name === key) || target.node.defaultVariant) as ComponentNode
+  } else if (target) {
+    main = target.node as ComponentNode
+  } else {
+    // Built by an earlier slice of the plan: find it in the file.
+    main = existingMain(spec, ctx)
+  }
+  if (!main) {
+    ctx.report.warnings.push(`${spec.name}: ${spec.component} is not built yet; drawn as an empty frame`)
     const frame = figma.createFrame()
     parent.appendChild(frame)
     frame.resize(spec.w, spec.h)
     return frame
-  }
-  let main: ComponentNode
-  if (target.node.type === "COMPONENT_SET") {
-    const key = target.spec.axes.map((a) => `${a.name}=${spec.props[a.name] || a.default}`).join(", ")
-    main = (target.node.children.find((c) => c.name === key) || target.node.defaultVariant) as ComponentNode
-  } else {
-    main = target.node
   }
   const instance = main.createInstance()
   parent.appendChild(instance)
@@ -619,6 +654,21 @@ function buildInstance(spec: InstanceSpec, parent: Parent, ctx: Context): SceneN
   }
   size(instance, spec.sizing, parent)
   return instance
+}
+
+// A component an earlier slice built, found on the Poetry page by its plan
+// id; in a set, the variant whose name carries every prop asked for.
+function existingMain(spec: InstanceSpec, ctx: Context): ComponentNode | undefined {
+  const node = ctx.page.children.find((n) => n.getSharedPluginData(NS, "id") === spec.component)
+  if (!node) return undefined
+  if (node.type === "COMPONENT") return node
+  if (node.type !== "COMPONENT_SET") return undefined
+  const wanted = Object.entries(spec.props).map(([axis, value]) => `${axis}=${value}`)
+  const match = node.children.find((child) => {
+    const parts = child.name.split(", ")
+    return wanted.every((pair) => parts.includes(pair))
+  })
+  return (match || node.defaultVariant) as ComponentNode
 }
 
 // --- helpers ---------------------------------------------------------------

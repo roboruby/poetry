@@ -85,7 +85,13 @@ module Poetry
         end
         (code["swaps"] || {}).each do |property, hint|
           value = snap.dig("swaps", property)
-          calls << "#{receiver}.with_#{hint["name"]}(#{hint["argument"]}: #{symbol(value)})" if value
+          next unless value
+
+          calls << if hint["form"] == "block"
+                     "#{receiver}.with_#{hint["name"]} { poetry_icon(name: #{symbol(value)}) }"
+                   else
+                     "#{receiver}.with_#{hint["name"]}(#{hint["argument"]}: #{symbol(value)})"
+                   end
         end
         blocks = []
         (code["slots"] || {}).each do |slot, hint|

@@ -24,10 +24,26 @@ Layout/LineLength:
 Metrics/BlockLength:
   Exclude:
     - "test/**/*"
+    - "script/**/*"
     - "*.gemspec"
 
 Style/Documentation:
   Enabled: false
+
+# The spike and library scripts are dev tools run inside a host's bundle (never shipped): their
+# capture hooks are process-wide by design, and each is one long top-to-bottom run.
+Style/GlobalVars:
+  Exclude:
+    - "script/**/*"
+Style/OneClassPerFile:
+  Exclude:
+    - "script/**/*"
+Style/MultilineBlockChain:
+  Exclude:
+    - "script/**/*"
+Layout/LineLength:
+  Exclude:
+    - "script/**/*"
 
 # The compiler turns one browser's facts into another tool's nodes: its
 # translation methods are dense tables of cases, held by the tests.
