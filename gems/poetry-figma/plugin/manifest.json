@@ -1,0 +1,20 @@
+{
+  "name": "Poetry (development)",
+  "id": "poetry-figma-development",
+  "api": "1.0.0",
+  "main": "dist/code.js",
+  "ui": "dist/ui.html",
+  "editorType": [
+    "figma"
+  ],
+  "documentAccess": "dynamic-page",
+  "networkAccess": {
+    "allowedDomains": [
+      "http://localhost:4141"
+    ],
+    "devAllowedDomains": [
+      "http://localhost:4141"
+    ],
+    "reasoning": "Reaches the Poetry bridge on this machine (poetry-figma bridge), which hands the plugin a build plan and takes back what the plugin built."
+  }
+}

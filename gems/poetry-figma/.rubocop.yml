@@ -1,0 +1,68 @@
+plugins:
+  - rubocop-performance
+  - rubocop-minitest
+  - rubocop-rake
+  - rubocop-yard
+
+AllCops:
+  TargetRubyVersion: 3.4
+  NewCops: enable
+  SuggestExtensions: false
+  Exclude:
+    - "plugin/**/*"
+    - "tmp/**/*"
+
+Style/StringLiterals:
+  EnforcedStyle: double_quotes
+
+Style/StringLiteralsInInterpolation:
+  EnforcedStyle: double_quotes
+
+Layout/LineLength:
+  Max: 120
+
+Metrics/BlockLength:
+  Exclude:
+    - "test/**/*"
+    - "*.gemspec"
+
+Style/Documentation:
+  Enabled: false
+
+# The compiler turns one browser's facts into another tool's nodes: its
+# translation methods are dense tables of cases, held by the tests.
+Metrics/AbcSize:
+  Enabled: false
+Metrics/CyclomaticComplexity:
+  Enabled: false
+Metrics/PerceivedComplexity:
+  Enabled: false
+Metrics/MethodLength:
+  Enabled: false
+Metrics/ClassLength:
+  Enabled: false
+Metrics/ModuleLength:
+  Enabled: false
+Metrics/ParameterLists:
+  Max: 6
+  CountKeywordArgs: false
+
+# printf-style columns in the command line's report.
+Style/FormatStringToken:
+  Exclude:
+    - exe/poetry-figma
+
+# The command line is one case over its subcommands.
+Metrics/BlockNesting:
+  Exclude:
+    - exe/poetry-figma
+
+# OKLCH and OKLab carry their axis names (l, c, h, a, b).
+Naming/MethodParameterName:
+  AllowedNames: ["as", "at", "by", "id", "in", "io", "of", "on", "to", "l", "c", "h", "a", "b", "r", "g", "x", "y", "w", "el"]
+
+Minitest/MultipleAssertions:
+  Enabled: false
+
+YARD/CollectionStyle:
+  EnforcedStyle: long

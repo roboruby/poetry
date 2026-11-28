@@ -1,0 +1,99 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# poetry-figma: the bridge to a running Poetry plugin in Figma, and the
+# commands that drive it.
+#
+#   poetry-figma bridge [--port 4141] [--dir tmp]     serve the bridge (foreground)
+#   poetry-figma send status                          what the plugin sees in its file
+#   poetry-figma send apply <plan.json> [--code] [--force]  apply a plan (served from the bridge's --dir, or
+#                                                     sent with the applier as code; --force rebuilds all)
+#   poetry-figma send export <out-dir>                save every built variant as a PNG
+#   poetry-figma send read [out.json]                 the file's Poetry objects, as a snapshot
+#   poetry-figma send eval <file.js | ->              run Plugin API code in the open file
+#   poetry-figma parity <chrome-dir> <figma-dir>      compare Chrome's renders with Figma's exports
+
+require_relative "../lib/poetry/figma"
+require "base64"
+require "fileutils"
+require "json"
+require "net/http"
+
+port = Integer(ENV.fetch("POETRY_FIGMA_PORT", Poetry::Figma::Bridge::PORT.to_s))
+
+def option(args, flag, default)
+  index = args.index(flag)
+  index ? args.delete_at(index + 1).tap { args.delete_at(index) } : default
+end
+
+def send_command(port, operation, payload = {}, wait: 600)
+  http = Net::HTTP.new("127.0.0.1", port)
+  http.read_timeout = wait + 10
+  response = http.post("/command", JSON.generate("op" => operation, "payload" => payload, "wait" => wait),
+                       "Content-Type" => "application/json")
+  abort "poetry-figma: #{response.code} #{response.body}" unless response.code == "200"
+  JSON.parse(response.body)
+rescue Errno::ECONNREFUSED
+  abort "poetry-figma: no bridge on port #{port} - start it with: poetry-figma bridge"
+end
+
+args = ARGV.dup
+case args.shift
+when "bridge"
+  port = Integer(option(args, "--port", port.to_s))
+  dir = option(args, "--dir", Dir.pwd)
+  Poetry::Figma::Bridge.new(port: port, dir: dir).run
+when "send"
+  op = args.shift
+  case op
+  when "status"
+    puts JSON.pretty_generate(send_command(port, "status", {}, wait: 60))
+  when "apply"
+    force = !args.delete("--force").nil?
+    as_code = !args.delete("--code").nil?
+    path = args.shift || abort("poetry-figma send apply <plan.json> [--code] [--force]")
+    result = if as_code
+               # The agent route: the applier bundle and the plan, sent as code to run in the file.
+               applier = File.read(File.join(__dir__, "../plugin/dist/applier.js"))
+               code = "#{applier}\nreturn await PoetryApplier.apply(#{File.read(path)}, { force: #{force} })"
+               reply = send_command(port, "eval", { "code" => code })
+               reply["ok"] ? { "ok" => true, "report" => reply["value"] } : reply
+             else
+               send_command(port, "apply", { "plan" => "http://localhost:#{port}/files/#{File.basename(path)}" })
+             end
+    puts JSON.pretty_generate(result)
+    exit 1 unless result["ok"]
+  when "export"
+    out = args.shift || abort("poetry-figma send export <out-dir>")
+    result = send_command(port, "export", {})
+    FileUtils.mkdir_p(out)
+    Array(result["images"]).each do |image|
+      File.binwrite(File.join(out, image.fetch("name")), Base64.decode64(image.fetch("png")))
+    end
+    puts "#{Array(result["images"]).length} images written to #{out}"
+    puts result["errors"].join("\n") unless Array(result["errors"]).empty?
+  when "eval"
+    source = args.shift || abort("poetry-figma send eval <file.js | ->")
+    code = source == "-" ? $stdin.read : File.read(source)
+    puts JSON.pretty_generate(send_command(port, "eval", { "code" => code }, wait: 300))
+  when "read"
+    result = send_command(port, "read", {})
+    out = args.shift
+    out ? File.write(out, JSON.pretty_generate(result)) : puts(JSON.pretty_generate(result))
+  else
+    abort "poetry-figma send status|apply|export|read|eval"
+  end
+when "parity"
+  chrome, figma = args
+  abort "poetry-figma parity <chrome-dir> <figma-dir>" unless chrome && figma
+  rows = Poetry::Figma::Parity.new(chrome, figma).report
+  rows.each do |row|
+    size = row["same_size"] ? "same size" : "SIZE #{row["chrome"].join("x")} vs #{row["figma"].join("x")}"
+    puts format("%-58s %-22s differing %6.2f%%  mean %5.2f", row["name"], size, row["differing"] * 100, row["mean"])
+  end
+  same = rows.count { |row| row["same_size"] }
+  puts "#{rows.length} compared, #{same} the same size, median differing " \
+       "#{rows.empty? ? 0 : (rows.map { |row| row["differing"] }.sort[rows.length / 2] * 100).round(2)}%"
+else
+  puts File.read(__FILE__)[/^# poetry-figma:.*?(?=\n\n)/m].gsub(/^# ?/, "")
+end

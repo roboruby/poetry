@@ -1,0 +1,71 @@
+// The build plan's shape, as Poetry::Figma::Plan writes it.
+
+export interface Color { r: number; g: number; b: number; a: number }
+export interface Paint { r: number; g: number; b: number; opacity: number; var?: string; matched?: string }
+
+export interface PlanVariable {
+  id: string; name: string; type: "COLOR" | "FLOAT"; codeSyntax: string; scopes: VariableScope[]
+  values: Record<string, Color | number>; derived?: boolean; css?: Record<string, string>
+}
+export interface PlanCollection { id: string; name: string; modes: string[]; variables: PlanVariable[] }
+
+export interface PlanTextStyle {
+  id: string; name: string; family: string; weight: number; size: number; lineHeight: number | null
+  letterSpacing: number
+}
+
+export interface PlanIcon { id: string; name: string; svg: string }
+
+export interface Sizing { h: "HUG" | "FILL" | "FIXED"; v: "HUG" | "FILL" | "FIXED"; wrap?: boolean }
+
+export interface Layout {
+  mode: "HORIZONTAL" | "VERTICAL" | "GRID" | "NONE"
+  primary?: "MIN" | "MAX" | "CENTER" | "SPACE_BETWEEN"
+  counter?: "MIN" | "MAX" | "CENTER" | "BASELINE"
+  gap?: { value: number; var?: string }
+  wrap?: boolean
+  crossGap?: { value: number; var?: string }
+  padding: { t: number; r: number; b: number; l: number; vars?: Record<string, string> }
+  grid?: {
+    columns: { type: "FLEX" | "FIXED" | "HUG"; value?: number }[]
+    rows: { type: "FLEX" | "FIXED" | "HUG"; value?: number }[]
+    columnGap: { value: number; var?: string }
+    rowGap: { value: number; var?: string }
+  }
+}
+
+export interface Effect { type: "DROP_SHADOW" | "INNER_SHADOW"; color: Color; x: number; y: number; blur: number; spread: number }
+
+interface Base {
+  name: string; x: number; y: number; w: number; h: number; sizing?: Sizing
+  grid?: { row: number; column: number }
+}
+export interface FrameSpec extends Base {
+  type: "FRAME"; layout?: Layout; fills?: Paint[]; strokes?: Paint[]
+  strokeWeights?: { t: number; r: number; b: number; l: number }
+  radius?: { tl: number; tr: number; br: number; bl: number }; radiusVars?: Record<string, string>
+  effects?: Effect[]; opacity?: number; clips?: boolean; vars?: { w?: string; h?: string }
+  slot?: string; children?: NodeSpec[]
+}
+export interface TextSpec extends Base {
+  type: "TEXT"; characters: string; style: string; align: "LEFT" | "CENTER" | "RIGHT" | "JUSTIFIED"
+  case?: "UPPER"; decoration?: "UNDERLINE"; fills?: Paint[]; property?: string
+}
+export interface IconSpec extends Base { type: "ICON"; icon: string | null; svg: string; color?: Paint; swap?: string }
+export interface InstanceSpec extends Base {
+  type: "INSTANCE"; component: string; props: Record<string, string>; texts?: Record<string, string>
+}
+export type NodeSpec = FrameSpec | TextSpec | IconSpec | InstanceSpec
+
+export interface PlanProperty { type: "TEXT" | "SLOT" | "INSTANCE_SWAP" | "BOOLEAN"; name: string; default?: string; preferred?: string[] }
+export interface PlanAxis { name: string; values: string[]; default: string }
+export interface PlanVariant { id: string; key: string; hash: string; props: Record<string, string>; tree: FrameSpec }
+export interface PlanComponent {
+  id: string; name: string; description: string; docs: string | null
+  axes: PlanAxis[]; properties: PlanProperty[]; variants: PlanVariant[]
+}
+
+export interface Plan {
+  format: number; poetry: string; theme: string; hash: string; warnings: string[]
+  collections: PlanCollection[]; textStyles: PlanTextStyle[]; icons: PlanIcon[]; components: PlanComponent[]
+}

@@ -1,0 +1,672 @@
+# frozen_string_literal: true
+
+module Poetry
+  module Figma
+    # Turns the facts Chrome reported for one rendered component (see
+    # {Capture}) into a tree of Figma nodes for the build plan.
+    #
+    # Layout is translated, not traced: flex becomes auto layout, a grid
+    # becomes Figma's grid layout (or a vertical stack when it has one
+    # column), and each child is sized the way CSS sized it - hugging its
+    # content, filling its parent, or fixed where a width or height was
+    # declared. Values are bound by where they came from: a declared
+    # var(--primary) binds the variable primary, calc(var(--spacing) * 4)
+    # binds spacing/4. Every binding is checked against the value Chrome
+    # computed, and dropped with a warning when the two disagree, so a
+    # misread declaration can never bind the wrong token.
+    #
+    # @example
+    #   compiler = Poetry::Figma::Compiler.new(colors:, spacing: 4.0, radius: 10.0, radius_names:)
+    #   tree = compiler.variant(cell["root"], roles: { "label" => { text: "Label" } })
+    class Compiler
+      # The one font family the generated library uses where a theme names none (Matt, 2026-11-27).
+      FONT = "Inter"
+      # CSS justify-content to Figma's primary-axis alignment.
+      JUSTIFY = { "center" => "CENTER", "flex-end" => "MAX", "end" => "MAX", "right" => "MAX",
+                  "space-between" => "SPACE_BETWEEN" }.freeze
+      # CSS align-items to Figma's counter-axis alignment.
+      ALIGN = { "center" => "CENTER", "flex-end" => "MAX", "end" => "MAX", "baseline" => "BASELINE" }.freeze
+      # CSS text-align to Figma's.
+      TEXT_ALIGN = { "center" => "CENTER", "right" => "RIGHT", "end" => "RIGHT", "justify" => "JUSTIFIED" }.freeze
+      # Font weights to the names text styles carry.
+      WEIGHT_NAMES = { 100 => "thin", 200 => "extralight", 300 => "light", 400 => "regular", 500 => "medium",
+                       600 => "semibold", 700 => "bold", 800 => "extrabold", 900 => "black" }.freeze
+      # Displays that lay their children out inline, so the element hugs them.
+      INLINE = %w[inline inline-flex inline-block inline-grid].freeze
+      # Tailwind's text scale, for naming a size no token declared.
+      TEXT_SCALE = { 12.0 => "text-xs", 14.0 => "text-sm", 16.0 => "text-base", 18.0 => "text-lg", 20.0 => "text-xl",
+                     24.0 => "text-2xl", 30.0 => "text-3xl", 36.0 => "text-4xl" }.freeze
+
+      # Size variables found while compiling: name => {"value", "codeSyntax"}.
+      attr_reader :sizes
+      # Text styles found while compiling: name => properties.
+      attr_reader :text_styles
+      # Icons found while compiling: name => svg markup.
+      attr_reader :icons
+      # What the compiler could not translate or bind, one line each.
+      attr_reader :warnings
+
+      # @param colors [Hash{String => Hash}] color token name => {"light" => sRGB, "dark" => sRGB}
+      # @param spacing [Float] the pixel size of var(--spacing)
+      # @param radius [Float] the pixel size of var(--radius)
+      # @param radius_names [Hash{String => String}] radius expression (no spaces) => Tailwind name
+      # @param components [Array<String>] the components the plan builds, which a nested one may instance
+      # @param icon_shapes [Hash{String => String}] an icon's drawing (see {.shape}) => its name
+      def initialize(colors:, spacing:, radius:, radius_names: {}, components: [], icon_shapes: {})
+        @colors = colors
+        @spacing = spacing
+        @radius = radius
+        @radius_names = radius_names
+        @components = components
+        @icon_shapes = icon_shapes
+        @sizes = {}
+        @text_styles = {}
+        @icons = {}
+        @warnings = []
+      end
+
+      # One variant's node tree.
+      #
+      # @param root [Hash] the walker's facts for the component's root element
+      # @param roles [Hash{String => Hash}] data-slot name => {text: property} / {slot: property} / {swap: property}
+      # @param self_path [String] the component being compiled (its own data-component never instances itself)
+      # @return [Hash] the root node; its "type" is FRAME and the applier makes it the component
+      def variant(root, roles: {}, self_path: nil)
+        @roles = roles
+        @self = self_path
+        element(root, nil)
+      end
+
+      # An icon's drawing: the svg's contents without its size, color or ids.
+      #
+      # @param svg [String]
+      # @return [String]
+      def self.shape(svg)
+        svg.to_s.sub(/\A<svg[^>]*>/, "").delete_suffix("</svg>").gsub(/\s*data-pf-id="\d+"/, "").gsub(/\s+/, "")
+      end
+
+      # An svg Figma can read: every color as hex (Figma's svg import does
+      # not read oklch), and black where the icon is a component's master.
+      #
+      # @param svg [String]
+      # @param black [Boolean]
+      # @return [String]
+      def self.portable_svg(svg, black: false)
+        svg.to_s.gsub(/\s*data-pf-id="\d+"/, "").gsub(/(stroke|fill)="([^"]+)"/) do
+          attribute = Regexp.last_match(1)
+          value = Regexp.last_match(2)
+          color = value == "none" ? nil : Color.parse(value)
+          next %(#{attribute}="#{value}") unless color
+
+          channels = %w[r g b].map { |key| (color[key] * 255).round }
+          hex = black ? "#000000" : format("#%<r>02x%<g>02x%<b>02x", r: channels[0], g: channels[1], b: channels[2])
+          %(#{attribute}="#{hex}")
+        end
+      end
+
+      private
+
+      # --- elements ---------------------------------------------------------
+
+      def element(el, ctx)
+        name = el.dig("attrs", "data-slot") || el["tag"]
+        nested = el.dig("attrs", "data-component")
+        return instance(el, ctx, nested) if ctx && nested && nested_target(nested) && nested_target(nested) != @self
+        return icon(el, ctx) if el["tag"] == "svg"
+        return input(el, ctx) if %w[input textarea].include?(el["tag"])
+
+        kids = flatten(el)
+        if kids.length == 1 && kids.first["kind"] == "text" && plain?(el)
+          return text(kids.first, kids.first["owner"] || el, ctx, name)
+        end
+
+        frame = box(el, ctx, name)
+        layout = layout(el, kids)
+        frame["layout"] = layout
+        child_ctx = { mode: layout["mode"], parent: el, stretch: layout.delete("stretch"), grid: layout["grid"] }
+        frame["children"] = kids.map do |kid|
+          node = if kid["kind"] == "text"
+                   text(kid, kid["owner"] || el, child_ctx, kid["role"] || "text")
+                 else
+                   element(kid, child_ctx)
+                 end
+          node["grid"] = grid_position(kid, layout) if layout["mode"] == "GRID"
+          node
+        end
+        role = @roles[name]
+        frame["slot"] = role[:slot] if role&.key?(:slot)
+        texts = frame["children"].select { |child| child["type"] == "TEXT" }
+        texts.first["property"] ||= role[:text] if role&.key?(:text) && texts.length == 1
+        frame
+      end
+
+      # The path a nested component's data-component names, when the plan builds it.
+      def nested_target(title)
+        @components.find { |path| path.split("/").last == title.tr("-", "_") }
+      end
+
+      # An element's children with display: contents ones dissolved into
+      # it: their children join the element directly, each text run
+      # remembering the element whose font and color it wears.
+      def flatten(el, owner = nil)
+        Array(el["children"]).flat_map do |kid|
+          if kid["kind"] == "element" && kid.dig("style", "display") == "contents"
+            flatten(kid, kid).each do |inner|
+              inner["role"] ||= kid.dig("attrs", "data-slot") if inner["kind"] == "text"
+            end
+          elsif kid["kind"] == "text"
+            [kid.merge("owner" => owner)]
+          else
+            [kid]
+          end
+        end
+      end
+
+      # Whether an element is only a run of text: no box of its own to draw.
+      def plain?(el)
+        style = el["style"]
+        return false if %w[flex inline-flex grid inline-grid].include?(style["display"])
+        return false if Color.parse(el.dig("colors", "backgroundColor")).to_h.fetch("a", 0).positive?
+        return false if stroke_widths(el).values.any?(&:positive?)
+
+        %w[paddingTop paddingRight paddingBottom paddingLeft].all? { |side| px(style[side]).to_f.zero? }
+      end
+
+      # The frame properties every element-backed node shares.
+      def box(el, ctx, name)
+        rect = el["rect"]
+        node = { "type" => "FRAME", "name" => name, "x" => rect["x"].round(2), "y" => rect["y"].round(2),
+                 "w" => rect["w"].round(2), "h" => rect["h"].round(2) }
+        node["sizing"] = sizing(el, ctx)
+        bind_dimensions(node, el)
+        fill = paint(el, "background-color", el.dig("colors", "backgroundColor"))
+        node["fills"] = fill ? [fill] : []
+        warn(name, "a background image is not translated (#{el.dig("style", "backgroundImage")})") if
+          el.dig("style", "backgroundImage").to_s.start_with?("linear", "radial", "url")
+        strokes(node, el)
+        radius(node, el)
+        effects = shadows(el.dig("style", "boxShadow"))
+        node["effects"] = effects unless effects.empty?
+        opacity = el.dig("style", "opacity").to_f
+        node["opacity"] = opacity.round(3) if opacity < 1
+        node["clips"] = %w[hidden clip].include?(el.dig("style", "overflowX"))
+        node
+      end
+
+      # --- layout -----------------------------------------------------------
+
+      def layout(el, kids)
+        style = el["style"]
+        case style["display"]
+        when "flex", "inline-flex" then flex(el)
+        when "grid", "inline-grid" then grid(el, kids)
+        else block(el, kids)
+        end
+      end
+
+      def flex(el)
+        style = el["style"]
+        vertical = style["flexDirection"].to_s.start_with?("column")
+        main_gap = vertical ? "row-gap" : "column-gap"
+        layout = { "mode" => vertical ? "VERTICAL" : "HORIZONTAL",
+                   "primary" => JUSTIFY.fetch(style["justifyContent"], "MIN"),
+                   "counter" => ALIGN.fetch(style["alignItems"], "MIN"),
+                   "stretch" => %w[normal stretch].include?(style["alignItems"]),
+                   "gap" => gap(el, main_gap) }
+        if style["flexWrap"] == "wrap"
+          layout["wrap"] = true
+          layout["crossGap"] = gap(el, vertical ? "column-gap" : "row-gap")
+        end
+        layout.merge("padding" => padding(el))
+      end
+
+      def grid(el, _kids)
+        style = el["style"]
+        columns = tracks(style["gridTemplateColumns"])
+        rows = tracks(style["gridTemplateRows"])
+        if columns.length <= 1
+          return { "mode" => "VERTICAL", "primary" => "MIN", "counter" => "MIN", "stretch" => true,
+                   "gap" => gap(el, "row-gap"), "padding" => padding(el) }
+        end
+
+        authored = Css.split(el.dig("declared", "grid-template-columns").to_s)
+        sizes = columns.each_with_index.map do |size, index|
+          track = authored[index].to_s
+          if track.end_with?("fr") then { "type" => "FLEX", "value" => track.to_f }
+          elsif track.start_with?("auto", "min-content", "max-content", "fit-content") then { "type" => "HUG" }
+          else { "type" => "FIXED", "value" => size.round(2) }
+          end
+        end
+        { "mode" => "GRID", "padding" => padding(el), "stretch" => true,
+          "grid" => { "columns" => sizes, "rows" => rows.map { { "type" => "HUG" } },
+                      "columnSizes" => columns, "rowSizes" => rows,
+                      "columnGap" => gap(el, "column-gap"), "rowGap" => gap(el, "row-gap") } }
+      end
+
+      # A block box: its block children stack, so it is a vertical stack
+      # whose gap is the space between them.
+      def block(el, kids)
+        layout = { "mode" => "VERTICAL", "primary" => "MIN", "counter" => "MIN", "stretch" => true,
+                   "padding" => padding(el) }
+        elements = kids.select { |kid| kid["kind"] == "element" }
+        gaps = elements.each_cons(2).map do |above, below|
+          below.dig("rect", "y") - (above.dig("rect", "y") + above.dig("rect", "h"))
+        end
+        unless gaps.empty?
+          layout["gap"] = { "value" => gaps.min.round(2).clamp(0, Float::INFINITY) }
+          if gaps.uniq.length > 1
+            warn(el.dig("attrs", "data-slot") || el["tag"],
+                 "uneven spacing between children, the smallest kept")
+          end
+        end
+        layout["gap"] ||= { "value" => 0 }
+        layout
+      end
+
+      # A grid child's row and column, read from where Chrome placed it.
+      def grid_position(kid, layout)
+        grid = layout["grid"]
+        rect = kid["rect"] || {}
+        pad = layout["padding"]
+        column = locate(rect["x"].to_f - pad["l"], grid["columnSizes"], grid["columnGap"]["value"])
+        row = locate(rect["y"].to_f - pad["t"], grid["rowSizes"], grid["rowGap"]["value"])
+        { "row" => row, "column" => column }
+      end
+
+      def locate(offset, sizes, gap)
+        start = 0.0
+        sizes.each_with_index do |size, index|
+          return index if offset < start + size + (gap / 2)
+
+          start += size + gap
+        end
+        sizes.length - 1
+      end
+
+      def tracks(css)
+        return [] if css.to_s.empty? || css == "none"
+
+        Css.split(css).map { |track| px(track).to_f }
+      end
+
+      # --- sizing -----------------------------------------------------------
+
+      # How the node sizes on each axis: HUG, FILL or FIXED, the way CSS
+      # sized the element in its parent.
+      def sizing(el, ctx)
+        declared = el["declared"] || {}
+        style = el["style"] || {}
+        full_width = declared["width"] == "100%"
+        fixed_w = explicit?(declared["width"]) || explicit?(declared["min-width"])
+        fixed_h = explicit?(declared["height"]) || explicit?(declared["min-height"])
+        grows = style["flexGrow"].to_f.positive?
+        self_stretch = %w[auto normal stretch].include?(style["alignSelf"])
+        case ctx && ctx[:mode]
+        when nil
+          { "h" => INLINE.include?(style["display"]) && !fixed_w ? "HUG" : "FIXED", "v" => fixed_h ? "FIXED" : "HUG" }
+        when "HORIZONTAL"
+          { "h" => if grows || full_width then "FILL"
+                   elsif fixed_w then "FIXED"
+                   else "HUG"
+                   end,
+            "v" => if fixed_h then "FIXED"
+                   elsif ctx[:stretch] && self_stretch then "FILL"
+                   else "HUG"
+                   end }
+        when "VERTICAL"
+          { "h" => if full_width || (ctx[:stretch] && self_stretch && !fixed_w) then "FILL"
+                   elsif fixed_w then "FIXED"
+                   else "HUG"
+                   end,
+            "v" => if grows then "FILL"
+                   elsif fixed_h then "FIXED"
+                   else "HUG"
+                   end }
+        when "GRID"
+          { "h" => fixed_w ? "FIXED" : "FILL", "v" => fixed_h ? "FIXED" : "HUG" }
+        else
+          { "h" => "FIXED", "v" => "FIXED" }
+        end
+      end
+
+      def explicit?(value)
+        text = value.to_s.strip
+        !text.empty? && !%w[auto 100% fit-content max-content min-content 0 0px].include?(text)
+      end
+
+      # A fixed dimension declared as a spacing step binds that step.
+      def bind_dimensions(node, el)
+        declared = el["declared"] || {}
+        { "w" => "width", "h" => "height" }.each do |axis, longhand|
+          next unless node.dig("sizing", axis == "w" ? "h" : "v") == "FIXED"
+
+          name = spacing_var(declared[longhand], node[axis])
+          (node["vars"] ||= {})[axis] = name if name
+        end
+      end
+
+      # --- paint ------------------------------------------------------------
+
+      # A solid paint for a computed color, bound to the token the
+      # declaration names when the token's value is what Chrome drew.
+      #
+      # With +by_value+, a color no declaration names binds the one token
+      # whose value it is exactly, and says so ("matched" => "value"); that
+      # is for the few colors Chrome's protocol does not trace, such as an
+      # input's ::placeholder.
+      #
+      # @return [Hash, nil] {"r","g","b","opacity", "var"?} or nil for a transparent color
+      def paint(el, longhand, computed, by_value: false)
+        color = Color.parse(computed)
+        return nil if color.nil? || color["a"].zero?
+
+        out = { "r" => color["r"], "g" => color["g"], "b" => color["b"], "opacity" => color["a"] }
+        reference = Css.reference(el.dig("declared", longhand))
+        reference = Css.reference(el.dig("declared", "color")) if reference && reference[:kind] == :current
+        return by_value ? value_match(out, color) : out unless reference && reference[:kind] == :token
+
+        token = @colors[reference[:name]]
+        return out unless token
+
+        expected = Color.with_opacity(token["light"], reference[:opacity])
+        if Color.close?(expected, color, tolerance: 3.0 / 255)
+          out.merge("r" => token["light"]["r"], "g" => token["light"]["g"], "b" => token["light"]["b"],
+                    "opacity" => reference[:opacity], "var" => reference[:name])
+        else
+          warn(el.dig("attrs", "data-slot") || el["tag"],
+               "#{longhand} names #{reference[:name]} but Chrome drew another color; left unbound")
+          out
+        end
+      end
+
+      def value_match(out, color)
+        names = @colors.select { |_, token| Color.close?(token["light"], color, tolerance: 0.5 / 255) }.keys
+        return out unless names.length == 1
+
+        out.merge("var" => names.first, "matched" => "value")
+      end
+
+      def strokes(node, el)
+        widths = stroke_widths(el)
+        return if widths.values.all?(&:zero?)
+
+        side = widths.max_by { |_, width| width }.first
+        css_side = { "t" => "Top", "r" => "Right", "b" => "Bottom", "l" => "Left" }.fetch(side)
+        stroke = paint(el, "border-#{css_side.downcase}-color", el.dig("colors", "border#{css_side}Color"))
+        stroke ||= { "r" => 0.0, "g" => 0.0, "b" => 0.0, "opacity" => 0.0 }
+
+        node["strokes"] = [stroke]
+        node["strokeWeights"] = widths
+      end
+
+      def stroke_widths(el)
+        style = el["style"]
+        %w[Top Right Bottom Left].to_h do |side|
+          width = style["border#{side}Style"] == "none" ? 0.0 : px(style["border#{side}Width"]).to_f
+          [side[0].downcase, width]
+        end
+      end
+
+      def radius(node, el)
+        corners = { "tl" => "TopLeft", "tr" => "TopRight", "br" => "BottomRight", "bl" => "BottomLeft" }
+        values = corners.transform_values { |css| px(el.dig("style", "border#{css}Radius")).to_f }
+        return if values.values.all?(&:zero?)
+
+        node["radius"] = values.transform_values { |value| value > 4096 ? 9999.0 : value.round(2) }
+        corners.each do |key, css|
+          name = radius_var(el.dig("declared", "border-#{css.gsub(/([a-z])([A-Z])/, '\1-\2').downcase}-radius"),
+                            values[key])
+          (node["radiusVars"] ||= {})[key] = name if name
+        end
+      end
+
+      # Box shadows as Figma effects, the empty ring placeholders Tailwind
+      # writes (0 0 #0000) left out.
+      def shadows(css)
+        return [] if css.to_s.empty? || css == "none"
+
+        top_level_commas(css).filter_map do |shadow|
+          parts = Css.split(shadow)
+          inset = parts.delete("inset")
+          color_text = parts.find { |part| !part.match?(/\A-?[\d.]+(px)?\z/) }
+          lengths = (parts - [color_text]).map { |part| px(part).to_f }
+          color = Color.parse(color_text)
+          next if color.nil? || color["a"].zero?
+
+          x, y, blur, spread = (lengths + [0.0, 0.0, 0.0, 0.0]).first(4)
+          { "type" => inset ? "INNER_SHADOW" : "DROP_SHADOW", "color" => color, "x" => x, "y" => y,
+            "blur" => blur, "spread" => spread }
+        end
+      end
+
+      def top_level_commas(css)
+        parts = []
+        depth = 0
+        current = +""
+        css.each_char do |ch|
+          depth += 1 if ch == "("
+          depth -= 1 if ch == ")"
+          if ch == "," && depth.zero?
+            parts << current.strip
+            current = +""
+          else
+            current << ch
+          end
+        end
+        parts << current.strip unless current.strip.empty?
+        parts
+      end
+
+      # --- spacing ----------------------------------------------------------
+
+      def padding(el)
+        style = el["style"]
+        declared = el["declared"] || {}
+        out = {}
+        vars = {}
+        { "t" => "Top", "r" => "Right", "b" => "Bottom", "l" => "Left" }.each do |key, side|
+          value = px(style["padding#{side}"]).to_f.round(2)
+          out[key] = value
+          name = spacing_var(declared["padding-#{side.downcase}"], value)
+          vars[key] = name if name
+        end
+        out["vars"] = vars unless vars.empty?
+        out
+      end
+
+      def gap(el, longhand)
+        computed = el.dig("style", longhand == "row-gap" ? "rowGap" : "columnGap")
+        value = px(computed).to_f.round(2)
+        out = { "value" => value }
+        name = spacing_var(el.dig("declared", longhand), value)
+        out["var"] = name if name
+        out
+      end
+
+      # The spacing variable a declared value names, when its step times
+      # the spacing unit is the pixel value Chrome computed.
+      def spacing_var(declared, pixels)
+        reference = Css.reference(declared)
+        return nil unless reference && reference[:kind] == :spacing
+
+        step = reference[:step]
+        value = (step * @spacing).round(2)
+        return nil unless (value - pixels.to_f).abs <= 0.5
+
+        label = step == step.to_i ? step.to_i.to_s : step.to_s.tr(".", "_")
+        name = "spacing/#{label}"
+        syntax = if step == 1
+                   "var(--spacing)"
+                 else
+                   "calc(var(--spacing) * #{step == step.to_i ? step.to_i : step})"
+                 end
+        @sizes[name] = { "value" => value, "codeSyntax" => syntax }
+        name
+      end
+
+      def radius_var(declared, pixels)
+        reference = Css.reference(declared)
+        return nil unless reference && reference[:kind] == :radius
+
+        expression = reference[:expression]
+        if expression == "var(--radius)"
+          name = "radius"
+          value = @radius
+        else
+          name = @radius_names[expression] || "radius/#{expression.gsub(/[^a-z0-9.]+/, "-")}"
+          value = radius_value(expression)
+        end
+        return nil unless value && (value - pixels).abs <= 0.5
+
+        @sizes[name] =
+          { "value" => value.round(2), "codeSyntax" => name == "radius" ? "var(--radius)" : "var(--#{name})" }
+        name
+      end
+
+      def radius_value(expression)
+        if (times = expression.match(/\Acalc\(var\(--radius\)\*([\d.]+)\)\z/))
+          @radius * times[1].to_f
+        elsif (minus = expression.match(/\Acalc\(var\(--radius\)-([\d.]+)px\)\z/))
+          @radius - minus[1].to_f
+        end
+      end
+
+      # --- text -------------------------------------------------------------
+
+      def text(run, owner, ctx, name, by_value: false)
+        style = owner["style"]
+        rect = run["rect"]
+        weight = style["fontWeight"].to_i
+        size = px(style["fontSize"]).to_f
+        line = style["lineHeight"] == "normal" ? nil : px(style["lineHeight"]).to_f.round(2)
+        node = { "type" => "TEXT", "name" => name, "characters" => run["text"],
+                 "x" => rect["x"].round(2), "y" => rect["y"].round(2), "w" => rect["w"].round(2),
+                 "h" => rect["h"].round(2), "style" => text_style(owner, size, weight, line),
+                 "align" => TEXT_ALIGN.fetch(style["textAlign"], "LEFT") }
+        node["case"] = "UPPER" if style["textTransform"] == "uppercase"
+        node["decoration"] = "UNDERLINE" if style["textDecorationLine"].to_s.include?("underline")
+        fill = paint(owner, "color", owner.dig("colors", "color"), by_value: by_value)
+        node["fills"] = fill ? [fill] : []
+        node["sizing"] = text_sizing(ctx, run)
+        role = @roles[name]
+        node["property"] = role[:text] if role&.key?(:text)
+        node
+      end
+
+      def text_sizing(ctx, run)
+        multi = run["lines"].to_i > 1
+        case ctx && ctx[:mode]
+        when "VERTICAL" then { "h" => ctx[:stretch] ? "FILL" : "HUG", "v" => "HUG", "wrap" => ctx[:stretch] || multi }
+        when "GRID" then { "h" => "FILL", "v" => "HUG", "wrap" => true }
+        when "NONE" then { "h" => "FIXED", "v" => "FIXED", "wrap" => multi }
+        else { "h" => multi ? "FIXED" : "HUG", "v" => "HUG", "wrap" => multi }
+        end
+      end
+
+      # The text style a run wears, named by the token its size came from
+      # and its weight: text-sm/medium.
+      def text_style(owner, size, weight, line)
+        reference = Css.reference(owner.dig("declared", "font-size"))
+        size_name = if reference && reference[:kind] == :token && reference[:name].start_with?("text-")
+                      reference[:name]
+                    else
+                      TEXT_SCALE.fetch(size.round(2), "text-#{size.round}px")
+                    end
+        weight_name = WEIGHT_NAMES.fetch(weight, weight.to_s)
+        name = "#{size_name}/#{weight_name}"
+        family = owner.dig("style", "fontFamily").to_s.split(",").first.to_s.delete("\"'").strip
+        warn(name, "font #{family.inspect} is not #{FONT}; #{FONT} used") unless family.casecmp?(FONT)
+        letter = owner.dig("style", "letterSpacing") == "normal" ? 0.0 : px(owner.dig("style", "letterSpacing")).to_f
+        @text_styles[name] ||= { "family" => FONT, "weight" => weight, "size" => size, "lineHeight" => line,
+                                 "letterSpacing" => letter.round(3) }
+        name
+      end
+
+      # --- inputs, icons and nested components ------------------------------
+
+      # An input draws its value or placeholder inside its own box, so it
+      # becomes a frame holding that text.
+      def input(el, ctx)
+        name = el.dig("attrs", "data-slot") || el["tag"]
+        frame = box(el, ctx, name)
+        layout = { "mode" => "HORIZONTAL", "primary" => "MIN", "counter" => "CENTER", "gap" => { "value" => 0 },
+                   "padding" => padding(el) }
+        frame["layout"] = layout
+        facts = el["input"] || {}
+        shown = facts["value"].to_s.empty? ? facts["placeholder"].to_s : facts["value"].to_s
+        return frame.merge("children" => []) if shown.empty?
+
+        owner = el
+        if facts["value"].to_s.empty?
+          owner = el.merge("colors" => el["colors"].merge("color" => facts["placeholderColor"]),
+                           "declared" => (el["declared"] || {}).merge("color" => el.dig("declared",
+                                                                                        "placeholder-color")))
+        end
+        inner_w = frame["w"] - layout["padding"]["l"] - layout["padding"]["r"]
+        run = { "text" => shown, "lines" => 1, "rect" => { "x" => layout["padding"]["l"], "y" => 0, "w" => inner_w,
+                                                           "h" => frame["h"] } }
+        node = text(run, owner, { mode: "HORIZONTAL" }, "placeholder", by_value: true)
+        node["sizing"] = { "h" => "FILL", "v" => "HUG", "wrap" => false }
+        role = @roles["placeholder"]
+        node["property"] = role[:text] if role
+        frame.merge("children" => [node])
+      end
+
+      def icon(el, ctx)
+        name = icon_name(el)
+        @icons[name] ||= self.class.portable_svg(el["svg"], black: true) if name
+        warn("icon", "an icon the plan does not know; drawn as a vector") unless name
+        fill = paint(el, "color", el.dig("colors", "color"))
+        node = { "type" => "ICON", "name" => name ? "icon/#{name}" : "icon", "icon" => name,
+                 "svg" => self.class.portable_svg(el["svg"]),
+                 "x" => el.dig("rect", "x").round(2), "y" => el.dig("rect", "y").round(2),
+                 "w" => el.dig("rect", "w").round(2), "h" => el.dig("rect", "h").round(2),
+                 "sizing" => { "h" => "FIXED", "v" => "FIXED" } }
+        node["color"] = fill if fill
+        role = @roles["icon:#{ctx && ctx[:parent] && ctx[:parent].dig("attrs", "data-slot")}"] || @roles["icon"]
+        node["swap"] = role[:swap] if role&.key?(:swap)
+        node
+      end
+
+      # The icon's name: from an attribute when the markup carries one, else
+      # by its drawing, which is the same wherever the icon renders.
+      def icon_name(el)
+        attrs = el["attrs"] || {}
+        attrs["data-icon"] || attrs["data-name"] || @icon_shapes[self.class.shape(el["svg"])]
+      end
+
+      # A Poetry component inside another becomes an instance of its
+      # component set, never a copy of its layers.
+      def instance(el, ctx, title)
+        attrs = el["attrs"] || {}
+        props = {}
+        props["variant"] = attrs["data-variant"] if attrs["data-variant"]
+        props["size"] = attrs["data-size"] if attrs["data-size"]
+        runs = []
+        collect_text(el, runs)
+        node = { "type" => "INSTANCE", "name" => title, "component" => nested_target(title), "props" => props,
+                 "x" => el.dig("rect", "x").round(2), "y" => el.dig("rect", "y").round(2),
+                 "w" => el.dig("rect", "w").round(2), "h" => el.dig("rect", "h").round(2),
+                 "sizing" => sizing(el, ctx) }
+        node["texts"] = { "Label" => runs.join(" ") } unless runs.empty?
+        node
+      end
+
+      def collect_text(el, runs)
+        Array(el["children"]).each do |kid|
+          kid["kind"] == "text" ? runs << kid["text"] : collect_text(kid, runs)
+        end
+      end
+
+      # --- helpers ----------------------------------------------------------
+
+      def px(css)
+        Tokens.pixels(css)
+      end
+
+      def warn(where, message)
+        @warnings << "#{where}: #{message}"
+      end
+    end
+  end
+end

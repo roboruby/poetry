@@ -1,0 +1,37 @@
+# frozen_string_literal: true
+
+$LOAD_PATH.unshift File.expand_path("../lib", __dir__)
+require "poetry/figma"
+require "minitest/autorun"
+require "json"
+
+module FigmaFixtures
+  FIXTURES = File.expand_path("fixtures", __dir__)
+
+  def facts
+    @facts ||= JSON.parse(File.read(File.join(FIXTURES, "facts.json")))
+  end
+
+  def color_names
+    Poetry::Figma::Tokens.color_names(File.read(File.join(FIXTURES, "tokens.css")))
+  end
+
+  def compiler
+    collection = Poetry::Figma::Tokens.color_collection(color_names, facts.dig("tokens", "colors"))
+    colors = collection["variables"].to_h { |variable| [variable["name"], variable["values"]] }
+    icons = %w[plus circle-alert].to_h do |name|
+      [Poetry::Figma::Compiler.shape(facts.dig("cells", "icons|icon=#{name}", "svg")), name]
+    end
+    Poetry::Figma::Compiler.new(
+      colors: colors, spacing: 4.0, radius: 10.0,
+      radius_names: Poetry::Figma::Tokens.radius_names(File.read(File.join(FIXTURES, "tailwind-theme.css"))),
+      components: %w[poetry/ui/button poetry/ui/badge poetry/ui/input poetry/ui/alert poetry/ui/card],
+      icon_shapes: icons
+    )
+  end
+
+  # Every node in a tree, depth first.
+  def nodes(tree)
+    [tree] + Array(tree["children"]).flat_map { |child| nodes(child) }
+  end
+end

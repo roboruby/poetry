@@ -1,0 +1,118 @@
+# frozen_string_literal: true
+
+require "digest"
+require "json"
+
+module Poetry
+  module Figma
+    # The build plan: everything the Figma plugin needs to build or update a
+    # library, as one JSON document. It is deterministic - the same code
+    # and theme produce the same bytes - and every object in it carries a
+    # stable id and a content hash. The applier finds each object in the
+    # file by its id and skips it when the hash matches, so applying the
+    # same plan twice changes nothing.
+    #
+    # @example
+    #   plan = Poetry::Figma::Plan.new(theme: "default")
+    #   plan.component(id: "poetry/ui/badge", name: "Badge", ...)
+    #   File.write("plan.json", plan.to_json)
+    class Plan
+      # The plan format's version; the applier refuses a plan it does not know.
+      FORMAT = 1
+
+      # @param theme [String] the theme the plan was rendered in
+      # @param poetry [String] the Poetry version
+      def initialize(theme:, poetry:)
+        @theme = theme
+        @poetry = poetry
+        @collections = []
+        @text_styles = {}
+        @icons = {}
+        @components = []
+        @warnings = []
+      end
+
+      # Adds a variable collection (see {Tokens}).
+      def collection(collection)
+        @collections << collection
+        self
+      end
+
+      # Adds the text styles the compiler found.
+      def text_styles(styles)
+        @text_styles.merge!(styles)
+        self
+      end
+
+      # Adds icons: name => svg markup.
+      def icons(icons)
+        @icons.merge!(icons)
+        self
+      end
+
+      # Adds warnings, one line each.
+      def warnings(lines)
+        @warnings.concat(lines)
+        self
+      end
+
+      # Adds a component (a set of variants, or one component when it has a single variant).
+      #
+      # @param id [String] the registry path, e.g. "poetry/ui/button"
+      # @param name [String] the name Figma shows
+      # @param axes [Array<Hash>] [{"name", "values", "default"}]
+      # @param variants [Array<Hash>] [{"props" => {axis => value}, "tree" => node}]
+      # @param description [String]
+      # @param docs [String, nil] the documentation page
+      # @param properties [Array<Hash>] the TEXT, SLOT and INSTANCE_SWAP properties
+      def component(id:, name:, axes:, variants:, description:, docs: nil, properties: [])
+        @components << {
+          "id" => id, "name" => name, "description" => description, "docs" => docs,
+          "axes" => axes, "properties" => properties,
+          "variants" => variants.map do |variant|
+            key = variant_key(axes, variant["props"])
+            body = { "props" => variant["props"], "tree" => variant["tree"] }
+            body.merge("id" => "#{id}##{key}", "key" => key, "hash" => digest(body))
+          end
+        }
+        self
+      end
+
+      # The plan as a Hash.
+      #
+      # @return [Hash]
+      def to_h
+        body = {
+          "collections" => @collections,
+          "textStyles" => @text_styles.sort.map { |name, style| style.merge("id" => "text/#{name}", "name" => name) },
+          "icons" => @icons.sort.map { |name, svg| { "id" => "icon/#{name}", "name" => "icon/#{name}", "svg" => svg } },
+          "components" => @components
+        }
+        { "format" => FORMAT, "poetry" => @poetry, "theme" => @theme, "hash" => digest(body), "warnings" => @warnings }
+          .merge(body)
+      end
+
+      # The plan as JSON.
+      #
+      # @return [String]
+      def to_json(*)
+        JSON.pretty_generate(to_h)
+      end
+
+      # Figma's name for a variant: "variant=outline, size=sm", in axis order.
+      #
+      # @return [String]
+      def variant_key(axes, props)
+        return "default" if axes.empty?
+
+        axes.map { |axis| "#{axis["name"]}=#{props.fetch(axis["name"])}" }.join(", ")
+      end
+
+      private
+
+      def digest(value)
+        Digest::SHA256.hexdigest(JSON.generate(value))[0, 16]
+      end
+    end
+  end
+end

@@ -26,6 +26,10 @@ tests and gates; read the gem's file before working in it.
   private Jumpstart Pro checkout from `JUMPSTART_PRO_PATH` and skip without
   one. Jumpstart Pro is commercial: never copy its markup, view code or
   comments into the tree (the gem's AGENTS.md has the rule).
+- `gems/poetry-figma` — the Figma integration's S0 spike: the compiler from
+  rendered components to a Figma build plan, the TypeScript plugin that
+  applies it, and the local bridge. Outside the family release and its
+  `rake family` run until it is added; its gem's AGENTS.md has the rules.
 - `tools/releaser/` — versions, changelog dates, notes, build, sign, verify,
   push; its own small bundle and tests.
 - `tools/minifier/` — the release's JavaScript minifier (esbuild, pinned).
