@@ -142,10 +142,22 @@ module Poetry
           return text(kids.first, kids.first["owner"] || el, ctx, name)
         end
 
+        if inline_run?(el, kids)
+          return rich_text(el, kids, ctx, name) if plain?(el)
+
+          # A decorated block of inline content: its box, holding the one text.
+          frame = box(el, ctx, name)
+          frame["layout"] = { "mode" => "VERTICAL", "primary" => "MIN", "counter" => "MIN", "gap" => { "value" => 0 },
+                              "padding" => padding(el) }
+          inner = { mode: "VERTICAL", parent: el, stretch: true, flow: "block", parent_sizing: frame["sizing"] }
+          frame["children"] = [rich_text(el, kids, inner, "text")]
+          return frame
+        end
+
         frame = box(el, ctx, name)
         layout = layout(el, kids)
         frame["layout"] = layout
-        gaps = layout.delete("gaps")
+        gaps = layout.delete("gaps") || measured_gaps(el, kids, layout)
         child_ctx = { mode: layout["mode"], parent: el, stretch: layout.delete("stretch"), grid: layout["grid"],
                       flow: layout.delete("flow"), wrap: layout["wrap"], parent_sizing: frame["sizing"],
                       all_grow: all_grow?(kids) }
@@ -176,6 +188,91 @@ module Poetry
         frame
       end
 
+      # In a flex row or column, the distance between consecutive children as
+      # Chrome laid them out, when margins made it differ from the gap: the
+      # smallest becomes the gap (negative if need be, which Figma allows) and
+      # the rest become spacers. Nil when the gap alone accounts for it.
+      def measured_gaps(el, kids, layout)
+        return nil unless %w[VERTICAL HORIZONTAL].include?(layout["mode"]) && !layout["wrap"]
+        return nil unless kids.length > 1 && kids.all? { |kid| kid["kind"] == "element" }
+        return nil if kids.any? { |kid| OUT_OF_FLOW.include?(kid.dig("style", "position")) }
+        return nil if el.dig("style", "flexDirection").to_s.end_with?("reverse")
+
+        start, size = layout["mode"] == "VERTICAL" ? %w[y h] : %w[x w]
+        gaps = kids.each_cons(2).map do |before, after|
+          (after.dig("rect", start).to_f - (before.dig("rect", start).to_f + before.dig("rect", size).to_f)).round(2)
+        end
+        declared = layout.dig("gap", "value").to_f
+        return nil if gaps.all? { |gap| (gap - declared).abs <= 0.5 }
+
+        smallest = gaps.min
+        layout["gap"] = { "value" => smallest }.merge(layout["gap"].slice("var").select do
+          (smallest - declared).abs <= 0.5
+        end)
+        warn(el.dig("attrs", "data-slot") || el["tag"], "margins change the spacing between children: spacer layers")
+        gaps
+      end
+
+      # Text mixed with inline elements (a link, code, strong in a paragraph)
+      # flows as one text in CSS; stacked as separate layers it would not.
+      def inline_run?(el, kids)
+        return false unless %w[block list-item table-cell].include?(el.dig("style", "display"))
+        return false unless kids.any? { |kid| kid["kind"] == "text" } && kids.any? { |kid| kid["kind"] == "element" }
+
+        kids.all? { |kid| kid["kind"] == "text" || inline_element?(kid) }
+      end
+
+      def inline_element?(el)
+        return false unless el.dig("style", "display") == "inline"
+        return false if %w[svg input select textarea img].include?(el["tag"])
+        return false if el.dig("attrs", "data-component")
+
+        Array(el["children"]).all? { |kid| kid["kind"] == "text" || inline_element?(kid) }
+      end
+
+      # One text for an inline run, each inline element's look as a styled range.
+      def rich_text(el, kids, ctx, name)
+        segments = []
+        walk = lambda do |nodes, owner|
+          nodes.each do |kid|
+            if kid["kind"] == "text"
+              segments << [kid, kid["owner"] || owner]
+            else
+              walk.call(Array(kid["children"]), kid)
+            end
+          end
+        end
+        walk.call(kids, el)
+        characters = +""
+        spans = []
+        previous = nil
+        segments.each do |run, owner|
+          characters << " " if !characters.empty? && (run["spaceBefore"] || previous&.dig("spaceAfter"))
+          start = characters.length
+          characters << run["text"]
+          spans << [start, characters.length, owner]
+          previous = run
+        end
+        line = px(el.dig("style", "lineHeight")).to_f
+        lines = line.positive? ? (el.dig("rect", "h").to_f / line).round.clamp(1, 1000) : 1
+        run = { "text" => characters, "lines" => lines, "rect" => el["rect"] }
+        node = text(run, el, ctx, name)
+        ranges = spans.filter_map do |start, finish, owner|
+          next if owner.equal?(el)
+
+          owner_line = owner.dig("style", "lineHeight")
+          style = text_style(owner, px(owner.dig("style", "fontSize")).to_f, owner.dig("style", "fontWeight").to_i,
+                             owner_line == "normal" ? nil : px(owner_line).to_f.round(2))
+          fill = paint(owner, "color", owner.dig("colors", "color"))
+          range = { "start" => start, "end" => finish }
+          range["style"] = style if style != node["style"]
+          range["fills"] = [fill] if fill && fill != node.dig("fills", 0)
+          range if range.length > 2
+        end
+        node["ranges"] = ranges unless ranges.empty?
+        node
+      end
+
       # Whether every in-flow element child grows.
       def all_grow?(kids)
         flow = kids.select { |kid| kid["kind"] == "element" && !OUT_OF_FLOW.include?(kid.dig("style", "position")) }
@@ -194,7 +291,9 @@ module Poetry
           extra = (gaps[index].to_f - base).round(2)
           next unless index < gaps.length && extra > 0.5
 
-          out << { "type" => "FRAME", "name" => "spacer", "x" => 0, "y" => 0, "w" => 1, "h" => extra,
+          across = layout["mode"] == "HORIZONTAL"
+          out << { "type" => "FRAME", "name" => "spacer", "x" => 0, "y" => 0, "w" => across ? extra : 1,
+                   "h" => across ? 1 : extra,
                    "sizing" => { "h" => "FIXED", "v" => "FIXED" }, "fills" => [], "clips" => false,
                    "layout" => { "mode" => "VERTICAL", "padding" => { "t" => 0, "r" => 0, "b" => 0, "l" => 0 } },
                    "children" => [] }

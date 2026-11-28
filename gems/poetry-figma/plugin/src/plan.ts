@@ -51,6 +51,7 @@ export interface FrameSpec extends Base {
 export interface TextSpec extends Base {
   type: "TEXT"; characters: string; style: string; align: "LEFT" | "CENTER" | "RIGHT" | "JUSTIFIED"
   case?: "UPPER"; decoration?: "UNDERLINE"; fills?: Paint[]; property?: string
+  ranges?: { start: number; end: number; style?: string; fills?: Paint[] }[]
 }
 export interface IconSpec extends Base { type: "ICON"; icon: string | null; svg: string; color?: Paint; swap?: string }
 export interface InstanceSpec extends Base {

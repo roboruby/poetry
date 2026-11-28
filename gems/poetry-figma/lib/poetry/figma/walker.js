@@ -85,7 +85,9 @@
         const range = document.createRange();
         range.selectNodeContents(child);
         const r = range.getBoundingClientRect();
+        // Whether CSS kept a space before or after the run, for joining runs into one text.
         node.children.push({ kind: "text", text, lines: range.getClientRects().length,
+          spaceBefore: /^\s/.test(child.textContent), spaceAfter: /\s$/.test(child.textContent),
           rect: { x: r.left - origin.left, y: r.top - origin.top, w: r.width, h: r.height } });
       } else if (child.nodeType === Node.ELEMENT_NODE) {
         const childStyle = getComputedStyle(child);

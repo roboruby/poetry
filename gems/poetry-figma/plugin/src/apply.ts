@@ -618,6 +618,12 @@ async function buildText(spec: TextSpec, parent: Parent, ctx: Context): Promise<
   if (spec.case) text.textCase = spec.case
   if (spec.decoration) text.textDecoration = spec.decoration
   if (spec.property) text.setSharedPluginData(NS, "property", spec.property)
+  // An inline run's pieces keep their own look (a link's color, code's font).
+  for (const range of spec.ranges || []) {
+    const style = range.style ? ctx.styles.get(range.style) : undefined
+    if (style) await text.setRangeTextStyleIdAsync(range.start, range.end, style.id)
+    if (range.fills) text.setRangeFills(range.start, range.end, paints(range.fills, ctx))
+  }
   const sizing = spec.sizing || { h: "HUG", v: "HUG" }
   if (sizing.h === "FIXED") {
     text.textAutoResize = "HEIGHT"
