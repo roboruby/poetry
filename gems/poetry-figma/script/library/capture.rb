@@ -7,9 +7,15 @@
 #
 # Runs inside a Rails app's bundle; poetry-ui's test host stands in for one:
 #
-#   cd gems/poetry-ui && bundle exec ruby ../poetry-figma/script/library/capture.rb [component ...]
+#   cd gems/poetry-ui && bundle exec ruby ../poetry-figma/script/library/capture.rb \
+#     [--theme <name>] [--mode light|dark] [component ...]
 #
-# Writes, under gems/poetry-figma/tmp/library/:
+# A theme and mode make a file of their own (Starter allows one variable
+# mode): the theme's own Tailwind build stands in for the host's
+# stylesheet, and dark mode puts .dark on the page.
+#
+# Writes, under gems/poetry-figma/tmp/library/ (the default theme in light)
+# or tmp/themes/<theme>-<mode>/:
 #   plan.json      the build plan
 #   report.json    per component: the example used, variants built and dropped, warnings
 #   chrome/*.png   each variant at 2x, named like the plugin's exports
@@ -25,10 +31,29 @@ require "rack/mock"
 require "yaml"
 
 FIGMA = File.expand_path("../..", __dir__)
-OUT = File.join(FIGMA, "tmp/library")
+THEME = (index = ARGV.index("--theme")) ? ARGV.slice!(index, 2).last : "default"
+MODE = (index = ARGV.index("--mode")) ? ARGV.slice!(index, 2).last : "light"
+abort "--mode is light or dark" unless %w[light dark].include?(MODE)
+abort "unknown theme #{THEME}: #{Poetry::Ui::Themes.names.join(", ")}" unless Poetry::Ui::Themes.names.include?(THEME)
+OUT = if THEME == "default" && MODE == "light"
+        File.join(FIGMA, "tmp/library")
+      else
+        File.join(FIGMA, "tmp/themes/#{THEME}-#{MODE}")
+      end
 FileUtils.mkdir_p(%w[pages chrome].map { |dir| File.join(OUT, dir) })
 FileUtils.rm_f(Dir[File.join(OUT, "chrome/*.png")])
-Poetry::Figma::Fonts.install(File.join(OUT, "fonts"))
+FileUtils.rm_f(File.join(OUT, "background.json"))
+FONTS = File.join(FIGMA, "tmp/fonts")
+WHITE = [255, 255, 255].freeze
+Poetry::Figma::Fonts.install(FONTS)
+
+# The theme's own build, compiled as the test host compiles its stylesheet
+# (rake browser:assets), served in its place.
+require "rake"
+load Poetry::Ui.root.join("rakelib/css.rake").to_s
+# Every Style class loaded first, as the host's asset task boots: the safelist is built from them.
+Rails.application.eager_load!
+THEME_CSS = poetry_ui_compile_tailwind(theme: THEME, extra_sources: poetry_ui_preview_sources)
 
 # Components the library does not build (yet): icons are their own
 # components, and these render nothing a static frame can hold.
@@ -229,6 +254,8 @@ def write_page(name, cells, open: false)
     html: "#{FONT_CSS}<div class=\"pf-page#{" pf-open" if open}\">#{cells.join("\n")}</div>".html_safe,
     layout: "component_preview"
   )
+  # Dark mode is the .dark class on the root, as an app sets it.
+  html = html.sub(/<html([^>]*)>/) { %(<html#{Regexp.last_match(1)} class="dark">) } if MODE == "dark"
   File.write(File.join(OUT, "pages/#{name}"), html)
   name
 end
@@ -326,7 +353,9 @@ end
 # --- reading every page through Chrome --------------------------------------
 
 app = Rack::Builder.new do
+  map("/pf/fonts") { run Rack::Files.new(FONTS) }
   map("/pf") { run Rack::Files.new(OUT) }
+  map("/assets/poetry.css") { run ->(_env) { [200, { "content-type" => "text/css" }, [THEME_CSS]] } }
   run Rails.application
 end.to_app
 Capybara.register_driver(:poetry_figma) do |rack|
@@ -423,6 +452,12 @@ pages.each do |component|
     # Anchored panels are placed a frame or two after their controllers connect.
     sleep 0.4 if open
     read = Poetry::Figma::Capture.new(page).read(token_names.map { |entry| entry[:name] })
+    # The page's color, which parity puts Figma's transparent pixels on (white in light mode).
+    unless File.exist?(File.join(OUT, "background.json"))
+      body = Poetry::Figma::Color.parse(browser.evaluate("getComputedStyle(document.body).backgroundColor"))
+      rgb = body && body["a"].positive? ? body.values_at("r", "g", "b").map { |channel| (channel * 255).round } : WHITE
+      File.write(File.join(OUT, "background.json"), JSON.generate(rgb))
+    end
     if facts[path]
       facts[path]["cells"].concat(read["cells"])
     else
@@ -526,7 +561,7 @@ end
 
 built = pages.select { |component| facts[component["path"]] }
 probe = facts.values.first.fetch("tokens")
-color_collection = Poetry::Figma::Tokens.color_collection(token_names, probe.fetch("colors"))
+color_collection = Poetry::Figma::Tokens.color_collection(token_names, probe.fetch("colors"), first: MODE)
 colors = color_collection["variables"].to_h { |variable| [variable["name"], variable["values"]] }
 radius_names = Poetry::Figma::Tokens.radius_names(File.read(File.join(Poetry::Core.root, "tokens/tailwind-theme.css")))
 
@@ -567,6 +602,7 @@ text_properties = derived.transform_values do |found|
   found.dig("code", "texts").find { |_, hint| hint["to"] == "content" }&.first
 end
 compiler = Poetry::Figma::Compiler.new(
+  mode: MODE,
   colors: colors, spacing: Poetry::Figma::Tokens.pixels(probe["spacing"]),
   radius: Poetry::Figma::Tokens.pixels(probe["radius"]), radius_names: radius_names,
   # A nested instance reads its style axes off the element; its open and state axes stay at rest.
@@ -586,7 +622,7 @@ compiler = Poetry::Figma::Compiler.new(
   end
 )
 
-plan = Poetry::Figma::Plan.new(theme: "default", poetry: Poetry::Figma::VERSION)
+plan = Poetry::Figma::Plan.new(theme: THEME, poetry: Poetry::Figma::VERSION, mode: MODE)
 order.each do |path|
   component = built.find { |entry| entry["path"] == path }
   before = compiler.warnings.length

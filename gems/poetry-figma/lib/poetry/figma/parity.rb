@@ -28,7 +28,9 @@ module Poetry
 
       # @param chrome [String] the directory of Chrome's renders
       # @param figma [String] the directory of Figma's exports, the same file names
-      def initialize(chrome, figma)
+      # @param background [Array<Integer>] the page color both pictures are flattened onto
+      def initialize(chrome, figma, background: [255, 255, 255])
+        @background = background
         @chrome = chrome
         @figma = figma
       end
@@ -131,8 +133,8 @@ module Poetry
         total = 0
         height.times do |y|
           width.times do |x|
-            left = white(chrome, x, y)
-            right = white(figma, x, y)
+            left = over(chrome, x, y)
+            right = over(figma, x, y)
             delta = left.zip(right).map { |l, r| (l - r).abs }
             differing += 1 if delta.max > THRESHOLD
             total += delta.sum / 3.0
@@ -144,12 +146,12 @@ module Poetry
           "differing" => (differing.to_f / count).round(4), "mean" => (total / count).round(2) }
       end
 
-      # A pixel composited over white, as three channels.
-      def white(image, x, y)
+      # A pixel composited over the page's background, as three channels.
+      def over(image, x, y)
         index = ((y * image.width) + x) * 4
         r, g, b, a = image.pixels[index, 4]
         alpha = a / 255.0
-        [r, g, b].map { |channel| ((channel * alpha) + (255 * (1 - alpha))).round }
+        [r, g, b].zip(@background).map { |channel, page| ((channel * alpha) + (page * (1 - alpha))).round }
       end
     end
   end

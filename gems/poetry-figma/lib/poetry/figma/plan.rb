@@ -22,8 +22,10 @@ module Poetry
 
       # @param theme [String] the theme the plan was rendered in
       # @param poetry [String] the Poetry version
-      def initialize(theme:, poetry:)
+      # @param mode [String] the color mode it was rendered in (light or dark)
+      def initialize(theme:, poetry:, mode: "light")
         @theme = theme
+        @mode = mode
         @poetry = poetry
         @collections = []
         @text_styles = {}
@@ -98,7 +100,8 @@ module Poetry
           "icons" => @icons.sort.map { |name, svg| { "id" => "icon/#{name}", "name" => "icon/#{name}", "svg" => svg } },
           "components" => @components
         }
-        { "format" => FORMAT, "poetry" => @poetry, "theme" => @theme, "hash" => digest(body), "warnings" => @warnings }
+        { "format" => FORMAT, "poetry" => @poetry, "theme" => @theme, "mode" => @mode, "hash" => digest(body),
+          "warnings" => @warnings }
           .merge(body)
       end
 

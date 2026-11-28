@@ -76,6 +76,6 @@ export interface PlanComponent {
 }
 
 export interface Plan {
-  format: number; poetry: string; theme: string; hash: string; warnings: string[]
+  format: number; poetry: string; theme: string; mode?: string; hash: string; warnings: string[]
   collections: PlanCollection[]; textStyles: PlanTextStyle[]; icons: PlanIcon[]; components: PlanComponent[]
 }

@@ -36,6 +36,10 @@ export async function apply(plan: Plan, options: Options = {}): Promise<Report> 
   const started = Date.now()
   const report: Report = { created: 0, updated: 0, unchanged: 0, warnings: [] }
   const page = await poetryPage()
+  // A file per theme and mode (one variable mode on Starter): the page says which.
+  const mode = plan.mode || "light"
+  const title = plan.theme === "default" && mode === "light" ? "Poetry" : `Poetry · ${plan.theme} · ${mode}`
+  if (page.name !== title) page.name = title
   const fonts = await interFonts()
   for (const style of new Set(plan.textStyles.map((s) => s.weight))) await figma.loadFontAsync(fonts(style))
   const ctx: Context = {

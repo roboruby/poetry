@@ -148,7 +148,10 @@ when "erb"
 when "parity"
   chrome, figma = args
   abort "poetry-figma parity <chrome-dir> <figma-dir>" unless chrome && figma
-  rows = Poetry::Figma::Parity.new(chrome, figma).report
+  # A capture in dark mode records its page color beside its pictures; Figma's transparent pixels go on it.
+  page = File.join(File.dirname(File.expand_path(chrome)), "background.json")
+  background = File.exist?(page) ? JSON.parse(File.read(page)) : [255, 255, 255]
+  rows = Poetry::Figma::Parity.new(chrome, figma, background: background).report
   rows.each do |row|
     size = row["same_size"] ? "same size" : "SIZE #{row["chrome"].join("x")} vs #{row["figma"].join("x")}"
     puts format("%-58s %-22s differing %6.2f%%  mean %5.2f", row["name"], size, row["differing"] * 100, row["mean"])

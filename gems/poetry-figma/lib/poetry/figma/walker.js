@@ -110,6 +110,9 @@
   // element whose color is the token computes to an absolute color, so
   // relative colors (oklch(from var(--x) ...)) arrive resolved.
   function probeTokens() {
+    // A dark page's light probe would inherit .dark from the root: probe with the root light.
+    const darkRoot = document.documentElement.classList.contains("dark");
+    if (darkRoot) document.documentElement.classList.remove("dark");
     const out = {};
     const light = document.createElement("div");
     const dark = document.createElement("div");
@@ -134,6 +137,7 @@
     const spacing = getComputedStyle(sizer).width;
     light.remove();
     dark.remove();
+    if (darkRoot) document.documentElement.classList.add("dark");
     return { colors: out, radius, spacing };
   }
 

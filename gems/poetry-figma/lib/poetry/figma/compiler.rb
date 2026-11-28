@@ -65,9 +65,12 @@ module Poetry
       # @param icon_shapes [Hash{String => String}] an icon's drawing (see {.shape}) => its name
       # @param text_properties [Hash{String => String, nil}] component => the TEXT property its content sets
       # @param component_sizes [Hash{String => Hash{String => Array<Float>}}] component => variant key => [w, h]
+      # @param [String] mode
       def initialize(colors:, spacing:, radius:, radius_names: {}, components: [], icon_shapes: {},
-                     text_properties: {}, component_sizes: {})
+                     text_properties: {}, component_sizes: {}, mode: "light")
         @colors = colors
+        # The color mode Chrome drew in: a token's value in it is what a binding is checked against.
+        @mode = mode
         @spacing = spacing
         @radius = radius
         @radius_names = radius_names
@@ -639,9 +642,9 @@ module Poetry
         token = @colors[reference[:name]]
         return out unless token
 
-        expected = Color.with_opacity(token["light"], reference[:opacity])
+        expected = Color.with_opacity(token[@mode], reference[:opacity])
         if Color.close?(expected, color, tolerance: 3.0 / 255)
-          out.merge("r" => token["light"]["r"], "g" => token["light"]["g"], "b" => token["light"]["b"],
+          out.merge("r" => token[@mode]["r"], "g" => token[@mode]["g"], "b" => token[@mode]["b"],
                     "opacity" => reference[:opacity], "var" => reference[:name])
         else
           warn(el.dig("attrs", "data-slot") || el["tag"],
@@ -651,7 +654,7 @@ module Poetry
       end
 
       def value_match(out, color)
-        names = @colors.select { |_, token| Color.close?(token["light"], color, tolerance: 0.5 / 255) }.keys
+        names = @colors.select { |_, token| Color.close?(token[@mode], color, tolerance: 0.5 / 255) }.keys
         return out unless names.length == 1
 
         out.merge("var" => names.first, "matched" => "value")

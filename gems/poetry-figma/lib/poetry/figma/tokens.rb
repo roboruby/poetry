@@ -60,8 +60,9 @@ module Poetry
       # @param names [Array<Hash>] from {.color_names}
       # @param probed [Hash{String => Hash{String => String}}] name => {"light" => css, "dark" => css},
       #   the computed colors the browser resolved
+      # @param first [String] the mode the file shows: first, so a plan allowing one mode keeps it
       # @return [Hash] the plan's collection
-      def color_collection(names, probed)
+      def color_collection(names, probed, first: "light")
         variables = names.filter_map do |entry|
           values = probed[entry[:name]]
           next unless values
@@ -81,7 +82,8 @@ module Poetry
             "derived" => entry[:derived]
           }
         end
-        { "id" => COLOR_COLLECTION, "name" => "Poetry color", "modes" => %w[light dark], "variables" => variables }
+        modes = first == "dark" ? %w[dark light] : %w[light dark]
+        { "id" => COLOR_COLLECTION, "name" => "Poetry color", "modes" => modes, "variables" => variables }
       end
 
       # The size collection for a plan, from the bindings the compiler
