@@ -100,6 +100,8 @@ module Poetry
 
           if hint["to"] == "content"
             content << { slot: slot, filled: filled }
+          elsif hint["to"] == "items"
+            filled["children"].each { |child| calls << item_call(receiver, hint, child) }
           else
             blocks << [hint["name"], slot, filled]
           end
@@ -108,6 +110,16 @@ module Poetry
           warn("#{snap["id"]}: text property #{property} has no code hint") unless (code["texts"] || {}).key?(property)
         end
 
+        (code["required"] || {}).each do |name, literal|
+          next if arguments.any? { |argument| argument.start_with?("#{name}:") }
+
+          if literal
+            arguments << "#{name}: #{literal}"
+            warn("#{code["helper"]}: #{name}: #{literal} from the component's preview (the design does not show it)")
+          else
+            warn("#{code["helper"]}: #{name}: is required and the design does not give it")
+          end
+        end
         call = "#{code["helper"]}#{"(#{arguments.join(", ")})" unless arguments.empty?}"
         if calls.empty? && blocks.empty? && content.all? { |part| part.key?(:text) } && content.length <= 1
           inline = content.empty? ? "" : " { #{content.first[:text].inspect} }"
@@ -130,6 +142,57 @@ module Poetry
           end
         end
         lines << "#{pad(depth)}<% end %>"
+      end
+
+      # One list item, as its slot call: each keyword read from the part it
+      # renders into (sentinel rendering found which), the content block from
+      # its part. A required keyword nothing shows (an accordion item's value:)
+      # is made from the item's first text, and reported.
+      def item_call(receiver, hint, child)
+        keywords = hint["keywords"] || {}
+        arguments = keywords.except("content").filter_map do |keyword, part|
+          value = text_in(child, part, hint["item"])
+          "#{keyword}: #{value.inspect}" if value
+        end
+        Array(hint["required"]).each do |keyword|
+          next if arguments.any? { |argument| argument.start_with?("#{keyword}:") }
+
+          seed = texts_of(child).first.to_s
+          value = seed.downcase.gsub(/[^a-z0-9]+/, "-").gsub(/\A-|-\z/, "")
+          warn("#{hint["method"]}: #{keyword}: made from the item's text (#{value.inspect})")
+          arguments.unshift("#{keyword}: #{value.inspect}")
+        end
+        content = keywords["content"] && text_in(child, keywords["content"], hint["item"])
+        call = "#{receiver}.#{hint["method"]}#{"(#{arguments.join(", ")})" unless arguments.empty?}"
+        return call unless keywords.key?("content")
+
+        # The item took a block when it was discovered; one the design leaves empty (a closed panel) stays a block.
+        warn("#{hint["method"]}: an item with no content in the design gets an empty block") unless content
+        "#{call} { #{(content || "").inspect} }"
+      end
+
+      # The text of the part named +part+ inside an item (the item itself when the part is the item).
+      def text_in(snap, part, item)
+        return texts_of(snap).join(" ").then { |text| text.empty? ? nil : text } if part == item
+
+        found = find_named(snap, part)
+        found && texts_of(found).join(" ").then { |text| text.empty? ? nil : text }
+      end
+
+      def find_named(snap, name)
+        return snap if snap["name"] == name
+
+        Array(snap["children"]).each do |child|
+          found = find_named(child, name)
+          return found if found
+        end
+        nil
+      end
+
+      def texts_of(snap)
+        return [snap["characters"]] if snap["kind"] == "text"
+
+        Array(snap["children"]).flat_map { |child| texts_of(child) }
       end
 
       def variant_arguments(code, variant)

@@ -117,6 +117,48 @@ module Poetry
           end
         end
 
+        (component["option_parts"] || {}).each do |option, slot|
+          property = title(option)
+          if slot == "placeholder"
+            next if roles.key?("placeholder") || parts[:placeholder].nil?
+
+            roles["placeholder"] = { text: property }
+            properties << { "type" => "TEXT", "name" => property, "default" => parts[:placeholder] }
+          else
+            part = parts[:named][slot] || (slot == root.dig("attrs", "data-slot") && parts[:content])
+            next unless part && part[:text] && !roles.key?(part[:slot])
+
+            roles[part[:slot]] = { text: property }
+            properties << { "type" => "TEXT", "name" => property, "default" => part[:text] }
+          end
+          code["texts"][property] = { "to" => "option", "name" => option }
+        end
+
+        (component["item_parts"] || {}).each do |name, item|
+          next unless lone
+
+          container = parent_of(root, item["item"])
+          next unless container
+
+          property = title(name)
+          if container.equal?(root)
+            roles["items:#{item["item"]}"] = { items: property }
+          else
+            # An unnamed container cannot be found again; its items stay as they are.
+            next if container.dig("attrs", "data-slot").nil? || roles.key?(container.dig("attrs", "data-slot"))
+
+            roles[container.dig("attrs", "data-slot")] = { slot: property }
+          end
+          properties << { "type" => "SLOT", "name" => property }
+          code["slots"][property] = { "to" => "items", "method" => item["method"], "item" => item["item"],
+                                      "keywords" => item["keywords"], "required" => item["required"] }
+        end
+
+        code["required"] = Array(@registry.dig(component["path"], "options")).select { |option| option["required"] }
+                                                                             .to_h do |option|
+          [option["name"], component.dig("example_props", option["name"])]
+        end
+
         content = parts[:content]
         if content && @registry.dig(component["path"], "content")
           property = content[:name]
@@ -172,10 +214,11 @@ module Poetry
       def index(root)
         named = {}
         icons = []
-        nil
+        placeholder = nil
         walk = lambda do |el, parent_slot|
           slot = el.dig("attrs", "data-slot")
           named[slot] ||= describe(el) if slot && el != root
+          placeholder ||= el.dig("input", "placeholder").to_s.then { |text| text.empty? ? nil : text }
           if el["tag"] == "svg"
             name = el.dig("attrs", "data-icon")
             icons << { name: name, parent: parent_slot } if name
@@ -192,7 +235,19 @@ module Poetry
           content = { slot: "text", text: text, name: "Label" } if text
         end
         content[:name] ||= title(content[:slot].delete_prefix("#{dashed}-")) if content
-        { named: named, icons: icons, content: content }
+        { named: named, icons: icons, content: content, placeholder: placeholder }
+      end
+
+      # The element whose children include the first element of a part.
+      def parent_of(el, part)
+        children = Array(el["children"]).select { |child| child["kind"] == "element" }
+        return el if children.any? { |child| child.dig("attrs", "data-slot") == part }
+
+        children.each do |child|
+          found = parent_of(child, part)
+          return found if found
+        end
+        nil
       end
 
       # A part's slot name and, when it holds only text, that text.

@@ -18,7 +18,7 @@ export type Snap =
   | { kind: "icon"; name: string }
   | { kind: "frame"; name: string; layout: LayoutSnap; fill?: string; width: number
       sizing: { h: string; v: string }; children: Snap[] }
-  | { kind: "text"; characters: string; style: string | null; fill?: string }
+  | { kind: "text"; name: string; characters: string; style: string | null; fill?: string }
   | { kind: "unknown"; type: string; name: string }
 
 export async function read(target?: string): Promise<{ root: Snap; name: string }> {
@@ -49,7 +49,7 @@ async function readNode(node: SceneNode): Promise<Snap> {
   if (node.type === "TEXT") {
     const style = typeof node.textStyleId === "string" && node.textStyleId
       ? await figma.getStyleByIdAsync(node.textStyleId) : null
-    return { kind: "text", characters: node.characters, style: style ? style.name : null,
+    return { kind: "text", name: node.name, characters: node.characters, style: style ? style.name : null,
       fill: await paintVar(node.fills) }
   }
   if (node.type === "FRAME" || node.type === "COMPONENT" || node.type === "SLOT") {

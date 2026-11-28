@@ -275,7 +275,8 @@ async function applyComponent(spec: PlanComponent, page: PageNode,
       // A slot property takes its layer's name as it is built; name it now, after the layer.
       for (const [key, name] of ctx.slotKeys) {
         const current = key && Object.keys(component.componentPropertyDefinitions).find((k) => k.split("#")[1] === key.split("#")[1])
-        if (current) component.editComponentProperty(current, { name })
+        // Figma refuses a rename to the name it already has (the layer named it Items, say).
+        if (current && current.split("#")[0] !== name) component.editComponentProperty(current, { name })
       }
       component.name = spec.name
       component.setSharedPluginData(NS, "id", spec.id)

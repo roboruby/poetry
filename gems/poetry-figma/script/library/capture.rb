@@ -54,11 +54,13 @@ Poetry::Ui::Icon::Component.prepend(PoetryFigmaIconName)
 
 # A preview renders with the style axes the library asks for.
 $poetry_figma_overrides = nil
+$poetry_figma_props_log = nil
 module PoetryFigmaOverrides
   def render_component(component_or_props = nil, &)
     if $poetry_figma_overrides && !component_or_props.is_a?(ViewComponent::Base)
       component_or_props = (component_or_props || {}).merge($poetry_figma_overrides)
     end
+    $poetry_figma_props_log << component_or_props if $poetry_figma_props_log && component_or_props.is_a?(Hash)
     super
   end
 end
@@ -84,7 +86,10 @@ slots = registry.to_h do |path, entry|
            elsif slot[:renderable_function] then "lambda"
            else "block"
            end
-    [name.to_s, { "many" => slot[:collection] ? true : false, "kind" => kind }]
+    params = slot[:renderable_function] ? slot[:renderable_function].parameters : []
+    [name.to_s, { "many" => slot[:collection] ? true : false, "kind" => kind,
+                  "required" => params.filter_map { |type, param| param.to_s if type == :keyreq },
+                  "keywords" => params.filter_map { |type, param| param.to_s if %i[keyreq key].include?(type) } }]
   end
   [path, info]
 end
@@ -96,8 +101,10 @@ components.select! { |component| ONLY.include?(component["path"]) } unless ONLY.
 
 MOCK = Rack::MockRequest.new(Rails.application)
 
-def render_preview(path, example, overrides)
-  $poetry_figma_overrides = overrides.empty? ? nil : overrides.to_h { |axis, value| [axis.to_sym, value.to_sym] }
+def render_preview(path, example, overrides, options = {})
+  # Axis values are symbols; option values (a sentinel string, say) pass as they are.
+  merged = overrides.to_h { |axis, value| [axis.to_sym, value.to_sym] }.merge(options.transform_keys(&:to_sym))
+  $poetry_figma_overrides = merged.empty? ? nil : merged
   response = MOCK.get("/previews/#{path}/#{example}")
   return nil unless response.status == 200
 
@@ -106,6 +113,62 @@ rescue StandardError
   nil
 ensure
   $poetry_figma_overrides = nil
+end
+
+# Which string options draw visible text, and where: each option is rendered
+# once with a sentinel value, and the sentinel is looked for in the page - as a
+# placeholder, or as text inside a named part. Nothing is written per component.
+def option_parts(path, example, props, entry)
+  names = Array(entry["options"]).select { |option| option["type"] == "string" }.map { |option| option["name"] }
+  names.filter_map do |name|
+    sentinel = "Pfz#{name.delete("_")}q"
+    body = render_preview(path, example, props, name => sentinel)
+    next unless body&.include?(sentinel)
+
+    if body.include?(%(placeholder="#{sentinel}"))
+      [name, "placeholder"]
+    elsif (position = body =~ />[^<]*#{sentinel}/)
+      part = body[0...position].scan(/data-slot="([^"]+)"/).flatten.last
+      [name, part] if part
+    end
+  end.to_h
+end
+
+# Where a many-slot's items land: while discovery is on, the slot's with_<item>
+# hands every string keyword a sentinel and its block a sentinel too, and the
+# sentinels are looked for in the page. Off, the hook passes everything through.
+$poetry_figma_item_sentinels = false
+def hook_items(klass, slot)
+  item = slot.to_s.singularize
+  hook = Module.new do
+    define_method("with_#{item}") do |*args, **keywords, &block|
+      return super(*args, **keywords, &block) unless $poetry_figma_item_sentinels
+
+      keywords = keywords.to_h { |key, value| [key, value.is_a?(String) ? "Pfk#{key.to_s.delete("_")}q" : value] }
+      super(*args, **keywords) { "Pfkcontentq" }
+    end
+  end
+  klass.prepend(hook)
+end
+
+def item_parts(path, example, props, slots, dashed)
+  slots.select { |_, slot| slot["many"] }.to_h do |name, slot|
+    item = name.singularize
+    $poetry_figma_item_sentinels = true
+    body = render_preview(path, example, props)
+    $poetry_figma_item_sentinels = false
+    found = { "item" => "#{dashed}-#{item.tr("_", "-")}", "method" => "with_#{item}",
+              "required" => slot["required"], "keywords" => {} }
+    if body
+      (slot["keywords"] + ["content"]).each do |keyword|
+        sentinel = "Pfk#{keyword.delete("_")}q"
+        position = body =~ />[^<]*#{sentinel}/
+        part = position && body[0...position].scan(/data-slot="([^"]+)"/).flatten.last
+        found["keywords"][keyword] = part if part
+      end
+    end
+    [name, found]
+  end
 end
 
 # Whether the component's root in the rendered body carries every axis value asked for.
@@ -117,6 +180,11 @@ def applied?(body, dir, props)
     found = tag[/\sdata-#{axis}="([^"]*)"/, 1]
     found.nil? || found == value
   end
+end
+
+slots.each do |path, info|
+  klass = registry.dig(path, "class_name").to_s.safe_constantize
+  info.each { |name, slot| hook_items(klass, name) if klass && slot["many"] && slot["kind"] == "lambda" }
 end
 
 report = {}
@@ -158,6 +226,17 @@ pages = components.filter_map do |component|
   next if rendered.empty?
 
   component["variants"] = built
+  first_variant, first_example, = rendered.first
+  component["option_parts"] = option_parts(path, first_example, first_variant["props"], registry.fetch(path))
+  component["item_parts"] = item_parts(path, first_example, first_variant["props"], slots.fetch(path, {}),
+                                       dir.tr("_", "-"))
+  $poetry_figma_props_log = []
+  render_preview(path, first_example, first_variant["props"])
+  logged = $poetry_figma_props_log.first || {}
+  $poetry_figma_props_log = nil
+  component["example_props"] = logged.to_h { |key, value| [key.to_s, value.inspect] }
+  report[path]["options"] = component["option_parts"]
+  report[path]["items"] = component["item_parts"]
   width = WIDE.include?(dir) ? 760 : 480
   cells = rendered.each_with_index.map do |(variant, _, body), index|
     %(<div class="pf-cell" data-pf-component="#{dir}" data-pf-index="#{dir}-#{index}" ) +

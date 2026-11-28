@@ -144,11 +144,39 @@ module Poetry
           node["grid"] = grid_position(kid, layout) if layout["mode"] == "GRID"
           node
         end
+        wrap_items(frame, kids, layout) if ctx.nil?
         role = @roles[name]
         frame["slot"] = role[:slot] if role&.key?(:slot)
         texts = frame["children"].select { |child| child["type"] == "TEXT" }
         texts.first["property"] ||= role[:text] if role&.key?(:text) && texts.length == 1
         frame
+      end
+
+      # A component's top layer cannot be a slot, so items that sit directly
+      # under the root are gathered into a frame that is: laid out as the root
+      # laid them out, so the picture does not change.
+      def wrap_items(frame, kids, layout)
+        key, role = @roles.find { |name, _| name.to_s.start_with?("items:") }
+        return unless key && %w[VERTICAL HORIZONTAL].include?(layout["mode"])
+
+        part = key.delete_prefix("items:")
+        indices = kids.each_index.select { |index| kids[index].dig("attrs", "data-slot") == part }
+        return if indices.empty?
+
+        items = indices.map { |index| frame["children"][index] }
+        left = items.map { |node| node["x"] }.min
+        top = items.map { |node| node["y"] }.min
+        wrapper = { "type" => "FRAME", "name" => role[:items], "slot" => role[:items], "x" => left, "y" => top,
+                    "w" => items.map { |node| node["x"] + node["w"] }.max - left,
+                    "h" => items.map { |node| node["y"] + node["h"] }.max - top,
+                    "sizing" => { "h" => "FILL", "v" => "HUG" }, "fills" => [], "clips" => false,
+                    "layout" => { "mode" => layout["mode"], "primary" => "MIN", "counter" => layout["counter"] || "MIN",
+                                  "gap" => layout["gap"] || { "value" => 0 },
+                                  "padding" => { "t" => 0, "r" => 0, "b" => 0, "l" => 0 } },
+                    "children" => items }
+        first = indices.first
+        frame["children"] = frame["children"].each_with_index.reject { |_, index| indices.include?(index) }.map(&:first)
+        frame["children"].insert(first, wrapper)
       end
 
       # The path a nested component's data-component names, when the plan builds it.
