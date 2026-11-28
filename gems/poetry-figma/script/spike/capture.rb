@@ -26,20 +26,15 @@ require "yaml"
 
 FIGMA = File.expand_path("../..", __dir__)
 OUT = File.join(FIGMA, "tmp/spike")
-FONT = File.join(OUT, "fonts/InterVariable.woff2")
-FileUtils.mkdir_p(%w[pages chrome fonts].map { |dir| File.join(OUT, dir) })
+FileUtils.mkdir_p(%w[pages chrome].map { |dir| File.join(OUT, dir) })
 FileUtils.rm_f(Dir[File.join(OUT, "chrome/*.png")])
-
-unless File.exist?(FONT)
-  system("curl", "-fsSL", "-o", FONT, "https://rsms.me/inter/font-files/InterVariable.woff2", exception: true)
-end
+Poetry::Figma::Fonts.install(File.join(OUT, "fonts"))
 
 # Inter for every text, as the Figma library uses it (the default theme
 # names no font, and Figma needs a concrete one).
-FONT_CSS = <<~HTML
+FONT_CSS = <<~HTML.freeze
   <style>
-    @font-face { font-family: "Inter"; src: url("/pf/fonts/InterVariable.woff2") format("woff2");
-                 font-weight: 100 900; font-style: normal; }
+    #{Poetry::Figma::Fonts.css("/pf/fonts")}
     :root { --font-sans: "Inter", sans-serif; }
     html, body { font-family: var(--font-sans); }
     .pf-page { display: flex; flex-direction: column; align-items: flex-start; gap: 24px; padding: 24px; }

@@ -17,10 +17,11 @@ abort "render_erb.rb <in.html.erb> <out.png>" unless source && out
 
 FIGMA = File.expand_path("../..", __dir__)
 SPIKE = File.join(FIGMA, "tmp/spike")
+require_relative "../../lib/poetry/figma/fonts"
+Poetry::Figma::Fonts.install(File.join(SPIKE, "fonts"))
 page_erb = <<~HTML
   <style>
-    @font-face { font-family: "Inter"; src: url("/pf/fonts/InterVariable.woff2") format("woff2");
-                 font-weight: 100 900; font-style: normal; }
+    #{Poetry::Figma::Fonts.css("/pf/fonts")}
     :root { --font-sans: "Inter", sans-serif; }
     html, body { font-family: var(--font-sans); }
   </style>

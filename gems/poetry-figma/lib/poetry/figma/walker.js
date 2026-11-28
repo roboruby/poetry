@@ -69,6 +69,14 @@
       node.input = { value: el.value, placeholder: el.placeholder, placeholderColor: placeholder.color,
         placeholderFont: placeholder.fontWeight };
     }
+    // A select draws only its chosen option; its option list is not on the page.
+    if (node.tag === "select") {
+      const chosen = el.options[el.selectedIndex];
+      node.input = { value: chosen ? chosen.text : "", placeholder: "", placeholderColor: cs.color,
+        placeholderFont: cs.fontWeight };
+      node.children = [];
+      return node;
+    }
     node.children = [];
     for (const child of el.childNodes) {
       if (child.nodeType === Node.TEXT_NODE) {
@@ -80,7 +88,11 @@
         node.children.push({ kind: "text", text, lines: range.getClientRects().length,
           rect: { x: r.left - origin.left, y: r.top - origin.top, w: r.width, h: r.height } });
       } else if (child.nodeType === Node.ELEMENT_NODE) {
-        if (getComputedStyle(child).display === "none") continue;
+        const childStyle = getComputedStyle(child);
+        if (childStyle.display === "none") continue;
+        // Visually hidden (a screen-reader-only label): drawn nowhere, so left out.
+        const childBox = child.getBoundingClientRect();
+        if (childStyle.position === "absolute" && childBox.width <= 1 && childBox.height <= 1) continue;
         node.children.push(element(child, origin));
       }
     }

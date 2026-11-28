@@ -446,6 +446,7 @@ function clear(component: ComponentNode) {
 async function buildRoot(component: ComponentNode, tree: FrameSpec, ctx: Context) {
   styleFrame(component, tree, ctx)
   for (const child of tree.children || []) await buildNode(child, component, tree.layout, ctx)
+  placeGrid(component, tree, ctx)
   size(component, tree.sizing, null)
 }
 
@@ -467,15 +468,42 @@ async function buildNode(spec: NodeSpec, parent: Parent, layout: Layout | undefi
   if (layout && layout.mode === "NONE") {
     node.x = spec.x
     node.y = spec.y
-  }
-  if (layout && layout.mode === "GRID" && spec.grid && "setGridChildPosition" in node) {
+  } else if (spec.absolute && layout && "layoutPositioning" in node) {
+    // Out of the flow in CSS: out of auto layout here, where Chrome put it.
     try {
-      (node as FrameNode).setGridChildPosition(spec.grid.row, spec.grid.column)
+      (node as FrameNode).layoutPositioning = "ABSOLUTE"
+      node.x = spec.x
+      node.y = spec.y
     } catch (error) {
-      ctx.report.warnings.push(`${spec.name}: grid position (${message(error)})`)
+      ctx.report.warnings.push(`${spec.name}: absolute position (${message(error)})`)
     }
   }
   return node
+}
+
+// A grid's children go to their cells after all are built: each is parked in
+// a spare row first, since Figma refuses to move a child into a cell another
+// child was auto-placed in, then moved to its cell and given its spans.
+function placeGrid(frame: FrameNode | ComponentNode | SlotNode, spec: FrameSpec, ctx: Context) {
+  if (!spec.layout || spec.layout.mode !== "GRID") return
+  const placed = (spec.children || []).map((child, index) => [child, frame.children[index]] as const)
+    .filter(([child, node]) => child.grid && !child.absolute && node && "setGridChildPosition" in node)
+  if (placed.length === 0) return
+  const rows = frame.gridRowCount
+  try {
+    frame.gridRowCount = rows + placed.length
+    placed.forEach(([, node], index) => (node as FrameNode).setGridChildPosition(rows + index, 0))
+    for (const [child, node] of placed) {
+      const grid = child.grid!
+      const cell = node as FrameNode
+      cell.setGridChildPosition(grid.row, grid.column)
+      if (grid.rowSpan && grid.rowSpan > 1) cell.gridRowSpan = grid.rowSpan
+      if (grid.columnSpan && grid.columnSpan > 1) cell.gridColumnSpan = grid.columnSpan
+    }
+    frame.gridRowCount = rows
+  } catch (error) {
+    ctx.report.warnings.push(`${spec.name}: grid placement (${message(error)})`)
+  }
 }
 
 async function buildFrame(spec: FrameSpec, parent: Parent, ctx: Context): Promise<SceneNode> {
@@ -493,6 +521,7 @@ async function buildFrame(spec: FrameSpec, parent: Parent, ctx: Context): Promis
   }
   styleFrame(frame, spec, ctx)
   for (const child of spec.children || []) await buildNode(child, frame, spec.layout, ctx)
+  placeGrid(frame, spec, ctx)
   size(frame, spec.sizing, parent)
   return frame
 }

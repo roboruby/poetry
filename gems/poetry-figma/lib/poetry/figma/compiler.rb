@@ -36,6 +36,14 @@ module Poetry
       # Tailwind's text scale, for naming a size no token declared.
       TEXT_SCALE = { 12.0 => "text-xs", 14.0 => "text-sm", 16.0 => "text-base", 18.0 => "text-lg", 20.0 => "text-xl",
                      24.0 => "text-2xl", 30.0 => "text-3xl", 36.0 => "text-4xl" }.freeze
+      # Tailwind's default line height for each text size, in pixels.
+      DEFAULT_LEADING = { "text-xs" => 16.0, "text-sm" => 20.0, "text-base" => 24.0, "text-lg" => 28.0,
+                          "text-xl" => 28.0, "text-2xl" => 32.0, "text-3xl" => 36.0, "text-4xl" => 40.0 }.freeze
+      # Tailwind's leading steps, as line height over font size.
+      LEADING_STEPS = { 1.0 => "leading-none", 1.25 => "leading-tight", 1.375 => "leading-snug",
+                        1.5 => "leading-normal", 1.625 => "leading-relaxed", 2.0 => "leading-loose" }.freeze
+      # Positions that take an element out of the flow.
+      OUT_OF_FLOW = %w[absolute fixed].freeze
 
       # Size variables found while compiling: name => {"value", "codeSyntax"}.
       attr_reader :sizes
@@ -54,8 +62,9 @@ module Poetry
       #   nested one may instance (as a Hash: each one's style axis names, read off a nested root's data-<axis>)
       # @param icon_shapes [Hash{String => String}] an icon's drawing (see {.shape}) => its name
       # @param text_properties [Hash{String => String, nil}] component => the TEXT property its content sets
+      # @param component_sizes [Hash{String => Hash{String => Array<Float>}}] component => variant key => [w, h]
       def initialize(colors:, spacing:, radius:, radius_names: {}, components: [], icon_shapes: {},
-                     text_properties: {})
+                     text_properties: {}, component_sizes: {})
         @colors = colors
         @spacing = spacing
         @radius = radius
@@ -63,6 +72,7 @@ module Poetry
         @components = components
         @icon_shapes = icon_shapes
         @text_properties = text_properties
+        @component_sizes = component_sizes
         @sizes = {}
         @text_styles = {}
         @icons = {}
@@ -78,7 +88,9 @@ module Poetry
       def variant(root, roles: {}, self_path: nil)
         @roles = roles
         @self = self_path
-        element(root, nil)
+        tree = element(root, nil)
+        relativize(tree, tree["x"].to_f, tree["y"].to_f)
+        tree
       end
 
       # An icon's drawing: the svg's contents without its size, color or ids.
@@ -115,9 +127,13 @@ module Poetry
       def element(el, ctx)
         name = el.dig("attrs", "data-slot") || el["tag"]
         nested = el.dig("attrs", "data-component")
-        return instance(el, ctx, nested) if ctx && nested && nested_target(nested) && nested_target(nested) != @self
+        if ctx && nested && nested_target(nested) && nested_target(nested) != @self
+          return instance(el, ctx, nested) if same_size?(el, nested_target(nested))
+
+          warn(name, "renders unlike its #{nested_target(nested)} component here; kept as layers, not an instance")
+        end
         return icon(el, ctx) if el["tag"] == "svg"
-        return input(el, ctx) if %w[input textarea].include?(el["tag"])
+        return input(el, ctx) if %w[input textarea select].include?(el["tag"])
 
         kids = flatten(el)
         if kids.length == 1 && kids.first["kind"] == "text" && plain?(el)
@@ -128,7 +144,7 @@ module Poetry
         layout = layout(el, kids)
         frame["layout"] = layout
         child_ctx = { mode: layout["mode"], parent: el, stretch: layout.delete("stretch"), grid: layout["grid"],
-                      flow: layout.delete("flow") }
+                      flow: layout.delete("flow"), wrap: layout["wrap"] }
         # Block flow stacks in visual order (a table's caption can sit below its rows).
         if child_ctx[:flow] && kids.all? { |kid| kid["kind"] == "element" }
           kids = kids.sort_by.with_index do |kid, i|
@@ -141,7 +157,9 @@ module Poetry
                  else
                    element(kid, child_ctx)
                  end
-          node["grid"] = grid_position(kid, layout) if layout["mode"] == "GRID"
+          node["grid"] = grid_position(kid, layout, el) if layout["mode"] == "GRID"
+          # Out of the flow in CSS (a slider's thumb, a select's chevron): out of auto layout in Figma.
+          node["absolute"] = true if kid["kind"] == "element" && OUT_OF_FLOW.include?(kid.dig("style", "position"))
           node
         end
         wrap_items(frame, kids, layout) if ctx.nil?
@@ -309,13 +327,45 @@ module Poetry
       end
 
       # A grid child's row and column, read from where Chrome placed it.
-      def grid_position(kid, layout)
+      # Boxes are relative to the component's root, so the grid's own corner
+      # (and its border and padding) come off before a child's cell is found.
+      def grid_position(kid, layout, parent)
         grid = layout["grid"]
         rect = kid["rect"] || {}
         pad = layout["padding"]
-        column = locate(rect["x"].to_f - pad["l"], grid["columnSizes"], grid["columnGap"]["value"])
-        row = locate(rect["y"].to_f - pad["t"], grid["rowSizes"], grid["rowGap"]["value"])
-        { "row" => row, "column" => column }
+        border = stroke_widths(parent)
+        left = rect["x"].to_f - parent.dig("rect", "x").to_f - pad["l"] - border["l"]
+        top = rect["y"].to_f - parent.dig("rect", "y").to_f - pad["t"] - border["t"]
+        column_gap = grid["columnGap"]["value"]
+        row_gap = grid["rowGap"]["value"]
+        column = locate(left, grid["columnSizes"], column_gap)
+        row = locate(top, grid["rowSizes"], row_gap)
+        { "row" => row, "column" => column,
+          "rowSpan" => locate(top + rect["h"].to_f - 1, grid["rowSizes"], row_gap) - row + 1,
+          "columnSpan" => locate(left + rect["w"].to_f - 1, grid["columnSizes"], column_gap) - column + 1 }
+      end
+
+      # Each node's x and y relative to its parent (the walker measured them from the root).
+      def relativize(node, parent_x, parent_y)
+        x = node["x"].to_f
+        y = node["y"].to_f
+        node["x"] = (x - parent_x).round(2)
+        node["y"] = (y - parent_y).round(2)
+        Array(node["children"]).each { |child| relativize(child, x, y) }
+      end
+
+      # Whether a nested component renders at its own component's size (an
+      # instance can only draw what its main component draws).
+      def same_size?(el, target)
+        sizes = @component_sizes[target]
+        return true unless sizes
+
+        axes = @components.is_a?(Hash) ? Array(@components[target]) : []
+        key = axes.empty? ? "default" : axes.map { |axis| "#{axis}=#{el.dig("attrs", "data-#{axis}")}" }.join(", ")
+        expected = sizes[key] || sizes.values.first
+        return true unless expected
+
+        (el.dig("rect", "h").to_f - expected[1]).abs <= 2
       end
 
       def locate(offset, sizes, gap)
@@ -354,8 +404,9 @@ module Poetry
         when nil
           { "h" => INLINE.include?(style["display"]) && !fixed_w ? "HUG" : "FIXED", "v" => fixed_h ? "FIXED" : "HUG" }
         when "HORIZONTAL"
-          { "h" => if grows || full_width then "FILL"
-                   elsif fixed_w then "FIXED"
+          # A full-width child of a wrapping row takes its own line, as CSS puts it: fixed, not filling.
+          { "h" => if grows || (full_width && !ctx[:wrap]) then "FILL"
+                   elsif fixed_w || full_width then "FIXED"
                    else "HUG"
                    end,
             "v" => if fixed_h then "FIXED"
@@ -626,13 +677,24 @@ module Poetry
                       TEXT_SCALE.fetch(size.round(2), "text-#{size.round}px")
                     end
         weight_name = WEIGHT_NAMES.fetch(weight, weight.to_s)
-        name = "#{size_name}/#{weight_name}"
+        leading = leading_name(size_name, size, line)
+        name = ["#{size_name}/#{weight_name}", leading].compact.join("/")
         family = owner.dig("style", "fontFamily").to_s.split(",").first.to_s.delete("\"'").strip
         warn(name, "font #{family.inspect} is not #{FONT}; #{FONT} used") unless family.casecmp?(FONT)
         letter = owner.dig("style", "letterSpacing") == "normal" ? 0.0 : px(owner.dig("style", "letterSpacing")).to_f
         @text_styles[name] ||= { "family" => FONT, "weight" => weight, "size" => size, "lineHeight" => line,
                                  "letterSpacing" => letter.round(3) }
         name
+      end
+
+      # The leading class a line height is, or nil when it is the size's default.
+      def leading_name(size_name, size, line)
+        return nil if line.nil? || size.to_f.zero?
+        return nil if DEFAULT_LEADING[size_name] && (line - DEFAULT_LEADING[size_name]).abs < 0.5
+
+        ratio = line / size.to_f
+        step = LEADING_STEPS.find { |value, _| (value - ratio).abs < 0.02 }
+        step ? step.last : "leading-[#{line.round(2)}px]"
       end
 
       # --- inputs, icons and nested components ------------------------------

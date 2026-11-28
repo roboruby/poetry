@@ -298,11 +298,11 @@ module Poetry
       end
 
       def text(snap, depth, lines)
-        size, weight = snap["style"].to_s.split("/", 2)
+        size, weight, named_leading = snap["style"].to_s.split("/", 3)
         classes = []
         classes << size if size.to_s.start_with?("text-")
         classes << WEIGHTS[weight] if WEIGHTS[weight]
-        leading = leading_class(snap["style"], size)
+        leading = named_leading || leading_class(snap["style"], size)
         classes << leading if leading
         classes << "text-#{snap["fill"]}" if snap["fill"]
         warn("text #{snap["characters"].inspect} has no text style") unless snap["style"]

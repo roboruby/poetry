@@ -26,13 +26,9 @@ require "yaml"
 
 FIGMA = File.expand_path("../..", __dir__)
 OUT = File.join(FIGMA, "tmp/library")
-FONT = File.join(OUT, "fonts/InterVariable.woff2")
-FileUtils.mkdir_p(%w[pages chrome fonts].map { |dir| File.join(OUT, dir) })
+FileUtils.mkdir_p(%w[pages chrome].map { |dir| File.join(OUT, dir) })
 FileUtils.rm_f(Dir[File.join(OUT, "chrome/*.png")])
-spike_font = File.join(FIGMA, "tmp/spike/fonts/InterVariable.woff2")
-FileUtils.cp(spike_font, FONT) if !File.exist?(FONT) && File.exist?(spike_font)
-system("curl", "-fsSL", "-o", FONT, "https://rsms.me/inter/font-files/InterVariable.woff2", exception: true) unless
-  File.exist?(FONT)
+Poetry::Figma::Fonts.install(File.join(OUT, "fonts"))
 
 # Components the library does not build (yet): icons are their own
 # components, and these render nothing a static frame can hold.
@@ -66,10 +62,9 @@ module PoetryFigmaOverrides
 end
 Poetry::Core::Preview::Base.prepend(PoetryFigmaOverrides)
 
-FONT_CSS = <<~HTML
+FONT_CSS = <<~HTML.freeze
   <style>
-    @font-face { font-family: "Inter"; src: url("/pf/fonts/InterVariable.woff2") format("woff2");
-                 font-weight: 100 900; font-style: normal; }
+    #{Poetry::Figma::Fonts.css("/pf/fonts")}
     :root { --font-sans: "Inter", sans-serif; }
     html, body { font-family: var(--font-sans); }
     .pf-page { display: flex; flex-direction: column; align-items: flex-start; gap: 24px; padding: 24px; }
@@ -340,7 +335,13 @@ compiler = Poetry::Figma::Compiler.new(
   colors: colors, spacing: Poetry::Figma::Tokens.pixels(probe["spacing"]),
   radius: Poetry::Figma::Tokens.pixels(probe["radius"]), radius_names: radius_names,
   components: built.to_h { |component| [component["path"], component["axes"].map { |axis| axis["name"] }] },
-  text_properties: text_properties
+  text_properties: text_properties,
+  component_sizes: built.to_h do |component|
+    [component["path"], component["variants"].each_with_index.to_h do |variant, index|
+      root = roots[component["path"]][index]
+      [variant["key"], root ? [root.dig("rect", "w").to_f, root.dig("rect", "h").to_f] : nil]
+    end.compact]
+  end
 )
 
 plan = Poetry::Figma::Plan.new(theme: "default", poetry: Poetry::Figma::VERSION)

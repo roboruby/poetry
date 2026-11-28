@@ -41,6 +41,10 @@ Style/OneClassPerFile:
 Style/MultilineBlockChain:
   Exclude:
     - "script/**/*"
+Style/FormatStringToken:
+  Exclude:
+    - exe/poetry-figma
+    - "script/**/*"
 Layout/LineLength:
   Exclude:
     - "script/**/*"
@@ -62,11 +66,6 @@ Metrics/ModuleLength:
 Metrics/ParameterLists:
   Max: 6
   CountKeywordArgs: false
-
-# printf-style columns in the command line's report.
-Style/FormatStringToken:
-  Exclude:
-    - exe/poetry-figma
 
 # The command line is one case over its subcommands.
 Metrics/BlockNesting:

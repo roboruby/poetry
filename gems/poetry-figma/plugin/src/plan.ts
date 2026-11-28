@@ -38,7 +38,8 @@ export interface Effect { type: "DROP_SHADOW" | "INNER_SHADOW"; color: Color; x:
 
 interface Base {
   name: string; x: number; y: number; w: number; h: number; sizing?: Sizing
-  grid?: { row: number; column: number }
+  grid?: { row: number; column: number; rowSpan?: number; columnSpan?: number }
+  absolute?: boolean
 }
 export interface FrameSpec extends Base {
   type: "FRAME"; layout?: Layout; fills?: Paint[]; strokes?: Paint[]

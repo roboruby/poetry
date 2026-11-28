@@ -58,7 +58,8 @@ class CompilerTest < Minitest::Test
                  tree.dig("layout", "grid", "columns")
     icon = tree["children"].find { |node| node["type"] == "ICON" }
 
-    assert_equal [{ "row" => 0, "column" => 0 }, "Icon"], [icon["grid"], icon["swap"]]
+    assert_equal [{ "row" => 0, "column" => 0, "rowSpan" => 1, "columnSpan" => 1 }, "Icon"],
+                 [icon["grid"], icon["swap"]]
     assert_equal(%w[Title Description], nodes(tree).filter_map { |node| node["property"] })
   end
 
@@ -87,7 +88,7 @@ class CompilerTest < Minitest::Test
     compile("card|default")
 
     assert_equal({ "value" => 24.0, "codeSyntax" => "calc(var(--spacing) * 6)" }, @compiler.sizes["spacing/6"])
-    assert_includes @compiler.text_styles.keys, "text-base/semibold"
+    assert_includes @compiler.text_styles.keys, "text-base/semibold/leading-none"
     assert_empty @compiler.warnings
   end
 end

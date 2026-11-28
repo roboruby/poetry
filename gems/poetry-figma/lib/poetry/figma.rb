@@ -11,6 +11,7 @@ require_relative "figma/bridge"
 require_relative "figma/parity"
 require_relative "figma/erb"
 require_relative "figma/library"
+require_relative "figma/fonts"
 
 module Poetry
   # Poetry in Figma, both ways. The compiler renders each component through
