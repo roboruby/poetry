@@ -22,6 +22,8 @@ Poetry notes (Components Library - Figma Integration Plan).
 - `networkAccess.allowedDomains` rejects IP addresses; list `http://localhost:4141`.
 - A paint bound to a color variable takes the variable's alpha when first
   assigned; assign again with the opacity to keep it (`setPaints` in apply.ts).
+  It is drawn at the paint's opacity, never the variable's alpha, so the
+  compiler gives a bound paint the token's alpha times the element's opacity.
 - A variant cannot read `componentPropertyDefinitions`; its set owns them.
 - `createSlot()` names its property after the layer; rename after building. Renaming the
   property renames the slot layer too, so slots read back by their property name.
@@ -29,6 +31,24 @@ Poetry notes (Components Library - Figma Integration Plan).
 - `new Function` runs in the plugin sandbox, so `eval` works on every plan.
 - Figma reloads a development plugin's code only when the plugin is launched;
   send the applier with `--code` to iterate without a relaunch.
+- `figma.root.name` is read-only to a plugin; assigning it is silently
+  ignored. The applier marks the file's root instead (`library`, e.g.
+  `vega·dark`, in the `poetry` shared plugin data) and names the page.
+
+## Themes and color modes
+
+Each theme and color mode is its own library file, since Starter keeps one
+variable mode: `script/library/capture.rb --theme vega --mode dark` writes
+`tmp/themes/vega-dark` (default light stays in `tmp/library`). The theme is
+compiled after `Rails.application.eager_load!`; compiled lazily it misses
+selectors. Before applying, make sure the plugin runs in the file holding
+that library (its mark), or in a new empty file: applying into the wrong
+file rewrites that file's components.
+
+Right after a plugin closes, a command can be lost to the long-poll it left
+open at the bridge (a 504 after the wait). `send apply` resends; ask a
+read-only eval again. Close the plugin before moving to another tab: the
+bridge cannot tell which file answers.
 
 ## Gates
 
