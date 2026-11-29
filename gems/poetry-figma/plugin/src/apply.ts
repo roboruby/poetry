@@ -40,6 +40,8 @@ export async function apply(plan: Plan, options: Options = {}): Promise<Report> 
   const mode = plan.mode || "light"
   const title = plan.theme === "default" && mode === "light" ? "Poetry" : `Poetry · ${plan.theme} · ${mode}`
   if (page.name !== title) page.name = title
+  // The file says which library it holds, so a tool moving between open files can tell them apart.
+  figma.root.setSharedPluginData(NS, "library", `${plan.theme}·${mode}`)
   const fonts = await interFonts()
   for (const style of new Set(plan.textStyles.map((s) => s.weight))) await figma.loadFontAsync(fonts(style))
   const ctx: Context = {

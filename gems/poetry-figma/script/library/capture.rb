@@ -617,7 +617,7 @@ compiler = Poetry::Figma::Compiler.new(
       next unless root && variant["props"] == at_rest(component["axes"], variant["props"])
 
       key = style.empty? ? "default" : style.map { |axis| "#{axis["name"]}=#{variant["props"][axis["name"]]}" }.join(", ")
-      [key, [root.dig("rect", "w").to_f, root.dig("rect", "h").to_f]]
+      [key, [root.dig("rect", "w").to_f, root.dig("rect", "h").to_f, Poetry::Figma::Compiler.look(root)]]
     end.to_h]
   end
 )

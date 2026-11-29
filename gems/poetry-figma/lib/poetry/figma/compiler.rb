@@ -522,8 +522,10 @@ module Poetry
         Array(node["children"]).each { |child| relativize(child, x, y) }
       end
 
-      # Whether a nested component renders at its own component's size (an
-      # instance can only draw what its main component draws).
+      # Whether a nested component renders as its own component does: at
+      # its size, and in its background and border (an input made
+      # transparent inside an input group is not the Input an instance would
+      # draw). An instance can only draw what its main component draws.
       def same_size?(el, target)
         sizes = @component_sizes[target]
         return true unless sizes
@@ -532,8 +534,20 @@ module Poetry
         key = axes.empty? ? "default" : axes.map { |axis| "#{axis}=#{el.dig("attrs", "data-#{axis}")}" }.join(", ")
         expected = sizes[key] || sizes.values.first
         return true unless expected
+        return false if (el.dig("rect", "h").to_f - expected[1]).abs > 2
 
-        (el.dig("rect", "h").to_f - expected[1]).abs <= 2
+        look = expected[2]
+        look.nil? || self.class.look(el).zip(look).all? do |mine, its|
+          Color.close?(Color.parse(mine), Color.parse(its))
+        end
+      end
+
+      # An element's own background and border colors, as Chrome computed them.
+      #
+      # @param el [Hash] walker facts
+      # @return [Array<String>]
+      def self.look(el)
+        [el.dig("colors", "backgroundColor"), el.dig("colors", "borderTopColor")]
       end
 
       def locate(offset, sizes, gap)
@@ -575,7 +589,9 @@ module Poetry
         self_stretch = %w[auto normal stretch].include?(style["alignSelf"])
         case ctx && ctx[:mode]
         when nil
-          { "h" => INLINE.include?(style["display"]) && !fixed_w ? "HUG" : "FIXED", "v" => fixed_h ? "FIXED" : "HUG" }
+          # An inline root hugs its content, unless it fills its container (an input at width: 100%).
+          { "h" => INLINE.include?(style["display"]) && !fixed_w && !full_width ? "HUG" : "FIXED",
+            "v" => fixed_h ? "FIXED" : "HUG" }
         when "HORIZONTAL"
           # A full-width child of a wrapping row takes its own line, as CSS puts it: fixed, not filling.
           { "h" => if grows || (full_width && !ctx[:wrap]) then "FILL"
@@ -645,7 +661,9 @@ module Poetry
         expected = Color.with_opacity(token[@mode], reference[:opacity])
         if Color.close?(expected, color, tolerance: 3.0 / 255)
           out.merge("r" => token[@mode]["r"], "g" => token[@mode]["g"], "b" => token[@mode]["b"],
-                    "opacity" => reference[:opacity], "var" => reference[:name])
+                    # Figma draws a bound paint in the variable's color at the paint's opacity, never the
+                    # variable's alpha: a token with alpha of its own (dark mode's input, white at 15%) multiplies in.
+                    "opacity" => expected["a"], "var" => reference[:name])
         else
           warn(el.dig("attrs", "data-slot") || el["tag"],
                "#{longhand} names #{reference[:name]} but Chrome drew another color; left unbound")
