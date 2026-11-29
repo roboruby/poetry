@@ -2,4 +2,4 @@
 // or Figma's own use_figma (Professional and up) runs this bundle followed
 // by `return await PoetryApplier.apply(plan)`. Same applier as the plugin's; the
 // exporter rides along (PoetryApplier.exportVariants) for the parity check.
-export { apply, componentIds, exportVariants, tokenState } from "./apply"
+export { apply, componentEdits, componentIds, exportVariants, tokenState } from "./apply"

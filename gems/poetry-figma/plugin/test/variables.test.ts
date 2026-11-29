@@ -55,3 +55,15 @@ describe("describe", () => {
     expect(describeValue(alias)).toBe("an alias to another variable")
   })
 })
+
+describe("alike", () => {
+  it("takes colors within two 8-bit steps and sizes within half a pixel as the same", async () => {
+    const { alike } = await import("../src/state")
+    expect(alike({ fills: [{ r: 0.059, g: 0.463, b: 0.431, opacity: 1 }], padding: [8, 20] },
+      { fills: [{ r: 0.062, g: 0.461, b: 0.43, opacity: 1 }], padding: [8, 20.2] })).toBe(true)
+    expect(alike({ fills: [{ r: 0.059, g: 0.463, b: 0.431, opacity: 1 }] },
+      { fills: [{ r: 0.08, g: 0.463, b: 0.431, opacity: 1 }] })).toBe(false)
+    expect(alike({ padding: [8, 20] }, { padding: [8, 24] })).toBe(false)
+    expect(alike({ children: [{ type: "TEXT" }] }, { children: [{ type: "TEXT" }, { type: "FRAME" }] })).toBe(false)
+  })
+})

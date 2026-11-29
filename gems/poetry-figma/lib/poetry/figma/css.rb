@@ -44,38 +44,48 @@ module Poetry
         "border-left-color" => [%w[border color], %w[border-color left], %w[border-inline-color start],
                                 %w[border-left-color one]],
         "font-size" => [%w[font-size one]],
+        "font-weight" => [%w[font-weight one]],
+        "line-height" => [%w[line-height one]],
+        "border-top-width" => [%w[border-width top], %w[border-block-width start], %w[border-top-width one]],
+        "border-right-width" => [%w[border-width right], %w[border-inline-width end], %w[border-right-width one]],
+        "border-bottom-width" => [%w[border-width bottom], %w[border-block-width end], %w[border-bottom-width one]],
+        "border-left-width" => [%w[border-width left], %w[border-inline-width start], %w[border-left-width one]],
+        "opacity" => [%w[opacity one]],
         "grid-template-columns" => [%w[grid-template-columns one]],
         "grid-template-rows" => [%w[grid-template-rows one]]
       }.freeze
 
       # The longhands whose value an element inherits from its parent when
       # it declares none.
-      INHERITED = %w[color font-size].freeze
+      INHERITED = %w[color font-size font-weight line-height].freeze
 
       module_function
 
       # The declared value that wins for +longhand+ on an element.
       #
-      # @param declarations [Array<Array(String, String, Boolean)>] name, value, important - in cascade order,
-      #   lowest priority first (the order Chrome's CSS.getMatchedStylesForNode returns matched rules)
+      # @param declarations [Array<Array(String, String, Boolean, String)>] name, value, important and,
+      #   optionally, the selector of the rule declaring it - in cascade order, lowest priority first (the
+      #   order Chrome's CSS.getMatchedStylesForNode returns matched rules)
       # @param longhand [String] one of {SOURCES}' keys
-      # @return [String, nil] the winning value text
-      def winning(declarations, longhand)
+      # @param source [Boolean] return [value, selector] instead of the value
+      # @return [String, Array(String, String), nil] the winning value text
+      def winning(declarations, longhand, source: false)
         sources = SOURCES.fetch(longhand)
         normal = nil
         important = nil
-        declarations.each do |name, value, flagged|
+        declarations.each do |name, value, flagged, selector|
           next if value.to_s.strip.empty?
 
-          source = sources.find { |prop, _| prop == name }
-          next unless source
+          found = sources.find { |prop, _| prop == name }
+          next unless found
 
-          picked = pick(value, source.last, name)
+          picked = pick(value, found.last, name)
           next unless picked
 
-          flagged ? important = picked : normal = picked
+          flagged ? important = [picked, selector] : normal = [picked, selector]
         end
-        important || normal
+        best = important || normal
+        source ? best : best&.first
       end
 
       # One longhand's value out of a shorthand's value list.

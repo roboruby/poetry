@@ -15,6 +15,9 @@
 #   poetry-figma send pull-tokens <out.json> [--host DIR] [--force]
 #                                                     the file's token edits as a token file for
 #                                                     `poetry:figma:import`, merged onto the host's overrides
+#   poetry-figma send pull-components <out-dir> [--plan tmp/library/plan.json] [--sources <plan dir>/sources.json]
+#                                                     designers' edits to components as cn-* overrides, their
+#                                                     declarations and change requests (proposals, for review)
 #   poetry-figma erb <snapshot.json> <plan.json>      the snapshot as poetry_* ERB (report on stderr)
 #   poetry-figma parity <chrome-dir> <figma-dir>      compare Chrome's renders with Figma's exports
 
@@ -99,8 +102,8 @@ when "send"
     puts JSON.pretty_generate(result)
     pending = Array(result.dig("report", "pending"))
     conflicts = Array(result.dig("report", "conflicts"))
-    warn "#{pending.length} token edits in the file wait to be pulled (send pull-tokens)" unless pending.empty?
-    warn "#{conflicts.length} tokens changed in code and in the file; the file's kept:\n#{conflicts.join("\n")}" \
+    warn "#{pending.length} edits in the file wait to be pulled:\n#{pending.join("\n")}" unless pending.empty?
+    warn "#{conflicts.length} changed in code and in the file; the file's kept:\n#{conflicts.join("\n")}" \
       unless conflicts.empty?
     exit 1 unless result["ok"]
   when "export"
@@ -157,12 +160,44 @@ when "send"
     FileUtils.mkdir_p(File.dirname(out))
     File.write(out, JSON.pretty_generate(pull.tokens))
     puts pull.report(out)
+  when "pull-components"
+    plan_path = option(args, "--plan", "tmp/library/plan.json")
+    sources_path = option(args, "--sources", File.join(File.dirname(plan_path), "sources.json"))
+    out = args.shift || abort("poetry-figma send pull-components <out-dir> [--plan plan.json] [--sources sources.json]")
+    abort "poetry-figma: no #{sources_path}; capture the library again to record where each value comes from" \
+      unless File.exist?(sources_path)
+    applier = File.read(File.join(__dir__, "../plugin/dist/applier.js"))
+    run = lambda do |call, wait|
+      send_command(port, "eval", { "code" => "#{applier}\nreturn await #{call}" }, wait:, retries: 3)
+    end
+    listing = run.call("PoetryApplier.componentIds()", 60)
+    abort "poetry-figma: #{listing["error"]}" unless listing["ok"]
+    edits = Array(listing["value"]).map do |id|
+      reply = run.call("PoetryApplier.componentEdits(#{JSON.generate(id)})", 120)
+      warn "#{id}: #{reply["error"]}" unless reply["ok"]
+      reply["value"]
+    end
+    library = send_command(port, "eval", { "code" => 'return figma.root.getSharedPluginData("poetry", "library")' },
+                           wait: 30, retries: 2)["value"]
+    pull = Poetry::Figma::ComponentPull.new(plan: JSON.parse(File.read(plan_path)),
+                                            sources: JSON.parse(File.read(sources_path)),
+                                            edits: edits, library: library)
+    FileUtils.mkdir_p(out)
+    File.write(File.join(out, "edits.json"), JSON.pretty_generate(edits.compact.reject { |e| e["edited"].empty? }))
+    File.write(File.join(out, "figma-overrides.css"), pull.css)
+    File.write(File.join(out, "overrides.yml"), pull.declarations)
+    File.write(File.join(out, "change-requests.md"), pull.change_requests)
+    puts pull.report
+    unprinted = edits.compact.sum { |e| e["unfingerprinted"].to_i }
+    puts "#{unprinted} variants have no fingerprint yet: apply the plan once to record them." if unprinted.positive?
+    puts "Wrote #{out}: figma-overrides.css (for #{Poetry::Figma::ComponentPull::OVERRIDES_FILE}, imported after " \
+         "the theme), overrides.yml (for config/poetry_components.yml), change-requests.md"
   when "read"
     result = send_command(port, "read", {})
     out = args.shift
     out ? File.write(out, JSON.pretty_generate(result)) : puts(JSON.pretty_generate(result))
   else
-    abort "poetry-figma send status|apply|export|read|read-design|pull-tokens|eval"
+    abort "poetry-figma send status|apply|export|read|read-design|pull-tokens|pull-components|eval"
   end
 when "erb"
   snapshot, plan = args

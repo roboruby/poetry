@@ -11,6 +11,7 @@ import type {
 } from "./plan"
 import { INTER_STYLES, pngName } from "./names"
 import { describe as describeValue, isAlias, reconcile, type Value } from "./variables"
+import { alike, fingerprint, names, nodeState, stateDigest, type Names, type NodeState, type PaintState } from "./state"
 
 const NS = "poetry"
 
@@ -31,6 +32,7 @@ interface Context {
   page: PageNode
   slotKeys: [string | undefined, string][]
   force: boolean
+  names?: Names
 }
 
 type Parent = FrameNode | ComponentNode | SlotNode
@@ -345,9 +347,15 @@ async function applyComponent(spec: PlanComponent, page: PageNode,
   if (spec.axes.length === 0) {
     const variant = spec.variants[0]
     let component = existing as ComponentNode | undefined
+    let built = false
     if (component && !ctx.force && component.getSharedPluginData(NS, "hash") === variant.hash) {
       ctx.report.unchanged++
+      if (await edited(component, ctx)) waiting(ctx, spec.name)
+    } else if (component && !ctx.force && await edited(component, ctx) &&
+        !(await matchesPlan(component, variant.tree, ctx))) {
+      bothChanged(ctx, spec.name)
     } else {
+      built = true
       const created = !component
       if (!component) {
         component = figma.createComponent()
@@ -373,6 +381,7 @@ async function applyComponent(spec: PlanComponent, page: PageNode,
     }
     describe(component, spec)
     bindProperties(component, spec, [component], ctx)
+    await keepFingerprint(component, built, ctx)
     ctx.components.set(spec.id, { spec, node: component })
     return component
   }
@@ -381,6 +390,7 @@ async function applyComponent(spec: PlanComponent, page: PageNode,
   const lone = existing && existing.type === "COMPONENT" ? existing as ComponentNode : undefined
   let set = lone ? undefined : existing as ComponentSetNode | undefined
   const variants: ComponentNode[] = []
+  const rebuilt = new Set<ComponentNode>()
   for (const variant of spec.variants) {
     const ids = [variant.id, ...(variant.aliases || [])]
     const members = set ? set.children as ComponentNode[] : lone ? [lone] : []
@@ -388,6 +398,13 @@ async function applyComponent(spec: PlanComponent, page: PageNode,
     if (component && !ctx.force && component.getSharedPluginData(NS, "hash") === variant.hash &&
         component.getSharedPluginData(NS, "variant") === variant.id) {
       ctx.report.unchanged++
+      if (await edited(component, ctx)) waiting(ctx, `${spec.name} · ${variant.key}`)
+      variants.push(component)
+      continue
+    }
+    // Edited in the file and changed in code: rebuilt only when the code now draws what the designer did.
+    if (component && !ctx.force && await edited(component, ctx) && !(await matchesPlan(component, variant.tree, ctx))) {
+      bothChanged(ctx, `${spec.name} · ${variant.key}`)
       variants.push(component)
       continue
     }
@@ -413,6 +430,7 @@ async function applyComponent(spec: PlanComponent, page: PageNode,
     component.setSharedPluginData(NS, "hash", variant.hash)
     count(ctx.report, created, true)
     variants.push(component)
+    rebuilt.add(component)
   }
   if (!set) {
     const place = lone ? { x: lone.x, y: lone.y } : null
@@ -429,8 +447,92 @@ async function applyComponent(spec: PlanComponent, page: PageNode,
   arrange(set, spec, variants)
   bindProperties(set, spec, variants, ctx)
   await interact(set, spec, ctx)
+  // Fingerprints last: joining the slots and binding the properties rename layers.
+  for (const variant of variants) await keepFingerprint(variant, rebuilt.has(variant), ctx)
   ctx.components.set(spec.id, { spec, node: set })
   return set
+}
+
+// --- a designer's edits ----------------------------------------------------
+
+// Whether a designer changed the variant since the applier built it.
+async function edited(component: ComponentNode, ctx: Context): Promise<boolean> {
+  const built = component.getSharedPluginData(NS, "built")
+  if (!built) return false
+  ctx.names = ctx.names || await names()
+  return (await fingerprint(component, ctx.names)) !== built
+}
+
+function waiting(ctx: Context, what: string) {
+  ctx.report.pending!.push(`${what}: edited in the file since it was built; waits to be pulled (send pull-components)`)
+}
+
+function bothChanged(ctx: Context, what: string) {
+  ctx.report.conflicts!.push(`${what}: edited in the file, and the code changed it too; kept the file's ` +
+    "(pull the edit first, or --force rebuilds it)")
+  ctx.report.unchanged++
+}
+
+// Whether the plan's variant, built aside, draws what the file holds: the
+// designer's edit has come back through code. Compared by value, so a
+// value the designer typed matches the token the code now names for it.
+async function matchesPlan(component: ComponentNode, tree: FrameSpec, ctx: Context): Promise<boolean> {
+  const aside = figma.createComponent()
+  ctx.page.appendChild(aside)
+  const report = ctx.report
+  ctx.report = { created: 0, updated: 0, unchanged: 0, warnings: [], pending: [], conflicts: [] }
+  try {
+    ctx.slotOwner = aside
+    ctx.slotKeys = []
+    await buildRoot(aside, tree, ctx)
+    ctx.names = ctx.names || await names()
+    return alike(byValue(await nodeState(aside, ctx.names)), byValue(await nodeState(component, ctx.names)))
+  } finally {
+    ctx.slotOwner = null
+    ctx.report = report
+    aside.remove()
+  }
+}
+
+// A node's state without layer names or variable bindings.
+function byValue(state: NodeState): unknown {
+  const { name: _name, vars: _vars, ...rest } = state
+  const out: Record<string, unknown> = { ...rest }
+  const unbound = (list?: PaintState[]) => list && list.map(({ var: _var, ...paint }) => paint)
+  if (state.fills) out.fills = unbound(state.fills)
+  if (state.strokes) out.strokes = unbound(state.strokes)
+  if (state.children) out.children = state.children.map(byValue)
+  return out
+}
+
+// The fingerprint of a variant as built, and of one built before fingerprints were kept.
+async function keepFingerprint(component: ComponentNode, built: boolean, ctx: Context) {
+  if (!built && component.getSharedPluginData(NS, "built")) return
+  ctx.names = ctx.names || await names()
+  component.setSharedPluginData(NS, "built", await fingerprint(component, ctx.names))
+}
+
+// The variants of one component a designer has edited since they were
+// built, each as the file holds it now; a pull compares them with the plan.
+export async function componentEdits(id: string) {
+  const page = await poetryPage(false)
+  const node = page.children.find((n) => n.getSharedPluginData(NS, "id") === id)
+  if (!node || (node.type !== "COMPONENT_SET" && node.type !== "COMPONENT")) return null
+  const n = await names()
+  const variants = node.type === "COMPONENT_SET" ? node.children as ComponentNode[] : [node]
+  const out = { id, name: node.name, edited: [] as unknown[], unfingerprinted: 0 }
+  for (const variant of variants) {
+    const built = variant.getSharedPluginData(NS, "built")
+    if (!built) {
+      out.unfingerprinted++
+      continue
+    }
+    const state = await nodeState(variant, n)
+    if (stateDigest(state) === built) continue
+    out.edited.push({ variant: variant.getSharedPluginData(NS, "variant"), key: variant.name,
+      hash: variant.getSharedPluginData(NS, "hash"), tree: state })
+  }
+  return out
 }
 
 // Every variant made its own slot for each slotted part; the set keeps one
@@ -670,12 +772,16 @@ function clear(component: ComponentNode) {
 
 async function buildRoot(component: ComponentNode, tree: FrameSpec, ctx: Context) {
   styleFrame(component, tree, ctx)
-  for (const child of tree.children || []) await buildNode(child, component, tree.layout, ctx)
+  const kids = tree.children || []
+  for (let i = 0; i < kids.length; i++) await buildNode(kids[i], component, tree.layout, ctx, String(i))
   placeGrid(component, tree, ctx)
   size(component, tree.sizing, null)
 }
 
-async function buildNode(spec: NodeSpec, parent: Parent, layout: Layout | undefined, ctx: Context): Promise<SceneNode> {
+// Each node keeps its path in the plan's tree ("0/2": the root's first child's third child), which
+// is how a designer's edit to it is traced back to the rule that drew it.
+async function buildNode(spec: NodeSpec, parent: Parent, layout: Layout | undefined, ctx: Context,
+  path: string): Promise<SceneNode> {
   let node: SceneNode
   switch (spec.type) {
     case "TEXT":
@@ -688,8 +794,9 @@ async function buildNode(spec: NodeSpec, parent: Parent, layout: Layout | undefi
       node = buildInstance(spec, parent, ctx)
       break
     default:
-      node = await buildFrame(spec, parent, ctx)
+      node = await buildFrame(spec, parent, ctx, path)
   }
+  node.setSharedPluginData(NS, "path", path)
   if (layout && layout.mode === "NONE") {
     node.x = spec.x
     node.y = spec.y
@@ -735,7 +842,7 @@ function placeGrid(frame: FrameNode | ComponentNode | SlotNode, spec: FrameSpec,
   }
 }
 
-async function buildFrame(spec: FrameSpec, parent: Parent, ctx: Context): Promise<SceneNode> {
+async function buildFrame(spec: FrameSpec, parent: Parent, ctx: Context, path: string): Promise<SceneNode> {
   let frame: FrameNode | SlotNode
   if (spec.slot && ctx.slotOwner) {
     const owner = ctx.slotOwner
@@ -752,7 +859,8 @@ async function buildFrame(spec: FrameSpec, parent: Parent, ctx: Context): Promis
     parent.appendChild(frame)
   }
   styleFrame(frame, spec, ctx)
-  for (const child of spec.children || []) await buildNode(child, frame, spec.layout, ctx)
+  const kids = spec.children || []
+  for (let i = 0; i < kids.length; i++) await buildNode(kids[i], frame, spec.layout, ctx, `${path}/${i}`)
   placeGrid(frame, spec, ctx)
   size(frame, spec.sizing, parent)
   return frame

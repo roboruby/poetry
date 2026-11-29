@@ -86,6 +86,36 @@ from another (the radius and spacing steps, the status colors' strong
 companions) are reported with the token to change instead, and variables a
 designer adds to Poetry's collections are reported, never imported.
 
+## Component edits, back to code
+
+The capture records, for every value of every node, the theme rule that set
+it (`sources.json`, beside the plan). The applier tags each node with its path
+in the plan's tree and fingerprints each variant it builds. A variant a
+designer edits no longer matches its fingerprint: an unchanged plan leaves it
+alone, and a changed plan rebuilds it only when the code now draws what the
+designer did; otherwise the file's version is kept and reported.
+
+```bash
+# The edited variants, compared with the plan they were built from
+exe/poetry-figma send pull-components tmp/edits --plan tmp/library/plan.json
+```
+
+The pull writes proposals for review, never into the app:
+
+- `figma-overrides.css`: each changed value as a rule on the theme's `cn-*`
+  class that set it, written as the token it matches (a spacing or radius
+  step, a color token, or the variable the designer bound). An edit to one
+  variant is scoped to that variant's classes; the same edit on every
+  variant using the rule overrides the rule itself. The file goes to
+  `app/assets/tailwind/figma-overrides.css`, imported after the theme.
+- `overrides.yml`: a declaration per rule for `overrides:` in
+  `config/poetry_components.yml`, which `bin/rails poetry:design:overrides`
+  audits.
+- `change-requests.md`: what the theme cannot carry (a layer added, removed,
+  hidden or moved, a text rewritten, a nested component swapped, a value set
+  by the component's own classes), with the route: copy the component into
+  the app with `bin/rails generate poetry:add`, or send the request to Poetry.
+
 ## Gates
 
 `bundle exec rake` runs the tests and RuboCop; `bundle exec rake plugin:test`

@@ -22,6 +22,12 @@ Poetry notes (Components Library - Figma Integration Plan).
   `--force` (`reconcile` in plugin/src/variables.ts). A token pull always
   hands the importer the host's whole override set, since the import rewrites
   `design-overrides.css` from what it is given.
+- A variant whose fingerprint (shared plugin data `built`, from
+  plugin/src/state.ts) no longer matches is a designer's edit: never rebuild
+  it unless the plan now draws the same values (`matchesPlan`) or `--force`.
+  Built nodes carry their plan path (`path`); `sources.json` maps each path's
+  values to the theme rule behind them, so a capture must write it whenever
+  the plan is meant to be pulled against.
 
 ## Figma behaviors measured here (2026-11-28, Starter plan)
 
@@ -35,6 +41,12 @@ Poetry notes (Components Library - Figma Integration Plan).
   property renames the slot layer too, so slots read back by their property name.
 - Starter allows one mode per collection (`addMode` throws "Limited to 1 modes only").
 - `new Function` runs in the plugin sandbox, so `eval` works on every plan.
+- Once (2026-11-29), a lone component's slots (Breadcrumb's two separators)
+  turned into plain frames during an apply that never touched it; three
+  attempts did not reproduce it. Its fingerprint caught the change, and a
+  `--force` apply of that component rebuilt the slots.
+- The applier never deletes a variant the plan no longer has: a plan that
+  briefly had more variants leaves them in the file until removed by hand.
 - Figma reloads a development plugin's code only when the plugin is launched;
   send the applier with `--code` to iterate without a relaunch.
 - `figma.root.name` is read-only to a plugin; assigning it is silently

@@ -21,6 +21,8 @@
 #   plan.json      the build plan
 #   report.json    per component: the example used, variants built and dropped, warnings
 #   chrome/*.png   each variant at 2x, named like the plugin's exports
+#   sources.json   per variant: the rule behind each value of each node, by the
+#                  node's path, for bringing a designer's edit back to code
 #   facts.json, pages/*.html
 
 ENV["RAILS_ENV"] ||= "test"
@@ -563,6 +565,21 @@ def hover_opened?(cell)
   actions.any? { |action| action.match?(/\A(pointerenter|mouseenter|pointerover|pointermove)->[^#]+#(?!press)/i) }
 end
 
+# Where a designer's edit to each node of a variant comes back to: for
+# each node, the theme's cn-* rule behind each value, and the node's own
+# cn-* classes, which carry an edit to a value no theme rule set (an
+# unlayered override beats any layered rule); and the variant root's
+# classes, which scope an edit made to one variant.
+def variant_sources(root, origins)
+  classes = ->(el) { el.dig("attrs", "class").to_s.split.grep(/\Acn-/) }
+  nodes = origins.filter_map do |node_path, el|
+    kept = el["sources"].to_h.select { |_, selector| selector.include?(".cn-") }
+    [node_path, kept] unless kept.empty?
+  end.to_h
+  own = origins.filter_map { |node_path, el| [node_path, classes.call(el)] unless classes.call(el).empty? }.to_h
+  { "classes" => classes.call(root), "nodes" => nodes, "own" => own }
+end
+
 # --- compiling ----------------------------------------------------------------
 
 built = pages.select { |component| facts[component["path"]] }
@@ -629,13 +646,17 @@ compiler = Poetry::Figma::Compiler.new(
 )
 
 plan = Poetry::Figma::Plan.new(theme: THEME, poetry: Poetry::Figma::VERSION, mode: MODE)
+sources = {}
 order.each do |path|
   component = built.find { |entry| entry["path"] == path }
   before = compiler.warnings.length
   variants = component["variants"].each_with_index.filter_map do |variant, index|
     root = roots[path][index]
-    root && { "props" => variant["props"], "aliases" => variant["aliases"],
-              "tree" => compiler.variant(root, roles: derived[path]["roles"], self_path: path) }.compact
+    next unless root
+
+    tree = compiler.variant(root, roles: derived[path]["roles"], self_path: path)
+    sources[[path, variant["props"]]] = variant_sources(root, compiler.origins)
+    { "props" => variant["props"], "aliases" => variant["aliases"], "tree" => tree }.compact
   rescue StandardError => e
     (report[path]["errors"] ||= []) << "compile #{variant["key"]}: #{e.class}: #{e.message[0, 160]}"
     nil
@@ -656,6 +677,9 @@ plan.text_styles(compiler.text_styles)
 plan.icons(compiler.icons)
 plan.warnings(compiler.warnings.uniq)
 File.write(File.join(OUT, "plan.json"), plan.to_json)
+File.write(File.join(OUT, "sources.json"), JSON.generate(plan.to_h["components"].to_h do |entry|
+  [entry["id"], entry["variants"].to_h { |variant| [variant["key"], sources[[entry["id"], variant["props"]]]] }]
+end))
 File.write(File.join(OUT, "report.json"), JSON.pretty_generate(report))
 
 summary = plan.to_h

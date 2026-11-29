@@ -60,6 +60,25 @@ module Poetry
       # longhands and the shorthands that can set them.
       KEPT = Css::SOURCES.values.flatten(1).map(&:first).uniq.freeze
 
+      # The selector a matched rule applied through: the one of its list that
+      # matched, inside the rules it is nested in (Tailwind writes an
+      # `@apply has-[>svg]:px-3` as a nested `&:has(>svg)` rule). Chrome
+      # lists the nesting selectors innermost first.
+      #
+      # @param match [Hash] one of CSS.getMatchedStylesForNode's matchedCSSRules
+      # @return [String, nil]
+      def self.selector(match)
+        rule = match["rule"] || {}
+        list = rule.dig("selectorList", "selectors") || []
+        index = Array(match["matchingSelectors"]).first
+        text = (index && list[index]&.fetch("text", nil)) || rule.dig("selectorList", "text")
+        return nil unless text
+
+        Array(rule["nestingSelectors"]).reduce(text.strip) do |inner, outer|
+          inner.include?("&") ? inner.gsub("&", outer.strip) : "#{outer.strip} #{inner}"
+        end
+      end
+
       # @param page [Ferrum::Page] a page Chrome has finished rendering
       def initialize(page)
         @page = page
@@ -115,16 +134,17 @@ module Poetry
         own = flatten(matched["matchedCSSRules"], matched["inlineStyle"])
         out = {}
         LONGHANDS.each do |longhand|
-          value = Css.winning(own, longhand)
+          value, selector = Css.winning(own, longhand, source: true)
           if deferred?(value) && Css::INHERITED.include?(longhand)
             value = nil
             Array(matched["inherited"]).each do |entry|
-              value = Css.winning(flatten(entry["matchedCSSRules"], entry["inlineStyle"]), longhand)
+              value, selector = Css.winning(flatten(entry["matchedCSSRules"], entry["inlineStyle"]), longhand,
+                                            source: true)
               break unless deferred?(value)
             end
-            out[longhand] = [value, true] unless deferred?(value)
+            out[longhand] = [value, true, selector] unless deferred?(value)
           elsif value
-            out[longhand] = [value, false]
+            out[longhand] = [value, false, selector]
           end
         end
         placeholder = Array(matched["pseudoElements"]).find { |entry| entry["pseudoType"] == "placeholder" }
@@ -140,21 +160,21 @@ module Poetry
         value.nil? || %w[inherit unset revert revert-layer].include?(value.to_s.strip)
       end
 
-      # A rule list's declarations as [name, value, important] in cascade
-      # order, the user agent's rules left out (they carry no tokens).
+      # A rule list's declarations as [name, value, important, selector] in
+      # cascade order, the user agent's rules left out (they carry no tokens).
       def flatten(rules, inline)
         list = Array(rules).reject { |match| match.dig("rule", "origin") == "user-agent" }.flat_map do |match|
-          properties(match.dig("rule", "style"))
+          properties(match.dig("rule", "style"), Capture.selector(match))
         end
-        list + properties(inline)
+        list + properties(inline, "style")
       end
 
-      def properties(style)
+      def properties(style, selector)
         Array(style && style["cssProperties"]).filter_map do |property|
           next if property["disabled"] || property["parsedOk"] == false
           next unless KEPT.include?(property["name"])
 
-          [property["name"], property["value"], property["important"] == true]
+          [property["name"], property["value"], property["important"] == true, selector]
         end
       end
 
@@ -162,6 +182,7 @@ module Poetry
         return unless node["kind"] == "element"
 
         node["declared"] = declared.fetch(node["id"], {}).transform_values(&:first)
+        node["sources"] = declared.fetch(node["id"], {}).transform_values { |entry| entry[2] }.compact
         Array(node["children"]).each { |child| merge(child, declared) }
       end
 

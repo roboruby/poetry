@@ -55,6 +55,11 @@ module Poetry
       attr_reader :icons
       # What the compiler could not translate or bind, one line each.
       attr_reader :warnings
+      # The element each node of the last variant was built from, by the node's
+      # path in its tree ("" the root, "0/2" its first child's third child):
+      # where a designer's edit to that node comes back to.
+      # @return [Hash{String => Hash}]
+      attr_reader :origins
 
       # @param colors [Hash{String => Hash}] color token name => {"light" => sRGB, "dark" => sRGB}
       # @param spacing [Float] the pixel size of var(--spacing)
@@ -93,8 +98,11 @@ module Poetry
       def variant(root, roles: {}, self_path: nil)
         @roles = roles
         @self = self_path
+        @built = {}.compare_by_identity
         tree = element(root, nil)
         relativize(tree, tree["x"].to_f, tree["y"].to_f)
+        @origins = {}
+        trace(tree, "")
         tree
       end
 
@@ -138,6 +146,10 @@ module Poetry
       # --- elements ---------------------------------------------------------
 
       def element(el, ctx)
+        remember(built_element(el, ctx), el)
+      end
+
+      def built_element(el, ctx)
         name = el.dig("attrs", "data-slot") || el["tag"]
         nested = el.dig("attrs", "data-component")
         if ctx && nested && nested_target(nested) && nested_target(nested) != @self
@@ -180,7 +192,7 @@ module Poetry
         end
         frame["children"] = kids.map do |kid|
           node = if kid["kind"] == "text"
-                   text(kid, kid["owner"] || el, child_ctx, kid["role"] || "text")
+                   remember(text(kid, kid["owner"] || el, child_ctx, kid["role"] || "text"), kid["owner"] || el)
                  else
                    element(kid, child_ctx)
                  end
@@ -206,6 +218,19 @@ module Poetry
         texts = frame["children"].select { |child| child["type"] == "TEXT" }
         texts.first["property"] ||= role[:text] if role&.key?(:text) && texts.length == 1
         frame
+      end
+
+      def remember(node, el)
+        @built[node] ||= el if @built
+        node
+      end
+
+      # Each node's path, and the element it was built from.
+      def trace(node, path)
+        @origins[path] = @built[node] if @built[node]
+        Array(node["children"]).each_with_index do |child, index|
+          trace(child, path.empty? ? index.to_s : "#{path}/#{index}")
+        end
       end
 
       # In a flex row or column, the distance between consecutive children as
