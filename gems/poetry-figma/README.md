@@ -110,6 +110,22 @@ cd ../poetry-figma && exe/poetry-figma send apply tmp/screens/pricing-1440/plan.
 exe/poetry-figma send export-screens tmp/screens/figma
 ```
 
+### Screens back to views
+
+A screen a designer edits comes back as a view: the reader takes it as a
+snapshot (instances as their component, variant, texts, swaps and slots;
+frames as layout and surface; hidden layers marked), and the ERB emitter
+writes `poetry_*` calls for the instances and Tailwind markup for the rest:
+grids, fills, borders, radii and shadows as classes, spacers as margins, a
+capped centered column as `mx-auto w-full max-w-5xl`, a restyled instance's
+root and text color as its `class:`, the accordion items the design shows
+open as `open:`.
+
+```bash
+exe/poetry-figma send read-design "Pricing · 1440" tmp/pricing.json
+exe/poetry-figma erb tmp/pricing.json tmp/library/plan.json > app/views/pricing/show.html.erb
+```
+
 ## Review in the plugin
 
 The plugin's window is the designer's Review panel. **Check for changes**

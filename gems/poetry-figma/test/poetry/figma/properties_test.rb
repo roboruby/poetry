@@ -65,7 +65,7 @@ class PropertiesTest < Minitest::Test
     erb = Poetry::Figma::Erb.new({ "components" => [{ "id" => "poetry/ui/accordion", "code" => code }] })
     output = erb.render(snap)
 
-    assert_includes output, %(<%= poetry_accordion(label: "FAQ") do |accordion| %>)
+    assert_includes output, %(<%= poetry_accordion(label: "FAQ", open: %w[delivery]) do |accordion| %>)
     assert_includes output, %(<% accordion.with_item(value: "delivery", title: "Delivery") { "Two days." } %>)
     assert_includes output, %(<% accordion.with_item(value: "gift-wrap", title: "Gift wrap") { "" } %>)
     assert(erb.warnings.any? { |line| line.include?("label:") })

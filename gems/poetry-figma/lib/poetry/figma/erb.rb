@@ -31,6 +31,13 @@ module Poetry
       # What could not be translated, one line each.
       attr_reader :warnings
 
+      # Tailwind's max-width steps, by pixels.
+      MAX_WIDTHS = { 320 => "xs", 384 => "sm", 448 => "md", 512 => "lg", 576 => "xl", 672 => "2xl", 768 => "3xl",
+                     896 => "4xl", 1024 => "5xl", 1152 => "6xl", 1280 => "7xl" }.freeze
+      # Tailwind's shadows, by the first shadow's offset and blur.
+      SHADOWS = { [1, 0] => "shadow-2xs", [1, 2] => "shadow-xs", [1, 3] => "shadow-sm", [4, 6] => "shadow-md",
+                  [10, 15] => "shadow-lg", [20, 25] => "shadow-xl" }.freeze
+
       # Tailwind's default line height for each text size, in pixels.
       LEADING = { "text-xs" => 16.0, "text-sm" => 20.0, "text-base" => 24.0, "text-lg" => 28.0, "text-xl" => 28.0,
                   "text-2xl" => 32.0, "text-3xl" => 36.0, "text-4xl" => 40.0 }.freeze
@@ -52,19 +59,27 @@ module Poetry
 
       private
 
-      def node(snap, depth, lines, root: false)
+      def node(snap, depth, lines, root: false, extra: [])
+        # A hidden layer is not on the page (an item's closed panel is read as the item's content instead).
+        return if snap["hidden"]
+
         case snap["kind"]
-        when "component" then component(snap, depth, lines)
-        when "frame" then frame(snap, depth, lines, root: root)
-        when "text" then text(snap, depth, lines)
-        when "icon" then lines << "#{pad(depth)}<%= poetry_icon(name: #{symbol(snap["name"])}) %>"
+        when "component" then component(snap, depth, lines, extra)
+        when "frame" then frame(snap, depth, lines, root: root, extra: extra)
+        when "text" then text(snap, depth, lines, extra)
+        when "icon"
+          classes = extra.dup
+          classes << spacing("size", nil, snap["size"]) if snap["size"]
+          classes << color_class("text", snap["color"]) if snap["color"]
+          klass = classes.empty? ? "" : ", class: #{classes.join(" ").inspect}"
+          lines << "#{pad(depth)}<%= poetry_icon(name: #{symbol(snap["name"])}#{klass}) %>"
         else unknown(snap, depth, lines)
         end
       end
 
       # --- Poetry instances -------------------------------------------------
 
-      def component(snap, depth, lines)
+      def component(snap, depth, lines, extra = [])
         spec = @components[snap["id"]]
         code = spec && spec["code"]
         return unknown(snap.merge("type" => "Poetry #{snap["id"]} without code hints"), depth, lines) unless code
@@ -94,6 +109,7 @@ module Poetry
                    end
         end
         blocks = []
+        opened = []
         (code["slots"] || {}).each do |slot, hint|
           filled = snap.dig("slots", slot)
           next unless filled && !filled["children"].empty?
@@ -101,7 +117,11 @@ module Poetry
           if hint["to"] == "content"
             content << { slot: slot, filled: filled }
           elsif hint["to"] == "items"
-            filled["children"].each { |child| calls << item_call(receiver, hint, child) }
+            filled["children"].reject { |child| child["hidden"] }.each do |child|
+              call, value, open = item_call(receiver, hint, child)
+              calls << call
+              opened << value if open && value
+            end
           else
             blocks << [hint["name"], slot, filled]
           end
@@ -120,6 +140,12 @@ module Poetry
             warn("#{code["helper"]}: #{name}: is required and the design does not give it")
           end
         end
+        # The items the design shows open (an accordion's), as the component server-renders them.
+        arguments << "open: %w[#{opened.join(" ")}]" unless opened.empty?
+        # Where the page restyled the instance (its own classes on the component), and how it sits in its parent.
+        classes = extra + surface_classes(snap["look"] || {}, instance: true)
+        classes << "text-#{snap["textColor"]}" if snap["textColor"]
+        arguments << "class: #{classes.join(" ").inspect}" unless classes.empty?
         call = "#{code["helper"]}#{"(#{arguments.join(", ")})" unless arguments.empty?}"
         if calls.empty? && blocks.empty? && content.all? { |part| part.key?(:text) } && content.length <= 1
           inline = content.empty? ? "" : " { #{content.first[:text].inspect} }"
@@ -164,11 +190,14 @@ module Poetry
         end
         content = keywords["content"] && text_in(child, keywords["content"], hint["item"])
         call = "#{receiver}.#{hint["method"]}#{"(#{arguments.join(", ")})" unless arguments.empty?}"
-        return call unless keywords.key?("content")
+        value = arguments.find { |argument| argument.start_with?("value: ") }&.delete_prefix("value: ")&.undump
+        # An item whose panel shows is open; a closed one's panel is a hidden layer, still its content.
+        panel = keywords["content"] && find_named(child, keywords["content"])
+        open = panel && !panel["hidden"] && !content.to_s.empty?
+        return [call, value, open] unless keywords.key?("content")
 
-        # The item took a block when it was discovered; one the design leaves empty (a closed panel) stays a block.
         warn("#{hint["method"]}: an item with no content in the design gets an empty block") unless content
-        "#{call} { #{(content || "").inspect} }"
+        ["#{call} { #{(content || "").inspect} }", value, open]
       end
 
       # The text of the part named +part+ inside an item (the item itself when the part is the item).
@@ -222,10 +251,11 @@ module Poetry
           # The slot's own padding is the component's; the wrapper carries only the layout the designer changed.
           inner = layout.merge("padding" => {}, "paddingVars" => {})
           lines << %(#{pad(depth)}<div class="#{layout_classes(inner).join(" ")}">)
-          filled["children"].each { |child| node(child, depth + 1, lines) }
+          filled["children"].each { |child| node(child, depth + 1, lines, extra: placement(child, layout, false)) }
           lines << "#{pad(depth)}</div>"
         else
-          filled["children"].each { |child| node(child, depth, lines) }
+          # Each child sits in the slot as it did in Figma (a wrapper that fills the footer).
+          filled["children"].each { |child| node(child, depth, lines, extra: placement(child, layout, false)) }
         end
       end
 
@@ -248,30 +278,148 @@ module Poetry
 
       # --- frames and text --------------------------------------------------
 
-      def frame(snap, depth, lines, root: false)
-        return if snap["name"] == "spacer" && Array(snap["children"]).empty?
-
-        classes = layout_classes(snap["layout"])
-        classes << "bg-#{snap["fill"]}" if snap["fill"]
-        classes << "w-[#{snap["width"].round}px]" if root && snap.dig("sizing", "h") == "FIXED"
-        lines << %(#{pad(depth)}<div class="#{classes.join(" ")}">)
-        snap["children"].each { |child| node(child, depth + 1, lines) }
+      def frame(snap, depth, lines, root: false, extra: [])
+        layout = snap["layout"]
+        children = snap["children"]
+        children = children.reject { |child| child["hidden"] }
+        flow = children.reject { |child| spacer?(child) }
+        # A column holding a child that hugs, where stretching would show (an
+        # instance, a frame with a surface), holds them at its start; those that
+        # fill stretch themselves.
+        hugging = layout["mode"] == "VERTICAL" && layout["counter"] == "MIN" &&
+                  flow.any? { |child| child.dig("sizing", "h") == "HUG" && shows_width?(child) }
+        classes = layout_classes(layout)
+        classes << "items-start" if hugging
+        classes.concat(snap["surface"] ? surface_classes(snap["surface"]) : Array((if snap["fill"]
+                                                                                     "bg-#{snap["fill"]}"
+                                                                                   end)))
+        classes << "w-[#{snap["width"].round}px]" if root && snap.dig("sizing", "h") == "FIXED" && !snap["surface"]
+        classes.concat(extra)
+        lines << %(#{pad(depth)}<div class="#{classes.uniq.join(" ")}">)
+        margin = nil
+        children.each do |child|
+          if spacer?(child)
+            size = layout["mode"] == "HORIZONTAL" ? child["width"] : child["height"]
+            margin = size.to_f + layout["gap"].to_f
+            next
+          end
+          inner = placement(child, layout, hugging)
+          inner << spacing(layout["mode"] == "HORIZONTAL" ? "ml" : "mt", nil, margin) if margin
+          margin = nil
+          node(child, depth + 1, lines, extra: inner)
+        end
         lines << "#{pad(depth)}</div>"
+      end
+
+      def shows_width?(snap)
+        case snap["kind"]
+        when "component" then true
+        when "frame" then surface_classes(snap["surface"] || {}).any? do |klass|
+          klass.start_with?("bg-", "border", "shadow")
+        end
+        else false
+        end
+      end
+
+      def spacer?(snap)
+        snap["kind"] == "frame" && snap["name"] == "spacer" && Array(snap["children"]).empty?
+      end
+
+      # How a child sits in its parent: filling the row (flex-1), stretching
+      # in a column that holds the rest at its start, a fixed column centered
+      # or held to its width as a max-width.
+      def placement(child, layout, hugging)
+        sizing = child["sizing"] || {}
+        case layout["mode"]
+        when "HORIZONTAL"
+          sizing["h"] == "FILL" ? ["flex-1"] : []
+        when "VERTICAL"
+          if sizing["h"] == "FILL" && hugging then ["self-stretch"]
+          elsif sizing["h"] == "FIXED" && child["kind"] == "frame" then max_width(child["width"],
+                                                                                  layout["counter"] == "CENTER")
+          else []
+          end
+        else []
+        end
+      end
+
+      def max_width(pixels, centered)
+        step = MAX_WIDTHS[pixels.to_f.round]
+        [("mx-auto" if centered), "w-full", step ? "max-w-#{step}" : "max-w-[#{pixels.to_f.round}px]"].compact
+      end
+
+      # A frame's surface, or an instance's restyled one, as Tailwind classes:
+      # fill, border, corner radius, shadow.
+      def surface_classes(surface, instance: false)
+        classes = []
+        classes << color_class("bg", surface["fill"]) if surface["fill"]
+        if surface["stroke"]
+          classes.concat(border_classes(surface["weights"] || [1, 1, 1, 1])) unless instance
+          color = color_class("border", surface["stroke"])
+          classes << color unless color == "border-border"
+        end
+        classes << radius_class(surface) if surface["radius"] && !instance
+        classes << shadow_class(surface["shadows"]) if surface.key?("shadows")
+        classes.compact
+      end
+
+      def color_class(prefix, paint)
+        base = paint["var"] ? "#{prefix}-#{paint["var"]}" : "#{prefix}-[#{paint["hex"]}]"
+        opacity = paint["opacity"].to_f
+        opacity.positive? && opacity < 0.995 ? "#{base}/#{(opacity * 100).round}" : base
+      end
+
+      def border_classes(weights)
+        return ["border"] if weights.all? { |weight| (weight.to_f - 1.0).abs < 0.01 }
+
+        %w[t r b l].zip(weights).filter_map { |side, weight| "border-#{side}" if weight.to_f.positive? }
+      end
+
+      def radius_class(surface)
+        name = surface["radiusVar"].to_s
+        return "rounded-#{name.delete_prefix("radius-")}" if name.start_with?("radius-")
+        return "rounded-full" if surface["radius"].to_f >= 999
+
+        "rounded-[#{surface["radius"].to_f.round(2)}px]"
+      end
+
+      def shadow_class(shadows)
+        return "shadow-none" if Array(shadows).empty?
+
+        first = shadows.first
+        SHADOWS[[first["y"].to_f.round, first["blur"].to_f.round]] || "shadow-sm"
       end
 
       def layout_classes(layout)
         classes = case layout["mode"]
                   when "VERTICAL" then %w[flex flex-col]
                   when "HORIZONTAL" then ["flex", ("flex-wrap" if layout["wrap"])].compact
+                  when "GRID" then grid_classes(layout["grid"] || {})
                   else
                     warn("a frame without auto layout keeps its children's order only")
                     []
                   end
-        classes << spacing("gap", layout["gapVar"], layout["gap"]) if layout["gap"].to_f.positive?
+        if layout["gap"].to_f.positive? && layout["mode"] != "GRID"
+          classes << spacing("gap", layout["gapVar"],
+                             layout["gap"])
+        end
         classes.concat(padding_classes(layout))
         classes << JUSTIFY[layout["primary"]] if JUSTIFY[layout["primary"]]
         classes << ITEMS[layout["counter"]] if ITEMS[layout["counter"]]
         classes.compact
+      end
+
+      def grid_classes(grid)
+        classes = ["grid", "grid-cols-#{grid["columns"] || 1}"]
+        column = grid["columnGap"].to_f
+        row = grid["rowGap"].to_f
+        if (column - row).abs < 0.5
+          classes << spacing("gap", nil, column) if column.positive?
+        else
+          classes << spacing("gap-x", nil, column) if column.positive?
+          classes << spacing("gap-y", nil, row) if row.positive?
+        end
+        classes
       end
 
       def padding_classes(layout)
@@ -295,18 +443,29 @@ module Poetry
         return "#{prefix}-#{variable.delete_prefix("spacing/").tr("_", ".")}" if variable.to_s.start_with?("spacing/")
         return "#{prefix}-0" if pixels.to_f.zero?
 
+        # Pixels on the scale (quarter-rem steps, halves allowed) are its step.
+        steps = pixels.to_f / 4
+        snapped = (steps * 2).round / 2.0
+        return "#{prefix}-#{format("%g", snapped)}" if (steps - snapped).abs < 0.01
+
         warn("#{prefix} #{pixels}px is not on Poetry's spacing scale")
         "#{prefix}-[#{pixels.to_f.round(2)}px]"
       end
 
-      def text(snap, depth, lines)
+      def text(snap, depth, lines, extra = [])
         size, weight, named_leading = snap["style"].to_s.split("/", 3)
         classes = []
         classes << size if size.to_s.start_with?("text-")
         classes << WEIGHTS[weight] if WEIGHTS[weight]
         leading = named_leading || leading_class(snap["style"], size)
         classes << leading if leading
-        classes << "text-#{snap["fill"]}" if snap["fill"]
+        classes << "text-[#{snap["hex"]}]" if snap["hex"] && !snap["fill"]
+        if snap["fill"]
+          opacity = snap["opacity"].to_f
+          base = "text-#{snap["fill"]}"
+          classes << (opacity.positive? && opacity < 0.995 ? "#{base}/#{(opacity * 100).round}" : base)
+        end
+        classes.concat(extra)
         warn("text #{snap["characters"].inspect} has no text style") unless snap["style"]
         lines << %(#{pad(depth)}<p class="#{classes.join(" ")}">#{escape(snap["characters"])}</p>)
       end

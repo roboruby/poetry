@@ -62,6 +62,14 @@ Poetry notes (Components Library - Figma Integration Plan).
   that hugs collapses the row: a stretched grid item keeps Chrome's height.
 - `size()` sets sizing modes only; an instance with a fixed size is resized
   first in `buildInstance`.
+- Rebuilding a component keeps its slot nodes (`clear` sets them aside,
+  `buildFrame` reuses them, `dropUnusedSlots` removes the rest): a slot
+  made new is a new property, and every instance in every file would lose
+  what a designer put in it. A kept slot back in a grid gets its spans
+  reset before it is placed. Other per-layer overrides on instances (a
+  text's color) are still lost when the main's children are rebuilt.
+- After a rebuild the applier removes TEXT, BOOLEAN and INSTANCE_SWAP
+  properties the plan no longer has.
 - Figma reloads a development plugin's code only when the plugin is launched;
   send the applier with `--code` to iterate without a relaunch.
 - `figma.root.name` is read-only to a plugin; assigning it is silently

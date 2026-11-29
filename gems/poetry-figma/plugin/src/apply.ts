@@ -31,6 +31,8 @@ interface Context {
   slotOwner: ComponentNode | null
   page: PageNode
   slotKeys: [string | undefined, string][]
+  // The slots of a component being rebuilt, kept so its instances keep what they put in them.
+  keptSlots?: Map<string, SlotNode>
   force: boolean
   names?: Names
 }
@@ -364,13 +366,15 @@ async function applyComponent(spec: PlanComponent, page: PageNode,
       if (!component) {
         component = figma.createComponent()
         page.appendChild(component)
+        ctx.keptSlots = undefined
       } else {
-        clear(component)
+        clear(component, ctx)
       }
       ctx.slotOwner = component
       ctx.slotKeys = []
       await buildRoot(component, variant.tree, ctx)
       ctx.slotOwner = null
+      dropUnusedSlots(component, ctx)
       // A slot property takes its layer's name as it is built; name it now, after the layer.
       for (const [key, name] of ctx.slotKeys) {
         const current = key && Object.keys(component.componentPropertyDefinitions).find((k) => k.split("#")[1] === key.split("#")[1])
@@ -417,8 +421,9 @@ async function applyComponent(spec: PlanComponent, page: PageNode,
       component = figma.createComponent()
       if (set) set.appendChild(component)
       else page.appendChild(component)
+      ctx.keptSlots = undefined
     } else {
-      clear(component)
+      clear(component, ctx)
     }
     // Slots are made in each variant and joined into one property per name once the set exists.
     ctx.slotOwner = component
@@ -429,6 +434,7 @@ async function applyComponent(spec: PlanComponent, page: PageNode,
       // Building names the root for its layer; a variant must keep its name, or the whole set is in error.
       ctx.slotOwner = null
       component.name = variant.key
+      dropUnusedSlots(component, ctx)
     }
     component.setSharedPluginData(NS, "variant", variant.id)
     component.setSharedPluginData(NS, "hash", variant.hash)
@@ -557,6 +563,7 @@ function bothChanged(ctx: Context, what: string) {
 // designer's edit has come back through code. Compared by value, so a
 // value the designer typed matches the token the code now names for it.
 async function matchesPlan(component: ComponentNode, tree: FrameSpec, ctx: Context): Promise<boolean> {
+  ctx.keptSlots = undefined
   const aside = figma.createComponent()
   ctx.page.appendChild(aside)
   const report = ctx.report
@@ -807,6 +814,18 @@ function bindProperties(owner: ComponentSetNode | ComponentNode, spec: PlanCompo
       }
     }
   }
+  // A property the plan no longer has (Card's footer was text before it was a slot) goes.
+  const wanted = new Set(spec.properties.map((property) => `${property.name}:${property.type}`))
+  const definitions = owner.componentPropertyDefinitions
+  for (const [key, definition] of Object.entries(definitions)) {
+    if (!["TEXT", "BOOLEAN", "INSTANCE_SWAP"].includes(definition.type)) continue
+    if (wanted.has(`${key.split("#")[0]}:${definition.type}`)) continue
+    try {
+      owner.deleteComponentProperty(key)
+    } catch (error) {
+      ctx.report.warnings.push(`${spec.name}: ${key} not removed (${message(error)})`)
+    }
+  }
 }
 
 function insideInstance(node: BaseNode, top: BaseNode): boolean {
@@ -848,15 +867,32 @@ function ensureProperty(owner: ComponentSetNode | ComponentNode, property: PlanP
   return null
 }
 
-function clear(component: ComponentNode) {
-  // A variant's properties belong to its set; only a lone component owns slot properties.
-  if (!component.parent || component.parent.type !== "COMPONENT_SET") {
-    const definitions = component.componentPropertyDefinitions
-    for (const key of Object.keys(definitions)) {
-      if (definitions[key].type === "SLOT") component.deleteComponentProperty(key)
-    }
+// A rebuild clears the component but keeps its slots, set aside on its
+// root: a slot rebuilt new would be a new property, and every instance
+// would lose what a designer put in it (a screen's cards their content).
+function clear(component: ComponentNode, ctx: Context) {
+  const kept = new Map<string, SlotNode>()
+  for (const slot of component.findAll((n) => n.type === "SLOT") as SlotNode[]) {
+    const name = slot.getSharedPluginData(NS, "slot")
+    if (!name || kept.has(name) || insideInstance(slot, component)) continue
+    component.appendChild(slot)
+    kept.set(name, slot)
   }
-  for (const child of [...component.children]) child.remove()
+  for (const child of [...component.children]) {
+    if (!(child.type === "SLOT" && kept.get(child.getSharedPluginData(NS, "slot")) === child)) child.remove()
+  }
+  ctx.keptSlots = kept
+}
+
+// Slots the rebuilt component no longer has go, with their properties.
+function dropUnusedSlots(component: ComponentNode, ctx: Context) {
+  for (const slot of ctx.keptSlots ? ctx.keptSlots.values() : []) {
+    const key = slotRef(slot)
+    slot.remove()
+    const owner = component.parent && component.parent.type === "COMPONENT_SET" ? null : component
+    if (owner && key && owner.componentPropertyDefinitions[key]) owner.deleteComponentProperty(key)
+  }
+  ctx.keptSlots = undefined
 }
 
 // --- nodes -----------------------------------------------------------------
@@ -944,6 +980,23 @@ async function buildFrame(spec: FrameSpec, parent: Parent, ctx: Context, path: s
     frame = figma.createFrame()
     parent.appendChild(frame)
     frame.setSharedPluginData(NS, "slot", spec.slot!)
+  } else if (spec.slot && ctx.keptSlots && ctx.keptSlots.has(spec.slot)) {
+    // The slot this component had: same node, same property, its default content built again.
+    frame = ctx.keptSlots.get(spec.slot)!
+    ctx.keptSlots.delete(spec.slot)
+    parent.appendChild(frame)
+    for (const child of [...frame.children]) child.remove()
+    // Back in a grid it is placed afresh; the spans it had would collide while it is parked.
+    if (parent.type !== "SLOT" && "layoutMode" in parent && (parent as FrameNode).layoutMode === "GRID") {
+      try {
+        frame.gridRowSpan = 1
+        frame.gridColumnSpan = 1
+      } catch (error) {
+        ctx.report.warnings.push(`${spec.name}: spans not reset (${message(error)})`)
+      }
+    }
+    // Styling names the layer, and so the property; it is named for the slot again after the build.
+    ctx.slotKeys.push([slotRef(frame), spec.slot])
   } else if (spec.slot && ctx.slotOwner) {
     const owner = ctx.slotOwner
     // A variant's properties are its set's: Figma reads them only there.

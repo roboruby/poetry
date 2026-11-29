@@ -128,7 +128,7 @@ module Poetry
             empty << property if layer
             next
           end
-          slots[property] = slot_content(part, ctx)
+          slots[property] = slot_content(part, ctx, items: hint["to"] == "items")
           grow << property if part.dig("style", "flexGrow").to_f.positive?
         end
 
@@ -369,9 +369,14 @@ module Poetry
       #
       # The part comes as one frame holding its layout (its gap and spacers),
       # without its padding, which the slot itself already has.
-      def slot_content(part, ctx)
+      def slot_content(part, ctx, items: false)
         bare = part.merge("attrs" => (part["attrs"] || {}).except("data-component", "data-slot"))
         frame = element(bare, ctx)
+        # An items slot holds its items, each one an item to the reader, not one wrapper.
+        if items && frame["type"] == "FRAME"
+          return { "x" => part.dig("rect", "x"), "y" => part.dig("rect", "y"), "children" => Array(frame["children"]) }
+        end
+
         if frame["type"] == "FRAME"
           frame["layout"]["padding"] = { "t" => 0, "r" => 0, "b" => 0, "l" => 0 } if frame["layout"]
           frame["sizing"] = { "h" => "FILL", "v" => "HUG" }
