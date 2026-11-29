@@ -32,6 +32,7 @@ module Poetry
         "width" => [%w[width one], %w[inline-size one]],
         "height" => [%w[height one], %w[block-size one]],
         "min-width" => [%w[min-width one]],
+        "max-width" => [%w[max-width one], %w[max-inline-size one]],
         "min-height" => [%w[min-height one]],
         "background-color" => [%w[background color], %w[background-color one]],
         "color" => [%w[color one]],

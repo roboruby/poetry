@@ -15,6 +15,7 @@
 #   poetry-figma send pull-tokens <out.json> [--host DIR] [--force]
 #                                                     the file's token edits as a token file for
 #                                                     `poetry:figma:import`, merged onto the host's overrides
+#   poetry-figma send export-screens <out-dir>        every screen on the Screens page as a PNG at 2x
 #   poetry-figma send review [out.json]               what the designer changed, as the plugin's Review panel
 #                                                     shows it, saved as a review file (and the panel refreshed)
 #   poetry-figma send pull-components <out-dir> [--plan tmp/library/plan.json] [--sources <plan dir>/sources.json]
@@ -76,16 +77,18 @@ when "send"
                # one slice per call (the shared setup, then one component each), the way use_figma takes it.
                applier = File.read(File.join(__dir__, "../plugin/dist/applier.js"))
                plan = JSON.parse(File.read(path))
-               base = plan.except("components")
+               base = plan.except("components", "screens")
                slices = [base.merge("components" => [])] + plan["components"].map do |c|
                  base.merge("components" => [c])
                end
+               # A screen after the components it instances, each in its own call.
+               slices += Array(plan["screens"]).map { |screen| base.merge("components" => [], "screens" => [screen]) }
                counts = %w[created updated unchanged removed restored]
                total = { "created" => 0, "updated" => 0, "unchanged" => 0, "removed" => 0, "restored" => 0,
                          "warnings" => [], "errors" => [],
                          "pending" => [], "conflicts" => [] }
                slices.each_with_index do |slice, index|
-                 name = slice["components"].first&.dig("name") || "setup"
+                 name = slice["components"].first&.dig("name") || slice["screens"]&.first&.dig("name") || "setup"
                  code = "#{applier}\nreturn await PoetryApplier.apply(#{JSON.generate(slice)}, { force: #{force} })"
                  reply = send_command(port, "eval", { "code" => code }, wait: 240, retries: 2)
                  if reply["ok"]
@@ -166,6 +169,16 @@ when "send"
     FileUtils.mkdir_p(File.dirname(out))
     File.write(out, JSON.pretty_generate(pull.tokens))
     puts pull.report(out)
+  when "export-screens"
+    out = args.shift || abort("poetry-figma send export-screens <out-dir>")
+    applier = File.read(File.join(__dir__, "../plugin/dist/applier.js"))
+    reply = send_command(port, "eval", { "code" => "#{applier}\nreturn await PoetryApplier.exportScreens()" },
+                         wait: 300, retries: 2)
+    abort "poetry-figma: #{reply["error"]}" unless reply["ok"]
+    FileUtils.mkdir_p(out)
+    images = Array(reply.dig("value", "images"))
+    images.each { |image| File.binwrite(File.join(out, image.fetch("name")), Base64.decode64(image.fetch("png"))) }
+    puts "#{images.length} screens written to #{out}"
   when "review"
     reply = send_command(port, "review", {}, wait: 300, retries: 2)
     abort "poetry-figma: #{reply["error"]}" unless reply["ok"]
@@ -221,7 +234,8 @@ when "send"
     out = args.shift
     out ? File.write(out, JSON.pretty_generate(result)) : puts(JSON.pretty_generate(result))
   else
-    abort "poetry-figma send status|apply|export|read|read-design|review|pull-tokens|pull-components|eval"
+    abort "poetry-figma send status|apply|export|export-screens|read|read-design|review|pull-tokens|" \
+          "pull-components|eval"
   end
 when "erb"
   snapshot, plan = args

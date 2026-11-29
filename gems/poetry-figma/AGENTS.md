@@ -51,6 +51,17 @@ Poetry notes (Components Library - Figma Integration Plan).
   those opacities from the variant's built state (`restoreBoundOpacity`).
 - A variant the plan no longer has is removed at the next apply, unless a
   designer edited it (then it is kept and reported).
+- An instance takes each bound paint at its variable's own alpha, not its
+  main's opacity (a success badge at 10% comes out solid); `buildInstance`
+  copies the main's opacities back (`matchMainOpacity`).
+- In an instance: text properties, slots (`appendChild` into an instance's
+  SLOT works on Starter), swaps, a sublayer's visibility, the root's fills,
+  strokes and effects, and a text layer's fills can all be overridden. A
+  hidden child of a Figma grid still holds its column's width: an absent
+  slot is emptied, not hidden. A child set to fill vertically in a grid row
+  that hugs collapses the row: a stretched grid item keeps Chrome's height.
+- `size()` sets sizing modes only; an instance with a fixed size is resized
+  first in `buildInstance`.
 - Figma reloads a development plugin's code only when the plugin is launched;
   send the applier with `--code` to iterate without a relaunch.
 - `figma.root.name` is read-only to a plugin; assigning it is silently

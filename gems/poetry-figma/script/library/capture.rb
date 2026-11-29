@@ -124,7 +124,30 @@ slots = registry.to_h do |path, entry|
   end
   [path, info]
 end
-library = Poetry::Figma::Library.new(registry: registry, slots: slots, skip: SKIP)
+# The slots Poetry's own blocks fill with more than text (a card's footer
+# holds a button in every block): each becomes a SLOT property, so a screen
+# built from those blocks keeps its cards as instances.
+structured = Hash.new { |hash, key| hash[key] = [] }
+Dir[Poetry::Ui.root.join("lib/generators/poetry/block/templates/*.html.erb")].each do |template|
+  html = ApplicationController.render(inline: File.read(template), layout: false)
+  Nokogiri::HTML5.fragment(html).css("[data-slot]").each do |part|
+    next if part.element_children.empty?
+
+    owner = part.ancestors.find { |node| node.respond_to?(:[]) && node["data-component"] }
+    next unless owner
+
+    dashed = owner["data-component"].tr("_", "-")
+    name = part["data-slot"].delete_prefix("#{dashed}-")
+    path = "poetry/ui/#{owner["data-component"]}"
+    next if name == part["data-slot"] || !slots.dig(path, name)
+
+    structured[path] |= [name]
+  end
+rescue StandardError => e
+  warn "block #{File.basename(template)}: #{e.class}"
+end
+library = Poetry::Figma::Library.new(registry: registry, slots: slots, skip: SKIP, structured: structured)
+puts "slots blocks fill with elements: #{structured.map { |path, names| "#{path.split("/").last}.#{names.join("/")}" }.join(", ")}"
 components = library.components
 components.select! { |component| ONLY.include?(component["path"]) } unless ONLY.empty?
 

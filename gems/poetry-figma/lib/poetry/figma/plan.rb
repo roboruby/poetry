@@ -33,6 +33,7 @@ module Poetry
         @components = []
         @warnings = []
         @contrast = []
+        @screens = []
       end
 
       # Adds a variable collection (see {Tokens}).
@@ -57,6 +58,18 @@ module Poetry
       # the plugin (see {Tokens.contrast_pairs}).
       def contrast(pairs)
         @contrast.concat(pairs)
+        self
+      end
+
+      # Adds a screen: a page of the app as a frame of the library's
+      # instances (see {ScreenCompiler}), built on the file's Screens page.
+      #
+      # @param id [String] stable across captures, e.g. "screen/pricing@1440"
+      # @param name [String] the frame's name
+      # @param width [Integer] the breakpoint it was rendered at
+      # @param tree [Hash] the screen's FRAME spec
+      def screen(id:, name:, width:, tree:)
+        @screens << { "id" => id, "name" => name, "width" => width, "tree" => tree }
         self
       end
 
@@ -109,6 +122,7 @@ module Poetry
           "components" => @components
         }
         body["contrast"] = @contrast unless @contrast.empty?
+        body["screens"] = @screens unless @screens.empty?
         { "format" => FORMAT, "poetry" => @poetry, "theme" => @theme, "mode" => @mode, "hash" => digest(body),
           "warnings" => @warnings }
           .merge(body)

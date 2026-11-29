@@ -10,7 +10,9 @@ module Poetry
     # Nothing here is written per component. Text that a slot or the content
     # block puts in a named part becomes a TEXT property; a single slot that
     # holds elements becomes a SLOT property (on a component with no axes,
-    # where Figma's slots work today); an icon a slot draws becomes an
+    # where Figma's slots work today), and so does one Poetry's own blocks
+    # fill with more than text, though the preview puts text in it (every
+    # block puts a button in a card's footer); an icon a slot draws becomes an
     # INSTANCE_SWAP property. The ERB hints follow from the same facts and
     # from each slot's signature (an icon slot that takes name: is written
     # with_icon(name: :x), a block slot with_leading { poetry_icon(name: :x) }).
@@ -31,10 +33,12 @@ module Poetry
       # @param registry [Hash{String => Hash}] the registry's components section
       # @param slots [Hash{String => Hash}] path => slot name => {"many", "kind" ("icon" | "block" | "component")}
       # @param skip [Array<String>] registry paths to leave out
-      def initialize(registry:, slots: {}, skip: [])
+      # @param structured [Hash{String => Array<String>}] path => the slots Poetry's blocks fill with elements
+      def initialize(registry:, slots: {}, skip: [], structured: {})
         @registry = registry
         @slots = slots
         @skip = skip
+        @structured = structured
       end
 
       # The file name a variant's picture has on both sides: Chrome's render
@@ -176,7 +180,8 @@ module Poetry
           part = parts[:named]["#{dashed}-#{name}"] || parts[:named][name]
           next unless part
 
-          add_part(part, title(name), lone, roles, properties) do |kind|
+          add_part(part, title(name), lone, roles, properties,
+                   prefer_slot: Array(@structured[component["path"]]).include?(name)) do |kind|
             code[kind == :text ? "texts" : "slots"][title(name)] = { "to" => "slot", "name" => name }
           end
         end

@@ -30,6 +30,12 @@ module FigmaFixtures
     )
   end
 
+  # The one element of a list that must have exactly one.
+  def sole(list)
+    assert_equal 1, list.length, list.inspect[0, 300]
+    list.first
+  end
+
   # Every node in a tree, depth first.
   def nodes(tree)
     [tree] + Array(tree["children"]).flat_map { |child| nodes(child) }

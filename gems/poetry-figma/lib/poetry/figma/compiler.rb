@@ -330,11 +330,21 @@ module Poetry
         return unless kids.all? { |kid| kid["kind"] == "element" } && kids.length == frame["children"].length
 
         base = layout.dig("gap", "value").to_f
+        extras = gaps.map { |gap| (gap.to_f - base).round(2) }
+        # A spacer sits between two gaps, so it is the extra less one gap. An extra
+        # smaller than the gap needs a spacer smaller than nothing: then the frame's
+        # gap goes to zero and every space is a spacer.
+        if extras.any? { |extra| extra > 0.5 && extra < base - 0.5 }
+          layout["gap"] = { "value" => 0 }
+          spaces = gaps.map { |gap| gap.to_f > 0.5 ? gap.to_f.round(2) : nil }
+        else
+          spaces = extras.map { |extra| [(extra - base).round(2), 0.01].max if extra > 0.5 }
+        end
         out = []
         frame["children"].each_with_index do |node, index|
           out << node
-          extra = (gaps[index].to_f - base).round(2)
-          next unless index < gaps.length && extra > 0.5
+          extra = spaces[index]
+          next unless index < gaps.length && extra
 
           across = layout["mode"] == "HORIZONTAL"
           out << { "type" => "FRAME", "name" => "spacer", "x" => 0, "y" => 0, "w" => across ? extra : 1,
@@ -524,6 +534,14 @@ module Poetry
           end
         end
         layout["gap"] ||= { "value" => 0 }
+        # Every child centered in the content box (mx-auto columns): the column centers them.
+        left, right = content_box(el)
+        centered = elements.any? && elements.all? do |kid|
+          before = kid.dig("rect", "x").to_f - left
+          after = right - kid.dig("rect", "x").to_f - kid.dig("rect", "w").to_f
+          before > 0.5 && (before - after).abs < 1
+        end
+        layout["counter"] = "CENTER" if centered
         layout
       end
 
@@ -599,7 +617,7 @@ module Poetry
         declared = el["declared"] || {}
         style = el["style"] || {}
         full_width = declared["width"] == "100%"
-        fixed_w = explicit?(declared["width"]) || explicit?(declared["min-width"])
+        fixed_w = explicit?(declared["width"]) || explicit?(declared["min-width"]) || capped?(el, ctx)
         # Auto layout holds no ratio: an aspect-ratio box keeps the height Chrome gave it.
         fixed_h = explicit?(declared["height"]) || explicit?(declared["min-height"]) ||
                   !["auto", "", nil].include?(style["aspectRatio"])
@@ -642,6 +660,22 @@ module Poetry
         else
           { "h" => "FIXED", "v" => "FIXED" }
         end
+      end
+
+      # A box a max-width holds narrower than its parent's content (a page's
+      # centered column): it keeps its width rather than filling.
+      def capped?(el, ctx)
+        return false unless ctx && ctx[:parent] && explicit?(el.dig("declared", "max-width"))
+
+        el.dig("rect", "w").to_f < content_box(ctx[:parent])[1] - content_box(ctx[:parent])[0] - 0.5
+      end
+
+      # An element's content box, left and right, in the walker's coordinates.
+      def content_box(el)
+        pad = padding(el)
+        border = stroke_widths(el)
+        left = el.dig("rect", "x").to_f + pad["l"].to_f + border["l"].to_f
+        [left, el.dig("rect", "x").to_f + el.dig("rect", "w").to_f - pad["r"].to_f - border["r"].to_f]
       end
 
       def explicit?(value)

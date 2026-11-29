@@ -6,8 +6,8 @@
 // and every instance of it in other files survive a sync.
 
 import type {
-  FrameSpec, IconSpec, InstanceSpec, Layout, NodeSpec, Paint, Plan, PlanCollection, PlanComponent, PlanIcon,
-  PlanInteraction, PlanProperty, PlanTextStyle, Sizing, TextSpec
+  Effect, FrameSpec, IconSpec, InstanceSpec, Layout, NodeSpec, Paint, Plan, PlanCollection, PlanComponent, PlanIcon,
+  PlanInteraction, PlanProperty, PlanScreen, PlanTextStyle, Sizing, TextSpec
 } from "./plan"
 import { INTER_STYLES, pngName } from "./names"
 import { describe as describeValue, isAlias, reconcile, type Value } from "./variables"
@@ -76,6 +76,7 @@ export async function apply(plan: Plan, options: Options = {}): Promise<Report> 
       node.y = Math.max(200, ...others.map((n) => n.y + n.height)) + 120
     }
   }
+  for (const screen of plan.screens || []) await applyScreen(screen, ctx)
   report.ms = Date.now() - started
   return report
 }
@@ -490,7 +491,8 @@ async function restoreBoundOpacity(component: ComponentNode): Promise<number> {
   return before ? restoreNode(component, before) : 0
 }
 
-// Figma's own paint (the plan's Paint is another type).
+// Figma's own paint and effect (the plan's Paint and Effect are other types).
+type Effect2 = DropShadowEffect | InnerShadowEffect
 type FigmaPaint = Exclude<GeometryMixin["fills"], PluginAPI["mixed"]>[number]
 
 async function restoreNode(node: SceneNode, before: NodeState): Promise<number> {
@@ -880,7 +882,7 @@ async function buildNode(spec: NodeSpec, parent: Parent, layout: Layout | undefi
       node = buildIcon(spec, parent, ctx)
       break
     case "INSTANCE":
-      node = buildInstance(spec, parent, ctx)
+      node = await buildInstance(spec, parent, ctx, path)
       break
     default:
       node = await buildFrame(spec, parent, ctx, path)
@@ -991,11 +993,7 @@ function styleFrame(frame: FrameNode | ComponentNode | SlotNode, spec: FrameSpec
       br: "bottomRightRadius", bl: "bottomLeftRadius" }
     for (const [corner, name] of Object.entries(spec.radiusVars || {})) bind(frame, fields[corner], name, ctx)
   }
-  frame.effects = (spec.effects || []).map((e) => e.type === "DROP_SHADOW"
-    ? { type: "DROP_SHADOW", color: e.color, offset: { x: e.x, y: e.y }, radius: e.blur, spread: e.spread,
-        visible: true, blendMode: "NORMAL", showShadowBehindNode: false } as DropShadowEffect
-    : { type: "INNER_SHADOW", color: e.color, offset: { x: e.x, y: e.y }, radius: e.blur, spread: e.spread,
-        visible: true, blendMode: "NORMAL" } as InnerShadowEffect)
+  frame.effects = figmaEffects(spec.effects)
   frame.opacity = spec.opacity === undefined ? 1 : spec.opacity
   frame.clipsContent = !!spec.clips
 
@@ -1102,7 +1100,7 @@ function buildIcon(spec: IconSpec, parent: Parent, ctx: Context): SceneNode {
   return node
 }
 
-function buildInstance(spec: InstanceSpec, parent: Parent, ctx: Context): SceneNode {
+async function buildInstance(spec: InstanceSpec, parent: Parent, ctx: Context, path: string): Promise<SceneNode> {
   const target = ctx.components.get(spec.component)
   let main: ComponentNode | undefined
   if (target && target.node.type === "COMPONENT_SET") {
@@ -1124,12 +1122,96 @@ function buildInstance(spec: InstanceSpec, parent: Parent, ctx: Context): SceneN
   const instance = main.createInstance()
   parent.appendChild(instance)
   instance.name = spec.name
+  // An instance takes each bound paint at its variable's alpha, not its main's opacity (a badge's
+  // success at 10% comes out solid): give it the main's back.
+  matchMainOpacity(instance, main)
   for (const [name, value] of Object.entries(spec.texts || {})) {
     const key = Object.keys(instance.componentProperties).find((k) => k.split("#")[0] === name)
     if (key) instance.setProperties({ [key]: value })
   }
+  // A swappable icon takes the page's (a button's leading icon).
+  for (const [name, icon] of Object.entries(spec.swaps || {})) {
+    const main = ctx.icons.get(icon)
+    const key = Object.keys(instance.componentProperties).find((k) => k.split("#")[0] === name)
+    if (main && key) instance.setProperties({ [key]: main.id })
+    else ctx.report.warnings.push(`${spec.name}: no ${icon} to swap into ${name}`)
+  }
+  // A screen's instance: the page leaves some parts out, and fills its slots.
+  for (const name of spec.hidden || []) {
+    const layer = instance.findOne((n) => n.name === name)
+    if (layer) layer.visible = false
+  }
+  // A slot the page leaves empty hugs nothing, so its column or row collapses.
+  for (const name of spec.empty || []) {
+    const slot = instance.findOne((n) => n.type === "SLOT" && n.name === name) as FrameNode | null
+    if (!slot) continue
+    for (const child of [...slot.children]) child.remove()
+    try {
+      slot.layoutSizingHorizontal = "HUG"
+      slot.layoutSizingVertical = "HUG"
+    } catch (error) {
+      ctx.report.warnings.push(`${spec.name}: ${name} does not collapse (${message(error)})`)
+    }
+  }
+  for (const [name, nodes] of Object.entries(spec.slots || {})) {
+    const slot = instance.findOne((n) => n.type === "SLOT" && n.name === name) as SlotNode | null
+    if (!slot) {
+      ctx.report.warnings.push(`${spec.name}: no ${name} slot to fill`)
+      continue
+    }
+    for (const child of [...slot.children]) child.remove()
+    const layout = slot.layoutMode === "NONE" ? { mode: "NONE", padding: { t: 0, r: 0, b: 0, l: 0 } } as Layout : undefined
+    for (let i = 0; i < nodes.length; i++) await buildNode(nodes[i], slot, layout, ctx, `${path}/${name}/${i}`)
+  }
+  // The page restyles the component (a card on the primary surface): the instance overrides its look.
+  const look = spec.overrides
+  if (look) {
+    if (look.fills) setPaints(instance, "fills", look.fills, ctx)
+    if (look.strokes) setPaints(instance, "strokes", look.strokes, ctx)
+    if (look.strokeWeights && typeof look.strokeWeights.t === "number") {
+      instance.strokeTopWeight = look.strokeWeights.t
+      instance.strokeRightWeight = look.strokeWeights.r
+      instance.strokeBottomWeight = look.strokeWeights.b
+      instance.strokeLeftWeight = look.strokeWeights.l
+    }
+    if (look.effects) instance.effects = figmaEffects(look.effects)
+  }
+  for (const [name, fills] of Object.entries(spec.textFills || {})) {
+    for (const layer of instance.findAll((n) => n.type === "TEXT" && n.name === name)) setPaints(layer, "fills", fills, ctx)
+  }
+  // A fixed size the page gave it (a card stretched to its grid row).
+  if (spec.sizing && (spec.sizing.h === "FIXED" || spec.sizing.v === "FIXED")) {
+    instance.resize(spec.sizing.h === "FIXED" ? spec.w : instance.width, spec.sizing.v === "FIXED" ? spec.h : instance.height)
+  }
+  for (const name of spec.grow || []) {
+    const slot = instance.findOne((n) => n.type === "SLOT" && n.name === name) as FrameNode | null
+    try {
+      if (slot) slot.layoutSizingVertical = "FILL"
+    } catch (error) {
+      ctx.report.warnings.push(`${spec.name}: ${name} does not grow here (${message(error)})`)
+    }
+  }
   size(instance, spec.sizing, parent)
   return instance
+}
+
+function matchMainOpacity(node: SceneNode, main: SceneNode) {
+  for (const field of ["fills", "strokes"] as const) {
+    const mine = (node as GeometryMixin)[field]
+    const theirs = (main as GeometryMixin)[field]
+    if (!Array.isArray(mine) || !Array.isArray(theirs) || mine.length !== theirs.length) continue
+    const paints = mine as FigmaPaint[]
+    const wanted = theirs as FigmaPaint[]
+    if (paints.every((paint, i) => (paint.opacity ?? 1) === (wanted[i].opacity ?? 1))) continue
+    const next = paints.map((paint, i) => ({ ...paint, opacity: wanted[i].opacity ?? 1 }))
+    ;(node as GeometryMixin)[field] = next
+    ;(node as GeometryMixin)[field] = next
+  }
+  if (node.type === "SLOT" || !("children" in node) || !("children" in main)) return
+  const kids = (main as FrameNode).children
+  ;(node as FrameNode).children.forEach((child, i) => {
+    if (kids[i] && kids[i].type === child.type) matchMainOpacity(child, kids[i])
+  })
 }
 
 // A component an earlier slice built, found on the Poetry page by its plan
@@ -1140,11 +1222,59 @@ function existingMain(spec: InstanceSpec, ctx: Context): ComponentNode | undefin
   if (node.type === "COMPONENT") return node
   if (node.type !== "COMPONENT_SET") return undefined
   const wanted = Object.entries(spec.props).map(([axis, value]) => `${axis}=${value}`)
-  const match = node.children.find((child) => {
+  const matches = node.children.filter((child) => {
     const parts = child.name.split(", ")
     return wanted.every((pair) => parts.includes(pair))
   })
+  // The page's style values; every other axis at rest.
+  const match = matches.find((child) => child.name.split(", ").every((pair) =>
+    wanted.includes(pair) || /=(default|false)$/.test(pair))) || matches[0]
   return (match || node.defaultVariant) as ComponentNode
+}
+
+// --- screens -------------------------------------------------------------------
+
+// A screen is rebuilt on each apply: it is a capture of a page, and its
+// instances reach the library's components on the Poetry page by plan id.
+async function applyScreen(screen: PlanScreen, ctx: Context) {
+  let page = figma.root.children.find((p) => p.getSharedPluginData(NS, "id") === "page/screens")
+  if (!page) {
+    page = figma.createPage()
+    page.name = "Screens"
+    page.setSharedPluginData(NS, "id", "page/screens")
+  }
+  await page.loadAsync()
+  const old = page.children.find((n) => n.getSharedPluginData(NS, "id") === screen.id)
+  const place = old ? { x: old.x, y: old.y } : {
+    x: page.children.reduce((right, n) => Math.max(right, n.x + n.width + 160), 0), y: 0 }
+  if (old) old.remove()
+  const frame = figma.createFrame()
+  page.appendChild(frame)
+  frame.setSharedPluginData(NS, "id", screen.id)
+  styleFrame(frame, screen.tree, ctx)
+  frame.name = screen.name
+  const kids = screen.tree.children || []
+  for (let i = 0; i < kids.length; i++) await buildNode(kids[i], frame, screen.tree.layout, ctx, String(i))
+  placeGrid(frame, screen.tree, ctx)
+  size(frame, screen.tree.sizing, null)
+  frame.x = place.x
+  frame.y = place.y
+  old ? ctx.report.updated++ : ctx.report.created++
+}
+
+// Every screen as a PNG at 2x, for parity with the page Chrome drew.
+export async function exportScreens(): Promise<{ images: { name: string; png: string }[] }> {
+  const page = figma.root.children.find((p) => p.getSharedPluginData(NS, "id") === "page/screens")
+  if (!page) return { images: [] }
+  await page.loadAsync()
+  const images = []
+  for (const node of page.children) {
+    const id = node.getSharedPluginData(NS, "id")
+    if (!id.startsWith("screen/")) continue
+    const bytes = await (node as FrameNode).exportAsync({ format: "PNG", constraint: { type: "SCALE", value: 2 } })
+    images.push({ name: `${id.slice("screen/".length).replace(/@.*/, "")}.png`, png: figma.base64Encode(bytes) })
+  }
+  return { images }
 }
 
 // --- helpers ---------------------------------------------------------------
@@ -1168,6 +1298,14 @@ function size(node: SceneNode, sizing: Sizing | undefined, parent: Parent | null
 
 function isAuto(node: BaseNode): boolean {
   return "layoutMode" in node && (node as FrameNode).layoutMode !== "NONE"
+}
+
+function figmaEffects(effects: Effect[] | undefined): Effect2[] {
+  return (effects || []).map((e) => e.type === "DROP_SHADOW"
+    ? { type: "DROP_SHADOW", color: e.color, offset: { x: e.x, y: e.y }, radius: e.blur, spread: e.spread,
+        visible: true, blendMode: "NORMAL", showShadowBehindNode: false } as DropShadowEffect
+    : { type: "INNER_SHADOW", color: e.color, offset: { x: e.x, y: e.y }, radius: e.blur, spread: e.spread,
+        visible: true, blendMode: "NORMAL" } as InnerShadowEffect)
 }
 
 // Figma gives a paint the bound variable's own alpha when the paint is

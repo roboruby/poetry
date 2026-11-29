@@ -55,9 +55,18 @@ export interface TextSpec extends Base {
   ranges?: { start: number; end: number; style?: string; fills?: Paint[] }[]
 }
 export interface IconSpec extends Base { type: "ICON"; icon: string | null; svg: string; color?: Paint; swap?: string }
+// In a screen an instance also carries the page's content: its slots' children, and the layers of
+// parts the page leaves out, hidden.
 export interface InstanceSpec extends Base {
   type: "INSTANCE"; component: string; props: Record<string, string>; texts?: Record<string, string>
+  slots?: Record<string, NodeSpec[]>; hidden?: string[]
+  // Where the page restyles the component: its root's look, its text layers' colors, slots that grow.
+  overrides?: { fills?: Paint[]; strokes?: Paint[]; strokeWeights?: { t: number; r: number; b: number; l: number }
+    effects?: Effect[] }
+  textFills?: Record<string, Paint[]>; grow?: string[]; empty?: string[]; swaps?: Record<string, string>
 }
+// A page of the app as a frame of the library's instances, built on the Screens page.
+export interface PlanScreen { id: string; name: string; width: number; tree: FrameSpec }
 export type NodeSpec = FrameSpec | TextSpec | IconSpec | InstanceSpec
 
 export interface PlanProperty { type: "TEXT" | "SLOT" | "INSTANCE_SWAP" | "BOOLEAN"; name: string; default?: string; preferred?: string[] }
@@ -81,5 +90,6 @@ export interface PlanContrastPair { fg: string; bg: string; bgAlpha?: number; bg
 export interface Plan {
   format: number; poetry: string; theme: string; mode?: string; hash: string; warnings: string[]
   contrast?: PlanContrastPair[]
+  screens?: PlanScreen[]
   collections: PlanCollection[]; textStyles: PlanTextStyle[]; icons: PlanIcon[]; components: PlanComponent[]
 }

@@ -86,6 +86,30 @@ from another (the radius and spacing steps, the status colors' strong
 companions) are reported with the token to change instead, and variables a
 designer adds to Poetry's collections are reported, never imported.
 
+## Screens
+
+A page of the app comes into Figma as a frame of the library's instances on
+the file's Screens page (Starter has no team libraries, so screens live in
+the library's own file). `Poetry::Figma::ScreenCompiler` compiles the page:
+its own markup becomes auto-layout frames, and every Poetry component in it
+becomes an instance carrying the page's content through its properties, the
+parts found by the plan's code hints. A text part sets its TEXT property; a
+slot part's content is compiled into the instance's slot, keeping the
+part's layout; a part the page leaves out is hidden, an empty slot emptied;
+a swappable icon takes the page's; where the page restyles the component
+(its own classes on it), the instance overrides its root's fill, border and
+shadow and its texts' colors. A component stays as layers, with the reason
+in the report, when its content outgrows its properties, or when, outside
+them, the page draws something its main does not (a table's rows, an
+avatar's initials, a chart's line), since an instance would show the main's.
+
+```bash
+# A Poetry block stands in for a page of the app, read through Chrome at a breakpoint
+cd gems/poetry-ui && bundle exec ruby ../poetry-figma/script/screens/capture.rb pricing --width 1440
+cd ../poetry-figma && exe/poetry-figma send apply tmp/screens/pricing-1440/plan.json --code
+exe/poetry-figma send export-screens tmp/screens/figma
+```
+
 ## Review in the plugin
 
 The plugin's window is the designer's Review panel. **Check for changes**

@@ -1,0 +1,398 @@
+# frozen_string_literal: true
+
+module Poetry
+  module Figma
+    # A page of the app compiled into a Figma screen: the page's own markup
+    # becomes auto-layout frames, as the library compiler draws a
+    # component's parts, and every Poetry component in it becomes an
+    # instance of the library's component, never a copy of its layers.
+    #
+    # An instance carries the page's content through the component's own
+    # properties, found from the library plan's code hints and its variant
+    # trees: a text part sets its TEXT property, a slot part's content is
+    # compiled into the instance's slot, and a part the page leaves out is
+    # hidden in the instance. A component whose content its properties
+    # cannot carry (a text property holding a button, say) stays as layers,
+    # and the reason is kept in {#misses}.
+    #
+    # @example
+    #   compiler = Poetry::Figma::ScreenCompiler.new(library: plan["components"], colors: colors, ...)
+    #   tree = compiler.screen(root)
+    #   compiler.placed # => ["Card", "Button", ...]
+    class ScreenCompiler < Compiler
+      # Elements that make a text part a structure no text property can carry.
+      STRUCTURE = %w[div p ul ol li table img button a input select textarea form section header footer nav svg].freeze
+
+      # @return [Array<String>] the components placed as instances, by name
+      attr_reader :placed
+      # @return [Array<String>] the components kept as layers, each with why
+      attr_reader :misses
+
+      # Takes the library plan's components, and the rest as {Compiler#initialize} does.
+      #
+      # @param library [Array<Hash>] the library plan's components
+      def initialize(library:, **)
+        @library = library.to_h { |component| [component["id"], component] }
+        style_axes = @library.transform_values do |component|
+          component["axes"].map { |axis| axis["name"] } - %w[state open]
+        end
+        super(components: style_axes, **)
+        @placed = []
+        @misses = []
+      end
+
+      # The page's tree, from the root the walker read.
+      #
+      # @param root [Hash] the walker's facts for the page's root element
+      # @return [Hash] a FRAME spec
+      def screen(root)
+        variant(root, roles: {}, self_path: nil)
+      end
+
+      private
+
+      def built_element(el, ctx)
+        title = el.dig("attrs", "data-component")
+        target = title && nested_target(title)
+        if ctx && target && @library[target]
+          placed = place(el, ctx, title, target)
+          return placed if placed
+        end
+        super
+      end
+
+      # In a screen a component that does not fit its instance stays as layers.
+      def same_size?(_el, _target) = false
+
+      # Slot contents sit in their part; each is placed relative to it.
+      def relativize(node, parent_x, parent_y)
+        (node["slots"] || {}).each do |name, slot|
+          slot["children"].each { |child| relativize(child, slot["x"].to_f, slot["y"].to_f) }
+          node["slots"][name] = slot["children"]
+        end
+        super
+      end
+
+      # The component as an instance, or nil (and a miss) when its content
+      # does not fit the component's properties.
+      def place(el, ctx, title, target)
+        spec = @library.fetch(target)
+        code = spec["code"] || {}
+        prefix = title.tr("_", "-")
+        props = Array(@components[target]).to_h { |axis| [axis, el.dig("attrs", "data-#{axis}")] }.compact
+        tree = pick_variant(spec, props)["tree"]
+        layers = layers_by_property(tree)
+        parts = own_parts(el, prefix)
+        texts = {}
+        slots = {}
+        hidden = []
+        text_fills = {}
+        grow = []
+        empty = []
+        swaps = {}
+        swapped = []
+        # An icon the component lets a designer swap (a button's leading icon) takes the page's icon.
+        (code["swaps"] || {}).each_key do |property|
+          next unless icon_layer(tree, property)
+
+          icon = own_icons(el).find { |svg| !swapped.include?(svg) }
+          next unless icon
+
+          swapped << icon
+          swaps[property] = "icon/#{icon_name(icon)}"
+        end
+
+        (code["texts"] || {}).each do |property, hint|
+          part = hint["to"] == "slot" ? parts["#{prefix}-#{hint["name"]}"] : el
+          if part.nil?
+            hidden << hidden_layer(tree, "#{prefix}-#{hint["name"]}", layers[property])
+            next
+          end
+          if structured?(part, el, swapped)
+            return miss(spec, "#{property} holds more than text in this page (#{inner(part, el)})")
+          end
+
+          texts[property] = text_of(part)
+          # The page may color a part its own way (a card on the primary surface).
+          fills = text_fills_of(part, ctx)
+          layer = layers[property]
+          text_fills[layer["name"]] = fills if layer && fills && differs?(fills, layer["fills"])
+        end
+
+        (code["slots"] || {}).each do |property, hint|
+          layer = layers[property]
+          part = slot_part(el, parts, prefix, hint, layer)
+          # A slot the page leaves empty is emptied, not hidden: Figma's grid keeps
+          # a hidden child's width in its column (a card's header without an action).
+          if part.nil?
+            empty << property if layer
+            next
+          end
+          slots[property] = slot_content(part, ctx)
+          grow << property if part.dig("style", "flexGrow").to_f.positive?
+        end
+
+        # Outside its properties an instance draws its main's content: the page
+        # must draw the same there, or the instance would show the preview's (a
+        # table's rows, an avatar's initials, a chart's line).
+        used = parts_used(el, parts, prefix, code, layers) + swapped
+        content = (code["texts"] || {}).values.any? { |hint| hint["to"] == "content" }
+        page = residual(el, used, [], [], content)
+        library = tree_residual(tree, [], [], content, swaps.keys)
+        return miss(spec, "draws content outside its properties (#{difference(page, library)})") unless page == library
+
+        @placed << spec["name"]
+        attrs = el["attrs"] || {}
+        slot = attrs["data-slot"].to_s
+        node = { "type" => "INSTANCE", "name" => slot.empty? ? spec["name"] : slot, "component" => target,
+                 "props" => props, "x" => el.dig("rect", "x").round(2), "y" => el.dig("rect", "y").round(2),
+                 "w" => el.dig("rect", "w").round(2), "h" => el.dig("rect", "h").round(2),
+                 "sizing" => sizing(el, ctx) }
+        node["texts"] = texts unless texts.empty?
+        node["slots"] = slots unless slots.empty?
+        node["hidden"] = hidden.compact.uniq unless hidden.compact.empty?
+        node["textFills"] = text_fills unless text_fills.empty?
+        node["grow"] = grow unless grow.empty?
+        node["empty"] = empty unless empty.empty?
+        node["swaps"] = swaps unless swaps.empty?
+        look = overrides(el, ctx, tree)
+        node["overrides"] = look unless look.empty?
+        node
+      end
+
+      # The root's look where the page restyles it (its own classes on the
+      # component): fill, border, border widths and shadow, as an instance
+      # overrides them.
+      def overrides(el, ctx, tree)
+        look = box(el, ctx, "look")
+        %w[fills strokes strokeWeights effects].each_with_object({}) do |key, out|
+          none = key == "strokeWeights" ? { "t" => 0, "r" => 0, "b" => 0, "l" => 0 } : []
+          out[key] = look[key] || none if differs?(look[key], tree[key])
+        end
+      end
+
+      # Whether two values differ beyond rounding, an empty list being none.
+      def differs?(left, right)
+        clean = lambda do |value|
+          value = nil if value.respond_to?(:empty?) && value.empty?
+          JSON.generate(value).gsub(/\d+\.\d+/) { |number| format("%.2f", number.to_f) }
+              .gsub(/,"matched":"[a-z]+"/, "")
+        end
+        clean.call(left) != clean.call(right)
+      end
+
+      # The fills of the text a part draws, as the page colors it.
+      def text_fills_of(part, ctx)
+        bare = part.merge("attrs" => (part["attrs"] || {}).except("data-component", "data-slot"))
+        node = element(bare, ctx)
+        node = Array(node["children"]).find do |child|
+          child["type"] == "TEXT"
+        end until node.nil? || node["type"] == "TEXT"
+        node && node["fills"]
+      end
+
+      # The page parts the instance's properties carry: named parts, and the
+      # items of an items slot that sits in the component itself.
+      def parts_used(el, parts, prefix, code, layers)
+        used = (code["texts"] || {}).filter_map { |_, hint| parts["#{prefix}-#{hint["name"]}"] if hint["to"] == "slot" }
+        used + (code["slots"] || {}).filter_map do |property, hint|
+          part = slot_part(el, parts, prefix, hint, layers[property])
+          if part.equal?(el)
+            Array(el["children"]).select { |kid| kid.dig("attrs", "data-slot") == hint["item"] }
+          else
+            part
+          end
+        end.flatten.compact
+      end
+
+      # What the page draws in a component outside the parts its properties
+      # carry: its text, and its drawings (an icon by name, other SVG by shape).
+      def residual(node, used, texts, drawings, content)
+        # A component that is a drawing (a sparkline) is its drawing.
+        return [[], [self.class.shape(node["svg"])]] if node["tag"] == "svg" && drawings.empty? && texts.empty?
+
+        Array(node["children"]).each do |kid|
+          next if used.any? { |part| part.equal?(kid) }
+
+          if kid["kind"] == "text"
+            texts << kid["text"].to_s.gsub(/\s+/, " ").strip unless content
+          elsif kid["tag"] == "svg"
+            drawings << (icon_name(kid) || self.class.shape(kid["svg"]))
+          else
+            residual(kid, used, texts, drawings, content)
+          end
+        end
+        [texts.reject(&:empty?), drawings.sort]
+      end
+
+      # What the library's variant draws outside its property layers.
+      def tree_residual(node, texts, drawings, content, swaps = [])
+        return [[], [node["icon"] || self.class.shape(node["svg"])]] if node["type"] == "ICON" && texts.empty?
+
+        Array(node["children"]).each do |child|
+          next if child["property"] || child["slot"] || swaps.include?(child["swap"])
+
+          case child["type"]
+          when "TEXT" then texts << child["characters"].to_s.gsub(/\s+/, " ").strip unless content
+          when "ICON" then drawings << (child["icon"] || self.class.shape(child["svg"]))
+          when "INSTANCE" then texts.concat(Array(child["texts"]&.values).map(&:to_s)) unless content
+          else tree_residual(child, texts, drawings, content, swaps)
+          end
+        end
+        [texts.reject(&:empty?), drawings.sort]
+      end
+
+      # The variant's icon layer a swap property drives.
+      def icon_layer(node, property)
+        return node if node["type"] == "ICON" && node["swap"] == property
+
+        Array(node["children"]).each do |child|
+          found = icon_layer(child, property)
+          return found if found
+        end
+        nil
+      end
+
+      # The named icons a component draws itself, not those of a nested one.
+      def own_icons(el, out = [])
+        Array(el["children"]).each do |kid|
+          next unless kid["kind"] == "element"
+
+          if kid["tag"] == "svg"
+            out << kid if icon_name(kid)
+          elsif !kid.dig("attrs", "data-component")
+            own_icons(kid, out)
+          end
+        end
+        out
+      end
+
+      def difference(page, library)
+        if page[0] == library[0]
+          "drawings"
+        else
+          shown = (page[0] - library[0]).first || (library[0] - page[0]).first
+          "text #{shown.to_s[0, 40].inspect}"
+        end
+      end
+
+      def miss(spec, why)
+        @misses << "#{spec["name"]}: #{why}"
+        nil
+      end
+
+      # The variant with the page's style values, the rest at their defaults.
+      def pick_variant(spec, props)
+        wanted = spec["axes"].to_h { |axis| [axis["name"], props[axis["name"]] || axis["default"]] }
+        spec["variants"].find { |variant| variant["props"] == wanted } ||
+          spec["variants"].find { |variant| props.all? { |axis, value| variant["props"][axis] == value } } ||
+          spec["variants"].first
+      end
+
+      # The variant tree's layers that carry a property, by property name.
+      def layers_by_property(node, out = {})
+        out[node["property"]] ||= node if node["property"]
+        out[node["slot"]] ||= node if node["slot"]
+        Array(node["children"]).each { |child| layers_by_property(child, out) }
+        out
+      end
+
+      # The layer to hide for a part the page leaves out: the part's own
+      # frame when the tree has one, else the text layer itself.
+      def hidden_layer(node, part_name, text_layer)
+        return node["name"] if node["name"] == part_name
+
+        Array(node["children"]).each do |child|
+          found = hidden_layer(child, part_name, nil)
+          return found if found
+        end
+        text_layer && text_layer["name"]
+      end
+
+      # The component's own parts in the page (data-slot => element), not
+      # those of a component nested in it.
+      def own_parts(el, prefix, out = {})
+        Array(el["children"]).each do |kid|
+          next unless kid["kind"] == "element"
+
+          slot = kid.dig("attrs", "data-slot").to_s
+          out[slot] ||= kid if slot.start_with?("#{prefix}-")
+          own_parts(kid, prefix, out) unless kid.dig("attrs", "data-component")
+        end
+        out
+      end
+
+      # The page element whose children fill a slot: the named part, or for
+      # content and items the part the slot's layer stands for, or the
+      # component itself when the items sit directly in it.
+      def slot_part(el, parts, prefix, hint, layer)
+        return parts["#{prefix}-#{hint["name"]}"] if hint["to"] == "slot"
+        return parts[layer["name"]] || (hint["to"] == "items" ? el : nil) if layer
+
+        parts["#{prefix}-content"]
+      end
+
+      # Whether a part holds structure no text property can carry.
+      def structured?(part, root, swapped = [])
+        Array(part["children"]).any? do |kid|
+          next false unless kid["kind"] == "element"
+          next false if swapped.any? { |icon| icon.equal?(kid) }
+          next true if kid.dig("attrs", "data-component") && kid != root
+          next true if STRUCTURE.include?(kid["tag"])
+
+          structured?(kid, root, swapped)
+        end
+      end
+
+      def inner(part, root)
+        found = nil
+        stack = Array(part["children"]).dup
+        until stack.empty? || found
+          kid = stack.shift
+          next unless kid["kind"] == "element"
+
+          title = kid.dig("attrs", "data-component")
+          found = title ? "a #{title}" : ("a #{kid["tag"]}" if STRUCTURE.include?(kid["tag"]))
+          stack.concat(Array(kid["children"])) if kid != root
+        end
+        found || "markup"
+      end
+
+      def text_of(part)
+        runs = []
+        collect_text(part, runs)
+        runs.join(" ").gsub(/\s+/, " ").strip
+      end
+
+      # A slot part's children, compiled as the page draws them, at their
+      # page positions (relativized against the part with the rest).
+      #
+      # The part comes as one frame holding its layout (its gap and spacers),
+      # without its padding, which the slot itself already has.
+      def slot_content(part, ctx)
+        bare = part.merge("attrs" => (part["attrs"] || {}).except("data-component", "data-slot"))
+        frame = element(bare, ctx)
+        if frame["type"] == "FRAME"
+          frame["layout"]["padding"] = { "t" => 0, "r" => 0, "b" => 0, "l" => 0 } if frame["layout"]
+          frame["sizing"] = { "h" => "FILL", "v" => "HUG" }
+          %w[fills strokes effects].each { |key| frame[key] = [] }
+          frame.delete("strokeWeights")
+          frame.delete("radius")
+        end
+        { "x" => part.dig("rect", "x"), "y" => part.dig("rect", "y"), "children" => [frame] }
+      end
+
+      # A grid that stretches its items (the default) gives each its row's
+      # height, which Chrome measured: kept fixed, since a filling child of a
+      # hugging Figma row collapses it.
+      def sizing(el, ctx)
+        out = super
+        return out unless ctx && ctx[:mode] == "GRID" && out["v"] == "HUG"
+        return out unless %w[auto normal stretch].include?(el.dig("style", "alignSelf").to_s)
+        return out unless %w[normal stretch].include?(ctx[:parent]&.dig("style", "alignItems").to_s)
+
+        out.merge("v" => "FIXED")
+      end
+    end
+  end
+end
