@@ -58,7 +58,7 @@ jobs:
         run: cat ../../pkg/SHA256SUMS >> "$GITHUB_STEP_SUMMARY"
       - name: Configure RubyGems credentials (trusted publishing)
         if: github.event_name == 'release'
-        uses: rubygems/configure-rubygems-credentials@dc5a8d8553e6ee01fc26761a49e99e733d17954a # v2.1.0
+        uses: rubygems/configure-rubygems-credentials@c6ca7f4bac0e29c9bde8eeae0a0a986b27efa05f # v2.2.0
       - name: Push all nine, then wait until every one installs
         if: github.event_name == 'release'
         run: bundle exec rake push
