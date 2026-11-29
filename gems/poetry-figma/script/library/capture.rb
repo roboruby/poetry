@@ -8,11 +8,13 @@
 # Runs inside a Rails app's bundle; poetry-ui's test host stands in for one:
 #
 #   cd gems/poetry-ui && bundle exec ruby ../poetry-figma/script/library/capture.rb \
-#     [--theme <name>] [--mode light|dark] [component ...]
+#     [--theme <name>] [--mode light|dark] [--overrides <css>] [--out <dir>] [component ...]
 #
 # A theme and mode make a file of their own (Starter allows one variable
 # mode): the theme's own Tailwind build stands in for the host's
-# stylesheet, and dark mode puts .dark on the page.
+# stylesheet, and dark mode puts .dark on the page. --overrides adds a
+# host's design-overrides.css (what poetry:figma:import writes) after the
+# theme, where the host's Tailwind entry loads it.
 #
 # Writes, under gems/poetry-figma/tmp/library/ (the default theme in light)
 # or tmp/themes/<theme>-<mode>/:
@@ -35,7 +37,10 @@ THEME = (index = ARGV.index("--theme")) ? ARGV.slice!(index, 2).last : "default"
 MODE = (index = ARGV.index("--mode")) ? ARGV.slice!(index, 2).last : "light"
 abort "--mode is light or dark" unless %w[light dark].include?(MODE)
 abort "unknown theme #{THEME}: #{Poetry::Ui::Themes.names.join(", ")}" unless Poetry::Ui::Themes.names.include?(THEME)
-OUT = if THEME == "default" && MODE == "light"
+OVERRIDES = (index = ARGV.index("--overrides")) ? File.read(ARGV.slice!(index, 2).last) : nil
+OUT = if (index = ARGV.index("--out"))
+        File.expand_path(ARGV.slice!(index, 2).last)
+      elsif THEME == "default" && MODE == "light"
         File.join(FIGMA, "tmp/library")
       else
         File.join(FIGMA, "tmp/themes/#{THEME}-#{MODE}")
@@ -53,7 +58,8 @@ require "rake"
 load Poetry::Ui.root.join("rakelib/css.rake").to_s
 # Every Style class loaded first, as the host's asset task boots: the safelist is built from them.
 Rails.application.eager_load!
-THEME_CSS = poetry_ui_compile_tailwind(theme: THEME, extra_sources: poetry_ui_preview_sources)
+THEME_CSS = poetry_ui_compile_tailwind(theme: THEME, extra_sources: poetry_ui_preview_sources) +
+            (OVERRIDES ? "\n#{OVERRIDES}" : "")
 
 # Components the library does not build (yet): icons are their own
 # components, and these render nothing a static frame can hold.

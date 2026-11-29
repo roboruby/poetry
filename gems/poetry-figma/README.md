@@ -57,6 +57,35 @@ cd ../poetry-ui && bundle exec ruby ../poetry-figma/script/spike/render_erb.rb \
   ../poetry-figma/tmp/roundtrip/checkout.html.erb ../poetry-figma/tmp/roundtrip/rendered.png
 ```
 
+## Tokens, both ways
+
+Every variable the applier writes keeps its **base**, the value Poetry last
+wrote, in shared plugin data. A designer's edit to a variable is never
+overwritten by an unchanged plan: it waits in the file to be pulled. When the
+code and the file both changed a token since the base, the applier keeps the
+file's value and reports the conflict (`--force` takes the plan's).
+
+```bash
+# The file's token edits, merged onto the host's design-overrides.css, as a
+# token file in Poetry's own format; the report says what the AA gate will drop
+exe/poetry-figma send pull-tokens tmp/figma-tokens.json --host path/to/app
+
+# In the app: Poetry's importer, WCAG AA gate and all, writes design-overrides.css
+bin/rails "poetry:figma:import[tmp/figma-tokens.json]"
+
+# Back to Figma: capture through the app's overrides and apply; the variables
+# the designer changed now match the code and become the new base
+cd gems/poetry-ui && bundle exec ruby ../poetry-figma/script/library/capture.rb \
+  --overrides path/to/app/app/assets/tailwind/poetry/design-overrides.css --out ../poetry-figma/tmp/app
+```
+
+The pull hands the importer the whole override set, because the import
+rewrites `design-overrides.css` from what it is given: the host's current
+overrides in both modes, with the file's edits on top. Tokens Poetry derives
+from another (the radius and spacing steps, the status colors' strong
+companions) are reported with the token to change instead, and variables a
+designer adds to Poetry's collections are reported, never imported.
+
 ## Gates
 
 `bundle exec rake` runs the tests and RuboCop; `bundle exec rake plugin:test`

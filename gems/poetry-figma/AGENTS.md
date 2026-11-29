@@ -16,6 +16,12 @@ Poetry notes (Components Library - Figma Integration Plan).
   match, marked `"matched": "value"`.
 - The plugin must stay TypeScript (Figma requires JavaScript); everything that
   can run outside Figma is Ruby.
+- A variable's value the file changed since its base (shared plugin data
+  `base`, what Poetry last wrote, per mode) is a designer's edit: the applier
+  keeps it until a pull brings it into code, and never writes over it without
+  `--force` (`reconcile` in plugin/src/variables.ts). A token pull always
+  hands the importer the host's whole override set, since the import rewrites
+  `design-overrides.css` from what it is given.
 
 ## Figma behaviors measured here (2026-11-28, Starter plan)
 

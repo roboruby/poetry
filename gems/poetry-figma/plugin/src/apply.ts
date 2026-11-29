@@ -10,10 +10,16 @@ import type {
   PlanInteraction, PlanProperty, PlanTextStyle, Sizing, TextSpec
 } from "./plan"
 import { INTER_STYLES, pngName } from "./names"
+import { describe as describeValue, isAlias, reconcile, type Value } from "./variables"
 
 const NS = "poetry"
 
-export interface Report { created: number; updated: number; unchanged: number; warnings: string[]; ms?: number }
+// pending: designers' edits to variables the plan left alone, waiting to be pulled into code.
+// conflicts: variables both the code and the file changed since Poetry last wrote them.
+export interface Report {
+  created: number; updated: number; unchanged: number; warnings: string[]
+  pending?: string[]; conflicts?: string[]; ms?: number
+}
 
 interface Context {
   vars: Map<string, Variable>
@@ -34,7 +40,7 @@ export interface Options { force?: boolean }
 export async function apply(plan: Plan, options: Options = {}): Promise<Report> {
   if (plan.format !== 1) throw new Error(`this plugin reads plan format 1, the plan is format ${plan.format}`)
   const started = Date.now()
-  const report: Report = { created: 0, updated: 0, unchanged: 0, warnings: [] }
+  const report: Report = { created: 0, updated: 0, unchanged: 0, warnings: [], pending: [], conflicts: [] }
   const page = await poetryPage()
   // A file per theme and mode (one variable mode on Starter): the page says which.
   const mode = plan.mode || "light"
@@ -46,7 +52,7 @@ export async function apply(plan: Plan, options: Options = {}): Promise<Report> 
   for (const style of new Set(plan.textStyles.map((s) => s.weight))) await figma.loadFontAsync(fonts(style))
   const ctx: Context = {
     page,
-    vars: await applyVariables(plan.collections, report),
+    vars: await applyVariables(plan.collections, report, !!options.force),
     styles: await applyTextStyles(plan.textStyles, fonts, report),
     icons: await applyIcons(plan.icons, page, report),
     components: new Map(),
@@ -98,7 +104,8 @@ async function interFonts(): Promise<(weight: number) => FontName> {
 
 // --- variables -------------------------------------------------------------
 
-async function applyVariables(collections: PlanCollection[], report: Report): Promise<Map<string, Variable>> {
+async function applyVariables(collections: PlanCollection[], report: Report,
+  force: boolean): Promise<Map<string, Variable>> {
   const out = new Map<string, Variable>()
   const existing = await figma.variables.getLocalVariableCollectionsAsync()
   const all = await figma.variables.getLocalVariablesAsync()
@@ -137,14 +144,32 @@ async function applyVariables(collections: PlanCollection[], report: Report): Pr
         variable.setSharedPluginData(NS, "id", v.id)
         created = true
       }
+      // Each mode's value is reconciled against the base, the value Poetry last wrote there.
+      const base = readJSON<Record<string, Value>>(variable, "base") || {}
+      let rebased = false
       for (const [mode, value] of Object.entries(v.values)) {
         const modeId = modes[mode]
         if (!modeId) continue
-        if (!sameValue(variable.valuesByMode[modeId], value)) {
+        const current = variable.valuesByMode[modeId]
+        const verdict = reconcile(base[mode], current, value as Value, force)
+        if (verdict === "write") {
           variable.setValueForMode(modeId, value as VariableValue)
           changed = true
         }
+        if (verdict === "write" || verdict === "adopt") {
+          base[mode] = value as Value
+          rebased = true
+        } else if (verdict === "keep") {
+          report.pending!.push(`${v.name} (${mode}): the file's ${describeValue(current)} waits to be pulled; ` +
+            `Poetry has ${describeValue(value)}`)
+        } else if (verdict === "conflict") {
+          report.conflicts!.push(`${v.name} (${mode}): the file has ${describeValue(current)}, Poetry had ` +
+            `${describeValue(base[mode])} and now has ${describeValue(value)}; kept the file's (--force takes Poetry's)`)
+        }
       }
+      if (rebased) variable.setSharedPluginData(NS, "base", JSON.stringify(base))
+      const derived = v.derived ? "1" : ""
+      if (variable.getSharedPluginData(NS, "derived") !== derived) variable.setSharedPluginData(NS, "derived", derived)
       if (variable.codeSyntax.WEB !== v.codeSyntax) {
         variable.setVariableCodeSyntax("WEB", v.codeSyntax)
         changed = true
@@ -170,13 +195,69 @@ async function applyVariables(collections: PlanCollection[], report: Report): Pr
   return out
 }
 
-function sameValue(current: VariableValue | undefined, wanted: unknown): boolean {
-  if (current === undefined) return false
-  if (typeof wanted === "number") return typeof current === "number" && Math.abs(current - wanted) < 1e-4
-  const w = wanted as { r: number; g: number; b: number; a: number }
-  const c = current as { r?: number; g?: number; b?: number; a?: number }
-  if (typeof c !== "object" || c.r === undefined) return false
-  return ["r", "g", "b", "a"].every((k) => Math.abs((c as any)[k] - (w as any)[k]) < 1e-4)
+function readJSON<T>(node: BaseNode | Variable, key: string): T | undefined {
+  const raw = node.getSharedPluginData(NS, key)
+  if (!raw) return undefined
+  try {
+    return JSON.parse(raw) as T
+  } catch {
+    return undefined
+  }
+}
+
+// --- tokens back -----------------------------------------------------------
+
+// What a pull needs from the file: every variable in Poetry's collections
+// with its value in each of the collection's modes (an alias followed to the
+// value it lands on), the base Poetry last wrote, its CSS source, and
+// whether Poetry derives it from another token. Variables a designer added to
+// those collections come back as strays.
+export async function tokenState() {
+  const collections = await figma.variables.getLocalVariableCollectionsAsync()
+  const ours = collections.filter((c) => c.getSharedPluginData(NS, "id").startsWith("poetry/"))
+  const all = await figma.variables.getLocalVariablesAsync()
+  const byId = new Map(all.map((v) => [v.id, v]))
+  const collectionOf = new Map(collections.map((c) => [c.id, c]))
+  const variables: unknown[] = []
+  const strays: { name: string; collection: string }[] = []
+  for (const collection of ours) {
+    for (const variable of all.filter((x) => x.variableCollectionId === collection.id)) {
+      const id = variable.getSharedPluginData(NS, "id")
+      if (!id) {
+        strays.push({ name: variable.name, collection: collection.name })
+        continue
+      }
+      const values: Record<string, unknown> = {}
+      const aliases: Record<string, string> = {}
+      for (const mode of collection.modes) {
+        let value: unknown = variable.valuesByMode[mode.modeId]
+        for (let hops = 0; isAlias(value) && hops < 10; hops++) {
+          const target = byId.get(value.id)
+          aliases[mode.name] = target ? target.name : "a variable from another file"
+          const home = target && collectionOf.get(target.variableCollectionId)
+          if (!target || !home) {
+            value = undefined
+            break
+          }
+          const same = home.modes.find((m) => m.name === mode.name)
+          value = target.valuesByMode[same ? same.modeId : home.defaultModeId]
+        }
+        values[mode.name] = value
+      }
+      variables.push({
+        id,
+        name: variable.name,
+        collection: collection.getSharedPluginData(NS, "id"),
+        type: variable.resolvedType,
+        derived: variable.getSharedPluginData(NS, "derived") === "1",
+        values,
+        aliases,
+        base: readJSON(variable, "base") || null,
+        css: readJSON(variable, "css") || null
+      })
+    }
+  }
+  return { library: figma.root.getSharedPluginData(NS, "library"), variables, strays }
 }
 
 // --- text styles -----------------------------------------------------------

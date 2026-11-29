@@ -12,6 +12,9 @@
 #   poetry-figma send read [out.json]                 the file's Poetry objects, as a snapshot
 #   poetry-figma send eval <file.js | ->              run Plugin API code in the open file
 #   poetry-figma send read-design <layer> [out.json]  a designed frame, read back as Poetry instances
+#   poetry-figma send pull-tokens <out.json> [--host DIR] [--force]
+#                                                     the file's token edits as a token file for
+#                                                     `poetry:figma:import`, merged onto the host's overrides
 #   poetry-figma erb <snapshot.json> <plan.json>      the snapshot as poetry_* ERB (report on stderr)
 #   poetry-figma parity <chrome-dir> <figma-dir>      compare Chrome's renders with Figma's exports
 
@@ -70,7 +73,8 @@ when "send"
                  base.merge("components" => [c])
                end
                counts = %w[created updated unchanged]
-               total = { "created" => 0, "updated" => 0, "unchanged" => 0, "warnings" => [], "errors" => [] }
+               total = { "created" => 0, "updated" => 0, "unchanged" => 0, "warnings" => [], "errors" => [],
+                         "pending" => [], "conflicts" => [] }
                slices.each_with_index do |slice, index|
                  name = slice["components"].first&.dig("name") || "setup"
                  code = "#{applier}\nreturn await PoetryApplier.apply(#{JSON.generate(slice)}, { force: #{force} })"
@@ -79,6 +83,8 @@ when "send"
                    report = reply["value"]
                    counts.each { |key| total[key] += report[key].to_i }
                    total["warnings"] |= Array(report["warnings"])
+                   total["pending"] |= Array(report["pending"])
+                   total["conflicts"] |= Array(report["conflicts"])
                    warn format("%3d/%d %-22s %4d ms  +%d ~%d =%d", index + 1, slices.length, name, report["ms"].to_i,
                                report["created"], report["updated"], report["unchanged"])
                  else
@@ -91,6 +97,11 @@ when "send"
                send_command(port, "apply", { "plan" => "http://localhost:#{port}/files/#{File.basename(path)}" })
              end
     puts JSON.pretty_generate(result)
+    pending = Array(result.dig("report", "pending"))
+    conflicts = Array(result.dig("report", "conflicts"))
+    warn "#{pending.length} token edits in the file wait to be pulled (send pull-tokens)" unless pending.empty?
+    warn "#{conflicts.length} tokens changed in code and in the file; the file's kept:\n#{conflicts.join("\n")}" \
+      unless conflicts.empty?
     exit 1 unless result["ok"]
   when "export"
     as_code = !args.delete("--code").nil?
@@ -132,12 +143,26 @@ when "send"
     abort JSON.pretty_generate(reply) unless reply["ok"]
     out = args.shift
     out ? File.write(out, JSON.pretty_generate(reply["value"])) : puts(JSON.pretty_generate(reply["value"]))
+  when "pull-tokens"
+    force = !args.delete("--force").nil?
+    host = option(args, "--host", Dir.pwd)
+    out = args.shift || abort("poetry-figma send pull-tokens <out.json> [--host DIR] [--force]")
+    applier = File.read(File.join(__dir__, "../plugin/dist/applier.js"))
+    reply = send_command(port, "eval", { "code" => "#{applier}\nreturn await PoetryApplier.tokenState()" },
+                         wait: 60, retries: 2)
+    abort "poetry-figma: #{reply["error"]}" unless reply["ok"]
+    overrides = File.join(host, "app/assets/tailwind/poetry/design-overrides.css")
+    pull = Poetry::Figma::TokenPull.new(reply["value"], host_css: File.exist?(overrides) ? File.read(overrides) : nil,
+                                                        force: force)
+    FileUtils.mkdir_p(File.dirname(out))
+    File.write(out, JSON.pretty_generate(pull.tokens))
+    puts pull.report(out)
   when "read"
     result = send_command(port, "read", {})
     out = args.shift
     out ? File.write(out, JSON.pretty_generate(result)) : puts(JSON.pretty_generate(result))
   else
-    abort "poetry-figma send status|apply|export|read|eval"
+    abort "poetry-figma send status|apply|export|read|read-design|pull-tokens|eval"
   end
 when "erb"
   snapshot, plan = args
