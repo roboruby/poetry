@@ -15,11 +15,16 @@
 #   poetry-figma send pull-tokens <out.json> [--host DIR] [--force]
 #                                                     the file's token edits as a token file for
 #                                                     `poetry:figma:import`, merged onto the host's overrides
+#   poetry-figma send review [out.json]               what the designer changed, as the plugin's Review panel
+#                                                     shows it, saved as a review file (and the panel refreshed)
 #   poetry-figma send pull-components <out-dir> [--plan tmp/library/plan.json] [--sources <plan dir>/sources.json]
 #                                                     designers' edits to components as cn-* overrides, their
 #                                                     declarations and change requests (proposals, for review)
 #   poetry-figma erb <snapshot.json> <plan.json>      the snapshot as poetry_* ERB (report on stderr)
 #   poetry-figma parity <chrome-dir> <figma-dir>      compare Chrome's renders with Figma's exports
+#   poetry-figma review <review.json> [--host DIR] [--plan plan.json] [--sources sources.json] [--out DIR] [--force]
+#                                                     a review from the plugin's Review panel, as the token
+#                                                     file, overrides and change requests (no Figma needed)
 
 require_relative "../lib/poetry/figma"
 require "base64"
@@ -75,8 +80,9 @@ when "send"
                slices = [base.merge("components" => [])] + plan["components"].map do |c|
                  base.merge("components" => [c])
                end
-               counts = %w[created updated unchanged]
-               total = { "created" => 0, "updated" => 0, "unchanged" => 0, "warnings" => [], "errors" => [],
+               counts = %w[created updated unchanged removed restored]
+               total = { "created" => 0, "updated" => 0, "unchanged" => 0, "removed" => 0, "restored" => 0,
+                         "warnings" => [], "errors" => [],
                          "pending" => [], "conflicts" => [] }
                slices.each_with_index do |slice, index|
                  name = slice["components"].first&.dig("name") || "setup"
@@ -160,6 +166,24 @@ when "send"
     FileUtils.mkdir_p(File.dirname(out))
     File.write(out, JSON.pretty_generate(pull.tokens))
     puts pull.report(out)
+  when "review"
+    reply = send_command(port, "review", {}, wait: 300, retries: 2)
+    abort "poetry-figma: #{reply["error"]}" unless reply["ok"]
+    summary = reply["summary"]
+    out = args.shift || "tmp/figma-review-#{Time.now.utc.strftime("%Y%m%d-%H%M%S")}.json"
+    FileUtils.mkdir_p(File.dirname(out))
+    File.write(out, JSON.pretty_generate(reply["file"]))
+    puts "#{summary["tokens"].length} token edits, #{summary["components"].length} edited variants, " \
+         "#{summary["strays"].length} new variables; #{summary["contrast"].count { |c| !c["pass"] }} text pairs fail AA"
+    puts "  restored the opacity Figma dropped from #{summary["restored"]} paints" if summary["restored"].to_i.positive?
+    summary["contrast"].reject { |c| c["pass"] }.each { |c| puts "  fails: #{c["label"]} #{c["ratio"]}:1" }
+    summary["tokens"].each { |t| puts "  token: #{t["name"]} (#{t["mode"]}) #{t["from"]} -> #{t["to"]}" }
+    summary["components"].each do |c|
+      c["changes"].each do |line|
+        puts "  #{c["component"]} · #{c["variant"]}: #{line}"
+      end
+    end
+    puts "Wrote #{out}; turn it into proposals with: poetry-figma review #{out}"
   when "pull-components"
     plan_path = option(args, "--plan", "tmp/library/plan.json")
     sources_path = option(args, "--sources", File.join(File.dirname(plan_path), "sources.json"))
@@ -197,7 +221,7 @@ when "send"
     out = args.shift
     out ? File.write(out, JSON.pretty_generate(result)) : puts(JSON.pretty_generate(result))
   else
-    abort "poetry-figma send status|apply|export|read|read-design|pull-tokens|pull-components|eval"
+    abort "poetry-figma send status|apply|export|read|read-design|review|pull-tokens|pull-components|eval"
   end
 when "erb"
   snapshot, plan = args
@@ -205,6 +229,20 @@ when "erb"
   emitter = Poetry::Figma::Erb.new(JSON.parse(File.read(plan)))
   print emitter.render(JSON.parse(File.read(snapshot)).fetch("root"))
   emitter.warnings.each { |line| warn "warning: #{line}" }
+when "review"
+  force = !args.delete("--force").nil?
+  host = option(args, "--host", Dir.pwd)
+  plan_path = option(args, "--plan", "tmp/library/plan.json")
+  sources_path = option(args, "--sources", File.join(File.dirname(plan_path), "sources.json"))
+  out = option(args, "--out", "tmp/figma-review")
+  path = args.shift || abort("poetry-figma review <review.json> [--host DIR] [--plan plan.json] " \
+                             "[--sources sources.json] [--out DIR] [--force]")
+  overrides = File.join(host, "app/assets/tailwind/poetry/design-overrides.css")
+  sources = File.exist?(sources_path) ? JSON.parse(File.read(sources_path)) : {}
+  host_css = File.exist?(overrides) ? File.read(overrides) : nil
+  review = Poetry::Figma::Review.new(JSON.parse(File.read(path)), plan: JSON.parse(File.read(plan_path)),
+                                                                  sources: sources, host_css: host_css, force: force)
+  puts review.write(out)
 when "parity"
   chrome, figma = args
   abort "poetry-figma parity <chrome-dir> <figma-dir>" unless chrome && figma

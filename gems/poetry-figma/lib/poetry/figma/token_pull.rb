@@ -173,7 +173,9 @@ module Poetry
         return false unless host
 
         rgb = host.srgb
-        both = !same?({ "r" => rgb[0], "g" => rgb[1], "b" => rgb[2], "a" => host.alpha }, change.from)
+        hosted = { "r" => rgb[0], "g" => rgb[1], "b" => rgb[2], "a" => host.alpha }
+        # Both changed it, to the same color: they agree.
+        both = !same?(hosted, change.from) && !same?(hosted, change.to)
         change.note = "the host has #{host.css}" if both
         both
       end

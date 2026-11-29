@@ -3,3 +3,4 @@
 // by `return await PoetryApplier.apply(plan)`. Same applier as the plugin's; the
 // exporter rides along (PoetryApplier.exportVariants) for the parity check.
 export { apply, componentEdits, componentIds, exportVariants, tokenState } from "./apply"
+export { review } from "./review"

@@ -674,6 +674,7 @@ end
 plan.collection(color_collection)
 plan.collection(Poetry::Figma::Tokens.size_collection(compiler.sizes))
 plan.text_styles(compiler.text_styles)
+plan.contrast(Poetry::Figma::Tokens.contrast_pairs(MODE))
 plan.icons(compiler.icons)
 plan.warnings(compiler.warnings.uniq)
 File.write(File.join(OUT, "plan.json"), plan.to_json)

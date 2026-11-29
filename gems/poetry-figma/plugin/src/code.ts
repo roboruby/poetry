@@ -6,16 +6,28 @@
 //   export   every built variant as a PNG at 2x, for the parity check
 //   read     the file's Poetry objects and their hashes, as a snapshot
 //   eval     Plugin API code an agent sends (the agent-built route)
+//   review   what a designer changed since Poetry last built the file (see review.ts)
+//
+// The window's own Review panel asks for the same review directly.
 
 import { apply, exportVariants, message, poetryPage, variantNodes } from "./apply"
+import { review } from "./review"
 import { pngName } from "./names"
 import type { Plan } from "./plan"
 
 const NS = "poetry"
 
-figma.showUI(__html__, { width: 380, height: 260, title: "Poetry" })
+figma.showUI(__html__, { width: 400, height: 560, title: "Poetry" })
 
 figma.ui.onmessage = async (msg: { type: string; id: string; op: string; payload: any }) => {
+  if (msg.type === "review") {
+    try {
+      figma.ui.postMessage({ type: "reviewed", id: msg.id, result: { ok: true, ...(await review()) } })
+    } catch (error) {
+      figma.ui.postMessage({ type: "reviewed", id: msg.id, result: { ok: false, error: message(error) } })
+    }
+    return
+  }
   if (msg.type !== "command") return
   try {
     const result = await run(msg.op, msg.payload || {})
@@ -40,6 +52,12 @@ async function run(op: string, payload: { plan?: Plan }): Promise<Record<string,
       return exportVariants()
     case "read":
       return read()
+    case "review": {
+      // Asked for through the bridge, the review also refreshes the window's panel.
+      const result = await review()
+      figma.ui.postMessage({ type: "reviewed", id: "bridge", result: { ok: true, ...result } })
+      return result as unknown as Record<string, unknown>
+    }
     case "eval":
       return evaluate(String((payload as { code?: string }).code || ""))
     default:

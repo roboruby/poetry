@@ -11,7 +11,7 @@ import type {
 } from "./plan"
 import { INTER_STYLES, pngName } from "./names"
 import { describe as describeValue, isAlias, reconcile, type Value } from "./variables"
-import { alike, fingerprint, names, nodeState, stateDigest, type Names, type NodeState, type PaintState } from "./state"
+import { alike, matchesBuilt, names, nodeState, stateDigest, type Names, type NodeState, type PaintState } from "./state"
 
 const NS = "poetry"
 
@@ -19,7 +19,7 @@ const NS = "poetry"
 // conflicts: variables both the code and the file changed since Poetry last wrote them.
 export interface Report {
   created: number; updated: number; unchanged: number; warnings: string[]
-  pending?: string[]; conflicts?: string[]; ms?: number
+  pending?: string[]; conflicts?: string[]; removed?: number; restored?: number; ms?: number
 }
 
 interface Context {
@@ -42,7 +42,8 @@ export interface Options { force?: boolean }
 export async function apply(plan: Plan, options: Options = {}): Promise<Report> {
   if (plan.format !== 1) throw new Error(`this plugin reads plan format 1, the plan is format ${plan.format}`)
   const started = Date.now()
-  const report: Report = { created: 0, updated: 0, unchanged: 0, warnings: [], pending: [], conflicts: [] }
+  const report: Report = { created: 0, updated: 0, unchanged: 0, warnings: [], pending: [], conflicts: [], removed: 0,
+    restored: 0 }
   const page = await poetryPage()
   // A file per theme and mode (one variable mode on Starter): the page says which.
   const mode = plan.mode || "light"
@@ -50,6 +51,8 @@ export async function apply(plan: Plan, options: Options = {}): Promise<Report> 
   if (page.name !== title) page.name = title
   // The file says which library it holds, so a tool moving between open files can tell them apart.
   figma.root.setSharedPluginData(NS, "library", `${plan.theme}·${mode}`)
+  // The text pairs Poetry holds to AA, for the plugin's review to check a designer's color edits.
+  if (plan.contrast) figma.root.setSharedPluginData(NS, "contrast", JSON.stringify(plan.contrast))
   const fonts = await interFonts()
   for (const style of new Set(plan.textStyles.map((s) => s.weight))) await figma.loadFontAsync(fonts(style))
   const ctx: Context = {
@@ -432,6 +435,18 @@ async function applyComponent(spec: PlanComponent, page: PageNode,
     variants.push(component)
     rebuilt.add(component)
   }
+  // A variant the plan no longer has goes, unless a designer edited it.
+  if (set) {
+    for (const member of [...set.children] as ComponentNode[]) {
+      if (variants.includes(member)) continue
+      if (await edited(member, ctx)) {
+        ctx.report.pending!.push(`${spec.name} · ${member.name}: no longer in the plan, but edited in the file; kept`)
+        continue
+      }
+      member.remove()
+      ctx.report.removed = (ctx.report.removed || 0) + 1
+    }
+  }
   if (!set) {
     const place = lone ? { x: lone.x, y: lone.y } : null
     set = figma.combineAsVariants(variants, page)
@@ -460,7 +475,70 @@ async function edited(component: ComponentNode, ctx: Context): Promise<boolean> 
   const built = component.getSharedPluginData(NS, "built")
   if (!built) return false
   ctx.names = ctx.names || await names()
-  return (await fingerprint(component, ctx.names)) !== built
+  const restored = await restoreBoundOpacity(component)
+  if (restored) ctx.report.restored = (ctx.report.restored || 0) + restored
+  return !matchesBuilt(await nodeState(component, ctx.names), built)
+}
+
+// Figma puts a paint bound to a color variable back to the variable's own
+// alpha whenever the variable's value changes, dropping the opacity Poetry
+// gave it: a token edit turns every hover's primary at 90% solid. Each such
+// paint gets its opacity back from the state the applier built. Returns how
+// many paints were restored.
+async function restoreBoundOpacity(component: ComponentNode): Promise<number> {
+  const before = readJSON<NodeState>(component, "built-state")
+  return before ? restoreNode(component, before) : 0
+}
+
+// Figma's own paint (the plan's Paint is another type).
+type FigmaPaint = Exclude<GeometryMixin["fills"], PluginAPI["mixed"]>[number]
+
+async function restoreNode(node: SceneNode, before: NodeState): Promise<number> {
+  let restored = 0
+  for (const field of ["fills", "strokes"] as const) {
+    const was = before[field]
+    const current = (node as GeometryMixin)[field]
+    if (!was || !Array.isArray(current)) continue
+    let index = 0
+    let changed = false
+    const next: FigmaPaint[] = []
+    for (const paint of current as FigmaPaint[]) {
+      if (paint.type !== "SOLID" || paint.visible === false) {
+        next.push(paint)
+        continue
+      }
+      const built = was[index++]
+      const alias = paint.boundVariables && paint.boundVariables.color
+      const opacity = paint.opacity ?? 1
+      if (built && built.var && alias && Math.abs(opacity - built.opacity) > 0.001 &&
+          Math.abs(opacity - await variableAlpha(alias.id)) < 0.001) {
+        next.push({ ...paint, opacity: built.opacity })
+        changed = true
+        restored++
+      } else {
+        next.push(paint)
+      }
+    }
+    if (changed) {
+      // Assigned twice: the first assignment of a bound paint takes the variable's alpha.
+      (node as GeometryMixin)[field] = next
+      ;(node as GeometryMixin)[field] = next
+    }
+  }
+  if ("children" in node && before.children) {
+    const byPath = new Map(before.children.map((child) => [child.path, child]))
+    for (const child of node.children) {
+      const was = byPath.get(child.getSharedPluginData(NS, "path"))
+      if (was) restored += await restoreNode(child, was)
+    }
+  }
+  return restored
+}
+
+async function variableAlpha(id: string): Promise<number> {
+  const variable = await figma.variables.getVariableByIdAsync(id)
+  const value = variable && Object.values(variable.valuesByMode)[0]
+  return value && typeof value === "object" && "a" in value ? (value as RGBA).a : 1
 }
 
 function waiting(ctx: Context, what: string) {
@@ -506,10 +584,19 @@ function byValue(state: NodeState): unknown {
 }
 
 // The fingerprint of a variant as built, and of one built before fingerprints were kept.
+// Kept with it, the variant's state as built, so the plugin's review can say
+// what a designer changed (left out past 90 kB, Figma's limit being 100 kB).
+// A variant from before states were kept gets one only while it still
+// matches its fingerprint: an edited one has no honest record of what was built.
 async function keepFingerprint(component: ComponentNode, built: boolean, ctx: Context) {
-  if (!built && component.getSharedPluginData(NS, "built")) return
+  const had = component.getSharedPluginData(NS, "built")
+  if (!built && had && had.startsWith("2:") && component.getSharedPluginData(NS, "built-state")) return
   ctx.names = ctx.names || await names()
-  component.setSharedPluginData(NS, "built", await fingerprint(component, ctx.names))
+  const state = await nodeState(component, ctx.names)
+  if (!built && had && !matchesBuilt(state, had)) return
+  component.setSharedPluginData(NS, "built", stateDigest(state))
+  const text = JSON.stringify(state)
+  component.setSharedPluginData(NS, "built-state", text.length < 90000 ? text : "")
 }
 
 // The variants of one component a designer has edited since they were
@@ -520,17 +607,19 @@ export async function componentEdits(id: string) {
   if (!node || (node.type !== "COMPONENT_SET" && node.type !== "COMPONENT")) return null
   const n = await names()
   const variants = node.type === "COMPONENT_SET" ? node.children as ComponentNode[] : [node]
-  const out = { id, name: node.name, edited: [] as unknown[], unfingerprinted: 0 }
+  const out = { id, name: node.name, edited: [] as unknown[], unfingerprinted: 0, restored: 0 }
   for (const variant of variants) {
     const built = variant.getSharedPluginData(NS, "built")
     if (!built) {
       out.unfingerprinted++
       continue
     }
+    out.restored += await restoreBoundOpacity(variant)
     const state = await nodeState(variant, n)
-    if (stateDigest(state) === built) continue
+    if (matchesBuilt(state, built)) continue
     out.edited.push({ variant: variant.getSharedPluginData(NS, "variant"), key: variant.name,
-      hash: variant.getSharedPluginData(NS, "hash"), tree: state })
+      hash: variant.getSharedPluginData(NS, "hash"), tree: state,
+      before: readJSON<NodeState>(variant, "built-state") || null })
   }
   return out
 }
@@ -844,7 +933,16 @@ function placeGrid(frame: FrameNode | ComponentNode | SlotNode, spec: FrameSpec,
 
 async function buildFrame(spec: FrameSpec, parent: Parent, ctx: Context, path: string): Promise<SceneNode> {
   let frame: FrameNode | SlotNode
-  if (spec.slot && ctx.slotOwner) {
+  // A slot inside a slot (Breadcrumb's separators, in its items) is built,
+  // but Figma later turns it into a plain frame on its own, unprompted, and
+  // the variant reads as edited: it is a frame from the start, still named
+  // for its slot.
+  const nested = !!spec.slot && !!ctx.slotOwner && (parent.type === "SLOT" || insideSlot(parent, ctx.slotOwner))
+  if (nested) {
+    frame = figma.createFrame()
+    parent.appendChild(frame)
+    frame.setSharedPluginData(NS, "slot", spec.slot!)
+  } else if (spec.slot && ctx.slotOwner) {
     const owner = ctx.slotOwner
     // A variant's properties are its set's: Figma reads them only there.
     const holder = owner.parent && owner.parent.type === "COMPONENT_SET" ? owner.parent : owner

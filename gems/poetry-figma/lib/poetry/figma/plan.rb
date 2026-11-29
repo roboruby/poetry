@@ -32,6 +32,7 @@ module Poetry
         @icons = {}
         @components = []
         @warnings = []
+        @contrast = []
       end
 
       # Adds a variable collection (see {Tokens}).
@@ -49,6 +50,13 @@ module Poetry
       # Adds icons: name => svg markup.
       def icons(icons)
         @icons.merge!(icons)
+        self
+      end
+
+      # Adds the contrast pairs a designer's color edits are checked against in
+      # the plugin (see {Tokens.contrast_pairs}).
+      def contrast(pairs)
+        @contrast.concat(pairs)
         self
       end
 
@@ -100,6 +108,7 @@ module Poetry
           "icons" => @icons.sort.map { |name, svg| { "id" => "icon/#{name}", "name" => "icon/#{name}", "svg" => svg } },
           "components" => @components
         }
+        body["contrast"] = @contrast unless @contrast.empty?
         { "format" => FORMAT, "poetry" => @poetry, "theme" => @theme, "mode" => @mode, "hash" => digest(body),
           "warnings" => @warnings }
           .merge(body)

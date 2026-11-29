@@ -23,4 +23,13 @@ class PlanTest < Minitest::Test
   def test_the_same_input_gives_the_same_bytes
     assert_equal build.to_json, build.to_json
   end
+
+  def test_carries_the_contrast_pairs_without_moving_any_variants_hash
+    with = build.contrast(Poetry::Figma::Tokens.contrast_pairs("dark")).to_h
+
+    assert_includes with["contrast"],
+                    { "fg" => "white", "bg" => "destructive", "bgAlpha" => 0.6, "bgOver" => "background" }
+    assert_equal build.to_h["components"], with["components"]
+    refute build.to_h.key?("contrast")
+  end
 end

@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "fileutils"
 require "io/wait"
 require "json"
 require "socket"
@@ -24,6 +25,8 @@ module Poetry
     #   POST /result/:id      (plugin) a command's result
     #   POST /command         (caller) {op, payload}; answers with the result
     #   GET  /files/:name     a file from the bridge's directory (a large plan)
+    #   POST /review          (plugin) a designer's review, saved in the bridge's directory
+    #                         as figma-review-<time>.json for `poetry-figma review`
     #
     # @example
     #   Poetry::Figma::Bridge.new(port: 4141, dir: "tmp").run
@@ -88,6 +91,7 @@ module Poetry
         return result(route.delete_prefix("/result/"), body) if method == "POST" && route.start_with?("/result/")
         return command(body) if method == "POST" && route == "/command"
         return file(route.delete_prefix("/files/")) if method == "GET" && route.start_with?("/files/")
+        return review(body) if method == "POST" && route == "/review"
 
         json(404, "error" => "no route #{method} #{route}")
       end
@@ -189,6 +193,20 @@ module Poetry
         return json(404, "error" => "no file #{name}") unless path.start_with?("#{@dir}/") && File.file?(path)
 
         [200, { "Content-Type" => "application/json" }, File.binread(path)]
+      end
+
+      # A review the plugin's Review panel sent: kept only when it is one.
+      def review(body)
+        data = JSON.parse(body)
+        return json(422, "ok" => false, "error" => "not a Poetry review") unless data["kind"] == "poetry-figma-review"
+
+        name = "figma-review-#{Time.now.utc.strftime("%Y%m%d-%H%M%S")}.json"
+        FileUtils.mkdir_p(@dir)
+        File.write(File.join(@dir, name), JSON.pretty_generate(data))
+        say "review saved: #{name}"
+        json(200, "ok" => true, "path" => File.join(File.basename(@dir), name))
+      rescue JSON::ParserError
+        json(422, "ok" => false, "error" => "not JSON")
       end
 
       def json(status, value)

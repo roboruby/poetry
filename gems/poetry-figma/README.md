@@ -86,6 +86,26 @@ from another (the radius and spacing steps, the status colors' strong
 companions) are reported with the token to change instead, and variables a
 designer adds to Poetry's collections are reported, never imported.
 
+## Review in the plugin
+
+The plugin's window is the designer's Review panel. **Check for changes**
+lists what changed in the file since Poetry last built it, in the designer's
+words: token edits, the text pairs a color edit makes fail WCAG AA (Poetry's
+own contrast ledger, carried in the plan), each edited variant's changes
+("padding left and right 16 → 20", "added a layer"), and variables added to
+Poetry's collections. **Send to developer** hands the review to a running
+bridge, which saves it as `figma-review-<time>.json`; **Copy review** puts the
+same file on the clipboard when there is no bridge. The developer turns it
+into the token file, overrides and change requests without Figma open:
+
+```bash
+exe/poetry-figma review tmp/figma-review-20261129-212045.json --host path/to/app --plan tmp/library/plan.json
+exe/poetry-figma send review [out.json]   # the same review, through the bridge (refreshes the panel too)
+```
+
+A variant's fingerprint sees a value bound to a variable as its binding, so a
+token edit is never mistaken for an edit to every component using it.
+
 ## Component edits, back to code
 
 The capture records, for every value of every node, the theme rule that set

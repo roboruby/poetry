@@ -106,6 +106,21 @@ module Poetry
         { "id" => SIZE_COLLECTION, "name" => "Poetry size", "modes" => %w[default], "variables" => variables }
       end
 
+      # The text-on-surface pairs Poetry holds to WCAG AA in a mode (the
+      # ledger its token import is gated on), for the plugin to check a
+      # designer's color edits as they make them. A white foreground is the
+      # literal "white"; a translucent surface names what it sits over.
+      #
+      # @param mode [String] light or dark
+      # @return [Array<Hash>] {"fg", "bg", "bgAlpha", "bgOver"}
+      def contrast_pairs(mode)
+        require "poetry/core"
+        Poetry::Core::Tokens::ContrastGate::LEDGER.fetch(mode).map do |pair|
+          { "fg" => pair[:fg].to_s, "bg" => pair[:bg], "bgAlpha" => pair[:bg_alpha],
+            "bgOver" => pair[:bg_over] }.compact
+        end
+      end
+
       # A CSS length in pixels: 0.625rem => 10.0, 16px => 16.0.
       #
       # @param css [String]

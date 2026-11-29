@@ -285,7 +285,8 @@ module Poetry
       def size_edit(path, plan, longhand, before, after, scale)
         was, was_var = before
         now, now_var = after
-        return if now.nil?
+        # Still bound to the same variable: the token's business, whatever its value now.
+        return if now.nil? || (now_var && now_var == was_var)
 
         moved = (now.to_f - was).abs > SIZE_TOLERANCE
         rebound = now_var && now_var != was_var
@@ -304,6 +305,8 @@ module Poetry
         if is.nil?
           return longhands.each { |longhand| record(path, plan, longhand, paint_color(was), nil, "transparent") }
         end
+
+        return if was && is["var"] && is["var"] == was["var"] && (is["opacity"].to_f - was["opacity"].to_f).abs < 0.01
 
         same_color = was && Color.close?(paint_color(was), paint_color(is), tolerance: COLOR_TOLERANCE)
         rebound = is["var"] && is["var"] != was&.dig("var")

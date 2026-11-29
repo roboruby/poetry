@@ -126,8 +126,43 @@ export async function fingerprint(node: SceneNode, n: Names): Promise<string> {
   return stateDigest(await nodeState(node, n))
 }
 
+// The fingerprint sees a value bound to a variable as its binding, so a
+// token's new value is not an edit to every component that uses it. "2:"
+// marks it; a fingerprint without the mark is from before, when bound
+// values were counted too.
 export function stateDigest(state: NodeState): string {
-  return digest(JSON.stringify(state))
+  return `2:${digest(JSON.stringify(bindingsFor(state)))}`
+}
+
+// Whether a state still matches a kept fingerprint, of either kind.
+export function matchesBuilt(state: NodeState, built: string): boolean {
+  return built.startsWith("2:") ? stateDigest(state) === built : digest(JSON.stringify(state)) === built
+}
+
+const PADDING = ["paddingTop", "paddingRight", "paddingBottom", "paddingLeft"]
+const RADIUS = ["topLeftRadius", "topRightRadius", "bottomRightRadius", "bottomLeftRadius"]
+const WEIGHTS = ["strokeTopWeight", "strokeRightWeight", "strokeBottomWeight", "strokeLeftWeight"]
+
+// A state with each bound value replaced by the variable it is bound to.
+export function bindingsFor(state: NodeState): NodeState {
+  const vars = state.vars || {}
+  const out: NodeState = { ...state }
+  const sides = (list: number[] | undefined, fields: string[]) =>
+    list && list.map((value, i) => (vars[fields[i]] as unknown as number) ?? value)
+  out.padding = sides(state.padding, PADDING)
+  out.radius = sides(state.radius, RADIUS)
+  out.strokeWeights = sides(state.strokeWeights, WEIGHTS)
+  if (vars.itemSpacing) out.gap = vars.itemSpacing as unknown as number
+  if (vars.counterAxisSpacing) out.crossGap = vars.counterAxisSpacing as unknown as number
+  if (vars.width) out.w = vars.width as unknown as number
+  if (vars.height) out.h = vars.height as unknown as number
+  const paints = (list?: PaintState[]) =>
+    list && list.map((paint) => (paint.var ? { var: paint.var, opacity: paint.opacity } as PaintState : paint))
+  out.fills = paints(state.fills)
+  out.strokes = paints(state.strokes)
+  if (state.children) out.children = state.children.map(bindingsFor)
+  for (const key of Object.keys(out) as (keyof NodeState)[]) if (out[key] === undefined) delete out[key]
+  return out
 }
 
 function digest(text: string): string {

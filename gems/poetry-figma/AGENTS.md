@@ -41,12 +41,16 @@ Poetry notes (Components Library - Figma Integration Plan).
   property renames the slot layer too, so slots read back by their property name.
 - Starter allows one mode per collection (`addMode` throws "Limited to 1 modes only").
 - `new Function` runs in the plugin sandbox, so `eval` works on every plan.
-- Once (2026-11-29), a lone component's slots (Breadcrumb's two separators)
-  turned into plain frames during an apply that never touched it; three
-  attempts did not reproduce it. Its fingerprint caught the change, and a
-  `--force` apply of that component rebuilt the slots.
-- The applier never deletes a variant the plan no longer has: a plan that
-  briefly had more variants leaves them in the file until removed by hand.
+- A slot inside a slot (Breadcrumb's separators, in its items) is accepted by
+  `createSlot()`, but Figma later turns it into a plain frame on its own,
+  leaving its property orphaned; the applier builds it as a frame from the
+  start, named for its slot in plugin data.
+- When a color variable's value changes, Figma puts every paint bound to it
+  back to the variable's own alpha: a token edit turns each hover's
+  primary at 90% solid. The applier (and every pull and review) restores
+  those opacities from the variant's built state (`restoreBoundOpacity`).
+- A variant the plan no longer has is removed at the next apply, unless a
+  designer edited it (then it is kept and reported).
 - Figma reloads a development plugin's code only when the plugin is launched;
   send the applier with `--code` to iterate without a relaunch.
 - `figma.root.name` is read-only to a plugin; assigning it is silently

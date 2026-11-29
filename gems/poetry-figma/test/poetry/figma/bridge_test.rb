@@ -34,6 +34,20 @@ class BridgeTest < Minitest::Test
     assert_equal [200, "Untitled"], [status, JSON.parse(body)["file"]]
   end
 
+  def test_saves_a_review_the_plugin_sends
+    Dir.mktmpdir do |dir|
+      subject = bridge(dir)
+      status, _, body = subject.respond("POST", "/review",
+                                        JSON.generate("kind" => "poetry-figma-review", "tokens" => {}))
+      saved = JSON.parse(body)
+
+      assert_equal 200, status
+      assert_match(/figma-review-\d{8}-\d{6}\.json\z/, saved["path"])
+      assert_equal "poetry-figma-review", JSON.parse(File.read(File.join(dir, File.basename(saved["path"]))))["kind"]
+      assert_equal 422, subject.respond("POST", "/review", JSON.generate("op" => "status")).first
+    end
+  end
+
   def test_files_never_leave_the_directory
     Dir.mktmpdir do |dir|
       File.write(File.join(dir, "plan.json"), "{}")

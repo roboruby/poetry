@@ -121,6 +121,13 @@ class ComponentPullTest < Minitest::Test
     assert_equal "var(--accent)", edit.value
   end
 
+  def test_a_value_still_bound_to_its_token_is_not_an_edit
+    retinted = state.merge("fills" => [BLACK.merge("r" => 0.76, "g" => 0.25, "b" => 0.05)],
+                           "padding" => [8, 18, 8, 18])
+
+    assert_empty pull(edited("default", retinted)).edits
+  end
+
   def test_a_typed_value_snaps_to_the_step_or_token_it_matches
     radius = state.merge("radius" => [6, 6, 6, 6], "vars" => state["vars"].reject { |key, _| key.end_with?("Radius") })
     rule = sole(pull(edited("default", radius), edited("outline", radius)).rules)
@@ -148,7 +155,8 @@ class ComponentPullTest < Minitest::Test
   def test_structure_and_values_the_theme_does_not_set_become_change_requests
     badge = { "name" => "badge", "type" => "FRAME", "layout" => "HORIZONTAL" }
     text = state["children"].first.merge("characters" => "Save")
-    requests = pull(edited("default", state.merge("children" => [text, badge], "gap" => 12))).requests.map(&:what)
+    typed_gap = { "gap" => 12, "vars" => state["vars"].except("itemSpacing") }
+    requests = pull(edited("default", state.merge("children" => [text, badge], **typed_gap))).requests.map(&:what)
 
     assert(requests.any? { |what| what.include?('added a layer "badge"') })
     assert(requests.any? { |what| what.include?('the text "Button" became "Save"') })

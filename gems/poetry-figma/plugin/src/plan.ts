@@ -75,7 +75,11 @@ export interface PlanComponent {
   axes: PlanAxis[]; properties: PlanProperty[]; variants: PlanVariant[]; interactions?: PlanInteraction[]
 }
 
+// A text pair Poetry holds to WCAG AA: a white foreground is "white"; a translucent surface names what it sits over.
+export interface PlanContrastPair { fg: string; bg: string; bgAlpha?: number; bgOver?: string }
+
 export interface Plan {
   format: number; poetry: string; theme: string; mode?: string; hash: string; warnings: string[]
+  contrast?: PlanContrastPair[]
   collections: PlanCollection[]; textStyles: PlanTextStyle[]; icons: PlanIcon[]; components: PlanComponent[]
 }

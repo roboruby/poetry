@@ -86,6 +86,13 @@ class TokenPullTest < Minitest::Test
                                                   .changes.find { |change| change.name == "primary" }.status
   end
 
+  def test_code_and_file_changing_a_token_to_the_same_color_agree
+    host = ":root {\n  --primary: oklch(0.553 0.174 38.402);\n}\n"
+    primary = Poetry::Figma::TokenPull.new(edited, host_css: host).changes.find { |change| change.name == "primary" }
+
+    assert_equal :import, primary.status
+  end
+
   def test_reports_what_the_aa_gate_will_drop_before_anything_is_written
     failing = state(color("primary", light: NEAR_WHITE))
     report = Poetry::Figma::TokenPull.new(failing).report("tmp/figma-tokens.json")
