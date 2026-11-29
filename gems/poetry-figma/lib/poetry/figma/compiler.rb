@@ -98,6 +98,14 @@ module Poetry
         tree
       end
 
+      # An element's own background and border colors, as Chrome computed them.
+      #
+      # @param el [Hash] walker facts
+      # @return [Array<String>]
+      def self.look(el)
+        [el.dig("colors", "backgroundColor"), el.dig("colors", "borderTopColor")]
+      end
+
       # An icon's drawing: the svg's contents without its size, color or ids.
       #
       # @param svg [String]
@@ -540,14 +548,6 @@ module Poetry
         look.nil? || self.class.look(el).zip(look).all? do |mine, its|
           Color.close?(Color.parse(mine), Color.parse(its))
         end
-      end
-
-      # An element's own background and border colors, as Chrome computed them.
-      #
-      # @param el [Hash] walker facts
-      # @return [Array<String>]
-      def self.look(el)
-        [el.dig("colors", "backgroundColor"), el.dig("colors", "borderTopColor")]
       end
 
       def locate(offset, sizes, gap)
