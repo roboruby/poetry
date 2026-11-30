@@ -257,6 +257,9 @@ module Poetry
         if (drawn["decoration"] || "NONE") != (layer["decoration"] || "NONE")
           look["decoration"] = drawn["decoration"] || "NONE"
         end
+        # Drawn underlined, its line as the page draws it (a muted color, an offset).
+        look["underline"] = drawn["underline"] if drawn["decoration"] == "UNDERLINE" && drawn["underline"] &&
+                                                  drawn["underline"] != layer["underline"]
         look
       end
 

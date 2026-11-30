@@ -60,6 +60,8 @@ export interface FrameSpec extends Base {
 export interface TextSpec extends Base {
   type: "TEXT"; characters: string; style: string; align: "LEFT" | "CENTER" | "RIGHT" | "JUSTIFIED"
   case?: "UPPER"; decoration?: "UNDERLINE"; fills?: Paint[]; property?: string
+  // An underline drawn unlike its text: a muted color, an offset, a thickness (px).
+  underline?: Underline
   ranges?: { start: number; end: number; style?: string; fills?: Paint[] }[]
 }
 export interface IconSpec extends Base { type: "ICON"; icon: string | null; svg: string; color?: Paint; swap?: string }
@@ -77,11 +79,12 @@ export interface InstanceSpec extends Base {
     effects?: Effect[] }
   textFills?: Record<string, Paint[]>
   // How the page sets a text unlike the component's layer (a table's links underlined).
-  textLooks?: Record<string, { style?: string; case?: TextCase; decoration?: TextDecoration }>; grow?: string[]; empty?: string[]; swaps?: Record<string, string>
+  textLooks?: Record<string, { style?: string; case?: TextCase; decoration?: TextDecoration; underline?: Underline }>; grow?: string[]; empty?: string[]; swaps?: Record<string, string>
 }
 // A page of the app as a frame of the library's instances, built on the Screens page.
 export interface PlanScreen { id: string; name: string; width: number; tree: FrameSpec }
 export type NodeSpec = FrameSpec | TextSpec | IconSpec | InstanceSpec
+export interface Underline { color?: Paint; offset?: number; thickness?: number }
 export interface NestedSpec {
   props?: Record<string, string>; texts?: Record<string, string>; swaps?: Record<string, string>
   toggles?: Record<string, boolean>; hidden?: string[]

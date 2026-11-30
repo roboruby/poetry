@@ -7,7 +7,7 @@
 
 import type {
   Effect, FrameSpec, IconSpec, InstanceSpec, Layout, NodeSpec, Paint, Plan, PlanCollection, PlanComponent, PlanIcon,
-  PlanInteraction, PlanProperty, PlanScreen, PlanTextStyle, Sizing, TextSpec, NestedSpec
+  PlanInteraction, PlanProperty, PlanScreen, PlanTextStyle, Sizing, TextSpec, NestedSpec, Underline
 } from "./plan"
 import { libraryRefusal } from "./files"
 import { INTER_STYLES, pngName } from "./names"
@@ -337,6 +337,16 @@ async function applyTextStyles(styles: PlanTextStyle[], fonts: (w: number) => Fo
 
 // --- icons -----------------------------------------------------------------
 
+// Whether a variant holds an instance whose main component was removed.
+async function holdsRemoved(component: ComponentNode): Promise<boolean> {
+  for (const node of component.findAll((n) => n.type === "INSTANCE") as InstanceNode[]) {
+    const main = await node.getMainComponentAsync()
+    // Figma keeps a removed variant as a component with no parent, not marked removed.
+    if (!main || main.removed || !main.parent) return true
+  }
+  return false
+}
+
 // Whether a variant draws an icon this apply redrew: its colors on that icon are gone, so it is rebuilt.
 async function usesRedrawn(component: ComponentNode, ctx: Context): Promise<boolean> {
   if (ctx.redrawn.size === 0) return false
@@ -472,14 +482,21 @@ async function applyComponent(spec: PlanComponent, page: PageNode,
     const members = set ? set.children as ComponentNode[] : lone ? [lone] : []
     let component = members.find((n) => ids.includes(n.getSharedPluginData(NS, "variant")))
     if (component && !ctx.force && component.getSharedPluginData(NS, "hash") === variant.hash &&
-        component.getSharedPluginData(NS, "variant") === variant.id && !(await usesRedrawn(component, ctx))) {
+        component.getSharedPluginData(NS, "variant") === variant.id && !(await usesRedrawn(component, ctx)) &&
+        !(await holdsRemoved(component))) {
       ctx.report.unchanged++
       if (await edited(component, ctx)) waiting(ctx, `${spec.name} · ${variant.key}`)
       variants.push(component)
       continue
     }
+    // A variant holding an instance of a component since removed (Checkbox's old
+    // variant, before its checked axis) draws a component that no longer exists:
+    // rebuilt, whatever else it holds.
+    const orphaned = !!component && await holdsRemoved(component)
+    if (orphaned) ctx.report.warnings.push(`${spec.name} · ${variant.key}: rebuilt, it held a removed component`)
     // Edited in the file and changed in code: rebuilt only when the code now draws what the designer did.
-    if (component && !ctx.force && await edited(component, ctx) && !(await matchesPlan(component, variant.tree, ctx))) {
+    if (component && !ctx.force && !orphaned && await edited(component, ctx) &&
+        !(await matchesPlan(component, variant.tree, ctx))) {
       bothChanged(ctx, `${spec.name} · ${variant.key}`)
       variants.push(component)
       continue
@@ -1366,6 +1383,7 @@ async function styleText(text: TextNode, spec: TextSpec, parent: Parent, ctx: Co
   if (text.textCase !== textCase) text.textCase = textCase
   const decoration = spec.decoration || "NONE"
   if (text.textDecoration !== decoration) text.textDecoration = decoration
+  if (decoration === "UNDERLINE") underline(text, spec.underline, ctx)
   text.setSharedPluginData(NS, "property", spec.property || "")
   // An inline run's pieces keep their own look (a link's color, code's font).
   for (const range of spec.ranges || []) {
@@ -1426,6 +1444,40 @@ async function recolor(node: InstanceNode | FrameNode, color: Paint, ctx: Contex
       setPaints(shape, "fills", [{ ...color, opacity: color.opacity * alpha(source.fills) }], ctx)
     }
   })
+}
+
+// An underlined text's line as the plan draws it, each part set only when it
+// differs (setting a text's case at all unlinks it from its style; these are
+// left alone where they already hold): AUTO where the plan says nothing.
+function underline(text: TextNode, look: Underline | undefined, ctx: Context) {
+  try {
+    const color: TextDecorationColor = look && look.color
+      ? { value: { type: "SOLID", color: { r: look.color.r, g: look.color.g, b: look.color.b }, opacity: look.color.opacity } }
+      : { value: "AUTO" }
+    if (!sameDecorationColor(text.textDecorationColor, color)) text.textDecorationColor = color
+    const offset: TextDecorationOffset = look && look.offset !== undefined ? { value: look.offset, unit: "PIXELS" } : { unit: "AUTO" }
+    if (!sameMeasure(text.textDecorationOffset, offset)) text.textDecorationOffset = offset
+    const thickness: TextDecorationThickness = look && look.thickness !== undefined
+      ? { value: look.thickness, unit: "PIXELS" } : { unit: "AUTO" }
+    if (!sameMeasure(text.textDecorationThickness, thickness)) text.textDecorationThickness = thickness
+  } catch (error) {
+    ctx.report.warnings.push(`${text.name}: underline not drawn as planned (${message(error)})`)
+  }
+}
+
+function sameDecorationColor(current: TextDecorationColor | null | PluginAPI["mixed"], wanted: TextDecorationColor): boolean {
+  if (!current || typeof current === "symbol") return false
+  if (current.value === "AUTO" || wanted.value === "AUTO") return current.value === wanted.value
+  const a = current.value as SolidPaint
+  const b = wanted.value as SolidPaint
+  return (["r", "g", "b"] as const).every((k) => Math.abs(a.color[k] - b.color[k]) < 1e-3) &&
+    Math.abs((a.opacity ?? 1) - (b.opacity ?? 1)) < 1e-3
+}
+
+function sameMeasure(current: TextDecorationOffset | TextDecorationThickness | null | PluginAPI["mixed"],
+  wanted: TextDecorationOffset | TextDecorationThickness): boolean {
+  if (!current || typeof current === "symbol" || current.unit !== wanted.unit) return false
+  return current.unit === "AUTO" || Math.abs(current.value - (wanted as { value: number }).value) < 1e-3
 }
 
 // A nested instance set as the page has it: its variant, then its texts,
@@ -1553,6 +1605,7 @@ async function buildInstance(spec: InstanceSpec, parent: Parent, ctx: Context, p
       if (style) await layer.setTextStyleIdAsync(style.id)
       if (look.case && layer.textCase !== look.case) layer.textCase = look.case
       if (look.decoration && layer.textDecoration !== look.decoration) layer.textDecoration = look.decoration
+      if (look.underline && layer.textDecoration === "UNDERLINE") underline(layer, look.underline, ctx)
     }
   }
   // A fixed size the page gave it (a card stretched to its grid row).

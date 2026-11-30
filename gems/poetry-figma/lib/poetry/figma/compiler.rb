@@ -45,6 +45,8 @@ module Poetry
                         1.5 => "leading-normal", 1.625 => "leading-relaxed", 2.0 => "leading-loose" }.freeze
       # Displays whose box CSS sizes around a line strut no auto layout has.
       STRUT = %w[inline inline-block].freeze
+      # What a flex row lays out: its elements, and bare text runs between them.
+      FLOW_KINDS = %w[element text].freeze
       # Positions that take an element out of the flow.
       OUT_OF_FLOW = %w[absolute fixed].freeze
 
@@ -233,7 +235,8 @@ module Poetry
           end
           # Pinned to the edges Chrome drew it against (a select's chevron, right and centered),
           # so it stays there when an instance is resized.
-          pin = node["absolute"] && !node["overlay"] && kid["kind"] == "element" && pinned(kid, el)
+          # Only what CSS positions against this parent: a sticky cell is drawn against its scroller.
+          pin = node["absolute"] && !node["overlay"] && kid.dig("style", "position") == "absolute" && pinned(kid, el)
           node["constraints"] = pin if pin
           # Out of auto layout nothing fills: a slider's range or a tooltip keeps the size Chrome gave it.
           if node["absolute"] && node["sizing"]
@@ -307,7 +310,8 @@ module Poetry
       # the rest become spacers. Nil when the gap alone accounts for it.
       def measured_gaps(el, kids, layout)
         return nil unless %w[VERTICAL HORIZONTAL].include?(layout["mode"]) && !layout["wrap"]
-        return nil unless kids.length > 1 && kids.all? { |kid| kid["kind"] == "element" }
+        # A bare text run in a flex row is a flex item too (a menu trigger's label beside its chevron).
+        return nil unless kids.length > 1 && kids.all? { |kid| FLOW_KINDS.include?(kid["kind"]) }
         return nil if kids.any? { |kid| out_of_flow?(kid) }
         return nil if el.dig("style", "flexDirection").to_s.end_with?("reverse")
 
@@ -1096,7 +1100,11 @@ module Poetry
                  "h" => rect["h"].round(2), "style" => text_style(owner, size, weight, line),
                  "align" => TEXT_ALIGN.fetch(style["textAlign"], "LEFT") }
         node["case"] = "UPPER" if style["textTransform"] == "uppercase"
-        node["decoration"] = "UNDERLINE" if style["textDecorationLine"].to_s.include?("underline")
+        if style["textDecorationLine"].to_s.include?("underline")
+          node["decoration"] = "UNDERLINE"
+          underline = underline_look(style, owner)
+          node["underline"] = underline if underline
+        end
         fill = paint(owner, "color", owner.dig("colors", "color"), by_value: by_value)
         node["fills"] = fill ? [fill] : []
         node["sizing"] = text_sizing(ctx, run, node["align"])
@@ -1260,6 +1268,22 @@ module Poetry
       end
 
       # --- helpers ----------------------------------------------------------
+
+      # How an underline is drawn where it is not drawn as its text is: a link's
+      # line in a muted color, set further below the text, thicker or thinner.
+      def underline_look(style, owner)
+        look = {}
+        color = Color.parse(style["textDecorationColor"].to_s)
+        text = Color.parse(owner.dig("colors", "color").to_s)
+        if color && !(text && Color.close?(color, text, tolerance: 1.0 / 255))
+          look["color"] = { "r" => color["r"], "g" => color["g"], "b" => color["b"], "opacity" => color["a"] }
+        end
+        offset = px(style["textUnderlineOffset"])
+        look["offset"] = offset.round(2) if offset
+        thickness = px(style["textDecorationThickness"])
+        look["thickness"] = thickness.round(2) if thickness
+        look.empty? ? nil : look
+      end
 
       def px(css)
         Tokens.pixels(css)

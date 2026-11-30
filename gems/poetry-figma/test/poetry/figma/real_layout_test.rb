@@ -63,6 +63,8 @@ class RealLayoutTest < Minitest::Test
 
     assert_equal([nil, nil, true], row["children"].map { |child| child["absolute"] })
     refute_includes(row["children"].map { |child| child["name"] }, "spacer")
+    # Drawn against its scroller, not its row: never pinned to the row's edges.
+    assert_nil row["children"].last["constraints"]
   end
 
   def test_a_switch_thumb_moved_by_a_translation_sits_where_it_is_drawn
@@ -169,6 +171,33 @@ class RealLayoutTest < Minitest::Test
     wrapper = el("div", { "w" => 125, "h" => 36 }, style: { "position" => "relative" }, children: [select, chevron])
 
     assert_equal({ "h" => "MAX", "v" => "CENTER" }, compile(wrapper)["children"].last["constraints"])
+  end
+
+  # A table's link: underlined in a muted color, set 4px below the text.
+  def test_an_underline_keeps_its_color_and_offset
+    run = { "kind" => "text", "text" => "Red Canary", "lines" => 1,
+            "rect" => { "x" => 0, "y" => 0, "w" => 80, "h" => 20 } }
+    line = { "display" => "inline", "textDecorationLine" => "underline",
+             "textDecorationColor" => "rgba(10, 10, 10, 0.4)", "textUnderlineOffset" => "4px",
+             "textDecorationThickness" => "auto" }
+    link = el("a", { "w" => 80, "h" => 20 }, style: line, children: [run])
+    text = compile(el("div", { "w" => 200, "h" => 20 }, children: [link]))["children"].first
+
+    assert_equal "UNDERLINE", text["decoration"]
+    assert_in_delta 0.4, text.dig("underline", "color", "opacity"), 0.01
+    assert_equal [4.0, nil], text["underline"].values_at("offset", "thickness")
+  end
+
+  # A menu trigger: its label, then its chevron 4px further (a margin, not a gap).
+  def test_a_margin_after_a_text_run_in_a_row_is_kept
+    run = { "kind" => "text", "text" => "Products", "lines" => 1,
+            "rect" => { "x" => 16, "y" => 10, "w" => 60, "h" => 17 } }
+    chevron = el("span", { "x" => 80, "y" => 12, "w" => 12, "h" => 12 })
+    trigger = el("button", { "w" => 108, "h" => 36 }, style: { "display" => "flex", "flexDirection" => "row" },
+                                                      children: [run, chevron])
+    row = compile(trigger)
+
+    assert_in_delta 4, row.dig("layout", "gap", "value"), 0.01
   end
 
   # An unchecked box keeps its check in place, invisible (visibility: hidden).

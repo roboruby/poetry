@@ -20,7 +20,7 @@
     "borderLeftStyle", "borderTopLeftRadius", "borderTopRightRadius", "borderBottomRightRadius",
     "borderBottomLeftRadius", "backgroundImage", "opacity", "boxShadow", "fontFamily", "fontSize",
     "fontWeight", "fontStyle", "lineHeight", "letterSpacing", "textAlign", "textTransform", "verticalAlign", "transform", "translate",
-    "textDecorationLine", "whiteSpace", "overflowX", "overflowY", "width", "height", "minWidth",
+    "textDecorationLine", "textDecorationColor", "textUnderlineOffset", "textDecorationThickness", "whiteSpace", "overflowX", "overflowY", "width", "height", "minWidth",
     "minHeight", "visibility", "textOverflow", "aspectRatio"
   ];
   const COLORS = ["backgroundColor", "color", "borderTopColor", "borderRightColor", "borderBottomColor",

@@ -51,7 +51,14 @@ Poetry notes (Components Library - Figma Integration Plan).
   visible. A select is as wide as its widest option, which no property
   carries: a page's select instance keeps Chrome's width. An absolute layer
   is pinned where Chrome drew it inside its parent (`constraints`: a
-  select's chevron right and centered), so a resized instance keeps it there.
+  select's chevron right and centered), so a resized instance keeps it there. Only
+  `position: absolute` is pinned: a sticky cell is drawn against its scroller,
+  and pinned to its row it slid across the job postings table.
+- An underline is drawn as the page draws it: its color where it is not the
+  text's (a link's muted line), its offset and thickness (`underline` on a
+  text, and in an instance's `textLooks`), each set only when it differs.
+  A bare text run in a flex row counts in the row's measured gaps: a
+  margin between a label and its icon (a menu trigger's chevron) is kept.
 - A component a main holds as an instance (a Dropdown Menu's or Sheet's trigger
   Button, rendered from `with_trigger(**options)`) is placed on a page in its
   own right: its variant, texts, icon and booleans go to the nested instance
@@ -165,6 +172,11 @@ Poetry notes (Components Library - Figma Integration Plan).
   reuses them, `dropUnusedSlots` removes the rest).
 - After a rebuild the applier removes TEXT, BOOLEAN and INSTANCE_SWAP
   properties the plan no longer has.
+- A variant the applier removes stays alive as a component with no parent
+  (not marked removed), and instances elsewhere keep drawing it: Field held
+  Checkbox's and Switch's variants from before their checked axis and read as
+  edited. A variant holding an instance of a parentless component is rebuilt,
+  with a warning, whatever else it holds (`holdsRemoved`).
 - Redrawing an icon component (its children removed and drawn again from a
   new svg) drops every color its instances were given, since those
   overrides are keyed to the old shapes' ids: every icon-only Button's icon
