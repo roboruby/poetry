@@ -22,6 +22,36 @@ class PropertiesTest < Minitest::Test
     assert_equal({ "to" => "option", "name" => "placeholder" }, found.dig("code", "texts", "Placeholder"))
   end
 
+  def test_a_selects_shown_option_becomes_a_value_property
+    registry = { "poetry/ui/native_select" => { "helper" => "poetry_native_select", "options" => [] } }
+    select = { "kind" => "element", "tag" => "select", "attrs" => { "data-slot" => "native-select" },
+               "input" => { "value" => "Newest first", "placeholder" => "" }, "children" => [] }
+    root = { "kind" => "element", "tag" => "div", "attrs" => { "data-slot" => "native-select-wrapper" },
+             "children" => [select] }
+    found = library(registry).derive(library(registry).components.first, root)
+
+    assert_equal [{ "type" => "TEXT", "name" => "Value", "default" => "Newest first" }], found["properties"]
+    assert_equal({ text: "Value" }, found.dig("roles", "value"))
+    assert_equal({ "to" => "selected" }, found.dig("code", "texts", "Value"))
+  end
+
+  # A text Button draws no icon in its preview; the capture fills its leading slot with a marked one.
+  def test_an_icon_filled_in_becomes_a_swap_a_boolean_shows
+    registry = { "poetry/ui/button" => { "helper" => "poetry_button", "options" => [] } }
+    svg = { "kind" => "element", "tag" => "svg",
+            "attrs" => { "data-icon" => "settings", "data-figma-optional" => "leading" }, "children" => [] }
+    icon = { "kind" => "element", "tag" => "span", "attrs" => { "data-slot" => "icon" }, "children" => [svg] }
+    root = { "kind" => "element", "tag" => "button", "attrs" => { "data-slot" => "button" },
+             "children" => [icon, { "kind" => "text", "text" => "Save" }] }
+    library = Poetry::Figma::Library.new(registry: registry, slots: { "poetry/ui/button" => {
+                                           "leading" => { "many" => false, "kind" => "block" }
+                                         } })
+    found = library.derive(library.components.first, root)
+
+    assert_includes found["properties"], { "type" => "BOOLEAN", "name" => "Leading icon", "default" => false }
+    assert_equal "Leading icon", found.dig("code", "swaps", "Leading", "toggle")
+  end
+
   def item(title, answer)
     { "kind" => "element", "tag" => "div", "attrs" => { "data-slot" => "accordion-item" },
       "children" => [{ "kind" => "element", "tag" => "button", "attrs" => { "data-slot" => "accordion-trigger" },

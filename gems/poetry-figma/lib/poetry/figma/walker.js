@@ -41,6 +41,11 @@
     clone.setAttribute("height", String(r.height));
     clone.removeAttribute("class");
     clone.removeAttribute("style");
+    // The capture's own marks are not the icon's: a mark in its markup changed the
+    // icon's hash, and Figma redrew it.
+    for (const a of [...clone.attributes]) {
+      if (a.name.startsWith("data-pf-") || a.name.startsWith("data-figma-")) clone.removeAttribute(a.name);
+    }
     const color = cs.color;
     const paint = (node) => {
       for (const attr of ["stroke", "fill"]) {

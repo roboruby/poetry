@@ -151,7 +151,20 @@ module Poetry
         # A closed panel the walker read open, or an element kept in place but
         # not drawn (visibility: hidden): a hidden layer.
         node["visible"] = false if el["hidden"] || el["invisible"]
+        # An icon the capture filled in (a text Button draws none in its preview):
+        # a hidden layer its component's boolean shows.
+        optional = optional_icon(el)
+        if optional
+          node["visible"] = false
+          node["toggle"] = "#{optional.capitalize} icon"
+        end
         node
+      end
+
+      # The slot a part's filled-in icon stands for, when that icon is all it holds.
+      def optional_icon(el)
+        kids = Array(el["children"]).select { |kid| kid["kind"] == "element" }
+        kids.length == 1 && kids.first["tag"] == "svg" ? kids.first.dig("attrs", "data-figma-optional") : nil
       end
 
       def built_element(el, ctx)
@@ -218,6 +231,10 @@ module Poetry
             node["absolute"] = true
             node["overlay"] = true
           end
+          # Pinned to the edges Chrome drew it against (a select's chevron, right and centered),
+          # so it stays there when an instance is resized.
+          pin = node["absolute"] && !node["overlay"] && kid["kind"] == "element" && pinned(kid, el)
+          node["constraints"] = pin if pin
           # Out of auto layout nothing fills: a slider's range or a tooltip keeps the size Chrome gave it.
           if node["absolute"] && node["sizing"]
             node["sizing"] = node["sizing"].transform_values { |value| value == "FILL" ? "FIXED" : value }
@@ -238,6 +255,28 @@ module Poetry
       # A frame that hugs an axis on which every child fills (a block wrapper around
       # a full-width menu) has nothing to size it in Figma, which collapses it and its
       # children to a pixel: there, the children keep the size Chrome gave them.
+      # Where an absolute child sits in its parent, as Figma constraints: at the
+      # end nearer to it, or centered; nil when it reaches outside or sits at the start.
+      def pinned(kid, parent)
+        box = kid["rect"]
+        outer = parent["rect"]
+        edges = lambda do |start, size, outer_start, outer_size|
+          before = box[start] - outer[outer_start]
+          after = (outer[outer_start] + outer[outer_size]) - (box[start] + box[size])
+          return nil if before < -0.5 || after < -0.5
+
+          if before > 0.5 && (before - after).abs <= 1 then "CENTER"
+          elsif after < before then "MAX"
+          else "MIN"
+          end
+        end
+        h = edges.call("x", "w", "x", "w")
+        v = edges.call("y", "h", "y", "h")
+        return nil if h.nil? || v.nil? || (h == "MIN" && v == "MIN")
+
+        { "h" => h, "v" => v }
+      end
+
       def keep_filling_children(frame)
         flow = frame["children"].reject { |child| child["absolute"] || child["visible"] == false }
         return if flow.empty?
@@ -1134,7 +1173,8 @@ module Poetry
                                                            "h" => frame["h"] } }
         node = text(run, owner, { mode: "HORIZONTAL" }, "placeholder", by_value: true)
         node["sizing"] = { "h" => "FILL", "v" => "HUG", "wrap" => false }
-        role = @roles["placeholder"]
+        # A select shows its chosen option: the Value property, not a placeholder.
+        role = @roles[el["tag"] == "select" ? "value" : "placeholder"]
         node["property"] = role[:text] if role
         frame.merge("children" => [node])
       end

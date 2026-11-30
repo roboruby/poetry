@@ -102,6 +102,7 @@ module Poetry
         empty = []
         swaps = {}
         swapped = []
+        toggles = {}
         # An icon the component lets a designer swap (a button's leading icon) takes the page's icon.
         (code["swaps"] || {}).each_key do |property|
           next unless icon_layer(tree, property)
@@ -111,9 +112,20 @@ module Poetry
 
           swapped << icon
           swaps[property] = "icon/#{icon_name(icon)}"
+          # An icon the component hides until asked (a text button's leading icon) is shown.
+          toggle = toggle_of(tree, property)
+          toggles[toggle] = true if toggle
         end
 
         (code["texts"] || {}).each do |property, hint|
+          # A field's own text (an input's placeholder, a select's chosen option) is read
+          # from its control, wherever the component wraps it.
+          control = field_control(el, hint)
+          if control
+            texts[property] = field_text(control)
+            next
+          end
+
           part = hint["to"] == "slot" ? parts["#{prefix}-#{hint["name"]}"] : el
           if part.nil?
             hidden << hidden_layer(tree, "#{prefix}-#{hint["name"]}", layers[property])
@@ -166,11 +178,16 @@ module Poetry
         node["texts"] = texts unless texts.empty?
         node["slots"] = slots unless slots.empty?
         node["hidden"] = hidden.compact.uniq unless hidden.compact.empty?
+        # A select is as wide as its widest option, which no property carries: the instance keeps Chrome's width.
+        if own_controls(el).any? { |control| control["tag"] == "select" }
+          node["sizing"] = node["sizing"].merge("h" => "FIXED")
+        end
         node["textFills"] = text_fills unless text_fills.empty?
         node["textLooks"] = text_looks unless text_looks.empty?
         node["grow"] = grow unless grow.empty?
         node["empty"] = empty unless empty.empty?
         node["swaps"] = swaps unless swaps.empty?
+        node["toggles"] = toggles unless toggles.empty?
         look = overrides(el, ctx, tree)
         node["overrides"] = look unless look.empty?
         node
@@ -263,7 +280,8 @@ module Poetry
         return [[], [node["icon"] || self.class.shape(node["svg"])]] if node["type"] == "ICON" && texts.empty?
 
         Array(node["children"]).each do |child|
-          next if child["property"] || child["slot"] || swaps.include?(child["swap"])
+          # A layer a boolean shows is not drawn unless the page asks for it.
+          next if child["property"] || child["slot"] || child["toggle"] || swaps.include?(child["swap"])
 
           case child["type"]
           when "TEXT" then texts << child["characters"].to_s.gsub(/\s+/, " ").strip unless content
@@ -281,6 +299,17 @@ module Poetry
 
         Array(node["children"]).each do |child|
           found = icon_layer(child, property)
+          return found if found
+        end
+        nil
+      end
+
+      # The boolean that shows a swap's icon layer, when a hidden layer holds it.
+      def toggle_of(node, property, toggle = nil)
+        return toggle if node["type"] == "ICON" && node["swap"] == property
+
+        Array(node["children"]).each do |child|
+          found = toggle_of(child, property, child["toggle"] || toggle)
           return found if found
         end
         nil
@@ -389,6 +418,32 @@ module Poetry
           stack.concat(Array(kid["children"])) if kid != root
         end
         found || "markup"
+      end
+
+      # The control a field's text property reads: its select for the chosen
+      # option, its input for a placeholder; nil for any other property.
+      def field_control(el, hint)
+        tags = if hint["to"] == "selected" then %w[select]
+               elsif hint["to"] == "option" && hint["name"] == "placeholder" then %w[input textarea]
+               end
+        tags && own_controls(el).find { |control| tags.include?(control["tag"]) }
+      end
+
+      # What a control shows: its value, else its placeholder.
+      def field_text(control)
+        value = control.dig("input", "value").to_s
+        value.empty? ? control.dig("input", "placeholder").to_s : value
+      end
+
+      # The form controls a component draws itself, not those of a nested one.
+      def own_controls(el, out = [])
+        out << el if %w[input textarea select].include?(el["tag"])
+        Array(el["children"]).each do |kid|
+          next unless kid["kind"] == "element" && !kid.dig("attrs", "data-component")
+
+          own_controls(kid, out)
+        end
+        out
       end
 
       def text_of(part)

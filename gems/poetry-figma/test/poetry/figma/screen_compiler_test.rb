@@ -161,6 +161,91 @@ class ScreenCompilerTest < Minitest::Test
     assert_includes %w[icon/plus icon/circle-alert], placed.dig("swaps", "Leading")
   end
 
+  # A plain element on the fixture card's style, as the walker reports one.
+  def element(tag, rect, attrs: {}, children: [], **extra)
+    base = facts.dig("cells", "card|default")
+    { "kind" => "element", "id" => rand(1_000_000), "tag" => tag, "attrs" => attrs,
+      "rect" => { "x" => 0, "y" => 0, "w" => 125, "h" => 36 }.merge(rect),
+      "style" => base["style"].merge("display" => "block", "position" => "static", "boxShadow" => "none"),
+      "colors" => base["colors"], "declared" => {}, "children" => children }.merge(extra.transform_keys(&:to_s))
+  end
+
+  def native_select_component
+    tree = { "type" => "FRAME", "name" => "native-select-wrapper", "children" => [
+      { "type" => "FRAME", "name" => "native-select", "children" => [text("placeholder", "Value")] }
+    ] }
+    { "id" => "poetry/ui/native_select", "name" => "Native Select", "axes" => [],
+      "variants" => [{ "props" => {}, "key" => "default", "tree" => tree }],
+      "code" => { "texts" => { "Value" => { "to" => "selected" } } } }
+  end
+
+  # A select shows the option the page chose; the wrapper around it is no structure in the way.
+  def test_a_selects_chosen_option_is_its_value_text
+    select = element("select", {}, attrs: { "data-slot" => "native-select" },
+                                   input: { "value" => "Any job board", "placeholder" => "" })
+    wrapper = element("div", {}, attrs: { "data-slot" => "native-select-wrapper", "data-component" => "native_select" },
+                                 children: [select])
+    root = element("div", { "w" => 200, "h" => 60 }, children: [wrapper])
+    collection = Poetry::Figma::Tokens.color_collection(color_names, facts.dig("tokens", "colors"))
+    compiler = Poetry::Figma::ScreenCompiler.new(
+      library: [native_select_component],
+      colors: collection["variables"].to_h { |variable| [variable["name"], variable["values"]] },
+      spacing: 4.0, radius: 10.0, radius_names: {}
+    )
+    instance = nodes(compiler.screen(root)).find { |node| node["type"] == "INSTANCE" }
+
+    assert_equal({ "Value" => "Any job board" }, instance && instance["texts"], compiler.misses.inspect)
+  end
+
+  # A select is as wide as its widest option, which the instance does not carry.
+  def test_a_select_instance_keeps_chromes_width
+    select = element("select", { "w" => 776 }, attrs: { "data-slot" => "native-select" },
+                                               input: { "value" => "Any platform", "placeholder" => "" })
+    wrapper = element("div", { "w" => 776 },
+                      attrs: { "data-slot" => "native-select-wrapper", "data-component" => "native_select" },
+                      children: [select])
+    compiler = Poetry::Figma::ScreenCompiler.new(library: [native_select_component], colors: {}, spacing: 4.0,
+                                                 radius: 10.0, radius_names: {})
+    instance = nodes(compiler.screen(element("div", { "w" => 900, "h" => 60 }, children: [wrapper])))
+               .find { |node| node["type"] == "INSTANCE" }
+
+    assert_equal ["FIXED", 776], [instance.dig("sizing", "h"), instance["w"]]
+  end
+
+  def toggled_button_component
+    glyph = { "type" => "ICON", "name" => "icon/settings", "icon" => "settings", "swap" => "Leading" }
+    icon = { "type" => "FRAME", "name" => "icon", "visible" => false, "toggle" => "Leading icon",
+             "children" => [glyph] }
+    tree = { "type" => "FRAME", "name" => "button", "children" => [icon, text("label", "Label")] }
+    { "id" => "poetry/ui/button", "name" => "Button", "axes" => [],
+      "variants" => [{ "props" => {}, "key" => "default", "tree" => tree }],
+      "code" => { "texts" => { "Label" => { "to" => "content" } },
+                  "swaps" => { "Leading" => { "name" => "leading", "toggle" => "Leading icon" } } } }
+  end
+
+  def button_on_page(with_icon:)
+    run = { "kind" => "text", "text" => "New", "lines" => 1, "rect" => { "x" => 0, "y" => 0, "w" => 30, "h" => 20 } }
+    label = element("span", {}, attrs: { "data-slot" => "label" }, children: [run])
+    svg = element("svg", { "w" => 16, "h" => 16 }, attrs: { "data-icon" => "plus" },
+                                                   svg: facts.dig("cells", "icons|icon=plus", "svg"))
+    icon = element("span", { "w" => 16, "h" => 16 }, attrs: { "data-slot" => "icon" }, children: [svg])
+    button = element("button", {}, attrs: { "data-slot" => "button", "data-component" => "button" },
+                                   children: with_icon ? [icon, label] : [label])
+    element("div", { "w" => 200, "h" => 60 }, children: [button])
+  end
+
+  # A text button with an icon shows its component's hidden leading icon, swapped to the page's.
+  def test_a_button_with_a_leading_icon_turns_its_boolean_on
+    compiler = Poetry::Figma::ScreenCompiler.new(library: [toggled_button_component], colors: {}, spacing: 4.0,
+                                                 radius: 10.0, radius_names: {}, icon_shapes: icon_shapes)
+    with = nodes(compiler.screen(button_on_page(with_icon: true))).find { |node| node["type"] == "INSTANCE" }
+    without = nodes(compiler.screen(button_on_page(with_icon: false))).find { |node| node["type"] == "INSTANCE" }
+
+    assert_equal [{ "Leading icon" => true }, { "Leading" => "icon/plus" }, { "Label" => "New" }],
+                 with && with.values_at("toggles", "swaps", "texts"), compiler.misses.inspect
+    assert_equal [nil, { "Label" => "New" }], without && without.values_at("toggles", "texts")
+  end
+
   def test_a_component_whose_content_its_properties_cannot_carry_stays_as_layers
     compiler = screen_compiler(footer: :text)
     card = card_in(compiler.screen(page))

@@ -176,6 +176,12 @@ module Poetry
             properties << { "type" => "INSTANCE_SWAP", "name" => property, "default" => "icon/#{icon[:name]}" }
             code["swaps"][property] = { "name" => name, "argument" => "name",
                                         "form" => slot["kind"] == "icon" ? "argument" : "block" }
+            # An icon filled in where the preview had none: a boolean shows it.
+            if icon[:optional]
+              toggle = "#{property} icon"
+              properties << { "type" => "BOOLEAN", "name" => toggle, "default" => false }
+              code["swaps"][property]["toggle"] = toggle
+            end
             next
           end
 
@@ -203,6 +209,13 @@ module Poetry
             properties << { "type" => "TEXT", "name" => property, "default" => part[:text] }
           end
           code["texts"][property] = { "to" => "option", "name" => option }
+        end
+
+        # A select's shown option (a sort order, a job board) is a text a designer sets.
+        if parts[:value] && !roles.key?("value")
+          roles["value"] = { text: "Value" }
+          properties << { "type" => "TEXT", "name" => "Value", "default" => parts[:value] }
+          code["texts"]["Value"] = { "to" => "selected" }
         end
 
         (component["item_parts"] || {}).each do |name, item|
@@ -262,7 +275,10 @@ module Poetry
             merged["properties"] << property unless merged["properties"].any? { |p| p["name"] == property["name"] }
           end
           if merged["code"]
-            CODE_KINDS.each { |kind| merged["code"][kind] = found["code"][kind].merge(merged["code"][kind]) }
+            # A hint keeps what any variant adds to it (a swap's toggle, found where the icon was filled in).
+            CODE_KINDS.each do |kind|
+              merged["code"][kind] = found["code"][kind].merge(merged["code"][kind]) { |_, its, kept| its.merge(kept) }
+            end
           else
             merged["code"] = found["code"]
           end
@@ -319,13 +335,15 @@ module Poetry
         named = {}
         icons = []
         placeholder = nil
+        value = nil
         walk = lambda do |el, parent_slot|
           slot = el.dig("attrs", "data-slot")
           named[slot] ||= describe(el) if slot && el != root
           placeholder ||= el.dig("input", "placeholder").to_s.then { |text| text.empty? ? nil : text }
+          value ||= el.dig("input", "value").to_s.then { |text| text.empty? ? nil : text } if el["tag"] == "select"
           if el["tag"] == "svg"
             name = el.dig("attrs", "data-icon")
-            icons << { name: name, parent: parent_slot } if name
+            icons << { name: name, parent: parent_slot, optional: el.dig("attrs", "data-figma-optional") } if name
             next
           end
           Array(el["children"]).each { |child| walk.call(child, slot || parent_slot) if child["kind"] == "element" }
@@ -339,7 +357,7 @@ module Poetry
           content = { slot: "text", text: text, name: "Label" } if text
         end
         content[:name] ||= title(content[:slot].delete_prefix("#{dashed}-")) if content
-        { named: named, icons: icons, content: content, placeholder: placeholder }
+        { named: named, icons: icons, content: content, placeholder: placeholder, value: value }
       end
 
       # The element whose children include the first element of a part.

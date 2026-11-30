@@ -38,6 +38,20 @@ Poetry notes (Components Library - Figma Integration Plan).
   `aria-checked`. An element kept in place but not drawn (`visibility:
   hidden`, an unchecked box's check) is a hidden layer (`invisible` from
   the walker, where the hiding starts).
+- What a page's components carry beyond their previews (robosite's staff
+  pages): a select's shown option is a `Value` TEXT property (hint `to:
+  "selected"`, back to ERB as `options: [value]`); a field's placeholder and
+  value are read from its own control, wherever the component wraps it
+  (Search Field); an icon slot a preview leaves empty (a text Button's
+  `leading`) is filled at capture with a marked icon (`data-figma-optional`,
+  hidden again before Chrome's picture), built as a hidden layer with a
+  BOOLEAN property (`<Slot> icon`, the frame's `toggle`), and a page that
+  shows one turns the boolean on (`toggles`) and swaps the icon in. The
+  reader writes a swap only when its icon and every layer above it are
+  visible. A select is as wide as its widest option, which no property
+  carries: a page's select instance keeps Chrome's width. An absolute layer
+  is pinned where Chrome drew it inside its parent (`constraints`: a
+  select's chevron right and centered), so a resized instance keeps it there.
 - `script/screens/recompile.rb <screen dir> <library plan>` compiles a
   captured page again from its `facts.json`, without the host app: the
   quick loop for compiler work on real pages.
@@ -60,6 +74,13 @@ Poetry notes (Components Library - Figma Integration Plan).
   `--force` (`reconcile` in plugin/src/variables.ts). A token pull always
   hands the importer the host's whole override set, since the import rewrites
   `design-overrides.css` from what it is given.
+- A nested instance's properties are part of its variant's fingerprint, so
+  a main that gains a property (Button's "Leading icon", Checkbox's checked
+  axis) made every variant holding one read as a designer's edit (43 in
+  each library, 2026-11-30). When the fingerprint differs, the variant's
+  kept state (`built-state`) decides (`matchesKept` in plugin/src/state.ts):
+  a nested instance's properties count only where then and now both have
+  them.
 - A variant whose fingerprint (shared plugin data `built`, from
   plugin/src/state.ts) no longer matches is a designer's edit: never rebuild
   it unless the plan now draws the same values (`matchesPlan`) or `--force`.
@@ -137,6 +158,13 @@ Poetry notes (Components Library - Figma Integration Plan).
   reuses them, `dropUnusedSlots` removes the rest).
 - After a rebuild the applier removes TEXT, BOOLEAN and INSTANCE_SWAP
   properties the plan no longer has.
+- Redrawing an icon component (its children removed and drawn again from a
+  new svg) drops every color its instances were given, since those
+  overrides are keyed to the old shapes' ids: every icon-only Button's icon
+  went black when a capture mark in the svg changed its hash (2026-11-30).
+  The walker strips the capture's marks from svg markup; the applier keeps
+  an icon whose new svg draws the same shapes (`drawing`), and rebuilds
+  every variant that uses an icon it did redraw (`usesRedrawn`).
 - Figma reloads a development plugin's code only when the plugin is launched;
   send the applier with `--code` to iterate without a relaunch.
 - `figma.root.name` is read-only to a plugin; assigning it is silently

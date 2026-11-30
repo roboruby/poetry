@@ -150,6 +150,27 @@ class RealLayoutTest < Minitest::Test
     assert_equal([36.5, "FIXED"], compile(body)["children"].first.then { |node| [node["h"], node.dig("sizing", "v")] })
   end
 
+  # The capture filled a text button's leading slot: its part is a hidden layer the boolean shows.
+  def test_a_filled_in_icon_is_a_hidden_layer_its_boolean_shows
+    svg = el("svg", { "x" => 16, "y" => 10, "w" => 16, "h" => 16 },
+             attrs: { "data-icon" => "plus", "data-figma-optional" => "leading" },
+             svg: facts.dig("cells", "icons|icon=plus", "svg"))
+    icon = el("span", { "x" => 16, "y" => 10, "w" => 16, "h" => 16 }, attrs: { "data-slot" => "icon" }, children: [svg])
+    button = el("button", { "w" => 120, "h" => 36 }, style: { "display" => "flex" }, children: [icon])
+    part = compile(button)["children"].first
+
+    assert_equal [false, "Leading icon"], part.values_at("visible", "toggle")
+  end
+
+  # A select's chevron sits against the right edge, centered: it stays there when the select is widened.
+  def test_an_absolute_child_is_pinned_where_chrome_drew_it
+    chevron = el("span", { "x" => 93, "y" => 10, "w" => 32, "h" => 16 }, style: { "position" => "absolute" })
+    select = el("div", { "w" => 125, "h" => 36 }, declared: { "width" => "100%" })
+    wrapper = el("div", { "w" => 125, "h" => 36 }, style: { "position" => "relative" }, children: [select, chevron])
+
+    assert_equal({ "h" => "MAX", "v" => "CENTER" }, compile(wrapper)["children"].last["constraints"])
+  end
+
   # An unchecked box keeps its check in place, invisible (visibility: hidden).
   def test_an_element_kept_in_place_but_not_drawn_is_a_hidden_layer
     glyph = el("i", { "x" => 1, "y" => 1, "w" => 14, "h" => 14 })

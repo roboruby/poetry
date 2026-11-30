@@ -40,6 +40,8 @@ interface Base {
   name: string; x: number; y: number; w: number; h: number; sizing?: Sizing
   grid?: { row: number; column: number; rowSpan?: number; columnSpan?: number; vAlign?: "CENTER" | "MAX"; hAlign?: "CENTER" | "MAX" }
   absolute?: boolean
+  // An absolute layer's pin to its parent's edges (a select's chevron: right, centered).
+  constraints?: { h: ConstraintType; v: ConstraintType }
   overlay?: boolean
   // false: a hidden layer (a closed accordion item's answer)
   visible?: boolean
@@ -50,6 +52,8 @@ export interface FrameSpec extends Base {
   radius?: { tl: number; tr: number; br: number; bl: number }; radiusVars?: Record<string, string>
   effects?: Effect[]; opacity?: number; clips?: boolean; vars?: { w?: string; h?: string }
   slot?: string; children?: NodeSpec[]
+  // The boolean property that shows this layer (a text button's leading icon, hidden until asked).
+  toggle?: string
   // An image's pixels (base64 PNG), filling the frame.
   image?: { data: string; scaleMode: "FILL" | "FIT" }
 }
@@ -64,6 +68,8 @@ export interface IconSpec extends Base { type: "ICON"; icon: string | null; svg:
 export interface InstanceSpec extends Base {
   type: "INSTANCE"; component: string; props: Record<string, string>; texts?: Record<string, string>
   slots?: Record<string, NodeSpec[]>; hidden?: string[]
+  // Booleans the page turns on (a button that shows its leading icon).
+  toggles?: Record<string, boolean>
   // Where the page restyles the component: its root's look, its text layers' colors, slots that grow.
   overrides?: { fills?: Paint[]; strokes?: Paint[]; strokeWeights?: { t: number; r: number; b: number; l: number }
     effects?: Effect[] }
@@ -75,7 +81,7 @@ export interface InstanceSpec extends Base {
 export interface PlanScreen { id: string; name: string; width: number; tree: FrameSpec }
 export type NodeSpec = FrameSpec | TextSpec | IconSpec | InstanceSpec
 
-export interface PlanProperty { type: "TEXT" | "SLOT" | "INSTANCE_SWAP" | "BOOLEAN"; name: string; default?: string; preferred?: string[] }
+export interface PlanProperty { type: "TEXT" | "SLOT" | "INSTANCE_SWAP" | "BOOLEAN"; name: string; default?: string | boolean; preferred?: string[] }
 export interface PlanAxis { name: string; values: string[]; default: string }
 export interface PlanVariant {
   id: string; key: string; hash: string; props: Record<string, string>; tree: FrameSpec; aliases?: string[]

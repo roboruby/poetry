@@ -34,6 +34,19 @@ class ErbTest < Minitest::Test
     assert_includes output, %(<% card.with_footer do %>)
   end
 
+  def test_a_selects_value_becomes_its_one_option
+    select = { "id" => "poetry/ui/native_select",
+               "code" => { "helper" => "poetry_native_select", "texts" => { "Value" => { "to" => "selected" } } } }
+    plan = { "textStyles" => [], "components" => [select] }
+    layout = { "mode" => "VERTICAL", "gap" => 0, "primary" => "MIN", "counter" => "MIN",
+               "padding" => { "t" => 0, "r" => 0, "b" => 0, "l" => 0 } }
+    instance = { "kind" => "component", "id" => "poetry/ui/native_select", "name" => "Native Select",
+                 "variant" => {}, "texts" => { "Value" => "Newest first" }, "swaps" => {}, "slots" => {} }
+    root = { "kind" => "frame", "name" => "Page", "layout" => layout, "children" => [instance] }
+
+    assert_includes Poetry::Figma::Erb.new(plan).render(root), %(<%= poetry_native_select(options: ["Newest first"]) %>)
+  end
+
   def test_a_slot_whose_gap_changed_is_wrapped_without_the_slots_own_padding
     output = emitter.render(snapshot)
 

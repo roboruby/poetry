@@ -112,8 +112,19 @@ function inSlot(node: BaseNode, root: BaseNode): boolean {
 
 // Whether the instance draws the icon a swap property drives (a text-size
 // button has the set's Leading swap but no icon layer).
+// Whether a layer is drawn in the instance: it and every layer above it are visible
+// (a text button's leading icon sits in a frame its boolean hides).
+function drawn(layer: SceneNode, top: BaseNode): boolean {
+  let current: BaseNode | null = layer
+  while (current && current !== top) {
+    if ("visible" in current && !(current as SceneNode).visible) return false
+    current = current.parent
+  }
+  return true
+}
+
 function drawsSwap(node: InstanceNode, key: string): boolean {
-  return !!node.findOne((n) => n.visible && n.type === "INSTANCE" &&
+  return !!node.findOne((n) => drawn(n, node) && n.type === "INSTANCE" &&
     !!(n as unknown as { componentPropertyReferences: Record<string, string> | null }).componentPropertyReferences &&
     (n as unknown as { componentPropertyReferences: Record<string, string> }).componentPropertyReferences.mainComponent === key)
 }

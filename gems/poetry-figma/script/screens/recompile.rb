@@ -38,6 +38,10 @@ plan.icons(compiler.icons)
 plan.warnings(compiler.warnings.uniq)
 plan.screen(id: "screen/#{name}@#{width}", name: "#{tree["name"]} · #{width}", width: width, tree: tree)
 File.write(File.join(dir, "plan.json"), plan.to_json)
+old = File.exist?(File.join(dir, "report.json")) ? JSON.parse(File.read(File.join(dir, "report.json"))) : {}
+report = { "path" => old["path"], "placed" => compiler.placed.tally, "layers" => compiler.misses.tally,
+           "warnings" => compiler.warnings.uniq }
+File.write(File.join(dir, "report.json"), JSON.pretty_generate(report))
 puts "#{name}: #{compiler.placed.length} instances, #{compiler.misses.length} kept as layers"
 
 if (index = ARGV.index("--debug"))

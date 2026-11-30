@@ -12,7 +12,7 @@ import type {
 import { libraryRefusal } from "./files"
 import { INTER_STYLES, pngName } from "./names"
 import { describe as describeValue, isAlias, reconcile, type Value } from "./variables"
-import { alike, matchesBuilt, names, nodeState, stateDigest, type Names, type NodeState, type PaintState } from "./state"
+import { alike, matchesBuilt, matchesKept, names, nodeState, stateDigest, type Names, type NodeState, type PaintState } from "./state"
 
 const NS = "poetry"
 
@@ -37,6 +37,8 @@ interface Context {
   force: boolean
   fresh?: boolean
   names?: Names
+  // Icons whose drawing changed in this apply: every variant using one is rebuilt.
+  redrawn: Set<string>
 }
 
 type Parent = FrameNode | ComponentNode | SlotNode
@@ -67,11 +69,13 @@ export async function apply(plan: Plan, options: Options = {}): Promise<Report> 
   // lacks and never rewrites a value, so a page read with another theme, or
   // without its stylesheet, cannot repaint the library.
   const owns = (plan.components || []).length > 0
+  const redrawn = new Set<string>()
   const ctx: Context = {
     page,
     vars: await applyVariables(plan.collections, report, !!options.force, owns),
     styles: await applyTextStyles(plan.textStyles, fonts, report, owns),
-    icons: await applyIcons(plan.icons, page, report),
+    icons: await applyIcons(plan.icons, page, report, redrawn),
+    redrawn,
     components: new Map(),
     report,
     slotOwner: null,
@@ -333,7 +337,26 @@ async function applyTextStyles(styles: PlanTextStyle[], fonts: (w: number) => Fo
 
 // --- icons -----------------------------------------------------------------
 
-async function applyIcons(icons: PlanIcon[], page: PageNode, report: Report): Promise<Map<string, ComponentNode>> {
+// Whether a variant draws an icon this apply redrew: its colors on that icon are gone, so it is rebuilt.
+async function usesRedrawn(component: ComponentNode, ctx: Context): Promise<boolean> {
+  if (ctx.redrawn.size === 0) return false
+  for (const node of component.findAll((n) => n.type === "INSTANCE") as InstanceNode[]) {
+    const main = await node.getMainComponentAsync()
+    if (main && ctx.redrawn.has(main.id)) return true
+  }
+  return false
+}
+
+// The shapes an icon draws, as data: what its svg draws, whatever attributes the svg carries.
+function drawing(node: FrameNode | ComponentNode): string {
+  return JSON.stringify([node.width, node.height, shapes(node).map((shape) => [
+    shape.type, "vectorPaths" in shape ? shape.vectorPaths.map((path) => path.data) : null,
+    shape.x, shape.y, shape.width, shape.height, shape.strokeWeight
+  ])])
+}
+
+async function applyIcons(icons: PlanIcon[], page: PageNode, report: Report,
+  redrawn: Set<string>): Promise<Map<string, ComponentNode>> {
   const out = new Map<string, ComponentNode>()
   let frame = page.children.find((n) => n.getSharedPluginData(NS, "id") === "frame/icons") as FrameNode | undefined
   if (!frame) {
@@ -357,6 +380,16 @@ async function applyIcons(icons: PlanIcon[], page: PageNode, report: Report): Pr
       continue
     }
     const drawn = figma.createNodeFromSvg(spec.svg)
+    // An svg that draws the same shapes (an attribute changed) keeps the icon as it is:
+    // redrawing it drops every color its instances were given.
+    if (icon && drawing(icon) === drawing(drawn)) {
+      drawn.remove()
+      icon.setSharedPluginData(NS, "hash", hash)
+      report.unchanged++
+      out.set(spec.name, icon)
+      continue
+    }
+    if (icon) redrawn.add(icon.id)
     const created = !icon
     if (!icon) {
       icon = figma.createComponent()
@@ -386,7 +419,7 @@ async function applyComponent(spec: PlanComponent, page: PageNode,
     const variant = spec.variants[0]
     let component = existing as ComponentNode | undefined
     let built = false
-    if (component && !ctx.force && component.getSharedPluginData(NS, "hash") === variant.hash) {
+    if (component && !ctx.force && component.getSharedPluginData(NS, "hash") === variant.hash && !(await usesRedrawn(component, ctx))) {
       ctx.report.unchanged++
       if (await edited(component, ctx)) waiting(ctx, spec.name)
     } else if (component && !ctx.force && await edited(component, ctx) &&
@@ -439,7 +472,7 @@ async function applyComponent(spec: PlanComponent, page: PageNode,
     const members = set ? set.children as ComponentNode[] : lone ? [lone] : []
     let component = members.find((n) => ids.includes(n.getSharedPluginData(NS, "variant")))
     if (component && !ctx.force && component.getSharedPluginData(NS, "hash") === variant.hash &&
-        component.getSharedPluginData(NS, "variant") === variant.id) {
+        component.getSharedPluginData(NS, "variant") === variant.id && !(await usesRedrawn(component, ctx))) {
       ctx.report.unchanged++
       if (await edited(component, ctx)) waiting(ctx, `${spec.name} · ${variant.key}`)
       variants.push(component)
@@ -521,7 +554,7 @@ async function edited(component: ComponentNode, ctx: Context): Promise<boolean> 
   ctx.names = ctx.names || await names()
   const restored = await restoreBoundOpacity(component)
   if (restored) ctx.report.restored = (ctx.report.restored || 0) + restored
-  return !matchesBuilt(await nodeState(component, ctx.names), built)
+  return !matchesKept(await nodeState(component, ctx.names), built, component.getSharedPluginData(NS, "built-state"))
 }
 
 // Figma puts a paint bound to a color variable back to the variable's own
@@ -639,7 +672,7 @@ async function keepFingerprint(component: ComponentNode, built: boolean, ctx: Co
   if (!built && had && had.startsWith("2:") && component.getSharedPluginData(NS, "built-state")) return
   ctx.names = ctx.names || await names()
   const state = await nodeState(component, ctx.names)
-  if (!built && had && !matchesBuilt(state, had)) return
+  if (!built && had && !matchesKept(state, had, component.getSharedPluginData(NS, "built-state"))) return
   component.setSharedPluginData(NS, "built", stateDigest(state))
   const text = JSON.stringify(state)
   component.setSharedPluginData(NS, "built-state", text.length < 90000 ? text : "")
@@ -662,7 +695,7 @@ export async function componentEdits(id: string) {
     }
     out.restored += await restoreBoundOpacity(variant)
     const state = await nodeState(variant, n)
-    if (matchesBuilt(state, built)) continue
+    if (matchesKept(state, built, variant.getSharedPluginData(NS, "built-state"))) continue
     out.edited.push({ variant: variant.getSharedPluginData(NS, "variant"), key: variant.name,
       hash: variant.getSharedPluginData(NS, "hash"), tree: state,
       before: readJSON<NodeState>(variant, "built-state") || null })
@@ -827,6 +860,20 @@ function bindProperties(owner: ComponentSetNode | ComponentNode, spec: PlanCompo
     if (property.type === "SLOT") continue
     const key = ensureProperty(owner, property, ctx)
     if (!key) continue
+    // A boolean shows the layers it toggles (a text button's leading icon).
+    if (property.type === "BOOLEAN") {
+      for (const variant of variants) {
+        for (const node of variant.findAll((n) => n.getSharedPluginData(NS, "toggle") === property.name)) {
+          if (insideInstance(node, variant)) continue
+          const refs = (node as SceneNode & { componentPropertyReferences: Record<string, string> | null })
+            .componentPropertyReferences
+          if (!refs || refs.visible !== key) {
+            (node as FrameNode).componentPropertyReferences = { ...(refs || {}), visible: key }
+          }
+        }
+      }
+      continue
+    }
     for (const variant of variants) {
       const nodes = variant.findAll((n) => n.getSharedPluginData(NS, "property") === property.name)
       for (const node of nodes) {
@@ -887,13 +934,14 @@ function ensureProperty(owner: ComponentSetNode | ComponentNode, property: PlanP
   const definitions = owner.componentPropertyDefinitions
   const key = Object.keys(definitions).find((k) => k.split("#")[0] === property.name &&
     definitions[k].type === property.type)
-  if (key && property.type === "TEXT" && definitions[key].defaultValue !== (property.default || "")) {
-    owner.editComponentProperty(key, { defaultValue: property.default || "" })
+  if (key && property.type === "TEXT" && definitions[key].defaultValue !== String(property.default || "")) {
+    owner.editComponentProperty(key, { defaultValue: String(property.default || "") })
   }
   if (key) return key
-  if (property.type === "TEXT") return owner.addComponentProperty(property.name, "TEXT", property.default || "")
+  if (property.type === "TEXT") return owner.addComponentProperty(property.name, "TEXT", String(property.default || ""))
+  if (property.type === "BOOLEAN") return owner.addComponentProperty(property.name, "BOOLEAN", property.default === true)
   if (property.type === "INSTANCE_SWAP") {
-    const fallback = ctx.icons.get(property.default || "")
+    const fallback = ctx.icons.get(String(property.default || ""))
     if (!fallback) {
       ctx.report.warnings.push(`${property.name}: no icon ${property.default} to swap from`)
       return null
@@ -1107,6 +1155,11 @@ async function buildNode(spec: NodeSpec, parent: Parent, layout: Layout | undefi
       (node as FrameNode).layoutPositioning = "ABSOLUTE"
       node.x = spec.x
       node.y = spec.y
+      // Set every time: a pin the plan no longer has goes back to the start.
+      if ("constraints" in node) {
+        const pin = spec.constraints
+        ;(node as FrameNode).constraints = { horizontal: pin ? pin.h : "MIN", vertical: pin ? pin.v : "MIN" }
+      }
     } catch (error) {
       ctx.report.warnings.push(`${spec.name}: absolute position (${message(error)})`)
     }
@@ -1202,6 +1255,8 @@ function styleFrame(frame: FrameNode | ComponentNode | SlotNode, spec: FrameSpec
   // A variant's name is its axis values; named for its layer, it would put the whole set in error.
   const variant = frame.type === "COMPONENT" && !!frame.parent && frame.parent.type === "COMPONENT_SET"
   if (!variant) frame.name = spec.name
+  // Set every time, so a layer the plan no longer toggles lets go of its boolean.
+  frame.setSharedPluginData(NS, "toggle", spec.toggle || "")
   setPaints(frame, "fills", spec.fills, ctx)
   setPaints(frame, "strokes", spec.strokes, ctx)
   if (spec.strokeWeights) {
@@ -1401,6 +1456,12 @@ async function buildInstance(spec: InstanceSpec, parent: Parent, ctx: Context, p
   for (const [name, value] of Object.entries(spec.texts || {})) {
     const key = Object.keys(instance.componentProperties).find((k) => k.split("#")[0] === name)
     if (key) instance.setProperties({ [key]: value })
+  }
+  // A layer the page shows (a button's leading icon), by its component's boolean.
+  for (const [name, value] of Object.entries(spec.toggles || {})) {
+    const key = Object.keys(instance.componentProperties).find((k) => k.split("#")[0] === name)
+    if (key) instance.setProperties({ [key]: value })
+    else ctx.report.warnings.push(`${spec.name}: no ${name} to turn on`)
   }
   // A swappable icon takes the page's (a button's leading icon).
   for (const [name, icon] of Object.entries(spec.swaps || {})) {

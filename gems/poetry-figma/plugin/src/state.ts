@@ -139,6 +139,36 @@ export function matchesBuilt(state: NodeState, built: string): boolean {
   return built.startsWith("2:") ? stateDigest(state) === built : digest(JSON.stringify(state)) === built
 }
 
+// Whether a variant is still as built, read from its kept state when the
+// fingerprints differ: a nested instance's properties count only where the
+// state as built and now both have them, since its main can gain one later
+// (Button's "Leading icon" boolean made every variant holding a Button
+// read as edited, and Checkbox's checked axis every Field).
+export function matchesKept(state: NodeState, built: string, kept: string): boolean {
+  if (matchesBuilt(state, built)) return true
+  if (!kept) return false
+  let before: NodeState
+  try {
+    before = JSON.parse(kept) as NodeState
+  } catch {
+    return false
+  }
+  return built.startsWith("2:") ? sameState(bindingsFor(before), bindingsFor(state)) : sameState(before, state)
+}
+
+function sameState(left: unknown, right: unknown, key = ""): boolean {
+  if (Array.isArray(left) && Array.isArray(right)) {
+    return left.length === right.length && left.every((item, i) => sameState(item, right[i]))
+  }
+  if (left && right && typeof left === "object" && typeof right === "object") {
+    const a = left as Record<string, unknown>
+    const b = right as Record<string, unknown>
+    const keys = key === "props" ? Object.keys(a).filter((k) => k in b) : [...new Set([...Object.keys(a), ...Object.keys(b)])]
+    return keys.every((k) => sameState(a[k], b[k], k))
+  }
+  return left === right
+}
+
 const PADDING = ["paddingTop", "paddingRight", "paddingBottom", "paddingLeft"]
 const RADIUS = ["topLeftRadius", "topRightRadius", "bottomRightRadius", "bottomLeftRadius"]
 const WEIGHTS = ["strokeTopWeight", "strokeRightWeight", "strokeBottomWeight", "strokeLeftWeight"]

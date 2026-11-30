@@ -95,6 +95,8 @@ module Poetry
           case hint["to"]
           when "content" then content << { text: value }
           when "option" then arguments << "#{hint["name"]}: #{value.inspect}"
+          # A select's chosen option: the one option the design shows.
+          when "selected" then arguments << "options: [#{value.inspect}]"
           when "slot" then calls << "#{receiver}.with_#{hint["name"]} { #{value.inspect} }"
           end
         end

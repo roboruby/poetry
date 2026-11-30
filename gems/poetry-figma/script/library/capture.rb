@@ -117,6 +117,23 @@ module PoetryFigmaTargetState
     end
     super
   end
+
+  # An icon slot the preview leaves empty (a text Button's leading icon) is
+  # filled with a marked icon: Figma gets its layer, hidden until an
+  # instance shows it. A square icon-only form has no room for one.
+  def before_render
+    if $poetry_figma_fill && instance_of?($poetry_figma_target) &&
+       !(respond_to?(:icon_only?, true) && send(:icon_only?))
+      $poetry_figma_fill.each do |slot|
+        next if public_send(:"#{slot}?")
+
+        public_send(:"with_#{slot}") do
+          render(Poetry::Ui::Icon::Component.new(name: :settings, data: { figma_optional: slot }))
+        end
+      end
+    end
+    super
+  end
 end
 
 FONT_CSS = <<~HTML.freeze
@@ -360,6 +377,9 @@ pages = components.filter_map do |component|
     component["variants"] = library.variants(axes)
   end
 
+  # Icon slots a variant may leave empty are drawn in it, marked, and hidden in Figma.
+  $poetry_figma_fill = slots.fetch(path, {}).select { |name, slot| name == "leading" && slot["kind"] == "block" }.keys
+  $poetry_figma_fill = nil if $poetry_figma_fill.empty?
   rendered = component["variants"].filter_map do |variant|
     props = variant["props"]
     pseudo = PSEUDO.include?(props["state"])
@@ -381,6 +401,7 @@ pages = components.filter_map do |component|
     end
     hit
   end
+  $poetry_figma_fill = nil
   built = rendered.map(&:first)
   dropped = component["variants"] - built
   report[path] = { "examples" => rendered.map { |_, example, _| example }.uniq, "variants" => built.length,
@@ -517,6 +538,8 @@ pages.each do |component|
     # Anchored panels are placed a frame or two after their controllers connect.
     sleep 0.4 if open
     read = Poetry::Figma::Capture.new(page).read(token_names.map { |entry| entry[:name] })
+    # A filled-in icon is read, then taken away: Chrome's picture is the component as it renders.
+    browser.execute("document.querySelectorAll('[data-figma-optional]').forEach((svg) => { svg.parentElement.style.display = 'none' })")
     # The page's color, which parity puts Figma's transparent pixels on (white in light mode).
     unless File.exist?(File.join(OUT, "background.json"))
       body = Poetry::Figma::Color.parse(browser.evaluate("getComputedStyle(document.body).backgroundColor"))
