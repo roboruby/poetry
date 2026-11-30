@@ -19,7 +19,11 @@ It is not in the family's release yet.
 2. **The applier** (TypeScript, the Plugin API) reconciles a Figma file to the
    plan. It finds each object by its shared plugin data, skips it when the hash
    is unchanged, and updates it in place otherwise, so component keys and every
-   instance in other files survive a sync.
+   instance in other files survive a sync. A component's own layers are kept
+   and restyled too, never cleared and drawn again, so what a designer set on
+   an instance (a title's color, a hidden layer, a slot's content) survives a
+   change in Poetry. `send apply --force` updates every variant; `--fresh`
+   builds them from nothing.
 3. **The reader and the emitter** take a frame designed in Figma back to ERB. The reader
    (TypeScript, sent through the bridge) reads each Poetry instance as its component id, variant,
    text and swap properties and slot contents, never as the layers it draws; the emitter (Ruby)

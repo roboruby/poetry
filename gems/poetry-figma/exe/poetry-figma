@@ -6,9 +6,11 @@
 #
 #   poetry-figma bridge [--port 4141] [--dir tmp]     serve the bridge (foreground)
 #   poetry-figma send status                          what the plugin sees in its file
-#   poetry-figma send apply <plan.json> [--code] [--force]  apply a plan (served from the bridge's --dir, or
-#                                                     sent with the applier as code; --force rebuilds all)
-#   poetry-figma send export <out-dir> [--code]       save every built variant as a PNG (--code: as eval, by component)
+#   poetry-figma send apply <plan.json> [--code] [--force] [--fresh]  apply a plan (served from the bridge's --dir,
+#                                                     or sent as code; --force rebuilds every variant in place,
+#                                                     --fresh from nothing)
+#   poetry-figma send export <out-dir> [--code] [--only id,id]  save every built variant as a PNG (--code: as
+#                                                     eval, by component; --only: just these components)
 #   poetry-figma send read [out.json]                 the file's Poetry objects, as a snapshot
 #   poetry-figma send eval <file.js | ->              run Plugin API code in the open file
 #   poetry-figma send read-design <layer> [out.json]  a designed frame, read back as Poetry instances
@@ -70,8 +72,9 @@ when "send"
     puts JSON.pretty_generate(send_command(port, "status", {}, wait: 60))
   when "apply"
     force = !args.delete("--force").nil?
+    fresh = !args.delete("--fresh").nil?
     as_code = !args.delete("--code").nil?
-    path = args.shift || abort("poetry-figma send apply <plan.json> [--code] [--force]")
+    path = args.shift || abort("poetry-figma send apply <plan.json> [--code] [--force] [--fresh]")
     result = if as_code
                # The agent route: the applier bundle and the plan, sent as code to run in the file,
                # one slice per call (the shared setup, then one component each), the way use_figma takes it.
@@ -89,7 +92,8 @@ when "send"
                          "pending" => [], "conflicts" => [] }
                slices.each_with_index do |slice, index|
                  name = slice["components"].first&.dig("name") || slice["screens"]&.first&.dig("name") || "setup"
-                 code = "#{applier}\nreturn await PoetryApplier.apply(#{JSON.generate(slice)}, { force: #{force} })"
+                 options = JSON.generate({ force:, fresh: })
+                 code = "#{applier}\nreturn await PoetryApplier.apply(#{JSON.generate(slice)}, #{options})"
                  reply = send_command(port, "eval", { "code" => code }, wait: 240, retries: 2)
                  if reply["ok"]
                    report = reply["value"]
@@ -117,7 +121,8 @@ when "send"
     exit 1 unless result["ok"]
   when "export"
     as_code = !args.delete("--code").nil?
-    out = args.shift || abort("poetry-figma send export <out-dir> [--code]")
+    only = option(args, "--only", nil)&.split(",")
+    out = args.shift || abort("poetry-figma send export <out-dir> [--code] [--only id,id]")
     result = if as_code
                # The agent route: the exporter sent as code, one component per call.
                applier = File.read(File.join(__dir__, "../plugin/dist/applier.js"))
@@ -127,7 +132,9 @@ when "send"
                listing = run.call("PoetryApplier.componentIds()", 60)
                images = []
                errors = Array(listing["error"])
-               Array(listing["value"]).each do |id|
+               ids = Array(listing["value"])
+               ids &= only if only
+               ids.each do |id|
                  reply = run.call("PoetryApplier.exportVariants(#{JSON.generate(id)})", 120)
                  images.concat(Array(reply.dig("value", "images")))
                  errors.concat(Array(reply.dig("value", "errors")))

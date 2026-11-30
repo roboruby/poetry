@@ -34,12 +34,14 @@ interface Context {
   // The slots of a component being rebuilt, kept so its instances keep what they put in them.
   keptSlots?: Map<string, SlotNode>
   force: boolean
+  fresh?: boolean
   names?: Names
 }
 
 type Parent = FrameNode | ComponentNode | SlotNode
 
-export interface Options { force?: boolean }
+// force: rebuild every variant; fresh: clear and build them from nothing, not in place (an escape hatch).
+export interface Options { force?: boolean; fresh?: boolean }
 
 export async function apply(plan: Plan, options: Options = {}): Promise<Report> {
   if (plan.format !== 1) throw new Error(`this plugin reads plan format 1, the plan is format ${plan.format}`)
@@ -66,7 +68,8 @@ export async function apply(plan: Plan, options: Options = {}): Promise<Report> 
     report,
     slotOwner: null,
     slotKeys: [],
-    force: !!options.force
+    force: !!options.force || !!options.fresh,
+    fresh: !!options.fresh
   }
   for (const component of plan.components) {
     const placed = page.children.some((n) => n.getSharedPluginData(NS, "id") === component.id)
@@ -363,18 +366,21 @@ async function applyComponent(spec: PlanComponent, page: PageNode,
     } else {
       built = true
       const created = !component
+      const inPlace = !!component && !ctx.fresh && builtWithPaths(component)
       if (!component) {
         component = figma.createComponent()
         page.appendChild(component)
         ctx.keptSlots = undefined
-      } else {
+      } else if (!inPlace) {
         clear(component, ctx)
       }
       ctx.slotOwner = component
       ctx.slotKeys = []
-      await buildRoot(component, variant.tree, ctx)
+      if (inPlace) await updateRoot(component, variant.tree, ctx)
+      else await buildRoot(component, variant.tree, ctx)
       ctx.slotOwner = null
       dropUnusedSlots(component, ctx)
+      dropOrphanSlotProperties(component)
       // A slot property takes its layer's name as it is built; name it now, after the layer.
       for (const [key, name] of ctx.slotKeys) {
         const current = key && Object.keys(component.componentPropertyDefinitions).find((k) => k.split("#")[1] === key.split("#")[1])
@@ -417,19 +423,21 @@ async function applyComponent(spec: PlanComponent, page: PageNode,
       continue
     }
     const created = !component
+    const inPlace = !!component && !ctx.fresh && builtWithPaths(component)
     if (!component) {
       component = figma.createComponent()
       if (set) set.appendChild(component)
       else page.appendChild(component)
       ctx.keptSlots = undefined
-    } else {
+    } else if (!inPlace) {
       clear(component, ctx)
     }
     // Slots are made in each variant and joined into one property per name once the set exists.
     ctx.slotOwner = component
     ctx.slotKeys = []
     try {
-      await buildRoot(component, variant.tree, ctx)
+      if (inPlace) await updateRoot(component, variant.tree, ctx)
+      else await buildRoot(component, variant.tree, ctx)
     } finally {
       // Building names the root for its layer; a variant must keep its name, or the whole set is in error.
       ctx.slotOwner = null
@@ -850,6 +858,9 @@ function ensureProperty(owner: ComponentSetNode | ComponentNode, property: PlanP
   const definitions = owner.componentPropertyDefinitions
   const key = Object.keys(definitions).find((k) => k.split("#")[0] === property.name &&
     definitions[k].type === property.type)
+  if (key && property.type === "TEXT" && definitions[key].defaultValue !== (property.default || "")) {
+    owner.editComponentProperty(key, { defaultValue: property.default || "" })
+  }
   if (key) return key
   if (property.type === "TEXT") return owner.addComponentProperty(property.name, "TEXT", property.default || "")
   if (property.type === "INSTANCE_SWAP") {
@@ -895,6 +906,133 @@ function dropUnusedSlots(component: ComponentNode, ctx: Context) {
   ctx.keptSlots = undefined
 }
 
+// --- in place ----------------------------------------------------------------
+
+// A component built with paths is updated in place: its layers are kept
+// and restyled, never cleared, so every override a designer made on its
+// instances (a title's color, a hidden layer) survives a change in Poetry.
+// One built before paths is cleared and built once.
+function builtWithPaths(component: ComponentNode): boolean {
+  return component.children.some((child) => child.getSharedPluginData(NS, "path") !== "")
+}
+
+async function updateRoot(component: ComponentNode, tree: FrameSpec, ctx: Context) {
+  styleFrame(component, tree, ctx)
+  await reconcileChildren(component, tree.children || [], tree.layout, ctx, "")
+  placeGrid(component, tree, ctx)
+  size(component, tree.sizing, null)
+}
+
+// The plan's children against a frame's: each kept node (found by its name
+// and its place among same-named siblings, a slot by its slot) is updated
+// in place, new ones are built, the rest removed, and the order is the plan's.
+async function reconcileChildren(parent: Parent, specs: NodeSpec[], layout: Layout | undefined, ctx: Context, base: string) {
+  const pool = new Map<string, SceneNode[]>()
+  for (const child of parent.children) {
+    const key = child.type === "SLOT" ? `slot:${child.getSharedPluginData(NS, "slot")}` : child.name
+    pool.set(key, [...(pool.get(key) || []), child])
+  }
+  const used = new Set<SceneNode>()
+  for (let i = 0; i < specs.length; i++) {
+    const spec = specs[i]
+    const path = base ? `${base}/${i}` : String(i)
+    const key = spec.type === "FRAME" && wantsSlot(spec, parent, ctx) ? `slot:${spec.slot}` : spec.name
+    const found = (pool.get(key) || []).shift()
+    let node: SceneNode | null = found && compatible(found, spec, parent, ctx) ? await update(found, spec, parent, layout, ctx, path) : null
+    if (!node) node = await buildNode(spec, parent, layout, ctx, path)
+    used.add(node)
+    if (parent.children.indexOf(node) !== i) parent.insertChild(i, node)
+  }
+  for (const child of [...parent.children]) if (!used.has(child)) child.remove()
+}
+
+function wantsSlot(spec: FrameSpec, parent: Parent, ctx: Context): boolean {
+  return !!spec.slot && !!ctx.slotOwner && !(parent.type === "SLOT" || insideSlot(parent, ctx.slotOwner))
+}
+
+function compatible(node: SceneNode, spec: NodeSpec, parent: Parent, ctx: Context): boolean {
+  switch (spec.type) {
+    case "TEXT": return node.type === "TEXT"
+    case "INSTANCE": return node.type === "INSTANCE"
+    case "ICON": return node.type === "INSTANCE" && !!spec.icon && ctx.icons.has(`icon/${spec.icon}`)
+    default: return node.type === (wantsSlot(spec, parent, ctx) ? "SLOT" : "FRAME")
+  }
+}
+
+// One kept node brought to its spec; nil when it cannot be (then it is built anew).
+async function update(node: SceneNode, spec: NodeSpec, parent: Parent, layout: Layout | undefined, ctx: Context,
+  path: string): Promise<SceneNode | null> {
+  switch (spec.type) {
+    case "TEXT":
+      await styleText(node as TextNode, spec, parent, ctx)
+      break
+    case "ICON": {
+      const master = ctx.icons.get(`icon/${spec.icon}`)!
+      const instance = node as InstanceNode
+      if ((await instance.getMainComponentAsync()) !== master) instance.swapComponent(master)
+      instance.name = spec.name
+      if (Math.abs(instance.width - spec.w) > 0.01 || Math.abs(instance.height - spec.h) > 0.01) instance.resize(spec.w, spec.h)
+      if (spec.color) {
+        for (const vector of instance.findAll((n) => "strokes" in n && n.type !== "FRAME" && n.type !== "INSTANCE")) {
+          const shape = vector as VectorNode
+          if (shape.strokes.length > 0) setPaints(shape, "strokes", [spec.color], ctx)
+          if (Array.isArray(shape.fills) && shape.fills.length > 0) setPaints(shape, "fills", [spec.color], ctx)
+        }
+      }
+      instance.setSharedPluginData(NS, "property", spec.swap || "")
+      size(instance, spec.sizing, parent)
+      break
+    }
+    case "INSTANCE": {
+      const instance = node as InstanceNode
+      const target = ctx.components.get(spec.component)
+      let main: ComponentNode | undefined
+      if (target && target.node.type === "COMPONENT_SET") {
+        const wanted = target.spec.axes.map((a) => `${a.name}=${spec.props[a.name] || a.default}`).join(", ")
+        main = (target.node.children.find((c) => c.name === wanted) || target.node.defaultVariant) as ComponentNode
+      } else {
+        main = target ? target.node as ComponentNode : existingMain(spec, ctx)
+      }
+      if (!main) return null
+      if ((await instance.getMainComponentAsync()) !== main) {
+        instance.swapComponent(main)
+        matchMainOpacity(instance, main)
+      }
+      instance.name = spec.name
+      for (const [name, value] of Object.entries(spec.texts || {})) {
+        const key = Object.keys(instance.componentProperties).find((k) => k.split("#")[0] === name)
+        if (key) instance.setProperties({ [key]: value })
+      }
+      size(instance, spec.sizing, parent)
+      break
+    }
+    default: {
+      const frame = node as FrameNode | SlotNode
+      styleFrame(frame, spec, ctx)
+      // Styling names the layer, and so a slot's property; it is named for the slot again after the build.
+      if (frame.type === "SLOT") ctx.slotKeys.push([slotRef(frame), spec.slot!])
+      await reconcileChildren(frame, spec.children || [], spec.layout, ctx, path)
+      placeGrid(frame, spec, ctx)
+      size(frame, spec.sizing, parent)
+    }
+  }
+  placeNode(node, spec, layout, ctx, path)
+  return node
+}
+
+function attempt(change: () => void) {
+  try { change() } catch (_error) { /* left as it is; a later step settles it */ }
+}
+
+// A lone component's slot properties no slot points at any more.
+function dropOrphanSlotProperties(component: ComponentNode) {
+  if (component.parent && component.parent.type === "COMPONENT_SET") return
+  const used = new Set((component.findAll((n) => n.type === "SLOT") as SlotNode[]).map((slot) => slotRef(slot)))
+  for (const [key, definition] of Object.entries(component.componentPropertyDefinitions)) {
+    if (definition.type === "SLOT" && !used.has(key)) component.deleteComponentProperty(key)
+  }
+}
+
 // --- nodes -----------------------------------------------------------------
 
 async function buildRoot(component: ComponentNode, tree: FrameSpec, ctx: Context) {
@@ -923,15 +1061,22 @@ async function buildNode(spec: NodeSpec, parent: Parent, layout: Layout | undefi
     default:
       node = await buildFrame(spec, parent, ctx, path)
   }
-  node.setSharedPluginData(NS, "path", path)
-  if (layout && layout.mode === "NONE") {
-    node.x = spec.x
-    node.y = spec.y
+    placeNode(node, spec, layout, ctx, path)
+    return node
   }
-  if (spec.overlay) node.setSharedPluginData(NS, "overlay", "1")
-  if (layout && layout.mode === "NONE") {
-    // placed above
-  } else if (spec.absolute && layout && "layoutPositioning" in node) {
+
+  // Where a node sits in its parent, built or updated: its path, a position in
+  // a frame without auto layout, an overlay's mark, out of the flow when absolute.
+  function placeNode(node: SceneNode, spec: NodeSpec, layout: Layout | undefined, ctx: Context, path: string) {
+    node.setSharedPluginData(NS, "path", path)
+    if (layout && layout.mode === "NONE") {
+      node.x = spec.x
+      node.y = spec.y
+    }
+    node.setSharedPluginData(NS, "overlay", spec.overlay ? "1" : "")
+    if (layout && layout.mode === "NONE") {
+      // placed above
+    } else if (spec.absolute && layout && "layoutPositioning" in node) {
     // Out of the flow in CSS: out of auto layout here, where Chrome put it.
     try {
       (node as FrameNode).layoutPositioning = "ABSOLUTE"
@@ -941,7 +1086,6 @@ async function buildNode(spec: NodeSpec, parent: Parent, layout: Layout | undefi
       ctx.report.warnings.push(`${spec.name}: absolute position (${message(error)})`)
     }
   }
-  return node
 }
 
 // A grid's children go to their cells after all are built: each is parked in
@@ -954,6 +1098,11 @@ function placeGrid(frame: FrameNode | ComponentNode | SlotNode, spec: FrameSpec,
   if (placed.length === 0) return
   const rows = frame.gridRowCount
   try {
+    for (const [, node] of placed) {
+      const cell = node as FrameNode
+      if (cell.gridRowSpan !== 1) cell.gridRowSpan = 1
+      if (cell.gridColumnSpan !== 1) cell.gridColumnSpan = 1
+    }
     frame.gridRowCount = rows + placed.length
     placed.forEach(([, node], index) => (node as FrameNode).setGridChildPosition(rows + index, 0))
     for (const [child, node] of placed) {
@@ -963,7 +1112,9 @@ function placeGrid(frame: FrameNode | ComponentNode | SlotNode, spec: FrameSpec,
       if (grid.rowSpan && grid.rowSpan > 1) cell.gridRowSpan = grid.rowSpan
       if (grid.columnSpan && grid.columnSpan > 1) cell.gridColumnSpan = grid.columnSpan
     }
-    frame.gridRowCount = rows
+    const grid = spec.layout.grid
+    frame.gridRowCount = grid ? grid.rows.length : rows
+    if (grid && frame.gridColumnCount !== grid.columns.length) frame.gridColumnCount = grid.columns.length
   } catch (error) {
     ctx.report.warnings.push(`${spec.name}: grid placement (${message(error)})`)
   }
@@ -1063,8 +1214,10 @@ function styleFrame(frame: FrameNode | ComponentNode | SlotNode, spec: FrameSpec
     if (layout.wrap && layout.crossGap) frame.counterAxisSpacing = layout.crossGap.value
   } else if (layout.mode === "GRID" && layout.grid) {
     const grid = layout.grid
-    frame.gridColumnCount = grid.columns.length
-    frame.gridRowCount = grid.rows.length
+    // A kept grid's children still sit in their old cells, which a smaller
+    // count cannot delete: it keeps the larger one until placeGrid has moved them.
+    attempt(() => { frame.gridColumnCount = grid.columns.length })
+    attempt(() => { frame.gridRowCount = grid.rows.length })
     grid.columns.forEach((track, index) => {
       const size = frame.gridColumnSizes[index]
       size.type = track.type
@@ -1096,6 +1249,12 @@ function styleFrame(frame: FrameNode | ComponentNode | SlotNode, spec: FrameSpec
 async function buildText(spec: TextSpec, parent: Parent, ctx: Context): Promise<TextNode> {
   const text = figma.createText()
   parent.appendChild(text)
+  await styleText(text, spec, parent, ctx)
+  return text
+}
+
+// A text's look, whether it was just made or is being updated in place.
+async function styleText(text: TextNode, spec: TextSpec, parent: Parent, ctx: Context) {
   const style = ctx.styles.get(spec.style)
   if (style) {
     await text.setTextStyleIdAsync(style.id)
@@ -1103,12 +1262,19 @@ async function buildText(spec: TextSpec, parent: Parent, ctx: Context): Promise<
     ctx.report.warnings.push(`${spec.name}: no text style ${spec.style}`)
   }
   text.name = spec.name
-  text.characters = spec.characters
+  // A text bound to a TEXT property shows the property; setting its characters
+  // would rewrite the default every variant of the set shares.
+  const bound = text.componentPropertyReferences && text.componentPropertyReferences.characters
+  if (!bound && text.characters !== spec.characters) text.characters = spec.characters
   setPaints(text, "fills", spec.fills, ctx)
   text.textAlignHorizontal = spec.align
-  if (spec.case) text.textCase = spec.case
-  if (spec.decoration) text.textDecoration = spec.decoration
-  if (spec.property) text.setSharedPluginData(NS, "property", spec.property)
+  // Set only when they differ: Figma unlinks a text from its style when its
+  // case is set at all, even to the value the style already has.
+  const textCase = spec.case || "ORIGINAL"
+  if (text.textCase !== textCase) text.textCase = textCase
+  const decoration = spec.decoration || "NONE"
+  if (text.textDecoration !== decoration) text.textDecoration = decoration
+  text.setSharedPluginData(NS, "property", spec.property || "")
   // An inline run's pieces keep their own look (a link's color, code's font).
   for (const range of spec.ranges || []) {
     const style = range.style ? ctx.styles.get(range.style) : undefined
@@ -1116,6 +1282,8 @@ async function buildText(spec: TextSpec, parent: Parent, ctx: Context): Promise<
     if (range.fills) text.setRangeFills(range.start, range.end, paints(range.fills, ctx))
   }
   const sizing = spec.sizing || { h: "HUG", v: "HUG" }
+  // A text that filled its row and no longer does (an update) lets go first.
+  if (sizing.h !== "FILL" && isAuto(parent) && text.layoutSizingHorizontal === "FILL") text.layoutSizingHorizontal = "FIXED"
   if (sizing.h === "FIXED") {
     text.textAutoResize = "HEIGHT"
     text.resize(Math.max(spec.w, 1), text.height)
@@ -1126,7 +1294,6 @@ async function buildText(spec: TextSpec, parent: Parent, ctx: Context): Promise<
     text.layoutSizingHorizontal = "FILL"
     text.textAutoResize = "HEIGHT"
   }
-  return text
 }
 
 function buildIcon(spec: IconSpec, parent: Parent, ctx: Context): SceneNode {

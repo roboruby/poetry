@@ -62,12 +62,37 @@ Poetry notes (Components Library - Figma Integration Plan).
   that hugs collapses the row: a stretched grid item keeps Chrome's height.
 - `size()` sets sizing modes only; an instance with a fixed size is resized
   first in `buildInstance`.
-- Rebuilding a component keeps its slot nodes (`clear` sets them aside,
-  `buildFrame` reuses them, `dropUnusedSlots` removes the rest): a slot
-  made new is a new property, and every instance in every file would lose
-  what a designer put in it. A kept slot back in a grid gets its spans
-  reset before it is placed. Other per-layer overrides on instances (a
-  text's color) are still lost when the main's children are rebuilt.
+- A component built with paths is updated in place, never cleared
+  (`updateRoot`, `reconcileChildren`, `update`): each kept layer, matched
+  by its name and its place among same-named siblings (a slot by its slot),
+  is restyled where it stands; new layers are built, the rest removed, and
+  the order is the plan's. Figma keys an instance's overrides to the main's
+  layer ids, so a layer made new loses every override a designer set on it
+  in every file (a title's color, a hidden description, a slot's content).
+  Measured on the pricing screen: in place keeps them all through a change
+  to Card's padding, title style and layers; a fresh rebuild loses them.
+  `--fresh` clears and builds from nothing, as before, as an escape hatch.
+- Whatever an update sets must also be reset when the plan drops it: text
+  case, decoration and the `property` plugin data are set every time, and
+  a text that filled its row and no longer does lets go of FILL first.
+- A kept text bound to a TEXT property is left to the property: setting its
+  characters rewrites the default every variant of the set shares (the last
+  variant updated won, and Field's other variants showed its description).
+  `ensureProperty` sets the default back to the plan's when they differ.
+- Setting a text's `textCase` at all, even to the value its style already
+  has, unlinks the text from its style (measured; `textDecoration` set to
+  the same value does not). Compare before setting either. The first
+  library run in place set it unconditionally and left 847 of 850 texts
+  unlinked with no visible difference: count linked texts after any
+  change to `styleText`, since parity cannot see it.
+- A kept grid's children still sit in their old cells, and Figma refuses a
+  row or column count that would delete an occupied one: the counts are
+  set where they can be, and `placeGrid` (which parks every child in a
+  spare row, resets spans, then places them) sets the plan's counts last.
+  Switching the grid out of GRID and back to free the cells loses its
+  columns.
+- Slots survive a fresh rebuild too (`clear` sets them aside, `buildFrame`
+  reuses them, `dropUnusedSlots` removes the rest).
 - After a rebuild the applier removes TEXT, BOOLEAN and INSTANCE_SWAP
   properties the plan no longer has.
 - Figma reloads a development plugin's code only when the plugin is launched;
