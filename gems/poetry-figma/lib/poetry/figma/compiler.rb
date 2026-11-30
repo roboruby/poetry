@@ -185,6 +185,7 @@ module Poetry
         shown = kids.reject { |kid| kid["hidden"] }
         layout = layout(el, shown)
         frame["layout"] = layout
+        scrolled(frame, el, layout) if el["scroll"]
         gaps = layout.delete("gaps") || measured_gaps(el, shown, layout)
         child_ctx = { mode: layout["mode"], parent: el, stretch: layout.delete("stretch"), grid: layout["grid"],
                       flow: layout.delete("flow"), wrap: layout["wrap"], parent_sizing: frame["sizing"],
@@ -464,7 +465,9 @@ module Poetry
         node["effects"] = effects unless effects.empty?
         opacity = el.dig("style", "opacity").to_f
         node["opacity"] = opacity.round(3) if opacity < 1
-        node["clips"] = %w[hidden clip].include?(el.dig("style", "overflowX"))
+        # A scroll container clips what overflows it, as hidden and clip do.
+        node["clips"] = %w[hidden clip auto scroll].include?(el.dig("style", "overflowX")) ||
+                        %w[hidden clip auto scroll].include?(el.dig("style", "overflowY"))
         node
       end
 
@@ -860,16 +863,26 @@ module Poetry
         name
       end
 
+      # A scrolled container shows a window onto its content: it keeps its height,
+      # and one scrolled to its end (a transcript at its latest message) is aligned
+      # to the bottom, so Figma shows the end of what overflows, as Chrome does.
+      def scrolled(frame, el, layout)
+        frame["sizing"] = frame["sizing"].merge("v" => "FIXED") if frame.dig("sizing", "v") == "HUG"
+        layout["primary"] = "MAX" if el.dig("scroll", "end") && layout["mode"] == "VERTICAL"
+      end
+
       def radius_var(declared, pixels)
         reference = Css.reference(declared)
         return nil unless reference && reference[:kind] == :radius
 
-        expression = reference[:expression]
+        # A stylesheet may write .8 where the theme writes 0.8.
+        expression = reference[:expression].gsub(/(?<![\d.])\.(\d)/, '0.\1')
         if expression == "var(--radius)"
           name = "radius"
           value = @radius
         else
-          name = @radius_names[expression] || "radius/#{expression.gsub(/[^a-z0-9.]+/, "-")}"
+          # A radius the theme does not name: named for its expression, in characters Figma takes.
+          name = @radius_names[expression] || "radius/#{expression.gsub(/[^a-z0-9]+/, "-").gsub(/\A-|-\z/, "")}"
           value = radius_value(expression)
         end
         return nil unless value && (value - pixels).abs <= 0.5

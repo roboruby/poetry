@@ -109,6 +109,25 @@
         node.children.push(element(child, origin));
       }
     }
+    // A scrolled container (a transcript at its latest message) shows a window
+    // onto its content: what lies wholly outside the window is left out, and
+    // where the window sits is noted.
+    if (el.scrollTop > 0 || el.scrollLeft > 0) {
+      const w = node.rect;
+      node.scroll = { top: el.scrollTop, left: el.scrollLeft,
+        end: el.scrollTop > 0 && el.scrollTop + el.clientHeight >= el.scrollHeight - 1 };
+      // Its content usually sits in a wrapper as tall as all of it: the window prunes all the way down.
+      const inside = (child) => {
+        const r = child.rect;
+        return !r || (r.y + r.h > w.y && r.y < w.y + w.h && r.x + r.w > w.x && r.x < w.x + w.w);
+      };
+      const prune = (parent) => {
+        if (!parent.children) return;
+        parent.children = parent.children.filter(inside);
+        parent.children.forEach(prune);
+      };
+      prune(node);
+    }
     return node;
   }
 
@@ -176,7 +195,9 @@
   const cells = [...document.querySelectorAll("[data-pf-cell]")].map((cell) => {
     const key = cell.getAttribute("data-pf-cell");
     const wanted = cell.getAttribute("data-pf-component");
-    const home = (wanted && cell.querySelector(`[data-component="${wanted}"]`)) || cell.firstElementChild;
+    // A whole page is marked on <html>: its body is the screen.
+    const first = cell === document.documentElement ? document.body : cell.firstElementChild;
+    const home = (wanted && cell.querySelector(`[data-component="${wanted}"]`)) || first;
     const modal = [...cell.querySelectorAll("dialog")].find((dialog) => dialog.matches(":modal"));
     if (modal) {
       modal.setAttribute("data-pf-overlay", "");

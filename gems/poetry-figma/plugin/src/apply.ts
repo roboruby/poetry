@@ -59,10 +59,15 @@ export async function apply(plan: Plan, options: Options = {}): Promise<Report> 
   if (plan.contrast) figma.root.setSharedPluginData(NS, "contrast", JSON.stringify(plan.contrast))
   const fonts = await interFonts()
   for (const style of new Set(plan.textStyles.map((s) => s.weight))) await figma.loadFontAsync(fonts(style))
+  // A plan that builds components owns the file's variables and text styles. A
+  // screen's plan (a page of an app) only uses them: it adds what the file
+  // lacks and never rewrites a value, so a page read with another theme, or
+  // without its stylesheet, cannot repaint the library.
+  const owns = (plan.components || []).length > 0
   const ctx: Context = {
     page,
-    vars: await applyVariables(plan.collections, report, !!options.force),
-    styles: await applyTextStyles(plan.textStyles, fonts, report),
+    vars: await applyVariables(plan.collections, report, !!options.force, owns),
+    styles: await applyTextStyles(plan.textStyles, fonts, report, owns),
     icons: await applyIcons(plan.icons, page, report),
     components: new Map(),
     report,
@@ -116,7 +121,7 @@ async function interFonts(): Promise<(weight: number) => FontName> {
 // --- variables -------------------------------------------------------------
 
 async function applyVariables(collections: PlanCollection[], report: Report,
-  force: boolean): Promise<Map<string, Variable>> {
+  force: boolean, owns = true): Promise<Map<string, Variable>> {
   const out = new Map<string, Variable>()
   const existing = await figma.variables.getLocalVariableCollectionsAsync()
   const all = await figma.variables.getLocalVariablesAsync()
@@ -151,9 +156,18 @@ async function applyVariables(collections: PlanCollection[], report: Report,
       let created = false
       let changed = false
       if (!variable) {
-        variable = figma.variables.createVariable(v.name, target, v.type)
+        try {
+          variable = figma.variables.createVariable(v.name, target, v.type)
+        } catch (error) {
+          report.warnings.push(`${v.name}: not created (${message(error)}); what binds it keeps its value`)
+          continue
+        }
         variable.setSharedPluginData(NS, "id", v.id)
         created = true
+      } else if (!owns) {
+        out.set(v.name, variable)
+        report.unchanged++
+        continue
       }
       // Each mode's value is reconciled against the base, the value Poetry last wrote there.
       const base = readJSON<Record<string, Value>>(variable, "base") || {}
@@ -274,12 +288,17 @@ export async function tokenState() {
 // --- text styles -----------------------------------------------------------
 
 async function applyTextStyles(styles: PlanTextStyle[], fonts: (w: number) => FontName,
-  report: Report): Promise<Map<string, TextStyle>> {
+  report: Report, owns = true): Promise<Map<string, TextStyle>> {
   const out = new Map<string, TextStyle>()
   const existing = await figma.getLocalTextStylesAsync()
   for (const spec of styles) {
     let style = existing.find((s) => s.getSharedPluginData(NS, "id") === spec.id) || existing.find((s) => s.name === spec.name)
     const created = !style
+    if (style && !owns) {
+      out.set(spec.name, style)
+      report.unchanged++
+      continue
+    }
     if (!style) {
       style = figma.createTextStyle()
       style.setSharedPluginData(NS, "id", spec.id)

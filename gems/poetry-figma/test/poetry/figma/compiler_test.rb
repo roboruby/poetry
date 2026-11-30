@@ -99,6 +99,25 @@ class CompilerTest < Minitest::Test
     assert_equal "spacing/6", tree.dig("layout", "gap", "var")
   end
 
+  # A transcript scrolled to its latest message: the frame clips what
+  # overflows it and keeps its end in view, as Chrome shows it.
+  def test_a_container_scrolled_to_its_end_clips_and_keeps_its_end_in_view
+    card = JSON.parse(JSON.generate(facts.dig("cells", "card|default")))
+    card["style"] = card["style"].merge("overflowY" => "auto")
+    card["scroll"] = { "top" => 40, "left" => 0, "end" => true }
+    tree = compiler.variant(card, self_path: "poetry/ui/card")
+
+    assert tree["clips"]
+    assert_equal "MAX", tree.dig("layout", "primary")
+  end
+
+  # A stylesheet's own radius (.8 where the theme writes 0.8), and one the
+  # theme does not name, in a name Figma takes.
+  def test_a_radius_binds_to_the_themes_name_however_it_is_written
+    assert_equal "radius-md", compiler.send(:radius_var, "calc(var(--radius) * .8)", 8.0)
+    assert_equal "radius/calc-var-radius-1-7", compiler.send(:radius_var, "calc(var(--radius) * 1.7)", 17.0)
+  end
+
   def test_found_sizes_and_text_styles
     compile("card|default")
 

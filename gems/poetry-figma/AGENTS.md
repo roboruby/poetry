@@ -9,6 +9,18 @@ Poetry notes (Components Library - Figma Integration Plan).
   place, keeping the node and restyling its children where they stand. Its
   key is what every instance in every other file links to, and its layers'
   ids are what every override on those instances is keyed to.
+- **A screen's plan never rewrites the library's variables or text styles**
+  (`owns` in apply.ts: only a plan with components writes them; a screen's
+  only adds what the file lacks). Found the hard way: a page captured
+  without its stylesheet probed every token as black, and applying it
+  repainted the whole default light library black (restored by applying
+  the library plan again). The page capture also refuses a page whose
+  stylesheet defines no `--background`.
+- A page's capture runs in the host's process (`script/screens/capture_page.rb`
+  through `bin/rails runner`) for the host's own data, its sign-in and the
+  icon names. A worktree of a host needs its Tailwind build
+  (`app/assets/builds` is ignored) and cuprite in its bundle; bundle it into
+  `vendor/bundle` so a shared Ruby's gems are not touched.
 - A screen's closed panels are read open by the walker (`hidden: true`, a
   `[hidden]` `*-content` part, opted into by `Capture#read(hidden: true)`)
   and built as hidden layers (`"visible": false`); the compiler lays out

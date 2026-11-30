@@ -126,6 +126,27 @@ root and text color as its `class:`, the accordion items the design shows
 open as `open:`, and a slot the design grows (a pricing card's body) as its
 part's class option (`content_class: "grow"`).
 
+### Pages of a running app
+
+`script/screens/capture_page.rb` takes a page of a host app, not a Poetry
+block: it runs inside the host (`bin/rails runner`), visits the path, signs
+a user in through Warden's test mode when the page needs one, and compiles
+the page against the library plan for the page's mode (a dark page against
+the dark library). The host's bundle needs `cuprite`, and its stylesheet
+must be built: a page whose stylesheet defines no Poetry tokens is refused.
+
+```bash
+cd path/to/app && bin/rails tailwindcss:build
+bin/rails runner path/to/poetry-figma/script/screens/capture_page.rb /chats/23 --name loans_chat \
+  [--user someone@example.com] [--width 1440] [--library plan.json]
+cd path/to/poetry-figma && exe/poetry-figma send apply tmp/screens/loans_chat-1440/plan.json --code
+```
+
+A screen's plan uses the library's variables and text styles and never
+rewrites them: it adds only what the file lacks. A scrolled container shows
+the window Chrome shows (a transcript at its latest message), and
+`report.json` lists the components kept as layers and why.
+
 A screen's closed panels reach Figma too: the capture reads each closed
 `*-content` part open, then closes it again, and it becomes a hidden layer.
 A designer opens an item by showing its layer, and every item's content
