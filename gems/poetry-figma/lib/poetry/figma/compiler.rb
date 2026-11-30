@@ -146,7 +146,10 @@ module Poetry
       # --- elements ---------------------------------------------------------
 
       def element(el, ctx)
-        remember(built_element(el, ctx), el)
+        node = remember(built_element(el, ctx), el)
+        # A closed panel the walker read open: a hidden layer.
+        node["visible"] = false if el["hidden"]
+        node
       end
 
       def built_element(el, ctx)
@@ -178,12 +181,14 @@ module Poetry
         end
 
         frame = box(el, ctx, name)
-        layout = layout(el, kids)
+        # A hidden child (a closed panel, read open) takes no part in how its parent lays out.
+        shown = kids.reject { |kid| kid["hidden"] }
+        layout = layout(el, shown)
         frame["layout"] = layout
-        gaps = layout.delete("gaps") || measured_gaps(el, kids, layout)
+        gaps = layout.delete("gaps") || measured_gaps(el, shown, layout)
         child_ctx = { mode: layout["mode"], parent: el, stretch: layout.delete("stretch"), grid: layout["grid"],
                       flow: layout.delete("flow"), wrap: layout["wrap"], parent_sizing: frame["sizing"],
-                      all_grow: all_grow?(kids) }
+                      all_grow: all_grow?(shown) }
         # Block flow stacks in visual order (a table's caption can sit below its rows).
         if child_ctx[:flow] && kids.all? { |kid| kid["kind"] == "element" }
           kids = kids.sort_by.with_index do |kid, i|

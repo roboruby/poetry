@@ -1074,6 +1074,8 @@ async function buildNode(spec: NodeSpec, parent: Parent, layout: Layout | undefi
       node.y = spec.y
     }
     node.setSharedPluginData(NS, "overlay", spec.overlay ? "1" : "")
+    const visible = spec.visible !== false
+    if (node.visible !== visible) node.visible = visible
     if (layout && layout.mode === "NONE") {
       // placed above
     } else if (spec.absolute && layout && "layoutPositioning" in node) {

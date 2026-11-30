@@ -94,7 +94,7 @@ browser.execute("document.fonts.load('16px Inter'); document.fonts.load('500 16p
   sleep 0.1
   break if browser.evaluate("document.fonts.check('16px Inter') && !!document.documentElement.dataset.poetryReady")
 end
-read = Poetry::Figma::Capture.new(browser.page).read(token_names.map { |entry| entry[:name] })
+read = Poetry::Figma::Capture.new(browser.page).read(token_names.map { |entry| entry[:name] }, hidden: true)
 root = read.fetch("cells").first.fetch("root")
 height = browser.evaluate("Math.ceil(document.documentElement.scrollHeight)").to_i
 browser.page.set_viewport(width: WIDTH, height: [height, 900].max, scale_factor: 2)

@@ -61,6 +61,16 @@ class LibraryTest < Minitest::Test
     assert_equal({ "variant" => { "to" => "style", "default" => "default" } }, found.dig("code", "axes"))
   end
 
+  def test_a_slot_whose_part_an_option_classes_names_that_option
+    card = REGISTRY["poetry/ui/card"].merge("options" => [{ "name" => "content_class" }, { "name" => "header_class" }])
+    with_options = Poetry::Figma::Library.new(registry: REGISTRY.merge("poetry/ui/card" => card), slots: SLOTS)
+    entry = with_options.components.find { |found| found["path"] == "poetry/ui/card" }
+    found = with_options.derive(entry, facts.dig("cells", "card|default"))
+
+    assert_equal({ "to" => "content", "class" => "content_class" }, found.dig("code", "slots", "Content"))
+    assert_equal({ "to" => "slot", "name" => "footer" }, found.dig("code", "slots", "Footer"))
+  end
+
   def test_png_names_match_the_plugin
     assert_equal "button--variant-outline--size-sm.png",
                  Poetry::Figma::Library.png_name("button", "variant=outline, size=sm")

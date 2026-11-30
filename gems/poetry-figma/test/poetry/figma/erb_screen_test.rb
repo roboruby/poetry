@@ -19,7 +19,11 @@ class ErbScreenTest < Minitest::Test
     badge = { "id" => "poetry/ui/badge", "name" => "Badge",
               "code" => { "helper" => "poetry_badge", "block" => "badge", "axes" => {}, "swaps" => {}, "slots" => {},
                           "required" => {}, "texts" => { "Label" => { "to" => "content" } } } }
-    { "components" => [accordion, badge], "textStyles" => [] }
+    card = { "id" => "poetry/ui/card", "name" => "Card",
+             "code" => { "helper" => "poetry_card", "block" => "card", "axes" => {}, "texts" => {}, "swaps" => {},
+                         "required" => {},
+                         "slots" => { "Content" => { "to" => "content", "class" => "content_class" } } } }
+    { "components" => [accordion, badge, card], "textStyles" => [] }
   end
 
   def layout(mode, gap: 0, counter: "MIN", grid: nil)
@@ -59,11 +63,13 @@ class ErbScreenTest < Minitest::Test
                   "slots" => { "Items" => { "layout" => layout("VERTICAL"),
                                             "children" => [item("Can I change?", "Yes.", open: true),
                                                            item("Can I cancel?", "Any time.", open: false)] } } }
+    spread = frame("div", layout("HORIZONTAL", gap: 185.53).merge("primary" => "SPACE_BETWEEN"),
+                   [text("Talk to sales")])
     grid = frame("div", layout("GRID", grid: { "columns" => 3, "rows" => 1, "columnGap" => 24, "rowGap" => 24 }),
                  [badge])
     spacer = frame("spacer", layout("VERTICAL"), [], height: 24, sizing: %w[FIXED FIXED])
     column = frame("div", layout("VERTICAL", gap: 24),
-                   [text("Plans"), spacer, grid, band, text("gone", hidden: true), accordion],
+                   [text("Plans"), spacer, grid, band, spread, text("gone", hidden: true), accordion],
                    width: 1024, sizing: %w[FIXED HUG])
     frame("Pricing", layout("VERTICAL", counter: "CENTER"), [column], width: 1440, sizing: %w[FIXED HUG])
   end
@@ -81,12 +87,26 @@ class ErbScreenTest < Minitest::Test
     assert_includes view, %(<div class="flex gap-4 bg-muted/50 border rounded-xl">)
   end
 
+  def test_a_spread_row_drops_the_spacing_figma_ignores
+    assert_includes view, %(<div class="flex justify-between">)
+  end
+
   def test_a_hidden_layer_is_left_out
     refute_includes view, "gone"
   end
 
   def test_an_instance_the_page_restyled_carries_its_classes
     assert_includes view, %(<%= poetry_badge(class: "bg-primary shadow-lg text-primary-foreground") { "New" } %>)
+  end
+
+  def test_a_slot_the_design_grows_is_grown_through_its_parts_class_option
+    card = { "kind" => "component", "id" => "poetry/ui/card", "name" => "card", "variant" => {}, "texts" => {},
+             "swaps" => {}, "sizing" => { "h" => "FILL", "v" => "FIXED" },
+             "slots" => { "Content" => { "layout" => layout("VERTICAL"), "grow" => true,
+                                         "children" => [text("$19")] } } }
+    view = Poetry::Figma::Erb.new(plan).render(frame("Pricing", layout("VERTICAL"), [card]))
+
+    assert_includes view, %(<%= poetry_card(content_class: "grow") do |card| %>)
   end
 
   def test_the_items_a_design_shows_open_are_server_rendered_open_with_every_items_content

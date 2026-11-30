@@ -114,6 +114,8 @@ module Poetry
           filled = snap.dig("slots", slot)
           next unless filled && !filled["children"].empty?
 
+          # A slot the design grows (a pricing card's body), through the option that classes its part.
+          arguments << "#{hint["class"]}: \"grow\"" if filled["grow"] && hint["class"]
           if hint["to"] == "content"
             content << { slot: slot, filled: filled }
           elsif hint["to"] == "items"
@@ -399,7 +401,10 @@ module Poetry
                     warn("a frame without auto layout keeps its children's order only")
                     []
                   end
-        if layout["gap"].to_f.positive? && layout["mode"] != "GRID"
+        # Spread apart (justify-between), Figma ignores the spacing it holds: only one
+        # bound to a spacing variable was the page's own gap.
+        spread = layout["primary"] == "SPACE_BETWEEN" && !layout["gapVar"]
+        if layout["gap"].to_f.positive? && layout["mode"] != "GRID" && !spread
           classes << spacing("gap", layout["gapVar"],
                              layout["gap"])
         end

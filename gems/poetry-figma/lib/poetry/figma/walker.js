@@ -7,7 +7,9 @@
 // walker writes).
 //
 // Returns { cells: [{ key, root }], tokens: { name: { light, dark } }, sizes }.
-(function (tokenNames) {
+// options.hidden: read closed panels too (see closedPanel).
+(function (tokenNames, options) {
+  const readHidden = !!(options && options.hidden);
   const STYLE = [
     "display", "position", "boxSizing", "flexDirection", "flexWrap", "justifyContent", "alignItems",
     "alignSelf", "alignContent", "flexGrow", "flexShrink", "flexBasis", "rowGap", "columnGap",
@@ -96,7 +98,11 @@
           rect: { x: r.left - origin.left, y: r.top - origin.top, w: r.width, h: r.height } });
       } else if (child.nodeType === Node.ELEMENT_NODE) {
         const childStyle = getComputedStyle(child);
-        if (childStyle.display === "none") continue;
+        if (childStyle.display === "none") {
+          const panel = readHidden && closedPanel(child, origin);
+          if (panel) node.children.push(panel);
+          continue;
+        }
         // Visually hidden (a screen-reader-only label): drawn nowhere, so left out.
         const childBox = child.getBoundingClientRect();
         if (childStyle.position === "absolute" && childBox.width <= 1 && childBox.height <= 1) continue;
@@ -104,6 +110,27 @@
       }
     }
     return node;
+  }
+
+  // A closed panel (an accordion item's answer: [hidden], a *-content part)
+  // is read open and marked hidden, then closed again: in Figma it is a
+  // hidden layer, so its content reaches the design and comes back in the
+  // view. Anything else display: none is drawn nowhere and left out.
+  function closedPanel(el, origin) {
+    if (!el.hasAttribute("hidden") || !/-content$/.test(el.getAttribute("data-slot") || "")) return null;
+    const hidden = el.getAttribute("hidden");
+    const closed = el.getAttribute("data-closed");
+    el.removeAttribute("hidden");
+    if (closed !== null) { el.removeAttribute("data-closed"); el.setAttribute("data-open", ""); }
+    try {
+      if (getComputedStyle(el).display === "none") return null;
+      const read = element(el, origin);
+      read.hidden = true;
+      return read;
+    } finally {
+      el.setAttribute("hidden", hidden);
+      if (closed !== null) { el.removeAttribute("data-open"); el.setAttribute("data-closed", closed); }
+    }
   }
 
   // Each token resolved by the browser, in light and in dark: a probe

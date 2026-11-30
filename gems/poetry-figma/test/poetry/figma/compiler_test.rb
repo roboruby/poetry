@@ -84,6 +84,21 @@ class CompilerTest < Minitest::Test
                  [placeholder["property"], placeholder.dig("fills", 0, "var"), placeholder.dig("fills", 0, "matched")]
   end
 
+  # A closed panel the walker read open: its content is kept, as a hidden
+  # layer, and the layers after it sit where the page draws them.
+  def test_a_closed_panel_is_a_hidden_layer_that_takes_no_part_in_the_layout
+    card = JSON.parse(JSON.generate(facts.dig("cells", "card|default")))
+    content = card["children"].find { |child| child.dig("attrs", "data-slot") == "card-content" }
+    footer = card["children"].find { |child| child.dig("attrs", "data-slot") == "card-footer" }
+    content["hidden"] = true
+    footer["rect"] = footer["rect"].merge("y" => content.dig("rect", "y"))
+    tree = compiler.variant(card, self_path: "poetry/ui/card")
+    names = tree["children"].map { |child| [child["name"], child.fetch("visible", true)] }
+
+    assert_equal [["card-header", true], ["card-content", false], ["card-footer", true]], names
+    assert_equal "spacing/6", tree.dig("layout", "gap", "var")
+  end
+
   def test_found_sizes_and_text_styles
     compile("card|default")
 

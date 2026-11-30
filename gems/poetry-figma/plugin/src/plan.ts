@@ -41,6 +41,8 @@ interface Base {
   grid?: { row: number; column: number; rowSpan?: number; columnSpan?: number }
   absolute?: boolean
   overlay?: boolean
+  // false: a hidden layer (a closed accordion item's answer)
+  visible?: boolean
 }
 export interface FrameSpec extends Base {
   type: "FRAME"; layout?: Layout; fills?: Paint[]; strokes?: Paint[]

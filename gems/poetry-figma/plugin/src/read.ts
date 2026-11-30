@@ -18,9 +18,12 @@ export interface SurfaceSnap {
   fill?: PaintSnap; stroke?: PaintSnap; weights?: number[]; radius?: number; radiusVar?: string
   shadows?: { x: number; y: number; blur: number; spread: number; alpha: number }[]
 }
+// A slot as an instance fills it; grow: it fills the instance's main axis where its main's does not.
+export interface SlotSnap { layout: LayoutSnap; children: Snap[]; grow?: boolean }
+
 export type Snap =
   | { kind: "component"; id: string; name: string; variant: Record<string, string>; texts: Record<string, string>
-      swaps: Record<string, string>; slots: Record<string, { layout: LayoutSnap; children: Snap[] }>
+      swaps: Record<string, string>; slots: Record<string, SlotSnap>
       sizing: { h: string; v: string }; width: number
       look?: SurfaceSnap; textColor?: string }
   | { kind: "icon"; name: string; size?: number; color?: PaintSnap }
@@ -91,9 +94,10 @@ async function readInstance(node: InstanceNode, id: string): Promise<Snap> {
       swaps[name] = swappedId.startsWith("icon/") ? swappedId.slice(5) : (swapped ? swapped.name : "")
     }
   }
-  const slots: Record<string, { layout: LayoutSnap; children: Snap[] }> = {}
+  const slots: Record<string, SlotSnap> = {}
   for (const slot of ownSlots(node)) {
     slots[slot.name] = { layout: await layoutOf(slot), children: await readChildren(slot) }
+    if (await grows(slot)) slots[slot.name].grow = true
   }
   const main = await node.getMainComponentAsync()
   const look = main ? await lookOverride(node, main) : undefined
@@ -139,6 +143,14 @@ async function textColorOverride(node: InstanceNode, main: ComponentNode): Promi
     if (a && a !== b) return a
   }
   return undefined
+}
+
+// Whether a slot fills its instance's main axis where its main's does not
+// (a pricing card's body, grown so the buttons line up at the bottom).
+async function grows(slot: SlotNode): Promise<boolean> {
+  if (slot.layoutGrow !== 1) return false
+  const mainSlot = await figma.getNodeByIdAsync(slot.id.split(";").pop() || "")
+  return !(mainSlot && "layoutGrow" in mainSlot && (mainSlot as SlotNode).layoutGrow === 1)
 }
 
 // The slots that belong to this instance, not to an instance nested in it.

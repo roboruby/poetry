@@ -236,6 +236,12 @@ module Poetry
             code[kind == :text ? "texts" : "slots"][property] = { "to" => "content" }
           end
         end
+        # A slot whose part the host restyles through an option (Card's content_class:).
+        option_names = Array(@registry.dig(component["path"], "options")).map { |option| option["name"].to_s }
+        code["slots"].each_value do |hint|
+          part = hint["to"] == "content" ? "content" : hint["name"]
+          hint["class"] = "#{part}_class" if part && option_names.include?("#{part}_class")
+        end
         { "roles" => roles, "properties" => properties, "code" => code }
       end
 

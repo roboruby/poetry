@@ -123,7 +123,13 @@ writes `poetry_*` calls for the instances and Tailwind markup for the rest:
 grids, fills, borders, radii and shadows as classes, spacers as margins, a
 capped centered column as `mx-auto w-full max-w-5xl`, a restyled instance's
 root and text color as its `class:`, the accordion items the design shows
-open as `open:`.
+open as `open:`, and a slot the design grows (a pricing card's body) as its
+part's class option (`content_class: "grow"`).
+
+A screen's closed panels reach Figma too: the capture reads each closed
+`*-content` part open, then closes it again, and it becomes a hidden layer.
+A designer opens an item by showing its layer, and every item's content
+comes back in the view, closed or not.
 
 ```bash
 exe/poetry-figma send read-design "Pricing · 1440" tmp/pricing.json

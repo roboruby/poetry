@@ -5,9 +5,15 @@ Poetry notes (Components Library - Figma Integration Plan).
 
 ## Rules
 
-- **Never delete and recreate a main component.** Update it in place (clear its
-  children, rebuild, keep the node). Its key is what every instance in every
-  other file links to.
+- **Never delete and recreate a main component, nor its layers.** Update it in
+  place, keeping the node and restyling its children where they stand. Its
+  key is what every instance in every other file links to, and its layers'
+  ids are what every override on those instances is keyed to.
+- A screen's closed panels are read open by the walker (`hidden: true`, a
+  `[hidden]` `*-content` part, opted into by `Capture#read(hidden: true)`)
+  and built as hidden layers (`"visible": false`); the compiler lays out
+  their parent from its shown children only. The library capture leaves
+  them out: a component's preview draws what it draws.
 - Every object the applier makes carries its plan id in shared plugin data
   (namespace `poetry`); lookups go by that id first, then by name.
 - A binding is kept only when the token's value is what Chrome drew. Never bind

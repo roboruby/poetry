@@ -87,13 +87,16 @@ module Poetry
       # The page's facts with each element's declared values merged in.
       #
       # @param token_names [Array<String>] the color tokens to resolve in light and dark
+      # @param hidden [Boolean] read closed panels too, marked hidden (a screen's accordion answers)
       # @return [Hash] {"cells" => [...], "tokens" => {...}}
-      def read(token_names)
+      def read(token_names, hidden: false)
         command("DOM.enable")
         command("CSS.enable")
         document = command("DOM.getDocument", depth: 0).dig("root", "nodeId")
         force_states(document)
-        json = @page.evaluate("JSON.stringify((#{WALKER.strip.delete_suffix(";")})(#{JSON.generate(token_names)}))")
+        walker = WALKER.strip.delete_suffix(";")
+        arguments = [token_names, { hidden: }].map { |argument| JSON.generate(argument) }.join(", ")
+        json = @page.evaluate("JSON.stringify((#{walker})(#{arguments}))")
         facts = JSON.parse(json)
         declared = declarations(document)
         facts.fetch("cells").each { |cell| merge(cell.fetch("root"), declared) }
