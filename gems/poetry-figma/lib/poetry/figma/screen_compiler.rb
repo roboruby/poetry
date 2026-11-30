@@ -378,20 +378,6 @@ module Poetry
         nil
       end
 
-      # The named icons a component draws itself, not those of a nested one.
-      def own_icons(el, out = [])
-        Array(el["children"]).each do |kid|
-          next unless kid["kind"] == "element"
-
-          if kid["tag"] == "svg"
-            out << kid if icon_name(kid)
-          elsif !kid.dig("attrs", "data-component")
-            own_icons(kid, out)
-          end
-        end
-        out
-      end
-
       def difference(page, library)
         if page[0] == library[0]
           "drawings"
@@ -490,23 +476,6 @@ module Poetry
                elsif hint["to"] == "option" && hint["name"] == "placeholder" then %w[input textarea]
                end
         tags && own_controls(el).find { |control| tags.include?(control["tag"]) }
-      end
-
-      # What a control shows: its value, else its placeholder.
-      def field_text(control)
-        value = control.dig("input", "value").to_s
-        value.empty? ? control.dig("input", "placeholder").to_s : value
-      end
-
-      # The form controls a component draws itself, not those of a nested one.
-      def own_controls(el, out = [])
-        out << el if %w[input textarea select].include?(el["tag"])
-        Array(el["children"]).each do |kid|
-          next unless kid["kind"] == "element" && !kid.dig("attrs", "data-component")
-
-          own_controls(kid, out)
-        end
-        out
       end
 
       def text_of(part)

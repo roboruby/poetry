@@ -16,7 +16,7 @@ module FigmaFixtures
     Poetry::Figma::Tokens.color_names(File.read(File.join(FIXTURES, "tokens.css")))
   end
 
-  def compiler
+  def compiler(codes: {})
     collection = Poetry::Figma::Tokens.color_collection(color_names, facts.dig("tokens", "colors"))
     colors = collection["variables"].to_h { |variable| [variable["name"], variable["values"]] }
     icons = %w[plus circle-alert].to_h do |name|
@@ -26,7 +26,7 @@ module FigmaFixtures
       colors: colors, spacing: 4.0, radius: 10.0,
       radius_names: Poetry::Figma::Tokens.radius_names(File.read(File.join(FIXTURES, "tailwind-theme.css"))),
       components: %w[poetry/ui/button poetry/ui/badge poetry/ui/input poetry/ui/alert poetry/ui/card],
-      icon_shapes: icons
+      icon_shapes: icons, codes: codes
     )
   end
 

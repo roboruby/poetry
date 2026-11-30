@@ -74,8 +74,9 @@ module Poetry
       # @param text_properties [Hash{String => String, nil}] component => the TEXT property its content sets
       # @param component_sizes [Hash{String => Hash{String => Array<Float>}}] component => variant key => [w, h]
       # @param [String] mode
+      # @param codes [Hash{String => Hash}] component => its ERB hints (texts, swaps), for its instances in others
       def initialize(colors:, spacing:, radius:, radius_names: {}, components: [], icon_shapes: {},
-                     text_properties: {}, component_sizes: {}, mode: "light")
+                     text_properties: {}, component_sizes: {}, mode: "light", codes: {})
         @colors = colors
         # The color mode Chrome drew in: a token's value in it is what a binding is checked against.
         @mode = mode
@@ -86,6 +87,8 @@ module Poetry
         @icon_shapes = icon_shapes
         @text_properties = text_properties
         @component_sizes = component_sizes
+        # Each component's ERB hints (its text, swap and slot properties), for the instances of it inside others.
+        @codes = codes
         @sizes = {}
         @text_styles = {}
         @icons = {}
@@ -1263,7 +1266,70 @@ module Poetry
                  "sizing" => sizing(el, ctx) }
         text_property = @text_properties.fetch(target, "Label")
         node["texts"] = { text_property => runs.join(" ") } if !runs.empty? && text_property
+        nested_content(node, el, target, props)
         node
+      end
+
+      # What a component inside another shows of its own (a table's filter
+      # Input, its value; a pager's Previous Button, its leading chevron),
+      # carried by that component's properties.
+      def nested_content(node, el, target, props)
+        code = @codes[target] || {}
+        (code["texts"] || {}).each do |property, hint|
+          tags = if hint["to"] == "selected" then %w[select]
+                 elsif hint["to"] == "option" && hint["name"] == "placeholder" then %w[input textarea]
+                 end
+          control = tags && own_controls(el).find { |each| tags.include?(each["tag"]) }
+          (node["texts"] ||= {})[property] = field_text(control) if control
+        end
+        icon = own_icons(el).first
+        return unless icon
+
+        first_text = text_runs(el).map { |run| run.dig("rect", "x").to_f }.min
+        (code["swaps"] || {}).each do |property, hint|
+          icon_only = props["size"].to_s.start_with?("icon")
+          # A text's leading icon only: one after the text is a trailing slot, not this one.
+          next unless icon_only || (hint["toggle"] && first_text && icon.dig("rect", "x").to_f < first_text)
+
+          (node["swaps"] ||= {})[property] = "icon/#{icon_name(icon)}"
+          (node["toggles"] ||= {})[hint["toggle"]] = true if hint["toggle"] && !icon_only
+        end
+      end
+
+      def text_runs(el, out = [])
+        Array(el["children"]).each { |kid| kid["kind"] == "text" ? out << kid : text_runs(kid, out) }
+        out
+      end
+
+      # The named icons a component draws itself, not those of a nested one.
+      def own_icons(el, out = [])
+        Array(el["children"]).each do |kid|
+          next unless kid["kind"] == "element"
+
+          if kid["tag"] == "svg"
+            out << kid if icon_name(kid)
+          elsif !kid.dig("attrs", "data-component")
+            own_icons(kid, out)
+          end
+        end
+        out
+      end
+
+      # What a control shows: its value, else its placeholder.
+      def field_text(control)
+        value = control.dig("input", "value").to_s
+        value.empty? ? control.dig("input", "placeholder").to_s : value
+      end
+
+      # The form controls a component draws itself, not those of a nested one.
+      def own_controls(el, out = [])
+        out << el if %w[input textarea select].include?(el["tag"])
+        Array(el["children"]).each do |kid|
+          next unless kid["kind"] == "element" && !kid.dig("attrs", "data-component")
+
+          own_controls(kid, out)
+        end
+        out
       end
 
       def collect_text(el, runs)

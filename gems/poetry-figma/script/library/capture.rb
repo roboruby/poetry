@@ -713,6 +713,7 @@ compiler = Poetry::Figma::Compiler.new(
     [component["path"], component["axes"].select { |axis| axis["kind"] == "style" }.map { |axis| axis["name"] }]
   end,
   text_properties: text_properties,
+  codes: derived.transform_values { |found| found["code"] },
   component_sizes: built.to_h do |component|
     style = component["axes"].select { |axis| axis["kind"] == "style" }
     [component["path"], component["variants"].each_with_index.filter_map do |variant, index|

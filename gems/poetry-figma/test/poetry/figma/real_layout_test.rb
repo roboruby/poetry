@@ -213,6 +213,27 @@ class RealLayoutTest < Minitest::Test
     assert_equal ["FIXED", 7.92], [text.dig("sizing", "h"), text["w"]]
   end
 
+  # A data table holds an Input with a value and a pager's Previous Button with a leading chevron:
+  # each instance carries its own content, not just its variant.
+  def test_a_nested_component_carries_its_value_and_leading_icon
+    codes = { "poetry/ui/input" => { "texts" => { "Placeholder" => { "to" => "option", "name" => "placeholder" } } },
+              "poetry/ui/button" => { "texts" => { "Label" => { "to" => "content" } },
+                                      "swaps" => { "Leading" => { "name" => "leading",
+                                                                  "toggle" => "Leading icon" } } } }
+    input = el("input", { "w" => 200, "h" => 32 }, attrs: { "data-component" => "input" },
+                                                   input: { "value" => "inv", "placeholder" => "Filter" })
+    drawing = facts.dig("cells", "icons|icon=plus", "svg")
+    chevron = el("svg", { "x" => 8, "y" => 10, "w" => 16, "h" => 16 }, attrs: { "data-icon" => "plus" }, svg: drawing)
+    button = el("button", { "y" => 40, "w" => 100, "h" => 36 },
+                attrs: { "data-component" => "button", "data-size" => "default" },
+                children: [chevron, word("Previous", 28, 60)])
+    table = compiler(codes: codes).variant(el("div", { "w" => 300, "h" => 80 }, children: [input, button]))
+    held = table["children"]
+
+    assert_equal({ "Placeholder" => "inv" }, held.first["texts"])
+    assert_equal [{ "Leading" => "icon/plus" }, { "Leading icon" => true }], held.last.values_at("swaps", "toggles")
+  end
+
   # An unchecked box keeps its check in place, invisible (visibility: hidden).
   def test_an_element_kept_in_place_but_not_drawn_is_a_hidden_layer
     glyph = el("i", { "x" => 1, "y" => 1, "w" => 14, "h" => 14 })

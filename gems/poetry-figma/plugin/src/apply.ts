@@ -1095,6 +1095,8 @@ async function update(node: SceneNode, spec: NodeSpec, parent: Parent, layout: L
         const key = Object.keys(instance.componentProperties).find((k) => k.split("#")[0] === name)
         if (key) instance.setProperties({ [key]: value })
       }
+      // Its icon and the booleans that show it, as the variant has them (a pager's chevron).
+      setNested(instance, { toggles: spec.toggles, swaps: spec.swaps }, ctx, spec.name)
       size(instance, spec.sizing, parent)
       break
     }
