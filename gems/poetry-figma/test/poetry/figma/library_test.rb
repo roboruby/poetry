@@ -71,6 +71,18 @@ class LibraryTest < Minitest::Test
     assert_equal({ "to" => "slot", "name" => "footer" }, found.dig("code", "slots", "Footer"))
   end
 
+  def test_a_component_that_is_on_or_off_gets_a_checked_axis
+    switch = { "helper" => "poetry_switch", "styles" => [],
+               "options" => [{ "name" => "checked", "type" => "boolean", "default" => false }] }
+    entry = Poetry::Figma::Library.new(registry: { "poetry/ui/switch" => switch }, slots: {}).components.first
+    axis = entry["axes"].find { |found| found["name"] == "checked" }
+
+    assert_equal %w[false true], axis["values"]
+    assert_equal({ "checked" => true }, axis.dig("options", "true"))
+    assert_includes(entry["variants"].map { |variant| variant["key"] }, "checked=true")
+    assert_equal({ checked: false }, Poetry::Figma::Library.overrides(entry["axes"], { "checked" => "false" }))
+  end
+
   def test_png_names_match_the_plugin
     assert_equal "button--variant-outline--size-sm.png",
                  Poetry::Figma::Library.png_name("button", "variant=outline, size=sm")

@@ -58,7 +58,8 @@ class CompilerTest < Minitest::Test
                  tree.dig("layout", "grid", "columns")
     icon = tree["children"].find { |node| node["type"] == "ICON" }
 
-    assert_equal [{ "row" => 0, "column" => 0, "rowSpan" => 1, "columnSpan" => 1 }, "Icon"],
+    # The icon is nudged down 2px (translate-y-0.5) in its 20px row: the middle of its cell.
+    assert_equal [{ "row" => 0, "column" => 0, "rowSpan" => 1, "columnSpan" => 1, "vAlign" => "CENTER" }, "Icon"],
                  [icon["grid"], icon["swap"]]
     assert_equal(%w[Title Description], nodes(tree).filter_map { |node| node["property"] })
   end

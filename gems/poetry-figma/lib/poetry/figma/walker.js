@@ -19,7 +19,7 @@
     "borderBottomWidth", "borderLeftWidth", "borderTopStyle", "borderRightStyle", "borderBottomStyle",
     "borderLeftStyle", "borderTopLeftRadius", "borderTopRightRadius", "borderBottomRightRadius",
     "borderBottomLeftRadius", "backgroundImage", "opacity", "boxShadow", "fontFamily", "fontSize",
-    "fontWeight", "fontStyle", "lineHeight", "letterSpacing", "textAlign", "textTransform",
+    "fontWeight", "fontStyle", "lineHeight", "letterSpacing", "textAlign", "textTransform", "verticalAlign", "transform", "translate",
     "textDecorationLine", "whiteSpace", "overflowX", "overflowY", "width", "height", "minWidth",
     "minHeight", "visibility", "textOverflow", "aspectRatio"
   ];
@@ -71,6 +71,22 @@
       node.svg = svgMarkup(el, cs);
       return node;
     }
+    // An image (an avatar, a logo) is read as pixels, at up to twice its drawn size:
+    // Figma fills its frame with them. One from another origin cannot be read and
+    // stays an empty frame.
+    if (node.tag === "img" && el.complete && el.naturalWidth > 0) {
+      try {
+        const f = Math.min(1, (node.rect.w * 2) / el.naturalWidth);
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(el.naturalWidth * f));
+        canvas.height = Math.max(1, Math.round(el.naturalHeight * f));
+        canvas.getContext("2d").drawImage(el, 0, 0, canvas.width, canvas.height);
+        const data = canvas.toDataURL("image/png");
+        if (data.length < 400000) node.image = { data, fit: cs.objectFit };
+      } catch (error) {
+        // a tainted canvas: left as a frame
+      }
+    }
     if (node.tag === "input" || node.tag === "textarea") {
       const placeholder = getComputedStyle(el, "::placeholder");
       node.input = { value: el.value, placeholder: el.placeholder, placeholderColor: placeholder.color,
@@ -106,7 +122,11 @@
         // Visually hidden (a screen-reader-only label): drawn nowhere, so left out.
         const childBox = child.getBoundingClientRect();
         if (childStyle.position === "absolute" && childBox.width <= 1 && childBox.height <= 1) continue;
-        node.children.push(element(child, origin));
+        const read = element(child, origin);
+        // Kept in its place but not drawn (visibility: hidden, an unchecked box's
+        // check): a hidden layer. Only where it starts; what it holds inherits it.
+        if (childStyle.visibility !== "visible" && cs.visibility === "visible") read.invisible = true;
+        node.children.push(read);
       }
     }
     // A scrolled container (a transcript at its latest message) shows a window

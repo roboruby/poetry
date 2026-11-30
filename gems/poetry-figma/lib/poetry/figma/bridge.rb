@@ -45,12 +45,17 @@ module Poetry
       # @param port [Integer]
       # @param dir [String] the directory /files serves
       # @param log [IO, nil]
-      def initialize(port: PORT, dir: Dir.pwd, log: $stdout)
+      # @param poll_wait [Numeric] how long a poll waits for a command
+      def initialize(port: PORT, dir: Dir.pwd, log: $stdout, poll_wait: POLL_WAIT)
         @port = port
         @dir = File.expand_path(dir)
         @log = log
+        @poll_wait = poll_wait
         @commands = Queue.new
         @results = {}
+        # Commands whose caller stopped waiting (answered 504): never handed to
+        # a plugin later, and a late result is dropped.
+        @abandoned = {}
         @lock = Mutex.new
         @arrived = ConditionVariable.new
         @last_poll = nil
@@ -148,10 +153,18 @@ module Poetry
         idle = @last_poll ? (Time.now - @last_poll).round : nil
         say(idle ? "poll after #{idle}s idle" : "first poll") if idle.nil? || idle > 30
         @last_poll = Time.now
-        deadline = Time.now + POLL_WAIT
+        deadline = Time.now + @poll_wait
         loop do
           begin
-            return json(200, @commands.pop(true))
+            command = @commands.pop(true)
+            # Queued while no plugin was polling and given up on since: the next
+            # plugin to open would run it in whatever file that is (setup slices
+            # of a robosite apply landed in another file that way).
+            if @lock.synchronize { @abandoned.delete(command["id"]) }
+              say "dropped #{command["id"]}: its caller stopped waiting"
+              next
+            end
+            return json(200, command)
           rescue ThreadError
             nil
           end
@@ -170,8 +183,10 @@ module Poetry
         @lock.synchronize do
           until @results.key?(id)
             remaining = deadline - Time.now
-            return json(504, "error" => "the plugin did not answer #{request["op"]} in time (is it running?)") if
-              remaining <= 0
+            if remaining <= 0
+              @abandoned[id] = true
+              return json(504, "error" => "the plugin did not answer #{request["op"]} in time (is it running?)")
+            end
 
             @arrived.wait(@lock, remaining)
           end
@@ -181,7 +196,8 @@ module Poetry
 
       def result(id, body)
         @lock.synchronize do
-          @results[id] = body
+          # A result its caller stopped waiting for has no one to read it.
+          @results[id] = body unless @abandoned.delete(id)
           @arrived.broadcast
         end
         say "result #{id}: #{body.bytesize} bytes#{" #{body}" if body.bytesize < 2000}"

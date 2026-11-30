@@ -10,7 +10,7 @@
 //
 // The window's own Review panel asks for the same review directly.
 
-import { apply, exportVariants, message, poetryPage, variantNodes } from "./apply"
+import { apply, exportVariants, message, type Options, poetryPage, variantNodes } from "./apply"
 import { review } from "./review"
 import { pngName } from "./names"
 import type { Plan } from "./plan"
@@ -38,13 +38,13 @@ figma.ui.onmessage = async (msg: { type: string; id: string; op: string; payload
   }
 }
 
-async function run(op: string, payload: { plan?: Plan }): Promise<Record<string, unknown>> {
+async function run(op: string, payload: { plan?: Plan; options?: Options }): Promise<Record<string, unknown>> {
   switch (op) {
     case "status":
       return status()
     case "apply": {
       if (!payload.plan) throw new Error("apply needs a plan")
-      const report = await apply(payload.plan)
+      const report = await apply(payload.plan, payload.options || {})
       figma.notify(`Poetry: ${report.created} created, ${report.updated} updated, ${report.unchanged} unchanged`)
       return { report, plan: payload.plan.hash }
     }

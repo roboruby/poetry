@@ -34,6 +34,27 @@ class BridgeTest < Minitest::Test
     assert_equal [200, "Untitled"], [status, JSON.parse(body)["file"]]
   end
 
+  def test_a_command_given_up_on_never_reaches_a_plugin
+    subject = Poetry::Figma::Bridge.new(port: 0, dir: Dir.pwd, log: nil, poll_wait: 0.2)
+    status, = subject.respond("POST", "/command", JSON.generate("op" => "eval", "wait" => 0.1))
+
+    assert_equal 504, status
+    # A plugin opening later (in another file) is handed nothing.
+    assert_equal 204, subject.respond("GET", "/poll", "").first
+
+    # A command still waited on is handed over as before.
+    caller = Thread.new { subject.respond("POST", "/command", JSON.generate("op" => "status", "wait" => 5)) }
+    command = nil
+    20.times do
+      status, _, body = subject.respond("GET", "/poll", "")
+      command = JSON.parse(body) if status == 200
+      break if command
+    end
+    subject.respond("POST", "/result/#{command["id"]}", JSON.generate("ok" => true))
+
+    assert_equal 200, caller.value.first
+  end
+
   def test_saves_a_review_the_plugin_sends
     Dir.mktmpdir do |dir|
       subject = bridge(dir)

@@ -102,7 +102,8 @@ module Poetry
       end
 
       # The options a variant renders with: style values as symbols, the
-      # open axis as the open: option, the disabled state as disabled: true.
+      # open axis as the open: option, the checked axis as checked:, the
+      # disabled state as disabled: true.
       # Hover, pressed and focus are not options (the capture forces them).
       #
       # @param axes [Array<Hash>]
@@ -117,6 +118,7 @@ module Poetry
           when nil, "style" then out[axis["name"].to_sym] = value.to_sym
           # Said either way: an example may render its overlay open, or its control disabled.
           when "open" then out[:open] = value == "true"
+          when "checked" then out[:checked] = value == "true"
           when "state" then out[:disabled] = value == "disabled" if axis.fetch("options", {}).key?("disabled")
           end
         end
@@ -270,7 +272,8 @@ module Poetry
 
       private
 
-      # The axes a component's options give it: open (a boolean open: option)
+      # The axes a component's options give it: open (a boolean open: option),
+      # checked (a checked: option that is off or on, Checkbox's and Switch's),
       # and state (disabled, when it has a boolean disabled: option).
       def option_axes(entry)
         options = Array(entry["options"]).to_h { |option| [option["name"], option] }
@@ -281,6 +284,12 @@ module Poetry
           other = default == "true" ? "false" : "true"
           axes << { "name" => "open", "values" => %w[false true], "default" => default, "kind" => "open",
                     "options" => { other => { "open" => other == "true" } } }
+        end
+        checked = options["checked"]
+        if checked && [true, false].include?(checked["default"])
+          axes << { "name" => "checked", "values" => %w[false true], "default" => checked["default"].to_s,
+                    "kind" => "checked",
+                    "options" => { "false" => { "checked" => false }, "true" => { "checked" => true } } }
         end
         disabled = options["disabled"]
         if disabled && disabled["type"] == "boolean"

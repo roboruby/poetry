@@ -34,7 +34,7 @@ module Poetry
       def initialize(library:, **)
         @library = library.to_h { |component| [component["id"], component] }
         style_axes = @library.transform_values do |component|
-          component["axes"].map { |axis| axis["name"] } - %w[state open]
+          component["axes"].map { |axis| axis["name"] } - %w[state open checked]
         end
         super(components: style_axes, **)
         @placed = []
@@ -80,6 +80,16 @@ module Poetry
         code = spec["code"] || {}
         prefix = title.tr("_", "-")
         props = Array(@components[target]).to_h { |axis| [axis, el.dig("attrs", "data-#{axis}")] }.compact
+        # On or off as the page has it (aria-checked; data-checked when that is all there is).
+        if spec["axes"].any? { |axis| axis["name"] == "checked" }
+          on = if el.dig("attrs",
+                         "aria-checked")
+                 el.dig("attrs", "aria-checked") == "true"
+               else
+                 el.dig("attrs", "data-checked")
+               end
+          props["checked"] = on ? "true" : "false"
+        end
         tree = pick_variant(spec, props)["tree"]
         layers = layers_by_property(tree)
         parts = own_parts(el, prefix)
@@ -87,6 +97,7 @@ module Poetry
         slots = {}
         hidden = []
         text_fills = {}
+        text_looks = {}
         grow = []
         empty = []
         swaps = {}
@@ -113,10 +124,14 @@ module Poetry
           end
 
           texts[property] = text_of(part)
-          # The page may color a part its own way (a card on the primary surface).
-          fills = text_fills_of(part, ctx)
+          # The page may color a part its own way (a card on the primary surface), or set
+          # its type its own way (a table's links underlined, a status badge in capitals).
+          drawn = text_node_of(part, ctx)
+          fills = drawn && drawn["fills"]
           layer = layers[property]
           text_fills[layer["name"]] = fills if layer && fills && differs?(fills, layer["fills"])
+          look = layer && drawn && text_look(drawn, layer)
+          text_looks[layer["name"]] = look if look && !look.empty?
         end
 
         (code["slots"] || {}).each do |property, hint|
@@ -152,6 +167,7 @@ module Poetry
         node["slots"] = slots unless slots.empty?
         node["hidden"] = hidden.compact.uniq unless hidden.compact.empty?
         node["textFills"] = text_fills unless text_fills.empty?
+        node["textLooks"] = text_looks unless text_looks.empty?
         node["grow"] = grow unless grow.empty?
         node["empty"] = empty unless empty.empty?
         node["swaps"] = swaps unless swaps.empty?
@@ -183,12 +199,29 @@ module Poetry
 
       # The fills of the text a part draws, as the page colors it.
       def text_fills_of(part, ctx)
+        text_node_of(part, ctx)&.dig("fills")
+      end
+
+      # The text a page part draws, compiled as the page has it.
+      def text_node_of(part, ctx)
         bare = part.merge("attrs" => (part["attrs"] || {}).except("data-component", "data-slot"))
         node = element(bare, ctx)
         node = Array(node["children"]).find do |child|
           child["type"] == "TEXT"
         end until node.nil? || node["type"] == "TEXT"
-        node && node["fills"]
+        node
+      end
+
+      # How the page sets a text unlike the library's layer: its text style (weight,
+      # size, tracking), its case and its decoration.
+      def text_look(drawn, layer)
+        look = {}
+        look["style"] = drawn["style"] if drawn["style"] && drawn["style"] != layer["style"]
+        look["case"] = drawn["case"] || "ORIGINAL" if (drawn["case"] || "ORIGINAL") != (layer["case"] || "ORIGINAL")
+        if (drawn["decoration"] || "NONE") != (layer["decoration"] || "NONE")
+          look["decoration"] = drawn["decoration"] || "NONE"
+        end
+        look
       end
 
       # The page parts the instance's properties carry: named parts, and the

@@ -22,10 +22,11 @@ module Poetry
       # The one font family the generated library uses where a theme names none (Matt, 2026-11-27).
       FONT = "Inter"
       # CSS justify-content to Figma's primary-axis alignment.
-      JUSTIFY = { "center" => "CENTER", "flex-end" => "MAX", "end" => "MAX", "right" => "MAX",
+      JUSTIFY = { "center" => "CENTER", "flex-end" => "MAX", "end" => "MAX", "flow-end" => "MAX", "right" => "MAX",
                   "space-between" => "SPACE_BETWEEN" }.freeze
       # CSS align-items to Figma's counter-axis alignment.
-      ALIGN = { "center" => "CENTER", "flex-end" => "MAX", "end" => "MAX", "baseline" => "BASELINE" }.freeze
+      ALIGN = { "center" => "CENTER", "flex-end" => "MAX", "end" => "MAX", "flow-end" => "MAX", "self-end" => "MAX",
+                "baseline" => "BASELINE" }.freeze
       # CSS text-align to Figma's.
       TEXT_ALIGN = { "center" => "CENTER", "right" => "RIGHT", "end" => "RIGHT", "justify" => "JUSTIFIED" }.freeze
       # Font weights to the names text styles carry.
@@ -147,8 +148,9 @@ module Poetry
 
       def element(el, ctx)
         node = remember(built_element(el, ctx), el)
-        # A closed panel the walker read open: a hidden layer.
-        node["visible"] = false if el["hidden"]
+        # A closed panel the walker read open, or an element kept in place but
+        # not drawn (visibility: hidden): a hidden layer.
+        node["visible"] = false if el["hidden"] || el["invisible"]
         node
       end
 
@@ -181,6 +183,12 @@ module Poetry
         end
 
         frame = box(el, ctx, name)
+        mark_displaced(kids)
+        # An image's pixels fill its frame, cropped as object-fit: cover (and fill) crop, contain fits.
+        if el["image"]
+          frame["image"] = { "data" => el.dig("image", "data").sub(%r{\Adata:image/[a-z+]+;base64,}, ""),
+                             "scaleMode" => el.dig("image", "fit") == "contain" ? "FIT" : "FILL" }
+        end
         # A hidden child (a closed panel, read open) takes no part in how its parent lays out.
         shown = kids.reject { |kid| kid["hidden"] }
         layout = layout(el, shown)
@@ -204,7 +212,7 @@ module Poetry
                  end
           node["grid"] = grid_position(kid, layout, el) if layout["mode"] == "GRID"
           # Out of the flow in CSS (a slider's thumb, a select's chevron): out of auto layout in Figma.
-          node["absolute"] = true if kid["kind"] == "element" && OUT_OF_FLOW.include?(kid.dig("style", "position"))
+          node["absolute"] = true if kid["kind"] == "element" && out_of_flow?(kid)
           # An open overlay's panel: drawn outside the component, which does not clip it.
           if kid["portaled"]
             node["absolute"] = true
@@ -217,6 +225,7 @@ module Poetry
           node
         end
         add_spacers(frame, kids, gaps, layout) if gaps
+        keep_filling_children(frame)
         wrap_items(frame, kids, layout) if ctx.nil?
         keep_root_height(frame, el, layout) if ctx.nil?
         role = @roles[name]
@@ -224,6 +233,20 @@ module Poetry
         texts = frame["children"].select { |child| child["type"] == "TEXT" }
         texts.first["property"] ||= role[:text] if role&.key?(:text) && texts.length == 1
         frame
+      end
+
+      # A frame that hugs an axis on which every child fills (a block wrapper around
+      # a full-width menu) has nothing to size it in Figma, which collapses it and its
+      # children to a pixel: there, the children keep the size Chrome gave them.
+      def keep_filling_children(frame)
+        flow = frame["children"].reject { |child| child["absolute"] || child["visible"] == false }
+        return if flow.empty?
+
+        %w[h v].each do |axis|
+          next unless frame.dig("sizing", axis) == "HUG" && flow.all? { |child| child.dig("sizing", axis) == "FILL" }
+
+          flow.each { |child| child["sizing"] = child["sizing"].merge(axis => "FIXED") }
+        end
       end
 
       def remember(node, el)
@@ -246,7 +269,7 @@ module Poetry
       def measured_gaps(el, kids, layout)
         return nil unless %w[VERTICAL HORIZONTAL].include?(layout["mode"]) && !layout["wrap"]
         return nil unless kids.length > 1 && kids.all? { |kid| kid["kind"] == "element" }
-        return nil if kids.any? { |kid| OUT_OF_FLOW.include?(kid.dig("style", "position")) }
+        return nil if kids.any? { |kid| out_of_flow?(kid) }
         return nil if el.dig("style", "flexDirection").to_s.end_with?("reverse")
 
         start, size = layout["mode"] == "VERTICAL" ? %w[y h] : %w[x w]
@@ -324,9 +347,49 @@ module Poetry
         node
       end
 
+      # Out of the flow: absolute or fixed, or sticky and drawn away from where the
+      # flow put it (see mark_displaced).
+      def out_of_flow?(kid)
+        OUT_OF_FLOW.include?(kid.dig("style", "position")) || kid["displaced"]
+      end
+
+      # A sticky child drawn over an earlier sibling (a table's last column pinned to
+      # the right of a table that scrolls sideways), or a child translated off its
+      # place when it is its parent's only child (a switch's thumb, a progress bar's
+      # indicator), sits where Chrome drew it, not where the flow would put it: out
+      # of the flow, at its drawn place.
+      def mark_displaced(kids)
+        placed = []
+        # Only a lone child is moved out for a translation: among siblings it would leave a hole.
+        alone = kids.one? { |kid| kid["kind"] == "element" && !OUT_OF_FLOW.include?(kid.dig("style", "position")) }
+        kids.each do |kid|
+          next unless kid["kind"] == "element"
+
+          sticky = kid.dig("style", "position") == "sticky" && placed.any? do |before|
+            overlap?(before["rect"], kid["rect"])
+          end
+          kid["displaced"] = true if sticky || (alone && translated?(kid))
+          placed << kid unless out_of_flow?(kid)
+        end
+      end
+
+      # Moved off its place in the flow by a translation (a switch's thumb when on,
+      # translate-x): drawn where Chrome drew it.
+      def translated?(kid)
+        moves = kid.dig("style", "translate").to_s.scan(/-?[\d.]+px/).map(&:to_f)
+        matrix = kid.dig("style", "transform").to_s[/\Amatrix\(([^)]*)\)/, 1]
+        moves += matrix.split(",").map(&:to_f).last(2) if matrix
+        moves.any? { |move| move.abs > 0.5 }
+      end
+
+      def overlap?(one, other)
+        one["x"] < other["x"] + other["w"] - 1 && other["x"] < one["x"] + one["w"] - 1 &&
+          one["y"] < other["y"] + other["h"] - 1 && other["y"] < one["y"] + one["h"] - 1
+      end
+
       # Whether every in-flow element child grows.
       def all_grow?(kids)
-        flow = kids.select { |kid| kid["kind"] == "element" && !OUT_OF_FLOW.include?(kid.dig("style", "position")) }
+        flow = kids.select { |kid| kid["kind"] == "element" && !out_of_flow?(kid) }
         !flow.empty? && flow.all? { |kid| kid.dig("style", "flexGrow").to_f.positive? }
       end
 
@@ -347,8 +410,13 @@ module Poetry
           spaces = extras.map { |extra| [(extra - base).round(2), 0.01].max if extra > 0.5 }
         end
         out = []
-        frame["children"].each_with_index do |node, index|
+        # Gaps are between in-flow children: a layer out of the flow takes no spacer.
+        index = -1
+        frame["children"].each do |node|
           out << node
+          next if node["absolute"]
+
+          index += 1
           extra = spaces[index]
           next unless index < gaps.length && extra
 
@@ -481,8 +549,20 @@ module Poetry
         when "table-row"
           { "mode" => "HORIZONTAL", "primary" => "MIN", "counter" => "MIN", "stretch" => true,
             "gap" => { "value" => 0 }, "padding" => padding(el) }
+        when "table-cell" then cell(el, block(el, kids))
         else block(el, kids)
         end
+      end
+
+      # A table cell sets its content where its vertical-align says (middle, unless a
+      # rule says otherwise): down the column of a stack, across a row of inline boxes.
+      def cell(el, layout)
+        align = { "middle" => "CENTER", "bottom" => "MAX" }.fetch(el.dig("style", "verticalAlign"), "MIN")
+        unless align == "MIN" && layout["mode"] != "VERTICAL"
+          layout[layout["mode"] == "VERTICAL" ? "primary" : "counter"] =
+            align
+        end
+        layout
       end
 
       def flex(el)
@@ -490,8 +570,8 @@ module Poetry
         vertical = style["flexDirection"].to_s.start_with?("column")
         main_gap = vertical ? "row-gap" : "column-gap"
         layout = { "mode" => vertical ? "VERTICAL" : "HORIZONTAL",
-                   "primary" => JUSTIFY.fetch(style["justifyContent"], "MIN"),
-                   "counter" => ALIGN.fetch(style["alignItems"], "MIN"),
+                   "primary" => JUSTIFY.fetch(position(style["justifyContent"]), "MIN"),
+                   "counter" => ALIGN.fetch(position(style["alignItems"]), "MIN"),
                    "stretch" => %w[normal stretch].include?(style["alignItems"]),
                    "gap" => gap(el, main_gap) }
         if style["flexWrap"] == "wrap"
@@ -499,6 +579,12 @@ module Poetry
           layout["crossGap"] = gap(el, vertical ? "column-gap" : "row-gap")
         end
         layout.merge("padding" => padding(el))
+      end
+
+      # An alignment keyword without its overflow guard (Tailwind's items-end-safe is
+      # "safe flex-end"; items-end computes to flow-end in this Chrome).
+      def position(value)
+        value.to_s.sub(/\A(?:un)?safe\s+/, "")
       end
 
       def grid(el, _kids)
@@ -524,12 +610,44 @@ module Poetry
                       "columnGap" => gap(el, "column-gap"), "rowGap" => gap(el, "row-gap") } }
       end
 
+      # Inline-level boxes in a block flow along lines: a row, wrapping when they
+      # took more than one line, aligned as the text is.
+      def inline_flow(el, elements)
+        rows = elements.chunk_while do |before, after|
+          (after.dig("rect",
+                     "y") - before.dig("rect", "y")).abs < [before.dig("rect", "h"), after.dig("rect", "h")].min / 2.0
+        end.to_a
+        gaps = rows.flat_map do |row|
+          row.each_cons(2).map do |before, after|
+            after.dig("rect", "x") - (before.dig("rect", "x") + before.dig("rect", "w"))
+          end
+        end
+        primary = { "center" => "CENTER", "right" => "MAX", "end" => "MAX" }.fetch(el.dig("style", "textAlign"), "MIN")
+        layout = { "mode" => "HORIZONTAL", "primary" => primary, "counter" => "BASELINE",
+                   "gap" => { "value" => (gaps.min || 0).round(2).clamp(0, Float::INFINITY) }, "padding" => padding(el) }
+        if rows.length > 1
+          layout["wrap"] = true
+          below = rows.each_cons(2).map do |above, under|
+            under.first.dig("rect", "y") - (above.first.dig("rect", "y") + above.first.dig("rect", "h"))
+          end
+          layout["crossGap"] = { "value" => below.min.round(2).clamp(0, Float::INFINITY) }
+        end
+        layout
+      end
+
       # A block box: its block children stack, so it is a vertical stack
       # whose gap is the space between them.
       def block(el, kids)
         layout = { "mode" => "VERTICAL", "primary" => "MIN", "counter" => "MIN", "stretch" => true,
                    "flow" => "block", "padding" => padding(el) }
-        elements = kids.select { |kid| kid["kind"] == "element" }
+        # Only what is in the flow stacks: a fixed toast region or an absolute badge sits elsewhere.
+        elements = kids.select { |kid| kid["kind"] == "element" && !out_of_flow?(kid) }
+        # Inline-level children (two links in a table cell) flow in a row, not a stack.
+        if elements.length > 1 && kids.none? { |kid| kid["kind"] == "text" } &&
+           elements.all? { |kid| INLINE.include?(kid.dig("style", "display")) }
+          return inline_flow(el, elements)
+        end
+
         gaps = elements.each_cons(2).map do |above, below|
           below.dig("rect", "y") - (above.dig("rect", "y") + above.dig("rect", "h"))
         end
@@ -567,9 +685,29 @@ module Poetry
         row_gap = grid["rowGap"]["value"]
         column = locate(left, grid["columnSizes"], column_gap)
         row = locate(top, grid["rowSizes"], row_gap)
-        { "row" => row, "column" => column,
-          "rowSpan" => locate(top + rect["h"].to_f - 1, grid["rowSizes"], row_gap) - row + 1,
-          "columnSpan" => locate(left + rect["w"].to_f - 1, grid["columnSizes"], column_gap) - column + 1 }
+        place = { "row" => row, "column" => column,
+                  "rowSpan" => locate(top + rect["h"].to_f - 1, grid["rowSizes"], row_gap) - row + 1,
+                  "columnSpan" => locate(left + rect["w"].to_f - 1, grid["columnSizes"], column_gap) - column + 1 }
+        # Where it sits in its cell (items-center: a label centered on its input's row).
+        vertical = cell_align(top, rect["h"].to_f, grid["rowSizes"], row_gap, row, place["rowSpan"])
+        horizontal = cell_align(left, rect["w"].to_f, grid["columnSizes"], column_gap, column, place["columnSpan"])
+        place["vAlign"] = vertical if vertical
+        place["hAlign"] = horizontal if horizontal
+        place
+      end
+
+      # CENTER or MAX when a child shorter (or narrower) than its cell sits
+      # in its middle or at its end; nil at its start, where Figma puts it.
+      def cell_align(offset, size, sizes, gap, index, span)
+        start = sizes.first(index).sum + (gap * index)
+        extent = sizes[index, span].to_a.sum + (gap * (span - 1))
+        free = extent - size
+        return nil if free <= 1
+
+        into = offset - start
+        if (into - (free / 2)).abs <= 1 then "CENTER"
+        elsif (into - free).abs <= 1 then "MAX"
+        end
       end
 
       # Each node's x and y relative to its parent (the walker measured them from the root).
@@ -624,8 +762,11 @@ module Poetry
       def sizing(el, ctx)
         declared = el["declared"] || {}
         style = el["style"] || {}
-        full_width = declared["width"] == "100%"
-        fixed_w = explicit?(declared["width"]) || explicit?(declared["min-width"]) || capped?(el, ctx)
+        # A box a max-width holds narrower (a page's centered column, w-full max-w-6xl) keeps its
+        # width: it does not fill, though it is declared 100% wide.
+        capped = capped?(el, ctx)
+        full_width = declared["width"] == "100%" && !capped
+        fixed_w = explicit?(declared["width"]) || explicit?(declared["min-width"]) || capped
         # Auto layout holds no ratio: an aspect-ratio box keeps the height Chrome gave it.
         fixed_h = explicit?(declared["height"]) || explicit?(declared["min-height"]) ||
                   !["auto", "", nil].include?(style["aspectRatio"])
@@ -637,6 +778,9 @@ module Poetry
         return { "h" => "FIXED", "v" => "FIXED" } if style["display"] == "table-cell" && ctx
 
         fixed_h ||= STRUT.include?(style["display"])
+        # A table row keeps Chrome's height: its border lies within its cells' height, where
+        # Figma would add it below them (a pixel a row, fifty down a page of postings).
+        fixed_h ||= style["display"] == "table-row"
         self_stretch = %w[auto normal stretch].include?(style["alignSelf"])
         case ctx && ctx[:mode]
         when nil
@@ -1008,7 +1152,33 @@ module Poetry
         node["color"] = fill if fill
         role = @roles["icon:#{ctx && ctx[:parent] && ctx[:parent].dig("attrs", "data-slot")}"] || @roles["icon"]
         node["swap"] = role[:swap] if role&.key?(:swap)
-        node
+        fitted(node, el)
+      end
+
+      # An svg in a box of other proportions (a square chevron in a 32 by 16 box) is drawn
+      # fitted and centered in Chrome, and stretched in Figma: the icon goes fitted into a
+      # frame of the box's size.
+      def fitted(node, el)
+        # preserveAspectRatio="none" stretches in Chrome too (a sparkline across its box).
+        return node if el["svg"].to_s[/<svg[^>]*>/].to_s.include?(%(preserveAspectRatio="none"))
+
+        box = el["svg"].to_s[/viewBox="([^"]+)"/, 1].to_s.split(/[\s,]+/).map(&:to_f)
+        unless box.length == 4 && box[2].positive? && box[3].positive? && node["w"].positive? && node["h"].positive?
+          return node
+        end
+
+        scale = [node["w"] / box[2], node["h"] / box[3]].min
+        width = (box[2] * scale).round(2)
+        height = (box[3] * scale).round(2)
+        return node if (width - node["w"]).abs <= 0.5 && (height - node["h"]).abs <= 0.5
+
+        node.slice("x", "y", "w", "h").merge(
+          "type" => "FRAME", "name" => "#{node["name"]}-box", "sizing" => { "h" => "FIXED", "v" => "FIXED" },
+          "fills" => [], "clips" => false,
+          "layout" => { "mode" => "HORIZONTAL", "primary" => "CENTER", "counter" => "CENTER", "gap" => { "value" => 0 },
+                        "padding" => { "t" => 0, "r" => 0, "b" => 0, "l" => 0 } },
+          "children" => [node.merge("w" => width, "h" => height)]
+        )
       end
 
       # The icon's name: from an attribute when the markup carries one, else

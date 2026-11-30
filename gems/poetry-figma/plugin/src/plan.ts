@@ -38,7 +38,7 @@ export interface Effect { type: "DROP_SHADOW" | "INNER_SHADOW"; color: Color; x:
 
 interface Base {
   name: string; x: number; y: number; w: number; h: number; sizing?: Sizing
-  grid?: { row: number; column: number; rowSpan?: number; columnSpan?: number }
+  grid?: { row: number; column: number; rowSpan?: number; columnSpan?: number; vAlign?: "CENTER" | "MAX"; hAlign?: "CENTER" | "MAX" }
   absolute?: boolean
   overlay?: boolean
   // false: a hidden layer (a closed accordion item's answer)
@@ -50,6 +50,8 @@ export interface FrameSpec extends Base {
   radius?: { tl: number; tr: number; br: number; bl: number }; radiusVars?: Record<string, string>
   effects?: Effect[]; opacity?: number; clips?: boolean; vars?: { w?: string; h?: string }
   slot?: string; children?: NodeSpec[]
+  // An image's pixels (base64 PNG), filling the frame.
+  image?: { data: string; scaleMode: "FILL" | "FIT" }
 }
 export interface TextSpec extends Base {
   type: "TEXT"; characters: string; style: string; align: "LEFT" | "CENTER" | "RIGHT" | "JUSTIFIED"
@@ -65,7 +67,9 @@ export interface InstanceSpec extends Base {
   // Where the page restyles the component: its root's look, its text layers' colors, slots that grow.
   overrides?: { fills?: Paint[]; strokes?: Paint[]; strokeWeights?: { t: number; r: number; b: number; l: number }
     effects?: Effect[] }
-  textFills?: Record<string, Paint[]>; grow?: string[]; empty?: string[]; swaps?: Record<string, string>
+  textFills?: Record<string, Paint[]>
+  // How the page sets a text unlike the component's layer (a table's links underlined).
+  textLooks?: Record<string, { style?: string; case?: TextCase; decoration?: TextDecoration }>; grow?: string[]; empty?: string[]; swaps?: Record<string, string>
 }
 // A page of the app as a frame of the library's instances, built on the Screens page.
 export interface PlanScreen { id: string; name: string; width: number; tree: FrameSpec }

@@ -6,9 +6,11 @@
 #
 #   poetry-figma bridge [--port 4141] [--dir tmp]     serve the bridge (foreground)
 #   poetry-figma send status                          what the plugin sees in its file
-#   poetry-figma send apply <plan.json> [--code] [--force] [--fresh]  apply a plan (served from the bridge's --dir,
-#                                                     or sent as code; --force rebuilds every variant in place,
-#                                                     --fresh from nothing)
+#   poetry-figma send apply <plan.json> [--code] [--force] [--fresh] [--adopt]  apply a plan (served from the
+#                                                     bridge's --dir, or sent as code; --force rebuilds every
+#                                                     variant in place, --fresh from nothing; a file marked for
+#                                                     another library refuses it, and an unmarked file that holds
+#                                                     a library takes it only with --adopt)
 #   poetry-figma send export <out-dir> [--code] [--only id,id]  save every built variant as a PNG (--code: as
 #                                                     eval, by component; --only: just these components)
 #   poetry-figma send read [out.json]                 the file's Poetry objects, as a snapshot
@@ -17,7 +19,8 @@
 #   poetry-figma send pull-tokens <out.json> [--host DIR] [--force]
 #                                                     the file's token edits as a token file for
 #                                                     `poetry:figma:import`, merged onto the host's overrides
-#   poetry-figma send export-screens <out-dir>        every screen on the Screens page as a PNG at 2x
+#   poetry-figma send export-screens <out-dir> [--only name,name]  every screen on the Screens page as a PNG
+#                                                     at 2x, one a call
 #   poetry-figma send review [out.json]               what the designer changed, as the plugin's Review panel
 #                                                     shows it, saved as a review file (and the panel refreshed)
 #   poetry-figma send pull-components <out-dir> [--plan tmp/library/plan.json] [--sources <plan dir>/sources.json]
@@ -73,8 +76,9 @@ when "send"
   when "apply"
     force = !args.delete("--force").nil?
     fresh = !args.delete("--fresh").nil?
+    adopt = !args.delete("--adopt").nil?
     as_code = !args.delete("--code").nil?
-    path = args.shift || abort("poetry-figma send apply <plan.json> [--code] [--force] [--fresh]")
+    path = args.shift || abort("poetry-figma send apply <plan.json> [--code] [--force] [--fresh] [--adopt]")
     result = if as_code
                # The agent route: the applier bundle and the plan, sent as code to run in the file,
                # one slice per call (the shared setup, then one component each), the way use_figma takes it.
@@ -92,7 +96,7 @@ when "send"
                          "pending" => [], "conflicts" => [] }
                slices.each_with_index do |slice, index|
                  name = slice["components"].first&.dig("name") || slice["screens"]&.first&.dig("name") || "setup"
-                 options = JSON.generate({ force:, fresh: })
+                 options = JSON.generate({ force:, fresh:, adopt: })
                  code = "#{applier}\nreturn await PoetryApplier.apply(#{JSON.generate(slice)}, #{options})"
                  reply = send_command(port, "eval", { "code" => code }, wait: 240, retries: 2)
                  if reply["ok"]
@@ -110,7 +114,8 @@ when "send"
                end
                { "ok" => total["errors"].empty?, "report" => total }
              else
-               send_command(port, "apply", { "plan" => "http://localhost:#{port}/files/#{File.basename(path)}" })
+               send_command(port, "apply", { "plan" => "http://localhost:#{port}/files/#{File.basename(path)}",
+                                             "options" => { force:, fresh:, adopt: } })
              end
     puts JSON.pretty_generate(result)
     pending = Array(result.dig("report", "pending"))
@@ -177,13 +182,23 @@ when "send"
     File.write(out, JSON.pretty_generate(pull.tokens))
     puts pull.report(out)
   when "export-screens"
-    out = args.shift || abort("poetry-figma send export-screens <out-dir>")
+    only = option(args, "--only", nil)&.split(",")
+    out = args.shift || abort("poetry-figma send export-screens <out-dir> [--only name,name]")
     applier = File.read(File.join(__dir__, "../plugin/dist/applier.js"))
-    reply = send_command(port, "eval", { "code" => "#{applier}\nreturn await PoetryApplier.exportScreens()" },
-                         wait: 300, retries: 2)
-    abort "poetry-figma: #{reply["error"]}" unless reply["ok"]
+    listing = send_command(port, "eval", { "code" => "#{applier}\nreturn await PoetryApplier.screenIds()" }, wait: 60)
+    abort "poetry-figma: #{listing["error"]}" unless listing["ok"]
+    ids = Array(listing["value"])
+    ids = ids.select { |id| only.include?(id.delete_prefix("screen/").sub(/@.*/, "")) } if only
     FileUtils.mkdir_p(out)
-    images = Array(reply.dig("value", "images"))
+    images = []
+    # One screen a call: a page of an app can take minutes to draw at 2x, and a call
+    # sent again while Figma is still exporting stacks a second export behind it.
+    ids.each do |id|
+      code = "#{applier}\nreturn await PoetryApplier.exportScreens(#{JSON.generate([id])})"
+      reply = send_command(port, "eval", { "code" => code }, wait: 900)
+      warn "poetry-figma: #{id}: #{reply["error"]}" unless reply["ok"]
+      images.concat(Array(reply.dig("value", "images")))
+    end
     images.each { |image| File.binwrite(File.join(out, image.fetch("name")), Base64.decode64(image.fetch("png"))) }
     puts "#{images.length} screens written to #{out}"
   when "review"

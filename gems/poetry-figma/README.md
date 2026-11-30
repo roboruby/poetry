@@ -23,7 +23,9 @@ It is not in the family's release yet.
    and restyled too, never cleared and drawn again, so what a designer set on
    an instance (a title's color, a hidden layer, a slot's content) survives a
    change in Poetry. `send apply --force` updates every variant; `--fresh`
-   builds them from nothing.
+   builds them from nothing. A file holds one library and is marked with it
+   (`vega·dark`): a plan for another library is refused there, and a file
+   holding a library from before the mark takes one only with `--adopt`.
 3. **The reader and the emitter** take a frame designed in Figma back to ERB. The reader
    (TypeScript, sent through the bridge) reads each Poetry instance as its component id, variant,
    text and swap properties and slot contents, never as the layers it draws; the emitter (Ruby)

@@ -98,6 +98,27 @@ module PoetryFigmaOverrides
 end
 Poetry::Core::Preview::Base.prepend(PoetryFigmaOverrides)
 
+# A state the library asks for (checked:, open:, disabled:) reaches the
+# component under capture wherever an example builds it: an example that
+# embeds it in another component (a Checkbox in a Field) passes no props
+# through render_component.
+$poetry_figma_target = nil
+STATE_OVERRIDES = %i[checked open disabled].freeze
+module PoetryFigmaTargetState
+  # Arguments pass on as given: most components take a hash, some keywords
+  # (Pagination's path:, Calendar's month:).
+  def initialize(*args, **kwargs, &)
+    if $poetry_figma_overrides && instance_of?($poetry_figma_target)
+      states = $poetry_figma_overrides.slice(*STATE_OVERRIDES)
+      if states.empty? then nil
+      elsif args.first.is_a?(Hash) then args = [args.first.merge(states), *args.drop(1)]
+      else kwargs = kwargs.merge(states)
+      end
+    end
+    super
+  end
+end
+
 FONT_CSS = <<~HTML.freeze
   <style>
     #{Poetry::Figma::Fonts.css("/pf/fonts")}
@@ -163,11 +184,21 @@ PSEUDO = Poetry::Figma::Library::PSEUDO_STATES
 # symbols, open: and disabled: as booleans, sentinels as strings).
 def render_preview(path, example, options = {})
   $poetry_figma_overrides = options.empty? ? nil : options.transform_keys(&:to_sym)
+  $poetry_figma_target = "#{path.split("/").map(&:camelize).join("::")}::Component".safe_constantize
+  if $poetry_figma_target && !($poetry_figma_target < PoetryFigmaTargetState)
+    $poetry_figma_target.prepend(PoetryFigmaTargetState)
+  end
   response = MOCK.get("/previews/#{path}/#{example}")
-  return nil unless response.status == 200
+  unless response.status == 200
+    if ENV["PF_DEBUG"]
+      warn "#{path} #{example}: HTTP #{response.status} #{response.body[/[A-Z][A-Za-z:]*Error[^<]{0,240}/]}"
+    end
+    return nil
+  end
 
   response.body[%r{<body[^>]*>(.*)</body>}m, 1]
-rescue StandardError
+rescue StandardError => e
+  warn "#{path} #{example}: #{e.class}: #{e.message}" if ENV["PF_DEBUG"]
   nil
 ensure
   $poetry_figma_overrides = nil

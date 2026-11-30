@@ -21,6 +21,26 @@ Poetry notes (Components Library - Figma Integration Plan).
   icon names. A worktree of a host needs its Tailwind build
   (`app/assets/builds` is ignored) and cuprite in its bundle; bundle it into
   `vendor/bundle` so a shared Ruby's gems are not touched.
+- Real pages lay out in ways component previews never do (found on
+  robosite's staff pages, each rule in compiler.rb and real_layout_test.rb):
+  a column held by a max-width keeps its width though declared `w-full`; a
+  block's gaps are measured between in-flow children only (a fixed toast
+  region made a 48 px spacer); a frame that hugs an axis on which every
+  child fills lets the children keep Chrome's size (Figma collapsed a menu
+  to a pixel); inline-level children of a block flow in a row (two links in
+  a cell); a table cell aligns by its `vertical-align`; `flow-end` and
+  `safe` alignments map like `flex-end`; a sticky child drawn over an
+  earlier sibling is placed where it is drawn, out of the flow (a pinned
+  table column); an svg in a box of other proportions is fitted in a frame;
+  an `<img>` of the same origin is carried as an image fill; an instance
+  carries the page's text style, case and decoration where they differ
+  (`textLooks`). Checkbox and Switch have a `checked` axis read from
+  `aria-checked`. An element kept in place but not drawn (`visibility:
+  hidden`, an unchecked box's check) is a hidden layer (`invisible` from
+  the walker, where the hiding starts).
+- `script/screens/recompile.rb <screen dir> <library plan>` compiles a
+  captured page again from its `facts.json`, without the host app: the
+  quick loop for compiler work on real pages.
 - A screen's closed panels are read open by the walker (`hidden: true`, a
   `[hidden]` `*-content` part, opted into by `Capture#read(hidden: true)`)
   and built as hidden layers (`"visible": false`); the compiler lays out
@@ -92,7 +112,11 @@ Poetry notes (Components Library - Figma Integration Plan).
   `--fresh` clears and builds from nothing, as before, as an escape hatch.
 - Whatever an update sets must also be reset when the plan drops it: text
   case, decoration and the `property` plugin data are set every time, and
-  a text that filled its row and no longer does lets go of FILL first.
+  a text that filled its row and no longer does lets go of FILL first. A
+  frame's corners are set even when the plan has no radius (square), and a
+  field the plan no longer binds (radius, gap, padding, size) lets go of its
+  variable first (`release`): a library applied over another theme's kept
+  the old theme's rounded corners on every square button.
 - A kept text bound to a TEXT property is left to the property: setting its
   characters rewrites the default every variant of the set shares (the last
   variant updated won, and Field's other variants showed its description).
@@ -133,6 +157,19 @@ Right after a plugin closes, a command can be lost to the long-poll it left
 open at the bridge (a 504 after the wait). `send apply` resends; ask a
 read-only eval again. Close the plugin before moving to another tab: the
 bridge cannot tell which file answers.
+
+A command whose caller got a 504 is dropped by the bridge, never handed to
+a plugin later; a late result is dropped too. Found the hard way
+(2026-11-30): a round's tab switch failed and left the plugin closed, the
+next commands queued, and the plugin opened in another tab an hour later
+ran them all there (setup slices renamed the spike file's page, marked it
+for robosite and added styles and icons). The same week a page round, run
+without switching tabs, applied robosite's pages into the default light
+file and marked it robosite·light, after which the robosite library itself
+went there. The applier now refuses a plan whose library is not the file's
+mark (`libraryRefusal` in plugin/src/files.ts); an unmarked file that
+already holds a Poetry library takes one only with `--adopt`. A script
+moving tabs checks `figma_tab`'s exit status and stops when it fails.
 
 ## Gates
 

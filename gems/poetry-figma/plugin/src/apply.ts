@@ -9,6 +9,7 @@ import type {
   Effect, FrameSpec, IconSpec, InstanceSpec, Layout, NodeSpec, Paint, Plan, PlanCollection, PlanComponent, PlanIcon,
   PlanInteraction, PlanProperty, PlanScreen, PlanTextStyle, Sizing, TextSpec
 } from "./plan"
+import { libraryRefusal } from "./files"
 import { INTER_STYLES, pngName } from "./names"
 import { describe as describeValue, isAlias, reconcile, type Value } from "./variables"
 import { alike, matchesBuilt, names, nodeState, stateDigest, type Names, type NodeState, type PaintState } from "./state"
@@ -40,17 +41,19 @@ interface Context {
 
 type Parent = FrameNode | ComponentNode | SlotNode
 
-// force: rebuild every variant; fresh: clear and build them from nothing, not in place (an escape hatch).
-export interface Options { force?: boolean; fresh?: boolean }
+// force: rebuild every variant; fresh: clear and build them from nothing, not in place (an escape hatch);
+// adopt: apply into a file holding a Poetry library from before files were marked.
+export interface Options { force?: boolean; fresh?: boolean; adopt?: boolean }
 
 export async function apply(plan: Plan, options: Options = {}): Promise<Report> {
   if (plan.format !== 1) throw new Error(`this plugin reads plan format 1, the plan is format ${plan.format}`)
   const started = Date.now()
   const report: Report = { created: 0, updated: 0, unchanged: 0, warnings: [], pending: [], conflicts: [], removed: 0,
     restored: 0 }
+  const mode = plan.mode || "light"
+  holdsLibrary(`${plan.theme}·${mode}`, !!options.adopt)
   const page = await poetryPage()
   // A file per theme and mode (one variable mode on Starter): the page says which.
-  const mode = plan.mode || "light"
   const title = plan.theme === "default" && mode === "light" ? "Poetry" : `Poetry · ${plan.theme} · ${mode}`
   if (page.name !== title) page.name = title
   // The file says which library it holds, so a tool moving between open files can tell them apart.
@@ -92,6 +95,13 @@ export async function apply(plan: Plan, options: Options = {}): Promise<Report> 
 }
 
 // --- the page --------------------------------------------------------------
+
+// Refuses, before anything is written, a plan for a library this file does not hold (libraryRefusal).
+function holdsLibrary(library: string, adopt = false) {
+  const holds = figma.root.children.some((p) => p.getSharedPluginData(NS, "id") === "page/library")
+  const refusal = libraryRefusal(figma.root.getSharedPluginData(NS, "library"), holds, library, adopt)
+  if (refusal) throw new Error(refusal)
+}
 
 export async function poetryPage(create = true): Promise<PageNode> {
   await figma.loadAllPagesAsync()
@@ -991,13 +1001,7 @@ async function update(node: SceneNode, spec: NodeSpec, parent: Parent, layout: L
       if ((await instance.getMainComponentAsync()) !== master) instance.swapComponent(master)
       instance.name = spec.name
       if (Math.abs(instance.width - spec.w) > 0.01 || Math.abs(instance.height - spec.h) > 0.01) instance.resize(spec.w, spec.h)
-      if (spec.color) {
-        for (const vector of instance.findAll((n) => "strokes" in n && n.type !== "FRAME" && n.type !== "INSTANCE")) {
-          const shape = vector as VectorNode
-          if (shape.strokes.length > 0) setPaints(shape, "strokes", [spec.color], ctx)
-          if (Array.isArray(shape.fills) && shape.fills.length > 0) setPaints(shape, "fills", [spec.color], ctx)
-        }
-      }
+      if (spec.color) await recolor(instance, spec.color, ctx)
       instance.setSharedPluginData(NS, "property", spec.swap || "")
       size(instance, spec.sizing, parent)
       break
@@ -1072,7 +1076,7 @@ async function buildNode(spec: NodeSpec, parent: Parent, layout: Layout | undefi
       node = await buildText(spec, parent, ctx)
       break
     case "ICON":
-      node = buildIcon(spec, parent, ctx)
+      node = await buildIcon(spec, parent, ctx)
       break
     case "INSTANCE":
       node = await buildInstance(spec, parent, ctx, path)
@@ -1132,6 +1136,9 @@ function placeGrid(frame: FrameNode | ComponentNode | SlotNode, spec: FrameSpec,
       cell.setGridChildPosition(grid.row, grid.column)
       if (grid.rowSpan && grid.rowSpan > 1) cell.gridRowSpan = grid.rowSpan
       if (grid.columnSpan && grid.columnSpan > 1) cell.gridColumnSpan = grid.columnSpan
+      // Where it sits in its cell; set every time, so a kept child lets go of an alignment the plan dropped.
+      cell.gridChildVerticalAlign = grid.vAlign || "AUTO"
+      cell.gridChildHorizontalAlign = grid.hAlign || "AUTO"
     }
     const grid = spec.layout.grid
     frame.gridRowCount = grid ? grid.rows.length : rows
@@ -1209,14 +1216,25 @@ function styleFrame(frame: FrameNode | ComponentNode | SlotNode, spec: FrameSpec
       frame.strokeLeftWeight = w.l
     }
   }
+  release(frame, spec, ctx)
+  // Square corners are set too: a kept layer keeps the radius an earlier plan gave it.
+  const corners = spec.radius || { tl: 0, tr: 0, br: 0, bl: 0 }
+  frame.topLeftRadius = corners.tl
+  frame.topRightRadius = corners.tr
+  frame.bottomRightRadius = corners.br
+  frame.bottomLeftRadius = corners.bl
   if (spec.radius) {
-    frame.topLeftRadius = spec.radius.tl
-    frame.topRightRadius = spec.radius.tr
-    frame.bottomRightRadius = spec.radius.br
-    frame.bottomLeftRadius = spec.radius.bl
-    const fields: Record<string, VariableBindableNodeField> = { tl: "topLeftRadius", tr: "topRightRadius",
-      br: "bottomRightRadius", bl: "bottomLeftRadius" }
-    for (const [corner, name] of Object.entries(spec.radiusVars || {})) bind(frame, fields[corner], name, ctx)
+    for (const [corner, name] of Object.entries(spec.radiusVars || {})) bind(frame, RADIUS_FIELDS[corner], name, ctx)
+  }
+  if (spec.image) {
+    try {
+      const image = figma.createImage(figma.base64Decode(spec.image.data))
+      const below = frame.fills === figma.mixed ? [] : (frame.fills as unknown as ReadonlyArray<SolidPaint | GradientPaint | ImagePaint>)
+      const fill: ImagePaint = { type: "IMAGE", imageHash: image.hash, scaleMode: spec.image.scaleMode }
+      frame.fills = [...below, fill]
+    } catch (error) {
+      ctx.report.warnings.push(`${spec.name}: image not drawn (${message(error)})`)
+    }
   }
   frame.effects = figmaEffects(spec.effects)
   frame.opacity = spec.opacity === undefined ? 1 : spec.opacity
@@ -1259,9 +1277,7 @@ function styleFrame(frame: FrameNode | ComponentNode | SlotNode, spec: FrameSpec
   frame.paddingRight = pad.r
   frame.paddingBottom = pad.b
   frame.paddingLeft = pad.l
-  const sides: Record<string, VariableBindableNodeField> = { t: "paddingTop", r: "paddingRight", b: "paddingBottom",
-    l: "paddingLeft" }
-  for (const [side, name] of Object.entries(pad.vars || {})) bind(frame, sides[side], name, ctx)
+  for (const [side, name] of Object.entries(pad.vars || {})) bind(frame, PADDING_FIELDS[side], name, ctx)
   frame.resize(Math.max(spec.w, 0.01), Math.max(spec.h, 0.01))
   if (spec.vars && spec.vars.w) bind(frame, "width", spec.vars.w, ctx)
   if (spec.vars && spec.vars.h) bind(frame, "height", spec.vars.h, ctx)
@@ -1317,7 +1333,7 @@ async function styleText(text: TextNode, spec: TextSpec, parent: Parent, ctx: Co
   }
 }
 
-function buildIcon(spec: IconSpec, parent: Parent, ctx: Context): SceneNode {
+async function buildIcon(spec: IconSpec, parent: Parent, ctx: Context): Promise<SceneNode> {
   const master = spec.icon ? ctx.icons.get(`icon/${spec.icon}`) : undefined
   let node: InstanceNode | FrameNode
   if (master) {
@@ -1330,15 +1346,31 @@ function buildIcon(spec: IconSpec, parent: Parent, ctx: Context): SceneNode {
   }
   node.name = spec.name
   if (Math.abs(node.width - spec.w) > 0.01 || Math.abs(node.height - spec.h) > 0.01) node.resize(spec.w, spec.h)
-  if (spec.color) {
-    for (const vector of node.findAll((n) => "strokes" in n && n.type !== "FRAME" && n.type !== "INSTANCE")) {
-      const shape = vector as VectorNode
-      if (shape.strokes.length > 0) setPaints(shape, "strokes", [spec.color], ctx)
-      if (Array.isArray(shape.fills) && shape.fills.length > 0) setPaints(shape, "fills", [spec.color], ctx)
-    }
-  }
+  if (spec.color) await recolor(node, spec.color, ctx)
   size(node, spec.sizing, parent)
   return node
+}
+
+// The shapes an icon draws with.
+function shapes(node: InstanceNode | FrameNode | ComponentNode): VectorNode[] {
+  return node.findAll((n) => "strokes" in n && n.type !== "FRAME" && n.type !== "INSTANCE") as VectorNode[]
+}
+
+// An icon takes its color shape by shape, each at the opacity its svg gave
+// it (a chart's area at 12% under its line): read from the drawn svg, which
+// for an instance is its main's, so a kept icon recolored again keeps it.
+async function recolor(node: InstanceNode | FrameNode, color: Paint, ctx: Context) {
+  const main = node.type === "INSTANCE" ? await node.getMainComponentAsync() : null
+  const sources = main ? shapes(main) : shapes(node)
+  const alpha = (paints: ReadonlyArray<{ opacity?: number }> | PluginAPI["mixed"]) =>
+    Array.isArray(paints) && paints.length > 0 ? (paints[0].opacity ?? 1) : 1
+  shapes(node).forEach((shape, index) => {
+    const source = sources[index] || shape
+    if (shape.strokes.length > 0) setPaints(shape, "strokes", [{ ...color, opacity: color.opacity * alpha(source.strokes) }], ctx)
+    if (Array.isArray(shape.fills) && shape.fills.length > 0) {
+      setPaints(shape, "fills", [{ ...color, opacity: color.opacity * alpha(source.fills) }], ctx)
+    }
+  })
 }
 
 async function buildInstance(spec: InstanceSpec, parent: Parent, ctx: Context, path: string): Promise<SceneNode> {
@@ -1419,6 +1451,14 @@ async function buildInstance(spec: InstanceSpec, parent: Parent, ctx: Context, p
   }
   for (const [name, fills] of Object.entries(spec.textFills || {})) {
     for (const layer of instance.findAll((n) => n.type === "TEXT" && n.name === name)) setPaints(layer, "fills", fills, ctx)
+  }
+  for (const [name, look] of Object.entries(spec.textLooks || {})) {
+    for (const layer of instance.findAll((n) => n.type === "TEXT" && n.name === name) as TextNode[]) {
+      const style = look.style ? ctx.styles.get(look.style) : undefined
+      if (style) await layer.setTextStyleIdAsync(style.id)
+      if (look.case && layer.textCase !== look.case) layer.textCase = look.case
+      if (look.decoration && layer.textDecoration !== look.decoration) layer.textDecoration = look.decoration
+    }
   }
   // A fixed size the page gave it (a card stretched to its grid row).
   if (spec.sizing && (spec.sizing.h === "FIXED" || spec.sizing.v === "FIXED")) {
@@ -1504,14 +1544,24 @@ async function applyScreen(screen: PlanScreen, ctx: Context) {
 }
 
 // Every screen as a PNG at 2x, for parity with the page Chrome drew.
-export async function exportScreens(): Promise<{ images: { name: string; png: string }[] }> {
+// The screens on the Screens page, by plan id ("screen/pricing@1440").
+export async function screenIds(): Promise<string[]> {
+  const page = figma.root.children.find((p) => p.getSharedPluginData(NS, "id") === "page/screens")
+  if (!page) return []
+  await page.loadAsync()
+  return page.children.map((node) => node.getSharedPluginData(NS, "id")).filter((id) => id.startsWith("screen/"))
+}
+
+// Each screen as a PNG at 2x; only the ones named when a list is given (a page of
+// an app can take minutes on its own, so the command line sends one at a time).
+export async function exportScreens(only?: string[]): Promise<{ images: { name: string; png: string }[] }> {
   const page = figma.root.children.find((p) => p.getSharedPluginData(NS, "id") === "page/screens")
   if (!page) return { images: [] }
   await page.loadAsync()
   const images = []
   for (const node of page.children) {
     const id = node.getSharedPluginData(NS, "id")
-    if (!id.startsWith("screen/")) continue
+    if (!id.startsWith("screen/") || (only && !only.includes(id))) continue
     const bytes = await (node as FrameNode).exportAsync({ format: "PNG", constraint: { type: "SCALE", value: 2 } })
     images.push({ name: `${id.slice("screen/".length).replace(/@.*/, "")}.png`, png: figma.base64Encode(bytes) })
   }
@@ -1569,6 +1619,47 @@ function paints(list: Paint[] | undefined, ctx: Context): SolidPaint[] {
     if (variable) paint = { ...figma.variables.setBoundVariableForPaint(paint, "color", variable), opacity: p.opacity }
     return paint
   })
+}
+
+const RADIUS_FIELDS: Record<string, VariableBindableNodeField> = { tl: "topLeftRadius", tr: "topRightRadius",
+  br: "bottomRightRadius", bl: "bottomLeftRadius" }
+const PADDING_FIELDS: Record<string, VariableBindableNodeField> = { t: "paddingTop", r: "paddingRight",
+  b: "paddingBottom", l: "paddingLeft" }
+
+// The variables a frame's plan binds, by field.
+function plannedBindings(spec: FrameSpec): Set<string> {
+  const fields = new Set<string>()
+  if (spec.radius) for (const corner of Object.keys(spec.radiusVars || {})) fields.add(RADIUS_FIELDS[corner])
+  const layout = spec.layout
+  if (layout && (layout.mode === "HORIZONTAL" || layout.mode === "VERTICAL") && layout.gap && layout.gap.var) {
+    fields.add("itemSpacing")
+  }
+  if (layout && layout.mode === "GRID" && layout.grid) {
+    if (layout.grid.columnGap.var) fields.add("gridColumnGap")
+    if (layout.grid.rowGap.var) fields.add("gridRowGap")
+  }
+  if (layout) for (const side of Object.keys(layout.padding.vars || {})) fields.add(PADDING_FIELDS[side])
+  if (spec.vars && spec.vars.w) fields.add("width")
+  if (spec.vars && spec.vars.h) fields.add("height")
+  return fields
+}
+
+// A kept layer keeps every variable an earlier plan bound (a button's
+// corners kept a radius its theme no longer has): each field the plan no
+// longer binds lets go first, and then takes the plan's value.
+function release(frame: FrameNode | ComponentNode | SlotNode, spec: FrameSpec, ctx: Context) {
+  const bound = (frame.boundVariables || {}) as Record<string, unknown>
+  const keep = plannedBindings(spec)
+  const fields = [...Object.values(RADIUS_FIELDS), ...Object.values(PADDING_FIELDS), "itemSpacing", "gridColumnGap",
+    "gridRowGap", "width", "height"] as VariableBindableNodeField[]
+  for (const field of fields) {
+    if (!bound[field] || keep.has(field)) continue
+    try {
+      frame.setBoundVariable(field, null)
+    } catch (error) {
+      ctx.report.warnings.push(`${frame.name}: ${field} not released (${message(error)})`)
+    }
+  }
 }
 
 function bind(node: SceneNode, field: VariableBindableNodeField, name: string, ctx: Context) {
