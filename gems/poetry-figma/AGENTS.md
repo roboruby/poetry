@@ -172,6 +172,23 @@ Poetry notes (Components Library - Figma Integration Plan).
   reuses them, `dropUnusedSlots` removes the rest).
 - After a rebuild the applier removes TEXT, BOOLEAN and INSTANCE_SWAP
   properties the plan no longer has.
+- A text bound to a TEXT property has one decoration across its whole set:
+  underlining it in one variant underlines it in every variant (measured,
+  with `textDecoration` and with a range alike). Link's underline axis
+  cannot show per variant; the set's default variant decides
+  (`ctx.atDefault`), so the result no longer depends on which variant was
+  applied last.
+- Figma draws no tabular figures (the plugin API reads OpenType features
+  but cannot set them): a line set in `tabular-nums` keeps Chrome's width
+  (Citation's number). A single line at a fixed width does not wrap
+  (auto-resize NONE, at its own line height: Chrome's run height is the
+  glyphs' box, shorter, and rows shrank when it was used).
+- Still the library's long tail: Field's setting variant shows another
+  variant's description (a set's TEXT property has one default), Tag
+  Group's tags wrap (their texts are a nested component's, rounded up to
+  whole pixels), and Data Table and Pagination hold nested components
+  whose content the library compiler does not carry yet (a filter's
+  value, sort icons, page numbers).
 - A variant the applier removes stays alive as a component with no parent
   (not marked removed), and instances elsewhere keep drawing it: Field held
   Checkbox's and Switch's variants from before their checked axis and read as

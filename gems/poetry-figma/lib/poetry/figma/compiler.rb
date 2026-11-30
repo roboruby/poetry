@@ -1108,6 +1108,11 @@ module Poetry
         fill = paint(owner, "color", owner.dig("colors", "color"), by_value: by_value)
         node["fills"] = fill ? [fill] : []
         node["sizing"] = text_sizing(ctx, run, node["align"])
+        # Figma draws no tabular figures (a citation's number): a line set in them keeps Chrome's width.
+        if node.dig("sizing", "h") == "HUG" && !node.dig("sizing", "wrap") &&
+           style["fontVariantNumeric"].to_s.include?("tabular-nums")
+          node["sizing"] = node["sizing"].merge("h" => "FIXED")
+        end
         role = @roles[name]
         node["property"] = role[:text] if role&.key?(:text)
         node

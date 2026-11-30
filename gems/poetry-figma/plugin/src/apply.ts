@@ -37,6 +37,8 @@ interface Context {
   force: boolean
   fresh?: boolean
   names?: Names
+  // Whether the variant being built is its set's default (false for any other; unset outside a set).
+  atDefault?: boolean
   // Icons whose drawing changed in this apply: every variant using one is rebuilt.
   redrawn: Set<string>
 }
@@ -423,6 +425,7 @@ async function applyIcons(icons: PlanIcon[], page: PageNode, report: Report,
 
 async function applyComponent(spec: PlanComponent, page: PageNode,
   ctx: Context): Promise<ComponentSetNode | ComponentNode> {
+  ctx.atDefault = undefined
   const existing = page.children.find((n) => n.getSharedPluginData(NS, "id") === spec.id) as
     ComponentSetNode | ComponentNode | undefined
   if (spec.axes.length === 0) {
@@ -512,6 +515,7 @@ async function applyComponent(spec: PlanComponent, page: PageNode,
       clear(component, ctx)
     }
     // Slots are made in each variant and joined into one property per name once the set exists.
+    ctx.atDefault = spec.axes.every((axis) => variant.props[axis.name] === axis.default)
     ctx.slotOwner = component
     ctx.slotKeys = []
     try {
@@ -1381,9 +1385,14 @@ async function styleText(text: TextNode, spec: TextSpec, parent: Parent, ctx: Co
   // case is set at all, even to the value the style already has.
   const textCase = spec.case || "ORIGINAL"
   if (text.textCase !== textCase) text.textCase = textCase
-  const decoration = spec.decoration || "NONE"
-  if (text.textDecoration !== decoration) text.textDecoration = decoration
-  if (decoration === "UNDERLINE") underline(text, spec.underline, ctx)
+  // A text bound to a TEXT property has one decoration across its set: setting it
+  // in one variant sets it in every one (measured, a range too). The default
+  // variant's decides; the others leave it.
+  if (!spec.property || ctx.atDefault !== false) {
+    const decoration = spec.decoration || "NONE"
+    if (text.textDecoration !== decoration) text.textDecoration = decoration
+    if (decoration === "UNDERLINE") underline(text, spec.underline, ctx)
+  }
   text.setSharedPluginData(NS, "property", spec.property || "")
   // An inline run's pieces keep their own look (a link's color, code's font).
   for (const range of spec.ranges || []) {
@@ -1394,7 +1403,14 @@ async function styleText(text: TextNode, spec: TextSpec, parent: Parent, ctx: Co
   const sizing = spec.sizing || { h: "HUG", v: "HUG" }
   // A text that filled its row and no longer does (an update) lets go first.
   if (sizing.h !== "FILL" && isAuto(parent) && text.layoutSizingHorizontal === "FILL") text.layoutSizingHorizontal = "FIXED"
-  if (sizing.h === "FIXED") {
+  if (sizing.h === "FIXED" && sizing.wrap === false) {
+    // One line at Chrome's width: Figma's wider glyphs run past it rather than wrap.
+    // Its height is the line's own (Chrome's run is the glyphs' box, shorter).
+    text.textAutoResize = "WIDTH_AND_HEIGHT"
+    const line = text.height
+    text.textAutoResize = "NONE"
+    text.resize(Math.max(spec.w, 1), Math.max(line, 1))
+  } else if (sizing.h === "FIXED") {
     text.textAutoResize = "HEIGHT"
     text.resize(Math.max(spec.w, 1), text.height)
   } else if (sizing.h === "HUG") {

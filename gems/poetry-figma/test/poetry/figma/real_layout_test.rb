@@ -200,6 +200,19 @@ class RealLayoutTest < Minitest::Test
     assert_in_delta 4, row.dig("layout", "gap", "value"), 0.01
   end
 
+  def word(text, x, w)
+    { "kind" => "text", "text" => text, "lines" => 1, "rect" => { "x" => x, "y" => 4, "w" => w, "h" => 20 } }
+  end
+
+  # A citation's number in tabular figures, which Figma cannot draw: it keeps Chrome's width.
+  def test_a_tabular_number_keeps_chromes_width
+    figures = { "display" => "inline-flex", "fontVariantNumeric" => "tabular-nums" }
+    chip = el("span", { "w" => 22, "h" => 22 }, style: figures, children: [word("1", 6, 7.92)])
+    text = compile(chip)["children"].first
+
+    assert_equal ["FIXED", 7.92], [text.dig("sizing", "h"), text["w"]]
+  end
+
   # An unchecked box keeps its check in place, invisible (visibility: hidden).
   def test_an_element_kept_in_place_but_not_drawn_is_a_hidden_layer
     glyph = el("i", { "x" => 1, "y" => 1, "w" => 14, "h" => 14 })
