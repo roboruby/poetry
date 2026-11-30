@@ -212,6 +212,32 @@ class ScreenCompilerTest < Minitest::Test
     assert_equal ["FIXED", 776], [instance.dig("sizing", "h"), instance["w"]]
   end
 
+  def menu_component
+    trigger = { "type" => "INSTANCE", "name" => "dropdown-menu-trigger", "component" => "poetry/ui/button",
+                "props" => {}, "texts" => { "Label" => "Open" } }
+    { "id" => "poetry/ui/dropdown_menu", "name" => "Dropdown Menu", "axes" => [],
+      "variants" => [{ "props" => {}, "key" => "default",
+                       "tree" => { "type" => "FRAME", "name" => "dropdown-menu", "children" => [trigger] } }],
+      "code" => { "texts" => { "Trigger" => { "to" => "slot", "name" => "trigger" } } } }
+  end
+
+  # A menu whose trigger is an icon button: the menu is an instance, its trigger Button set as the page has it.
+  def test_a_nested_component_takes_the_pages_variant_and_content
+    button = button_on_page(with_icon: true)["children"].first
+    button["attrs"] = button["attrs"].merge("data-slot" => "dropdown-menu-trigger")
+    menu = element("div", {}, attrs: { "data-slot" => "dropdown-menu", "data-component" => "dropdown_menu" },
+                              children: [button])
+    compiler = Poetry::Figma::ScreenCompiler.new(library: [menu_component, toggled_button_component], colors: {},
+                                                 spacing: 4.0, radius: 10.0, radius_names: {},
+                                                 icon_shapes: icon_shapes)
+    instance = nodes(compiler.screen(element("div", { "w" => 200, "h" => 60 }, children: [menu])))
+               .find { |node| node["component"] == "poetry/ui/dropdown_menu" }
+    trigger = instance&.dig("nested", "dropdown-menu-trigger")
+
+    assert_equal [{ "Label" => "New" }, { "Leading" => "icon/plus" }, { "Leading icon" => true }],
+                 trigger && trigger.values_at("texts", "swaps", "toggles"), compiler.misses.inspect
+  end
+
   def toggled_button_component
     glyph = { "type" => "ICON", "name" => "icon/settings", "icon" => "settings", "swap" => "Leading" }
     icon = { "type" => "FRAME", "name" => "icon", "visible" => false, "toggle" => "Leading icon",

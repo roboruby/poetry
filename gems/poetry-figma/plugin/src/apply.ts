@@ -7,7 +7,7 @@
 
 import type {
   Effect, FrameSpec, IconSpec, InstanceSpec, Layout, NodeSpec, Paint, Plan, PlanCollection, PlanComponent, PlanIcon,
-  PlanInteraction, PlanProperty, PlanScreen, PlanTextStyle, Sizing, TextSpec
+  PlanInteraction, PlanProperty, PlanScreen, PlanTextStyle, Sizing, TextSpec, NestedSpec
 } from "./plan"
 import { libraryRefusal } from "./files"
 import { INTER_STYLES, pngName } from "./names"
@@ -1428,6 +1428,31 @@ async function recolor(node: InstanceNode | FrameNode, color: Paint, ctx: Contex
   })
 }
 
+// A nested instance set as the page has it: its variant, then its texts,
+// booleans and icons (by property name), and the parts it leaves out.
+function setNested(held: InstanceNode, inner: NestedSpec, ctx: Context, label: string) {
+  const keyOf = (name: string) => Object.keys(held.componentProperties).find((k) => k.split("#")[0] === name)
+  try {
+    if (inner.props && Object.keys(inner.props).length > 0) held.setProperties(inner.props)
+  } catch (error) {
+    ctx.report.warnings.push(`${label}: variant not set (${message(error)})`)
+  }
+  for (const [name, value] of [...Object.entries(inner.texts || {}), ...Object.entries(inner.toggles || {})]) {
+    const key = keyOf(name)
+    if (key) held.setProperties({ [key]: value })
+  }
+  for (const [name, icon] of Object.entries(inner.swaps || {})) {
+    const main = ctx.icons.get(icon)
+    const key = keyOf(name)
+    if (main && key) held.setProperties({ [key]: main.id })
+    else ctx.report.warnings.push(`${label}: no ${icon} to swap into ${name}`)
+  }
+  for (const name of inner.hidden || []) {
+    const layer = held.findOne((n) => n.name === name)
+    if (layer) layer.visible = false
+  }
+}
+
 async function buildInstance(spec: InstanceSpec, parent: Parent, ctx: Context, path: string): Promise<SceneNode> {
   const target = ctx.components.get(spec.component)
   let main: ComponentNode | undefined
@@ -1474,6 +1499,15 @@ async function buildInstance(spec: InstanceSpec, parent: Parent, ctx: Context, p
   for (const name of spec.hidden || []) {
     const layer = instance.findOne((n) => n.name === name)
     if (layer) layer.visible = false
+  }
+  // A component it holds (a menu's trigger Button) takes the page's variant and content.
+  for (const [name, inner] of Object.entries(spec.nested || {})) {
+    const held = instance.findOne((n) => n.type === "INSTANCE" && n.name === name) as InstanceNode | null
+    if (!held) {
+      ctx.report.warnings.push(`${spec.name}: no ${name} inside to set`)
+      continue
+    }
+    setNested(held, inner, ctx, `${spec.name} › ${name}`)
   }
   // A slot the page leaves empty hugs nothing, so its column or row collapses.
   for (const name of spec.empty || []) {

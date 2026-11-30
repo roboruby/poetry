@@ -52,6 +52,13 @@ Poetry notes (Components Library - Figma Integration Plan).
   carries: a page's select instance keeps Chrome's width. An absolute layer
   is pinned where Chrome drew it inside its parent (`constraints`: a
   select's chevron right and centered), so a resized instance keeps it there.
+- A component a main holds as an instance (a Dropdown Menu's or Sheet's trigger
+  Button, rendered from `with_trigger(**options)`) is placed on a page in its
+  own right: its variant, texts, icon and booleans go to the nested instance
+  (`nested`, by layer name), and the outer instance no longer reads it as
+  content. A placement that fails undoes what its nested ones recorded. The
+  way back does not read nested instances yet: an icon-only trigger would
+  need its accessible name (`label:`), which Figma does not carry.
 - `script/screens/recompile.rb <screen dir> <library plan>` compiles a
   captured page again from its `facts.json`, without the host app: the
   quick loop for compiler work on real pages.

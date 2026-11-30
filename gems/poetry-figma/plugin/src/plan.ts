@@ -70,6 +70,8 @@ export interface InstanceSpec extends Base {
   slots?: Record<string, NodeSpec[]>; hidden?: string[]
   // Booleans the page turns on (a button that shows its leading icon).
   toggles?: Record<string, boolean>
+  // Components it holds as instances (a menu's trigger Button), set as the page has them, by layer name.
+  nested?: Record<string, NestedSpec>
   // Where the page restyles the component: its root's look, its text layers' colors, slots that grow.
   overrides?: { fills?: Paint[]; strokes?: Paint[]; strokeWeights?: { t: number; r: number; b: number; l: number }
     effects?: Effect[] }
@@ -80,6 +82,10 @@ export interface InstanceSpec extends Base {
 // A page of the app as a frame of the library's instances, built on the Screens page.
 export interface PlanScreen { id: string; name: string; width: number; tree: FrameSpec }
 export type NodeSpec = FrameSpec | TextSpec | IconSpec | InstanceSpec
+export interface NestedSpec {
+  props?: Record<string, string>; texts?: Record<string, string>; swaps?: Record<string, string>
+  toggles?: Record<string, boolean>; hidden?: string[]
+}
 
 export interface PlanProperty { type: "TEXT" | "SLOT" | "INSTANCE_SWAP" | "BOOLEAN"; name: string; default?: string | boolean; preferred?: string[] }
 export interface PlanAxis { name: string; values: string[]; default: string }

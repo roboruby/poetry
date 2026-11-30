@@ -74,8 +74,23 @@ module Poetry
       end
 
       # The component as an instance, or nil (and a miss) when its content
-      # does not fit the component's properties.
+      # does not fit the component's properties. What its nested components
+      # placed or missed is undone with it: kept as layers, the page compiles
+      # them again.
       def place(el, ctx, title, target)
+        placed_mark = @placed.length
+        misses_mark = @misses.length
+        node = place_component(el, ctx, title, target)
+        return node if node
+
+        why = @misses.last
+        @placed.slice!(placed_mark..)
+        @misses.slice!(misses_mark..)
+        @misses << why if why
+        nil
+      end
+
+      def place_component(el, ctx, title, target)
         spec = @library.fetch(target)
         code = spec["code"] || {}
         prefix = title.tr("_", "-")
@@ -93,6 +108,7 @@ module Poetry
         tree = pick_variant(spec, props)["tree"]
         layers = layers_by_property(tree)
         parts = own_parts(el, prefix)
+        nested, nested_els = place_nested(el, ctx, tree)
         texts = {}
         slots = {}
         hidden = []
@@ -131,7 +147,9 @@ module Poetry
             hidden << hidden_layer(tree, "#{prefix}-#{hint["name"]}", layers[property])
             next
           end
-          if structured?(part, el, swapped)
+          # A part that is a component placed in its own right carries its own text.
+          next if nested_els.any? { |placed| placed.equal?(part) }
+          if structured?(part, el, swapped + nested_els)
             return miss(spec, "#{property} holds more than text in this page (#{inner(part, el)})")
           end
 
@@ -162,10 +180,10 @@ module Poetry
         # Outside its properties an instance draws its main's content: the page
         # must draw the same there, or the instance would show the preview's (a
         # table's rows, an avatar's initials, a chart's line).
-        used = parts_used(el, parts, prefix, code, layers) + swapped
+        used = parts_used(el, parts, prefix, code, layers) + swapped + nested_els
         content = (code["texts"] || {}).values.any? { |hint| hint["to"] == "content" }
         page = residual(el, used, [], [], content)
-        library = tree_residual(tree, [], [], content, swaps.keys)
+        library = tree_residual(tree, [], [], content, swaps.keys, nested.keys)
         return miss(spec, "draws content outside its properties (#{difference(page, library)})") unless page == library
 
         @placed << spec["name"]
@@ -188,6 +206,7 @@ module Poetry
         node["empty"] = empty unless empty.empty?
         node["swaps"] = swaps unless swaps.empty?
         node["toggles"] = toggles unless toggles.empty?
+        node["nested"] = nested unless nested.empty?
         look = overrides(el, ctx, tree)
         node["overrides"] = look unless look.empty?
         node
@@ -276,12 +295,14 @@ module Poetry
       end
 
       # What the library's variant draws outside its property layers.
-      def tree_residual(node, texts, drawings, content, swaps = [])
+      def tree_residual(node, texts, drawings, content, swaps = [], nested = [])
         return [[], [node["icon"] || self.class.shape(node["svg"])]] if node["type"] == "ICON" && texts.empty?
 
         Array(node["children"]).each do |child|
-          # A layer a boolean shows is not drawn unless the page asks for it.
+          # A layer a boolean shows is not drawn unless the page asks for it; a nested
+          # instance the page's own component fills carries its own content.
           next if child["property"] || child["slot"] || child["toggle"] || swaps.include?(child["swap"])
+          next if child["type"] == "INSTANCE" && nested.include?(child["name"])
 
           case child["type"]
           when "TEXT" then texts << child["characters"].to_s.gsub(/\s+/, " ").strip unless content
@@ -302,6 +323,45 @@ module Poetry
           return found if found
         end
         nil
+      end
+
+      # The components a main holds as instances (a menu's trigger Button), each
+      # placed in its own right from the page's element for it: its variant and
+      # content go to that nested instance, by its layer's name.
+      def place_nested(el, ctx, tree)
+        layers = []
+        collect = lambda do |node|
+          node["type"] == "INSTANCE" ? layers << node : Array(node["children"]).each(&collect)
+        end
+        collect.call(tree)
+        nested = {}
+        placed_els = []
+        own_components(el).each do |kid|
+          title = kid.dig("attrs", "data-component")
+          target = nested_target(title)
+          next unless target && @library[target]
+
+          candidates = layers.select { |layer| layer["component"] == target && !nested.key?(layer["name"]) }
+          layer = candidates.find { |each| each["name"] == kid.dig("attrs", "data-slot") } || candidates.first
+          next unless layer
+
+          placed = place(kid, ctx, title, target)
+          next unless placed
+
+          nested[layer["name"]] = placed.slice("props", "texts", "swaps", "toggles", "hidden")
+          placed_els << kid
+        end
+        [nested, placed_els]
+      end
+
+      # The Poetry components a component draws itself, not those inside them.
+      def own_components(el, out = [])
+        Array(el["children"]).each do |kid|
+          next unless kid["kind"] == "element"
+
+          kid.dig("attrs", "data-component") ? out << kid : own_components(kid, out)
+        end
+        out
       end
 
       # The boolean that shows a swap's icon layer, when a hidden layer holds it.
