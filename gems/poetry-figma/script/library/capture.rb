@@ -8,13 +8,15 @@
 # Runs inside a Rails app's bundle; poetry-ui's test host stands in for one:
 #
 #   cd gems/poetry-ui && bundle exec ruby ../poetry-figma/script/library/capture.rb \
-#     [--theme <name>] [--mode light|dark] [--overrides <css>] [--out <dir>] [component ...]
+#     [--theme <name>] [--mode light|dark] [--overrides <css>] [--name <library>] [--out <dir>] [component ...]
 #
 # A theme and mode make a file of their own (Starter allows one variable
 # mode): the theme's own Tailwind build stands in for the host's
 # stylesheet, and dark mode puts .dark on the page. --overrides adds a
 # host's design-overrides.css (what poetry:figma:import writes) after the
-# theme, where the host's Tailwind entry loads it.
+# theme, where the host's Tailwind entry loads it. --name names the library
+# (a host's, say "robosite") so its file is told from the theme's own: the
+# file's mark and page title carry it in place of the theme.
 #
 # Writes, under gems/poetry-figma/tmp/library/ (the default theme in light)
 # or tmp/themes/<theme>-<mode>/:
@@ -40,6 +42,7 @@ MODE = (index = ARGV.index("--mode")) ? ARGV.slice!(index, 2).last : "light"
 abort "--mode is light or dark" unless %w[light dark].include?(MODE)
 abort "unknown theme #{THEME}: #{Poetry::Ui::Themes.names.join(", ")}" unless Poetry::Ui::Themes.names.include?(THEME)
 OVERRIDES = (index = ARGV.index("--overrides")) ? File.read(ARGV.slice!(index, 2).last) : nil
+LIBRARY_NAME = (index = ARGV.index("--name")) ? ARGV.slice!(index, 2).last : THEME
 OUT = if (index = ARGV.index("--out"))
         File.expand_path(ARGV.slice!(index, 2).last)
       elsif THEME == "default" && MODE == "light"
@@ -668,7 +671,7 @@ compiler = Poetry::Figma::Compiler.new(
   end
 )
 
-plan = Poetry::Figma::Plan.new(theme: THEME, poetry: Poetry::Figma::VERSION, mode: MODE)
+plan = Poetry::Figma::Plan.new(theme: LIBRARY_NAME, poetry: Poetry::Figma::VERSION, mode: MODE)
 sources = {}
 order.each do |path|
   component = built.find { |entry| entry["path"] == path }

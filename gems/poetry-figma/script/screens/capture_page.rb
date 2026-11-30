@@ -8,13 +8,13 @@
 # app's own: its layout, its data, its stylesheet.
 #
 #   bin/rails runner path/to/poetry-figma/script/screens/capture_page.rb /chats \
-#     [--name chats] [--width 1440] [--user someone@example.com] \
+#     [--name chats] [--width 1440] [--user <id or email>] [--scheme light|dark] \
 #     [--library path/to/plan.json] [--out dir]
 #
 # A dark page (.dark on <html>) is compiled against the dark default
 # library (tmp/themes/default-dark), a light one against tmp/library.
 #
-# --user signs that user in through Warden's test mode (a Devise app), the
+# --user signs that user (by id or email) in through Warden's test mode (a Devise app), the
 # way the host's system tests do; the session lives in this process only.
 # The host's bundle needs cuprite (Chrome through its DevTools protocol).
 #
@@ -37,6 +37,8 @@ end
 WIDTH = Integer(option("--width", "1440"))
 LIBRARY = option("--library", nil)
 USER = option("--user", nil)
+# The color scheme the page is shown in: light unless asked, whatever the machine prefers.
+SCHEME = option("--scheme", "light")
 PATH = ARGV.shift || abort("capture_page.rb <path> [--name n] [--width 1440] [--user email] [--library plan.json]")
 NAME = option("--name", PATH.delete_prefix("/").tr("/", "_").then { |name| name.empty? ? "home" : name })
 OUT = option("--out", File.join(FIGMA, "tmp/screens/#{NAME}-#{WIDTH}"))
@@ -73,12 +75,32 @@ Capybara.server = :puma, { Silent: true }
 session = Capybara::Session.new(:poetry_figma_page, app)
 browser = session.driver.browser
 browser.page.command("Emulation.setEmulatedMedia",
-                     features: [{ "name" => "prefers-reduced-motion", "value" => "reduce" }])
+                     features: [{ "name" => "prefers-reduced-motion", "value" => "reduce" },
+                                { "name" => "prefers-color-scheme", "value" => SCHEME }])
 
+# Signs the user in the way the host's own tests do: Warden's test mode in a
+# Devise app; in an app on Rails' authentication generator, a session row and
+# its signed session_id cookie, set in the browser before the visit.
 if USER
-  require "warden"
-  Warden.test_mode!
-  Object.new.extend(Warden::Test::Helpers).login_as(User.find_by!(email: USER), scope: :user)
+  user = USER.match?(/\A\d+\z/) ? User.find(USER) : User.find_by!(email: USER)
+  if defined?(Warden::Test::Helpers) || (begin
+    require "warden"
+    true
+  rescue LoadError
+    false
+  end)
+    Warden.test_mode!
+    Object.new.extend(Warden::Test::Helpers).login_as(user, scope: :user)
+  elsif user.class.reflect_on_association(:sessions)
+    require "action_dispatch/testing/test_request"
+    jar = ActionDispatch::TestRequest.create.cookie_jar
+    jar.signed[:session_id] = user.sessions.create!.id
+    session.visit("/up")
+    browser.cookies.set(name: "session_id", value: jar[:session_id], domain: URI(session.current_url).host,
+                        path: "/", httponly: true)
+  else
+    abort "--user: this app signs in neither through Warden nor with a sessions association"
+  end
 end
 
 session.visit(PATH)

@@ -147,6 +147,14 @@ rewrites them: it adds only what the file lacks. A scrolled container shows
 the window Chrome shows (a transcript at its latest message), and
 `report.json` lists the components kept as layers and why.
 
+`--user` takes an id or an email and signs in the way the host's tests do:
+Warden's test mode in a Devise app, or a session row and its signed
+`session_id` cookie in an app on Rails' authentication generator. The page is
+shown in the light scheme whatever the machine prefers (`--scheme dark` for
+the other). A host with its own design gets its own library file:
+`script/library/capture.rb --overrides <its design-overrides.css> --name <host>`
+names the file (`robosite·light`) apart from the theme's.
+
 A screen's closed panels reach Figma too: the capture reads each closed
 `*-content` part open, then closes it again, and it becomes a hidden layer.
 A designer opens an item by showing its layer, and every item's content
