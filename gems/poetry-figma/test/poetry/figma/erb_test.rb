@@ -76,6 +76,29 @@ class ErbTest < Minitest::Test
     assert_includes output, "#{call} { poetry_icon(name: :bell) }"
   end
 
+  # A Sheet with an icon trigger: held by its layer, written back as with_trigger.
+  def test_a_held_slot_without_a_text_comes_back_by_its_layer
+    style = { "to" => "style", "default" => "default" }
+    button = { "id" => "poetry/ui/button", "code" => {
+      "helper" => "poetry_button", "block" => "button", "axes" => { "size" => style, "variant" => style },
+      "texts" => { "Label" => { "to" => "content" } }, "swaps" => { "Leading" => { "name" => "leading" } }
+    } }
+    sheet = { "id" => "poetry/ui/sheet", "code" => {
+      "helper" => "poetry_sheet", "block" => "sheet",
+      "held" => { "trigger" => { "component" => "poetry/ui/button", "layer" => "button" } }
+    } }
+    trigger = { "kind" => "component", "id" => "poetry/ui/button", "variant" => { "size" => "icon" },
+                "texts" => { "Label" => "Notifications" }, "swaps" => { "Leading" => "bell" }, "slots" => {} }
+    instance = { "kind" => "component", "id" => "poetry/ui/sheet", "name" => "Sheet", "variant" => {},
+                 "texts" => {}, "swaps" => {}, "slots" => {}, "nested" => { "button" => trigger } }
+    layout = { "mode" => "VERTICAL", "gap" => 0, "primary" => "MIN", "counter" => "MIN",
+               "padding" => { "t" => 0, "r" => 0, "b" => 0, "l" => 0 } }
+    root = { "kind" => "frame", "name" => "Page", "layout" => layout, "children" => [instance] }
+    output = Poetry::Figma::Erb.new({ "textStyles" => [], "components" => [button, sheet] }).render(root)
+
+    assert_includes output, %(sheet.with_trigger(size: :icon, label: "Notifications") { poetry_icon(name: :bell) })
+  end
+
   def test_a_slot_whose_gap_changed_is_wrapped_without_the_slots_own_padding
     output = emitter.render(snapshot)
 

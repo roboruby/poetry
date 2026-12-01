@@ -69,8 +69,11 @@ Poetry notes (Components Library - Figma Integration Plan).
   as that component's call: `with_trigger(size: :icon, variant: :ghost,
   label: "...") { poetry_icon(name: :code) }` (`held_call`). An icon-only
   control's accessible name (`aria-label`) travels in its Label property,
-  its text kept hidden. A Sheet's trigger (its layer named `button`, not for
-  a slot) has no hint linking it to `with_trigger` yet.
+  its text kept hidden. A slot that renders a component (`SLOT_RENDERS`:
+  every Dialog-family trigger) gets a `held` hint naming the layer its
+  instance becomes, so a Sheet's trigger (a layer named `button`) comes back
+  too; slots whose layers share a name (an alert dialog's three Buttons) are
+  not held.
 - `script/screens/recompile.rb <screen dir> <library plan>` compiles a
   captured page again from its `facts.json`, without the host app: the
   quick loop for compiler work on real pages.

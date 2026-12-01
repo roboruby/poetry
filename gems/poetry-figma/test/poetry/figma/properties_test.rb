@@ -72,6 +72,33 @@ class PropertiesTest < Minitest::Test
     assert_equal(["Trailing icon"], found["properties"].filter_map { |p| p["name"] if p["name"] == "Trailing icon" })
   end
 
+  # A Sheet's trigger renders a Button; its layer is named for the Button, not for a slot.
+  def test_a_slot_rendering_a_component_is_held_by_its_layer
+    registry = { "poetry/ui/sheet" => { "helper" => "poetry_sheet", "options" => [] } }
+    trigger = { "kind" => "element", "tag" => "button", "children" => [],
+                "attrs" => { "data-component" => "button", "data-slot" => "button" } }
+    root = { "kind" => "element", "tag" => "div", "attrs" => { "data-slot" => "sheet" }, "children" => [trigger] }
+    slots = { "poetry/ui/sheet" => { "trigger" => { "many" => false, "kind" => "lambda",
+                                                    "renders" => "poetry/ui/button" } } }
+    library = Poetry::Figma::Library.new(registry: registry, slots: slots)
+    found = library.derive(library.components.first, root)
+
+    assert_equal({ "trigger" => { "component" => "poetry/ui/button", "layer" => "button" } }, found.dig("code", "held"))
+  end
+
+  # An alert dialog's trigger, action and cancel are all Buttons named for the Button: no telling them apart.
+  def test_slots_sharing_a_layer_are_not_held
+    registry = { "poetry/ui/alert_dialog" => { "helper" => "poetry_alert_dialog", "options" => [] } }
+    button = { "kind" => "element", "tag" => "button", "children" => [],
+               "attrs" => { "data-component" => "button", "data-slot" => "button" } }
+    root = { "kind" => "element", "tag" => "div", "attrs" => { "data-slot" => "alert-dialog" }, "children" => [button] }
+    held = { "many" => false, "kind" => "lambda", "renders" => "poetry/ui/button" }
+    library = Poetry::Figma::Library.new(registry: registry,
+                                         slots: { "poetry/ui/alert_dialog" => { "trigger" => held, "action" => held } })
+
+    assert_nil library.derive(library.components.first, root).dig("code", "held")
+  end
+
   def item(title, answer)
     { "kind" => "element", "tag" => "div", "attrs" => { "data-slot" => "accordion-item" },
       "children" => [{ "kind" => "element", "tag" => "button", "attrs" => { "data-slot" => "accordion-trigger" },

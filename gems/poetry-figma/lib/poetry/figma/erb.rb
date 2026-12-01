@@ -104,6 +104,12 @@ module Poetry
                       "#{receiver}.with_#{hint["name"]} { #{value.inspect} }")
           end
         end
+        # A slot rendered as a component of its own the texts did not already write (a Sheet's trigger).
+        (code["held"] || {}).each do |slot, hint|
+          held = snap.dig("nested", hint["layer"])
+          call = held && held_call(receiver, slot, held)
+          calls << call if call && calls.none? { |each| each.start_with?("#{receiver}.with_#{slot}") }
+        end
         (code["swaps"] || {}).each do |property, hint|
           value = snap.dig("swaps", property)
           next unless value

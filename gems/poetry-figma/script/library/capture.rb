@@ -159,9 +159,12 @@ slots = registry.to_h do |path, entry|
            else "block"
            end
     params = slot[:renderable_function] ? slot[:renderable_function].parameters : []
+    # A slot that renders a component of its own (with_trigger renders a Button).
+    rendered = klass.const_defined?(:SLOT_RENDERS) ? klass::SLOT_RENDERS[name.to_sym] : nil
     [name.to_s, { "many" => slot[:collection] ? true : false, "kind" => kind,
                   "required" => params.filter_map { |type, param| param.to_s if type == :keyreq },
-                  "keywords" => params.filter_map { |type, param| param.to_s if %i[keyreq key].include?(type) } }]
+                  "keywords" => params.filter_map { |type, param| param.to_s if %i[keyreq key].include?(type) },
+                  "renders" => rendered && rendered.name.delete_suffix("::Component").underscore }.compact]
   end
   [path, info]
 end

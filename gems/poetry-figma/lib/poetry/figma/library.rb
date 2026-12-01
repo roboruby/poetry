@@ -165,6 +165,8 @@ module Poetry
         slots.each do |name, slot|
           next if slot["many"]
 
+          hold(code, name, slot, root, dashed) if slot["renders"]
+
           if ICON_SLOTS.include?(name) || slot["kind"] == "icon"
             # Two icon slots drawn in the same part (Button's leading and trailing) are
             # told apart by the slot a filled-in icon was marked with; otherwise the
@@ -194,6 +196,13 @@ module Poetry
                    prefer_slot: Array(@structured[component["path"]]).include?(name)) do |kind|
             code[kind == :text ? "texts" : "slots"][title(name)] = { "to" => "slot", "name" => name }
           end
+        end
+
+        # Slots whose components share one layer name (an alert dialog's three buttons) cannot be told apart.
+        if code["held"]
+          shared = code["held"].values.map { |hint| hint["layer"] }.tally.select { |_, count| count > 1 }.keys
+          code["held"].reject! { |_, hint| shared.include?(hint["layer"]) }
+          code.delete("held") if code["held"].empty?
         end
 
         (component["option_parts"] || {}).each do |option, slot|
@@ -281,6 +290,9 @@ module Poetry
             CODE_KINDS.each do |kind|
               merged["code"][kind] = found["code"][kind].merge(merged["code"][kind]) { |_, its, kept| its.merge(kept) }
             end
+            # A held slot found in any variant (its trigger drawn in one of them).
+            held = found["code"]["held"]
+            merged["code"]["held"] = held.merge(merged["code"]["held"] || {}) if held
           else
             merged["code"] = found["code"]
           end
@@ -360,6 +372,31 @@ module Poetry
         end
         content[:name] ||= title(content[:slot].delete_prefix("#{dashed}-")) if content
         { named: named, icons: icons, content: content, placeholder: placeholder, value: value }
+      end
+
+      # A slot rendered as a component of its own: the layer its instance becomes, for the way back.
+      def hold(code, name, slot, root, dashed)
+        layer = held_layer(root, slot["renders"], dashed)
+        (code["held"] ||= {})[name] = { "component" => slot["renders"], "layer" => layer } if layer
+      end
+
+      # The layer name a component's own nested instance of `path` gets (as the
+      # compiler names it: for its part when it is one of this component's, else
+      # for the component).
+      def held_layer(root, path, dashed)
+        title = path.split("/").last
+        stack = Array(root["children"]).dup
+        until stack.empty?
+          el = stack.shift
+          next unless el["kind"] == "element"
+
+          if el.dig("attrs", "data-component") == title
+            slot = el.dig("attrs", "data-slot").to_s
+            return slot.start_with?("#{dashed}-") ? slot : title
+          end
+          stack.concat(Array(el["children"]))
+        end
+        nil
       end
 
       # The icon a slot draws: the one the capture marked with the slot, else the first in its part.
