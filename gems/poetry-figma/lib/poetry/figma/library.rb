@@ -165,7 +165,7 @@ module Poetry
         slots.each do |name, slot|
           next if slot["many"]
 
-          hold(code, name, slot, root, dashed) if slot["renders"]
+          hold(code, name, slot, root, dashed, alone: slots.one? { |_, each| each["renders"] }) if slot["renders"]
 
           if ICON_SLOTS.include?(name) || slot["kind"] == "icon"
             # Two icon slots drawn in the same part (Button's leading and trailing) are
@@ -375,28 +375,33 @@ module Poetry
       end
 
       # A slot rendered as a component of its own: the layer its instance becomes, for the way back.
-      def hold(code, name, slot, root, dashed)
-        layer = held_layer(root, slot["renders"], dashed)
+      def hold(code, name, slot, root, dashed, alone: true)
+        layer = held_layer(root, slot["renders"], dashed, name, alone: alone)
         (code["held"] ||= {})[name] = { "component" => slot["renders"], "layer" => layer } if layer
       end
 
       # The layer name a component's own nested instance of `path` gets (as the
       # compiler names it: for its part when it is one of this component's, else
       # for the component).
-      def held_layer(root, path, dashed)
+      # The part named for the slot comes first (an alert dialog's
+      # alert-dialog-action); the first such component in the part is taken
+      # only when it is the component's one slot of its kind (a Sheet's trigger).
+      def held_layer(root, path, dashed, name = nil, alone: true)
         title = path.split("/").last
+        found = []
         stack = Array(root["children"]).dup
         until stack.empty?
           el = stack.shift
           next unless el["kind"] == "element"
 
-          if el.dig("attrs", "data-component") == title
-            slot = el.dig("attrs", "data-slot").to_s
-            return slot.start_with?("#{dashed}-") ? slot : title
-          end
+          found << el.dig("attrs", "data-slot").to_s if el.dig("attrs", "data-component") == title
           stack.concat(Array(el["children"]))
         end
-        nil
+        named = "#{dashed}-#{name}"
+        return named if name && found.include?(named)
+        return nil unless alone && found.first
+
+        found.first.start_with?("#{dashed}-") ? found.first : title
       end
 
       # The icon a slot draws: the one the capture marked with the slot, else the first in its part.

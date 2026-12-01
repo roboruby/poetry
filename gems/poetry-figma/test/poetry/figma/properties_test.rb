@@ -99,6 +99,25 @@ class PropertiesTest < Minitest::Test
     assert_nil library.derive(library.components.first, root).dig("code", "held")
   end
 
+  # An open alert dialog's action and cancel are parts named for their slots: each is held by its own layer.
+  def test_slots_named_for_their_parts_are_held_apart
+    registry = { "poetry/ui/alert_dialog" => { "helper" => "poetry_alert_dialog", "options" => [] } }
+    button = lambda do |slot|
+      { "kind" => "element", "tag" => "button", "children" => [],
+        "attrs" => { "data-component" => "button", "data-slot" => slot } }
+    end
+    footer = { "kind" => "element", "tag" => "div", "attrs" => { "data-slot" => "alert-dialog-footer" },
+               "children" => [button.call("alert-dialog-cancel"), button.call("alert-dialog-action")] }
+    root = { "kind" => "element", "tag" => "div", "attrs" => { "data-slot" => "alert-dialog" }, "children" => [footer] }
+    held = { "many" => false, "kind" => "lambda", "renders" => "poetry/ui/button" }
+    slots = { "trigger" => held, "action" => held, "cancel" => held }
+    library = Poetry::Figma::Library.new(registry: registry, slots: { "poetry/ui/alert_dialog" => slots })
+    found = library.derive(library.components.first, root).dig("code", "held")
+
+    assert_equal({ "action" => "alert-dialog-action", "cancel" => "alert-dialog-cancel" },
+                 found.transform_values { |hint| hint["layer"] })
+  end
+
   def item(title, answer)
     { "kind" => "element", "tag" => "div", "attrs" => { "data-slot" => "accordion-item" },
       "children" => [{ "kind" => "element", "tag" => "button", "attrs" => { "data-slot" => "accordion-trigger" },

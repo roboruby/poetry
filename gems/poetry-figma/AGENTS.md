@@ -72,8 +72,10 @@ Poetry notes (Components Library - Figma Integration Plan).
   its text kept hidden. A slot that renders a component (`SLOT_RENDERS`:
   every Dialog-family trigger) gets a `held` hint naming the layer its
   instance becomes, so a Sheet's trigger (a layer named `button`) comes back
-  too; slots whose layers share a name (an alert dialog's three Buttons) are
-  not held.
+  too. A slot is held by the part named for it first (an alert dialog's
+  `alert-dialog-action` and `alert-dialog-cancel`); the first such component
+  in the part only when it is the component's one slot of its kind, so an
+  alert dialog's trigger (a layer named `button`) is not held.
 - `script/screens/recompile.rb <screen dir> <library plan>` compiles a
   captured page again from its `facts.json`, without the host app: the
   quick loop for compiler work on real pages.
