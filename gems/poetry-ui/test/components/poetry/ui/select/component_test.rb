@@ -185,6 +185,18 @@ module Poetry
           assert disabled.key?("data-disabled")
         end
 
+        def test_an_items_own_options_never_reach_its_markup_as_attributes
+          html = render_select do |select|
+            select.with_item(value: "up", text_value: "Move up", disabled: true, title: "Kept") { "↑" }
+          end
+          item = doc(html).css('[data-slot="select-item"]').first
+
+          assert_empty item.attributes.keys & %w[text_value disabled]
+          assert_equal "Move up", item["data-text-value"]
+          assert_equal "true", item["aria-disabled"]
+          assert_equal "Kept", item["title"], "what is not an option of the item still passes through"
+        end
+
         def test_text_value_feeds_the_native_option_label
           html = render_select(value: "up") do |select|
             select.with_item(value: "up", text_value: "Move up") { "↑" }

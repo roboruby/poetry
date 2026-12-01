@@ -15,6 +15,7 @@ Bulk actions over a selectable table: a selection-driven floating bar with the l
 Composes: button, data_table, icon. Generate: `bin/rails g poetry:block action-bar`.
 Source (adapt freely - the sample content is meant to be replaced):
 
+<%# locals: (rows: nil) %>
 <%# ActionBar is a BLOCK, not a component: the bar
     is plain markup wired to two small engines - the data_table's
     selectable: engine dispatches selection-change, and the bar's
@@ -25,7 +26,7 @@ Source (adapt freely - the sample content is meant to be replaced):
     sample actions for your bulk endpoints: the checkboxes are real form
     values (selected_ids[]), so a wrapping form_with posts them as-is. %>
 <% invoice = Struct.new(:id, :number, :customer, :amount) %>
-<% rows = local_assigns[:rows] || [
+<% rows ||= [
      invoice.new(1, "INV-001", "Acme", "$250.00"),
      invoice.new(2, "INV-002", "Globex", "$1,150.00"),
      invoice.new(3, "INV-003", "Initech", "$420.00")
@@ -146,7 +147,8 @@ Source (adapt freely - the sample content is meant to be replaced):
   <% shell.with_inset do %>
     <header class="flex h-14 shrink-0 items-center gap-2 border-b px-4 transition-[height] group-has-data-[collapsible=icon]/sidebar-wrapper:h-12">
       <%= poetry_sidebar_trigger %>
-      <%= poetry_separator(orientation: :vertical, class: "h-4") %>
+      <%# The header centers its items; the separator's own data-vertical:self-stretch would pin a fixed-height one to the top. %>
+      <%= poetry_separator(orientation: :vertical, class: "h-4 data-vertical:self-center") %>
       <%= poetry_breadcrumb do |crumb| %>
         <% crumb.with_item("Meridian", href: "/") %>
         <% crumb.with_item("Dashboard") %>
@@ -163,20 +165,21 @@ Source (adapt freely - the sample content is meant to be replaced):
           Export
         <% end %>
       </div>
+      <%# Grid items are min-width: auto like flex items: min-w-0 keeps a card with wide content (a chart, a table) inside its track. %>
       <div class="grid gap-4 md:grid-cols-3">
-        <%= poetry_card(title_tag: :h2) do |card| %>
+        <%= poetry_card(title_tag: :h2, class: "min-w-0") do |card| %>
           <% card.with_title { "Revenue" } %>
           <% card.with_description { "Last 30 days" } %>
           <div class="text-2xl font-semibold tabular-nums">$48,210</div>
           <p class="text-xs text-muted-foreground">+12.4% from the previous period</p>
         <% end %>
-        <%= poetry_card(title_tag: :h2) do |card| %>
+        <%= poetry_card(title_tag: :h2, class: "min-w-0") do |card| %>
           <% card.with_title { "Open orders" } %>
           <% card.with_description { "Awaiting fulfillment" } %>
           <div class="text-2xl font-semibold tabular-nums">42</div>
           <p class="text-xs text-muted-foreground">12 due before Friday</p>
         <% end %>
-        <%= poetry_card(title_tag: :h2) do |card| %>
+        <%= poetry_card(title_tag: :h2, class: "min-w-0") do |card| %>
           <% card.with_title { "On-time rate" } %>
           <% card.with_description { "Trailing quarter" } %>
           <div class="text-2xl font-semibold tabular-nums">98.2%</div>
@@ -204,6 +207,355 @@ Source (adapt freely - the sample content is meant to be replaced):
     </div>
   <% end %>
 <% end %>
+
+## Block: Chat (`chat`)
+
+A conversation with an assistant: a titled panel, a transcript that follows the newest message (the person's bubbles, the assistant's steps and typeset replies), a welcome with suggested prompts while the transcript is empty, and a composer whose Send the server turns into Stop while a reply runs.
+Composes: bubble, button, composer, icon, markdown, message, message_scroller, trace, typeset. Generate: `bin/rails g poetry:block chat`.
+Source (adapt freely - the sample content is meant to be replaced):
+
+<%# locals: (url: "#", stop_url: nil, status: :idle, rows: nil, new_chat_url: "?new") %>
+<%# The page half of a chat; the server half is yours. url: is where a
+    message posts and stop_url: where Stop posts. status: is your record
+    of the reply (:idle, :running, :stopping): the composer draws Send or
+    Stop from it, so a reload in the middle of a reply shows Stop.
+    Everything the server touches hangs off two ids. New turns are
+    appended to "chat-thread-messages", one poetry_message_scroller_item
+    per message, and a reply's row is replaced as its text grows: pass
+    streaming: true on that row until its last drawing, so a screen
+    reader hears the reply once and not every drawing of it. The
+    composer's action slot is "chat-action": redraw it alone with
+    poetry_composer_action(id: "chat", status:) when a reply starts and
+    when it ends - never the form, the draft lives there.
+    The welcome needs no server at all: it shows while the transcript
+    holds no row and leaves when the first one lands.
+    rows: is your messages, already rendered, one
+    poetry_message_scroller_item each. Pass it, even as nil for a
+    conversation with no message yet, and the sample rows are left out.
+    Without it the block shows its sample conversation, and "New chat",
+    a plain link to ?new, renders the block without them, on its
+    welcome. new_chat_url: is where that link goes in your app.
+    Page framing: the panel keeps a container and a height of its own
+    when the chat is the page's subject. Inside an app shell, drop the
+    wrapper and give the panel h-full. %>
+<div class="mx-auto max-w-2xl p-6">
+  <section class="group/chat flex h-[min(80dvh,44rem)] flex-col overflow-hidden rounded-xl border bg-background"
+           aria-labelledby="chat-title">
+    <header class="flex items-center justify-between gap-3 border-b px-4 py-2">
+      <div class="flex min-w-0 items-center gap-2">
+        <%= poetry_icon(name: :sparkles, class: "size-4 shrink-0 text-muted-foreground") %>
+        <h2 id="chat-title" class="truncate text-sm font-medium">Orders assistant</h2>
+      </div>
+      <%= poetry_button(tag: :a, href: new_chat_url, variant: :ghost, size: :sm) do |button| %>
+        <% button.with_leading { poetry_icon(name: :plus) } %>
+        New chat
+      <% end %>
+    </header>
+    <div class="relative min-h-0 flex-1">
+      <%= poetry_message_scroller(id: "chat-thread") do %>
+        <% if local_assigns.key?(:rows) %>
+          <%= rows %>
+        <% elsif !params.key?(:new) %>
+          <%= poetry_message_scroller_item(id: "m1", anchor: true, class: "px-4 py-2") do %>
+            <%= poetry_message(align: :end) do %>
+              <%= poetry_bubble { "Which orders are still processing, and is any of them late?" } %>
+            <% end %>
+          <% end %>
+          <%# A reply: the steps the assistant took as a Trace, then its
+              words in a ghost bubble, which lets them run the row's width.
+              The sample's words are written out as prose. A model's reply
+              is Markdown: render it in the Typeset's place with
+              poetry_markdown(text: message.content, heading_level: 3). %>
+          <%= poetry_message_scroller_item(id: "m2", class: "px-4 py-2") do %>
+            <%= poetry_message do %>
+              <div class="flex min-w-0 flex-col gap-2">
+                <%= poetry_trace do |trace| %>
+                  <% trace.with_step("Searched open orders", icon: :search, description: "42 found") %>
+                  <% trace.with_step("Checked delivery estimates", icon: :truck, description: "1 late") %>
+                <% end %>
+                <%= poetry_bubble(variant: :ghost) do %>
+                  <%= poetry_typeset do %>
+                    <p>Two orders are still processing, and one of them is past its estimate.</p>
+                    <ul>
+                      <li><strong>ORD-1041</strong>, Lumen Labs, $482.50. Due yesterday.</li>
+                      <li><strong>ORD-1039</strong>, Gable &amp; Sons, $2,040.00. Due Friday.</li>
+                    </ul>
+                    <p>ORD-1041 is waiting on a stock transfer from the Reno warehouse.</p>
+                  <% end %>
+                <% end %>
+              </div>
+            <% end %>
+          <% end %>
+          <%= poetry_message_scroller_item(id: "m3", anchor: true, class: "px-4 py-2") do %>
+            <%= poetry_message(align: :end) do %>
+              <%= poetry_bubble { "Draft a note to Lumen Labs about the delay." } %>
+            <% end %>
+          <% end %>
+          <%= poetry_message_scroller_item(id: "m4", class: "px-4 py-2") do %>
+            <%= poetry_message do %>
+              <%= poetry_bubble(variant: :ghost) do %>
+                <%= poetry_typeset do %>
+                  <p>Here is a draft you can send as it is.</p>
+                  <blockquote>
+                    <p>Your order ORD-1041 is running a day behind while stock moves between our warehouses. It ships tomorrow, and we have upgraded the delivery at no charge.</p>
+                  </blockquote>
+                <% end %>
+              <% end %>
+            <% end %>
+          <% end %>
+        <% end %>
+      <% end %>
+      <%# The welcome lies over the empty transcript and is gone once it
+          holds a row. A prompt is a button the composer answers: pressed,
+          its text is sent as a typed message would be. %>
+      <div class="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-background px-6 text-center group-has-data-[slot=message-scroller-item]/chat:hidden">
+        <div class="space-y-1">
+          <h3 class="text-xl font-semibold tracking-tight">What do you want to know?</h3>
+          <p class="mx-auto max-w-sm text-sm text-muted-foreground">Ask about orders, customers or refunds. Answers come from the live order book.</p>
+        </div>
+        <div class="flex flex-wrap justify-center gap-2">
+          <%= poetry_composer_prompt(id: "chat-prompt-1", composer: "chat", text: "Which orders are late?") %>
+          <%= poetry_composer_prompt(id: "chat-prompt-2", composer: "chat", text: "Summarize this week's refunds") %>
+          <%= poetry_composer_prompt(id: "chat-prompt-3", composer: "chat", text: "Who are our five largest customers?") %>
+        </div>
+      </div>
+    </div>
+    <%= poetry_composer(id: "chat", url: url, status: status, stop_url: stop_url,
+                        label: "Message the assistant", placeholder: "Ask about an order…",
+                        class: "border-t p-3") %>
+  </section>
+</div>
+
+## Block: Dashboard (`dashboard`)
+
+An overview screen's content: a header with its period and export, a row of boxed headline numbers each with its change, a records table with owner, status, progress and due date, and a recent-activity feed with the person behind each event.
+Composes: avatar, badge, button, card, icon, link, progress, sparkline, stat, table. Generate: `bin/rails g poetry:block dashboard`.
+Source (adapt freely - the sample content is meant to be replaced):
+
+<%# A data-heavy screen is judged on how much it lets a reader see at
+    once, so every region here earns a boundary and a structure. The
+    headline numbers share one bordered band, each with its change
+    beside it (delta: and trend:; sentiment: where down is good) and
+    each captioned the same way, against the period before.
+    Records that share fields go in a Table, one row each, not a stack
+    of cards: status is a Badge, and the bar beside it takes that
+    badge's variant with show_label: false, since the row already names
+    the project. An event names who did it, with an Avatar (given no
+    label: beside the visible name, it is decorative).
+    The shape of each number's trend is a Sparkline in the Stat's media
+    slot, named for what it shows; the falling one is success, because
+    fewer overdue items is the good direction. Outline: the page's h1,
+    then each panel's title as an h2.
+    Page framing: the wrapper keeps a container and breathing room;
+    drop it when composing into an app shell's padded content area. %>
+<div class="mx-auto max-w-6xl space-y-6 p-6">
+  <header class="flex flex-wrap items-end justify-between gap-4">
+    <div class="space-y-1">
+      <h1 class="text-2xl font-semibold tracking-tight">Overview</h1>
+      <p class="text-sm text-muted-foreground">This week across every active project. Updated 12 minutes ago.</p>
+    </div>
+    <div class="flex items-center gap-2">
+      <%= poetry_button(variant: :outline) do |button| %>
+        <% button.with_leading { poetry_icon(name: :calendar) } %>
+        This week
+      <% end %>
+      <%= poetry_button(variant: :outline) do |button| %>
+        <% button.with_leading { poetry_icon(name: :download) } %>
+        Export
+      <% end %>
+    </div>
+  </header>
+
+  <%# The headline numbers are one bordered band with a divider between
+      them, not four cards: four identical cards in a row read as a wall
+      (the design lint says so), and one band reads as one region. %>
+  <section class="grid rounded-xl border bg-card sm:grid-cols-2 lg:grid-cols-4" aria-label="This week's numbers">
+    <div class="p-6 border-b last:border-b-0 sm:odd:border-r sm:[&:nth-last-child(-n+2)]:border-b-0 lg:border-r lg:border-b-0 lg:last:border-r-0">
+      <%= poetry_stat(label: "Active projects", delta: "+2", trend: :up) do |stat| %>
+        <% stat.with_description { "12 last week" } %>
+        <% stat.with_media { poetry_sparkline(values: [9, 10, 10, 12, 11, 12, 14], label: "Active projects over seven weeks", area: true) } %>
+        14
+      <% end %>
+    </div>
+    <div class="p-6 border-b last:border-b-0 sm:odd:border-r sm:[&:nth-last-child(-n+2)]:border-b-0 lg:border-r lg:border-b-0 lg:last:border-r-0">
+      <%= poetry_stat(label: "Tasks completed", delta: "+18", trend: :up) do |stat| %>
+        <% stat.with_description { "68 last week" } %>
+        <% stat.with_media { poetry_sparkline(values: [52, 61, 58, 66, 70, 68, 86], label: "Tasks completed over seven weeks", area: true) } %>
+        86
+      <% end %>
+    </div>
+    <%# Fewer overdue items is the good direction: the arrow points down
+        and the color stays positive. %>
+    <div class="p-6 border-b last:border-b-0 sm:odd:border-r sm:[&:nth-last-child(-n+2)]:border-b-0 lg:border-r lg:border-b-0 lg:last:border-r-0">
+      <%= poetry_stat(label: "Overdue items", delta: "-3", trend: :down, sentiment: :positive) do |stat| %>
+        <% stat.with_description { "10 last week" } %>
+        <% stat.with_media { poetry_sparkline(values: [14, 13, 12, 12, 11, 10, 7], label: "Overdue items over seven weeks", variant: :success, area: true) } %>
+        7
+      <% end %>
+    </div>
+    <div class="p-6 border-b last:border-b-0 sm:odd:border-r sm:[&:nth-last-child(-n+2)]:border-b-0 lg:border-r lg:border-b-0 lg:last:border-r-0">
+      <%= poetry_stat(label: "Velocity, points", delta: "+4", trend: :up) do |stat| %>
+        <% stat.with_description { "28 last sprint" } %>
+        <% stat.with_media { poetry_sparkline(values: [24, 26, 25, 27, 29, 28, 32], label: "Velocity over seven sprints", area: true) } %>
+        32
+      <% end %>
+    </div>
+  </section>
+
+  <div class="grid gap-6 lg:grid-cols-3">
+    <%= poetry_card(title_tag: :h2, class: "lg:col-span-2") do |card| %>
+      <% card.with_title { "Projects" } %>
+      <% card.with_description { "The seven nearest their due date, of 14 active." } %>
+      <% card.with_action do %>
+        <%= poetry_link(href: "/projects", underline: :always) { "View all" } %>
+      <% end %>
+      <%= poetry_table do %>
+        <%= poetry_table_caption(class: "sr-only") { "Active projects with owner, status, progress, tasks and due date." } %>
+        <%= poetry_table_header do %>
+          <%= poetry_table_row do %>
+            <%= poetry_table_head { "Project" } %>
+            <%= poetry_table_head { "Owner" } %>
+            <%= poetry_table_head { "Status" } %>
+            <%= poetry_table_head(class: "w-40") { "Progress" } %>
+            <%= poetry_table_head(class: "text-right") { "Tasks" } %>
+            <%= poetry_table_head(class: "text-right") { "Due" } %>
+          <% end %>
+        <% end %>
+        <%= poetry_table_body do %>
+          <%= poetry_table_row do %>
+            <%= poetry_table_cell(class: "font-medium") { "Website redesign" } %>
+            <%= poetry_table_cell do %>
+              <span class="flex items-center gap-2"><%= poetry_avatar(size: :sm) { "JK" } %> Jamie Kim</span>
+            <% end %>
+            <%= poetry_table_cell { poetry_badge(variant: :success) { "On track" } } %>
+            <%= poetry_table_cell { poetry_progress(value: 72, label: "Website redesign progress", show_label: false, variant: :success) } %>
+            <%= poetry_table_cell(class: "text-right tabular-nums") { "36 / 50" } %>
+            <%= poetry_table_cell(class: "text-right") { "Dec 5" } %>
+          <% end %>
+          <%= poetry_table_row do %>
+            <%= poetry_table_cell(class: "font-medium") { "Mobile app v2" } %>
+            <%= poetry_table_cell do %>
+              <span class="flex items-center gap-2"><%= poetry_avatar(size: :sm) { "AL" } %> Alex Lee</span>
+            <% end %>
+            <%= poetry_table_cell { poetry_badge(variant: :warning) { "At risk" } } %>
+            <%= poetry_table_cell { poetry_progress(value: 45, label: "Mobile app v2 progress", show_label: false, variant: :warning) } %>
+            <%= poetry_table_cell(class: "text-right tabular-nums") { "27 / 60" } %>
+            <%= poetry_table_cell(class: "text-right") { "Dec 20" } %>
+          <% end %>
+          <%= poetry_table_row do %>
+            <%= poetry_table_cell(class: "font-medium") { "Customer portal" } %>
+            <%= poetry_table_cell do %>
+              <span class="flex items-center gap-2"><%= poetry_avatar(size: :sm) { "MT" } %> Morgan Tate</span>
+            <% end %>
+            <%= poetry_table_cell { poetry_badge(variant: :destructive) { "Off track" } } %>
+            <%= poetry_table_cell { poetry_progress(value: 30, label: "Customer portal progress", show_label: false, variant: :destructive) } %>
+            <%= poetry_table_cell(class: "text-right tabular-nums") { "12 / 40" } %>
+            <%= poetry_table_cell(class: "text-right") { "Nov 22" } %>
+          <% end %>
+          <%= poetry_table_row do %>
+            <%= poetry_table_cell(class: "font-medium") { "API migration" } %>
+            <%= poetry_table_cell do %>
+              <span class="flex items-center gap-2"><%= poetry_avatar(size: :sm) { "RS" } %> Riley Santos</span>
+            <% end %>
+            <%= poetry_table_cell { poetry_badge(variant: :success) { "On track" } } %>
+            <%= poetry_table_cell { poetry_progress(value: 90, label: "API migration progress", show_label: false, variant: :success) } %>
+            <%= poetry_table_cell(class: "text-right tabular-nums") { "54 / 60" } %>
+            <%= poetry_table_cell(class: "text-right") { "Nov 28" } %>
+          <% end %>
+          <%= poetry_table_row do %>
+            <%= poetry_table_cell(class: "font-medium") { "Data pipeline" } %>
+            <%= poetry_table_cell do %>
+              <span class="flex items-center gap-2"><%= poetry_avatar(size: :sm) { "SO" } %> Sam Okafor</span>
+            <% end %>
+            <%= poetry_table_cell { poetry_badge(variant: :success) { "On track" } } %>
+            <%= poetry_table_cell { poetry_progress(value: 81, label: "Data pipeline progress", show_label: false, variant: :success) } %>
+            <%= poetry_table_cell(class: "text-right tabular-nums") { "47 / 58" } %>
+            <%= poetry_table_cell(class: "text-right") { "Dec 1" } %>
+          <% end %>
+          <%= poetry_table_row do %>
+            <%= poetry_table_cell(class: "font-medium") { "Onboarding flow" } %>
+            <%= poetry_table_cell do %>
+              <span class="flex items-center gap-2"><%= poetry_avatar(size: :sm) { "PN" } %> Priya Nair</span>
+            <% end %>
+            <%= poetry_table_cell { poetry_badge(variant: :warning) { "At risk" } } %>
+            <%= poetry_table_cell { poetry_progress(value: 38, label: "Onboarding flow progress", show_label: false, variant: :warning) } %>
+            <%= poetry_table_cell(class: "text-right tabular-nums") { "15 / 40" } %>
+            <%= poetry_table_cell(class: "text-right") { "Dec 12" } %>
+          <% end %>
+          <%= poetry_table_row do %>
+            <%= poetry_table_cell(class: "font-medium") { "Billing overhaul" } %>
+            <%= poetry_table_cell do %>
+              <span class="flex items-center gap-2"><%= poetry_avatar(size: :sm) { "DP" } %> Dana Park</span>
+            <% end %>
+            <%= poetry_table_cell { poetry_badge(variant: :success) { "On track" } } %>
+            <%= poetry_table_cell { poetry_progress(value: 60, label: "Billing overhaul progress", show_label: false, variant: :success) } %>
+            <%= poetry_table_cell(class: "text-right tabular-nums") { "30 / 50" } %>
+            <%= poetry_table_cell(class: "text-right") { "Jan 10" } %>
+          <% end %>
+        <% end %>
+      <% end %>
+    <% end %>
+
+    <%= poetry_card(title_tag: :h2) do |card| %>
+      <% card.with_title { "Recent activity" } %>
+      <% card.with_description { "The latest changes across projects." } %>
+      <% card.with_action do %>
+        <%= poetry_link(href: "/activity", underline: :always) { "View all" } %>
+      <% end %>
+      <ul class="space-y-4">
+        <li class="flex items-start gap-3">
+          <%= poetry_avatar(size: :sm) { "JK" } %>
+          <div class="min-w-0 text-sm">
+            <p><span class="font-medium">Jamie Kim</span> completed Checkout flow QA</p>
+            <p class="text-muted-foreground">Website redesign, 12 minutes ago</p>
+          </div>
+        </li>
+        <li class="flex items-start gap-3">
+          <%= poetry_avatar(size: :sm) { "AL" } %>
+          <div class="min-w-0 text-sm">
+            <p><span class="font-medium">Alex Lee</span> flagged Payment gateway as blocked</p>
+            <p class="text-muted-foreground">Mobile app v2, 45 minutes ago</p>
+          </div>
+        </li>
+        <li class="flex items-start gap-3">
+          <%= poetry_avatar(size: :sm) { "RS" } %>
+          <div class="min-w-0 text-sm">
+            <p><span class="font-medium">Riley Santos</span> shipped the v2 endpoints milestone</p>
+            <p class="text-muted-foreground">API migration, 1 hour ago</p>
+          </div>
+        </li>
+        <li class="flex items-start gap-3">
+          <%= poetry_avatar(size: :sm) { "MT" } %>
+          <div class="min-w-0 text-sm">
+            <p><span class="font-medium">Morgan Tate</span> moved Vendor contract review to overdue</p>
+            <p class="text-muted-foreground">Customer portal, 3 hours ago</p>
+          </div>
+        </li>
+        <li class="flex items-start gap-3">
+          <%= poetry_avatar(size: :sm) { "SO" } %>
+          <div class="min-w-0 text-sm">
+            <p><span class="font-medium">Sam Okafor</span> closed 9 tasks in the ingest sprint</p>
+            <p class="text-muted-foreground">Data pipeline, 5 hours ago</p>
+          </div>
+        </li>
+        <li class="flex items-start gap-3">
+          <%= poetry_avatar(size: :sm) { "PN" } %>
+          <div class="min-w-0 text-sm">
+            <p><span class="font-medium">Priya Nair</span> asked for a review of the welcome screens</p>
+            <p class="text-muted-foreground">Onboarding flow, yesterday</p>
+          </div>
+        </li>
+        <li class="flex items-start gap-3">
+          <%= poetry_avatar(size: :sm) { "DP" } %>
+          <div class="min-w-0 text-sm">
+            <p><span class="font-medium">Dana Park</span> added 3 tasks to invoicing</p>
+            <p class="text-muted-foreground">Billing overhaul, yesterday</p>
+          </div>
+        </li>
+      </ul>
+    <% end %>
+  </div>
+</div>
 
 ## Block: Data index (`data-index`)
 
@@ -369,6 +721,152 @@ Source (adapt freely - the sample content is meant to be replaced):
   <%= poetry_separator %>
 </header>
 
+## Block: Pricing (`pricing`)
+
+A public pricing section: a headline, three plans with monthly prices and feature lists (the recommended one on the inverted primary surface), an enterprise contact band, and billing questions with the first answer open.
+Composes: accordion, badge, button, card, icon. Generate: `bin/rails g poetry:block pricing`.
+Source (adapt freely - the sample content is meant to be replaced):
+
+<%# The recommended plan is the page's one emphasis, and a label alone is
+    not emphasis: its card takes the primary surface (bg-primary with
+    text-primary-foreground), so it differs from its siblings at a glance
+    in any theme and in dark mode. Two things follow from the inversion.
+    Muted text inside the card would vanish on that surface, so the card
+    re-points the muted token at its own foreground; and its button and
+    badge are :secondary, since a default button is the surface's color.
+    Every card stretches to the row's height and its body grows
+    (content_class: "grow"), so the three buttons sit on one line.
+    Outline: the headline is the page's h1, each plan and each section is
+    an h2 (title_tag: :h2), and the questions fall under theirs as h3. %>
+<div class="mx-auto max-w-5xl px-6 py-16">
+  <header class="max-w-2xl">
+    <h1 class="text-4xl font-semibold tracking-tight text-balance">Plans that grow with your team</h1>
+    <p class="mt-3 text-lg text-pretty text-muted-foreground">Every plan starts with a 14-day trial. Change or cancel at any time.</p>
+  </header>
+
+  <div class="mt-12 grid gap-6 md:grid-cols-3">
+    <%= poetry_card(title_tag: :h2, content_class: "grow") do |card| %>
+      <% card.with_title { "Starter" } %>
+      <% card.with_description { "For a project getting off the ground." } %>
+      <% card.with_footer do %>
+        <%= poetry_button(tag: :a, href: "/signup?plan=starter", variant: :outline, class: "w-full") { "Start with Starter" } %>
+      <% end %>
+      <p class="flex items-baseline gap-1.5">
+        <span class="text-4xl font-semibold tracking-tight tabular-nums">$19</span>
+        <span class="text-sm text-muted-foreground">per month</span>
+      </p>
+      <ul class="mt-6 space-y-2.5 text-sm">
+        <li class="flex items-start gap-2">
+          <%= poetry_icon(name: :check, class: "mt-0.5 size-4 shrink-0 text-muted-foreground") %>
+          <span>3 projects</span>
+        </li>
+        <li class="flex items-start gap-2">
+          <%= poetry_icon(name: :check, class: "mt-0.5 size-4 shrink-0 text-muted-foreground") %>
+          <span>2 team members</span>
+        </li>
+        <li class="flex items-start gap-2">
+          <%= poetry_icon(name: :check, class: "mt-0.5 size-4 shrink-0 text-muted-foreground") %>
+          <span>5 GB of storage</span>
+        </li>
+        <li class="flex items-start gap-2">
+          <%= poetry_icon(name: :check, class: "mt-0.5 size-4 shrink-0 text-muted-foreground") %>
+          <span>Community support</span>
+        </li>
+      </ul>
+    <% end %>
+
+    <%= poetry_card(title_tag: :h2, content_class: "grow",
+                    class: "bg-primary text-primary-foreground shadow-lg " \
+                           "[--muted-foreground:color-mix(in_oklab,var(--primary-foreground)_75%,transparent)]") do |card| %>
+      <% card.with_title { "Team" } %>
+      <% card.with_description { "For teams that ship every week." } %>
+      <% card.with_action do %>
+        <%= poetry_badge(variant: :secondary) { "Most popular" } %>
+      <% end %>
+      <% card.with_footer do %>
+        <%= poetry_button(tag: :a, href: "/signup?plan=team", variant: :secondary, class: "w-full") { "Start with Team" } %>
+      <% end %>
+      <p class="flex items-baseline gap-1.5">
+        <span class="text-4xl font-semibold tracking-tight tabular-nums">$49</span>
+        <span class="text-sm text-muted-foreground">per month</span>
+      </p>
+      <ul class="mt-6 space-y-2.5 text-sm">
+        <li class="flex items-start gap-2">
+          <%= poetry_icon(name: :check, class: "mt-0.5 size-4 shrink-0 text-muted-foreground") %>
+          <span>Unlimited projects</span>
+        </li>
+        <li class="flex items-start gap-2">
+          <%= poetry_icon(name: :check, class: "mt-0.5 size-4 shrink-0 text-muted-foreground") %>
+          <span>20 team members</span>
+        </li>
+        <li class="flex items-start gap-2">
+          <%= poetry_icon(name: :check, class: "mt-0.5 size-4 shrink-0 text-muted-foreground") %>
+          <span>100 GB of storage</span>
+        </li>
+        <li class="flex items-start gap-2">
+          <%= poetry_icon(name: :check, class: "mt-0.5 size-4 shrink-0 text-muted-foreground") %>
+          <span>Priority email support</span>
+        </li>
+        <li class="flex items-start gap-2">
+          <%= poetry_icon(name: :check, class: "mt-0.5 size-4 shrink-0 text-muted-foreground") %>
+          <span>Usage reports</span>
+        </li>
+      </ul>
+    <% end %>
+
+    <%= poetry_card(title_tag: :h2, content_class: "grow") do |card| %>
+      <% card.with_title { "Business" } %>
+      <% card.with_description { "For companies with controls to meet." } %>
+      <% card.with_footer do %>
+        <%= poetry_button(tag: :a, href: "/signup?plan=business", variant: :outline, class: "w-full") { "Start with Business" } %>
+      <% end %>
+      <p class="flex items-baseline gap-1.5">
+        <span class="text-4xl font-semibold tracking-tight tabular-nums">$99</span>
+        <span class="text-sm text-muted-foreground">per month</span>
+      </p>
+      <ul class="mt-6 space-y-2.5 text-sm">
+        <li class="flex items-start gap-2">
+          <%= poetry_icon(name: :check, class: "mt-0.5 size-4 shrink-0 text-muted-foreground") %>
+          <span>Everything in Team</span>
+        </li>
+        <li class="flex items-start gap-2">
+          <%= poetry_icon(name: :check, class: "mt-0.5 size-4 shrink-0 text-muted-foreground") %>
+          <span>Unlimited team members</span>
+        </li>
+        <li class="flex items-start gap-2">
+          <%= poetry_icon(name: :check, class: "mt-0.5 size-4 shrink-0 text-muted-foreground") %>
+          <span>Single sign-on</span>
+        </li>
+        <li class="flex items-start gap-2">
+          <%= poetry_icon(name: :check, class: "mt-0.5 size-4 shrink-0 text-muted-foreground") %>
+          <span>Audit log</span>
+        </li>
+      </ul>
+    <% end %>
+  </div>
+
+  <section class="mt-6 flex flex-col gap-4 rounded-xl border bg-muted/50 p-6 sm:flex-row sm:items-center sm:justify-between"
+           aria-labelledby="pricing-enterprise">
+    <div class="max-w-2xl">
+      <h2 id="pricing-enterprise" class="font-medium">Enterprise</h2>
+      <p class="mt-1 text-sm text-muted-foreground">Custom limits, a signed agreement, a security review and a named contact for teams over 100.</p>
+    </div>
+    <%= poetry_button(tag: :a, href: "/contact/sales", variant: :outline, class: "shrink-0") { "Talk to sales" } %>
+  </section>
+
+  <section class="mt-16 max-w-3xl" aria-labelledby="pricing-questions">
+    <h2 id="pricing-questions" class="text-2xl font-semibold tracking-tight">Billing questions</h2>
+    <%# The first answer is open: a list of closed questions reads as a
+        list of links, and one open answer shows what the rest hold. %>
+    <%= poetry_accordion(collapsible: true, open: %w[change], class: "mt-4") do |accordion| %>
+      <% accordion.with_item(value: "change", title: "Can I change plans later?") { "Yes. A change takes effect at once, and the difference is prorated on your next invoice." } %>
+      <% accordion.with_item(value: "trial", title: "What happens when the trial ends?") { "You choose a plan or the workspace becomes read-only. Nothing is charged until you choose." } %>
+      <% accordion.with_item(value: "payment", title: "Which payment methods do you take?") { "All major cards. Annual plans can also pay by invoice and bank transfer." } %>
+      <% accordion.with_item(value: "cancel", title: "Can I cancel at any time?") { "Yes, from billing settings. The plan runs to the end of the period you paid for." } %>
+    <% end %>
+  </section>
+</div>
+
 ## Block: Section card (`section-card`)
 
 A contained content section: header row with title, supporting description and a status badge, body copy with a feature list, and a footer pairing meta text with a call-to-action.
@@ -423,6 +921,7 @@ A multi-step flow header: numbered step indicators with connectors and completed
 Composes: button, card, icon. Generate: `bin/rails g poetry:block stepper`.
 Source (adapt freely - the sample content is meant to be replaced):
 
+<%# locals: (step: nil) %>
 <%# Stepper is a BLOCK, not a component: neither shadcn nor Base UI
     ships one, so the pattern lives here as copy-in source - adapt the
     steps freely; nothing hides behind an API. The server owns step state:
@@ -431,7 +930,7 @@ Source (adapt freely - the sample content is meant to be replaced):
     flow, swap the query param for your wizard's own routes/model state
     and the final action for a form submit. %>
 <% steps = ["Shipping", "Payment", "Review"] %>
-<% step = (local_assigns[:step] || params[:step] || 2).to_i.clamp(1, steps.length) %>
+<% step = (step || params[:step] || 2).to_i.clamp(1, steps.length) %>
 <% panels = {
      1 => ["Shipping", "Step 1 of 3 - where this order lands.",
            "Address fields mount here; this panel is the step's content slot."],

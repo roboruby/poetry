@@ -3,6 +3,10 @@
   <head>
     <title>poetry-charts component preview</title>
     <meta name="viewport" content="width=device-width,initial-scale=1">
+    <%# Turbo reads the nonce for the style block it adds from this tag, as
+        it does in an app's own layout. It renders nothing where the host
+        sends no policy. %>
+    <%= csp_meta_tag %>
     <%# No snapshot cache: Turbo preview renders would connect controllers
         twice and consume the morph registry on the throwaway preview. %>
     <meta name="turbo-cache-control" content="no-cache">
@@ -11,7 +15,10 @@
         served over an importmap - Stimulus actually runs in these pages
         (an upgrade from the earlier inline readiness stamp). %>
     <link rel="stylesheet" href="/assets/poetry.css">
-    <style>
+    <%# This layout's own blocks carry the page's nonce where the host sends
+        a Content Security Policy (rake test:content_security_policy), so
+        that walk reports what a component writes and nothing of the rig's. %>
+    <style nonce="<%= content_security_policy_nonce %>">
       /* Deterministic screenshots (rake test:visual): the visual/axe
          sessions emulate prefers-reduced-motion: reduce over CDP, and THAT
          is the one switch that freezes the host - the gem's own motion
@@ -29,8 +36,8 @@
       }
     </style>
     <% if (importmap = Rails.public_path.join("assets/importmap.json")).exist? %>
-      <script type="importmap"><%= raw importmap.read %></script>
-      <script type="module">
+      <script type="importmap" nonce="<%= content_security_policy_nonce %>"><%= raw importmap.read %></script>
+      <script type="module" nonce="<%= content_security_policy_nonce %>">
         // Turbo makes the /interactive form submit a same-context body swap
         // (the cross-render morph rides it); it is inert on the static previews.
         import "@hotwired/turbo"

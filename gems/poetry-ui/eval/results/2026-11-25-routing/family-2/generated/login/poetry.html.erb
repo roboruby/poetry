@@ -1,0 +1,56 @@
+<div class="flex min-h-screen items-center justify-center bg-muted/30 p-6">
+  <div class="w-full max-w-md space-y-6">
+    <div class="flex flex-col items-center gap-2 text-center">
+      <div class="flex size-10 items-center justify-center rounded-lg bg-primary">
+        <%= poetry_icon name: :"shield-check", class: "size-5 text-primary-foreground" %>
+      </div>
+      <span class="text-lg font-semibold">Acme</span>
+    </div>
+
+    <%= poetry_card(title_tag: :h1) do |card| %>
+      <% card.with_title { "Sign in" } %>
+      <% card.with_description { "Enter your email and password to access your workspace." } %>
+
+      <%= form_with url: "#", scope: :session, builder: Poetry::Ui::FormBuilder, local: true, class: "space-y-6" do |f| %>
+        <%= poetry_field_group do %>
+          <%= f.input :email,
+                      as: :email,
+                      placeholder: "you@company.com",
+                      required: true,
+                      autofocus: true,
+                      autocomplete: "email" %>
+
+          <%= f.input :password,
+                      as: :password,
+                      placeholder: "••••••••",
+                      required: true,
+                      autocomplete: "current-password" %>
+        <% end %>
+
+        <div class="flex justify-end">
+          <%= poetry_link(href: "#", underline: :hover, class: "text-sm") do %>
+            Forgot your password?
+          <% end %>
+        </div>
+
+        <%= f.submit "Sign in", class: "w-full" %>
+
+        <%= poetry_field_separator do %>
+          Or continue with
+        <% end %>
+
+        <%= poetry_button(variant: :outline, class: "w-full") do |button| %>
+          <% button.with_leading { poetry_icon(name: :"key-round") } %>
+          Continue with single sign-on
+        <% end %>
+      <% end %>
+
+      <% card.with_footer(class: "justify-center text-sm text-muted-foreground") do %>
+        Don't have an account?
+        <%= poetry_link href: "#", underline: :hover do %>
+          Request access
+        <% end %>
+      <% end %>
+    <% end %>
+  </div>
+</div>

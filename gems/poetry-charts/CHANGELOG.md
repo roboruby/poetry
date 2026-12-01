@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.2.0]
+
+### Added
+
+- A chart's window moves without a drag. The brush's window and its two handles are sliders: the arrow keys move one data point, Page Up and Page Down a tenth of the data, Home and End the ends, and each says its value as a category (`aria-valuetext`). A press on the brush strip outside the window brings the window there. `zoom: true` draws three buttons in the plot's top right corner, zoom in, zoom out and show everything, which a click, Enter or Space presses. A move made without a drag is said through a status region the chart renders (`chart-window-status`). The window controller gains the actions `brushKey`, `zoom` and `zoomKey` and the values `rangeText` and `showingText`; the parts are `chart-zoom-controls`, `chart-zoom-button` (`data-zoom`, `data-disabled`), `chart-zoom-button-box`, `chart-zoom-button-icon` and `chart-window-status`. The gem has its first locale file, `config/locales/en.yml`, for these words (`poetry.charts.window.*`).
+
+### Changed
+
+- The engine is loaded wherever Rails' is (always, under `require "poetry/core"`), and not in a process that loads the gems standing alone (`poetry/core/standalone`), which reads this gem's registry and renders nothing.
+- The brush strip is no longer hidden from assistive technology: it is a group named "Visible range" whose window and handles take focus.
+- The committed component registry carries each component's `content` fact (poetry-core 0.2.0): whether it renders its content block.
+- The released gem serves its JavaScript minified, as poetry-core does, from `dist/javascript` with a source map beside each file. The vendored d3 kernel ships as it was built.
+- The animated chart families use the `entrance_animation` behavior for their frame's motion controller, from poetry-charts' own behavior namespace. The rendered HTML is unchanged.
+
+### Fixed
+
+- A chart keeps its series colors under a Content Security Policy. The frame writes those colors in a `<style>` block, and a policy with a nonce in its `style-src` (the one a new Rails app ships, once switched on) refused the block: every series drew black, and nothing was raised. The block now carries the request's nonce, from Rails' own helper. An app that sets no policy renders as before, with no `nonce` attribute. A chart rendered where there is no session to hold a nonce (a broadcast from a job) goes out without one, as it always did, and still renders. `rake test:content_security_policy` loads every chart preview under that policy in a browser and fails on anything refused; it found 62 refused blocks before the change and none after.
+
 ## [0.1.13] - 2026-10-13
 
 ### Changed

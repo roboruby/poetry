@@ -1,0 +1,141 @@
+<%
+  connected_services = [
+    {
+      name: "Slack",
+      icon: :"message-circle",
+      description: "Messaging · Connected to #eng-alerts · Synced 2 minutes ago",
+      status: :success,
+      status_label: "Operational",
+    },
+    {
+      name: "GitHub",
+      icon: :code,
+      description: "Developer tools · Connected to acme-corp org · Synced 12 minutes ago",
+      status: :success,
+      status_label: "Operational",
+    },
+    {
+      name: "Stripe",
+      icon: :"credit-card",
+      description: "Payments · Connected to acme-corp account · Synced 1 hour ago",
+      status: :success,
+      status_label: "Operational",
+    },
+    {
+      name: "Google Analytics",
+      icon: :"chart-area",
+      description: "Analytics · Last sync delayed 3 hours — check API quota",
+      status: :warning,
+      status_label: "Degraded",
+    },
+  ]
+
+  catalog = [
+    {
+      category: "Communication",
+      items: [
+        { name: "Microsoft Teams", icon: :"message-square", description: "Post channel alerts and approve requests without leaving Teams." },
+        { name: "Zoom", icon: :headset, description: "Launch and log meetings straight from your workspace." },
+        { name: "Twilio", icon: :phone, description: "Send SMS and voice alerts tied to workspace events." },
+      ],
+    },
+    {
+      category: "Developer tools",
+      items: [
+        { name: "GitLab", icon: :terminal, description: "Mirror merge requests and pipeline status as linked issues." },
+        { name: "Jira", icon: :kanban, description: "Sync tickets and status changes between Jira and your boards." },
+        { name: "PagerDuty", icon: :"bell-ring", description: "Page the on-call rotation when a critical alert fires." },
+      ],
+    },
+    {
+      category: "Analytics",
+      items: [
+        { name: "Mixpanel", icon: :"chart-line", description: "Track product events and funnels alongside your usage data." },
+        { name: "Segment", icon: :route, description: "Route events to your warehouse and downstream tools." },
+        { name: "Amplitude", icon: :"chart-pie", description: "Visualize retention and engagement cohorts in one place." },
+      ],
+    },
+    {
+      category: "Productivity",
+      items: [
+        { name: "Google Calendar", icon: :calendar, description: "Keep meetings and deadlines in sync across both calendars." },
+        { name: "Notion", icon: :notebook, description: "Push project updates into a shared Notion workspace." },
+        { name: "Asana", icon: :"square-kanban", description: "Turn flagged items into tracked tasks automatically." },
+      ],
+    },
+  ]
+%>
+<div class="mx-auto max-w-6xl space-y-8 p-6">
+  <header class="flex flex-col gap-4">
+    <%= poetry_breadcrumb do |crumb| %>
+      <% crumb.with_item("Home", href: "/") %>
+      <% crumb.with_item("Integrations") %>
+    <% end %>
+    <div class="flex flex-wrap items-end justify-between gap-4">
+      <div class="space-y-1">
+        <h1 class="text-2xl font-semibold tracking-tight">Integrations</h1>
+        <p class="text-sm text-muted-foreground">Connect the tools your team already uses, and manage the services linked to your workspace.</p>
+      </div>
+      <%= poetry_button(variant: :outline, href: "#") do |button| %>
+        <% button.with_leading { poetry_icon(name: :mail) } %>
+        Request an integration
+      <% end %>
+    </div>
+    <%= poetry_separator %>
+  </header>
+
+  <section class="space-y-4">
+    <div class="space-y-1">
+      <h2 class="text-lg font-semibold tracking-tight">Connected</h2>
+      <p class="text-sm text-muted-foreground">Services currently linked to your workspace.</p>
+    </div>
+
+    <%= poetry_card do |card| %>
+      <%= poetry_item_group do %>
+        <% connected_services.each_with_index do |service, index| %>
+          <%= poetry_item(role: "listitem", media_variant: :icon, key: service[:name]) do |item| %>
+            <% item.with_media { poetry_icon(name: service[:icon]) } %>
+            <% item.with_title { service[:name] } %>
+            <% item.with_description { service[:description] } %>
+            <% item.with_actions do %>
+              <div class="flex items-center gap-3">
+                <%= poetry_badge(variant: service[:status]) { service[:status_label] } %>
+                <%= poetry_button(variant: :outline, size: :sm) { "Manage" } %>
+              </div>
+            <% end %>
+          <% end %>
+          <% poetry_item_separator(key: "#{service[:name]}-separator") unless index == connected_services.length - 1 %>
+        <% end %>
+      <% end %>
+    <% end %>
+  </section>
+
+  <section class="space-y-6">
+    <div class="space-y-1">
+      <h2 class="text-lg font-semibold tracking-tight">Available integrations</h2>
+      <p class="text-sm text-muted-foreground">Browse by category and connect a new service.</p>
+    </div>
+
+    <% catalog.each do |group| %>
+      <div class="space-y-4">
+        <h3 class="text-sm font-medium tracking-wide text-muted-foreground uppercase"><%= group[:category] %></h3>
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <% group[:items].each do |integration| %>
+            <%= poetry_card(key: integration[:name]) do |card| %>
+              <% card.with_title(title_tag: :h4) do %>
+                <span class="flex items-center gap-2">
+                  <%= poetry_icon(name: integration[:icon], class: "size-4 text-muted-foreground") %>
+                  <%= integration[:name] %>
+                </span>
+              <% end %>
+              <% card.with_description { integration[:description] } %>
+              <% card.with_footer(class: "border-t") do %>
+                <%= poetry_button(size: :sm) { "Connect" } %>
+              <% end %>
+            <% end %>
+          <% end %>
+        </div>
+      </div>
+    <% end %>
+  </section>
+</div>

@@ -1,0 +1,43 @@
+<div class="flex min-h-dvh flex-col items-center justify-center gap-8 bg-muted/30 p-6">
+  <%= poetry_link(href: "/", underline: :none, class: "inline-flex items-center gap-2") do %>
+    <div class="flex aspect-square size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+      <%= poetry_icon(name: :"audio-waveform", class: "size-4") %>
+    </div>
+    <span class="text-lg font-semibold tracking-tight">Meridian</span>
+  <% end %>
+
+  <%= poetry_card(title_tag: :h1, class: "w-full max-w-sm") do |card| %>
+    <% card.with_title { "Sign in" } %>
+    <% card.with_description { "Sign in to your Meridian workspace." } %>
+
+    <%= form_with(url: "#", method: :post, class: "space-y-5") do %>
+      <%= poetry_field(id: "login-email", label_text: "Email", required: true) do |field| %>
+        <%= poetry_input(**field.control_attributes, name: "email", type: "email",
+                         placeholder: "you@company.com", autocomplete: "username") %>
+      <% end %>
+
+      <div class="space-y-2">
+        <div class="flex items-baseline justify-between gap-2">
+          <%= poetry_label(for_id: "login-password") { "Password" } %>
+          <%= poetry_link(href: "#", underline: :hover, class: "text-sm") { "Forgot password?" } %>
+        </div>
+        <%= poetry_sensitive_input(id: "login-password", name: "password", label: "Password", required: true) %>
+      </div>
+
+      <%= poetry_field(id: "login-remember", label_text: "Remember me for 30 days", orientation: :horizontal) do |field| %>
+        <%= poetry_checkbox(**field.control_attributes, name: "remember_me") %>
+      <% end %>
+
+      <%= poetry_button(type: :submit, class: "w-full") { "Sign in" } %>
+    <% end %>
+
+    <%= poetry_field_separator(class: "my-5") { "Or continue with" } %>
+
+    <%= poetry_button(variant: :outline, tag: :a, href: "#", class: "w-full") { "Single sign-on" } %>
+  <% end %>
+
+  <p class="text-sm text-muted-foreground">
+    New to Meridian?
+    <%= poetry_link(href: "#", underline: :always) { "Request access" } %>
+  </p>
+</div>

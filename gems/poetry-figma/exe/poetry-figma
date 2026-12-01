@@ -1,0 +1,298 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# poetry-figma: the bridge to a running Poetry plugin in Figma, and the
+# commands that drive it.
+#
+#   poetry-figma bridge [--port 4141] [--dir tmp]     serve the bridge (foreground)
+#   poetry-figma send status                          what the plugin sees in its file
+#   poetry-figma send apply <plan.json> [--code] [--force] [--fresh] [--adopt]  apply a plan (served from the
+#                                                     bridge's --dir, or sent as code; --force rebuilds every
+#                                                     variant in place, --fresh from nothing; a file marked for
+#                                                     another library refuses it, and an unmarked file that holds
+#                                                     a library takes it only with --adopt)
+#   poetry-figma send export <out-dir> [--code] [--only id,id]  save every built variant as a PNG (--code: as
+#                                                     eval, by component; --only: just these components)
+#   poetry-figma send read [out.json]                 the file's Poetry objects, as a snapshot
+#   poetry-figma send eval <file.js | ->              run Plugin API code in the open file
+#   poetry-figma send read-design <layer> [out.json]  a designed frame, read back as Poetry instances
+#   poetry-figma send pull-tokens <out.json> [--host DIR] [--force]
+#                                                     the file's token edits as a token file for
+#                                                     `poetry:figma:import`, merged onto the host's overrides
+#   poetry-figma send export-screens <out-dir> [--only name,name]  every screen on the Screens page as a PNG
+#                                                     at 2x, one a call
+#   poetry-figma send review [out.json]               what the designer changed, as the plugin's Review panel
+#                                                     shows it, saved as a review file (and the panel refreshed)
+#   poetry-figma send pull-components <out-dir> [--plan tmp/library/plan.json] [--sources <plan dir>/sources.json]
+#                                                     designers' edits to components as cn-* overrides, their
+#                                                     declarations and change requests (proposals, for review)
+#   poetry-figma erb <snapshot.json> <plan.json>      the snapshot as poetry_* ERB (report on stderr)
+#   poetry-figma parity <chrome-dir> <figma-dir>      compare Chrome's renders with Figma's exports
+#   poetry-figma review <review.json> [--host DIR] [--plan plan.json] [--sources sources.json] [--out DIR] [--force]
+#                                                     a review from the plugin's Review panel, as the token
+#                                                     file, overrides and change requests (no Figma needed)
+
+require_relative "../lib/poetry/figma"
+require "base64"
+require "fileutils"
+require "json"
+require "net/http"
+
+port = Integer(ENV.fetch("POETRY_FIGMA_PORT", Poetry::Figma::Bridge::PORT.to_s))
+
+def option(args, flag, default)
+  index = args.index(flag)
+  index ? args.delete_at(index + 1).tap { args.delete_at(index) } : default
+end
+
+def send_command(port, operation, payload = {}, wait: 600, retries: 0)
+  http = Net::HTTP.new("127.0.0.1", port)
+  http.read_timeout = wait + 10
+  response = http.post("/command", JSON.generate("op" => operation, "payload" => payload, "wait" => wait),
+                       "Content-Type" => "application/json")
+  # A command can be lost to a poll the plugin had already given up on; every command
+  # here is safe to send again (applying is idempotent), so a timeout is retried.
+  if response.code == "504" && retries.positive?
+    warn "poetry-figma: no answer to #{operation}, sending it again"
+    return send_command(port, operation, payload, wait: wait, retries: retries - 1)
+  end
+  abort "poetry-figma: #{response.code} #{response.body}" unless response.code == "200"
+  JSON.parse(response.body)
+rescue Errno::ECONNREFUSED
+  abort "poetry-figma: no bridge on port #{port} - start it with: poetry-figma bridge"
+end
+
+args = ARGV.dup
+case args.shift
+when "bridge"
+  port = Integer(option(args, "--port", port.to_s))
+  dir = option(args, "--dir", Dir.pwd)
+  Poetry::Figma::Bridge.new(port: port, dir: dir).run
+when "send"
+  op = args.shift
+  case op
+  when "status"
+    puts JSON.pretty_generate(send_command(port, "status", {}, wait: 60))
+  when "apply"
+    force = !args.delete("--force").nil?
+    fresh = !args.delete("--fresh").nil?
+    adopt = !args.delete("--adopt").nil?
+    as_code = !args.delete("--code").nil?
+    path = args.shift || abort("poetry-figma send apply <plan.json> [--code] [--force] [--fresh] [--adopt]")
+    result = if as_code
+               # The agent route: the applier bundle and the plan, sent as code to run in the file,
+               # one slice per call (the shared setup, then one component each), the way use_figma takes it.
+               applier = File.read(File.join(__dir__, "../plugin/dist/applier.js"))
+               plan = JSON.parse(File.read(path))
+               base = plan.except("components", "screens")
+               slices = [base.merge("components" => [])] + plan["components"].map do |c|
+                 base.merge("components" => [c])
+               end
+               # A screen after the components it instances, each in its own call.
+               slices += Array(plan["screens"]).map { |screen| base.merge("components" => [], "screens" => [screen]) }
+               counts = %w[created updated unchanged removed restored]
+               total = { "created" => 0, "updated" => 0, "unchanged" => 0, "removed" => 0, "restored" => 0,
+                         "warnings" => [], "errors" => [],
+                         "pending" => [], "conflicts" => [] }
+               slices.each_with_index do |slice, index|
+                 name = slice["components"].first&.dig("name") || slice["screens"]&.first&.dig("name") || "setup"
+                 options = JSON.generate({ force:, fresh:, adopt: })
+                 code = "#{applier}\nreturn await PoetryApplier.apply(#{JSON.generate(slice)}, #{options})"
+                 reply = send_command(port, "eval", { "code" => code }, wait: 240, retries: 2)
+                 if reply["ok"]
+                   report = reply["value"]
+                   counts.each { |key| total[key] += report[key].to_i }
+                   total["warnings"] |= Array(report["warnings"])
+                   total["pending"] |= Array(report["pending"])
+                   total["conflicts"] |= Array(report["conflicts"])
+                   warn format("%3d/%d %-22s %4d ms  +%d ~%d =%d", index + 1, slices.length, name, report["ms"].to_i,
+                               report["created"], report["updated"], report["unchanged"])
+                 else
+                   total["errors"] << "#{name}: #{reply["error"]}"
+                   warn "#{index + 1}/#{slices.length} #{name}: FAILED #{reply["error"]}"
+                 end
+               end
+               { "ok" => total["errors"].empty?, "report" => total }
+             else
+               send_command(port, "apply", { "plan" => "http://localhost:#{port}/files/#{File.basename(path)}",
+                                             "options" => { force:, fresh:, adopt: } })
+             end
+    puts JSON.pretty_generate(result)
+    pending = Array(result.dig("report", "pending"))
+    conflicts = Array(result.dig("report", "conflicts"))
+    warn "#{pending.length} edits in the file wait to be pulled:\n#{pending.join("\n")}" unless pending.empty?
+    warn "#{conflicts.length} changed in code and in the file; the file's kept:\n#{conflicts.join("\n")}" \
+      unless conflicts.empty?
+    exit 1 unless result["ok"]
+  when "export"
+    as_code = !args.delete("--code").nil?
+    only = option(args, "--only", nil)&.split(",")
+    out = args.shift || abort("poetry-figma send export <out-dir> [--code] [--only id,id]")
+    result = if as_code
+               # The agent route: the exporter sent as code, one component per call.
+               applier = File.read(File.join(__dir__, "../plugin/dist/applier.js"))
+               run = lambda do |call, wait|
+                 send_command(port, "eval", { "code" => "#{applier}\nreturn await #{call}" }, wait:, retries: 3)
+               end
+               listing = run.call("PoetryApplier.componentIds()", 60)
+               images = []
+               errors = Array(listing["error"])
+               ids = Array(listing["value"])
+               ids &= only if only
+               ids.each do |id|
+                 reply = run.call("PoetryApplier.exportVariants(#{JSON.generate(id)})", 120)
+                 images.concat(Array(reply.dig("value", "images")))
+                 errors.concat(Array(reply.dig("value", "errors")))
+                 errors << "#{id}: #{reply["error"]}" unless reply["ok"]
+               end
+               { "images" => images, "errors" => errors }
+             else
+               send_command(port, "export", {})
+             end
+    FileUtils.mkdir_p(out)
+    Array(result["images"]).each do |image|
+      File.binwrite(File.join(out, image.fetch("name")), Base64.decode64(image.fetch("png")))
+    end
+    puts "#{Array(result["images"]).length} images written to #{out}"
+    puts result["errors"].join("\n") unless Array(result["errors"]).empty?
+  when "eval"
+    source = args.shift || abort("poetry-figma send eval <file.js | ->")
+    code = source == "-" ? $stdin.read : File.read(source)
+    puts JSON.pretty_generate(send_command(port, "eval", { "code" => code }, wait: 300))
+  when "read-design"
+    target = args.shift || abort("poetry-figma send read-design <layer name> [out.json]")
+    reader = File.read(File.join(__dir__, "../plugin/dist/reader.js"))
+    reply = send_command(port, "eval",
+                         { "code" => "#{reader}\nreturn await PoetryReader.read(#{JSON.generate(target)})" })
+    abort JSON.pretty_generate(reply) unless reply["ok"]
+    out = args.shift
+    out ? File.write(out, JSON.pretty_generate(reply["value"])) : puts(JSON.pretty_generate(reply["value"]))
+  when "pull-tokens"
+    force = !args.delete("--force").nil?
+    host = option(args, "--host", Dir.pwd)
+    out = args.shift || abort("poetry-figma send pull-tokens <out.json> [--host DIR] [--force]")
+    applier = File.read(File.join(__dir__, "../plugin/dist/applier.js"))
+    reply = send_command(port, "eval", { "code" => "#{applier}\nreturn await PoetryApplier.tokenState()" },
+                         wait: 60, retries: 2)
+    abort "poetry-figma: #{reply["error"]}" unless reply["ok"]
+    overrides = File.join(host, "app/assets/tailwind/poetry/design-overrides.css")
+    pull = Poetry::Figma::TokenPull.new(reply["value"], host_css: File.exist?(overrides) ? File.read(overrides) : nil,
+                                                        force: force)
+    FileUtils.mkdir_p(File.dirname(out))
+    File.write(out, JSON.pretty_generate(pull.tokens))
+    puts pull.report(out)
+  when "export-screens"
+    only = option(args, "--only", nil)&.split(",")
+    out = args.shift || abort("poetry-figma send export-screens <out-dir> [--only name,name]")
+    applier = File.read(File.join(__dir__, "../plugin/dist/applier.js"))
+    listing = send_command(port, "eval", { "code" => "#{applier}\nreturn await PoetryApplier.screenIds()" }, wait: 60)
+    abort "poetry-figma: #{listing["error"]}" unless listing["ok"]
+    ids = Array(listing["value"])
+    ids = ids.select { |id| only.include?(id.delete_prefix("screen/").sub(/@.*/, "")) } if only
+    FileUtils.mkdir_p(out)
+    images = []
+    # One screen a call: a page of an app can take minutes to draw at 2x, and a call
+    # sent again while Figma is still exporting stacks a second export behind it.
+    ids.each do |id|
+      code = "#{applier}\nreturn await PoetryApplier.exportScreens(#{JSON.generate([id])})"
+      reply = send_command(port, "eval", { "code" => code }, wait: 900)
+      warn "poetry-figma: #{id}: #{reply["error"]}" unless reply["ok"]
+      images.concat(Array(reply.dig("value", "images")))
+    end
+    images.each { |image| File.binwrite(File.join(out, image.fetch("name")), Base64.decode64(image.fetch("png"))) }
+    puts "#{images.length} screens written to #{out}"
+  when "review"
+    reply = send_command(port, "review", {}, wait: 300, retries: 2)
+    abort "poetry-figma: #{reply["error"]}" unless reply["ok"]
+    summary = reply["summary"]
+    out = args.shift || "tmp/figma-review-#{Time.now.utc.strftime("%Y%m%d-%H%M%S")}.json"
+    FileUtils.mkdir_p(File.dirname(out))
+    File.write(out, JSON.pretty_generate(reply["file"]))
+    puts "#{summary["tokens"].length} token edits, #{summary["components"].length} edited variants, " \
+         "#{summary["strays"].length} new variables; #{summary["contrast"].count { |c| !c["pass"] }} text pairs fail AA"
+    puts "  restored the opacity Figma dropped from #{summary["restored"]} paints" if summary["restored"].to_i.positive?
+    summary["contrast"].reject { |c| c["pass"] }.each { |c| puts "  fails: #{c["label"]} #{c["ratio"]}:1" }
+    summary["tokens"].each { |t| puts "  token: #{t["name"]} (#{t["mode"]}) #{t["from"]} -> #{t["to"]}" }
+    summary["components"].each do |c|
+      c["changes"].each do |line|
+        puts "  #{c["component"]} · #{c["variant"]}: #{line}"
+      end
+    end
+    puts "Wrote #{out}; turn it into proposals with: poetry-figma review #{out}"
+  when "pull-components"
+    plan_path = option(args, "--plan", "tmp/library/plan.json")
+    sources_path = option(args, "--sources", File.join(File.dirname(plan_path), "sources.json"))
+    out = args.shift || abort("poetry-figma send pull-components <out-dir> [--plan plan.json] [--sources sources.json]")
+    abort "poetry-figma: no #{sources_path}; capture the library again to record where each value comes from" \
+      unless File.exist?(sources_path)
+    applier = File.read(File.join(__dir__, "../plugin/dist/applier.js"))
+    run = lambda do |call, wait|
+      send_command(port, "eval", { "code" => "#{applier}\nreturn await #{call}" }, wait:, retries: 3)
+    end
+    listing = run.call("PoetryApplier.componentIds()", 60)
+    abort "poetry-figma: #{listing["error"]}" unless listing["ok"]
+    edits = Array(listing["value"]).map do |id|
+      reply = run.call("PoetryApplier.componentEdits(#{JSON.generate(id)})", 120)
+      warn "#{id}: #{reply["error"]}" unless reply["ok"]
+      reply["value"]
+    end
+    library = send_command(port, "eval", { "code" => 'return figma.root.getSharedPluginData("poetry", "library")' },
+                           wait: 30, retries: 2)["value"]
+    pull = Poetry::Figma::ComponentPull.new(plan: JSON.parse(File.read(plan_path)),
+                                            sources: JSON.parse(File.read(sources_path)),
+                                            edits: edits, library: library)
+    FileUtils.mkdir_p(out)
+    File.write(File.join(out, "edits.json"), JSON.pretty_generate(edits.compact.reject { |e| e["edited"].empty? }))
+    File.write(File.join(out, "figma-overrides.css"), pull.css)
+    File.write(File.join(out, "overrides.yml"), pull.declarations)
+    File.write(File.join(out, "change-requests.md"), pull.change_requests)
+    puts pull.report
+    unprinted = edits.compact.sum { |e| e["unfingerprinted"].to_i }
+    puts "#{unprinted} variants have no fingerprint yet: apply the plan once to record them." if unprinted.positive?
+    puts "Wrote #{out}: figma-overrides.css (for #{Poetry::Figma::ComponentPull::OVERRIDES_FILE}, imported after " \
+         "the theme), overrides.yml (for config/poetry_components.yml), change-requests.md"
+  when "read"
+    result = send_command(port, "read", {})
+    out = args.shift
+    out ? File.write(out, JSON.pretty_generate(result)) : puts(JSON.pretty_generate(result))
+  else
+    abort "poetry-figma send status|apply|export|export-screens|read|read-design|review|pull-tokens|" \
+          "pull-components|eval"
+  end
+when "erb"
+  snapshot, plan = args
+  abort "poetry-figma erb <snapshot.json> <plan.json>" unless snapshot && plan
+  emitter = Poetry::Figma::Erb.new(JSON.parse(File.read(plan)))
+  print emitter.render(JSON.parse(File.read(snapshot)).fetch("root"))
+  emitter.warnings.each { |line| warn "warning: #{line}" }
+when "review"
+  force = !args.delete("--force").nil?
+  host = option(args, "--host", Dir.pwd)
+  plan_path = option(args, "--plan", "tmp/library/plan.json")
+  sources_path = option(args, "--sources", File.join(File.dirname(plan_path), "sources.json"))
+  out = option(args, "--out", "tmp/figma-review")
+  path = args.shift || abort("poetry-figma review <review.json> [--host DIR] [--plan plan.json] " \
+                             "[--sources sources.json] [--out DIR] [--force]")
+  overrides = File.join(host, "app/assets/tailwind/poetry/design-overrides.css")
+  sources = File.exist?(sources_path) ? JSON.parse(File.read(sources_path)) : {}
+  host_css = File.exist?(overrides) ? File.read(overrides) : nil
+  review = Poetry::Figma::Review.new(JSON.parse(File.read(path)), plan: JSON.parse(File.read(plan_path)),
+                                                                  sources: sources, host_css: host_css, force: force)
+  puts review.write(out)
+when "parity"
+  chrome, figma = args
+  abort "poetry-figma parity <chrome-dir> <figma-dir>" unless chrome && figma
+  # A capture in dark mode records its page color beside its pictures; Figma's transparent pixels go on it.
+  page = File.join(File.dirname(File.expand_path(chrome)), "background.json")
+  background = File.exist?(page) ? JSON.parse(File.read(page)) : [255, 255, 255]
+  rows = Poetry::Figma::Parity.new(chrome, figma, background: background).report
+  rows.each do |row|
+    size = row["same_size"] ? "same size" : "SIZE #{row["chrome"].join("x")} vs #{row["figma"].join("x")}"
+    puts format("%-58s %-22s differing %6.2f%%  mean %5.2f", row["name"], size, row["differing"] * 100, row["mean"])
+  end
+  same = rows.count { |row| row["same_size"] }
+  puts "#{rows.length} compared, #{same} the same size, median differing " \
+       "#{rows.empty? ? 0 : (rows.map { |row| row["differing"] }.sort[rows.length / 2] * 100).round(2)}%"
+else
+  puts File.read(__FILE__)[/^# poetry-figma:.*?(?=\n\n)/m].gsub(/^# ?/, "")
+end

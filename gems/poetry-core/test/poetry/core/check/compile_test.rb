@@ -34,6 +34,13 @@ module Poetry
           assert_equal 2, finding.line
         end
 
+        def test_the_tier_is_asked_for_in_one_call
+          assert_kind_of Compile, Compile.tier
+          found = Compile.tier(rendering: true).lint("<div <%= x %>></div>", filename: "app/components/a.html.erb")
+
+          assert_equal [:error], found.map(&:severity), "a tier told the app renders through Herb"
+        end
+
         def test_a_clean_template_has_no_finding
           assert_empty Compile.new.lint(CLEAN, filename: "app/components/pill_component.html.erb")
         end

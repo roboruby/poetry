@@ -33,6 +33,67 @@ module Poetry
       # "identity" derivation - see the entry's identity key).
       MINT_PATTERN = /\bpoetry_instance_id\b|\binstance_id\b|\bSecureRandom\b/
 
+      # The source scan behind the entry's content fact: whether a class or
+      # module body, or a template, calls the block (`content`, `content?`).
+      module ContentScan
+        # The calls that read the block.
+        NAMES = %i[content content?].freeze
+        # A template tag's call: a bare `content` or `content?`, not
+        # `content_for`, `.content`, `:content`, `content:` or `content =`.
+        TEMPLATE_CALL = /(?<![\w.:@$])content\??(?![\w:(])(?!\s*=[^=~>])/
+        # A template's tags, their Ruby captured.
+        TAG = /<%(?!#)=?(.*?)-?%>/m
+        # A template's comments, dropped before the tags are read.
+        COMMENT = /<%#.*?%>/m
+
+        module_function
+
+        # Whether the class or module defined at a line calls the block in
+        # its own body (a nested class's or module's body is its own).
+        # @param source [String] the file's Ruby
+        # @param line [Integer] the line the definition starts on
+        # @return [Boolean]
+        def source?(source, line)
+          require "prism"
+          definition = definition_at(Prism.parse(source).value, line)
+          definition ? calls?(definition) : false
+        end
+
+        # Whether a template's Ruby calls the block.
+        # @param erb [String]
+        # @return [Boolean]
+        def template?(erb)
+          erb.gsub(COMMENT, "").scan(TAG).flatten.any? { |code| code.match?(TEMPLATE_CALL) }
+        end
+
+        # The class or module node whose definition starts at a line.
+        def definition_at(node, line)
+          return node if definition?(node) && node.location.start_line == line
+
+          node.compact_child_nodes.each do |child|
+            found = definition_at(child, line)
+            return found if found
+          end
+          nil
+        end
+
+        # Whether a node's body calls the block, nested definitions aside.
+        def calls?(node)
+          node.compact_child_nodes.any? do |child|
+            next false if definition?(child)
+
+            (child.is_a?(Prism::CallNode) && child.receiver.nil? && NAMES.include?(child.name)) || calls?(child)
+          end
+        end
+
+        # Whether a node defines a class or a module.
+        def definition?(node)
+          node.is_a?(Prism::ClassNode) || node.is_a?(Prism::ModuleNode)
+        end
+
+        private_class_method :definition_at, :calls?, :definition?
+      end
+
       # The committed-registry view: the four generated sections
       # plus the root they resolve against, read straight from the YAML a
       # `registry:generate` run committed - no component classes, no Rails.
@@ -119,19 +180,42 @@ module Poetry
       # surface opened it first.
       #
       # @param root [String, Pathname]
-      # @return [Hash, nil]
+      # @return [Hash, nil] the caller's own copy
       def self.read_file(root)
+        payload = parsed_file(root)
+        payload && Marshal.load(Marshal.dump(payload))
+      end
+
+      # The file as parsed, held for as long as the file stays as it is
+      # (its modification time, size and inode). One command asks whether a
+      # root publishes a registry, then reads it, then reads it again for
+      # another surface, and poetry-ui's file is half a megabyte: parsed
+      # once, the readers after the first cost a copy. The held object is
+      # never handed out ({.read_file} copies it), so no reader can change
+      # what the next one sees.
+      #
+      # @param root [String, Pathname]
+      # @return [Hash, nil]
+      def self.parsed_file(root)
         path = Pathname.new(root).join(RELATIVE_PATH)
         return nil unless path.file?
 
-        payload = YAML.safe_load_file(path, aliases: true, permitted_classes: [Symbol])
-        return nil unless payload.is_a?(Hash) && payload["components"].is_a?(Hash)
-        return nil unless payload["components"].values.all?(Hash)
+        stat = path.stat
+        stamp = [stat.mtime, stat.size, stat.ino]
+        @parsed_files ||= {}
+        held = @parsed_files[path.to_s]
+        return held.last if held && held.first == stamp
 
-        payload
-      rescue Psych::Exception, ArgumentError
-        nil
+        payload = begin
+          YAML.safe_load_file(path, aliases: true, permitted_classes: [Symbol])
+        rescue Psych::Exception, ArgumentError
+          nil
+        end
+        valid = payload.is_a?(Hash) && payload["components"].is_a?(Hash) && payload["components"].values.all?(Hash)
+        @parsed_files[path.to_s] = [stamp, valid ? payload : nil]
+        valid ? payload : nil
       end
+      private_class_method :parsed_file
 
       # Whether the file exists but is not a registry (empty, malformed, or
       # the wrong shape) - what `poetry:check` reports as registry-invalid.
@@ -139,7 +223,7 @@ module Poetry
       # @param root [String, Pathname]
       # @return [Boolean]
       def self.invalid_at?(root)
-        Pathname.new(root).join(RELATIVE_PATH).file? && read_file(root).nil?
+        Pathname.new(root).join(RELATIVE_PATH).file? && parsed_file(root).nil?
       end
 
       # Whether a root carries a committed registry meant for consumers: the
@@ -149,7 +233,7 @@ module Poetry
       # @param root [String, Pathname]
       # @return [Boolean]
       def self.published_at?(root)
-        payload = read_file(root)
+        payload = parsed_file(root)
         !payload.nil? && payload["internal"] != true
       end
 
@@ -207,7 +291,8 @@ module Poetry
                       helpers: committed.map { |registry| registry.helpers || {} }.reduce({}, :merge),
                       helper_args: committed.map { |registry| registry.helper_args || {} }.reduce({}, :merge),
                       form_builder: committed.filter_map(&:form_builder).first,
-                      source_root: Pathname.new(source_root || roots.first))
+                      source_root: Pathname.new(source_root || roots.first),
+                      internals: committed.flat_map(&:internals).uniq)
       end
 
       # @param components [Enumerable<Class>, nil] component classes; defaults
@@ -376,6 +461,34 @@ module Poetry
         mint_sources.fetch(path) { mint_sources[path] = File.read(path).match?(MINT_PATTERN) }
       end
 
+      # Whether the component renders its content block: its own class body,
+      # a family module's, or a sidecar template calls `content` (or
+      # `content?`). A nested class's call is that class's own, so the scan
+      # stops at nested classes and modules; a local named `content` shadows
+      # the block and reads as a variable, not a call.
+      def renders_content?(component)
+        family = component.ancestors.take_while { |mod| mod != Poetry::Core::Component }
+        family.any? { |mod| content_source?(mod) || content_template?(mod) }
+      end
+
+      # Whether one ancestor's own body, in its source file, calls `content`.
+      def content_source?(mod)
+        path, line = mod.name && Object.const_source_location(mod.name)
+        return false unless path && File.exist?(path)
+
+        content_sources = (@content_sources ||= {})
+        content_sources.fetch([path, line]) do
+          content_sources[[path, line]] = ContentScan.source?(File.read(path), line)
+        end
+      end
+
+      # Whether one ancestor's sidecar templates call `content`.
+      def content_template?(mod)
+        return false unless mod.respond_to?(:sidecar_files)
+
+        mod.sidecar_files(%w[erb]).any? { |file| ContentScan.template?(File.read(file)) }
+      end
+
       # One component's registry entry: its identity and declared surface,
       # then each section of facts in the registry's key order.
       def entry_for(component)
@@ -443,13 +556,23 @@ module Poetry
       def contract_facts(component, props)
         facts = {}
         # Component-specific constraints agents must honor (the contract's
-        # agent_rules section) - declared as an AGENT_RULES constant.
-        facts["agent_rules"] = component::AGENT_RULES.dup if component.const_defined?(:AGENT_RULES)
+        # agent_rules section) - the rules of the behaviors it uses, then
+        # its AGENT_RULES constant.
+        rules = if component.respond_to?(:agent_rules) then component.agent_rules
+                elsif component.const_defined?(:AGENT_RULES) then component::AGENT_RULES
+                else []
+                end
+        facts["agent_rules"] = rules.dup if rules.any?
         # The requires_content declaration: the same fact that raises at
         # render lets poetry check flag a blockless call statically.
         if component.respond_to?(:required_content) && (hint = component.required_content)
           facts["requires_content"] = hint
         end
+        # The content fact: whether the component renders its content block
+        # at all (its class, a family module or a sidecar template calls
+        # `content`), so a consumer knows which components take a block
+        # and which ignore one. Always written; absent = a legacy registry.
+        facts["content"] = renders_content?(component)
         # The REQUIRED_SLOTS declaration: the same fact that raises in
         # before_render lets poetry check flag a call that never sets the
         # slot, statically.
@@ -481,6 +604,13 @@ module Poetry
         if component.respond_to?(:stimulus_definitions)
           wiring = component.stimulus_definitions
           facts["stimulus"] = plain(wiring) if wiring.any?
+        end
+        # The behaviors the component uses (Poetry::Core::Behavior): name,
+        # description, the elements each wires, and whether the JS
+        # activates it on its own.
+        if component.respond_to?(:behavior_definitions)
+          behaviors = component.behavior_definitions
+          facts["behaviors"] = plain(behaviors) if behaviors.any?
         end
         # The agent-tool projection (tool declarations, MCP Tool-shaped):
         # the component's operate surface - what an in-page agent may

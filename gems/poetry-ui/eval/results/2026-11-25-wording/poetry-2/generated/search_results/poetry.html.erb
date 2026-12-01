@@ -1,0 +1,113 @@
+<%
+  query = "deployment"
+  highlight = lambda do |text|
+    safe_join(
+      text.split(/(#{Regexp.escape(query)})/i).map do |part|
+        if part.downcase == query.downcase
+          content_tag(:mark, part, class: "rounded bg-warning/30 px-0.5 text-foreground")
+        else
+          part
+        end
+      end
+    )
+  end
+
+  groups = [
+    {
+      key: "projects",
+      label: "Projects",
+      icon: :folder,
+      empty_icon: :"folder-x",
+      results: [
+        { title: "Atlas Deployment Pipeline",
+          snippet: "Rolled back the deployment after staging smoke tests failed; retry is scheduled for the next release window.",
+          meta: "12 members · Updated 2 days ago" },
+        { title: "Platform Infrastructure",
+          snippet: "Added a blue-green deployment strategy for the checkout service to cut downtime during releases.",
+          meta: "8 members · Updated 5 days ago" },
+        { title: "Mobile Release Train",
+          snippet: "Tracks the deployment schedule for iOS and Android builds across each sprint.",
+          meta: "6 members · Updated 1 week ago" },
+      ],
+    },
+    {
+      key: "documents",
+      label: "Documents",
+      icon: :"file-text",
+      empty_icon: :"file-x",
+      results: [
+        { title: "Deployment Runbook",
+          snippet: "Step-by-step checklist for a production deployment, including rollback triggers and on-call paging.",
+          meta: "Atlas Deployment Pipeline · Edited by Priya Nair · 3 days ago" },
+        { title: "Incident Review: Nov 18 Outage",
+          snippet: "The deployment shipped without the updated feature flag, causing a 12-minute outage before it was rolled back.",
+          meta: "Platform Infrastructure · Edited by Sam Okafor · 4 days ago" },
+        { title: "Release Process Overview",
+          snippet: "Describes how a deployment moves from staging to production, including the approval gate.",
+          meta: "Mobile Release Train · Edited by Jamie Kim · 1 week ago" },
+        { title: "On-call Handbook",
+          snippet: "Covers what to check right after a deployment before handing off to the next shift.",
+          meta: "Platform Infrastructure · Edited by Alex Lee · 2 weeks ago" },
+        { title: "Q4 Infrastructure Plan",
+          snippet: "Proposes moving the nightly deployment window earlier to reduce customer impact.",
+          meta: "Atlas Deployment Pipeline · Edited by Dana Park · 3 weeks ago" },
+      ],
+    },
+    {
+      key: "people",
+      label: "People",
+      icon: :user,
+      empty_icon: :"user-x",
+      results: [],
+    },
+  ]
+
+  total = groups.sum { |group| group[:results].size }
+%>
+<div class="mx-auto max-w-3xl space-y-8 p-6">
+  <%= poetry_breadcrumb do |crumb| %>
+    <% crumb.with_item("Home", href: "/") %>
+    <% crumb.with_item("Search results") %>
+  <% end %>
+
+  <header class="space-y-4">
+    <div class="space-y-1">
+      <h1 class="text-2xl font-semibold tracking-tight">Search results</h1>
+      <p class="text-sm text-muted-foreground"><%= total %> results for “<%= query %>” across projects, documents and people.</p>
+    </div>
+    <%= form_with(url: "#", method: :get, class: "max-w-md") do %>
+      <%= poetry_search_field(id: "global-search", name: "q", value: query, label: "Search projects, documents and people",
+                              placeholder: "Search projects, documents and people…") %>
+    <% end %>
+  </header>
+
+  <% groups.each do |group| %>
+    <section class="space-y-3" aria-labelledby="results-<%= group[:key] %>-heading">
+      <div class="flex items-center gap-2">
+        <h2 id="results-<%= group[:key] %>-heading" class="text-base font-semibold"><%= group[:label] %></h2>
+        <%= poetry_badge(variant: :secondary) { group[:results].size.to_s } %>
+      </div>
+
+      <% if group[:results].any? %>
+        <%= poetry_item_group(class: "space-y-2", key: group[:key]) do %>
+          <% group[:results].each do |result| %>
+            <%= poetry_item(variant: :outline, media_variant: :icon, tag: :a, href: "#", role: "listitem", key: result[:title]) do |item| %>
+              <% item.with_media { poetry_icon(name: group[:icon]) } %>
+              <% item.with_title { result[:title] } %>
+              <% item.with_description { highlight.call(result[:snippet]) } %>
+              <% item.with_footer do %>
+                <p class="text-xs text-muted-foreground"><%= result[:meta] %></p>
+              <% end %>
+            <% end %>
+          <% end %>
+        <% end %>
+      <% else %>
+        <%= poetry_empty(media_variant: :icon) do |empty| %>
+          <% empty.with_media { poetry_icon(name: group[:empty_icon]) } %>
+          <% empty.with_title { "No #{group[:label].downcase} matched “#{query}”" } %>
+          <% empty.with_description { "Try a different term, or search projects and documents instead." } %>
+        <% end %>
+      <% end %>
+    </section>
+  <% end %>
+</div>

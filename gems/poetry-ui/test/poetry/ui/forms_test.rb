@@ -83,6 +83,10 @@ module Poetry
         assert_includes form_tag, 'tooldescription="Find a contact by email."'
         assert_includes form_tag, 'toolautosubmit=""'
         assert_includes form_tag, 'data-controller="poetry--agent--webmcp-form"'
+        assert_includes form_tag, 'data-poetry--agent--webmcp-form-activated-message-value="Your agent filled this ' \
+                                  'form. Review it, then submit."'
+        assert_includes form_tag, 'data-poetry--agent--webmcp-form-cancelled-message-value="Your agent stopped ' \
+                                  'filling this form."'
         assert_includes email_input, %(toolparamdescription="The contact&#39;s email address."),
                         "attribute-escaped"
         refute_includes nickname_input, "toolparamdescription", "the label describes the parameter by default"
@@ -894,6 +898,45 @@ module Poetry
         assert_includes html, 'data-poetry--core--checkbox-group-target="all"', "the select-all parent"
       end
 
+      GROUP = '<%= form.checkbox_group(:roles, [["admin", "Admin"], ["editor", "Editor"]], select_all: true, '
+
+      # A disabled control posts nothing. The clearing hidden is disabled
+      # with the boxes, or a save would post "" and empty the stored list.
+      def test_checkbox_group_disabled_reaches_every_box_and_posts_nothing
+        html = render_snippet("#{GROUP}disabled: true) %>", model: RosterProfile.new(roles: %w[admin]))
+        doc = Nokogiri::HTML5.fragment(html)
+        group = doc.at_css('[data-slot="checkbox-group"]')
+
+        assert_equal 3, group.css('button[role="checkbox"][disabled]').size, "both boxes and the select-all parent"
+        assert_equal 2, group.css('input[type="checkbox"][name$="[roles][]"][disabled]').size
+        assert_empty doc.css('input[name$="[roles][]"]:not([disabled])'), "nothing of the group posts"
+        assert doc.at_css('input[type="hidden"][name$="[roles][]"][value=""][disabled]')
+        assert_equal "true", group["aria-disabled"]
+        assert group.key?("data-disabled")
+        refute group.key?("disabled"), "disabled is not an attribute of a div"
+      end
+
+      def test_checkbox_group_disabled_takes_the_values_to_disable
+        html = render_snippet("#{GROUP}disabled: %w[editor]) %>", model: RosterProfile.new(roles: %w[admin]))
+        doc = Nokogiri::HTML5.fragment(html)
+        group = doc.at_css('[data-slot="checkbox-group"]')
+
+        assert group.at_css('button[id$="_roles_editor"][disabled]')
+        assert group.at_css('input[type="checkbox"][value="editor"][disabled]')
+        refute group.at_css('button[id$="_roles_admin"][disabled]')
+        refute group.at_css('button[id$="_roles_all"][disabled]'), "the parent still fans out to the rest"
+        assert doc.at_css('input[type="hidden"][name$="[roles][]"][value=""]:not([disabled])'),
+               "the boxes left can all be unchecked, so the clearing hidden still posts"
+        refute group.key?("aria-disabled")
+      end
+
+      def test_checkbox_group_is_enabled_unless_told
+        doc = Nokogiri::HTML5.fragment(render_snippet("#{GROUP}disabled: false) %>"))
+
+        assert_empty doc.css('[data-slot="checkbox-group"] [disabled], input[name$="[roles][]"][disabled]')
+        refute doc.at_css('[data-slot="checkbox-group"]').key?("data-disabled")
+      end
+
       def test_date_picker_and_calendar_map_as_group_fields
         html = render_snippet("<%= form.date_picker(:due_on) %><%= form.calendar(:starts_on) %>",
                               model: RosterProfile.new(due_on: "2026-06-12"))
@@ -993,6 +1036,56 @@ module Poetry
         assert_equal(%w[draft button], buttons.map { |button| button["name"] })
         assert_equal(["Save draft", nil], buttons.map { |button| button["value"] })
         assert_equal "Go", buttons.last.text.strip
+      end
+
+      # active_storage_validations is not in the bundle: the validator
+      # classes the builder looks for by name stand in here, with the
+      # option shapes the gem documents.
+      unless defined?(::ActiveStorageValidations)
+        module ::ActiveStorageValidations
+          class ContentTypeValidator < ActiveModel::EachValidator
+            def validate_each(*) = nil
+          end
+
+          class SizeValidator < ActiveModel::EachValidator
+            def validate_each(*) = nil
+          end
+
+          class LimitValidator < ActiveModel::EachValidator
+            def validate_each(*) = nil
+          end
+        end
+      end
+
+      class Dossier
+        include ActiveModel::Model
+
+        attr_accessor :scans, :notes
+
+        validates_with ActiveStorageValidations::ContentTypeValidator, attributes: [:scans],
+                                                                       with: ["image/png", :pdf, %r{\Aimage/.*\z}]
+        validates_with ActiveStorageValidations::SizeValidator, attributes: [:scans],
+                                                                less_than: 5 * 1024 * 1024,
+                                                                greater_than_or_equal_to: 1024
+        validates_with ActiveStorageValidations::LimitValidator, attributes: [:scans], max: 4
+        validates_with ActiveStorageValidations::SizeValidator, attributes: [:notes], between: 10..100
+      end
+
+      def test_file_input_reads_the_attachment_validators_as_limits
+        html = render_snippet("<%= form.file_input(:scans, variant: :dropzone, multiple: true) %>", model: Dossier.new)
+        root = Nokogiri::HTML5.fragment(html).at_css("[data-slot=file-input]")
+
+        assert_equal "image/png,application/pdf,image/*", root["data-poetry--core--file-drop-accept-value"]
+        assert_equal ((5 * 1024 * 1024) - 1).to_s, root["data-poetry--core--file-drop-max-size-value"]
+        assert_equal "1024", root["data-poetry--core--file-drop-min-size-value"]
+        assert_equal "4", root["data-poetry--core--file-drop-max-files-value"]
+
+        notes = render_snippet("<%= form.file_input(:notes, variant: :dropzone, max_size: 50) %>", model: Dossier.new)
+        notes_root = Nokogiri::HTML5.fragment(notes).at_css("[data-slot=file-input]")
+
+        assert_equal "50", notes_root["data-poetry--core--file-drop-max-size-value"], "the call's own limit wins"
+        assert_equal "10", notes_root["data-poetry--core--file-drop-min-size-value"]
+        assert_nil notes_root["data-poetry--core--file-drop-accept-value"]
       end
 
       def test_file_input_flips_the_form_to_multipart_and_seats_the_preview_block

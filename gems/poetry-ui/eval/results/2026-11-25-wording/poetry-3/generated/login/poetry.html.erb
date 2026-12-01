@@ -1,0 +1,42 @@
+<div class="flex min-h-screen w-full items-center justify-center bg-muted/30 p-6">
+  <div class="flex w-full max-w-sm flex-col items-center gap-6">
+    <div class="flex flex-col items-center gap-2 text-center">
+      <div aria-hidden="true" class="flex size-10 items-center justify-center rounded-lg bg-primary font-semibold text-primary-foreground">M</div>
+      <span class="text-sm font-medium text-muted-foreground">Meridian</span>
+    </div>
+
+    <%= poetry_card(class: "w-full max-w-sm", title_tag: :h1) do |card| %>
+      <% card.with_title { "Sign in" } %>
+      <% card.with_description { "Enter your email and password to access your Meridian workspace." } %>
+
+      <form action="#" method="post" class="flex flex-col gap-6">
+        <%= poetry_field_group do %>
+          <%= poetry_field(id: "login_email", label_text: "Email") do |field| %>
+            <%= poetry_input(**field.control_attributes, type: "email", name: "email", placeholder: "you@company.com", autocomplete: "email", required: true) %>
+          <% end %>
+
+          <%= poetry_field(id: "login_password", label_text: "Password") do |field| %>
+            <%= poetry_input(**field.control_attributes, type: "password", name: "password", placeholder: "••••••••", autocomplete: "current-password", required: true) %>
+          <% end %>
+
+          <div class="flex justify-end">
+            <%= poetry_link(href: "#", underline: :hover) { "Forgot your password?" } %>
+          </div>
+        <% end %>
+
+        <%= poetry_button(type: :submit, class: "w-full") { "Sign in" } %>
+
+        <%= poetry_field_separator do %>Or continue with<% end %>
+
+        <%= poetry_button(variant: :outline, href: "#", class: "w-full") { "Continue with single sign-on" } %>
+      </form>
+
+      <% card.with_footer(class: "justify-center") do %>
+        <p class="text-sm text-muted-foreground">
+          New to Meridian?
+          <%= poetry_link(href: "#", underline: :hover) { "Request access" } %>
+        </p>
+      <% end %>
+    <% end %>
+  </div>
+</div>

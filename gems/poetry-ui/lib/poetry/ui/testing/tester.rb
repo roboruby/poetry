@@ -31,6 +31,10 @@ module Poetry
           end
         end
 
+        # Shift in the DevTools protocol's modifier bitfield.
+        SHIFT = 8
+        private_constant :SHIFT
+
         private
 
         # A part under the root, by its data-slot name. The error names
@@ -84,8 +88,9 @@ module Poetry
         # the element's LIVE center (Cuprite's cached quads can disagree
         # with the settled layout and hit-test the wrong point) - still a
         # genuine CDP pointerdown/up/click sequence, never a synthetic
-        # dispatch. Other drivers take Capybara's own click.
-        def press(node)
+        # dispatch. Other drivers take Capybara's own click. shift: holds
+        # Shift through the press.
+        def press(node, shift: false)
           mouse = session.driver.respond_to?(:browser) && session.driver.browser.respond_to?(:mouse) &&
                   session.driver.browser.mouse
 
@@ -95,7 +100,9 @@ module Poetry
               (() => { const r = arguments[0].getBoundingClientRect();
                        return [r.x + r.width / 2, r.y + r.height / 2]; })()
             JS
-            mouse.click(x: x, y: y)
+            mouse.click(x: x, y: y, **(shift ? { modifiers: SHIFT } : {}))
+          elsif shift
+            node.click(:shift)
           else
             node.click
           end

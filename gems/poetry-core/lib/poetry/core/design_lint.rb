@@ -7,7 +7,10 @@ module Poetry
     # on-distribution defaults generated UIs drift toward: cards in cards,
     # the icon-tile-over-heading hero, walls of identical cards, off-scale
     # values, token-less gradients, heading skips, center-everything,
-    # stacked shadows, type-scale monotony, invisible surface boundaries.
+    # stacked shadows, type-scale monotony, invisible surface boundaries,
+    # text under the legibility floor, the fake blinking cursor, content
+    # parked at opacity-0, the radial halo and the zero-offset glow, and a
+    # symbol character or an emoji standing in for an icon.
     # No LLM scoring here - measured runs showed cold aesthetic judgment is
     # near chance; deterministic rules + paired judges are the defensible
     # modes.
@@ -53,6 +56,15 @@ module Poetry
         "repeated-section-kickers" => [:ast, "tracked-caps kicker above every section heading"],
         "hero-eyebrow-chip" => [:ast, "tracked-caps/accent text eyebrow above the h1"],
         "oversized-h1" => [:ast, "72px+ display h1 carrying long copy"],
+        # The craft floor: refusals that read the markup alone, and that
+        # poetry's own surfaces never carry.
+        "undersized-ui-text" => [:ast, "legibility floor: functional text under 11px is set to be skipped"],
+        "blinking-cursor" => [:ast, "the fake terminal caret blinking after copy - the typing-effect tell"],
+        "content-hidden-at-rest" => [:ast, "content parked at opacity-0 for a pointer or a script is content " \
+                                           "keyboard, touch and a failed script never get"],
+        "radial-halo" => [:ast, "the radial glow blob and the zero-offset glow - the neon hero tell"],
+        "glyph-icon" => [:ast, "a symbol character or an emoji standing in for an icon: the reader's font " \
+                               "draws it, and it is read aloud by its Unicode name"],
         # Motion floor: perception-physics rules, theme-independent - they
         # read the utility classes the same in host ERB (poetry check /
         # design:lint) and in the extracted theme layer (design:motion
@@ -88,6 +100,66 @@ module Poetry
       DURATION_ARBITRARY = /\Aduration-\[(\d+(?:\.\d+)?)(m?s)\]\z/
       SCALE_ZERO = /\Ascale(?:-[xy])?-0\z/
       UI_DURATION_CEILING_MS = 500
+
+      # The craft floor. Functional text under 11px: an arbitrary text size
+      # (variant-stripped, so sm:text-[9px] counts) or an inline font-size.
+      ARBITRARY_TEXT_SIZE = %r{\Atext-\[(\d+(?:\.\d+)?)(px|rem|em)\](?:/[^\s]+)?\z}
+      INLINE_FONT_SIZE = /font-size:\s*(\d+(?:\.\d+)?)(px|rem|em)/
+      LEGIBILITY_FLOOR_PX = 11
+      # The blinking cursor: a glyph that reads as a caret, animated, or an
+      # empty hairline bar animated with the caret keyframes. A real caret
+      # belongs to a real input (the OTP slot's is a contracted part).
+      CURSOR_GLYPHS = %w[| _ ▌ █ ▍ ▋ ▊ ▉ ▮ ▁].freeze
+      BLINK_ANIMATION = /\Aanimate-(?:caret-blink|pulse|blink|ping|\[[^\]]*(?:blink|caret|cursor)[^\]]*\])\z/
+      CARET_BAR_WIDTH = %w[w-px w-0.5 w-1 w-[1px] w-[2px] w-[3px]].freeze
+      # Content hidden at rest: a bare opacity-0 whose only reveal is a
+      # pointer hover (or nothing at all). A reveal on focus, a state
+      # attribute or a group/peer state reaches keyboards and scripts; a
+      # breakpoint or motion prefix is neutral.
+      OPACITY_REVEAL = /\Aopacity-(?:[1-9]\d?|100)\z/
+      POINTER_ONLY_VARIANTS = /\A(?:hover|group-hover|peer-hover|sm|md|lg|xl|2xl|max-[a-z0-9]+|
+                                 motion-safe|motion-reduce|dark)\z/x
+      HIDDEN_AT_REST_EXEMPT_TAGS = %w[input select textarea].freeze
+      # The radial halo: a radial gradient (named or arbitrary), a
+      # zero-offset glow shadow, or the blurred, rounded, positioned color
+      # blob behind a hero.
+      RADIAL_HALO = /\Abg-(?:\[radial-gradient\(|radial(?:\z|-))/
+      GLOW_SHADOW = /\A(?:drop-)?shadow-\[0(?:px)?_0(?:px)?_/
+      BLUR_HALO = /\Ablur-(?:xl|2xl|3xl)\z/
+
+      # The glyph icon: a symbol character doing an icon's work. The
+      # blocks icons are borrowed from: arrows, technical symbols, geometric
+      # shapes, miscellaneous symbols, dingbats, and the later arrows and
+      # stars. Never the Emoji property, which holds the digits, # and *.
+      GLYPH_BLOCKS = [0x2190..0x21FF, 0x2300..0x23FF, 0x25A0..0x25FF, 0x2600..0x26FF, 0x2700..0x27BF,
+                      0x2B00..0x2BFF].freeze
+      # The keys of a keyboard, which sit in those blocks and are text
+      # wherever a shortcut is written out.
+      KEY_GLYPHS = %w[⌘ ⌥ ⌃ ⇧ ⇪ ⏎ ↵ ⌫ ⌦ ⇥ ⇤ ⎋ ␣].freeze
+      # Where a symbol is the text itself: code, keys and what is typed.
+      GLYPH_TEXT_TAGS = %w[kbd code pre samp script style textarea title].freeze
+      # The controls an emoji alone leaves without a name.
+      GLYPH_CONTROL_TAGS = %w[button a summary].freeze
+      # What a control says of itself when its content cannot.
+      NAMING_ATTRIBUTES = %w[aria-label aria-labelledby title].freeze
+      # A pictograph outside the symbol blocks (a folder, a rocket), with
+      # or without its variation selector.
+      PICTOGRAPH = /\A\p{Extended_Pictographic}/
+      # What the common ones mean, as the words to look an icon up by (the
+      # default icon set's tests hold every one to an icon it finds).
+      GLYPH_MEANINGS = {
+        "☰" => "menu", "✓" => "check", "✔" => "check", "✗" => "x", "✘" => "x", "✕" => "x", "✖" => "x",
+        "×" => "x", "⌄" => "chevron down", "▾" => "chevron down", "▼" => "chevron down",
+        "▿" => "chevron down", "▴" => "chevron up", "▲" => "chevron up", "▸" => "chevron right",
+        "▶" => "chevron right", "►" => "chevron right", "◂" => "chevron left", "◀" => "chevron left",
+        "◄" => "chevron left", "↕" => "sorting", "⇅" => "sorting", "→" => "arrow right", "←" => "arrow left",
+        "↑" => "arrow up", "↓" => "arrow down", "↗" => "external link", "↩" => "undo", "↻" => "reload",
+        "⟳" => "reload", "★" => "star", "☆" => "star", "✦" => "sparkles", "✧" => "sparkles",
+        "⚠" => "warning triangle", "⚙" => "settings", "♥" => "heart", "❤" => "heart", "☀" => "sun",
+        "☾" => "moon", "✎" => "pencil", "✏" => "pencil", "✉" => "mail", "☎" => "phone", "⚡" => "zap",
+        "⏱" => "timer", "⏰" => "alarm clock", "⌕" => "search", "●" => "circle", "○" => "circle",
+        "■" => "square", "□" => "square", "◆" => "diamond"
+      }.freeze
 
       # The lint tree: HTML elements plus poetry_* call blocks as
       # pseudo-nodes, so "Card inside Card" is checkable whether the card is
@@ -231,6 +303,11 @@ module Poetry
           hero_eyebrow_chip(child, node.children[index + 1], findings)
           class_token_rules(child, findings) if child.element?
           findings.concat(motion_class_findings(child.classes, child.line)) if child.element?
+          inline_undersized_text(child, findings)
+          blinking_cursor(child, findings)
+          glyph_icon(child, findings)
+          content_hidden_at_rest(child, findings)
+          halo_blob(child, findings)
           oversized_h1(child, findings)
           shadow_stack(child, findings)
           wall_of_cards(node, findings) if index.zero?
@@ -266,10 +343,21 @@ module Poetry
         (child.element? && child.tag == "svg") || child.helper == "poetry_icon"
       end
 
-      # The per-token rules on an element's classes: off-scale arbitrary values and gradients outside the token surface.
+      # The per-token rules on an element's classes: undersized text, halos and glows, off-scale arbitrary
+      # values and gradients outside the token surface - one finding per token, the most specific rule first.
       def class_token_rules(node, findings)
         node.classes.each do |token|
-          if (match = token.match(SCALED_UTILITY))
+          if (px = undersized_px(token.split(":").last))
+            findings << finding("undersized-ui-text", node.line, undersized_message(token, px))
+          elsif token.match?(RADIAL_HALO)
+            findings << finding("radial-halo", node.line,
+                                "#{token} paints a radial halo - the glow-blob hero tell; use a flat token " \
+                                "surface, or one directional token-built scrim over imagery")
+          elsif token.match?(GLOW_SHADOW)
+            findings << finding("radial-halo", node.line,
+                                "#{token} is a zero-offset glow, not a shadow - elevation has an offset; use " \
+                                "the theme's shadow-* steps, or a ring for emphasis")
+          elsif (match = token.match(SCALED_UTILITY))
             value, unit = match.captures
             next if unit != "px" && ((value.to_f / 0.125) % 1).zero? # on the half-step scale
 
@@ -293,6 +381,156 @@ module Poetry
           steps = [lower, lower + 2].map { |step| "#{prefix}-#{format("%g", step / 4.0)} = #{step}px" }
           "#{token} is off the spacing/type scale - use the nearest step (#{steps.join(" / ")}) or add a token"
         end
+      end
+
+      # The pixel size of an arbitrary text-size token below the legibility floor, or nil.
+      def undersized_px(base)
+        match = base.match(ARBITRARY_TEXT_SIZE)
+        return unless match
+
+        px = length_px(match[1].to_f, match[2])
+        px if px < LEGIBILITY_FLOOR_PX
+      end
+
+      # A length in pixels: px as given, rem and em at the 16px root.
+      def length_px(value, unit) = unit == "px" ? value : value * 16
+
+      # The message for text under the floor: the floor, and the smallest UI size the scale offers.
+      def undersized_message(source, pixels)
+        "#{source} sets text at #{format("%g", pixels)}px, under the #{LEGIBILITY_FLOOR_PX}px legibility floor - " \
+          "UI text starts at text-xs (12px); size the label up, or drop the tracked-caps treatment that " \
+          "tempted the size"
+      end
+
+      # The finding for an inline font-size under the legibility floor.
+      def inline_undersized_text(node, findings)
+        return unless node.element? && (match = node.attrs["style"].to_s.match(INLINE_FONT_SIZE))
+
+        px = length_px(match[1].to_f, match[2])
+        return if px >= LEGIBILITY_FLOOR_PX
+
+        declared = "font-size: #{match[0].split(":").last.strip}"
+        findings << finding("undersized-ui-text", node.line, undersized_message(declared, px))
+      end
+
+      # The finding for a blinking cursor: an animated element whose text is a
+      # caret glyph, or an empty animated hairline bar (outside a contracted
+      # part, where a caret is a caret).
+      def blinking_cursor(node, findings)
+        return unless node.element?
+        return if node.attrs["data-slot"] || node.ancestors.any? { |ancestor| ancestor.attrs["data-slot"] }
+
+        bases = node.classes.map { |token| token.split(":").last }
+        return unless bases.any? { |base| base.match?(BLINK_ANIMATION) }
+
+        text = node.texts.to_a.join.strip
+        glyph = !text.empty? && text.chars.uniq.all? { |char| CURSOR_GLYPHS.include?(char) }
+        bar = text.empty? && node.children.empty? && bases.intersect?(CARET_BAR_WIDTH)
+        return unless glyph || bar
+
+        findings << finding("blinking-cursor", node.line,
+                            "a blinking cursor after copy - the fake-terminal typing tell; cut it (a real " \
+                            "caret belongs to a real input)")
+      end
+
+      # The finding for a symbol character or an emoji standing in for an
+      # icon, one for each element, read from its literal text alone (what
+      # a helper is handed, and what Ruby prints, is not text here).
+      #
+      # A symbol counts when it is all a run of text holds (a button whose
+      # content is ☰, a rating of five stars) or when it leads or trails
+      # the words (a "✓" before a label, a "▾" after one, an arrow after
+      # "Learn more"). A symbol between words is prose ("brand → primary")
+      # and is left. Keyboard keys are text, and so is anything in code or
+      # in a key.
+      #
+      # An emoji is content more often than not (a reaction, a flag), so
+      # it counts in one place only: alone in a button, a link or a
+      # summary that says nothing else of itself, where it is the control's
+      # whole name.
+      def glyph_icon(node, findings)
+        return unless node.element?
+        return if ([node] + node.ancestors).any? { |element| GLYPH_TEXT_TAGS.include?(element.tag) }
+
+        glyph = standing_glyph(node) || lone_pictograph(node) or return
+        meaning = GLYPH_MEANINGS[glyph]
+        findings << finding("glyph-icon", node.line,
+                            "#{glyph.inspect} stands in for an icon - a symbol is drawn by whatever font the " \
+                            "reader has and is read aloud by its Unicode name; render an icon in its place " \
+                            "(#{icon_lookup(meaning)})")
+      end
+
+      # The first symbol character that is all of a text run of the node,
+      # or that leads or trails one, or nil.
+      def standing_glyph(node)
+        node.texts.each do |text|
+          clusters = text.strip.grapheme_clusters
+          symbols, rest = clusters.partition { |cluster| symbol_glyph?(cluster) }
+          next if symbols.empty?
+          return symbols.first if rest.all? { |cluster| cluster.match?(/\A\s*\z/) }
+          return clusters.first if symbol_glyph?(clusters.first)
+          return clusters.last if symbol_glyph?(clusters.last)
+        end
+        nil
+      end
+
+      # Whether a character is a symbol from the blocks icons are borrowed
+      # from, a keyboard key apart.
+      def symbol_glyph?(cluster)
+        return false if cluster.nil? || KEY_GLYPHS.include?(cluster)
+
+        GLYPH_BLOCKS.any? { |block| block.cover?(cluster.ord) }
+      end
+
+      # The emoji (or the multiplication sign so many close buttons hold)
+      # that is a control's whole content, when nothing else names the
+      # control, or nil.
+      def lone_pictograph(node)
+        return unless GLYPH_CONTROL_TAGS.include?(node.tag) && node.children.empty?
+        return if NAMING_ATTRIBUTES.any? { |name| node.attrs.key?(name) }
+
+        clusters = node.texts.join.strip.grapheme_clusters
+        clusters.first if clusters.size == 1 && (clusters.first.match?(PICTOGRAPH) || clusters.first == "×")
+      end
+
+      # How to find the icon: by what the symbol means where that is
+      # known, through the icon finder an agent and a terminal both have.
+      def icon_lookup(meaning)
+        return %(find_icon, or bin/rails "poetry:icons[...]", by what it means) unless meaning
+
+        %(find_icon "#{meaning}", or bin/rails "poetry:icons[#{meaning}]")
+      end
+
+      # The finding for content parked at opacity-0: a bare opacity-0 on an
+      # element with something inside, revealed by a pointer hover at most.
+      # A native control laid over a styled one (opacity-0 input) and a
+      # decorative aria-hidden element are the sanctioned shapes.
+      def content_hidden_at_rest(node, findings)
+        return unless node.element? && node.classes.include?("opacity-0")
+        return if HIDDEN_AT_REST_EXEMPT_TAGS.include?(node.tag) || node.attrs["aria-hidden"] == "true"
+        return if node.children.empty? && node.texts.to_a.join.strip.empty?
+
+        reveals = node.classes.filter_map do |token|
+          *variants, base = token.split(":")
+          variants unless variants.empty? || !base.match?(OPACITY_REVEAL)
+        end
+        return if reveals.any? { |variants| variants.any? { |variant| !variant.match?(POINTER_ONLY_VARIANTS) } }
+
+        how = reveals.empty? ? "no reveal at all - it waits for a script" : "a hover-only reveal"
+        findings << finding("content-hidden-at-rest", node.line,
+                            "content rests at opacity-0 with #{how}; keyboard, touch and a failed script " \
+                            "never see it - render it visible, or reveal it on focus-visible and a state too")
+      end
+
+      # The finding for the blurred, rounded, positioned color blob - the
+      # aurora halo behind a hero.
+      def halo_blob(node, findings)
+        return unless node.element? && node.classes.any?(BLUR_HALO) && node.classes.include?("rounded-full")
+        return unless node.classes.intersect?(%w[absolute fixed]) && node.classes.any? { |c| c.start_with?("bg-") }
+
+        findings << finding("radial-halo", node.line,
+                            "a blurred, rounded color blob behind the content - the aurora-halo background " \
+                            "tell; drop it, or give the section one flat token surface")
       end
 
       # The ENFORCED motion floor, PUBLIC so the
@@ -411,8 +649,11 @@ module Poetry
       # Detection rides the rendered badge markup (data-slot/data-variant) -
       # a badge call's kwargs are invisible to the ERB pseudo-node, so the
       # rule bites where the eval gate and design:lint read: rendered HTML.
-      SOLID_BADGE_VARIANTS = %w[default destructive].freeze
-      SOFT_BADGE_VARIANTS = %w[success warning info].freeze
+      # (Until 2026-11-18 the default theme drew destructive solid and it
+      # was listed here; all nine themes draw it soft now, so the solid
+      # pill left is the default variant's.)
+      SOLID_BADGE_VARIANTS = %w[default].freeze
+      SOFT_BADGE_VARIANTS = %w[success warning info destructive].freeze
 
       # The finding for a table that mixes solid and soft badge variants in its status pills.
       def mixed_status_weight(root, findings)
@@ -772,6 +1013,9 @@ module Poetry
       private_class_method :hero_eyebrow_chip, :oversized_h1, :center_everything, :collect_centered
       private_class_method :type_scale_monotony, :surface_boundaries, :landmark?, :check_boundary, :surface_color
       private_class_method :bordered?, :shadowed?, :stock_theme_nudge, :finding
+      private_class_method :undersized_px, :length_px, :undersized_message, :inline_undersized_text
+      private_class_method :blinking_cursor, :content_hidden_at_rest, :halo_blob
+      private_class_method :glyph_icon, :standing_glyph, :symbol_glyph?, :lone_pictograph, :icon_lookup
     end
   end
 end

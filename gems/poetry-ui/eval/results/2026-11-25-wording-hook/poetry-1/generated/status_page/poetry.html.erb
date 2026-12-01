@@ -1,0 +1,100 @@
+<div class="mx-auto max-w-4xl space-y-10 p-6">
+  <header class="space-y-1">
+    <h1 class="text-2xl font-semibold tracking-tight">Nimbus status</h1>
+    <p class="text-sm text-muted-foreground">Live status and incident history for every Nimbus service. Updated November 25, 2026 at 3:12 PM UTC.</p>
+  </header>
+
+  <section aria-labelledby="overall-status-heading" class="space-y-3">
+    <h2 id="overall-status-heading" class="sr-only">Current status</h2>
+    <%= poetry_alert(variant: :default) do |alert| %>
+      <% alert.with_icon(name: "triangle-alert", class: "text-warning") %>
+      <% alert.with_title { "Degraded performance" } %>
+      Elevated error rates on the API are affecting some requests. We're actively investigating — see the incident below for details.
+    <% end %>
+  </section>
+
+  <section aria-labelledby="services-heading">
+    <h2 id="services-heading" class="sr-only">Services</h2>
+    <%= poetry_card(title_tag: :h2) do |card| %>
+      <% card.with_title { "Services" } %>
+      <% card.with_description { "Current state and uptime over the last 90 days." } %>
+      <%= poetry_item_group("aria-label": "Service status") do %>
+        <%= poetry_item(variant: :default, media_variant: :icon, role: "listitem") do |item| %>
+          <% item.with_media { poetry_icon(name: :"triangle-alert", class: "text-warning", label: "Degraded performance") } %>
+          <% item.with_title { "API" } %>
+          <% item.with_description { "Requests to api.nimbus.io" } %>
+          <% item.with_actions { poetry_badge(variant: :warning) { "Degraded performance" } } %>
+          <% item.with_footer { poetry_meter(value: 98, label: "90-day uptime", value_text: "99.82%") } %>
+        <% end %>
+        <%= poetry_item_separator %>
+        <%= poetry_item(variant: :default, media_variant: :icon, role: "listitem") do |item| %>
+          <% item.with_media { poetry_icon(name: :"circle-check", class: "text-success", label: "Operational") } %>
+          <% item.with_title { "Web dashboard" } %>
+          <% item.with_description { "app.nimbus.io" } %>
+          <% item.with_actions { poetry_badge(variant: :success) { "Operational" } } %>
+          <% item.with_footer { poetry_meter(value: 100, label: "90-day uptime", value_text: "99.99%") } %>
+        <% end %>
+        <%= poetry_item_separator %>
+        <%= poetry_item(variant: :default, media_variant: :icon, role: "listitem") do |item| %>
+          <% item.with_media { poetry_icon(name: :"circle-check", class: "text-success", label: "Operational") } %>
+          <% item.with_title { "Authentication" } %>
+          <% item.with_description { "Login, SSO, and session tokens" } %>
+          <% item.with_actions { poetry_badge(variant: :success) { "Operational" } } %>
+          <% item.with_footer { poetry_meter(value: 100, label: "90-day uptime", value_text: "100.00%") } %>
+        <% end %>
+        <%= poetry_item_separator %>
+        <%= poetry_item(variant: :default, media_variant: :icon, role: "listitem") do |item| %>
+          <% item.with_media { poetry_icon(name: :"circle-check", class: "text-success", label: "Operational") } %>
+          <% item.with_title { "Database" } %>
+          <% item.with_description { "Primary data store and replicas" } %>
+          <% item.with_actions { poetry_badge(variant: :success) { "Operational" } } %>
+          <% item.with_footer { poetry_meter(value: 100, label: "90-day uptime", value_text: "99.97%") } %>
+        <% end %>
+        <%= poetry_item_separator %>
+        <%= poetry_item(variant: :default, media_variant: :icon, role: "listitem") do |item| %>
+          <% item.with_media { poetry_icon(name: :"circle-check", class: "text-success", label: "Operational") } %>
+          <% item.with_title { "Email delivery" } %>
+          <% item.with_description { "Transactional and notification email" } %>
+          <% item.with_actions { poetry_badge(variant: :success) { "Operational" } } %>
+          <% item.with_footer { poetry_meter(value: 100, label: "90-day uptime", value_text: "99.95%") } %>
+        <% end %>
+      <% end %>
+    <% end %>
+  </section>
+
+  <section aria-labelledby="incident-heading">
+    <h2 id="incident-heading" class="sr-only">Active incident</h2>
+    <%= poetry_card(title_tag: :h2) do |card| %>
+      <% card.with_title { "Elevated error rates on the API" } %>
+      <% card.with_description { "Started November 25, 2026 at 2:02 PM UTC · Affecting API" } %>
+      <% card.with_action { poetry_badge(variant: :warning) { "Monitoring" } } %>
+      <%= poetry_timeline do |timeline| %>
+        <% timeline.with_item(title: "Monitoring", time: "3:10 PM UTC", completed: true) do %>
+          Error rates have returned to normal levels. We're continuing to monitor the fix before marking this resolved.
+        <% end %>
+        <% timeline.with_item(title: "Identified", time: "2:52 PM UTC", completed: true) do %>
+          The cause was a misconfigured rate limiter deployed at 2:40 PM UTC. A fix is rolling out to all regions.
+        <% end %>
+        <% timeline.with_item(title: "Investigating", time: "2:02 PM UTC", completed: true) do %>
+          We're seeing an elevated rate of 5xx responses from the API and are looking into the cause.
+        <% end %>
+      <% end %>
+    <% end %>
+  </section>
+
+  <section aria-labelledby="subscribe-heading" class="rounded-xl border bg-muted/50 p-6">
+    <div class="space-y-1">
+      <h2 id="subscribe-heading" class="font-medium">Get notified</h2>
+      <p class="text-sm text-muted-foreground">Subscribe to receive an email when incidents are posted or a service changes state.</p>
+    </div>
+    <%= form_with(url: "#", method: :get, class: "mt-4 flex flex-wrap items-end gap-3") do %>
+      <div class="space-y-1">
+        <%= poetry_label(for_id: "status-subscribe-email") { "Email address" } %>
+        <%= poetry_input_group(class: "w-72") do %>
+          <%= poetry_input_group_input(id: "status-subscribe-email", name: "email", type: "email", placeholder: "you@example.com", required: true) %>
+        <% end %>
+      </div>
+      <%= poetry_button(type: :submit) { "Subscribe" } %>
+    <% end %>
+  </section>
+</div>

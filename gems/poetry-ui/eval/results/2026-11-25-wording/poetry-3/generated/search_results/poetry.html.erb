@@ -1,0 +1,178 @@
+<div class="mx-auto max-w-3xl space-y-8 p-6">
+  <header class="space-y-4">
+    <%= form_with(url: "#", method: :get) do %>
+      <%= poetry_search_field(id: "global-search", name: "q", value: "deployment",
+                              label: "Search projects, documents, and people",
+                              placeholder: "Search projects, documents, and people…") %>
+    <% end %>
+    <div class="space-y-1">
+      <h1 class="text-2xl font-semibold tracking-tight">Search results</h1>
+      <p class="text-sm text-muted-foreground">7 results for <span class="font-medium text-foreground">&ldquo;deployment&rdquo;</span></p>
+    </div>
+  </header>
+
+  <%# Projects - 3 matches %>
+  <section aria-labelledby="group-projects-heading" class="space-y-3">
+    <div class="flex items-center justify-between gap-3">
+      <h2 id="group-projects-heading" class="flex items-center gap-2 text-base font-semibold tracking-tight">
+        <%= poetry_icon(name: :folder, class: "size-4 text-muted-foreground") %>
+        Projects
+      </h2>
+      <%= poetry_badge(variant: :secondary) { "3" } %>
+    </div>
+    <%= poetry_item_group(class: "space-y-2", "aria-label": "Projects matching \"deployment\"") do %>
+      <%= poetry_item(tag: :a, href: "/projects/142", variant: :outline, media_variant: :icon, role: "listitem") do |item| %>
+        <% item.with_media { poetry_icon(name: :folder) } %>
+        <% item.with_title { "Q4 Deployment Pipeline" } %>
+        <% item.with_description do %>
+          Automates the <mark class="rounded-sm bg-primary/15 px-0.5 font-medium text-foreground">deployment</mark> pipeline across staging and production, cutting release time from a day to under an hour.
+        <% end %>
+        <% item.with_actions { poetry_icon(name: :"chevron-right", class: "size-4 text-muted-foreground") } %>
+        <% item.with_footer do %>
+          <div class="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <span>Project</span>
+            <span aria-hidden="true">&middot;</span>
+            <span>Updated 3 hours ago</span>
+            <span aria-hidden="true">&middot;</span>
+            <span>Owner: Priya Nair</span>
+          </div>
+        <% end %>
+      <% end %>
+      <%= poetry_item(tag: :a, href: "/projects/97", variant: :outline, media_variant: :icon, role: "listitem") do |item| %>
+        <% item.with_media { poetry_icon(name: :folder) } %>
+        <% item.with_title { "Mobile App Deployment" } %>
+        <% item.with_description do %>
+          Coordinates the App Store and Play Store <mark class="rounded-sm bg-primary/15 px-0.5 font-medium text-foreground">deployment</mark> for the v4.2 release, including staged rollout and crash-rate gates.
+        <% end %>
+        <% item.with_actions { poetry_icon(name: :"chevron-right", class: "size-4 text-muted-foreground") } %>
+        <% item.with_footer do %>
+          <div class="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <span>Project</span>
+            <span aria-hidden="true">&middot;</span>
+            <span>Updated yesterday</span>
+            <span aria-hidden="true">&middot;</span>
+            <span>Owner: Alex Lee</span>
+          </div>
+        <% end %>
+      <% end %>
+      <%= poetry_item(tag: :a, href: "/projects/58", variant: :outline, media_variant: :icon, role: "listitem") do |item| %>
+        <% item.with_media { poetry_icon(name: :folder) } %>
+        <% item.with_title { "Infrastructure Deployment Standards" } %>
+        <% item.with_description do %>
+          Defines the review checklist every <mark class="rounded-sm bg-primary/15 px-0.5 font-medium text-foreground">deployment</mark> must pass before it reaches production infrastructure.
+        <% end %>
+        <% item.with_actions { poetry_icon(name: :"chevron-right", class: "size-4 text-muted-foreground") } %>
+        <% item.with_footer do %>
+          <div class="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <span>Project</span>
+            <span aria-hidden="true">&middot;</span>
+            <span>Updated 2 weeks ago</span>
+            <span aria-hidden="true">&middot;</span>
+            <span>Owner: Sam Okafor</span>
+          </div>
+        <% end %>
+      <% end %>
+    <% end %>
+  </section>
+
+  <%= poetry_separator %>
+
+  <%# Documents - 4 matches %>
+  <section aria-labelledby="group-documents-heading" class="space-y-3">
+    <div class="flex items-center justify-between gap-3">
+      <h2 id="group-documents-heading" class="flex items-center gap-2 text-base font-semibold tracking-tight">
+        <%= poetry_icon(name: :"file-text", class: "size-4 text-muted-foreground") %>
+        Documents
+      </h2>
+      <%= poetry_badge(variant: :secondary) { "4" } %>
+    </div>
+    <%= poetry_item_group(class: "space-y-2", "aria-label": "Documents matching \"deployment\"") do %>
+      <%= poetry_item(tag: :a, href: "/documents/301", variant: :outline, media_variant: :icon, role: "listitem") do |item| %>
+        <% item.with_media { poetry_icon(name: :"file-text") } %>
+        <% item.with_title { "Deployment Runbook.pdf" } %>
+        <% item.with_description do %>
+          Step-by-step <mark class="rounded-sm bg-primary/15 px-0.5 font-medium text-foreground">deployment</mark> instructions for on-call engineers, including rollback triggers and escalation contacts.
+        <% end %>
+        <% item.with_actions { poetry_icon(name: :"chevron-right", class: "size-4 text-muted-foreground") } %>
+        <% item.with_footer do %>
+          <div class="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <span>PDF</span>
+            <span aria-hidden="true">&middot;</span>
+            <span>Updated 5 days ago</span>
+            <span aria-hidden="true">&middot;</span>
+            <span>Author: Riley Santos</span>
+          </div>
+        <% end %>
+      <% end %>
+      <%= poetry_item(tag: :a, href: "/documents/288", variant: :outline, media_variant: :icon, role: "listitem") do |item| %>
+        <% item.with_media { poetry_icon(name: :"file-text") } %>
+        <% item.with_title { "Zero-Downtime Deployment Guide" } %>
+        <% item.with_description do %>
+          Explains blue-green and canary <mark class="rounded-sm bg-primary/15 px-0.5 font-medium text-foreground">deployment</mark> strategies and when to reach for each one.
+        <% end %>
+        <% item.with_actions { poetry_icon(name: :"chevron-right", class: "size-4 text-muted-foreground") } %>
+        <% item.with_footer do %>
+          <div class="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <span>Doc</span>
+            <span aria-hidden="true">&middot;</span>
+            <span>Updated 1 week ago</span>
+            <span aria-hidden="true">&middot;</span>
+            <span>Author: Jamie Kim</span>
+          </div>
+        <% end %>
+      <% end %>
+      <%= poetry_item(tag: :a, href: "/documents/266", variant: :outline, media_variant: :icon, role: "listitem") do |item| %>
+        <% item.with_media { poetry_icon(name: :"file-text") } %>
+        <% item.with_title { "Deployment Checklist, Q3" } %>
+        <% item.with_description do %>
+          The sign-offs required before any <mark class="rounded-sm bg-primary/15 px-0.5 font-medium text-foreground">deployment</mark> ships to customers this quarter.
+        <% end %>
+        <% item.with_actions { poetry_icon(name: :"chevron-right", class: "size-4 text-muted-foreground") } %>
+        <% item.with_footer do %>
+          <div class="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <span>Doc</span>
+            <span aria-hidden="true">&middot;</span>
+            <span>Updated 3 weeks ago</span>
+            <span aria-hidden="true">&middot;</span>
+            <span>Author: Morgan Tate</span>
+          </div>
+        <% end %>
+      <% end %>
+      <%= poetry_item(tag: :a, href: "/documents/204", variant: :outline, media_variant: :icon, role: "listitem") do |item| %>
+        <% item.with_media { poetry_icon(name: :"file-text") } %>
+        <% item.with_title { "Rollback and Deployment FAQ" } %>
+        <% item.with_description do %>
+          Answers common questions about failed <mark class="rounded-sm bg-primary/15 px-0.5 font-medium text-foreground">deployment</mark> recovery and who to page.
+        <% end %>
+        <% item.with_actions { poetry_icon(name: :"chevron-right", class: "size-4 text-muted-foreground") } %>
+        <% item.with_footer do %>
+          <div class="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <span>Doc</span>
+            <span aria-hidden="true">&middot;</span>
+            <span>Updated 1 month ago</span>
+            <span aria-hidden="true">&middot;</span>
+            <span>Author: Dana Park</span>
+          </div>
+        <% end %>
+      <% end %>
+    <% end %>
+  </section>
+
+  <%= poetry_separator %>
+
+  <%# People - no matches %>
+  <section aria-labelledby="group-people-heading" class="space-y-3">
+    <div class="flex items-center justify-between gap-3">
+      <h2 id="group-people-heading" class="flex items-center gap-2 text-base font-semibold tracking-tight">
+        <%= poetry_icon(name: :users, class: "size-4 text-muted-foreground") %>
+        People
+      </h2>
+      <%= poetry_badge(variant: :secondary) { "0" } %>
+    </div>
+    <%= poetry_empty(media_variant: :icon, title_tag: :h3, class: "rounded-lg border p-8") do |empty| %>
+      <% empty.with_media { poetry_icon(name: :"search-x") } %>
+      <% empty.with_title { "No people found" } %>
+      <% empty.with_description { "No one matched &ldquo;deployment&rdquo;. Try searching by a name, team, or role instead.".html_safe } %>
+    <% end %>
+  </section>
+</div>

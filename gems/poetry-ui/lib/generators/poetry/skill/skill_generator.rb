@@ -4,8 +4,10 @@ require "rails/generators"
 require_relative "../skills_section"
 
 module Poetry
-  # `rails g poetry:skill` - installs or refreshes poetry's Claude Code
-  # skills in the app's .claude/skills/:
+  # `rails g poetry:skill` - installs or refreshes poetry's agent skills
+  # in the app's .claude/skills/ (and in .agents/skills/, where other
+  # agents read them, when the app keeps an .agents folder or the run
+  # passes --agents-skills):
   #
   #   poetry/           the component-usage skill, GENERATED from the live
   #                     registry (SKILL.md menu + per-family references) -
@@ -20,10 +22,15 @@ module Poetry
   #
   # @example
   #   bin/rails g poetry:skill
+  #   bin/rails g poetry:skill --agents-skills   # also for agents other than Claude Code
   class SkillGenerator < Rails::Generators::Base
     include Generators::SkillsSection
 
-    desc "Install the poetry Claude Code skills (usage + design + authoring) into .claude/skills/"
+    desc "Install the poetry agent skills (usage + design + authoring) into .claude/skills/"
+
+    class_option :agents_skills, type: :boolean, default: false,
+                                 desc: "Also write the skills to .agents/skills/, where agents other than Claude " \
+                                       "Code read them (done on every run once the app has an .agents folder)"
 
     # Step: applies the three skill directories.
     # @api private

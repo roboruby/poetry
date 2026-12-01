@@ -1,0 +1,169 @@
+<%# Activity inbox: mentions, assignments and status changes, newest first.
+    unread: rows get the primary dot + default Item variant; read rows recede
+    (variant: :muted) and lose the mark-as-read action, since there is
+    nothing left to mark. Filter is a real link per type (?type=...), the
+    same server-driven pattern as the data-index block's toolbar controls. %>
+<div class="mx-auto max-w-3xl space-y-6 p-6">
+  <header class="flex flex-wrap items-end justify-between gap-4">
+    <div class="space-y-1">
+      <h1 class="text-2xl font-semibold tracking-tight">Activity</h1>
+      <p class="text-sm text-muted-foreground">3 unread notifications across mentions, assignments and status changes.</p>
+    </div>
+    <%= poetry_button(variant: :outline, size: :sm) do |button| %>
+      <% button.with_leading { poetry_icon(name: :check) } %>
+      Mark all as read
+    <% end %>
+  </header>
+
+  <%= poetry_button_group("aria-label": "Filter by type") do %>
+    <%= poetry_button(tag: :a, href: "?type=all", variant: :outline, size: :sm, "aria-pressed": "true") { "All" } %>
+    <%= poetry_button(tag: :a, href: "?type=mention", variant: :outline, size: :sm, "aria-pressed": "false") { "Mentions" } %>
+    <%= poetry_button(tag: :a, href: "?type=assignment", variant: :outline, size: :sm, "aria-pressed": "false") { "Assignments" } %>
+    <%= poetry_button(tag: :a, href: "?type=status", variant: :outline, size: :sm, "aria-pressed": "false") { "Status changes" } %>
+  <% end %>
+
+  <div class="space-y-6">
+    <section aria-labelledby="activity-today" class="space-y-3">
+      <%= poetry_marker(variant: :separator) { "Today" } %>
+      <h2 id="activity-today" class="sr-only">Today</h2>
+      <%= poetry_item_group do %>
+        <%= poetry_item(role: "listitem", media_variant: :icon) do |item| %>
+          <% item.with_media { poetry_icon(name: :"at-sign", label: "Mention") } %>
+          <% item.with_title do %>
+            <div class="flex items-center justify-between gap-3">
+              <span class="flex items-center gap-2 min-w-0">
+                <span class="size-2 shrink-0 rounded-full bg-primary" aria-hidden="true"></span>
+                <span class="sr-only">Unread. </span>
+                <span class="truncate font-medium">Priya Nair mentioned you in Website redesign</span>
+              </span>
+              <span class="shrink-0 text-xs text-muted-foreground tabular-nums">12m ago</span>
+            </div>
+          <% end %>
+          <% item.with_description { "“Can we get eyes on the hero section before Friday’s review?”" } %>
+          <% item.with_actions do %>
+            <%= poetry_button(variant: :ghost, size: :"icon-sm", label: "Mark as read") { poetry_icon(name: :check) } %>
+            <%= poetry_button(tag: :a, href: "#", variant: :ghost, size: :"icon-sm", label: "Open") { poetry_icon(name: :"arrow-right") } %>
+          <% end %>
+        <% end %>
+        <%= poetry_item_separator %>
+        <%= poetry_item(role: "listitem", media_variant: :icon) do |item| %>
+          <% item.with_media { poetry_icon(name: :"user-plus", label: "Assignment") } %>
+          <% item.with_title do %>
+            <div class="flex items-center justify-between gap-3">
+              <span class="flex items-center gap-2 min-w-0">
+                <span class="size-2 shrink-0 rounded-full bg-primary" aria-hidden="true"></span>
+                <span class="sr-only">Unread. </span>
+                <span class="truncate font-medium">You were assigned Checkout flow QA</span>
+              </span>
+              <span class="shrink-0 text-xs text-muted-foreground tabular-nums">38m ago</span>
+            </div>
+          <% end %>
+          <% item.with_description { "Alex Lee added you as a reviewer on Mobile app v2." } %>
+          <% item.with_actions do %>
+            <%= poetry_button(variant: :ghost, size: :"icon-sm", label: "Mark as read") { poetry_icon(name: :check) } %>
+            <%= poetry_button(tag: :a, href: "#", variant: :ghost, size: :"icon-sm", label: "Open") { poetry_icon(name: :"arrow-right") } %>
+          <% end %>
+        <% end %>
+        <%= poetry_item_separator %>
+        <%= poetry_item(role: "listitem", media_variant: :icon, variant: :muted) do |item| %>
+          <% item.with_media { poetry_icon(name: :"refresh-cw", label: "Status change") } %>
+          <% item.with_title do %>
+            <div class="flex items-center justify-between gap-3">
+              <span class="flex items-center gap-2 min-w-0">
+                <span class="size-2 shrink-0 rounded-full bg-transparent" aria-hidden="true"></span>
+                <span class="truncate font-normal text-muted-foreground">Customer portal moved to At risk</span>
+              </span>
+              <span class="shrink-0 text-xs text-muted-foreground tabular-nums">1h ago</span>
+            </div>
+          <% end %>
+          <% item.with_description { "Morgan Tate changed the status from On track to At risk." } %>
+          <% item.with_actions do %>
+            <%= poetry_button(tag: :a, href: "#", variant: :ghost, size: :"icon-sm", label: "Open") { poetry_icon(name: :"arrow-right") } %>
+          <% end %>
+        <% end %>
+        <%= poetry_item_separator %>
+        <%= poetry_item(role: "listitem", media_variant: :icon) do |item| %>
+          <% item.with_media { poetry_icon(name: :"at-sign", label: "Mention") } %>
+          <% item.with_title do %>
+            <div class="flex items-center justify-between gap-3">
+              <span class="flex items-center gap-2 min-w-0">
+                <span class="size-2 shrink-0 rounded-full bg-primary" aria-hidden="true"></span>
+                <span class="sr-only">Unread. </span>
+                <span class="truncate font-medium">Jamie Kim mentioned you in #design-review</span>
+              </span>
+              <span class="shrink-0 text-xs text-muted-foreground tabular-nums">2h ago</span>
+            </div>
+          <% end %>
+          <% item.with_description { "“Matt, can you confirm the spacing tokens before we ship?”" } %>
+          <% item.with_actions do %>
+            <%= poetry_button(variant: :ghost, size: :"icon-sm", label: "Mark as read") { poetry_icon(name: :check) } %>
+            <%= poetry_button(tag: :a, href: "#", variant: :ghost, size: :"icon-sm", label: "Open") { poetry_icon(name: :"arrow-right") } %>
+          <% end %>
+        <% end %>
+      <% end %>
+    </section>
+
+    <section aria-labelledby="activity-earlier" class="space-y-3">
+      <%= poetry_marker(variant: :separator) { "Earlier" } %>
+      <h2 id="activity-earlier" class="sr-only">Earlier</h2>
+      <%= poetry_item_group do %>
+        <%= poetry_item(role: "listitem", media_variant: :icon, variant: :muted) do |item| %>
+          <% item.with_media { poetry_icon(name: :"user-plus", label: "Assignment") } %>
+          <% item.with_title do %>
+            <div class="flex items-center justify-between gap-3">
+              <span class="flex items-center gap-2 min-w-0">
+                <span class="size-2 shrink-0 rounded-full bg-transparent" aria-hidden="true"></span>
+                <span class="truncate font-normal text-muted-foreground">You were assigned API migration</span>
+              </span>
+              <span class="shrink-0 text-xs text-muted-foreground tabular-nums">Yesterday</span>
+            </div>
+          <% end %>
+          <% item.with_description { "Riley Santos assigned you the v2 endpoints milestone." } %>
+          <% item.with_actions do %>
+            <%= poetry_button(tag: :a, href: "#", variant: :ghost, size: :"icon-sm", label: "Open") { poetry_icon(name: :"arrow-right") } %>
+          <% end %>
+        <% end %>
+        <%= poetry_item_separator %>
+        <%= poetry_item(role: "listitem", media_variant: :icon, variant: :muted) do |item| %>
+          <% item.with_media { poetry_icon(name: :"refresh-cw", label: "Status change") } %>
+          <% item.with_title do %>
+            <div class="flex items-center justify-between gap-3">
+              <span class="flex items-center gap-2 min-w-0">
+                <span class="size-2 shrink-0 rounded-full bg-transparent" aria-hidden="true"></span>
+                <span class="truncate font-normal text-muted-foreground">Billing overhaul marked On track</span>
+              </span>
+              <span class="shrink-0 text-xs text-muted-foreground tabular-nums">Yesterday</span>
+            </div>
+          <% end %>
+          <% item.with_description { "Dana Park changed the status from At risk to On track." } %>
+          <% item.with_actions do %>
+            <%= poetry_button(tag: :a, href: "#", variant: :ghost, size: :"icon-sm", label: "Open") { poetry_icon(name: :"arrow-right") } %>
+          <% end %>
+        <% end %>
+        <%= poetry_item_separator %>
+        <%= poetry_item(role: "listitem", media_variant: :icon, variant: :muted) do |item| %>
+          <% item.with_media { poetry_icon(name: :"at-sign", label: "Mention") } %>
+          <% item.with_title do %>
+            <div class="flex items-center justify-between gap-3">
+              <span class="flex items-center gap-2 min-w-0">
+                <span class="size-2 shrink-0 rounded-full bg-transparent" aria-hidden="true"></span>
+                <span class="truncate font-normal text-muted-foreground">Sam Okafor mentioned you in Data pipeline</span>
+              </span>
+              <span class="shrink-0 text-xs text-muted-foreground tabular-nums">2 days ago</span>
+            </div>
+          <% end %>
+          <% item.with_description { "“Ingest sprint retro notes are up, take a look when you can.”" } %>
+          <% item.with_actions do %>
+            <%= poetry_button(tag: :a, href: "#", variant: :ghost, size: :"icon-sm", label: "Open") { poetry_icon(name: :"arrow-right") } %>
+          <% end %>
+        <% end %>
+      <% end %>
+    </section>
+  </div>
+
+  <%= poetry_empty(media_variant: :icon, class: "py-10") do |empty| %>
+    <% empty.with_media { poetry_icon(name: :check) } %>
+    <% empty.with_title { "You’re all caught up" } %>
+    <% empty.with_description { "No more mentions, assignments or status changes to review." } %>
+  <% end %>
+</div>

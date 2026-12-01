@@ -73,6 +73,19 @@ module Poetry
         ERB
       end
 
+      # The Dialog page's open: snippet (same reason as above: ERB tags
+      # can't live in Ruby strings inside a template).
+      def dialog_server_open_usage
+        <<~ERB.strip
+          <%# /profile?edit=1 arrives with the editor open; /profile arrives with it closed %>
+          <%= poetry_dialog(open: params[:edit].present?) do |dialog| %>
+            <% dialog.with_trigger(variant: :outline) { "Edit profile" } %>
+            <% dialog.with_title { "Edit profile" } %>
+            <%= render "form", profile: @profile %>
+          <% end %>
+        ERB
+      end
+
       # The /pagination guide's per-gem setup snippets (same reason as above:
       # ERB tags can't live in Ruby strings inside a template).
       def pagination_guide_snippets
@@ -118,6 +131,9 @@ module Poetry
       # can't live in Ruby strings inside a template).
       def optimistic_forms_guide_snippets
         {
+          refresh: <<~ERB.strip,
+            <%= turbo_refreshes_with(method: :morph, scroll: :preserve) %>
+          ERB
           usage: <<~ERB.strip,
             <%# A favorite toggle: the template predicts the TOGGLED state,
                 the button shows the current one. %>
@@ -240,6 +256,40 @@ module Poetry
             # => { "data-controller" => "cart", "data-action" => "keydown.esc->cart#log",
             #      "data-cart-target" => "row", "data-cart-sku-value" => "A1" }
           RUBY3
+          behavior_ruby: <<~RUBY3.strip,
+            # app/components/shortcut_list.rb: a list of your own, with Poetry's arrow-key focus
+            class ShortcutList < Poetry::Core::Component
+              use_stimulus do
+                on :root do
+                  behavior :roving_focus, orientation: :vertical, loop: true  # the wiring Tabs and Menubar declare
+                  controller "shortcuts" do                                    # yours, beside it
+                    register
+                    action :run, on: event(:roving_focus, :entry)              # as focus lands on an item
+                  end
+                end
+              end
+            end
+          RUBY3
+          behavior_js: <<~JS.strip,
+            // app/javascript/controllers/shortcuts_controller.js
+            import { Controller } from "@hotwired/stimulus"
+            import { useEscape } from "@poetry/controllers/behaviors/escape"
+            import { useListen } from "@poetry/controllers/behaviors/listen"
+            import { teardown } from "@poetry/controllers/helpers/scope"
+
+            export default class extends Controller {
+              connect() {
+                useEscape(this, () => this.close())                       // capture-phase Escape, IME cancels filtered
+                useListen(this, window, "resize", () => this.measure())   // removed for you, with everything else
+              }
+
+              disconnect() {
+                teardown(this)   // every listener, timer and portal this connect set up, newest first
+              }
+
+              // run(event), close() and measure() are yours
+            }
+          JS
           extend_js: <<~JS.strip,
             // app/javascript/controllers/index.js
             import { application } from "controllers/application"
@@ -271,6 +321,15 @@ module Poetry
             end
           RUBY3
         }
+      end
+
+      # The Where State Lives guide's one excerpt: an option per tier.
+      def state_guide_snippet
+        <<~ERB.strip
+          <%= poetry_calendar(name: "event[on]", selected: @event.on) %>             <%# durable: the record, through a real input %>
+          <%= poetry_collapsible(open: params[:details] == "1") do |panel| %>        <%# addressable: the URL opens it %>
+          <%= poetry_sidebar(open: cookies[:sidebar_state] != "false") do |shell| %> <%# preference: the cookie's last choice %>
+        ERB
       end
 
       def theming_guide_snippets
@@ -318,6 +377,16 @@ module Poetry
     def sidebar_opener(links)
       { controller: "sidebar-sections", action: "click->sidebar-sections#open",
         sidebar_sections_links_value: links.to_json }
+    end
+
+    # What a block's preview is rendered with, beyond its own defaults.
+    # The chat block posts to the Composer page's scripted reply, so its
+    # preview sends, streams and stops as a host's would; the ids that
+    # endpoint answers to are the block's own ("chat", "chat-thread").
+    def block_preview_locals(slug)
+      return {} unless slug == "chat"
+
+      { url: composer_demo_messages_path(composer: "chat"), stop_url: composer_demo_stop_path(composer: "chat") }
     end
 
     # Example/block source panels ride the CodeBlock component: the

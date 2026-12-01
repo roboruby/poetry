@@ -20,8 +20,10 @@ Slots: items (The accordion sections. Each takes value: (its open-state key), ti
 - PART `accordion-trigger` - The toggle button inside the header - the chevron rotation rides aria-expanded, not a data attribute | states: data-panel-open (its panel is open (controller-written; absent while closed)); data-disabled (with_item(disabled: true) - stamped beside the native disabled attribute; roving focus filters it out at query time)
 - PART `accordion-trigger-icon` - The chevron svg inside the trigger (aria-hidden) - rotates with the item
 - PART `accordion-content` - The role=region panel - the presence animation and the measured height var ride here | states: data-open (panel is open or entering); data-closed (panel is closed or animating out (hidden lands after the exit finishes)) | vars: --accordion-panel-height (the measured content height (controller-written) that feeds the accordion-down/up keyframes)
+In blocks: `pricing` - for a screen, start from the block (MCP compose/describe_block, or `bin/rails g poetry:block`), not from scratch.
 - WIRING root: `poetry--core--accordion` registers; values type, collapsible | `poetry--core--roving-focus` registers; values orientation, manage_tabindex; actions keydown on keydown
 - WIRING trigger: `poetry--core--accordion` actions toggle on click
+- BEHAVIOR roving_focus (on root) - Arrow, Home and End keys move focus across the group's items.
 - RULE: Items via with_item(value:, title:) { panel content } - value is the open-state key.
 - RULE: type: :single (default) opens one at a time; pass collapsible: true to allow closing it.
 - RULE: Server-render the open item(s) via open: %w[value] - never toggle data-open/data-closed by hand.
@@ -43,7 +45,7 @@ Slots: badge (Decorative presence dot, bottom-right; keep the status meaning in 
 - PART `avatar-fallback` - The initials layer (the content block) - always in the DOM, showing until the image covers it
 - PART `avatar-image` - The <img> layered absolutely over the fallback - only when src: is given; a failed load paints nothing
 - PART `avatar-badge` - The decorative presence dot (the badge slot), bottom-right
-In blocks: `app-shell` - for a screen, start from the block (MCP compose/describe_block, or `bin/rails g poetry:block`), not from scratch.
+In blocks: `app-shell`, `dashboard` - for a screen, start from the block (MCP compose/describe_block, or `bin/rails g poetry:block`), not from scratch.
 - RULE: label: (the person's name) is the avatar's accessible name (role=img); without one the avatar renders decorative (aria-hidden) - right beside the visible name, wrong on its own.
 - RULE: The content block is the fallback (initials) and is also required - it is what shows while the image loads or when it fails.
 - RULE: The badge slot is decorative (a presence dot); put the status meaning in label:, not in the badge.
@@ -58,7 +60,7 @@ Content block REQUIRED (the visible status text) - a blockless call raises.
 - `variant:` (symbol) - one of default|secondary|destructive|outline|ghost|link|success|warning|info, default "default", required - The intent axis; success/warning/info are the soft record-status treatments.
 - `href:` (string) - Renders the pill as a real <a> - a navigational chip; the theme's link hover treatments activate on exactly this element.
 - PART `badge` - The status pill itself (a <span>; a real <a> when href: is given) - the whole component is this one element | states: data-variant=default|secondary|destructive|outline|ghost|link|success|warning|info (always - the resolved variant)
-In blocks: `data-index`, `section-card` - for a screen, start from the block (MCP compose/describe_block, or `bin/rails g poetry:block`), not from scratch.
+In blocks: `dashboard`, `data-index`, `pricing`, `section-card` - for a screen, start from the block (MCP compose/describe_block, or `bin/rails g poetry:block`), not from scratch.
 - RULE: Badges are non-interactive status labels - never attach click handlers; use Button for actions. The one interactive form is href:, which renders the badge AS a real link (a navigational chip - the themes' [a&]:hover treatments activate).
 - RULE: The visible text is the content block: render ... { "beta" } - there is no label: option.
 - RULE: Pick the variant by intent (destructive = error states; success/warning/info = record status, e.g. Fulfilled/Processing/Syncing), never by color preference.
@@ -80,7 +82,7 @@ Slots: title (The heading line, rendered as a real heading element (title_tag:).
 - PART `card-action` - The header's trailing corner control
 - PART `card-content` - The body - renders when the content block gives content (a header-and-footer card has no empty body cell)
 - PART `card-footer` - The bottom row (actions/meta)
-In blocks: `app-shell`, `section-card`, `stepper` - for a screen, start from the block (MCP compose/describe_block, or `bin/rails g poetry:block`), not from scratch.
+In blocks: `app-shell`, `dashboard`, `pricing`, `section-card`, `stepper` - for a screen, start from the block (MCP compose/describe_block, or `bin/rails g poetry:block`), not from scratch.
 - RULE: Compose with the slots (title/description/action/footer) - never rebuild the header grid by hand.
 - RULE: The card body is the content block; use CardAction for the header-corner control.
 - RULE: The title renders as a real heading (h3 default) - set title_tag: to fit the page outline.
@@ -136,21 +138,37 @@ Class: Poetry::Ui::ClipboardText::Component - BEM block `poetry-ui-clipboard_tex
 A syntax-highlighted code panel with a copy button and optional line numbers.
 
 Class: Poetry::Ui::CodeBlock::Component - BEM block `poetry-ui-code_block`.
+- `variant:` (symbol) - one of default|destructive, default "default", required - The intent axis; :destructive frames an error's output.
 - `code:` (string) - required - The source text to highlight - required.
-- `copy:` (boolean) - default true - Renders the copy button in the panel's corner.
-- `highlight_lines:` () - 1-based line numbers to tint via the theme's highlight hook.
-- `label:` (string) - The scroll region's accessible name; defaults to the localized "Code" (a focusable scrollable region must be named - axe).
+- `content_class:` (string) - Class merge seam for the scroll container - e.g. content_class: "max-h-64" caps the height so long output scrolls inside the block. Root-level class: styles the panel.
+- `copy:` (boolean) - default true - Renders the copy button.
+- `diff:` (boolean) - default false - Reads the code as a unified diff: + and - lines render added and removed, their marker drawn by the theme; copy keeps the markers.
+- `highlight_lines:` () - 1-based line positions to tint via the theme's highlighted line.
+- `label:` (string) - The scroll region's accessible name; defaults to the title when there is one, else the localized "Code" (a focusable scrollable region must be named - axe).
 - `language:` (string) - default "text" - The lexer name ("ruby", "js", ...); unknown languages fall back to plain text.
 - `line_numbers:` (boolean) - default false - Renders CSS-counter line numbers - never part of selection or copied text.
-- PART `code-block` - Root - the syntax-palette surface (cn-code-block) | states: data-language (always - the lexer name, a styling/tooling hook); data-line-numbers (line_numbers: - turns on the ::before CSS counters); data-copied (copy: only - stamped for a beat after a successful copy (the clipboard-text engine))
-- PART `code-block-pre` - The scroll container - tabindex 0 + role region + label (a scrollable region must be keyboard-reachable and named)
-- PART `code-block-code` - The code element - rouge's .line/.hll spans and the seven --syntax-* token maps live under it; the copy affordance reads ITS textContent
-- WIRING root (if copy): `poetry--core--clipboard-text` registers; values message
+- `size:` (symbol) - one of default|sm, default "default" - The density axis; :sm tightens the padding and the type.
+- `start_line:` (integer) - default 1 - The first line's number when line_numbers: is on.
+- `wrap:` (boolean) - default false - Wraps long lines instead of scrolling sideways.
+Slots: title (The header's title - a file name or a label; opens the header, and the copy button moves into it.), actions (More actions beside the copy button (in the header, or floating in the corner).), footer (A row below the code - a caption, a status, a link.).
+- PART `code-block` - Root - the panel (cn-code-block plus its variant) | states: data-variant=default|destructive (always - the resolved variant); data-size=default|sm (always - the resolved size); data-language (always - the lexer name, a styling/tooling hook); data-copied (copy: only - stamped for a beat after a successful copy (the clipboard-text engine))
+- PART `code-block-header` - The header row - the title, then the actions (rendered with a title)
+- PART `code-block-title` - The header's title (with_title)
+- PART `code-block-actions` - The actions - in the header row, or floating in the corner without one
+- PART `code-block-copy-button` - The copy button (copy:) - a ghost Button over the clipboard-text engine | states: data-variant (always - the composed Button's variant axis); data-size (always - the composed Button's size axis)
+- PART `code-block-content` - The scroll container (a pre) - tabindex 0 + role region + its name (a scrollable region must be keyboard-reachable and named) | states: data-wrap (wrap: - long lines wrap instead of scrolling); data-numbered (line_numbers: - each line shows its CSS-counter number)
+- PART `code-block-code` - The code element - the token map reads the theme's seven --syntax-* vars; the copy affordance reads ITS textContent
+- PART `code-block-line` - One source line - the numbered row and the tint | states: data-variant=default|added|removed|highlighted (always - the line's variant)
+- PART `code-block-line-content` - The line's text
+- PART `code-block-footer` - The row below the code (with_footer)
+- WIRING root (if copy): `poetry--core--clipboard-text` registers; values message, text
 - WIRING source (if copy): `poetry--core--clipboard-text` targets source
 - WIRING copy_button: `poetry--core--clipboard-text` actions copy on click
 - RULE: Blocks of code are a CodeBlock (poetry_code_block) - never a hand-rolled pre/code with utility classes; the syntax palette, line counters, and copy affordance ride it.
 - RULE: Highlighting needs `gem "rouge"` in the host Gemfile - without it the block renders plain (same markup, no colors). Inline code stays plain <code> typography.
-- RULE: highlight_lines: takes 1-based line numbers; line numbers are CSS counters and never pollute copied text.
+- RULE: highlight_lines: takes 1-based line positions; line numbers are CSS counters and never pollute copied text.
+- RULE: diff: true reads a unified diff: a leading + or - marks the line added or removed (the theme draws the marker), and the rest of the line highlights in language:.
+- RULE: with_title { "path/to/file.rb" } opens a header; the copy button moves into it.
 
 ## collapsible (`poetry_collapsible`)
 
@@ -159,11 +177,12 @@ An interactive element that expands and collapses a section of content.
 Class: Poetry::Ui::Collapsible::Component - BEM block `poetry-ui-collapsible`.
 Content block REQUIRED (the disclosed panel body) - a blockless call raises.
 Slot REQUIRED: with_trigger (the disclosure control) - a call without it raises.
+- `content_class:` (string) - Class merge seam for the panel - e.g. the height animation over --collapsible-panel-height. Root-level class: styles the root, not the panel.
 - `open:` (boolean) - default false - The server-rendered initial state; the trigger toggles it client-side.
 Slots: trigger (The disclosure control - a composed Button (keywords are Button props), wired for you (aria-expanded, aria-controls).; takes poetry_button props, not a block; with_trigger yields NOTHING to the block - no |param|, write content directly).
 - PART `collapsible` - The disclosure root - the state controller flips the pair here | states: data-open (expanded (server-rendered from open:; the controller flips the pair at runtime)); data-closed (collapsed (the server-rendered default))
 - PART `collapsible-trigger` - The disclosure button - a composed Button - mirrors aria-expanded | states: data-panel-open (its content is open (controller-written; absent while closed)); data-variant (always - the composed Button's variant axis); data-size (always - the composed Button's size axis)
-- PART `collapsible-content` - The disclosure panel - stays in the DOM when closed (hidden) and rides the presence helper on exit | states: data-open (content is open or entering); data-closed (content is closed or animating out (hidden lands after the exit finishes))
+- PART `collapsible-content` - The disclosure panel - stays in the DOM when closed (hidden) and rides the presence helper on entry and exit | states: data-open (content is open or entering); data-closed (content is closed or animating out (hidden lands after the exit finishes)); data-starting-style (the first painted frame of an entry (controller-written)); data-ending-style (the whole exit, until hidden lands (controller-written)) | vars: --collapsible-panel-height (the measured panel height while it opens or closes, auto at rest (controller-written)); --collapsible-panel-width (the measured panel width while it opens or closes, auto at rest (controller-written))
 - WIRING root: `poetry--core--state` registers
 - WIRING trigger: `poetry--core--state` actions toggle on click; targets trigger
 - WIRING content: `poetry--core--state` targets content
@@ -172,6 +191,7 @@ Slots: trigger (The disclosure control - a composed Button (keywords are Button 
 - RULE: Server-render the initial state via open: - never toggle data-open/data-closed by hand.
 - RULE: Content stays in the DOM when closed (hidden) - do not conditionally render it.
 - RULE: For URL-controlled disclosure without JS, render open: from params - the same markup serves both.
+- RULE: To animate the panel's height, pass content_class: "h-(--collapsible-panel-height) overflow-hidden transition-[height] data-starting-style:h-0 data-ending-style:h-0" - the controller measures the panel into --collapsible-panel-height while it opens or closes and sets it back to auto at rest.
 
 ## data_table (`poetry_data_table`)
 
@@ -287,6 +307,25 @@ Class: Poetry::Ui::Meter::Component - BEM block `poetry-ui-meter`.
 - RULE: label: is REQUIRED - the meter's accessible name and visible caption.
 - RULE: value_text: replaces the visible readout verbatim ("3 of 4 seats"); without it the readout shows the percentage of the RANGE. No aria-valuetext - ARIA 1.2 deprecated it on role=meter; aria-valuenow carries the value.
 
+## sparkline (`poetry_sparkline`)
+
+A trend at a glance: a small line through a series of numbers.
+
+Class: Poetry::Ui::Sparkline::Component - BEM block `poetry-ui-sparkline`.
+- `area:` (boolean) - default false - Set true to tint the area under the line.
+- `label:` (string) - The accessible name. Without one the line is decorative (aria-hidden).
+- `values:` (list) - required - The series, oldest first: two or more numbers.
+- `variant:` (symbol) - one of default|success|warning|info|destructive, default "default" - The line's color by state; default is the theme's primary.
+- PART `sparkline` - Root svg (role=img with the accessible name, or aria-hidden without label:) - the area and the line are drawn inside it | states: data-variant=default|success|warning|info|destructive (always - the resolved variant)
+- PART `sparkline-area` - The tinted shape under the line - renders with area: true
+- PART `sparkline-line` - The line through the series
+In blocks: `dashboard` - for a screen, start from the block (MCP compose/describe_block, or `bin/rails g poetry:block`), not from scratch.
+- RULE: values: is the series, oldest first: two or more numbers. The line scales to the series' own range, so it shows shape, never magnitude - the number itself belongs beside it (a Stat's value).
+- RULE: The home for one is a Stat's media slot: stat.with_media { poetry_sparkline(values: ...) }, or a table cell beside the figure it explains.
+- RULE: label: names it for assistive technology ("Velocity over five sprints"). Leave it out only where the text beside it already says how the number moved - then it is decorative.
+- RULE: variant: colors the line by state (success / warning / info / destructive), Badge's status words: color follows what the movement means, not its direction - a falling error rate is success.
+- RULE: A Sparkline has no axes, legend or tooltip. A chart that needs them is poetry-charts'.
+
 ## stat (`poetry_stat`)
 
 A single KPI: a muted label over a large metric value.
@@ -304,10 +343,11 @@ Slots: description (Muted supporting copy rendered under the value.), media (The
 - PART `stat-delta` - The change pill beside the value - arrow icon + delta text with an sr-only trend word | states: data-trend=up|down|flat (always - the arrow direction); data-sentiment=positive|negative|neutral (always - resolved sentiment (trend-derived unless overridden))
 - PART `stat-description` - Muted supporting copy under the value
 - PART `stat-media` - The trend-visual slot (sparkline, chart, glyph) below the text stack
-- RULE: One Stat is ONE metric: label: names it, the content block is the value - compose several in a grid (typically each inside a Card) for a dashboard row.
+In blocks: `dashboard` - for a screen, start from the block (MCP compose/describe_block, or `bin/rails g poetry:block`), not from scratch.
+- RULE: One Stat is ONE metric: label: names it, the content block is the value - compose several as ONE bordered band (a grid in a single rounded border, a divider between them) for a dashboard row; four identical cards in a row read as a wall. The dashboard block shows it.
 - RULE: delta: carries the change text ('+12.5%'); trend: (up/down/flat) sets the arrow and the default sentiment. Override sentiment: :positive when DOWN is the good direction (costs, churn, error rate) - color follows sentiment, never the arrow.
 - RULE: Keep the value textual - tabular numerals are already applied; units and formatting belong in the content ('$45,231', '99.98%').
-- RULE: A Stat is not a chart: a trend over time goes in the media slot (or use poetry-charts).
+- RULE: A Stat is not a chart: the shape of a trend goes in the media slot as a Sparkline (stat.with_media { poetry_sparkline(values: [...]) }); a chart with axes is poetry-charts'.
 
 ## table (`poetry_table`)
 
@@ -326,7 +366,7 @@ Content block REQUIRED (the table sections (poetry_table_* helpers)) - a blockle
 - PART `table-row` - A <tr> (poetry_table_row) in any section | states: data-selected (the row is marked selected (presence attribute, no value) - the theme tints it)
 - PART `table-head` - A column header <th> (poetry_table_head)
 - PART `table-cell` - A data <td> (poetry_table_cell)
-In blocks: `data-index` - for a screen, start from the block (MCP compose/describe_block, or `bin/rails g poetry:block`), not from scratch.
+In blocks: `dashboard`, `data-index` - for a screen, start from the block (MCP compose/describe_block, or `bin/rails g poetry:block`), not from scratch.
 - RULE: Compose the table with the part helpers (poetry_table_header/_body/_row/_head/_cell) - they carry the data-slot + classes onto real thead/tbody/tr/th/td.
 - RULE: A column header is poetry_table_head (a <th>); a data cell is poetry_table_cell (a <td>).
 - RULE: Mark a selected row with data-selected on poetry_table_row - never a bespoke highlight class.
@@ -349,6 +389,7 @@ Slots: tags (Declares one chip. value: is its identity (and form value); label: 
 - PART `tag-group-remove` - The per-tag remove button - tabbable (Tab steps from the row into it), removes exactly its own tag
 - WIRING grid: `poetry--core--tag-group` registers; actions keydown on keydown | `poetry--core--roving-focus` registers; values orientation, loop; actions keydown on keydown
 - WIRING remove: `poetry--core--tag-group` actions remove on click
+- BEHAVIOR roving_focus (on grid) - Arrow, Home and End keys move focus across the group's items.
 - RULE: Removable chips are a TagGroup - never hand-rolled badges with x buttons; removal keyboard (Delete/Backspace), focus recovery, and the live region ride the controller.
 - RULE: label: is REQUIRED (the grid's accessible name, rendered as a caption span).
 - RULE: name: turns the group into a form value - one hidden <name>[] input per tag submits; removing a tag removes its input.
@@ -418,10 +459,11 @@ Prose styling for long-form and rendered-markdown content.
 Class: Poetry::Ui::Typeset::Component - BEM block `poetry-ui-typeset`.
 Content block REQUIRED (the rendered prose HTML) - a blockless call raises.
 - `preset:` (string) - Appends typeset-<preset> - a tiny class in the app's own CSS retuning the rhythm variables (e.g. "docs").
-- PART `typeset` - The prose container - every bare element inside is styled by the app-owned typeset.css; not-typeset (class or data attribute) opts a subtree out
+- PART `typeset` - The prose container - every bare element inside is styled by the app-owned typeset.css; components (data-slot) keep their own styles, and not-typeset (class or data attribute) opts a subtree out
+In blocks: `chat` - for a screen, start from the block (MCP compose/describe_block, or `bin/rails g poetry:block`), not from scratch.
 - RULE: Wrap RENDERED markdown / prose HTML (headings, paragraphs, lists, tables) - never app chrome; poetry components style themselves.
 - RULE: preset: "docs" appends typeset-docs - a preset is a tiny class in the app's own CSS setting --typeset-size/-leading/-flow (and font vars).
-- RULE: Opt an embedded component OUT of the prose styling with class: "not-typeset" - it covers the whole subtree.
+- RULE: Embedded poetry components keep their own styles - the prose rules skip anything with data-slot. Opt a plain-HTML subtree OUT with class: "not-typeset".
 - RULE: Wrap a wide table (or any wide block) in a typeset-scroll div inside the prose to scroll horizontally instead of compressing.
 
 

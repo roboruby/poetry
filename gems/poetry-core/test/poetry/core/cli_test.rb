@@ -1,0 +1,394 @@
+# frozen_string_literal: true
+
+require "test_helper"
+require "poetry/core/cli"
+require "json"
+require "open3"
+require "stringio"
+require "tmpdir"
+
+module Poetry
+  module Core
+    # The command line's door: how a line is read, what an answer and a
+    # refusal look like in text and as JSON, and the promises a script may
+    # rely on (the envelope, the exit status, the error codes).
+    class CLITest < Minitest::Test
+      # Every code that has shipped. Add a code here when it ships; never
+      # delete one - a script branches on these.
+      SHIPPED = %w[ERR_UNKNOWN_COMMAND ERR_UNKNOWN_OPTION ERR_MISSING_ARGUMENT ERR_INVALID_ARGUMENT
+                   ERR_JSON_UNSUPPORTED ERR_COMMAND_FAILED ERR_UNKNOWN ERR_CONFLICT].freeze
+
+      # Commands to read lines against, added once.
+      CLI.command("probe") do |command|
+        command.summary = "Echoes what it was given"
+        command.description = "For the tests of the door."
+        command.tools = ["probe_tool"]
+        command.arguments = [
+          CLI::Argument.new(name: "kind", required: true, choices: %w[one two], description: "which"),
+          CLI::Argument.new(name: "words", required: false, rest: true, description: "the rest")
+        ]
+        command.options = [CLI::Option.new(name: "limit", type: :integer, description: "how many"),
+                           CLI::Option.new(name: "detail", type: :string, choices: %w[brief full],
+                                           description: "how much"),
+                           CLI::Option.new(name: "quiet", type: :boolean, description: "say less")]
+        command.examples = ["bin/poetry probe one"]
+        command.run = ->(input) { CLI::Result.new(type: "probe", text: input.inspect, data: input) }
+      end
+      CLI.command("probe-paths") do |command|
+        command.summary = "Takes several paths"
+        command.arguments = [CLI::Argument.new(name: "paths", required: true, rest: true, list: true)]
+        command.run = ->(input) { CLI::Result.new(type: "probe-paths", text: input["paths"].join("|")) }
+      end
+      CLI.command("probe-verdict") do |command|
+        command.summary = "Answers with a failing verdict"
+        command.run = ->(_input) { CLI::Result.new(type: "probe-verdict", text: "FAIL - 1 error", ok: false) }
+      end
+      CLI.command("probe-refuses") do |command|
+        command.summary = "Refuses"
+        command.run = lambda do |_input|
+          why = CLI::Suggestion.new(run: "bin/poetry help", reason: "why")
+          raise CLI::Failure.new("nothing was written", code: "ERR_COMMAND_FAILED", suggestions: [why])
+        end
+      end
+      CLI.command("probe-breaks") do |command|
+        command.summary = "Raises something unexpected"
+        command.run = ->(_input) { raise ArgumentError, "a fault inside" }
+      end
+      CLI.command("probe-silent") do |command|
+        command.summary = "Serves, and prints nothing of its own"
+        command.json = false
+        command.run = ->(_input) { CLI::Result.new(type: "probe-silent", text: nil) }
+      end
+      CLI.elsewhere("probe-add", run: "bin/rails g poetry:add <name>", summary: "Copy a component into the app")
+      CLI.also_called("probe-describe" => "probe")
+
+      # One line, run: the exit status, what was printed, what went to the error stream.
+      def run_line(*words)
+        out = StringIO.new
+        err = StringIO.new
+        status = CLI.run(words, out: out, err: err)
+        [status, out.string, err.string]
+      end
+
+      # One line run with --json: the status and the parsed document.
+      def run_json(*words)
+        status, out, err = run_line(*words, "--json")
+
+        assert_empty err, "nothing goes to the error stream under --json"
+        [status, JSON.parse(out)]
+      end
+
+      # --- reading a line ---
+
+      def test_arguments_are_matched_in_order_and_a_rest_argument_takes_a_sentence
+        status, out, = run_line("probe", "one", "a", "pricing", "page")
+
+        assert_equal 0, status
+        assert_equal({ "kind" => "one", "words" => "a pricing page" }.inspect, out.chomp)
+      end
+
+      def test_a_list_argument_keeps_its_words_apart
+        _status, out, = run_line("probe-paths", "app/views/a.html.erb", "app/views/b c.html.erb")
+
+        assert_equal "app/views/a.html.erb|app/views/b c.html.erb", out.chomp
+      end
+
+      def test_options_are_typed_and_may_be_written_three_ways
+        _status, data = run_json("probe", "one", "--limit", "3", "--detail=full", "--quiet")
+
+        assert_equal({ "kind" => "one", "limit" => 3, "detail" => "full", "quiet" => true }, data["data"])
+      end
+
+      def test_a_word_after_an_option_that_takes_no_value_is_still_an_argument
+        _status, data = run_json("probe", "one", "--quiet", "later", "words")
+
+        assert_equal "later words", data.dig("data", "words")
+        assert data.dig("data", "quiet")
+      end
+
+      def test_two_dashes_end_the_options
+        _status, out, = run_line("probe-paths", "--", "--not-an-option")
+
+        assert_equal "--not-an-option", out.chomp
+      end
+
+      def test_the_options_every_command_takes_may_sit_anywhere
+        first, = run_json("--json", "probe", "one")
+        last, = run_json("probe", "one", "--json")
+
+        assert_equal [0, 0], [first, last]
+      end
+
+      # --- refusals ---
+
+      def test_each_refusal_of_a_line_has_its_code_and_says_what_the_command_takes
+        { ["probe", "one", "--nope"] => "ERR_UNKNOWN_OPTION", ["probe"] => "ERR_MISSING_ARGUMENT",
+          ["probe", ""] => "ERR_MISSING_ARGUMENT", %w[probe three] => "ERR_INVALID_ARGUMENT",
+          ["probe", "one", "--limit", "many"] => "ERR_INVALID_ARGUMENT",
+          ["probe", "one", "--limit"] => "ERR_MISSING_ARGUMENT",
+          ["probe", "one", "--detail", "huge"] => "ERR_INVALID_ARGUMENT",
+          ["probe", "one", "--quiet=yes"] => "ERR_INVALID_ARGUMENT",
+          %w[probe-verdict extra] => "ERR_INVALID_ARGUMENT" }.each do |line, code|
+          status, data = run_json(*line)
+
+          assert_equal 1, status, line.inspect
+          assert_equal code, data["code"], line.inspect
+          assert_match(%r{\Abin/poetry probe}, data.dig("suggestions", 0, "run"), "the usage line, to run again")
+        end
+      end
+
+      def test_an_unknown_word_names_the_command_it_stands_for_and_keeps_the_rest
+        status, _out, err = run_line("probe-describe", "one", "--quiet")
+
+        assert_equal 1, status
+        assert_includes err, %(Error: "probe-describe" is not a command)
+        assert_includes err, "bin/poetry probe one --quiet  (what probe-describe is called here)"
+      end
+
+      def test_a_word_for_a_job_done_elsewhere_names_the_line_that_does_it
+        _status, data = run_json("probe-add", "button")
+
+        assert_equal "ERR_UNKNOWN_COMMAND", data["code"]
+        assert_equal "bin/rails g poetry:add <name>", data.dig("suggestions", 0, "run")
+        assert_includes data.dig("suggestions", 0, "reason"), "not a bin/poetry command yet"
+      end
+
+      def test_a_mistyped_command_gets_the_nearest_name_and_a_strange_word_gets_help
+        _status, near = run_json("manifst")
+        _status, far = run_json("zzzzzzzz")
+
+        assert_equal "bin/poetry manifest", near.dig("suggestions", 0, "run")
+        assert_equal "bin/poetry help", far.dig("suggestions", 0, "run")
+      end
+
+      def test_an_option_where_a_command_belongs_is_refused
+        status, data = run_json("--limit", "3")
+
+        assert_equal 1, status
+        assert_equal "ERR_UNKNOWN_OPTION", data["code"]
+      end
+
+      def test_a_command_that_cannot_answer_as_json_says_so_before_it_runs
+        status, data = run_json("probe-silent")
+
+        assert_equal 1, status
+        assert_equal "ERR_JSON_UNSUPPORTED", data["code"]
+      end
+
+      # --- the envelope and the exit status ---
+
+      def test_a_success_is_one_document_of_four_members
+        status, data = run_json("probe", "one")
+
+        assert_equal 0, status
+        assert_equal %w[poetry type data meta], data.keys
+        assert_equal [CLI::ENVELOPE, "probe"], data.values_at("poetry", "type")
+        assert_equal({ "version" => Poetry::Core::VERSION, "ok" => true }, data["meta"])
+      end
+
+      def test_a_command_with_nothing_structured_answers_with_its_text
+        _status, data = run_json("probe-verdict")
+
+        assert_equal({ "text" => "FAIL - 1 error" }, data["data"])
+      end
+
+      def test_a_failing_verdict_is_an_answer_with_exit_one_in_both_forms
+        text_status, out, err = run_line("probe-verdict")
+        json_status, data = run_json("probe-verdict")
+
+        assert_equal [1, 1], [text_status, json_status]
+        assert_equal "FAIL - 1 error\n", out
+        assert_empty err
+        refute data.dig("meta", "ok")
+        refute data.key?("error")
+      end
+
+      def test_a_refusal_is_one_document_with_a_code_and_what_to_run
+        status, data = run_json("probe-refuses")
+
+        assert_equal 1, status
+        assert_equal %w[poetry error code suggestions], data.keys
+        assert_equal ["nothing was written", "ERR_COMMAND_FAILED"], data.values_at("error", "code")
+        assert_equal [{ "run" => "bin/poetry help", "reason" => "why" }], data["suggestions"]
+      end
+
+      def test_a_refusal_in_text_goes_to_the_error_stream_and_prints_nothing_else
+        status, out, err = run_line("probe-refuses")
+
+        assert_equal 1, status
+        assert_empty out
+        assert_equal "Error: nothing was written\n\n  bin/poetry help  (why)\n", err
+      end
+
+      def test_a_fault_inside_a_command_is_a_refusal_never_a_stack_trace
+        status, data = run_json("probe-breaks")
+        _status, _out, err = run_line("probe-breaks")
+
+        assert_equal 1, status
+        assert_equal ["ArgumentError: a fault inside", "ERR_UNKNOWN"], data.values_at("error", "code")
+        assert_equal "Error: ArgumentError: a fault inside\n", err
+      end
+
+      def test_a_code_no_one_registered_is_never_printed
+        failure = CLI::Failure.new("x", code: "ENOENT")
+
+        assert_equal "ERR_UNKNOWN", failure.code
+      end
+
+      def test_the_error_codes_only_grow
+        assert_empty SHIPPED - CLI::ERROR_CODES.keys, "a shipped code was removed"
+        assert_empty CLI::ERROR_CODES.keys - SHIPPED, "a new code: add it to SHIPPED in the commit that ships it"
+      end
+
+      def test_an_answer_with_no_text_prints_nothing
+        status, out, err = run_line("probe-silent")
+
+        assert_equal [0, "", ""], [status, out, err]
+      end
+
+      # --- help, the version and the manifest ---
+
+      def test_no_words_at_all_is_the_list_of_every_command
+        status, out, = run_line
+
+        assert_equal 0, status
+        assert_includes out, "Usage: bin/poetry <command> [arguments] [--json]"
+        CLI.commands.each_value do |command|
+          assert_match(/^  #{Regexp.escape(command.name)}\s+#{Regexp.escape(command.summary)}$/, out)
+        end
+        assert_includes out, "Through Rails for now:"
+        assert_match(%r{^  bin/rails g poetry:add <name>\s+Copy a component into the app$}, out)
+      end
+
+      def test_help_for_a_command_is_the_same_asked_either_way
+        _status, asked, = run_line("help", "probe")
+        _status, flagged, = run_line("probe", "--help")
+
+        assert_equal asked, flagged
+        assert_includes asked, "bin/poetry probe <kind> [<words...>] [--limit <value>] [--detail <value>] [--quiet]"
+        assert_includes asked, "For the tests of the door."
+        assert_match(/^  kind   which \(one, two\)$/, asked)
+        assert_match(/^  --detail  how much \(brief, full\)$/, asked)
+        assert_includes asked, "The same answer through the MCP server: probe_tool"
+        assert_includes asked, "  bin/poetry probe one"
+      end
+
+      def test_help_answers_as_json_too
+        _status, all = run_json("help")
+        _status, one = run_json("probe", "--help")
+
+        assert_equal "help", all["type"]
+        assert_equal "probe", one.dig("data", "name")
+        assert_equal(%w[limit detail quiet], one.dig("data", "options").map { |option| option["name"] })
+      end
+
+      def test_help_for_a_word_that_is_no_command_is_a_refusal
+        status, data = run_json("help", "nonsense-word")
+
+        assert_equal 1, status
+        assert_equal "ERR_UNKNOWN_COMMAND", data["code"]
+      end
+
+      def test_the_version_is_asked_three_ways
+        expected = "poetry #{Poetry::Core::VERSION}\n"
+
+        [%w[version], %w[--version], %w[-V]].each { |line| assert_equal expected, run_line(*line)[1] }
+        assert_equal Poetry::Core::VERSION, run_json("--version")[1].dig("data", "version")
+      end
+
+      def test_the_manifest_is_the_whole_command_line_as_data
+        _status, data = run_json("manifest")
+        manifest = data["data"]
+
+        assert_equal ["poetry", Poetry::Core::VERSION, CLI::ENVELOPE, "bin/poetry"],
+                     manifest.values_at("name", "version", "envelope", "run")
+        assert_equal(CLI.commands.keys, manifest["commands"].map { |command| command["name"] })
+        assert_equal(CLI::ERROR_CODES.keys, manifest["errorCodes"].map { |entry| entry["code"] })
+        assert_equal(%w[--json --help --version], manifest["globalOptions"].map { |option| option["flag"] })
+        probe = manifest["commands"].find { |command| command["name"] == "probe" }
+
+        assert_equal [{ "name" => "kind", "required" => true, "description" => "which", "choices" => %w[one two] },
+                      { "name" => "words", "required" => false, "rest" => true, "description" => "the rest" }],
+                     probe["arguments"]
+        assert_equal [false, false, true, ["probe_tool"]], probe.values_at("writes", "app", "json", "tools")
+        assert_includes manifest["elsewhere"], { "word" => "probe-add", "run" => "bin/rails g poetry:add <name>",
+                                                 "summary" => "Copy a component into the app" }
+      end
+
+      def test_the_manifest_in_text_is_one_line_for_each_command
+        _status, out, = run_line("manifest")
+
+        assert_includes out, "probe: Echoes what it was given"
+        assert_includes out, "bin/poetry manifest --json"
+      end
+
+      # --- what it never does ---
+
+      # A caller that holds the input open and says nothing must not be waited on.
+      def test_no_command_of_the_door_reads_standard_input
+        held = Object.new
+        def held.method_missing(name, *) = raise("the command line read standard input (#{name})")
+        def held.respond_to_missing?(*) = true
+        original = $stdin
+        $stdin = held
+        [[], %w[help], %w[help probe], %w[manifest --json], %w[version], %w[probe one],
+         %w[nonsense-word]].each do |line|
+          run_line(*line)
+        end
+      ensure
+        $stdin = original
+      end
+
+      # The door answers on the standard library alone: nothing of the
+      # framework is loaded to print help, the version or the manifest.
+      def test_the_door_loads_nothing_of_the_framework
+        script = <<~RUBY
+          require "poetry/core/cli"
+          require "stringio"
+          [%w[--version], %w[help], %w[manifest --json], %w[nonsense]].each do |line|
+            Poetry::Core::CLI.run(line, out: StringIO.new, err: StringIO.new)
+          end
+          heavy = $LOADED_FEATURES.grep(/active_support|action_view|view_component|zeitwerk|tailwind_merge|poetry\\/core\\.rb/)
+          puts heavy.size
+        RUBY
+        out, err, status = Open3.capture3("ruby", "-I", Poetry::Core.root.join("lib").to_s, "-e", script)
+
+        assert_predicate status, :success?, err
+        assert_equal "0", out.strip, "the door loaded part of the framework"
+      end
+
+      def test_the_executable_runs_a_line_and_exits_with_its_status
+        exe = Poetry::Core.root.join("exe/poetry").to_s
+        lib = Poetry::Core.root.join("lib").to_s
+        out, _err, known = Open3.capture3("ruby", "-I", lib, exe, "--version")
+        _out, err, unknown = Open3.capture3("ruby", "-I", lib, exe, "nonsense-word")
+
+        assert_equal ["poetry #{Poetry::Core::VERSION}\n", 0], [out, known.exitstatus]
+        assert_equal 1, unknown.exitstatus
+        assert_includes err, %(Error: "nonsense-word" is not a command)
+      end
+
+      # --- the app it works in ---
+
+      def test_the_app_is_where_the_bundles_gemfile_is_and_else_the_folder_it_started_in
+        original = ENV.fetch("BUNDLE_GEMFILE", nil)
+        Dir.mktmpdir do |dir|
+          gemfile = File.join(dir, "Gemfile")
+          File.write(gemfile, "")
+          ENV["BUNDLE_GEMFILE"] = gemfile
+
+          assert_equal File.realpath(dir), File.realpath(CLI.app_root)
+
+          ENV["BUNDLE_GEMFILE"] = File.join(dir, "no-such-Gemfile")
+
+          assert_equal Dir.pwd, CLI.app_root
+        end
+        ENV.delete("BUNDLE_GEMFILE")
+
+        assert_equal Dir.pwd, CLI.app_root
+      ensure
+        ENV["BUNDLE_GEMFILE"] = original
+      end
+    end
+  end
+end

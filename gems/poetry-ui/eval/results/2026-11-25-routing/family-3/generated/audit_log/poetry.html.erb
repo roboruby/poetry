@@ -1,0 +1,250 @@
+<div class="mx-auto max-w-6xl space-y-6 p-6">
+  <header class="flex flex-wrap items-end justify-between gap-4">
+    <div class="space-y-1">
+      <h1 class="text-2xl font-semibold tracking-tight">Audit log</h1>
+      <p class="text-sm text-muted-foreground">Who did what, when, and from where across the Roboruby workspace.</p>
+    </div>
+    <%= poetry_dropdown_menu do |menu| %>
+      <% menu.with_trigger(variant: :outline) do %>
+        <%= poetry_icon(name: :download) %>
+        Export
+      <% end %>
+      <% menu.with_item(href: "?format=csv") { "Export as CSV" } %>
+      <% menu.with_item(href: "?format=json") { "Export as JSON" } %>
+    <% end %>
+  </header>
+
+  <%# Filters: a plain GET form - sort/filter stays URL state, no JS required. %>
+  <%= form_with(url: "", method: :get, role: "search", class: "flex flex-wrap items-end gap-3") do %>
+    <div class="space-y-1">
+      <%= poetry_label(for_id: "audit-q", class: "sr-only") { "Search events" } %>
+      <%= poetry_input_group(class: "w-64") do %>
+        <%= poetry_input_group_addon do %>
+          <%= poetry_icon(name: :search) %>
+        <% end %>
+        <%= poetry_input_group_input(id: "audit-q", name: "q", placeholder: "Search actor, event, or target…") %>
+      <% end %>
+    </div>
+
+    <div class="space-y-1">
+      <%= poetry_label(for_id: "audit-severity", class: "sr-only") { "Filter by severity" } %>
+      <%= poetry_native_select(name: "severity", id: "audit-severity",
+                               options: [["All severities", "all"], ["Critical", "critical"],
+                                         ["High", "high"], ["Medium", "medium"], ["Low", "low"]]) %>
+    </div>
+
+    <div class="space-y-1">
+      <%= poetry_label(for_id: "audit-category", class: "sr-only") { "Filter by event type" } %>
+      <%= poetry_native_select(name: "category", id: "audit-category",
+                               options: [["All event types", "all"], ["Authentication", "auth"],
+                                         ["Access control", "access"], ["Data export", "export"],
+                                         ["Billing & plan", "billing"], ["Workspace settings", "settings"],
+                                         ["Integrations", "integrations"]]) %>
+    </div>
+
+    <div class="flex items-end gap-2">
+      <%= poetry_date_field(name: "from", id: "audit-from", label: "From date") %>
+      <span aria-hidden="true" class="pb-2 text-muted-foreground">–</span>
+      <%= poetry_date_field(name: "to", id: "audit-to", label: "To date") %>
+    </div>
+
+    <div class="ms-auto flex items-center gap-2">
+      <%= poetry_button(variant: :ghost, tag: :a, href: "?") do |button| %>
+        <% button.with_leading { poetry_icon(name: :"rotate-ccw") } %>
+        Reset
+      <% end %>
+      <%= poetry_button(type: :submit) { "Apply filters" } %>
+    </div>
+  <% end %>
+
+  <% avatar = ->(initials) { poetry_avatar(size: :sm) { initials } } %>
+  <% severity_badge = ->(level) {
+       variant, text = { critical: [:destructive, "Critical"], high: [:warning, "High"],
+                          medium: [:info, "Medium"], low: [:outline, "Low"] }.fetch(level)
+       poetry_badge(variant: variant) { text }
+     } %>
+  <% origin = ->(ip, place) { %>
+    <div class="space-y-0.5">
+      <div class="font-mono text-xs"><%= ip %></div>
+      <div class="flex items-center gap-1 text-xs text-muted-foreground">
+        <%= poetry_icon(name: :"map-pin", class: "size-3 shrink-0") %>
+        <span><%= place %></span>
+      </div>
+    </div>
+  <% } %>
+  <% event_cell = ->(title, target) { %>
+    <div class="space-y-0.5">
+      <div class="text-sm"><%= title %></div>
+      <div class="text-xs text-muted-foreground"><%= target %></div>
+    </div>
+  <% } %>
+  <% actor_cell = ->(initials, name, sub) { %>
+    <div class="flex items-center gap-2">
+      <%= avatar.call(initials) %>
+      <div class="min-w-0">
+        <div class="text-sm font-medium"><%= name %></div>
+        <div class="truncate text-xs text-muted-foreground"><%= sub %></div>
+      </div>
+    </div>
+  <% } %>
+
+  <p class="text-sm text-muted-foreground">Showing 12 of 134 events</p>
+
+  <section aria-labelledby="audit-day-today" class="space-y-3">
+    <div class="flex items-baseline gap-2">
+      <h2 id="audit-day-today" class="text-base font-semibold tracking-tight">Today — November 25, 2026</h2>
+      <span class="text-sm text-muted-foreground">5 events</span>
+    </div>
+    <div class="overflow-hidden rounded-lg border">
+      <%= poetry_table do %>
+        <%= poetry_table_caption(class: "sr-only") { "Events from today, with time, severity, actor, event and origin." } %>
+        <%= poetry_table_header do %>
+          <%= poetry_table_row do %>
+            <%= poetry_table_head(class: "w-24") { "Time" } %>
+            <%= poetry_table_head(class: "w-24") { "Severity" } %>
+            <%= poetry_table_head { "Actor" } %>
+            <%= poetry_table_head { "Event" } %>
+            <%= poetry_table_head { "From" } %>
+          <% end %>
+        <% end %>
+        <%= poetry_table_body do %>
+          <%= poetry_table_row do %>
+            <%= poetry_table_cell(class: "text-sm tabular-nums") { "09:42 AM" } %>
+            <%= poetry_table_cell { severity_badge.call(:critical) } %>
+            <%= poetry_table_cell { actor_cell.call("MS", "Matt Solt", "matt@roboruby.com") } %>
+            <%= poetry_table_cell { event_cell.call("Disabled two-factor authentication requirement", "Workspace security policy") } %>
+            <%= poetry_table_cell { origin.call("203.0.113.42", "San Francisco, US") } %>
+          <% end %>
+          <%= poetry_table_row do %>
+            <%= poetry_table_cell(class: "text-sm tabular-nums") { "09:15 AM" } %>
+            <%= poetry_table_cell { severity_badge.call(:high) } %>
+            <%= poetry_table_cell { actor_cell.call("SY", "Automated rule", "System") } %>
+            <%= poetry_table_cell { event_cell.call("Revoked API key after 3 failed signing attempts", "API key •••• 8841") } %>
+            <%= poetry_table_cell { origin.call("10.0.4.12", "Internal network") } %>
+          <% end %>
+          <%= poetry_table_row do %>
+            <%= poetry_table_cell(class: "text-sm tabular-nums") { "08:50 AM" } %>
+            <%= poetry_table_cell { severity_badge.call(:medium) } %>
+            <%= poetry_table_cell { actor_cell.call("AL", "Alex Lee", "alex@roboruby.com") } %>
+            <%= poetry_table_cell { event_cell.call("Exported audit log (CSV, last 30 days)", "Audit log export") } %>
+            <%= poetry_table_cell { origin.call("198.51.100.7", "Austin, US") } %>
+          <% end %>
+          <%= poetry_table_row do %>
+            <%= poetry_table_cell(class: "text-sm tabular-nums") { "08:02 AM" } %>
+            <%= poetry_table_cell { severity_badge.call(:low) } %>
+            <%= poetry_table_cell { actor_cell.call("JK", "Jamie Kim", "jamie@roboruby.com") } %>
+            <%= poetry_table_cell { event_cell.call("Signed in", "Session") } %>
+            <%= poetry_table_cell { origin.call("192.0.2.19", "Seattle, US") } %>
+          <% end %>
+          <%= poetry_table_row do %>
+            <%= poetry_table_cell(class: "text-sm tabular-nums") { "07:48 AM" } %>
+            <%= poetry_table_cell { severity_badge.call(:high) } %>
+            <%= poetry_table_cell { actor_cell.call("??", "Unknown actor", "jamie@roboruby.com") } %>
+            <%= poetry_table_cell { event_cell.call("Failed sign-in attempt (3rd in a row)", "jamie@roboruby.com") } %>
+            <%= poetry_table_cell { origin.call("203.0.113.201", "Lagos, NG") } %>
+          <% end %>
+        <% end %>
+      <% end %>
+    </div>
+  </section>
+
+  <section aria-labelledby="audit-day-yesterday" class="space-y-3">
+    <div class="flex items-baseline gap-2">
+      <h2 id="audit-day-yesterday" class="text-base font-semibold tracking-tight">Yesterday — November 24, 2026</h2>
+      <span class="text-sm text-muted-foreground">4 events</span>
+    </div>
+    <div class="overflow-hidden rounded-lg border">
+      <%= poetry_table do %>
+        <%= poetry_table_caption(class: "sr-only") { "Events from yesterday, with time, severity, actor, event and origin." } %>
+        <%= poetry_table_header do %>
+          <%= poetry_table_row do %>
+            <%= poetry_table_head(class: "w-24") { "Time" } %>
+            <%= poetry_table_head(class: "w-24") { "Severity" } %>
+            <%= poetry_table_head { "Actor" } %>
+            <%= poetry_table_head { "Event" } %>
+            <%= poetry_table_head { "From" } %>
+          <% end %>
+        <% end %>
+        <%= poetry_table_body do %>
+          <%= poetry_table_row do %>
+            <%= poetry_table_cell(class: "text-sm tabular-nums") { "6:20 PM" } %>
+            <%= poetry_table_cell { severity_badge.call(:medium) } %>
+            <%= poetry_table_cell { actor_cell.call("RS", "Riley Santos", "riley@roboruby.com") } %>
+            <%= poetry_table_cell { event_cell.call("Added member to Engineering team", "dana@roboruby.com") } %>
+            <%= poetry_table_cell { origin.call("198.51.100.44", "Denver, US") } %>
+          <% end %>
+          <%= poetry_table_row do %>
+            <%= poetry_table_cell(class: "text-sm tabular-nums") { "3:05 PM" } %>
+            <%= poetry_table_cell { severity_badge.call(:critical) } %>
+            <%= poetry_table_cell { actor_cell.call("MS", "Matt Solt", "matt@roboruby.com") } %>
+            <%= poetry_table_cell { event_cell.call("Rotated workspace owner API key", "API key •••• 1192") } %>
+            <%= poetry_table_cell { origin.call("203.0.113.42", "San Francisco, US") } %>
+          <% end %>
+          <%= poetry_table_row do %>
+            <%= poetry_table_cell(class: "text-sm tabular-nums") { "1:40 PM" } %>
+            <%= poetry_table_cell { severity_badge.call(:low) } %>
+            <%= poetry_table_cell { actor_cell.call("PN", "Priya Nair", "priya@roboruby.com") } %>
+            <%= poetry_table_cell { event_cell.call("Updated notification preferences", "Personal settings") } %>
+            <%= poetry_table_cell { origin.call("192.0.2.88", "Chicago, US") } %>
+          <% end %>
+          <%= poetry_table_row do %>
+            <%= poetry_table_cell(class: "text-sm tabular-nums") { "11:12 AM" } %>
+            <%= poetry_table_cell { severity_badge.call(:high) } %>
+            <%= poetry_table_cell { actor_cell.call("SO", "Sam Okafor", "sam@roboruby.com") } %>
+            <%= poetry_table_cell { event_cell.call("Changed billing plan from Team to Business", "Billing & plan") } %>
+            <%= poetry_table_cell { origin.call("198.51.100.21", "Toronto, CA") } %>
+          <% end %>
+        <% end %>
+      <% end %>
+    </div>
+  </section>
+
+  <section aria-labelledby="audit-day-nov23" class="space-y-3">
+    <div class="flex items-baseline gap-2">
+      <h2 id="audit-day-nov23" class="text-base font-semibold tracking-tight">November 23, 2026</h2>
+      <span class="text-sm text-muted-foreground">3 events</span>
+    </div>
+    <div class="overflow-hidden rounded-lg border">
+      <%= poetry_table do %>
+        <%= poetry_table_caption(class: "sr-only") { "Events from November 23, 2026, with time, severity, actor, event and origin." } %>
+        <%= poetry_table_header do %>
+          <%= poetry_table_row do %>
+            <%= poetry_table_head(class: "w-24") { "Time" } %>
+            <%= poetry_table_head(class: "w-24") { "Severity" } %>
+            <%= poetry_table_head { "Actor" } %>
+            <%= poetry_table_head { "Event" } %>
+            <%= poetry_table_head { "From" } %>
+          <% end %>
+        <% end %>
+        <%= poetry_table_body do %>
+          <%= poetry_table_row do %>
+            <%= poetry_table_cell(class: "text-sm tabular-nums") { "4:55 PM" } %>
+            <%= poetry_table_cell { severity_badge.call(:medium) } %>
+            <%= poetry_table_cell { actor_cell.call("DP", "Dana Park", "dana@roboruby.com") } %>
+            <%= poetry_table_cell { event_cell.call("Connected Slack integration", "Integration: Slack") } %>
+            <%= poetry_table_cell { origin.call("203.0.113.90", "Remote (VPN)") } %>
+          <% end %>
+          <%= poetry_table_row do %>
+            <%= poetry_table_cell(class: "text-sm tabular-nums") { "2:10 PM" } %>
+            <%= poetry_table_cell { severity_badge.call(:critical) } %>
+            <%= poetry_table_cell { actor_cell.call("AL", "Alex Lee", "alex@roboruby.com") } %>
+            <%= poetry_table_cell { event_cell.call("Granted admin role", "riley@roboruby.com") } %>
+            <%= poetry_table_cell { origin.call("198.51.100.7", "Austin, US") } %>
+          <% end %>
+          <%= poetry_table_row do %>
+            <%= poetry_table_cell(class: "text-sm tabular-nums") { "9:30 AM" } %>
+            <%= poetry_table_cell { severity_badge.call(:low) } %>
+            <%= poetry_table_cell { actor_cell.call("MT", "Morgan Tate", "morgan@roboruby.com") } %>
+            <%= poetry_table_cell { event_cell.call("Signed in", "Session") } %>
+            <%= poetry_table_cell { origin.call("192.0.2.150", "Miami, US") } %>
+          <% end %>
+        <% end %>
+      <% end %>
+    </div>
+  </section>
+
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    <p class="text-sm text-muted-foreground">Showing 1–12 of 134 events</p>
+    <%= poetry_pagination(current: 1, total: 12, current_variant: :filled, edges: :icons, path: ->(page) { "?page=#{page}" }) %>
+  </div>
+</div>

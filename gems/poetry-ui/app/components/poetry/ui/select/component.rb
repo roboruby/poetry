@@ -102,14 +102,17 @@ module Poetry
         attr_reader :option_set, :selected_value
 
         # An item with its value, wiring, disabled state and text value.
-        def initialize(option_set:, selected_value:, value:, item_wiring: {}, **options)
+        # Its own options are named here, so only what is left reaches the
+        # element as attributes.
+        def initialize(option_set:, selected_value:, value:, item_wiring: {}, disabled: false, text_value: nil,
+                       **options)
           super(options)
           @item_wiring = item_wiring
           @option_set = option_set
           @selected_value = selected_value
           @value = value.to_s
-          @disabled = options.delete(:disabled) || false
-          @text_value = options.delete(:text_value)
+          @disabled = disabled || false
+          @text_value = text_value
         end
 
         # Renders the option, registered in the set, marked selected when it matches.
@@ -169,6 +172,11 @@ module Poetry
       #   end
       class Component < Poetry::Core::Component
         include Helpers
+
+        # The layers the JS activates on open: focus held inside, and
+        # Escape or an outside press to close.
+        use_behavior :focus_scope
+        use_behavior :dismissable
 
         # Projected into the registry, llms.txt, and the agent surface.
         AGENT_RULES = [
@@ -231,14 +239,8 @@ module Poetry
               value :loop
               value :align_item_with_trigger
             end
-            controller :popper do
-              register
-              value :side
-              value :align
-              value :side_offset
-              value :align_offset
-              value :avoid_collisions
-            end
+            behavior :popper, side: :option, align: :option, side_offset: :option, align_offset: :option,
+                              avoid_collisions: :option
           end
           on :trigger do
             controller :select do

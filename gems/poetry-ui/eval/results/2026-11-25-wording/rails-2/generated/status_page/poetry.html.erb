@@ -1,0 +1,106 @@
+<%
+  full = Array.new(90, 100)
+  api_uptime = full.dup
+  dashboard_uptime = full.dup
+  email_uptime = full.dup
+  realtime_uptime = full.dup
+  payments_uptime = full.dup
+  email_uptime[61] = 99
+  payments_uptime[87] = 98
+  payments_uptime[88] = 94
+  payments_uptime[89] = 87
+%>
+<div class="mx-auto max-w-3xl space-y-8 p-6">
+  <header class="space-y-1">
+    <h1 class="text-2xl font-semibold tracking-tight">Acme Cloud status</h1>
+    <p class="text-sm text-muted-foreground">Live status and uptime history for every Acme Cloud service. Updated 2 minutes ago.</p>
+  </header>
+
+  <%= poetry_alert(variant: :default) do |alert| %>
+    <% alert.with_icon(name: :"triangle-alert", class: "text-warning") %>
+    <% alert.with_title { "Some systems are experiencing issues" } %>
+    Payments processing is currently degraded. See the
+    <%= poetry_link(href: "#active-incident", underline: :always) { "active incident" } %>
+    below for details.
+  <% end %>
+
+  <%= poetry_card(title_tag: :h2) do |card| %>
+    <% card.with_title { "Service status" } %>
+    <% card.with_description { "Current state and uptime over the last 90 days." } %>
+    <%= poetry_item_group do %>
+      <%= poetry_item(size: :sm, media_variant: :icon, role: "listitem") do |item| %>
+        <% item.with_media { poetry_icon(name: :check, class: "text-success") } %>
+        <% item.with_title { "API" } %>
+        <% item.with_description { "99.99% uptime over the last 90 days" } %>
+        <% item.with_actions { poetry_badge(variant: :success) { "Operational" } } %>
+        <% item.with_footer do %>
+          <%= poetry_sparkline(values: api_uptime, variant: :success, area: true, label: "API uptime over the last 90 days") %>
+        <% end %>
+      <% end %>
+      <%= poetry_item_separator %>
+      <%= poetry_item(size: :sm, media_variant: :icon, role: "listitem") do |item| %>
+        <% item.with_media { poetry_icon(name: :check, class: "text-success") } %>
+        <% item.with_title { "Web dashboard" } %>
+        <% item.with_description { "99.98% uptime over the last 90 days" } %>
+        <% item.with_actions { poetry_badge(variant: :success) { "Operational" } } %>
+        <% item.with_footer do %>
+          <%= poetry_sparkline(values: dashboard_uptime, variant: :success, area: true, label: "Web dashboard uptime over the last 90 days") %>
+        <% end %>
+      <% end %>
+      <%= poetry_item_separator %>
+      <%= poetry_item(size: :sm, media_variant: :icon, role: "listitem") do |item| %>
+        <% item.with_media { poetry_icon(name: :"triangle-alert", class: "text-warning") } %>
+        <% item.with_title { "Payments processing" } %>
+        <% item.with_description { "98.42% uptime over the last 90 days" } %>
+        <% item.with_actions { poetry_badge(variant: :warning) { "Degraded performance" } } %>
+        <% item.with_footer do %>
+          <%= poetry_sparkline(values: payments_uptime, variant: :warning, area: true, label: "Payments processing uptime over the last 90 days") %>
+        <% end %>
+      <% end %>
+      <%= poetry_item_separator %>
+      <%= poetry_item(size: :sm, media_variant: :icon, role: "listitem") do |item| %>
+        <% item.with_media { poetry_icon(name: :check, class: "text-success") } %>
+        <% item.with_title { "Email delivery" } %>
+        <% item.with_description { "99.95% uptime over the last 90 days" } %>
+        <% item.with_actions { poetry_badge(variant: :success) { "Operational" } } %>
+        <% item.with_footer do %>
+          <%= poetry_sparkline(values: email_uptime, variant: :success, area: true, label: "Email delivery uptime over the last 90 days") %>
+        <% end %>
+      <% end %>
+      <%= poetry_item_separator %>
+      <%= poetry_item(size: :sm, media_variant: :icon, role: "listitem") do |item| %>
+        <% item.with_media { poetry_icon(name: :check, class: "text-success") } %>
+        <% item.with_title { "Realtime / WebSockets" } %>
+        <% item.with_description { "99.97% uptime over the last 90 days" } %>
+        <% item.with_actions { poetry_badge(variant: :success) { "Operational" } } %>
+        <% item.with_footer do %>
+          <%= poetry_sparkline(values: realtime_uptime, variant: :success, area: true, label: "Realtime and WebSockets uptime over the last 90 days") %>
+        <% end %>
+      <% end %>
+    <% end %>
+  <% end %>
+
+  <%= poetry_card(title_tag: :h2, id: "active-incident") do |card| %>
+    <% card.with_title { "Elevated error rates on Payments processing" } %>
+    <% card.with_description { "Started at 10:42 UTC · Affecting Payments processing" } %>
+    <% card.with_action { poetry_badge(variant: :warning) { "Investigating" } } %>
+    <%= poetry_timeline do |timeline| %>
+      <% timeline.with_item(title: "Monitoring", time: "11:15 UTC") { "A fix has been deployed and we are monitoring the results." } %>
+      <% timeline.with_item(title: "Identified", time: "10:52 UTC", completed: true) { "We've identified an issue with a database connection pool and are rolling out a fix." } %>
+      <% timeline.with_item(title: "Investigating", time: "10:42 UTC", completed: true) { "We're investigating elevated error rates on the Payments API." } %>
+    <% end %>
+  <% end %>
+
+  <%= poetry_card(title_tag: :h2) do |card| %>
+    <% card.with_title { "Get status updates" } %>
+    <% card.with_description { "Receive an email when we post a new incident or scheduled maintenance." } %>
+    <%= form_with url: "#", method: :post, class: "flex flex-col gap-3 sm:flex-row sm:items-end" do %>
+      <div class="flex-1">
+        <%= poetry_field(id: "subscribe-email", label_text: "Email address") do |field| %>
+          <%= poetry_input(**field.control_attributes, type: "email", name: "email", placeholder: "you@example.com", required: true) %>
+        <% end %>
+      </div>
+      <%= poetry_button(type: :submit) { "Subscribe" } %>
+    <% end %>
+  <% end %>
+</div>

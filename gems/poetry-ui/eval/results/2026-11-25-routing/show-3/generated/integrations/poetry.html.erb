@@ -1,0 +1,253 @@
+<div class="mx-auto max-w-6xl space-y-10 p-6">
+  <header class="flex flex-wrap items-end justify-between gap-4">
+    <div class="space-y-1">
+      <h1 class="text-2xl font-semibold tracking-tight">Integrations</h1>
+      <p class="text-sm text-muted-foreground">Connect the tools your team already uses, and keep an eye on the ones you've wired up.</p>
+    </div>
+    <%= poetry_button(variant: :outline) do |b| %>
+      <% b.with_leading { poetry_icon(name: :"external-link") } %>
+      Request an integration
+    <% end %>
+  </header>
+
+  <section class="space-y-4">
+    <div class="flex items-center justify-between gap-4">
+      <h2 class="text-lg font-semibold tracking-tight">Connected</h2>
+      <span class="text-sm text-muted-foreground">4 active</span>
+    </div>
+
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <%= poetry_card do |card| %>
+        <% card.with_title(title_tag: :h3) { "Slack" } %>
+        <% card.with_description { "Team messaging & alerts" } %>
+        <% card.with_action { poetry_badge(variant: :success) { "Operational" } } %>
+        <% card.with_footer do %>
+          <div class="flex w-full items-center justify-between gap-2">
+            <span class="text-xs text-muted-foreground">Synced 2 min ago</span>
+            <%= poetry_button(variant: :outline, size: :sm) { "Manage" } %>
+          </div>
+        <% end %>
+      <% end %>
+
+      <%= poetry_card do |card| %>
+        <% card.with_title(title_tag: :h3) { "GitHub" } %>
+        <% card.with_description { "Repository & deploy events" } %>
+        <% card.with_action { poetry_badge(variant: :success) { "Operational" } } %>
+        <% card.with_footer do %>
+          <div class="flex w-full items-center justify-between gap-2">
+            <span class="text-xs text-muted-foreground">Synced 5 min ago</span>
+            <%= poetry_button(variant: :outline, size: :sm) { "Manage" } %>
+          </div>
+        <% end %>
+      <% end %>
+
+      <%= poetry_card do |card| %>
+        <% card.with_title(title_tag: :h3) { "Stripe" } %>
+        <% card.with_description { "Billing & payment events" } %>
+        <% card.with_action { poetry_badge(variant: :warning) { "Degraded" } } %>
+        <% card.with_footer do %>
+          <div class="flex w-full items-center justify-between gap-2">
+            <span class="text-xs text-muted-foreground">Last event 41 min ago</span>
+            <%= poetry_button(variant: :outline, size: :sm) { "Manage" } %>
+          </div>
+        <% end %>
+      <% end %>
+
+      <%= poetry_card do |card| %>
+        <% card.with_title(title_tag: :h3) { "HubSpot" } %>
+        <% card.with_description { "Contacts & deal sync" } %>
+        <% card.with_action { poetry_badge(variant: :info) { "Syncing" } } %>
+        <% card.with_footer do %>
+          <div class="flex w-full items-center justify-between gap-2">
+            <span class="text-xs text-muted-foreground">Started 1 min ago</span>
+            <%= poetry_button(variant: :outline, size: :sm) { "Manage" } %>
+          </div>
+        <% end %>
+      <% end %>
+    </div>
+  </section>
+
+  <%= poetry_separator %>
+
+  <section class="space-y-6">
+    <div class="space-y-1">
+      <h2 class="text-lg font-semibold tracking-tight">Browse integrations</h2>
+      <p class="text-sm text-muted-foreground">Connect another tool to extend your workspace.</p>
+    </div>
+
+    <div class="space-y-3">
+      <h3 class="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Communication</h3>
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <%= poetry_card do |card| %>
+          <% card.with_title(title_tag: :h4) do %>
+            <span class="inline-flex items-center gap-2"><%= poetry_icon(name: :"message-square", class: "size-4 text-muted-foreground") %> Microsoft Teams</span>
+          <% end %>
+          <% card.with_description { "Chat, calls, and channel notifications" } %>
+          <% card.with_footer do %>
+            <div class="flex w-full justify-end">
+              <%= poetry_button(size: :sm) do |b| %>
+                <% b.with_leading { poetry_icon(name: :plus) } %>
+                Connect
+              <% end %>
+            </div>
+          <% end %>
+        <% end %>
+
+        <%= poetry_card do |card| %>
+          <% card.with_title(title_tag: :h4) do %>
+            <span class="inline-flex items-center gap-2"><%= poetry_icon(name: :video, class: "size-4 text-muted-foreground") %> Zoom</span>
+          <% end %>
+          <% card.with_description { "Schedule and launch meetings from threads" } %>
+          <% card.with_footer do %>
+            <div class="flex w-full justify-end">
+              <%= poetry_button(size: :sm) do |b| %>
+                <% b.with_leading { poetry_icon(name: :plus) } %>
+                Connect
+              <% end %>
+            </div>
+          <% end %>
+        <% end %>
+      </div>
+    </div>
+
+    <div class="space-y-3">
+      <h3 class="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Productivity</h3>
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <%= poetry_card do |card| %>
+          <% card.with_title(title_tag: :h4) do %>
+            <span class="inline-flex items-center gap-2"><%= poetry_icon(name: :"book-dashed", class: "size-4 text-muted-foreground") %> Notion</span>
+          <% end %>
+          <% card.with_description { "Sync docs and wiki pages both ways" } %>
+          <% card.with_footer do %>
+            <div class="flex w-full justify-end">
+              <%= poetry_button(size: :sm) do |b| %>
+                <% b.with_leading { poetry_icon(name: :plus) } %>
+                Connect
+              <% end %>
+            </div>
+          <% end %>
+        <% end %>
+
+        <%= poetry_card do |card| %>
+          <% card.with_title(title_tag: :h4) do %>
+            <span class="inline-flex items-center gap-2"><%= poetry_icon(name: :workflow, class: "size-4 text-muted-foreground") %> Asana</span>
+          <% end %>
+          <% card.with_description { "Turn messages into tracked tasks" } %>
+          <% card.with_footer do %>
+            <div class="flex w-full justify-end">
+              <%= poetry_button(size: :sm) do |b| %>
+                <% b.with_leading { poetry_icon(name: :plus) } %>
+                Connect
+              <% end %>
+            </div>
+          <% end %>
+        <% end %>
+      </div>
+    </div>
+
+    <div class="space-y-3">
+      <h3 class="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Analytics</h3>
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <%= poetry_card do |card| %>
+          <% card.with_title(title_tag: :h4) do %>
+            <span class="inline-flex items-center gap-2"><%= poetry_icon(name: :"chart-bar", class: "size-4 text-muted-foreground") %> Google Analytics</span>
+          <% end %>
+          <% card.with_description { "Pipe traffic and funnel data into reports" } %>
+          <% card.with_footer do %>
+            <div class="flex w-full justify-end">
+              <%= poetry_button(size: :sm) do |b| %>
+                <% b.with_leading { poetry_icon(name: :plus) } %>
+                Connect
+              <% end %>
+            </div>
+          <% end %>
+        <% end %>
+
+        <%= poetry_card do |card| %>
+          <% card.with_title(title_tag: :h4) do %>
+            <span class="inline-flex items-center gap-2"><%= poetry_icon(name: :"chart-bar-big", class: "size-4 text-muted-foreground") %> Mixpanel</span>
+          <% end %>
+          <% card.with_description { "Product usage and retention events" } %>
+          <% card.with_footer do %>
+            <div class="flex w-full justify-end">
+              <%= poetry_button(size: :sm) do |b| %>
+                <% b.with_leading { poetry_icon(name: :plus) } %>
+                Connect
+              <% end %>
+            </div>
+          <% end %>
+        <% end %>
+      </div>
+    </div>
+
+    <div class="space-y-3">
+      <h3 class="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Payments</h3>
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <%= poetry_card do |card| %>
+          <% card.with_title(title_tag: :h4) do %>
+            <span class="inline-flex items-center gap-2"><%= poetry_icon(name: :"credit-card-plus", class: "size-4 text-muted-foreground") %> PayPal</span>
+          <% end %>
+          <% card.with_description { "Accept payments and reconcile payouts" } %>
+          <% card.with_footer do %>
+            <div class="flex w-full justify-end">
+              <%= poetry_button(size: :sm) do |b| %>
+                <% b.with_leading { poetry_icon(name: :plus) } %>
+                Connect
+              <% end %>
+            </div>
+          <% end %>
+        <% end %>
+
+        <%= poetry_card do |card| %>
+          <% card.with_title(title_tag: :h4) do %>
+            <span class="inline-flex items-center gap-2"><%= poetry_icon(name: :"credit-card-check", class: "size-4 text-muted-foreground") %> Square</span>
+          <% end %>
+          <% card.with_description { "In-person and online checkout sync" } %>
+          <% card.with_footer do %>
+            <div class="flex w-full justify-end">
+              <%= poetry_button(size: :sm) do |b| %>
+                <% b.with_leading { poetry_icon(name: :plus) } %>
+                Connect
+              <% end %>
+            </div>
+          <% end %>
+        <% end %>
+      </div>
+    </div>
+
+    <div class="space-y-3">
+      <h3 class="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Storage</h3>
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <%= poetry_card do |card| %>
+          <% card.with_title(title_tag: :h4) do %>
+            <span class="inline-flex items-center gap-2"><%= poetry_icon(name: :"folder-bookmark", class: "size-4 text-muted-foreground") %> Google Drive</span>
+          <% end %>
+          <% card.with_description { "Attach and preview files from threads" } %>
+          <% card.with_footer do %>
+            <div class="flex w-full justify-end">
+              <%= poetry_button(size: :sm) do |b| %>
+                <% b.with_leading { poetry_icon(name: :plus) } %>
+                Connect
+              <% end %>
+            </div>
+          <% end %>
+        <% end %>
+
+        <%= poetry_card do |card| %>
+          <% card.with_title(title_tag: :h4) do %>
+            <span class="inline-flex items-center gap-2"><%= poetry_icon(name: :files, class: "size-4 text-muted-foreground") %> Dropbox</span>
+          <% end %>
+          <% card.with_description { "Two-way sync for shared folders" } %>
+          <% card.with_footer do %>
+            <div class="flex w-full justify-end">
+              <%= poetry_button(size: :sm) do |b| %>
+                <% b.with_leading { poetry_icon(name: :plus) } %>
+                Connect
+              <% end %>
+            </div>
+          <% end %>
+        <% end %>
+      </div>
+    </div>
+  </section>
+</div>

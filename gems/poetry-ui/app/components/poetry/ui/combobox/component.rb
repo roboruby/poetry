@@ -130,16 +130,19 @@ module Poetry
         attr_reader :option_set, :selected_value
 
         # An item with its value, disabled state, text value and keywords.
-        def initialize(option_set:, selected_value:, value:, **options)
+        # Its own options are named here, so only what is left reaches the
+        # element as attributes.
+        def initialize(option_set:, selected_value:, value:, disabled: false, text_value: nil, keywords: nil,
+                       filter_value: nil, always_render: false, **options)
           super(options)
           @option_set = option_set
           @selected_value = selected_value
           @value = value.to_s
-          @disabled = options.delete(:disabled) || false
-          @text_value = options.delete(:text_value)
-          @keywords = Array(options.delete(:keywords)).map(&:to_s)
-          @filter_value = options.delete(:filter_value)
-          @always_render = options.delete(:always_render) || false
+          @disabled = disabled || false
+          @text_value = text_value
+          @keywords = Array(keywords).map(&:to_s)
+          @filter_value = filter_value
+          @always_render = always_render || false
         end
 
         # Renders the option, registered in the set, marked selected when it matches the selection.
@@ -283,6 +286,11 @@ module Poetry
       class Component < Poetry::Core::Component
         include Helpers
 
+        # The layers the JS activates on open: focus held inside, and
+        # Escape or an outside press to close.
+        use_behavior :focus_scope
+        use_behavior :dismissable
+
         # The trigger-bound ARIA surface: Field's control_attributes (and
         # bare aria-label usage) land on the TRIGGER - the combobox is the
         # interactive control the label must reach - never on the root div.
@@ -355,14 +363,8 @@ module Poetry
               value :filter
               value :loop
             end
-            controller :popper do
-              register
-              value :side
-              value :align
-              value :side_offset
-              value :align_offset
-              value :avoid_collisions
-            end
+            behavior :popper, side: :option, align: :option, side_offset: :option, align_offset: :option,
+                              avoid_collisions: :option
           end
           on :trigger do
             controller :combobox do
@@ -536,8 +538,9 @@ module Poetry
                "data-empty" => "the filter pass left no visible item (engine-written; the empty " \
                                "part shows and the theme drops the list padding)"
              }
-        part "combobox-empty", "Zero-matches message - rendered hidden; the engine unhides it " \
-                               "when the filter pass leaves no visible items"
+        part "combobox-empty", "Zero-matches message (a disabled role=option, the one child a " \
+                               "listbox may hold besides a group) - rendered hidden; the engine " \
+                               "unhides it when the filter pass leaves no visible items"
         part "combobox-group", "role=group labelled by its heading - hidden by the engine when " \
                                "every member item is filtered out"
         part "combobox-label", "The group heading - styled, no ARIA role (the group " \
@@ -560,8 +563,9 @@ module Poetry
                                         "demo) - the parent item's data-selected absence hides it"
         part "combobox-separator", "Decorative divider (aria-hidden) - hidden by the engine " \
                                    "whenever the query is non-empty"
-        part "combobox-loading", "Pending affordance (role=status) - rendered hidden; the HOST " \
-                                 "unhides it around async refills"
+        part "combobox-loading", "Pending affordance (a disabled role=option, as the empty " \
+                                 "message is) - rendered hidden; the HOST unhides it around " \
+                                 "async refills"
         part "combobox-status", "The engine's sr-only polite result-count live region",
              states: {
                "data-zero" => "always - the localized zero-results template",
@@ -866,18 +870,24 @@ module Poetry
         end
 
         # Zero-matches message - rendered hidden; the engine unhides it
-        # when the filter pass leaves no visible items.
+        # when the filter pass leaves no visible items. A disabled option,
+        # as Command's is: a listbox may hold options and groups only. It
+        # carries an id, as every option does.
         # @api private
         def empty_part
           content_tag(:div, empty? ? empty : t("poetry.combobox.empty"),
-                      "data-slot" => "combobox-empty", "hidden" => true, "class" => Command::Style.css(:empty))
+                      "id" => "#{trigger_id}-empty", "data-slot" => "combobox-empty",
+                      "role" => "option", "aria-disabled" => "true",
+                      "hidden" => true, "class" => Command::Style.css(:empty))
         end
 
-        # Pending affordance (role=status) - rendered hidden; the HOST
-        # unhides it around async refills (Command's part, shared keys).
+        # Pending affordance - rendered hidden; the HOST unhides it around
+        # async refills (Command's part, shared keys). A disabled option
+        # for the reason the empty message is one.
         # @api private
         def loading_part
-          content_tag(:div, "data-slot" => "combobox-loading", "role" => "status",
+          content_tag(:div, "id" => "#{trigger_id}-loading", "data-slot" => "combobox-loading",
+                            "role" => "option", "aria-disabled" => "true",
                             "hidden" => true, "class" => Command::Style.css(:loading)) do
             safe_join([content_tag(:span, t("poetry.command.loading"), class: Command::Style.css(:sr_only)),
                        loading].compact)

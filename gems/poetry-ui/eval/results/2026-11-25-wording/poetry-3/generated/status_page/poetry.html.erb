@@ -1,0 +1,106 @@
+<%#
+  Sample uptime series: 90 days, oldest first. Authentication carries a
+  recent dip for the active incident below; the rest stay clean so the one
+  degraded row reads against a healthy set, not a wall of identical charts.
+%>
+<% healthy_uptime = Array.new(90, 100) %>
+<% auth_uptime = Array.new(90, 100) %>
+<% auth_uptime[83..89] = [97, 94, 88, 91, 95, 96, 93] %>
+
+<% services = [
+     { name: "API", status: :operational, uptime_text: "99.99% uptime over the last 90 days", series: healthy_uptime },
+     { name: "Web dashboard", status: :operational, uptime_text: "99.97% uptime over the last 90 days", series: healthy_uptime },
+     { name: "Authentication", status: :degraded, uptime_text: "99.49% uptime over the last 90 days", series: auth_uptime },
+     { name: "Payments processing", status: :operational, uptime_text: "100.00% uptime over the last 90 days", series: healthy_uptime },
+     { name: "Email delivery", status: :operational, uptime_text: "99.95% uptime over the last 90 days", series: healthy_uptime },
+   ] %>
+
+<% status_badge_variant = { operational: :success, degraded: :warning, outage: :destructive } %>
+<% status_label = { operational: "Operational", degraded: "Degraded performance", outage: "Major outage" } %>
+<% status_icon = { operational: :"circle-check", degraded: :"circle-alert", outage: :"circle-x" } %>
+<% status_icon_class = { operational: "text-success", degraded: "text-warning", outage: "text-destructive" } %>
+<% status_sparkline_variant = { operational: :success, degraded: :warning, outage: :destructive } %>
+
+<div class="mx-auto max-w-3xl space-y-8 p-6">
+  <header class="space-y-1">
+    <h1 class="text-2xl font-semibold tracking-tight">Nimbus Status</h1>
+    <p class="text-sm text-muted-foreground">Current status and uptime for every Nimbus service.</p>
+  </header>
+
+  <%# Overall status banner: a bordered, tinted band carries the same
+      warning token as the Authentication row's badge, icon and sparkline -
+      the one degraded service drives the page-level state. %>
+  <section class="flex items-start gap-3 rounded-lg border border-warning/50 bg-warning/10 p-4" aria-labelledby="overall-status-title">
+    <%= poetry_icon(name: :"triangle-alert", class: "size-5 shrink-0 text-warning") %>
+    <div class="min-w-0 space-y-0.5">
+      <h2 id="overall-status-title" class="text-sm font-semibold">Degraded performance</h2>
+      <p class="text-sm text-muted-foreground">Authentication is experiencing elevated error rates. All other services are operating normally. Updated Nov 25, 2026, 9:35 AM UTC.</p>
+    </div>
+  </section>
+
+  <section class="space-y-4" aria-labelledby="services-heading">
+    <div class="space-y-1">
+      <h2 id="services-heading" class="text-lg font-semibold tracking-tight">Services</h2>
+      <p class="text-sm text-muted-foreground">Uptime over the last 90 days.</p>
+    </div>
+    <div class="overflow-hidden rounded-lg border">
+      <%= poetry_item_group do %>
+        <% services.each_with_index do |service, index| %>
+          <%= poetry_item(media_variant: :icon, role: "listitem") do |item| %>
+            <% item.with_media do %>
+              <%= poetry_icon(name: status_icon.fetch(service[:status]), class: "size-4 #{status_icon_class.fetch(service[:status])}") %>
+            <% end %>
+            <% item.with_title { service[:name] } %>
+            <% item.with_description { service[:uptime_text] } %>
+            <% item.with_actions do %>
+              <%= poetry_badge(variant: status_badge_variant.fetch(service[:status])) { status_label.fetch(service[:status]) } %>
+            <% end %>
+            <div class="mt-2">
+              <%= poetry_sparkline(values: service[:series], area: true,
+                                   variant: status_sparkline_variant.fetch(service[:status]),
+                                   label: "#{service[:name]} uptime over the last 90 days") %>
+            </div>
+          <% end %>
+          <% unless index == services.length - 1 %>
+            <%= poetry_item_separator %>
+          <% end %>
+        <% end %>
+      <% end %>
+    </div>
+  </section>
+
+  <section class="space-y-4" aria-labelledby="incident-heading">
+    <h2 id="incident-heading" class="text-lg font-semibold tracking-tight">Active incident</h2>
+    <%= poetry_card do |card| %>
+      <% card.with_title { "Elevated error rates on Authentication" } %>
+      <% card.with_description { "Affects Authentication. Started Nov 25, 2026, 8:15 AM UTC." } %>
+      <% card.with_action do %>
+        <%= poetry_badge(variant: :warning) { "Investigating" } %>
+      <% end %>
+      <%= poetry_timeline do |timeline| %>
+        <% timeline.with_item(title: "Monitoring", time: "9:30 AM UTC") do %>
+          A fix has been deployed and error rates have dropped sharply. We're continuing to monitor before resolving this incident.
+        <% end %>
+        <% timeline.with_item(title: "Identified", time: "8:47 AM UTC") do %>
+          The issue has been traced to a degraded session-cache node. A fix is rolling out to affected instances.
+        <% end %>
+        <% timeline.with_item(title: "Investigating", time: "8:15 AM UTC") do %>
+          We're seeing elevated authentication failures and are investigating the root cause.
+        <% end %>
+      <% end %>
+    <% end %>
+  </section>
+
+  <section aria-labelledby="subscribe-heading">
+    <%= poetry_card(title_tag: :h2) do |card| %>
+      <% card.with_title { "Subscribe to updates" } %>
+      <% card.with_description { "Get an email when we open, update, or resolve an incident." } %>
+      <%= form_with(url: "#", method: :post, class: "flex flex-col gap-3 sm:flex-row sm:items-start") do %>
+        <%= poetry_field(id: "subscriber-email", label_text: "Email address", hint: "We'll only email you about incident updates.", class: "sm:flex-1") do |field| %>
+          <%= poetry_input(**field.control_attributes, type: "email", name: "email", placeholder: "you@example.com", required: true) %>
+        <% end %>
+        <%= poetry_button(type: :submit, class: "sm:mt-[1.625rem]") { "Subscribe" } %>
+      <% end %>
+    <% end %>
+  </section>
+</div>

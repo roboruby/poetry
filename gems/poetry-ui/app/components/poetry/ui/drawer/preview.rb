@@ -55,12 +55,27 @@ module Poetry
           end
         end
 
-        # snap_points: the swipe physics settle at fractional heights.
+        # snap_points: the swipe physics settle at fractional heights, and
+        # the handle is a button, so a press or the arrow keys move the
+        # sheet between them too.
         def with_snap_points
           render_component(snap_points: [0.4, 1]) do |drawer|
             drawer.with_trigger { "Open details" }
             drawer.with_title { "Details" }
-            "Drag the handle - the sheet settles at 40% or full height."
+            "Drag the handle or press it - the sheet settles at 40% or full height."
+          end
+        end
+
+        # open: true - the server decides the drawer is open, so it slides
+        # up when the page arrives. It needs no trigger.
+        def opened_by_the_server
+          render_component(open: true, show_swipe_handle: true) do |drawer|
+            drawer.with_title { "Cookie settings" }
+            drawer.with_description { "This page arrived with its drawer open." }
+            drawer.with_footer do
+              embed(Poetry::Ui::Button::Component.new.with_content("Save"))
+            end
+            "Drag the handle down to dismiss."
           end
         end
       end

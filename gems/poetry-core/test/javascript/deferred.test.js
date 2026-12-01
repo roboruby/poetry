@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest"
+import { beforeEach, describe, expect, it, vi } from "vitest"
 import { Application } from "@hotwired/stimulus"
 import { registerPoetryControllers } from "@poetry/controllers"
 
@@ -25,6 +25,34 @@ const markup = () => `
       </div>
     </template>
   </turbo-frame>`
+
+// A morph reaching an element: Turbo's cancelable event, carrying the
+// element the new render pairs it with (none when the element is going).
+const morph = (target, next) => {
+  const event = new CustomEvent("turbo:before-morph-element", {
+    bubbles: true, cancelable: true, detail: { currentElement: target, newElement: next }
+  })
+  target.dispatchEvent(event)
+  return event
+}
+
+// The frame as the server renders it again: the placeholder, no src.
+const rendered = (source = "/fragment") => {
+  const frame = document.createElement("turbo-frame")
+  frame.id = "region"
+  frame.setAttribute("data-poetry--core--deferred-src-value", source)
+  return frame
+}
+
+// The frame after it loaded: Turbo's complete mark, the fragment inside,
+// and a reload() that records what it saw.
+const load = () => {
+  const region = document.getElementById("region")
+  region.setAttribute("complete", "")
+  region.innerHTML = `<p id="loaded">loaded content</p>`
+  region.reload = vi.fn(() => { region.dataset.refreshAtReload = region.getAttribute("refresh") || "" })
+  return region
+}
 
 const fail = (type = "turbo:frame-missing") => {
   const event = new CustomEvent(type, { bubbles: true, cancelable: true })
@@ -92,6 +120,136 @@ describe("poetry--core--deferred", () => {
     region.dispatchEvent(ok)
 
     expect(ok.defaultPrevented).toBe(false)
+  })
+
+  it("keeps what it loaded through a morph and reloads the frame by morphing", async () => {
+    const region = load()
+
+    const event = morph(region, rendered())
+
+    expect(event.defaultPrevented).toBe(true)
+    expect(region.reload).not.toHaveBeenCalled()
+    await nextFrame()
+    expect(region.reload).toHaveBeenCalledTimes(1)
+    expect(region.dataset.refreshAtReload).toBe("morph")
+    expect(region.hasAttribute("refresh")).toBe(false)
+    expect(document.getElementById("loaded")).not.toBeNull()
+  })
+
+  it("lets go of a frame the new render no longer has", async () => {
+    const region = load()
+
+    const event = morph(region, undefined)
+
+    expect(event.defaultPrevented).toBe(false)
+    await nextFrame()
+    expect(region.reload).not.toHaveBeenCalled()
+  })
+
+  it("leaves a frame that has loaded nothing, or shows its error, to the morph", async () => {
+    const region = document.getElementById("region")
+    region.reload = vi.fn()
+
+    expect(morph(region, rendered()).defaultPrevented).toBe(false)
+
+    load()
+    fail()
+    expect(morph(region, rendered()).defaultPrevented).toBe(false)
+    await nextFrame()
+    expect(region.reload).not.toHaveBeenCalled()
+  })
+
+  it("starts over when the new render names another source", async () => {
+    const region = load()
+
+    const event = morph(region, rendered("/another"))
+
+    expect(event.defaultPrevented).toBe(false)
+    await nextFrame()
+    expect(region.reload).not.toHaveBeenCalled()
+  })
+
+  it("leaves the morph of an element inside the frame alone", async () => {
+    const region = load()
+    const inside = document.getElementById("loaded")
+
+    const event = morph(inside, inside.cloneNode(true))
+
+    expect(event.defaultPrevented).toBe(false)
+    await nextFrame()
+    expect(region.reload).not.toHaveBeenCalled()
+  })
+
+  // Idiomorph moves an element by taking it out and putting it back, and
+  // Stimulus answers with a disconnect and a connect before a timer runs.
+  it("still reloads when the morph moved the frame, a disconnect and a connect later", async () => {
+    const region = load()
+
+    morph(region, rendered())
+    const parent = region.parentNode
+    region.remove()
+    parent.appendChild(region)
+    await nextFrame()
+
+    expect(region.reload).toHaveBeenCalledTimes(1)
+    expect(region.dataset.refreshAtReload).toBe("morph")
+  })
+
+  it("does not reload a frame that left the page before the morph was over", async () => {
+    const region = load()
+
+    morph(region, rendered())
+    region.remove()
+    await nextFrame()
+
+    expect(region.reload).not.toHaveBeenCalled()
+  })
+
+  // What Turbo sends once a morph has gone through an element.
+  const morphed = (target) => target.dispatchEvent(new CustomEvent("turbo:morph-element", { bubbles: true }))
+
+  it("arms the frame again after a morph took its src away", () => {
+    const region = document.getElementById("region")
+    region.removeAttribute("src")
+
+    morphed(region)
+
+    expect(region.getAttribute("src")).toBe("/fragment")
+  })
+
+  it("arms it with the source the new render names", () => {
+    const region = document.getElementById("region")
+    region.removeAttribute("src")
+    region.setAttribute("data-poetry--core--deferred-src-value", "/another")
+
+    morphed(region)
+
+    expect(region.getAttribute("src")).toBe("/another")
+  })
+
+  it("goes back to the placeholder when the morph went through a frame showing its error", () => {
+    const region = document.getElementById("region")
+    fail()
+    // The morph: the server rendered neither the error mark, the card nor a src.
+    region.removeAttribute("data-error")
+    region.querySelector("[data-slot=deferred-error]").remove()
+    region.removeAttribute("src")
+
+    morphed(region)
+
+    expect(document.getElementById("ph").hidden).toBe(false)
+    expect(region.getAttribute("src")).toBe("/fragment")
+    fail()
+    expect(region.querySelectorAll("[data-slot=deferred-error]").length).toBe(1)
+  })
+
+  it("leaves a frame alone when the morph went through an element inside it", () => {
+    const region = load()
+    region.removeAttribute("src")
+
+    morphed(document.getElementById("loaded"))
+
+    expect(region.hasAttribute("src")).toBe(false)
   })
 
   it("retry restores the loading posture and re-arms src", async () => {

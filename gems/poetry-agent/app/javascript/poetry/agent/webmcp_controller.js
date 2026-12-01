@@ -1,5 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
-import { supported, registerTool, validToolName } from "@poetry/agent/adapter"
+import { supported, registerTool, validToolName, waitForToolsUntil } from "@poetry/agent/adapter"
 
 // element -> { hash, controller: AbortController, names: string[] }
 const registrations = new Map()
@@ -23,10 +23,13 @@ const registeredCount = () =>
  * positionally in declared order.
  *
  * Correctness rules the spec makes load-bearing:
- * - Re-registration is skipped while the payload is unchanged (the spec
- *   documents an unregister/quick-re-register race where in-flight args
- *   for the old tool can hit the new tool's schema).
+ * - Re-registration is skipped while the payload is unchanged: a tool
+ *   registered again is a new tool to the browser, and an agent still
+ *   holding the old one from getTools() can no longer execute it.
  * - Never register under Turbo's cache preview.
+ * - While an instance's registrations are on their way the browser is told
+ *   to wait for them, where it knows how: an agent that read the
+ *   document's tools in between would be handed part of the list.
  * - Duplicate names are rejected by the browser; we warn and skip.
  * - A per-document budget caps registrations (each tool costs the agent
  *   context; overlap confuses tool choice).
@@ -132,6 +135,7 @@ export default class extends Controller {
       }
       if (tool.title) definition.title = tool.title
       if (tool.inputSchema) definition.inputSchema = tool.inputSchema
+      if (tool.outputSchema) definition.outputSchema = tool.outputSchema
 
       entry.names.push(name)
       pending.push(registerTool(definition, { signal: controller.signal }).catch((error) => {
@@ -140,10 +144,15 @@ export default class extends Controller {
       }))
     }
 
+    // The browser holds the document's tools as not ready until these
+    // registrations have settled, so a consumer is not handed half of them.
+    const settled = Promise.allSettled(pending)
+    if (pending.length > 0) waitForToolsUntil(settled)
+
     // The registered event carries what the browser ACCEPTED, so it fires
     // once every registration settled (and not at all if this instance
     // unregistered meanwhile).
-    Promise.allSettled(pending).then(() => {
+    settled.then(() => {
       if (registrations.get(this.element) !== entry) return
       this.dispatch("registered", { prefix: "poetry:webmcp", detail: { name: this.nameValue, tools: [...entry.names] } })
     })
@@ -176,6 +185,16 @@ export default class extends Controller {
     this.dispatch("unregistered", { prefix: "poetry:webmcp", detail: { name: this.nameValue, tools: entry.names } })
   }
 
+  /**
+   * Runs one of this element's tools for the browser: finds the controller
+   * and method its `executes` names, checks the arguments against the input
+   * schema, calls the method with them in the schema's order, and hands back
+   * what it returned.
+   *
+   * @param {Object} tool the registered tool, with its executes and inputSchema
+   * @param {Object} args the arguments the agent passed, keyed by parameter name
+   * @returns {Promise<*>} the method's serializable result, a done line, or an "Error:" line
+   */
   async #execute(tool, args) {
     const [identifier, method] = String(tool.executes).split("#")
     const target = this.application.getControllerForElementAndIdentifier(this.element, identifier)

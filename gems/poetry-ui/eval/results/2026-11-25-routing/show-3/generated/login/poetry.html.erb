@@ -1,0 +1,45 @@
+<div class="flex min-h-screen flex-col items-center justify-center gap-8 bg-muted/50 p-6">
+  <div class="flex items-center gap-2">
+    <span class="flex size-9 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+      <%= poetry_icon(name: :building, label: "Acme") %>
+    </span>
+    <span class="text-lg font-semibold tracking-tight">Acme</span>
+  </div>
+
+  <%= poetry_card(title_tag: :h1, class: "w-full max-w-sm") do |card| %>
+    <% card.with_title { "Sign in" } %>
+    <% card.with_description { "Use your work email to access the Acme workspace." } %>
+
+    <%= form_with url: "#", scope: :session, method: :post do |f| %>
+      <div class="space-y-6">
+        <%= poetry_field_group do %>
+          <%= f.input :email, label: "Work email", placeholder: "you@company.com" %>
+
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <%= poetry_label(for_id: "session_password") { "Password" } %>
+              <%= poetry_link(href: "#", underline: :hover, class: "text-sm") { "Forgot password?" } %>
+            </div>
+            <%= f.input :password, as: :password, label: false %>
+          </div>
+        <% end %>
+
+        <%= f.submit "Sign in", class: "w-full" %>
+      </div>
+    <% end %>
+
+    <%= poetry_field_separator do %>Or continue with<% end %>
+
+    <%= poetry_button(variant: :outline, href: "#", class: "w-full") do |button| %>
+      <% button.with_leading { poetry_icon(name: :key) } %>
+      Continue with SSO
+    <% end %>
+
+    <% card.with_footer(class: "border-t justify-center") do %>
+      <p class="text-sm text-muted-foreground">
+        New to Acme?
+        <%= poetry_link(href: "#") { "Request access" } %>
+      </p>
+    <% end %>
+  <% end %>
+</div>

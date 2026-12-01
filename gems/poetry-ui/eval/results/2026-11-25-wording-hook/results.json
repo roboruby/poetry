@@ -1,0 +1,397 @@
+{
+  "schema": "wording-v1",
+  "wordings": {
+    "rails": {
+      "units": 12,
+      "errored": 0,
+      "checked": 6,
+      "checked_last": 6,
+      "by_command": {
+        "poetry": 2,
+        "rails": 4
+      },
+      "pages_with_errors": 1,
+      "errors_left": 2,
+      "median_duration_s": 174.4,
+      "median_turns": 26.0,
+      "cost_usd": 11.02
+    },
+    "poetry": {
+      "units": 12,
+      "errored": 0,
+      "checked": 2,
+      "checked_last": 2,
+      "by_command": {
+        "poetry": 2
+      },
+      "pages_with_errors": 0,
+      "errors_left": 0,
+      "median_duration_s": 178.8,
+      "median_turns": 24.5,
+      "cost_usd": 10.86
+    }
+  },
+  "predictions": {
+    "p1_checks_last_no_less_often": false,
+    "p2_no_more_pages_with_errors": true,
+    "p3_a_unit_takes_less_time": false
+  },
+  "units": {
+    "rails": [
+      {
+        "checked": false,
+        "checked_last": false,
+        "commands": [],
+        "checks": 0,
+        "errors_left": 0,
+        "turns": 20,
+        "cost_usd": 0.6956,
+        "duration_s": 152.2,
+        "artifact": true,
+        "error": null,
+        "task": "login",
+        "trial": "rails-1"
+      },
+      {
+        "checked": true,
+        "checked_last": true,
+        "commands": [
+          "poetry"
+        ],
+        "checks": 1,
+        "errors_left": 0,
+        "turns": 14,
+        "cost_usd": 0.3525,
+        "duration_s": 74.8,
+        "artifact": true,
+        "error": null,
+        "task": "analytics_overview",
+        "trial": "rails-1"
+      },
+      {
+        "checked": true,
+        "checked_last": true,
+        "commands": [
+          "rails"
+        ],
+        "checks": 1,
+        "errors_left": 0,
+        "turns": 17,
+        "cost_usd": 0.6628,
+        "duration_s": 163.2,
+        "artifact": true,
+        "error": null,
+        "task": "billing_settings",
+        "trial": "rails-1"
+      },
+      {
+        "checked": false,
+        "checked_last": false,
+        "commands": [],
+        "checks": 0,
+        "errors_left": 0,
+        "turns": 31,
+        "cost_usd": 1.1704,
+        "duration_s": 290.5,
+        "artifact": true,
+        "error": null,
+        "task": "activity_inbox",
+        "trial": "rails-1"
+      },
+      {
+        "checked": false,
+        "checked_last": false,
+        "commands": [],
+        "checks": 0,
+        "errors_left": 2,
+        "turns": 31,
+        "cost_usd": 0.9901,
+        "duration_s": 247.3,
+        "artifact": true,
+        "error": null,
+        "task": "integrations",
+        "trial": "rails-1"
+      },
+      {
+        "checked": true,
+        "checked_last": true,
+        "commands": [
+          "rails"
+        ],
+        "checks": 1,
+        "errors_left": 0,
+        "turns": 25,
+        "cost_usd": 0.8698,
+        "duration_s": 167.8,
+        "artifact": true,
+        "error": null,
+        "task": "onboarding_checklist",
+        "trial": "rails-1"
+      },
+      {
+        "checked": false,
+        "checked_last": false,
+        "commands": [],
+        "checks": 0,
+        "errors_left": 0,
+        "turns": 9,
+        "cost_usd": 0.2858,
+        "duration_s": 49.8,
+        "artifact": true,
+        "error": null,
+        "task": "pricing",
+        "trial": "rails-1"
+      },
+      {
+        "checked": true,
+        "checked_last": true,
+        "commands": [
+          "rails"
+        ],
+        "checks": 1,
+        "errors_left": 0,
+        "turns": 32,
+        "cost_usd": 1.592,
+        "duration_s": 384.8,
+        "artifact": true,
+        "error": null,
+        "task": "audit_log",
+        "trial": "rails-1"
+      },
+      {
+        "checked": true,
+        "checked_last": true,
+        "commands": [
+          "rails"
+        ],
+        "checks": 1,
+        "errors_left": 0,
+        "turns": 18,
+        "cost_usd": 0.7455,
+        "duration_s": 137.9,
+        "artifact": true,
+        "error": null,
+        "task": "project_detail",
+        "trial": "rails-1"
+      },
+      {
+        "checked": false,
+        "checked_last": false,
+        "commands": [],
+        "checks": 0,
+        "errors_left": 0,
+        "turns": 27,
+        "cost_usd": 0.7973,
+        "duration_s": 180.9,
+        "artifact": true,
+        "error": null,
+        "task": "search_results",
+        "trial": "rails-1"
+      },
+      {
+        "checked": true,
+        "checked_last": true,
+        "commands": [
+          "poetry"
+        ],
+        "checks": 1,
+        "errors_left": 0,
+        "turns": 29,
+        "cost_usd": 1.1474,
+        "duration_s": 245.3,
+        "artifact": true,
+        "error": null,
+        "task": "status_page",
+        "trial": "rails-1"
+      },
+      {
+        "checked": false,
+        "checked_last": false,
+        "commands": [],
+        "checks": 0,
+        "errors_left": 0,
+        "turns": 35,
+        "cost_usd": 1.7136,
+        "duration_s": 353.9,
+        "artifact": true,
+        "error": null,
+        "task": "team_members",
+        "trial": "rails-1"
+      }
+    ],
+    "poetry": [
+      {
+        "checked": false,
+        "checked_last": false,
+        "commands": [],
+        "checks": 0,
+        "errors_left": 0,
+        "turns": 16,
+        "cost_usd": 0.7151,
+        "duration_s": 93.2,
+        "artifact": true,
+        "error": null,
+        "task": "analytics_overview",
+        "trial": "poetry-1"
+      },
+      {
+        "checked": false,
+        "checked_last": false,
+        "commands": [],
+        "checks": 0,
+        "errors_left": 0,
+        "turns": 20,
+        "cost_usd": 0.7491,
+        "duration_s": 159.0,
+        "artifact": true,
+        "error": null,
+        "task": "billing_settings",
+        "trial": "poetry-1"
+      },
+      {
+        "checked": false,
+        "checked_last": false,
+        "commands": [],
+        "checks": 0,
+        "errors_left": 0,
+        "turns": 23,
+        "cost_usd": 0.8122,
+        "duration_s": 147.3,
+        "artifact": true,
+        "error": null,
+        "task": "login",
+        "trial": "poetry-1"
+      },
+      {
+        "checked": false,
+        "checked_last": false,
+        "commands": [],
+        "checks": 0,
+        "errors_left": 0,
+        "turns": 36,
+        "cost_usd": 1.1595,
+        "duration_s": 329.2,
+        "artifact": true,
+        "error": null,
+        "task": "activity_inbox",
+        "trial": "poetry-1"
+      },
+      {
+        "checked": false,
+        "checked_last": false,
+        "commands": [],
+        "checks": 0,
+        "errors_left": 0,
+        "turns": 23,
+        "cost_usd": 1.2047,
+        "duration_s": 333.3,
+        "artifact": true,
+        "error": null,
+        "task": "audit_log",
+        "trial": "poetry-1"
+      },
+      {
+        "checked": false,
+        "checked_last": false,
+        "commands": [],
+        "checks": 0,
+        "errors_left": 0,
+        "turns": 13,
+        "cost_usd": 0.322,
+        "duration_s": 49.4,
+        "artifact": true,
+        "error": null,
+        "task": "pricing",
+        "trial": "poetry-1"
+      },
+      {
+        "checked": false,
+        "checked_last": false,
+        "commands": [],
+        "checks": 0,
+        "errors_left": 0,
+        "turns": 29,
+        "cost_usd": 1.1162,
+        "duration_s": 310.5,
+        "artifact": true,
+        "error": null,
+        "task": "integrations",
+        "trial": "poetry-1"
+      },
+      {
+        "checked": false,
+        "checked_last": false,
+        "commands": [],
+        "checks": 0,
+        "errors_left": 0,
+        "turns": 26,
+        "cost_usd": 0.9001,
+        "duration_s": 126.2,
+        "artifact": true,
+        "error": null,
+        "task": "project_detail",
+        "trial": "poetry-1"
+      },
+      {
+        "checked": false,
+        "checked_last": false,
+        "commands": [],
+        "checks": 0,
+        "errors_left": 0,
+        "turns": 28,
+        "cost_usd": 0.8395,
+        "duration_s": 168.4,
+        "artifact": true,
+        "error": null,
+        "task": "onboarding_checklist",
+        "trial": "poetry-1"
+      },
+      {
+        "checked": false,
+        "checked_last": false,
+        "commands": [],
+        "checks": 0,
+        "errors_left": 0,
+        "turns": 31,
+        "cost_usd": 0.7638,
+        "duration_s": 189.1,
+        "artifact": true,
+        "error": null,
+        "task": "search_results",
+        "trial": "poetry-1"
+      },
+      {
+        "checked": true,
+        "checked_last": true,
+        "commands": [
+          "poetry"
+        ],
+        "checks": 1,
+        "errors_left": 0,
+        "turns": 23,
+        "cost_usd": 0.9612,
+        "duration_s": 226.9,
+        "artifact": true,
+        "error": null,
+        "task": "status_page",
+        "trial": "poetry-1"
+      },
+      {
+        "checked": true,
+        "checked_last": true,
+        "commands": [
+          "poetry"
+        ],
+        "checks": 1,
+        "errors_left": 0,
+        "turns": 30,
+        "cost_usd": 1.3167,
+        "duration_s": 234.6,
+        "artifact": true,
+        "error": null,
+        "task": "team_members",
+        "trial": "poetry-1"
+      }
+    ]
+  }
+}

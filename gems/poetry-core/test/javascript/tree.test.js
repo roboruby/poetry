@@ -5,7 +5,8 @@ import { registerPoetryControllers } from "@poetry/controllers"
 // The Tree engine (the flat-treegrid contract): visibility is
 // every-ancestor-expanded (nested collapsed state survives an ancestor's
 // collapse/expand cycle), arrows walk VISIBLE rows, ArrowLeft walks to
-// the parent from a leaf, Enter toggles expandable rows, the chevron
+// the parent from a leaf, Enter follows a link row's link and toggles any
+// other expandable row, the chevron
 // never steals focus, and expansion state round-trips through
 // aria-expanded + the cancelable-free toggle event.
 
@@ -156,6 +157,75 @@ describe("poetry--core--tree", () => {
 
     expect(el("docs").getAttribute("aria-expanded")).toBe("false")
     expect(toggles).toEqual([{ id: "docs", value: "docs", expanded: false }])
+  })
+
+  // A link row's label is an <a tabindex="-1">: the row is the tab stop,
+  // so Enter on the row is the only way a keyboard follows the link.
+  const linkRows = `
+    <div id="tree" role="treegrid" aria-label="Docs"
+         data-controller="${IDENTIFIER}"
+         data-action="keydown->${IDENTIFIER}#keydown click->${IDENTIFIER}#press">
+      <div id="start" role="row" data-slot="tree-item" aria-level="1" aria-expanded="true" data-expanded=""
+           tabindex="0" data-value="start">
+        <span role="gridcell"><a id="start-link" href="#start" data-slot="tree-item-label" tabindex="-1">Start</a></span>
+      </div>
+      <div id="install" role="row" data-slot="tree-item" aria-level="2" tabindex="-1" data-value="install">
+        <span role="gridcell"><a id="install-link" href="#install" data-slot="tree-item-label" tabindex="-1">Install</a></span>
+      </div>
+      <div id="soon" role="row" data-slot="tree-item" aria-level="2" tabindex="-1" data-value="soon"
+           aria-disabled="true" data-disabled="">
+        <span role="gridcell"><a id="soon-link" href="#soon" data-slot="tree-item-label" tabindex="-1">Soon</a></span>
+      </div>
+    </div>`
+
+  async function mountLinks() {
+    el("host").innerHTML = linkRows
+
+    const followed = []
+
+    el("tree").addEventListener("click", (event) => {
+      const link = event.target.closest("a")
+
+      if (link) followed.push(link.getAttribute("href"))
+      event.preventDefault()
+    })
+    await nextFrame()
+    return followed
+  }
+
+  it("Enter on a link row follows its link", async () => {
+    const followed = await mountLinks()
+    const enter = new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true })
+
+    el("install").focus()
+    el("install").dispatchEvent(enter)
+
+    expect(followed).toEqual(["#install"])
+    expect(enter.defaultPrevented).toBe(true)
+    expect(document.activeElement).toBe(el("install"))
+  })
+
+  it("Enter on a parent that is a link follows the link and leaves it open (the arrows fold it)", async () => {
+    const followed = await mountLinks()
+
+    el("start").focus()
+    press(el("start"), "Enter")
+
+    expect(followed).toEqual(["#start"])
+    expect(el("start").getAttribute("aria-expanded")).toBe("true")
+
+    press(el("start"), "ArrowLeft")
+
+    expect(el("start").getAttribute("aria-expanded")).toBe("false")
+  })
+
+  it("Enter on a disabled row follows nothing", async () => {
+    const followed = await mountLinks()
+
+    el("soon").focus()
+    press(el("soon"), "Enter")
+
+    expect(followed).toEqual([])
   })
 
   it("the chevron toggles without stealing focus (pointerdown prevented, row refocused)", async () => {

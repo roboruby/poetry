@@ -1,6 +1,10 @@
 # frozen_string_literal: true
 
 require "json"
+require "mcp"
+require "active_support/notifications"
+require_relative "tools"
+require_relative "search"
 
 module Poetry
   module Agent
@@ -11,179 +15,30 @@ module Poetry
     # source. Read-only, progressive-disclosure (brief|detailed|full), and
     # verdict-returning (check returns per-finding pass/fail).
     #
-    # Two transports, one server: newline-delimited JSON-RPC 2.0 over stdio
-    # (the `poetry-agent` exe; own the supply chain - no MCP SDK dependency)
-    # and POST JSON-RPC over HTTP ({HTTP}, for the same-origin `/mcp` mount
-    # in-page bridges read). {Server#handle} is a pure request->response
-    # function (testable without either transport); {Server#serve} is the
-    # stdio loop; {Bundled} is the one assembly both transports share.
+    # Two transports, one server, on the official `mcp` gem: the gem speaks
+    # JSON-RPC 2.0, negotiates the protocol version, validates a call's
+    # arguments against the tool's schema and serves Streamable HTTP; this
+    # class owns the roster and the tools. Newline-delimited JSON-RPC over
+    # stdio is the `poetry-agent` exe ({Server#serve}); POST JSON-RPC over
+    # HTTP is {HTTP}, for the same-origin `/mcp` mount in-page bridges read.
+    # {Server#handle} is a pure request->response function (testable without
+    # either transport); {Bundled} is the one assembly both transports share;
+    # {Server#mcp} is the gem's server, open to a host's own tools.
     #
     # v1 is the read/verify surface. The heavier roadmap - verify_screen
     # running the eval gate array, component:// artifact resources, tag
     # browsing, SSE streaming - is maturity-gated and NOT in this cut.
     module MCP
-      # The MCP protocol revision this server negotiates.
-      PROTOCOL_VERSION = "2025-06-18"
+      # The latest MCP protocol revision this server negotiates (the gem's); a
+      # client asking for an older supported revision is answered in that one.
+      PROTOCOL_VERSION = ::MCP::Configuration::LATEST_HANDSHAKE_PROTOCOL_VERSION
       # The serverInfo payload returned by the initialize handshake.
       SERVER_INFO = { "name" => "poetry-agent", "version" => Poetry::Agent::VERSION }.freeze
 
       # Tools that answer a blank brief with guidance of their own (the
-      # block catalog, what to send) rather than a pass.
+      # block catalog, what to send) rather than a pass; their schemas
+      # mark nothing required, so the gem lets the blank call through.
       TOLERATES_BLANK = %w[compose build_page].freeze
-
-      # The tool roster the server advertises (tools/list): MCP Tool-shaped
-      # definitions, read-only by construction.
-      TOOLS = [
-        {
-          "name" => "compose",
-          "description" => "CALL THIS FIRST for every brief, before writing any ERB. Give it the task " \
-                           "text; it routes to the right starting point: a matching vetted block " \
-                           "(returns the full source to adapt in place - the known winning path for " \
-                           "pages) or the matching components for single-component work. Composing a " \
-                           "page from scratch when a block matched is the known losing path.",
-          "inputSchema" => {
-            "type" => "object",
-            "properties" => {
-              "brief" => { "type" => "string",
-                           "description" => "the task text, verbatim (a sentence is enough)" }
-            },
-            "required" => ["brief"]
-          },
-          "annotations" => { "readOnlyHint" => true }
-        },
-        {
-          "name" => "build_page",
-          "description" => "The GUIDED build for a whole SCREEN/page/dashboard - use this over " \
-                           "compose when the job is a full page. Give the intent verbatim; it runs a " \
-                           "five-step workflow and each call returns ONE step plus the exact next call: " \
-                           "probe (host setup) -> plan (page architecture: section order, states, edge " \
-                           "cases) -> direct (theme-derived creative direction) -> snippets (the block/" \
-                           "components to start from) -> verify (the executable check gate). The workflow " \
-                           "is DONE only on a PASS from check - a real verdict, not a claim. Omit step to " \
-                           "start; the entry routes by your verb (review/harden stay read-only). " \
-                           "Out-of-order steps are answered, never refused.",
-          "inputSchema" => {
-            "type" => "object",
-            "properties" => {
-              "intent" => { "type" => "string",
-                            "description" => "the page you are building, verbatim (a sentence is enough)" },
-              "step" => { "type" => "string", "enum" => %w[probe plan direct snippets verify],
-                          "description" => "the workflow step to run; omit to start at the routed entry" },
-              "source" => { "type" => "string",
-                            "description" => "verify step only: the ERB you built, to run through check" }
-            },
-            "required" => ["intent"]
-          },
-          "annotations" => { "readOnlyHint" => true }
-        },
-        {
-          "name" => "list_components",
-          "description" => "List every poetry component (name, helper, one-line surface). Start here " \
-                           "AFTER compose has routed the brief; then describe_component for the full " \
-                           "contract.",
-          "inputSchema" => { "type" => "object", "properties" => {} },
-          "annotations" => { "readOnlyHint" => true }
-        },
-        {
-          "name" => "describe_component",
-          "description" => "The contract for one component. detail: brief (summary), detailed " \
-                           "(+ options/variants/slots), full (+ Stimulus wiring + agent rules).",
-          "inputSchema" => {
-            "type" => "object",
-            "properties" => {
-              "name" => { "type" => "string", "description" => "component name, e.g. button or command_dialog" },
-              "detail" => { "type" => "string", "enum" => %w[brief detailed full], "default" => "detailed" }
-            },
-            "required" => ["name"]
-          },
-          "annotations" => { "readOnlyHint" => true }
-        },
-        {
-          "name" => "check",
-          "description" => "Lint ERB source against the poetry contracts WITHOUT rendering - unknown " \
-                           "components/options/variants/wiring, raw and arbitrary colors (inline styles too), the " \
-                           "! modifier, fake buttons (an inert element with onclick or role=button), icon names, " \
-                           "enum values, " \
-                           "typed-slot props, helper/setter arity, yield-less blocks, setter keywords, " \
-                           "required content blocks, required slots a call never set, and any-of " \
-                           "contracts (Button's visible content, Command's accessible name). Returns a " \
-                           "verdict and findings. Run this as the LAST action after the final edit - " \
-                           "an edit after your last check is unverified.",
-          "inputSchema" => {
-            "type" => "object",
-            "properties" => { "source" => { "type" => "string", "description" => "the ERB template source" } },
-            "required" => ["source"]
-          },
-          "annotations" => { "readOnlyHint" => true }
-        },
-        {
-          "name" => "list_blocks",
-          "description" => "List the vetted composed-screen blocks (name, title, composed components). " \
-                           "compose(brief) routes to the right one automatically; browse here when " \
-                           "you want the full catalog, then describe_block for source.",
-          "inputSchema" => { "type" => "object", "properties" => {} },
-          "annotations" => { "readOnlyHint" => true }
-        },
-        {
-          "name" => "describe_block",
-          "description" => "One block's contract AND its full ERB source, ready to adapt - the " \
-                           "boot-free equivalent of `bin/rails g poetry:block <name>`.",
-          "inputSchema" => {
-            "type" => "object",
-            "properties" => {
-              "name" => { "type" => "string", "description" => "block name, e.g. data-index or app-shell" }
-            },
-            "required" => ["name"]
-          },
-          "annotations" => { "readOnlyHint" => true }
-        },
-        {
-          "name" => "list_recipes",
-          "description" => "List the installable recipes - multi-file payloads beyond components " \
-                           "(skill bundles, scaffold template sets, screen slices) served by the " \
-                           "poetry registry. Install one with `bin/rails g poetry:add <name>` or " \
-                           "any shadcn-compatible client.",
-          "inputSchema" => { "type" => "object", "properties" => {} },
-          "annotations" => { "readOnlyHint" => true }
-        },
-        {
-          "name" => "get_skill",
-          "description" => "A poetry Claude Code skill served at runtime - for hosts where " \
-                           "the installed .claude/skills files are absent (hosted agents, sessions " \
-                           "that never ran the generator). name: poetry (component usage, generated " \
-                           "from this registry), poetry-design (page-composition taste), or " \
-                           "poetry-component (authoring app-owned components). Returns " \
-                           "SKILL.md plus the file index; pass file: to fetch one reference " \
-                           "(e.g. references/forms.md). The installed skills are the same text - " \
-                           "when .claude/skills/poetry exists, read it there instead.",
-          "inputSchema" => {
-            "type" => "object",
-            "properties" => {
-              "name" => { "type" => "string", "enum" => %w[poetry poetry-design poetry-component],
-                          "default" => "poetry" },
-              "file" => { "type" => "string",
-                          "description" => "one skill file, e.g. references/deciding.md " \
-                                           "(omit for SKILL.md + the file index)" }
-            }
-          },
-          "annotations" => { "readOnlyHint" => true }
-        },
-        {
-          "name" => "guidance",
-          "description" => "Curated composition guidance, per topic: 'deciding' = the " \
-                           "which-component decision tree (interaction model first). The same " \
-                           "text the installed usage skill carries - reach it here when the " \
-                           "skill is not installed.",
-          "inputSchema" => {
-            "type" => "object",
-            "properties" => {
-              "topic" => { "type" => "string", "description" => "guidance topic; currently: deciding" }
-            },
-            "required" => ["topic"]
-          },
-          "annotations" => { "readOnlyHint" => true }
-        }
-      ].freeze
 
       # The server: constructed with the registry root (and the host's helper
       # names, so check knows the group/provider helpers - though the
@@ -204,13 +59,22 @@ module Poetry
         # @param helpers [Array<String>, nil] the full set of valid poetry_* helper names;
         #   nil derives it from the registries
         # @param icon_names [Array<String>, nil] the active icon set's names, for icon-value checks
+        # @param icon_aliases [Hash{String => String}, nil] the active set's old names => current
+        #   names, so check warns on a renamed icon instead of rejecting it
+        # @param icon_tags [Hash{String => Array<String>}, nil] the active set's names => the
+        #   words each icon is filed under, which find_icon searches by meaning
+        # @param icon_hint [String, nil] what the active set says it does not draw (brand marks)
         # @param skills [Hash{String => #call}] skill name => a zero-arg callable returning
         #   the skill's file map (see above)
         # @param app_root [String, nil] the host app directory (Dir.pwd for the exe)
         # @param recipes [Array<Hash>] registry-item summaries from the owning gem
-        def self.from_registry(root, helpers: nil, icon_names: nil, skills: {}, app_root: nil, recipes: [])
-          from_registries([root], helpers: helpers, icon_names: icon_names, skills: skills,
-                                  app_root: app_root, recipes: recipes)
+        # rubocop:disable Metrics/ParameterLists
+        def self.from_registry(root, helpers: nil, icon_names: nil, skills: {}, app_root: nil, recipes: [],
+                               icon_aliases: nil, icon_tags: nil, icon_hint: nil)
+          # rubocop:enable Metrics/ParameterLists
+          from_registries([root], helpers: helpers, icon_names: icon_names, skills: skills, app_root: app_root,
+                                  recipes: recipes, icon_aliases: icon_aliases, icon_tags: icon_tags,
+                                  icon_hint: icon_hint)
         end
 
         # Several registry roots as one catalog (Registry.merged: later
@@ -223,11 +87,25 @@ module Poetry
         # @param helpers [Array<String>, nil] the full set of valid poetry_* helper names;
         #   nil derives it from the registries
         # @param icon_names [Array<String>, nil] the active icon set's names, for icon-value checks
+        # @param icon_aliases [Hash{String => String}, nil] the active set's old names => current
+        #   names, so check warns on a renamed icon instead of rejecting it
+        # @param icon_tags [Hash{String => Array<String>}, nil] the active set's names => the
+        #   words each icon is filed under, which find_icon searches by meaning
+        # @param icon_hint [String, nil] what the active set says it does not draw (brand marks)
         # @param skills [Hash{String => #call}] skill name => a zero-arg callable returning
         #   the skill's file map (see above)
         # @param app_root [String, nil] the host app directory (Dir.pwd for the exe)
         # @param recipes [Array<Hash>] registry-item summaries from the owning gem
-        def self.from_registries(roots, helpers: nil, icon_names: nil, skills: {}, app_root: nil, recipes: [])
+        # @param catalog [Poetry::Core::Check::Catalog, #call, nil] what the
+        #   check tool reads against, or a zero-arg callable returning it
+        #   (asked again when the server takes its state from changed
+        #   files); nil builds one from the roots and the icon names given
+        # rubocop:disable Metrics/ParameterLists
+        def self.from_registries(roots, helpers: nil, icon_names: nil, skills: {}, app_root: nil, recipes: [],
+                                 icon_aliases: nil, icon_tags: nil, icon_hint: nil, catalog: nil)
+          # rubocop:enable Metrics/ParameterLists
+          given = { helpers: helpers, icon_names: icon_names, skills: skills, app_root: app_root, recipes: recipes,
+                    icon_aliases: icon_aliases, icon_tags: icon_tags, icon_hint: icon_hint, catalog: catalog }
           committed = Poetry::Core::Registry.merged(roots, source_root: roots.first)
           # The app's own components declare their helpers in source
           # (`helper :name`); a boot-free scan of app_root's component files
@@ -245,13 +123,21 @@ module Poetry
           # valid names with contracts of their own, whether or not the
           # registry is committed - no registry lists a helper method.
           host_helpers = app_root ? Poetry::Core::HostComponents.helper_methods(root: app_root) : nil
-          catalog = Poetry::Core::Check::Catalog.new(committed.entries, helpers: helpers,
-                                                                        helper_entries: helper_entries,
-                                                                        icon_names: icon_names,
-                                                                        helper_args: committed.helper_args,
-                                                                        host_helpers: host_helpers)
+          icons = icon_names && Poetry::Core::Icons::Finder.new(names: icon_names, aliases: icon_aliases || {},
+                                                                tags: icon_tags || {}, hint: icon_hint)
+          catalog = catalog.call if catalog.respond_to?(:call)
+          catalog ||= Poetry::Core::Check::Catalog.new(committed.entries, helpers: helpers,
+                                                                          helper_entries: helper_entries,
+                                                                          icon_names: icon_names,
+                                                                          icon_aliases: icon_aliases,
+                                                                          helper_args: committed.helper_args,
+                                                                          host_helpers: host_helpers,
+                                                                          icon_finder: icons)
+          # The server re-reads these roots when one of their files changes
+          # (see #refreshed_by): the same call again, with what it was given.
           new(entries: committed.entries, catalog: catalog, blocks: committed.blocks || {},
-              root: committed.source_root.to_s, skills: skills, app_root: app_root, recipes: recipes)
+              root: committed.source_root.to_s, skills: skills, app_root: app_root, recipes: recipes, icons: icons)
+            .refreshed_by(Sources.new(roots: roots, app_root: app_root)) { from_registries(roots, **given) }
         end
 
         # The helper each entry names, so an explicit helper list never
@@ -277,8 +163,13 @@ module Poetry
         # @param root [String, nil] the registry root, for boot-free source reads
         # @param skills [Hash{String => #call}] skill name => a zero-arg callable returning the skill's file map
         # @param app_root [String, nil] the host app directory (see above)
-        # @param recipes [Array<Hash>] registry-item summaries (see above)
-        def initialize(entries:, catalog:, blocks: {}, root: nil, skills: {}, app_root: nil, recipes: []) # rubocop:disable Metrics/ParameterLists
+        # @param recipes [Array<Hash>, #call] registry-item summaries (see
+        #   above), or a zero-arg callable returning them, asked the first
+        #   time a tool needs them
+        # @param icons [Poetry::Core::Icons::Finder, nil] the active icon set's finder, or nil
+        #   for a bundle with no icon set (find_icon then says so)
+        def initialize(entries:, catalog:, blocks: {}, root: nil, skills: {}, app_root: nil, recipes: [], icons: nil) # rubocop:disable Metrics/ParameterLists
+          @icons = icons
           @entries = entries
           @catalog = catalog
           @blocks = blocks
@@ -287,7 +178,25 @@ module Poetry
           @skill_files = {}
           @app_root = app_root
           @recipes = recipes
+          @documents = []
         end
+
+        # The three things check can be handed; it needs one.
+        CHECK_INPUTS = %w[source path paths].freeze
+        # What follows the list of states in a plan. A page was drawn with
+        # every step of a checklist "Not started" under a brief that asked
+        # for completion states, and lost every vote on it: a state that is
+        # named and not drawn is undesigned, and nobody can see it work.
+        SHOW_STATES = "Draw them: the sample data holds at least one item in EACH state the brief or this list " \
+                      "names (a checklist with a step done and a step not, an inbox with a row unread). A screen " \
+                      "drawn all in one state leaves the others undesigned."
+
+        # What find_icon answers in a bundle with no icon set.
+        NO_ICON_SET = "find_icon: this bundle has no icon set to search. Add one (gem \"poetry-lucide\" is " \
+                      "the default set) and restart the server."
+        # What find_icon suggests when nothing answered.
+        ICON_HINT = "Say what it draws or what it is used for in one or two plain words (\"trash\", " \
+                    "\"delete\", \"arrow left\"); a set files its icons under everyday words."
 
         # compose routing: the strong-match threshold, and the words
         # too generic to signal a block - connectives, task verbs, and
@@ -310,22 +219,138 @@ module Poetry
           title titles description descriptions action actions
         ].to_set.freeze
 
+        # The gem's configuration for this server: every request runs inside {#notify}.
+        def configuration
+          ::MCP::Configuration.new(around_request: method(:notify))
+        end
+
+        # The event every request to the server is reported as, for a host
+        # that wants to know how its agents use the library.
+        EVENT = "request.poetry_agent"
+
+        # Runs one request inside an ActiveSupport::Notifications event.
+        # The payload says what was asked and by whom: method ("tools/call"),
+        # tool (the tool's name, for a call), client (what the agent named
+        # itself in the handshake, when it did) and error (the gem's error
+        # kind, when the request failed). A tool's arguments are left out:
+        # they can be a whole template.
+        #
+        # @param data [Hash] what the gem knows of the request, filled in as it runs
+        # @return [Object] the request's own result
+        # @example Count tool calls by agent
+        #   ActiveSupport::Notifications.subscribe("request.poetry_agent") do |event|
+        #     StatsD.increment("poetry.tool", tags: ["tool:#{event.payload[:tool]}"]) if event.payload[:tool]
+        #   end
+        def notify(data, &)
+          ActiveSupport::Notifications.instrument(EVENT) do |payload|
+            yield
+          ensure
+            payload.merge!({ method: data[:method], tool: data[:tool_name], client: data[:client],
+                             error: data[:error] }.compact)
+          end
+        end
+
+        # A short name: the default would print every registry entry, every
+        # block and every icon the server holds.
+        #
+        # @return [String]
+        def inspect
+          "#<#{self.class.name} #{TOOLS.size} tools, #{@entries.size} components>"
+        end
+
+        # The gem's server over the roster: JSON-RPC, the protocol
+        # negotiation, the argument validation and the transports are its;
+        # every tool dispatches here. Public so a host can define its own
+        # tools beside Poetry's (an MCP App's among them, see {#apps}).
+        #
+        # @return [::MCP::Server] the server the transports mount
+        def mcp
+          @mcp ||= ::MCP::Server.new(name: SERVER_INFO["name"], version: SERVER_INFO["version"],
+                                     instructions: @instructions,
+                                     capabilities: capabilities, tools: tool_classes,
+                                     resources: @documents.map(&:resource),
+                                     configuration: configuration).tap do |server|
+            server.resources_read_handler(&Apps.reader(@documents)) if @documents.any?
+          end
+        end
+
+        # Sets what the server tells a client about itself on initialize
+        # (see {Instructions}).
+        #
+        # @param text [String, nil] the instructions, or nil for none
+        # @return [self]
+        def instructed(text)
+          @instructions = text
+          @mcp = nil
+          self
+        end
+
+        # What the server tells a client about itself on initialize.
+        #
+        # @return [String, nil]
+        attr_reader :instructions
+
+        # What a refresh takes from the server assembled anew: everything
+        # read from the registries and the app's sources. The instructions,
+        # the Apps documents and the gem's own server object stay.
+        REFRESHED = %i[@entries @catalog @blocks @root @skills @recipes @icons].freeze
+
+        # Keeps the server current with the files it was assembled from. A
+        # server lives as long as an agent's session; before each tool call
+        # it asks whether a registry, a controllers manifest or one of the
+        # app's component or helper sources changed, and when one did it
+        # takes the components, the check's catalog, the blocks, the
+        # recipes, the icons and the skills from a server assembled anew.
+        # A registry caught half-written, or one that no longer parses,
+        # leaves the server answering from its last read, with a line on
+        # stderr.
+        #
+        # @param sources [Sources] the files to watch
+        # @yieldreturn [Server] the server assembled anew from those files
+        # @return [self]
+        def refreshed_by(sources, &assembly)
+          @sources = sources
+          @assembly = assembly
+          @refreshing = Mutex.new
+          self
+        end
+
+        # Serves MCP Apps beside the roster: each document becomes a
+        # `ui://` resource, the server declares the extension, and the
+        # host defines the documents' tools on {#mcp}. Call it before the
+        # server first serves.
+        #
+        # @param documents [Array<Apps::Document>] the documents to serve
+        # @return [self]
+        # @raise [ArgumentError] once the server has served (its capabilities are declared)
+        def apps(*documents)
+          raise ArgumentError, "add apps before the server first serves" if @mcp
+
+          @documents.concat(documents.flatten)
+          self
+        end
+
         # A JSON-RPC 2.0 request hash -> a response hash (or nil for a
         # notification, which gets no reply).
         #
         # @param request [Hash] one parsed JSON-RPC 2.0 request
         # @return [Hash, nil] the response hash, or nil for a notification
         def handle(request)
-          id = request["id"]
-          case request["method"]
-          when "initialize" then result(id, initialize_result)
-          when "tools/list" then result(id, { "tools" => TOOLS })
-          when "tools/call" then result(id, call_tool(request["params"] || {}))
-          when %r{\Anotifications/} then nil
-          else error(id, -32_601, "method not found: #{request["method"]}")
-          end
-        rescue StandardError => e
-          error(id, -32_603, e.message)
+          response = mcp.handle_json(JSON.generate(request))
+          response && JSON.parse(response)
+        end
+
+        # The search over everything this server names: components, blocks,
+        # recipes, the written guidance and icons. What `bin/poetry search`
+        # asks, and what a command offers when a name it was given is none.
+        # Read from the files as they are now, as a tool's answer is.
+        #
+        # @return [Search]
+        def search
+          refresh
+          components = @entries.map { |path, entry| { "name" => title(path), "summary" => summary(entry) } }
+          guides = -> { @skills.to_h { |name, loader| [name, (@skill_files[name] ||= loader.call)] } }
+          Search.new(components: components, blocks: @blocks, recipes: recipes, icons: @icons, guides: guides)
         end
 
         # The thin stdio loop: newline-delimited JSON-RPC in, replies out.
@@ -338,38 +363,71 @@ module Poetry
             line = line.strip
             next if line.empty?
 
-            response =
-              begin
-                handle(JSON.parse(line))
-              rescue JSON::ParserError => e
-                error(nil, -32_700, "parse error: #{e.message}")
-              end
+            response = mcp.handle_json(line)
             next unless response
 
-            output.puts(JSON.generate(response))
+            output.puts(response)
             output.flush
           end
         end
 
         private
 
-        # The initialize result: protocol version, server info and capabilities.
-        def initialize_result
-          {
-            "protocolVersion" => PROTOCOL_VERSION,
-            "serverInfo" => SERVER_INFO,
-            "capabilities" => { "tools" => {} }
-          }
+        # Tools alone, or tools, resources and the Apps extension once a document is served.
+        def capabilities
+          @documents.any? ? Apps.capabilities : ::MCP::Server::Capabilities.new.tap(&:support_tools)
         end
 
-        # Dispatches a tools/call to its tool; missing required arguments answer as an error.
-        def call_tool(params)
-          name = params["name"]
-          arguments = params["arguments"] || {}
+        # The roster as the gem's tool classes, each one calling back here
+        # with the arguments the gem validated against its schema.
+        def tool_classes
+          poetry = self
+          TOOLS.map do |tool|
+            name = tool["name"]
+            schema = JSON.parse(JSON.generate(tool["inputSchema"]), symbolize_names: true)
+            hints = tool.fetch("annotations")
+            annotations = { read_only_hint: hints["readOnlyHint"], destructive_hint: hints["destructiveHint"],
+                            idempotent_hint: hints["idempotentHint"], open_world_hint: hints["openWorldHint"] }
+            ::MCP::Tool.define(name: name, description: tool["description"], input_schema: schema,
+                               annotations: annotations) do |**arguments|
+              poetry.send(:dispatch, name, arguments.transform_keys(&:to_s))
+            end
+          end
+        end
+
+        # Re-reads the files the server was assembled from when one of them
+        # changed since the last tool call (see {#refreshed_by}).
+        def refresh
+          return unless @sources
+
+          @refreshing.synchronize do
+            next unless @sources.changed?
+
+            fresh = @assembly.call
+            REFRESHED.each { |name| instance_variable_set(name, fresh.instance_variable_get(name)) }
+            @skill_files = {}
+          end
+        rescue StandardError => e
+          warn "poetry-agent: the registries changed and could not be read again (#{e.class}: #{e.message}) - " \
+               "still answering from the last read"
+        end
+
+        # Runs one tool; a blank required argument answers as a tool error
+        # (the gem already refused an absent one or a value off the schema).
+        def dispatch(name, arguments)
+          refresh
           if !TOLERATES_BLANK.include?(name) && (missing = missing_arguments(name, arguments)).any?
             return tool_content("#{name}: missing required argument#{"s" if missing.size > 1} " \
                                 "#{missing.join(", ")} (see tools/list for the schema)", error: true)
           end
+          # check reads one of three things, so its schema can require none
+          # of them: nothing at all is refused here, as a missing argument is.
+          if name == "check" && CHECK_INPUTS.all? { |key| Array(arguments[key]).join.strip.empty? }
+            return tool_content("check: missing required argument source, path or paths (see tools/list for " \
+                                "the schema)", error: true)
+          end
+          return screenshot(arguments) if name == "screenshot"
+
           text =
             case name
             when "compose" then compose(arguments)
@@ -380,9 +438,10 @@ module Poetry
             when "list_blocks" then list_blocks
             when "describe_block" then describe_block(arguments)
             when "list_recipes" then list_recipes
+            when "find_icon" then find_icon(arguments)
+            when "report_feedback" then report_feedback(arguments)
             when "get_skill" then get_skill(arguments)
             when "guidance" then guidance(arguments)
-            else return tool_content("unknown tool: #{name}", error: true)
             end
           tool_content(text)
         end
@@ -408,7 +467,7 @@ module Poetry
         # The describe_component tool: a component's contract at the requested detail.
         def describe_component(arguments)
           path = resolve(arguments["name"])
-          return "no such component: #{arguments["name"].inspect} - call list_components" unless path
+          return missing("component", arguments["name"], "list_components") unless path
 
           entry = @entries.fetch(path)
           detail = arguments.fetch("detail", "detailed")
@@ -427,14 +486,43 @@ module Poetry
 
         # The check tool: the lint findings for an ERB source with a PASS or FAIL verdict.
         def check(arguments)
-          findings = Poetry::Core::Check.lint(arguments["source"].to_s, catalog: @catalog)
+          paths = [arguments["path"], *Array(arguments["paths"])].map(&:to_s).reject(&:empty?)
+          return check_files(paths) if paths.any?
+
+          verdict(Poetry::Core::Check.lint(arguments["source"].to_s, catalog: @catalog)) { |finding| "line #{finding.line}" }
+        end
+
+        # The check over files of the app: the run `bin/rails poetry:check`
+        # and `bin/poetry check` make of those files (the library's sweep),
+        # each finding under its file and line. A path is read from the
+        # app's root and nowhere else.
+        def check_files(paths)
+          return "check: this server has no app to read files from - send the template as source:" unless @app_root
+
+          root = Pathname(@app_root).expand_path
+          files = paths.map { |path| root.join(path).expand_path }
+          named = ->(list) { list.map { |file| file.relative_path_from(root) }.join(", ") }
+          outside = files.reject { |file| file.to_s.start_with?("#{root}/") }
+          return "check: #{named.call(outside)} is outside the app" if outside.any?
+
+          missing = files.reject(&:file?)
+          return "check: no such file in the app: #{named.call(missing)}" if missing.any?
+
+          sweep = Poetry::Core::Check::Sweep.new(root: root, catalog: @catalog,
+                                                 compile: Poetry::Core::Check::Compile.tier)
+          findings = sweep.run(files: files.map(&:to_s), app: false).findings
+          verdict(findings) { |finding| "#{Pathname(finding.file).relative_path_from(root)}:#{finding.line}" }
+        end
+
+        # PASS or FAIL with the counts, then each finding at the place the block names.
+        def verdict(findings)
           errors = findings.count { |finding| finding.severity == :error }
-          verdict = errors.zero? ? "PASS" : "FAIL"
           report = findings.map do |finding|
             hint = finding.suggestion ? " (did you mean #{finding.suggestion}?)" : ""
-            "- [#{finding.severity}] line #{finding.line}: #{finding.message}#{hint}"
+            "- [#{finding.severity}] #{yield(finding)}: #{finding.message}#{hint}"
           end
-          (["#{verdict} - #{errors} error(s), #{findings.length - errors} warning(s)"] + report).join("\n")
+          headline = "#{errors.zero? ? "PASS" : "FAIL"} - #{errors} error(s), #{findings.length - errors} warning(s)"
+          ([headline] + report).join("\n")
         end
 
         # The compose router: the unconditional first move. Measured runs
@@ -625,7 +713,8 @@ module Poetry
            "", "To build a NEW page instead, re-call with a build verb."].join("\n")
         end
 
-        # One build_page step by name; an unknown step redirects.
+        # One build_page step by name (the gem refuses a name off the
+        # schema's enum before the call reaches here).
         def run_step(step, intent, arguments)
           case step
           when "probe" then framed(1, "PROBE (host setup)", probe_body, "plan")
@@ -633,7 +722,6 @@ module Poetry
           when "direct" then framed(3, "DIRECT (creative direction)", direct_body, "snippets")
           when "snippets" then framed(4, "SNIPPETS (start-from source)", snippets_body(intent), "verify")
           when "verify" then verify_body(arguments)
-          else redirect_step(step)
           end
         end
 
@@ -641,12 +729,6 @@ module Poetry
         def framed(number, label, body, nxt)
           ["STEP #{number}/5 - #{label}", "", body, "",
            %(NEXT -> call build_page again with step: "#{nxt}" (same intent).)].join("\n")
-        end
-
-        # The answer for an unknown step name.
-        def redirect_step(step)
-          "no such step: #{step.inspect} - the workflow is #{STEPS.join(" -> ")}. " \
-            "Omit step for the guided entry, or pass one of those."
         end
 
         # Step 1: host doctor. Reads what it can from @app_root and degrades
@@ -734,6 +816,7 @@ module Poetry
           lines << ""
           lines << "States a real screen handles (not just the happy path):"
           entry["states"].each { |state| lines << "- #{state}" }
+          lines << SHOW_STATES
           lines << ""
           lines << "Edge cases that bite:"
           entry["edge_cases"].each { |edge| lines << "- #{edge}" }
@@ -872,15 +955,63 @@ module Poetry
           end.join("\n")
         end
 
+        # The registry-item summaries. Where the server was handed a
+        # callable in their place it is asked here, once, the first time a
+        # tool needs them.
+        def recipes
+          @recipes = @recipes.call if @recipes.respond_to?(:call)
+          @recipes
+        end
+
         # The list_recipes tool: one line per recipe.
         def list_recipes
-          return "no recipes in this registry" if @recipes.empty?
+          return "no recipes in this registry" if recipes.empty?
 
-          @recipes.map do |recipe|
+          recipes.map do |recipe|
             targets = recipe["files"].map { |file| file["target"] }.join(", ")
             "- #{recipe["name"]}: #{recipe["title"]} - #{recipe["description"]} [installs: #{targets}]"
           end.join("\n")
         end
+
+        # The report_feedback tool: what got in the way of the task or
+        # could be better, as a link that opens a prefilled issue. Nothing
+        # leaves the server.
+        def report_feedback(arguments)
+          Poetry::Agent::FeedbackReport.new(
+            summary: arguments["summary"], kind: arguments.fetch("kind", "other"), component: arguments["component"],
+            wanted: arguments["wanted"], workaround: arguments["workaround"]
+          ).to_s
+        end
+
+        # The find_icon tool: the icon names that answer a description,
+        # best first, each with the words it is filed under (the ones that
+        # matched ahead of the rest).
+        def find_icon(arguments)
+          return NO_ICON_SET unless @icons
+
+          query = arguments["query"].to_s.strip
+          matches = @icons.find(query, limit: arguments.fetch("limit", Poetry::Core::Icons::Finder::LIMIT))
+          return ["No icon answers #{query.inspect}. #{ICON_HINT}", @icons.hint].compact.join(" ") if matches.empty?
+
+          lines = matches.map { |match| icon_line(match) }
+          asked = query.downcase.scan(/[a-z0-9]+/)
+          named = matches.any? { |match| match[:name].split("-").intersect?(asked) }
+          lines << @icons.hint if @icons.hint && !named
+          example = matches.first[:name]
+          ["#{matches.size} icon#{"s" if matches.size > 1} for #{query.inspect}, best first:", *lines,
+           "Render one with poetry_icon(name: #{icon_symbol(example)}). A name with a hyphen is a quoted " \
+           "symbol, as in poetry_icon(name: :\"circle-alert\")."].join("\n")
+        end
+
+        # One answer: the name, then up to six of its tags (the finder
+        # lists the ones that answered first).
+        def icon_line(match)
+          filed = match[:tags].first(6)
+          filed.empty? ? "- #{match[:name]}" : "- #{match[:name]} (filed under: #{filed.join(", ")})"
+        end
+
+        # An icon name as the Ruby symbol a template writes.
+        def icon_symbol(name) = name.include?("-") ? ":\"#{name}\"" : ":#{name}"
 
         # Runtime skill delivery: the SAME
         # files `rails g poetry:skill` installs, served over MCP for hosts
@@ -930,7 +1061,7 @@ module Poetry
         def describe_block(arguments)
           name = arguments["name"].to_s.tr("_", "-")
           entry = @blocks[name]
-          return "no such block: #{arguments["name"].inspect} - call list_blocks" unless entry
+          return missing("block", arguments["name"], "list_blocks") unless entry
 
           source = Pathname.new(@root).join(entry.fetch("template")).read
                            .sub(/\A<%#\s*poetry:block[^%]*%>\n?/, "").rstrip
@@ -940,6 +1071,20 @@ module Poetry
            "", "Source (adapt freely - the sample content is meant to be replaced):", "", source].join("\n")
         rescue StandardError => e
           "block source unavailable: #{e.message}"
+        end
+
+        # The answer for a name that is none: the names it may mean (an
+        # everyday word for one, a slip of the hand), then where every name
+        # is. A name of the other kind says so: asked for the component
+        # "pricing", the answer is the block.
+        def missing(kind, name, list)
+          meant = search.named(name).map do |result|
+            result.kind == kind ? result.name : "the #{result.kind} #{result.name}"
+          end
+          return "no such #{kind}: #{name.inspect} - call #{list}" if meant.empty?
+
+          names = meant.size > 1 ? "#{meant[0..-2].join(", ")} or #{meant.last}" : meant.first
+          "no such #{kind}: #{name.inspect} - it may be #{names} (#{list} has every name)"
         end
 
         # --- shared projections ---
@@ -971,6 +1116,7 @@ module Poetry
             facets << prop["variants"].join("|") if prop["variants"]
             facets << "required" if prop["required"] && !prop.key?("default")
             facets << "format: #{prop["format"]}" if prop["format"]
+            facets << Poetry::Core::Check::Renames.notice(prop["deprecated"]) if prop["deprecated"]
             suffix = facets.any? ? " (#{facets.join("; ")})" : ""
             description = prop["description"] ? " - #{prop["description"]}" : ""
             "- #{prop["name"]}: #{prop["type"]}#{suffix}#{description}"
@@ -1024,6 +1170,7 @@ module Poetry
           (entry["parts"] || []).each { |part| lines << part_line(part) }
           # The operate surface: the tools an in-page agent may invoke on a
           # rendered instance once the call opts in (webmcp: "name").
+          lines.concat(Poetry::Core::LlmsText.behavior_lines(entry))
           (entry["tools"] || []).each { |tool| lines << tool_line(tool) }
           (entry["agent_rules"] || []).each { |rule| lines << "- RULE: #{rule}" }
           lines
@@ -1040,6 +1187,16 @@ module Poetry
           "- wiring #{controller["identifier"]}: actions #{actions.join(", ")}"
         end
 
+        # The words for a tool's hints: read-only or mutating, then the hints set.
+        def tool_hints(tool)
+          annotations = tool["annotations"] || {}
+          words = [annotations["readOnlyHint"] ? "read-only" : "mutating"]
+          words << "untrusted content" if annotations["untrustedContentHint"]
+          words << "consequential" if annotations["consequentialHint"]
+          words << "debugging" if annotations["debugging"]
+          words
+        end
+
         # One line for a component's WebMCP tool: its name, description and parameters.
         def tool_line(tool)
           schema = tool["inputSchema"] || {}
@@ -1050,8 +1207,7 @@ module Poetry
             facets << "one of #{spec["enum"].join("|")}" if spec["enum"]
             "#{name} (#{facets.join(", ")})"
           end
-          hint = tool.dig("annotations", "readOnlyHint") ? "read-only" : "mutating"
-          facets = [hint]
+          facets = [tool_hints(tool).join(", ")]
           facets << "params: #{params.join(", ")}" if params.any?
           "- tool #{tool["name"]} (#{facets.join("; ")}) - #{tool["description"]} " \
             "[opt in with webmcp: \"name\" on the call; dispatches #{tool["executes"]}]"
@@ -1100,19 +1256,23 @@ module Poetry
         # The registry path whose title matches a name, or nil.
         def path_for(name) = @entries.keys.find { |path| title(path) == name }
 
-        # A JSON-RPC result envelope.
-        def result(id, value) = { "jsonrpc" => "2.0", "id" => id, "result" => value }
-
-        # A JSON-RPC error envelope.
-        def error(id, code,
-                  message)
-          { "jsonrpc" => "2.0", "id" => id, "error" => { "code" => code, "message" => message } }
+        # The screenshot tool: the page as an image the client can show the
+        # model, and the file it was written to for a client that cannot.
+        def screenshot(arguments)
+          size = { width: arguments["width"], height: arguments["height"] }.compact
+          shot = Poetry::Core::Screenshot.new.take(arguments["path"], **size)
+          image = [File.binread(shot.path)].pack("m0")
+          ::MCP::Tool::Response.new(
+            [{ type: "image", data: image, mimeType: "image/png" },
+             { type: "text", text: "#{shot.url} at #{shot.width}x#{shot.height}, saved to #{shot.path}" }]
+          )
+        rescue Poetry::Core::Screenshot::Error => e
+          tool_content(e.message, error: true)
         end
 
         # A tool result with one text content block, flagged when it is an error.
-        def tool_content(text,
-                         error: false)
-          { "content" => [{ "type" => "text", "text" => text }], "isError" => error }
+        def tool_content(text, error: false)
+          ::MCP::Tool::Response.new([{ type: "text", text: text }], error: error)
         end
       end
     end

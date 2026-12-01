@@ -1,0 +1,85 @@
+<% projects = [
+     { title: "Deployment Pipeline Revamp", href: "/projects/deployment-pipeline-revamp",
+       snippet_pre: "Replacing the old ", snippet_match: "deployment", snippet_post: " scripts with a staged rollout that cuts release time from forty minutes to six.",
+       meta: "Engineering team · Updated 2 days ago" },
+     { title: "Zero-Downtime Deployment", href: "/projects/zero-downtime-deployment",
+       snippet_pre: "A blue-green ", snippet_match: "deployment", snippet_post: " strategy for the checkout service, with automatic rollback on failed health checks.",
+       meta: "Platform team · Updated 1 week ago" },
+   ] %>
+<% documents = [
+     { title: "Deployment Runbook", href: "/documents/deployment-runbook",
+       snippet_pre: "Step-by-step instructions for a production ", snippet_match: "deployment", snippet_post: ", including the rollback procedure and on-call escalation path.",
+       meta: "Updated by Priya Nair · 3 days ago" },
+     { title: "Q3 Deployment Checklist", href: "/documents/q3-deployment-checklist",
+       snippet_pre: "Pre-flight checks to run before any ", snippet_match: "deployment", snippet_post: " ships to production this quarter.",
+       meta: "Updated by Jamie Kim · 1 week ago" },
+     { title: "Incident Postmortem: Failed Deployment", href: "/documents/incident-postmortem-failed-deployment",
+       snippet_pre: "Root cause of the failed ", snippet_match: "deployment", snippet_post: " on October 14th and the guardrails added since.",
+       meta: "Updated by Riley Santos · 2 weeks ago" },
+   ] %>
+<% total_results = projects.length + documents.length %>
+
+<div class="mx-auto max-w-3xl space-y-8 p-6">
+  <header class="space-y-4">
+    <div class="space-y-1">
+      <h1 class="text-2xl font-semibold tracking-tight">Search results</h1>
+      <p class="text-sm text-muted-foreground"><%= total_results %> results for “deployment” across projects, documents, and people.</p>
+    </div>
+    <%= form_with(url: "#", method: :get, class: "max-w-md") do %>
+      <%= poetry_search_field(name: "q", label: "Search projects, documents, and people", placeholder: "Search projects, documents, and people…", value: "deployment") %>
+    <% end %>
+  </header>
+
+  <section class="space-y-4" aria-labelledby="projects-heading">
+    <div class="flex items-baseline justify-between gap-4">
+      <h2 id="projects-heading" class="text-base font-semibold tracking-tight">Projects</h2>
+      <span class="text-sm text-muted-foreground"><%= projects.length %> results</span>
+    </div>
+    <%= poetry_item_group do %>
+      <% projects.each_with_index do |result, index| %>
+        <%= poetry_item_separator(key: "separator-#{result[:href]}") if index > 0 %>
+        <%= poetry_item(variant: :outline, media_variant: :icon, tag: :a, href: result[:href], role: "listitem", key: result[:href]) do |item| %>
+          <% item.with_media { poetry_icon(name: :package) } %>
+          <% item.with_title { result[:title] } %>
+          <% item.with_description do %>
+            <%= result[:snippet_pre] %><mark class="rounded-sm bg-accent px-0.5 font-medium text-accent-foreground"><%= result[:snippet_match] %></mark><%= result[:snippet_post] %>
+          <% end %>
+          <p class="text-xs text-muted-foreground"><%= result[:meta] %></p>
+        <% end %>
+      <% end %>
+    <% end %>
+  </section>
+
+  <section class="space-y-4" aria-labelledby="documents-heading">
+    <div class="flex items-baseline justify-between gap-4">
+      <h2 id="documents-heading" class="text-base font-semibold tracking-tight">Documents</h2>
+      <span class="text-sm text-muted-foreground"><%= documents.length %> results</span>
+    </div>
+    <%= poetry_item_group do %>
+      <% documents.each_with_index do |result, index| %>
+        <%= poetry_item_separator(key: "separator-#{result[:href]}") if index > 0 %>
+        <%= poetry_item(variant: :outline, media_variant: :icon, tag: :a, href: result[:href], role: "listitem", key: result[:href]) do |item| %>
+          <% item.with_media { poetry_icon(name: :"book-open") } %>
+          <% item.with_title { result[:title] } %>
+          <% item.with_description do %>
+            <%= result[:snippet_pre] %><mark class="rounded-sm bg-accent px-0.5 font-medium text-accent-foreground"><%= result[:snippet_match] %></mark><%= result[:snippet_post] %>
+          <% end %>
+          <p class="text-xs text-muted-foreground"><%= result[:meta] %></p>
+        <% end %>
+      <% end %>
+    <% end %>
+  </section>
+
+  <section class="space-y-4" aria-labelledby="people-heading">
+    <div class="flex items-baseline justify-between gap-4">
+      <h2 id="people-heading" class="text-base font-semibold tracking-tight">People</h2>
+      <span class="text-sm text-muted-foreground">0 results</span>
+    </div>
+    <%= poetry_empty(media_variant: :icon, title_tag: :h3) do |empty| %>
+      <% empty.with_media { poetry_icon(name: :users) } %>
+      <% empty.with_title { "No people matched" } %>
+      <% empty.with_description { "Nobody on the team has “deployment” in their name, title, or bio. Try a different term, or browse the people directory." } %>
+      <%= poetry_link(href: "/people", underline: :always) { "Browse all people" } %>
+    <% end %>
+  </section>
+</div>

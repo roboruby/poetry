@@ -1,0 +1,199 @@
+<%# Global search results for the query "deployment": matches grouped across
+    projects, documents, and people, each with a context snippet and
+    metadata, per-group counts, and an empty state for the group with no
+    matches. %>
+<div class="mx-auto max-w-5xl space-y-6 p-6">
+  <header class="flex flex-col gap-4">
+    <%= poetry_breadcrumb do |crumb| %>
+      <% crumb.with_item("Home", href: "/") %>
+      <% crumb.with_item("Search results") %>
+    <% end %>
+    <div class="space-y-1">
+      <h1 class="text-2xl font-semibold tracking-tight">Search results</h1>
+      <p class="text-sm text-muted-foreground">11 results for &ldquo;deployment&rdquo; across projects, documents, and people.</p>
+    </div>
+    <%= form_with url: "#", method: :get, class: "flex items-end gap-2" do %>
+      <div class="max-w-md flex-1">
+        <%= poetry_search_field(name: "q", value: "deployment", label: "Search projects, documents, and people", placeholder: "Search projects, documents, and people…") %>
+      </div>
+      <%= poetry_button(type: :submit, variant: :outline) do |button| %>
+        <% button.with_leading { poetry_icon(name: :search) } %>
+        Search
+      <% end %>
+    <% end %>
+    <%= poetry_separator %>
+  </header>
+
+  <div class="space-y-6">
+    <%# Projects: 4 of 4 shown. %>
+    <%= poetry_card(title_tag: :h2) do |card| %>
+      <% card.with_title { "Projects" } %>
+      <% card.with_description { "Project names and descriptions mentioning the term." } %>
+      <% card.with_action { poetry_badge(variant: :secondary) { "4 results" } } %>
+
+      <%= poetry_item_group do %>
+        <%= poetry_item(media_variant: :icon) do |item| %>
+          <% item.with_media { poetry_icon(name: :folder) } %>
+          <% item.with_title { "Deployment Pipeline Revamp" } %>
+          <% item.with_description do %>
+            …rolling out the automated <mark class="rounded px-0.5 bg-primary/15 text-foreground">deployment</mark> pipeline across staging and production so releases ship without a manual sign-off…
+          <% end %>
+          <% item.with_footer do %>
+            <div class="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+              <span class="inline-flex items-center gap-1.5"><%= poetry_avatar(size: :sm) { "PN" } %> Priya Nair</span>
+              <span>Updated 2 days ago</span>
+              <%= poetry_badge(variant: :success) { "Active" } %>
+            </div>
+          <% end %>
+        <% end %>
+        <%= poetry_item_separator %>
+        <%= poetry_item(media_variant: :icon) do |item| %>
+          <% item.with_media { poetry_icon(name: :folder) } %>
+          <% item.with_title { "Customer Portal Redesign" } %>
+          <% item.with_description do %>
+            …blocked on a failing <mark class="rounded px-0.5 bg-primary/15 text-foreground">deployment</mark> step in the CI runner that times out while building the asset bundle…
+          <% end %>
+          <% item.with_footer do %>
+            <div class="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+              <span class="inline-flex items-center gap-1.5"><%= poetry_avatar(size: :sm) { "MT" } %> Morgan Tate</span>
+              <span>Updated 1 week ago</span>
+              <%= poetry_badge(variant: :warning) { "At risk" } %>
+            </div>
+          <% end %>
+        <% end %>
+        <%= poetry_item_separator %>
+        <%= poetry_item(media_variant: :icon) do |item| %>
+          <% item.with_media { poetry_icon(name: :folder) } %>
+          <% item.with_title { "Mobile App v2" } %>
+          <% item.with_description do %>
+            …final <mark class="rounded px-0.5 bg-primary/15 text-foreground">deployment</mark> checklist before the build goes out for App Store review…
+          <% end %>
+          <% item.with_footer do %>
+            <div class="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+              <span class="inline-flex items-center gap-1.5"><%= poetry_avatar(size: :sm) { "AL" } %> Alex Lee</span>
+              <span>Updated 3 days ago</span>
+              <%= poetry_badge(variant: :success) { "On track" } %>
+            </div>
+          <% end %>
+        <% end %>
+        <%= poetry_item_separator %>
+        <%= poetry_item(media_variant: :icon) do |item| %>
+          <% item.with_media { poetry_icon(name: :folder) } %>
+          <% item.with_title { "Internal Tools Migration" } %>
+          <% item.with_description do %>
+            …the new <mark class="rounded px-0.5 bg-primary/15 text-foreground">deployment</mark> target is the shared Kubernetes cluster instead of the legacy VM fleet…
+          <% end %>
+          <% item.with_footer do %>
+            <div class="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+              <span class="inline-flex items-center gap-1.5"><%= poetry_avatar(size: :sm) { "SO" } %> Sam Okafor</span>
+              <span>Updated 5 hours ago</span>
+              <%= poetry_badge(variant: :success) { "On track" } %>
+            </div>
+          <% end %>
+        <% end %>
+      <% end %>
+    <% end %>
+
+    <%# Documents: 5 of 7 shown, with a view-all affordance. %>
+    <%= poetry_card(title_tag: :h2) do |card| %>
+      <% card.with_title { "Documents" } %>
+      <% card.with_description { "Files and pages whose content or title mentions the term." } %>
+      <% card.with_action { poetry_badge(variant: :secondary) { "7 results" } } %>
+      <% card.with_footer do %>
+        <%= poetry_link(href: "#", underline: :always, class: "inline-flex items-center gap-1") do %>
+          View all 7 documents <%= poetry_icon(name: :"arrow-right", class: "size-3.5") %>
+        <% end %>
+      <% end %>
+
+      <%= poetry_item_group do %>
+        <%= poetry_item(media_variant: :icon) do |item| %>
+          <% item.with_media { poetry_icon(name: :"file-text") } %>
+          <% item.with_title { "Deployment Runbook" } %>
+          <% item.with_description do %>
+            …steps for a safe <mark class="rounded px-0.5 bg-primary/15 text-foreground">deployment</mark>, including the rollback plan and the on-call handoff checklist…
+          <% end %>
+          <% item.with_footer do %>
+            <div class="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+              <span>Engineering / Runbooks</span>
+              <span>Edited by Priya Nair</span>
+              <span>2 days ago</span>
+            </div>
+          <% end %>
+        <% end %>
+        <%= poetry_item_separator %>
+        <%= poetry_item(media_variant: :icon) do |item| %>
+          <% item.with_media { poetry_icon(name: :"file-text") } %>
+          <% item.with_title { "Q3 Release Deployment Plan" } %>
+          <% item.with_description do %>
+            …the <mark class="rounded px-0.5 bg-primary/15 text-foreground">deployment</mark> window opens at 6pm UTC and closes once smoke tests pass in production…
+          <% end %>
+          <% item.with_footer do %>
+            <div class="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+              <span>Engineering / Planning</span>
+              <span>Edited by Alex Lee</span>
+              <span>4 days ago</span>
+            </div>
+          <% end %>
+        <% end %>
+        <%= poetry_item_separator %>
+        <%= poetry_item(media_variant: :icon) do |item| %>
+          <% item.with_media { poetry_icon(name: :"file-text") } %>
+          <% item.with_title { "Incident Review: Failed Deployment on Nov 12" } %>
+          <% item.with_description do %>
+            …the <mark class="rounded px-0.5 bg-primary/15 text-foreground">deployment</mark> rolled back automatically after error rates crossed the alert threshold…
+          <% end %>
+          <% item.with_footer do %>
+            <div class="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+              <span>Engineering / Postmortems</span>
+              <span>Edited by Morgan Tate</span>
+              <span>1 week ago</span>
+            </div>
+          <% end %>
+        <% end %>
+        <%= poetry_item_separator %>
+        <%= poetry_item(media_variant: :icon) do |item| %>
+          <% item.with_media { poetry_icon(name: :"file-text") } %>
+          <% item.with_title { "Deployment Checklist Template" } %>
+          <% item.with_description do %>
+            …a reusable checklist for any <mark class="rounded px-0.5 bg-primary/15 text-foreground">deployment</mark>, covering migrations, feature flags, and monitoring…
+          <% end %>
+          <% item.with_footer do %>
+            <div class="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+              <span>Engineering / Templates</span>
+              <span>Edited by Sam Okafor</span>
+              <span>2 weeks ago</span>
+            </div>
+          <% end %>
+        <% end %>
+        <%= poetry_item_separator %>
+        <%= poetry_item(media_variant: :icon) do |item| %>
+          <% item.with_media { poetry_icon(name: :"file-text") } %>
+          <% item.with_title { "Infrastructure Access Policy" } %>
+          <% item.with_description do %>
+            …who can trigger a <mark class="rounded px-0.5 bg-primary/15 text-foreground">deployment</mark> to production and how that access is reviewed quarterly…
+          <% end %>
+          <% item.with_footer do %>
+            <div class="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+              <span>Security / Policies</span>
+              <span>Edited by Dana Park</span>
+              <span>3 weeks ago</span>
+            </div>
+          <% end %>
+        <% end %>
+      <% end %>
+    <% end %>
+
+    <%# People: no matches - an Empty state in place of the row list. %>
+    <%= poetry_card(title_tag: :h2) do |card| %>
+      <% card.with_title { "People" } %>
+      <% card.with_description { "Names, titles, and profile bios mentioning the term." } %>
+      <% card.with_action { poetry_badge(variant: :secondary) { "0 results" } } %>
+
+      <%= poetry_empty(media_variant: :icon) do |empty| %>
+        <% empty.with_media { poetry_icon(name: :users) } %>
+        <% empty.with_title { "No people match “deployment”" } %>
+        <% empty.with_description { "Nobody's name, title, or bio mentions this term. Try a different word, or check the Projects and Documents results above." } %>
+      <% end %>
+    <% end %>
+  </div>
+</div>

@@ -1,0 +1,126 @@
+<%
+  last_checked   = Time.current - 2.minutes
+  investigated_at = Time.current - 2.hours
+  identified_at   = Time.current - 1.hour
+  monitoring_at   = Time.current - 20.minutes
+%>
+<div class="mx-auto max-w-5xl space-y-8 p-6">
+  <header class="flex flex-wrap items-start justify-between gap-4">
+    <div class="space-y-1">
+      <h1 class="text-2xl font-semibold tracking-tight">Acme status</h1>
+      <p class="text-sm text-muted-foreground">Real-time status and 90-day uptime history for every Acme service.</p>
+    </div>
+
+    <%= poetry_dialog(content_class: "sm:max-w-sm") do |dialog| %>
+      <% dialog.with_trigger(variant: :outline) { "Subscribe to updates" } %>
+      <% dialog.with_title { "Subscribe to updates" } %>
+      <% dialog.with_description { "Get an email the moment we post a new incident or update." } %>
+      <%= form_with(url: "#", method: :post, scope: :subscriber, builder: Poetry::Ui::FormBuilder, class: "space-y-4") do |f| %>
+        <%= f.input :email, as: :email, label: "Email address", placeholder: "you@example.com", required: true %>
+        <%= f.submit "Subscribe" %>
+      <% end %>
+    <% end %>
+  </header>
+
+  <section aria-labelledby="overall-status-heading" class="rounded-xl border bg-card p-6">
+    <div class="flex flex-wrap items-center gap-4">
+      <span class="flex size-12 shrink-0 items-center justify-center rounded-full bg-muted">
+        <%= poetry_icon(name: :"triangle-alert", class: "size-6 text-muted-foreground") %>
+      </span>
+      <div class="min-w-0 flex-1 space-y-1">
+        <div class="flex flex-wrap items-center gap-2">
+          <h2 id="overall-status-heading" class="text-2xl font-semibold tracking-tight">Degraded performance</h2>
+          <%= poetry_badge(variant: :warning) { "Partial outage" } %>
+        </div>
+        <p class="text-sm text-muted-foreground">
+          The API is responding slowly for a subset of requests. All other systems are operating normally.
+          Updated <time datetime="<%= last_checked.iso8601 %>"><%= time_ago_in_words(last_checked) %> ago</time>.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="services-heading" class="space-y-4">
+    <h2 id="services-heading" class="text-lg font-semibold tracking-tight">Services</h2>
+    <div class="rounded-xl border">
+      <%= poetry_item_group("aria-label": "Service status") do %>
+        <%= poetry_item(role: "listitem") do |item| %>
+          <% item.with_title { "API" } %>
+          <% item.with_description { "Core REST and GraphQL endpoints." } %>
+          <% item.with_actions do %>
+            <div class="flex items-center gap-4">
+              <%= poetry_meter(label: "API uptime over the last 90 days", value: 99, value_text: "99.42% uptime", class: "w-40") %>
+              <%= poetry_badge(variant: :warning) { "Degraded" } %>
+            </div>
+          <% end %>
+        <% end %>
+        <%= poetry_item_separator %>
+        <%= poetry_item(role: "listitem") do |item| %>
+          <% item.with_title { "Web dashboard" } %>
+          <% item.with_description { "The customer-facing web application." } %>
+          <% item.with_actions do %>
+            <div class="flex items-center gap-4">
+              <%= poetry_meter(label: "Web dashboard uptime over the last 90 days", value: 100, value_text: "99.99% uptime", class: "w-40") %>
+              <%= poetry_badge(variant: :success) { "Operational" } %>
+            </div>
+          <% end %>
+        <% end %>
+        <%= poetry_item_separator %>
+        <%= poetry_item(role: "listitem") do |item| %>
+          <% item.with_title { "Database" } %>
+          <% item.with_description { "Primary and replica data stores." } %>
+          <% item.with_actions do %>
+            <div class="flex items-center gap-4">
+              <%= poetry_meter(label: "Database uptime over the last 90 days", value: 100, value_text: "100% uptime", class: "w-40") %>
+              <%= poetry_badge(variant: :success) { "Operational" } %>
+            </div>
+          <% end %>
+        <% end %>
+        <%= poetry_item_separator %>
+        <%= poetry_item(role: "listitem") do |item| %>
+          <% item.with_title { "Edge network" } %>
+          <% item.with_description { "CDN and static asset delivery." } %>
+          <% item.with_actions do %>
+            <div class="flex items-center gap-4">
+              <%= poetry_meter(label: "Edge network uptime over the last 90 days", value: 99, value_text: "99.98% uptime", class: "w-40") %>
+              <%= poetry_badge(variant: :success) { "Operational" } %>
+            </div>
+          <% end %>
+        <% end %>
+        <%= poetry_item_separator %>
+        <%= poetry_item(role: "listitem") do |item| %>
+          <% item.with_title { "Email delivery" } %>
+          <% item.with_description { "Transactional and notification email." } %>
+          <% item.with_actions do %>
+            <div class="flex items-center gap-4">
+              <%= poetry_meter(label: "Email delivery uptime over the last 90 days", value: 99, value_text: "99.95% uptime", class: "w-40") %>
+              <%= poetry_badge(variant: :success) { "Operational" } %>
+            </div>
+          <% end %>
+        <% end %>
+      <% end %>
+    </div>
+  </section>
+
+  <section aria-labelledby="incident-heading" class="space-y-4">
+    <h2 id="incident-heading" class="text-lg font-semibold tracking-tight">Active incident</h2>
+    <%= poetry_card do |card| %>
+      <% card.with_title { "Elevated API response times" } %>
+      <% card.with_description { "Affecting: API" } %>
+      <% card.with_action do %>
+        <%= poetry_badge(variant: :warning) { "Monitoring" } %>
+      <% end %>
+      <%= poetry_timeline do |timeline| %>
+        <% timeline.with_item(title: "Investigating", time: investigated_at, completed: true) do %>
+          We're investigating reports of slow API responses for a subset of requests.
+        <% end %>
+        <% timeline.with_item(title: "Identified", time: identified_at, completed: true) do %>
+          The elevated latency traces back to a saturated connection pool on the primary API cluster. A fix is rolling out now.
+        <% end %>
+        <% timeline.with_item(title: "Monitoring", time: monitoring_at, completed: true) do %>
+          The fix has been deployed and response times are recovering. We're continuing to monitor before marking this resolved.
+        <% end %>
+      <% end %>
+    <% end %>
+  </section>
+</div>

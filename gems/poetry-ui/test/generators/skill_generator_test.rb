@@ -57,6 +57,26 @@ module Poetry
       assert_file ".claude/skills/poetry-component/references/checklist.md"
     end
 
+    def test_other_agents_get_the_skills_when_asked_or_when_the_app_keeps_a_folder_for_them
+      run_generator
+
+      assert_no_file ".agents/skills/poetry/SKILL.md"
+
+      run_generator %w[--agents-skills]
+
+      claude = File.read(File.join(destination_root, ".claude/skills/poetry/SKILL.md"))
+
+      assert_file ".agents/skills/poetry/SKILL.md", claude
+      assert_file ".agents/skills/poetry-design/references/compose.md"
+      assert_file ".agents/skills/poetry-component/SKILL.md"
+
+      File.write(File.join(destination_root, ".agents/skills/poetry/SKILL.md"), "stale\n")
+      run_generator
+
+      assert_equal claude, File.read(File.join(destination_root, ".agents/skills/poetry/SKILL.md")),
+                   "the folder's presence brings a later run back to it"
+    end
+
     def test_usage_skill_regenerates_from_the_live_registry
       run_generator
 

@@ -12,7 +12,8 @@ module Poetry
       # wiring) or right after paint (:eager). The block is the loading
       # placeholder (a Skeleton renders when absent), and a failed fetch
       # shows a visible, retryable error card instead of silent
-      # blankness.
+      # blankness. Under a morphing refresh the region keeps what it
+      # loaded on screen and is then reloaded and morphed in place.
       #
       # @example
       #   render Poetry::Ui::Deferred::Component.new(src: "/dashboard/activity")

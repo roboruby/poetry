@@ -1,0 +1,295 @@
+# AGENTS.md — poetry-figma
+
+The Figma gem, at the S0 spike. Read the README first; the plan lives in the
+Poetry notes (Components Library - Figma Integration Plan).
+
+## Rules
+
+- **Never delete and recreate a main component, nor its layers.** Update it in
+  place, keeping the node and restyling its children where they stand. Its
+  key is what every instance in every other file links to, and its layers'
+  ids are what every override on those instances is keyed to.
+- **A screen's plan never rewrites the library's variables or text styles**
+  (`owns` in apply.ts: only a plan with components writes them; a screen's
+  only adds what the file lacks). Found the hard way: a page captured
+  without its stylesheet probed every token as black, and applying it
+  repainted the whole default light library black (restored by applying
+  the library plan again). The page capture also refuses a page whose
+  stylesheet defines no `--background`.
+- A page's capture runs in the host's process (`script/screens/capture_page.rb`
+  through `bin/rails runner`) for the host's own data, its sign-in and the
+  icon names. A worktree of a host needs its Tailwind build
+  (`app/assets/builds` is ignored) and cuprite in its bundle; bundle it into
+  `vendor/bundle` so a shared Ruby's gems are not touched.
+- Real pages lay out in ways component previews never do (found on
+  robosite's staff pages, each rule in compiler.rb and real_layout_test.rb):
+  a column held by a max-width keeps its width though declared `w-full`; a
+  block's gaps are measured between in-flow children only (a fixed toast
+  region made a 48 px spacer); a frame that hugs an axis on which every
+  child fills lets the children keep Chrome's size (Figma collapsed a menu
+  to a pixel); inline-level children of a block flow in a row (two links in
+  a cell); a table cell aligns by its `vertical-align`; `flow-end` and
+  `safe` alignments map like `flex-end`; a sticky child drawn over an
+  earlier sibling is placed where it is drawn, out of the flow (a pinned
+  table column); an svg in a box of other proportions is fitted in a frame;
+  an `<img>` of the same origin is carried as an image fill; an instance
+  carries the page's text style, case and decoration where they differ
+  (`textLooks`). Checkbox and Switch have a `checked` axis read from
+  `aria-checked`. An element kept in place but not drawn (`visibility:
+  hidden`, an unchecked box's check) is a hidden layer (`invisible` from
+  the walker, where the hiding starts).
+- What a page's components carry beyond their previews (robosite's staff
+  pages): a select's shown option is a `Value` TEXT property (hint `to:
+  "selected"`, back to ERB as `options: [value]`); a field's placeholder and
+  value are read from its own control, wherever the component wraps it
+  (Search Field); an icon slot a preview leaves empty (a text Button's
+  `leading`) is filled at capture with a marked icon (`data-figma-optional`,
+  hidden again before Chrome's picture), built as a hidden layer with a
+  BOOLEAN property (`<Slot> icon`, the frame's `toggle`), and a page that
+  shows one turns the boolean on (`toggles`) and swaps the icon in. The
+  reader writes a swap only when its icon and every layer above it are
+  visible. A select is as wide as its widest option, which no property
+  carries: a page's select instance keeps Chrome's width. An absolute layer
+  is pinned where Chrome drew it inside its parent (`constraints`: a
+  select's chevron right and centered), so a resized instance keeps it there. Only
+  `position: absolute` is pinned: a sticky cell is drawn against its scroller,
+  and pinned to its row it slid across the job postings table.
+- An underline is drawn as the page draws it: its color where it is not the
+  text's (a link's muted line), its offset and thickness (`underline` on a
+  text, and in an instance's `textLooks`), each set only when it differs.
+  A bare text run in a flex row counts in the row's measured gaps: a
+  margin between a label and its icon (a menu trigger's chevron) is kept.
+- A component a main holds as an instance (a Dropdown Menu's or Sheet's trigger
+  Button, rendered from `with_trigger(**options)`) is placed on a page in its
+  own right: its variant, texts, icon and booleans go to the nested instance
+  (`nested`, by layer name), and the outer instance no longer reads it as
+  content. A placement that fails undoes what its nested ones recorded. On
+  the way back the reader reads an instance's booleans and the components
+  it holds (`nested`), and a slot whose part is a held component comes back
+  as that component's call: `with_trigger(size: :icon, variant: :ghost,
+  label: "...") { poetry_icon(name: :code) }` (`held_call`). An icon-only
+  control's accessible name (`aria-label`) travels in its Label property,
+  its text kept hidden. A slot that renders a component (`SLOT_RENDERS`:
+  every Dialog-family trigger) gets a `held` hint naming the layer its
+  instance becomes, so a Sheet's trigger (a layer named `button`) comes back
+  too. A slot is held by the part named for it first (an alert dialog's
+  `alert-dialog-action` and `alert-dialog-cancel`); the first such component
+  in the part only when it is the component's one slot of its kind, so an
+  alert dialog's trigger (a layer named `button`) is not held.
+- `script/screens/recompile.rb <screen dir> <library plan>` compiles a
+  captured page again from its `facts.json`, without the host app: the
+  quick loop for compiler work on real pages.
+- A screen's closed panels are read open by the walker (`hidden: true`, a
+  `[hidden]` `*-content` part, opted into by `Capture#read(hidden: true)`)
+  and built as hidden layers (`"visible": false`); the compiler lays out
+  their parent from its shown children only. The library capture leaves
+  them out: a component's preview draws what it draws.
+- Every object the applier makes carries its plan id in shared plugin data
+  (namespace `poetry`); lookups go by that id first, then by name.
+- A binding is kept only when the token's value is what Chrome drew. Never bind
+  by matching values alone, except where Chrome's protocol cannot trace a
+  declaration (an input's `::placeholder`), and then only on an exact, unique
+  match, marked `"matched": "value"`.
+- The plugin must stay TypeScript (Figma requires JavaScript); everything that
+  can run outside Figma is Ruby.
+- A variable's value the file changed since its base (shared plugin data
+  `base`, what Poetry last wrote, per mode) is a designer's edit: the applier
+  keeps it until a pull brings it into code, and never writes over it without
+  `--force` (`reconcile` in plugin/src/variables.ts). A token pull always
+  hands the importer the host's whole override set, since the import rewrites
+  `design-overrides.css` from what it is given.
+- A nested instance's properties are part of its variant's fingerprint, so
+  a main that gains a property (Button's "Leading icon", Checkbox's checked
+  axis) made every variant holding one read as a designer's edit (43 in
+  each library, 2026-11-30). When the fingerprint differs, the variant's
+  kept state (`built-state`) decides (`matchesKept` in plugin/src/state.ts):
+  a nested instance's properties count only where then and now both have
+  them.
+- A variant whose fingerprint (shared plugin data `built`, from
+  plugin/src/state.ts) no longer matches is a designer's edit: never rebuild
+  it unless the plan now draws the same values (`matchesPlan`) or `--force`.
+  Built nodes carry their plan path (`path`); `sources.json` maps each path's
+  values to the theme rule behind them, so a capture must write it whenever
+  the plan is meant to be pulled against.
+
+## Figma behaviors measured here (2026-11-28, Starter plan)
+
+- `networkAccess.allowedDomains` rejects IP addresses; list `http://localhost:4141`.
+- A paint bound to a color variable takes the variable's alpha when first
+  assigned; assign again with the opacity to keep it (`setPaints` in apply.ts).
+  It is drawn at the paint's opacity, never the variable's alpha, so the
+  compiler gives a bound paint the token's alpha times the element's opacity.
+- A variant cannot read `componentPropertyDefinitions`; its set owns them.
+- `createSlot()` names its property after the layer; rename after building. Renaming the
+  property renames the slot layer too, so slots read back by their property name.
+- Starter allows one mode per collection (`addMode` throws "Limited to 1 modes only").
+- `new Function` runs in the plugin sandbox, so `eval` works on every plan.
+- A slot inside a slot (Breadcrumb's separators, in its items) is accepted by
+  `createSlot()`, but Figma later turns it into a plain frame on its own,
+  leaving its property orphaned; the applier builds it as a frame from the
+  start, named for its slot in plugin data.
+- When a color variable's value changes, Figma puts every paint bound to it
+  back to the variable's own alpha: a token edit turns each hover's
+  primary at 90% solid. The applier (and every pull and review) restores
+  those opacities from the variant's built state (`restoreBoundOpacity`).
+- A variant the plan no longer has is removed at the next apply, unless a
+  designer edited it (then it is kept and reported).
+- An instance takes each bound paint at its variable's own alpha, not its
+  main's opacity (a success badge at 10% comes out solid); `buildInstance`
+  copies the main's opacities back (`matchMainOpacity`).
+- In an instance: text properties, slots (`appendChild` into an instance's
+  SLOT works on Starter), swaps, a sublayer's visibility, the root's fills,
+  strokes and effects, and a text layer's fills can all be overridden. A
+  hidden child of a Figma grid still holds its column's width: an absent
+  slot is emptied, not hidden. A child set to fill vertically in a grid row
+  that hugs collapses the row: a stretched grid item keeps Chrome's height.
+- `size()` sets sizing modes only; an instance with a fixed size is resized
+  first in `buildInstance`.
+- A component built with paths is updated in place, never cleared
+  (`updateRoot`, `reconcileChildren`, `update`): each kept layer, matched
+  by its name and its place among same-named siblings (a slot by its slot),
+  is restyled where it stands; new layers are built, the rest removed, and
+  the order is the plan's. Figma keys an instance's overrides to the main's
+  layer ids, so a layer made new loses every override a designer set on it
+  in every file (a title's color, a hidden description, a slot's content).
+  Measured on the pricing screen: in place keeps them all through a change
+  to Card's padding, title style and layers; a fresh rebuild loses them.
+  `--fresh` clears and builds from nothing, as before, as an escape hatch.
+- Whatever an update sets must also be reset when the plan drops it: text
+  case, decoration and the `property` plugin data are set every time, and
+  a text that filled its row and no longer does lets go of FILL first. A
+  frame's corners are set even when the plan has no radius (square), and a
+  field the plan no longer binds (radius, gap, padding, size) lets go of its
+  variable first (`release`): a library applied over another theme's kept
+  the old theme's rounded corners on every square button.
+- A kept text bound to a TEXT property is left to the property: setting its
+  characters rewrites the default every variant of the set shares (the last
+  variant updated won, and Field's other variants showed its description).
+  `ensureProperty` sets the default back to the plan's when they differ.
+- Setting a text's `textCase` at all, even to the value its style already
+  has, unlinks the text from its style (measured; `textDecoration` set to
+  the same value does not). Compare before setting either. The first
+  library run in place set it unconditionally and left 847 of 850 texts
+  unlinked with no visible difference: count linked texts after any
+  change to `styleText`, since parity cannot see it.
+- A kept grid's children still sit in their old cells, and Figma refuses a
+  row or column count that would delete an occupied one: the counts are
+  set where they can be, and `placeGrid` (which parks every child in a
+  spare row, resets spans, then places them) sets the plan's counts last.
+  Switching the grid out of GRID and back to free the cells loses its
+  columns.
+- Slots survive a fresh rebuild too (`clear` sets them aside, `buildFrame`
+  reuses them, `dropUnusedSlots` removes the rest).
+- After a rebuild the applier removes TEXT, BOOLEAN and INSTANCE_SWAP
+  properties the plan no longer has.
+- A text bound to a TEXT property has one decoration across its whole set:
+  underlining it in one variant underlines it in every variant (measured,
+  with `textDecoration` and with a range alike). Link's underline axis
+  cannot show per variant; the set's default variant decides
+  (`ctx.atDefault`), so the result no longer depends on which variant was
+  applied last.
+- Figma draws no tabular figures (the plugin API reads OpenType features
+  but cannot set them): a line set in `tabular-nums` keeps Chrome's width
+  (Citation's number). A single line at a fixed width does not wrap
+  (auto-resize NONE, at its own line height: Chrome's run height is the
+  glyphs' box, shorter, and rows shrank when it was used).
+- A single line whose box hugs it takes its alignment from where its
+  parent sets the box, not from its CSS `text-align` (`hugging_align`). In
+  Chrome such a box has no room to align in; Figma widens it to the next
+  whole pixel, so the letters must sit on the side the parent sets the box
+  against. A button that hugs its label starts it at its padding: left (a
+  centred label started up to half a pixel right of Chrome's and every
+  letter's edge differed; Mira's default-size buttons 9.1% to 4.0% from
+  Chrome). A calendar's day is centred in its cell: centred. A Button
+  instance stretched wider than it hugs (down a vertical toolbar, a
+  full-width button) centres its label's box, but its main hugs and sets
+  the label left: the instance carries `align` (`stretched_align`, both
+  compilers) and the applier sets it on the hugging lines directly under
+  its root (`alignLines`), or puts the main's back where the plan has
+  none (setting them left made the vertical toolbar worse). Pinning
+  the label to Chrome's width would also fix the button's width, but the
+  label would stop growing when a designer edits it.
+- Chrome draws light text on a dark fill heavier than Figma does, with or
+  without `-webkit-font-smoothing: antialiased` on the capture page
+  (measured on Mira's filled buttons, about 20% either way). Smoothing
+  thins dark text on light (an outline button 3.9% to 1.0%) but left the
+  median where it was, so the capture page keeps Chrome's default.
+- Still the library's long tail: Field's setting variant shows another
+  variant's description (a set's TEXT property has one default), Tag
+  Group's tags wrap (their texts are a nested component's, rounded up to
+  whole pixels), and Data Table and Pagination hold nested components
+  whose content the library compiler carried only partly: a nested
+  instance now takes its field's value or placeholder and its leading icon
+  (swap and boolean) from its component's code hints (`nested_content`),
+  and its trailing one: the capture fills `trailing` as it does `leading`,
+  each mark naming its slot, which tells the two apart in their shared
+  `icon` part (`slot_icon`, roles `icon:<part>:<slot>`), and an icon goes to
+  the slot on its side of the text (`sided_icon`). An icon form holding
+  text (a pager's page number) is carried too: the capture gives each
+  icon-only variant the text form's label, hidden, with a "Text" boolean,
+  and its icon an "Icon" boolean on by default (`give_icon_forms_text`); a
+  page or nested instance holding text and no icon turns Text on, Icon off.
+- Figma draws a shadow's spread (a focus ring: a 3 px spread, no blur) only
+  on a frame that clips its content and has a fill: measured on the
+  Popover's focused input, neither alone draws it. A frame with a spread
+  shadow clips, and takes a 1% white fill if it has none; the library's
+  median went from 3.27% to 2.39%.
+- A variant the applier removes stays alive as a component with no parent
+  (not marked removed), and instances elsewhere keep drawing it: Field held
+  Checkbox's and Switch's variants from before their checked axis and read as
+  edited. A variant holding an instance of a parentless component is rebuilt,
+  with a warning, whatever else it holds (`holdsRemoved`).
+- Redrawing an icon component (its children removed and drawn again from a
+  new svg) drops every color its instances were given, since those
+  overrides are keyed to the old shapes' ids: every icon-only Button's icon
+  went black when a capture mark in the svg changed its hash (2026-11-30).
+  The walker strips the capture's marks from svg markup; the applier keeps
+  an icon whose new svg draws the same shapes (`drawing`), and marks every
+  variant drawing an icon it does redraw as stale, to be rebuilt
+  (`markUsersStale`). The mark lives on the variant, not in the apply: the
+  `--code` route applies the icons in one call and each component in its
+  own, so a set of icons redrawn in this apply was empty by the time a
+  component's call ran, and nothing was rebuilt (2026-12-01).
+- A screen's plan uses the library's icons as they are drawn and only adds
+  the ones the file lacks, as it does variables and text styles. A page
+  draws an icon at its own size (robosite's Organizations drew its check at
+  16px, the library at 14px); redrawing it on every screens apply turned
+  every check and chevron in robosite's library black, and the 12px chevron
+  shrank Select's. A screen instance is resized from the library's drawing.
+- Figma reloads a development plugin's code only when the plugin is launched;
+  send the applier with `--code` to iterate without a relaunch.
+- `figma.root.name` is read-only to a plugin; assigning it is silently
+  ignored. The applier marks the file's root instead (`library`, e.g.
+  `vega·dark`, in the `poetry` shared plugin data) and names the page.
+
+## Themes and color modes
+
+Each theme and color mode is its own library file, since Starter keeps one
+variable mode: `script/library/capture.rb --theme vega --mode dark` writes
+`tmp/themes/vega-dark` (default light stays in `tmp/library`). The theme is
+compiled after `Rails.application.eager_load!`; compiled lazily it misses
+selectors. Before applying, make sure the plugin runs in the file holding
+that library (its mark), or in a new empty file: applying into the wrong
+file rewrites that file's components.
+
+Right after a plugin closes, a command can be lost to the long-poll it left
+open at the bridge (a 504 after the wait). `send apply` resends; ask a
+read-only eval again. Close the plugin before moving to another tab: the
+bridge cannot tell which file answers.
+
+A command whose caller got a 504 is dropped by the bridge, never handed to
+a plugin later; a late result is dropped too. Found the hard way
+(2026-11-30): a round's tab switch failed and left the plugin closed, the
+next commands queued, and the plugin opened in another tab an hour later
+ran them all there (setup slices renamed the spike file's page, marked it
+for robosite and added styles and icons). The same week a page round, run
+without switching tabs, applied robosite's pages into the default light
+file and marked it robosite·light, after which the robosite library itself
+went there. The applier now refuses a plan whose library is not the file's
+mark (`libraryRefusal` in plugin/src/files.ts); an unmarked file that
+already holds a Poetry library takes one only with `--adopt`. A script
+moving tabs checks `figma_tab`'s exit status and stops when it fails.
+
+## Gates
+
+`bundle exec rake` (tests + RuboCop) and `bundle exec rake plugin:test`.

@@ -1,0 +1,467 @@
+<% content_for :title, "Command Line" %>
+<% content_for :breadcrumb do %>
+  <%= poetry_breadcrumb do |crumb| %>
+    <% crumb.with_item("Docs", href: introduction_path) %>
+    <% crumb.with_item("Command Line") %>
+  <% end %>
+<% end %>
+<%
+  # Heredocs live inside ONE scriptlet tag; keep ERB delimiters out of them.
+  # The tables below are made from the command line's own manifest
+  # (Poetry::Core::CLI.manifest), so the page cannot name a command, an
+  # option or an error code the tool does not have.
+  first_source = <<~CODE
+    bin/poetry                                          # every command, one line each
+    bin/poetry start a pricing page with three plans    # where to begin
+    bin/poetry search modal                             # what Poetry calls it, and what reads it
+    bin/poetry show button                              # one component's contract
+    bin/poetry icons delete                             # an icon by what it should mean
+    bin/poetry check app/views/orders/index.html.erb    # PASS or FAIL, with each finding
+    bin/poetry help show                                # what one command takes
+  CODE
+  search_source = <<~CODE
+    $ bin/poetry search modal confirm delete
+    6 results for "modal confirm delete", best first:
+      bin/poetry show alert_dialog               component: A modal dialog that interrupts the user and expects a response.
+      bin/poetry show destructive-panel --block  block: Destructive panel (a whole section, with its source)
+      bin/poetry show dialog                     component: A window overlaid on the page for content that requires attention.
+      bin/poetry show sheet                      component: A dialog that slides in from a screen edge.
+      bin/poetry show command_dialog             component: The command palette in a modal dialog, summonable from anywhere.
+      bin/poetry icons modal confirm delete      icon: delete, strikethrough, eraser - poetry_icon(name: :delete)
+  CODE
+  show_source = <<~CODE
+    $ bin/poetry show badge stat
+    # badge (`poetry_badge`)
+    A small count or status descriptor.
+    - content block REQUIRED (the visible status text)
+    - variant: symbol (default|secondary|destructive|outline|ghost|link|success|warning|info) - The intent axis; ...
+    - href: string - Renders the pill as a real <a> - a navigational chip; ...
+
+    # stat (`poetry_stat`)
+    A single KPI: a muted label over a large metric value.
+    ...
+
+    The rest of badge (4 rules, 1 part): bin/poetry show badge --detail full
+    The rest of stat (4 rules, 6 parts): bin/poetry show stat --detail full
+  CODE
+  check_source = <<~CODE
+    bin/poetry check                                    # the whole app
+    bin/poetry check app/views/orders/index.html.erb    # one template, or several
+    bin/poetry check --changed                          # what changed since the last commit
+    bin/poetry check app/views/orders/index.html.erb --since HEAD   # only what the edit brought in
+    bin/poetry check --since origin/main                # only what the branch brought in
+    bin/poetry check --design                           # add the design tier's warnings
+    bin/poetry check --changed --boot                   # the same run, made by the booted app
+  CODE
+  writing_source = <<~CODE
+    $ bin/poetry add button --dry-run
+          create  app/components/poetry/ui/button/component.rb
+          create  app/components/poetry/ui/button/style.rb
+           force  config/poetry_components.yml
+
+    Dry run: nothing was written. It would:
+      create  app/components/poetry/ui/button/component.rb
+      create  app/components/poetry/ui/button/style.rb
+      update  config/poetry_components.yml
+
+    $ bin/poetry editor
+    Error: bin/poetry-check-hook differs from what the command would write; nothing was written
+
+      bin/poetry editor --force  (overwrite them)
+      bin/poetry editor --dry-run  (what it would write)
+  CODE
+  doctor_source = <<~CODE
+    $ bin/poetry doctor
+    ok    gems         6 gems at #{Poetry::Core::VERSION}
+    ok    launcher     bin/poetry runs the bundle's poetry
+    ok    registry     the app has no components of its own to commit
+    ok    controllers  the app commits no controllers manifest
+    ok    mcp          `bin/poetry mcp` starts and lists 13 tools
+    FAIL  hook         bin/poetry-check-hook is not the script this version writes (an earlier one boots the app for every edit)
+          fix: bin/rails g poetry:editor
+    ok    hook         .claude/settings.json runs it after an edit and at the finish
+    ok    agents       AGENTS.md's Poetry section is this version's
+    ok    skills       .claude/skills holds this version's skills
+    skip  csp          the app sends no Content Security Policy
+    skip  morphing     the app uses no optimistic form
+
+    1 failing, 0 to look at, 8 ok
+  CODE
+  success_source = <<~CODE
+    $ bin/poetry check app/views/orders/index.html.erb --json
+    {
+      "poetry": 1,
+      "type": "check",
+      "data": {
+        "verdict": "FAIL",
+        "errors": 1,
+        "warnings": 0,
+        "known": 0,
+        "files": 1,
+        "since": null,
+        "booted": false,
+        "findings": [
+          { "rule": "unknown-variant", "severity": "error", "line": 1,
+            "file": "app/views/orders/index.html.erb",
+            "message": "variant: \\"nope\\" is not a poetry_button variant (default, destructive, ...)" }
+        ],
+        "notes": [],
+        "text": "FAIL - 1 error(s), 0 warning(s)\\n- [error] app/views/orders/index.html.erb:1: ...",
+        "tool": "check",
+        "commands": {}
+      },
+      "meta": { "version": "#{Poetry::Core::VERSION}", "ok": false }
+    }
+    $ echo $?
+    1
+  CODE
+  failure_source = <<~CODE
+    $ bin/poetry describe button --json
+    {
+      "poetry": 1,
+      "error": "\\"describe\\" is not a command",
+      "code": "ERR_UNKNOWN_COMMAND",
+      "suggestions": [
+        { "run": "bin/poetry show button", "reason": "what describe is called here" }
+      ]
+    }
+  CODE
+  mcp_source = <<~CODE
+    bin/poetry mcp                      # the same server as: bundle exec poetry-agent
+    /path/to/your/app/bin/poetry mcp    # from any folder, for a tool configured for the whole user
+  CODE
+%>
+
+<div class="flex flex-col gap-8">
+  <header class="flex flex-col gap-3">
+    <h1 class="text-4xl font-semibold tracking-tight">Command Line</h1>
+    <p class="max-w-2xl text-lg text-muted-foreground">
+      <code>bin/poetry</code> is one front door to what Poetry answers from a
+      terminal: where to begin a page, what a component takes, the linter's
+      verdict. An agent with a shell and no MCP connection uses it, and so
+      does a person.
+    </p>
+  </header>
+
+  <section class="flex flex-col gap-4">
+    <%= poetry_typeset(preset: "docs", class: "max-w-2xl") do %>
+      <h2 id="launcher">The launcher</h2>
+      <p>
+        <code>bin/rails g poetry:install</code> writes <code>bin/poetry</code>
+        into the app, beside <code>bin/rails</code>. It runs the version of
+        Poetry your bundle holds, so the answers are for the components you
+        have. Run it as <code>bin/poetry</code>: a bare <code>poetry</code> on
+        your path may be another program of that name.
+      </p>
+    <% end %>
+    <%= poetry_code_block(code: first_source, language: "shell", label: "A first look") %>
+  </section>
+
+  <section class="flex flex-col gap-4">
+    <%= poetry_typeset(preset: "docs", class: "max-w-3xl") do %>
+      <h2 id="commands">The commands</h2>
+      <p>
+        The reading commands are the tools of the
+        <%= link_to "MCP server", mcp_path %>, asked from a shell. The same
+        server answers both, so an answer is the same either way, and a
+        command's options are its tool's inputs (<code>check</code> takes
+        more: see <a href="#check">the check</a>). <code>search</code> is the
+        one command no tool answers: see
+        <a href="#finding">finding and reading</a>. Where an agent has the MCP
+        tools, they are the better route: one process serves the whole
+        session, where each command starts one and reads the registries again.
+      </p>
+      <div class="overflow-x-auto"><table class="min-w-[40rem]">
+        <thead>
+          <tr><th>Command</th><th>What it answers</th><th>MCP tool</th></tr>
+        </thead>
+        <tbody>
+          <% @manifest.fetch("commands").each do |command| %>
+            <tr>
+              <td><code><%= command.fetch("name") %></code></td>
+              <td><%= command.fetch("summary") %></td>
+              <td>
+                <% command.fetch("tools", []).each_with_index do |tool, index| %><%= ", " unless index.zero? %><code><%= tool %></code><% end %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table></div>
+      <p>
+        An answer written for an MCP caller names tools. Printed at a
+        terminal, it ends with the line to type for each tool it names.
+      </p>
+    <% end %>
+  </section>
+
+  <section class="flex flex-col gap-4">
+    <%= poetry_typeset(preset: "docs", class: "max-w-3xl") do %>
+      <h2 id="finding">Finding and reading</h2>
+      <p>
+        <code>bin/poetry search</code> answers one question: what does Poetry
+        call the thing you have a word for. It is one list over the
+        components, the blocks, the recipes, the written guidance and the
+        icons, best first. Each line begins with the command that reads the
+        result, so every line runs as printed.
+      </p>
+    <% end %>
+    <%= poetry_code_block(code: search_source, language: "shell", label: "bin/poetry search") %>
+    <%= poetry_typeset(preset: "docs", class: "max-w-3xl") do %>
+      <ul>
+        <li>A word from elsewhere finds its name here: a modal is a Dialog or an Alert Dialog, a snackbar is a Toast, a navbar is the Navigation Menu.</li>
+        <li>A word nothing holds is read as the name nearest it, and the answer says so: <code>"buton" was read as "button".</code></li>
+        <li>The list holds ten results unless <code>--limit</code> says otherwise. A list that was cut says how many there were, with the line that prints them all.</li>
+        <li><code>--kind</code> lists one kind alone: <code>component</code>, <code>block</code>, <code>recipe</code>, <code>guide</code> or <code>icon</code>.</li>
+        <li>A result for the written guidance says how long the file is. A family's file holds every component of the family in full; <code>show</code> prints one.</li>
+        <li>For a whole task, <code>bin/poetry start</code> is the first move. A search of four words or more names it.</li>
+      </ul>
+      <p>
+        <code>bin/poetry show</code> prints what a call needs: what the
+        component requires, its options with their values, and its slots. It
+        takes several names in one call. The answer ends with the line that
+        prints the rest of each component (its rules, parts and wiring) and
+        says how much that is. A name that is neither a component nor a block
+        is refused with the names it most likely meant.
+      </p>
+    <% end %>
+    <%= poetry_code_block(code: show_source, language: "shell", label: "bin/poetry show") %>
+  </section>
+
+  <section class="flex flex-col gap-4">
+    <%= poetry_typeset(preset: "docs", class: "max-w-3xl") do %>
+      <h2 id="check">The check</h2>
+      <p>
+        <code>bin/poetry check</code> makes the run
+        <code>bin/rails poetry:check</code> makes, and does not boot the app
+        to make it, so one template is answered for in a fraction of the time
+        a boot takes. Named files are checked alone. With none, the whole app
+        is swept, and the findings that belong to no one template are added:
+        a token name your stylesheets share with Poetry's, a committed
+        registry or controllers manifest gone stale.
+      </p>
+    <% end %>
+    <%= poetry_code_block(code: check_source, language: "shell", label: "bin/poetry check") %>
+    <%= poetry_typeset(preset: "docs", class: "max-w-3xl") do %>
+      <p>
+        Set against a revision with <code>--since</code>, a warning the file
+        already held there is counted and not listed, so the report is of
+        what the edit brought in. An error is always listed.
+        <code>--changed</code> reads the files changed since the revision,
+        and the ones git does not track yet. These are the rake task's
+        <code>POETRY_CHECK_SINCE</code>, <code>POETRY_CHECK_CHANGED</code>,
+        <code>POETRY_CHECK_DESIGN</code> and <code>POETRY_CHECK_JSON</code>
+        as options; the task and its switches work as they did.
+      </p>
+      <h3 id="check-reads">What it reads</h3>
+      <p>
+        With the app not booted, the check reads what is committed, the way
+        the <%= link_to "MCP server", mcp_path %> does. The two hold one
+        catalog, so the command and the server's <code>check</code> tool say
+        the same thing of the same file.
+      </p>
+      <ul>
+        <li>
+          <strong>Poetry's components</strong> come from the registries the
+          gems in your bundle publish.
+        </li>
+        <li>
+          <strong>Your own components</strong> come from
+          <code>config/component_registry.yml</code>, which
+          <code>bin/rails poetry:registry</code> writes. After changing one,
+          write the file again: until then the check holds the contract it
+          had. An app that never wrote the file has its
+          <code>helper :name</code> declarations read from source, which
+          makes the names valid and leaves their options unchecked.
+        </li>
+        <li>
+          <strong>Icons</strong> come from every icon gem in the bundle. The
+          active set is the one your configuration names
+          (<code>icon_library = :tabler</code>, read from
+          <code>config/</code>). A set your app registers itself is known by
+          its key, and an icon of it is checked for the shape of its name
+          alone.
+        </li>
+        <li>
+          <strong>A component template that does not compile under
+          Herb</strong> is a warning. Only a booted app knows it renders
+          through Herb, which makes the same finding an error.
+        </li>
+      </ul>
+      <p>
+        <code>--boot</code> hands the run to the app itself
+        (<code>bin/rails poetry:check</code>) and prints its findings in the
+        same shape. It is slower by the time your app takes to boot, and it
+        knows all four of those as the running app does. Use it where the
+        verdict gates something: the <%= link_to "check hook", editors_path(anchor: "hook") %>
+        runs the plain check after each edit and the booted one once, when
+        the agent is about to finish.
+      </p>
+    <% end %>
+  </section>
+
+  <section class="flex flex-col gap-4">
+    <%= poetry_typeset(preset: "docs", class: "max-w-3xl") do %>
+      <h2 id="writing">The commands that write</h2>
+      <p>
+        <code>add</code>, <code>update</code>, <code>install</code>,
+        <code>editor</code>, <code>rename</code>, <code>registry</code>,
+        <code>audit</code> and <code>design</code> each run a generator or a
+        rake task you could run through <code>bin/rails</code>, and boot the
+        app to do it. Under <code>bin/poetry</code> they share three rules.
+      </p>
+      <ul>
+        <li>
+          <strong>A dry run.</strong> <code>--dry-run</code> names the files a
+          run would write and writes none.
+        </li>
+        <li>
+          <strong>A receipt.</strong> A run ends with the files that changed,
+          read from the app's tree before and after, and
+          <code>--json</code> carries them as fields.
+        </li>
+        <li>
+          <strong>Never a question.</strong> A generator that would overwrite
+          a file you changed is refused before anything is written, with the
+          code <code>ERR_CONFLICT</code> and the line that overwrites:
+          <code>--force</code>. A file a generator keeps for you on purpose
+          (a component you copied and edited) is kept, as it is through
+          Rails.
+        </li>
+      </ul>
+    <% end %>
+    <%= poetry_code_block(code: writing_source, language: "shell", label: "A dry run, and a refusal") %>
+    <%= poetry_typeset(preset: "docs", class: "max-w-3xl") do %>
+      <p>
+        <code>diff</code> and <code>verify</code> boot the app as well and
+        write nothing; their exit status is the job's own, so a
+        <code>verify</code> that finds a fault exits 1.
+      </p>
+    <% end %>
+  </section>
+
+  <section class="flex flex-col gap-4">
+    <%= poetry_typeset(preset: "docs", class: "max-w-3xl") do %>
+      <h2 id="doctor">The health check</h2>
+      <p>
+        <code>bin/poetry doctor</code> reads an install and says what is
+        broken or behind the gems, one line for each thing checked, with the
+        line that fixes it. It writes nothing and does not boot the app. Run
+        it after updating the gems, and when an agent's tools stop
+        answering.
+      </p>
+    <% end %>
+    <%= poetry_code_block(code: doctor_source, language: "shell", label: "bin/poetry doctor") %>
+    <%= poetry_typeset(preset: "docs", class: "max-w-3xl") do %>
+      <ul>
+        <li><strong>gems</strong>: every Poetry gem in the bundle is at one version. The family is released and tested together.</li>
+        <li><strong>launcher</strong>: <code>bin/poetry</code> is there and runs.</li>
+        <li><strong>registry</strong> and <strong>controllers</strong>: the files you commit for your own components and Stimulus controllers name what the app's files declare. Names are compared; <code>bin/rails poetry:verify</code> compares the contracts, which needs the app booted.</li>
+        <li><strong>mcp</strong>: the MCP server starts, the way an editor starts it, and lists its tools.</li>
+        <li><strong>hook</strong>: the check hook is the script this version writes, and each editor's registration names its editor and has the check at the agent's finish.</li>
+        <li><strong>agents</strong> and <strong>skills</strong>: the section in AGENTS.md and the skill files are the ones this version writes.</li>
+        <li><strong>csp</strong>: a Content Security Policy, where the app sends one, allows style attributes (<%= link_to "why", installation_path(anchor: "content-security-policy") %>).</li>
+        <li><strong>morphing</strong>: an app that uses optimistic forms has a layout that turns morphing refreshes on.</li>
+      </ul>
+      <p>
+        The exit status is 1 only when something fails. A line marked
+        <code>warn</code> is something to look at and may be a choice of
+        yours (a hook installed without its check at the finish); a line
+        marked <code>skip</code> had nothing to check.
+        <code>--json</code> carries each line as fields.
+      </p>
+    <% end %>
+  </section>
+
+  <section class="flex flex-col gap-4">
+    <%= poetry_typeset(preset: "docs", class: "max-w-3xl") do %>
+      <h2 id="through-rails">Through Rails for now</h2>
+      <p>
+        A few jobs have no command of their own yet.
+        <code>bin/poetry</code> lists each with the line that runs it, and
+        typing the word answers with that line:
+        <code>bin/poetry block pricing</code> names
+        <code>bin/rails g poetry:block &lt;name&gt;</code>.
+      </p>
+      <div class="overflow-x-auto"><table class="min-w-[36rem]">
+        <thead>
+          <tr><th>Run</th><th>What it does</th></tr>
+        </thead>
+        <tbody>
+          <% @manifest.fetch("elsewhere").each do |job| %>
+            <tr><td><code><%= job.fetch("run") %></code></td><td><%= job.fetch("summary") %></td></tr>
+          <% end %>
+        </tbody>
+      </table></div>
+    <% end %>
+  </section>
+
+  <section class="flex flex-col gap-4">
+    <%= poetry_typeset(preset: "docs", class: "max-w-3xl") do %>
+      <h2 id="scripts">For a script</h2>
+      <p>
+        <code>--json</code> on any command answers with one JSON document on
+        standard output and nothing else. An answer has four members:
+        <code>poetry</code> (the version of this shape),
+        <code>type</code>, <code>data</code> and <code>meta</code>. A
+        refusal has <code>error</code>, <code>code</code> and, where there is
+        something to run in its place, <code>suggestions</code>.
+      </p>
+    <% end %>
+    <%= poetry_code_block(code: success_source, language: "shell", label: "An answer") %>
+    <%= poetry_code_block(code: failure_source, language: "shell", label: "A refusal") %>
+    <%= poetry_typeset(preset: "docs", class: "max-w-3xl") do %>
+      <ul>
+        <li>
+          <strong>The exit status is 0 or 1</strong>, the same with and
+          without <code>--json</code>: 1 for a refusal, and for an answer
+          that is a failing verdict, as a <code>check</code> that says FAIL.
+          <code>meta.ok</code> says which.
+        </li>
+        <li>
+          <strong>Branch on the code, never the wording.</strong> A code that
+          has shipped keeps its meaning and is never removed; the sentence
+          beside it may change.
+        </li>
+        <li>
+          <strong>The whole command line is data.</strong>
+          <code>bin/poetry manifest --json</code> lists every command with
+          its arguments, options and examples, and every error code. The
+          tables on this page are made from it.
+        </li>
+      </ul>
+      <div class="overflow-x-auto"><table class="min-w-[36rem]">
+        <thead>
+          <tr><th>Code</th><th>When</th></tr>
+        </thead>
+        <tbody>
+          <% @manifest.fetch("errorCodes").each do |entry| %>
+            <tr><td><code><%= entry.fetch("code") %></code></td><td><%= entry.fetch("meaning") %></td></tr>
+          <% end %>
+        </tbody>
+      </table></div>
+    <% end %>
+  </section>
+
+  <section class="flex flex-col gap-4">
+    <%= poetry_typeset(preset: "docs", class: "max-w-2xl") do %>
+      <h2 id="never">What it never does</h2>
+      <p>
+        It is written for a caller nobody is watching. It never asks a
+        question and never reads standard input, so a run cannot hang on an
+        answer. It prints no color, and the same bytes to a terminal and to a
+        pipe. A command it prints, in an answer or beside a refusal, starts
+        with <code>bin/poetry</code> or <code>bin/rails</code> and runs as
+        printed.
+      </p>
+      <h2 id="mcp">The MCP server by its full path</h2>
+      <p>
+        <code>bin/poetry mcp</code> starts the MCP server. The launcher finds
+        the app's Gemfile from its own place, so a tool configured for the
+        whole user, which starts servers in some other folder, can name the
+        launcher by its full path. The <%= link_to "editors guide", editors_path %>
+        has the entry for each tool.
+      </p>
+    <% end %>
+    <%= poetry_code_block(code: mcp_source, language: "shell", label: "Starting the server") %>
+  </section>
+</div>

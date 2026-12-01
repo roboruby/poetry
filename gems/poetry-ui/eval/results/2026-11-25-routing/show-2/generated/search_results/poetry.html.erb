@@ -1,0 +1,167 @@
+<%# Search results for one query, grouped by record type: each group is its
+    own contained Card so a reader can tell "no documents matched" from "no
+    projects matched" at a glance, rather than one flat list. Rows are Items
+    (clickable, tag: :a) inside an Item::Group so AT hears "list of 10" and
+    "item 3 of 4" - never a hand-rolled <ul> of divs. The matched term is
+    marked up as a real <mark>, themed through tokens rather than the
+    browser's default yellow. Outline: the page's h1, then each group's
+    heading as an h2. %>
+<div class="mx-auto max-w-4xl space-y-8 p-6">
+  <header class="space-y-4">
+    <div class="space-y-1">
+      <h1 class="text-2xl font-semibold tracking-tight">Search results</h1>
+      <p class="text-sm text-muted-foreground">10 results across 3 groups for &ldquo;deployment&rdquo;.</p>
+    </div>
+    <%= form_with url: "#", method: :get, role: "search" do %>
+      <%= poetry_search_field(name: "q", value: "deployment", label: "Search projects, documents, and people", placeholder: "Search projects, documents, and people…") %>
+    <% end %>
+  </header>
+
+  <%# Projects: 4 matches. %>
+  <%= poetry_card(title_tag: :h2) do |card| %>
+    <% card.with_title { "Projects" } %>
+    <% card.with_description { "Projects whose name or notes mention “deployment”." } %>
+    <% card.with_action { poetry_badge(variant: :secondary) { "4 matches" } } %>
+    <%= poetry_item_group(label: "Matching projects") do %>
+      <%= poetry_item(tag: :a, href: "#", role: "listitem", media_variant: :icon) do |item| %>
+        <% item.with_media { poetry_icon(name: :folder) } %>
+        <% item.with_title { "Deployment Pipeline Revamp" } %>
+        <% item.with_description { safe_join(["Automates the blue-green ", content_tag(:mark, "deployment", class: "rounded bg-accent px-0.5 text-accent-foreground"), " process across staging and production clusters."]) } %>
+        <div class="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+          <%= poetry_badge(variant: :success) { "Active" } %>
+          <span>Owner: Priya Nair</span>
+          <span aria-hidden="true">&middot;</span>
+          <span>Updated 2 hours ago</span>
+        </div>
+      <% end %>
+      <%= poetry_item_separator %>
+      <%= poetry_item(tag: :a, href: "#", role: "listitem", media_variant: :icon) do |item| %>
+        <% item.with_media { poetry_icon(name: :folder) } %>
+        <% item.with_title { "Atlas Infrastructure Migration" } %>
+        <% item.with_description { safe_join(["Coordinates the ", content_tag(:mark, "deployment", class: "rounded bg-accent px-0.5 text-accent-foreground"), " schedule for the Atlas service migration."]) } %>
+        <div class="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+          <%= poetry_badge(variant: :success) { "Active" } %>
+          <span>Owner: Jamie Kim</span>
+          <span aria-hidden="true">&middot;</span>
+          <span>Updated yesterday</span>
+        </div>
+      <% end %>
+      <%= poetry_item_separator %>
+      <%= poetry_item(tag: :a, href: "#", role: "listitem", media_variant: :icon) do |item| %>
+        <% item.with_media { poetry_icon(name: :folder) } %>
+        <% item.with_title { "Mobile App v2" } %>
+        <% item.with_description { safe_join(["The App Store ", content_tag(:mark, "deployment", class: "rounded bg-accent px-0.5 text-accent-foreground"), " checklist is tracked under this project's release milestone."]) } %>
+        <div class="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+          <%= poetry_badge(variant: :warning) { "On hold" } %>
+          <span>Owner: Alex Lee</span>
+          <span aria-hidden="true">&middot;</span>
+          <span>Updated 5 days ago</span>
+        </div>
+      <% end %>
+      <%= poetry_item_separator %>
+      <%= poetry_item(tag: :a, href: "#", role: "listitem", media_variant: :icon) do |item| %>
+        <% item.with_media { poetry_icon(name: :folder) } %>
+        <% item.with_title { "Legacy API Sunset" } %>
+        <% item.with_description { safe_join(["Final ", content_tag(:mark, "deployment", class: "rounded bg-accent px-0.5 text-accent-foreground"), " freeze is scheduled before the service is decommissioned."]) } %>
+        <div class="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+          <%= poetry_badge(variant: :outline) { "Archived" } %>
+          <span>Owner: Morgan Tate</span>
+          <span aria-hidden="true">&middot;</span>
+          <span>Updated 3 weeks ago</span>
+        </div>
+      <% end %>
+    <% end %>
+  <% end %>
+
+  <%# Documents: 6 matches. %>
+  <%= poetry_card(title_tag: :h2) do |card| %>
+    <% card.with_title { "Documents" } %>
+    <% card.with_description { "Documents whose title or body mention “deployment”." } %>
+    <% card.with_action { poetry_badge(variant: :secondary) { "6 matches" } } %>
+    <%= poetry_item_group(label: "Matching documents") do %>
+      <%= poetry_item(tag: :a, href: "#", role: "listitem", media_variant: :icon) do |item| %>
+        <% item.with_media { poetry_icon(name: :"file-text") } %>
+        <% item.with_title { "Deployment Runbook.md" } %>
+        <% item.with_description { safe_join(["Step-by-step ", content_tag(:mark, "deployment", class: "rounded bg-accent px-0.5 text-accent-foreground"), " runbook covering rollback procedures and health checks."]) } %>
+        <div class="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+          <%= poetry_badge(variant: :outline) { "Runbook" } %>
+          <span>Author: Sam Okafor</span>
+          <span aria-hidden="true">&middot;</span>
+          <span>Updated 1 day ago</span>
+        </div>
+      <% end %>
+      <%= poetry_item_separator %>
+      <%= poetry_item(tag: :a, href: "#", role: "listitem", media_variant: :icon) do |item| %>
+        <% item.with_media { poetry_icon(name: :"file-text") } %>
+        <% item.with_title { "Production Deployment Checklist" } %>
+        <% item.with_description { safe_join(["Pre-", content_tag(:mark, "deployment", class: "rounded bg-accent px-0.5 text-accent-foreground"), " checklist signed off by the on-call engineer before every release."]) } %>
+        <div class="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+          <%= poetry_badge(variant: :outline) { "Checklist" } %>
+          <span>Author: Dana Park</span>
+          <span aria-hidden="true">&middot;</span>
+          <span>Updated 4 days ago</span>
+        </div>
+      <% end %>
+      <%= poetry_item_separator %>
+      <%= poetry_item(tag: :a, href: "#", role: "listitem", media_variant: :icon) do |item| %>
+        <% item.with_media { poetry_icon(name: :"file-text") } %>
+        <% item.with_title { "Q3 Deployment Postmortem" } %>
+        <% item.with_description { safe_join(["The failed ", content_tag(:mark, "deployment", class: "rounded bg-accent px-0.5 text-accent-foreground"), " on September 12th caused a 20-minute outage."]) } %>
+        <div class="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+          <%= poetry_badge(variant: :outline) { "Postmortem" } %>
+          <span>Author: Riley Santos</span>
+          <span aria-hidden="true">&middot;</span>
+          <span>Updated 2 months ago</span>
+        </div>
+      <% end %>
+      <%= poetry_item_separator %>
+      <%= poetry_item(tag: :a, href: "#", role: "listitem", media_variant: :icon) do |item| %>
+        <% item.with_media { poetry_icon(name: :"file-text") } %>
+        <% item.with_title { "CI/CD Deployment Architecture" } %>
+        <% item.with_description { safe_join(["Diagrams the ", content_tag(:mark, "deployment", class: "rounded bg-accent px-0.5 text-accent-foreground"), " pipeline from merge to production rollout."]) } %>
+        <div class="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+          <%= poetry_badge(variant: :outline) { "Diagram" } %>
+          <span>Author: Sam Okafor</span>
+          <span aria-hidden="true">&middot;</span>
+          <span>Updated 1 week ago</span>
+        </div>
+      <% end %>
+      <%= poetry_item_separator %>
+      <%= poetry_item(tag: :a, href: "#", role: "listitem", media_variant: :icon) do |item| %>
+        <% item.with_media { poetry_icon(name: :"file-text") } %>
+        <% item.with_title { "Deployment Environment Variables" } %>
+        <% item.with_description { safe_join(["Lists every environment variable required for a successful ", content_tag(:mark, "deployment", class: "rounded bg-accent px-0.5 text-accent-foreground"), "."]) } %>
+        <div class="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+          <%= poetry_badge(variant: :outline) { "Reference" } %>
+          <span>Author: Priya Nair</span>
+          <span aria-hidden="true">&middot;</span>
+          <span>Updated 6 days ago</span>
+        </div>
+      <% end %>
+      <%= poetry_item_separator %>
+      <%= poetry_item(tag: :a, href: "#", role: "listitem", media_variant: :icon) do |item| %>
+        <% item.with_media { poetry_icon(name: :"file-text") } %>
+        <% item.with_title { "Incident Response: Deployment Rollback" } %>
+        <% item.with_description { safe_join(["Documents the ", content_tag(:mark, "deployment", class: "rounded bg-accent px-0.5 text-accent-foreground"), " rollback steps taken during the billing outage."]) } %>
+        <div class="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+          <%= poetry_badge(variant: :outline) { "Incident report" } %>
+          <span>Author: Morgan Tate</span>
+          <span aria-hidden="true">&middot;</span>
+          <span>Updated 3 days ago</span>
+        </div>
+      <% end %>
+    <% end %>
+  <% end %>
+
+  <%# People: 0 matches - the helpful empty-group message. %>
+  <%= poetry_card(title_tag: :h2) do |card| %>
+    <% card.with_title { "People" } %>
+    <% card.with_description { "People whose name, role, or team mention “deployment”." } %>
+    <% card.with_action { poetry_badge(variant: :secondary) { "0 matches" } } %>
+    <%= poetry_empty(media_variant: :icon, title_tag: :h3) do |empty| %>
+      <% empty.with_media { poetry_icon(name: :"search-x") } %>
+      <% empty.with_title { "No people matched “deployment”" } %>
+      <% empty.with_description { "Nobody's name, role, or team mentions that term. Try searching by a person's name instead, or broaden the search to every group." } %>
+    <% end %>
+  <% end %>
+</div>

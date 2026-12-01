@@ -31,13 +31,15 @@ module Poetry
         # Projected into the registry, llms.txt, and the agent surface.
         AGENT_RULES = [
           "One Stat is ONE metric: label: names it, the content block is the value - compose " \
-          "several in a grid (typically each inside a Card) for a dashboard row.",
+          "several as ONE bordered band (a grid in a single rounded border, a divider between them) " \
+          "for a dashboard row; four identical cards in a row read as a wall. The dashboard block shows it.",
           "delta: carries the change text ('+12.5%'); trend: (up/down/flat) sets the arrow and " \
           "the default sentiment. Override sentiment: :positive when DOWN is the good direction " \
           "(costs, churn, error rate) - color follows sentiment, never the arrow.",
           "Keep the value textual - tabular numerals are already applied; units and formatting " \
           "belong in the content ('$45,231', '99.98%').",
-          "A Stat is not a chart: a trend over time goes in the media slot (or use poetry-charts)."
+          "A Stat is not a chart: the shape of a trend goes in the media slot as a Sparkline " \
+          "(stat.with_media { poetry_sparkline(values: [...]) }); a chart with axes is poetry-charts'."
         ].freeze
 
         renders_one :description, doc: "Muted supporting copy rendered under the value."

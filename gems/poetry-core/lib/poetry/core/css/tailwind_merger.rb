@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "tailwind_merge"
+
 module Poetry
   module Core
     # The CSS tooling namespace: class-name merging and the compiled-build gates.

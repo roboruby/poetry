@@ -1,0 +1,53 @@
+<%# Three setup steps shown in sequence (1 complete, 2 open): the next
+    action a user should take stays the page's one primary button, the
+    step after it reads as a secondary outline action. %>
+<div class="mx-auto max-w-2xl space-y-8 p-6">
+  <header class="space-y-2 text-center">
+    <h1 class="text-2xl font-semibold tracking-tight">Welcome to your new workspace</h1>
+    <p class="text-sm text-muted-foreground">You're almost set up. Finish a few steps to get your team moving.</p>
+  </header>
+
+  <%= poetry_card(title_tag: :h2) do |card| %>
+    <% card.with_title { "Setup checklist" } %>
+    <% card.with_description { "1 of 3 steps complete" } %>
+    <ul class="divide-y">
+      <li class="flex items-start gap-4 py-4 first:pt-0 last:pb-0">
+        <span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
+          <%= poetry_icon(name: :check, class: "size-4", label: "Completed") %>
+        </span>
+        <div class="min-w-0 flex-1 space-y-1 self-center">
+          <h3 class="text-sm font-medium">Connect a repository</h3>
+          <p class="text-sm text-muted-foreground">Link a GitHub or GitLab repository so deploys and commits show up in your workspace.</p>
+        </div>
+        <div class="shrink-0 self-center">
+          <%= poetry_badge(variant: :success) { "Done" } %>
+        </div>
+      </li>
+      <li class="flex items-start gap-4 py-4 first:pt-0 last:pb-0">
+        <span class="flex size-8 shrink-0 items-center justify-center rounded-full border-2 border-primary text-sm font-semibold text-primary">2</span>
+        <div class="min-w-0 flex-1 space-y-1 self-center">
+          <h3 class="text-sm font-medium">Invite your team</h3>
+          <p class="text-sm text-muted-foreground">Bring teammates in so they can start collaborating right away.</p>
+        </div>
+        <div class="shrink-0 self-center">
+          <%= poetry_button(size: :sm, tag: :a, href: "/team/invitations/new") { "Invite teammates" } %>
+        </div>
+      </li>
+      <li class="flex items-start gap-4 py-4 first:pt-0 last:pb-0">
+        <span class="flex size-8 shrink-0 items-center justify-center rounded-full border border-border text-sm text-muted-foreground">3</span>
+        <div class="min-w-0 flex-1 space-y-1 self-center">
+          <h3 class="text-sm font-medium">Create your first project</h3>
+          <p class="text-sm text-muted-foreground">Spin up a project to organize your team's work.</p>
+        </div>
+        <div class="shrink-0 self-center">
+          <%= poetry_button(variant: :outline, size: :sm, tag: :a, href: "/projects/new") { "Create project" } %>
+        </div>
+      </li>
+    </ul>
+  <% end %>
+
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    <p class="text-sm text-muted-foreground">You can finish these steps later from Settings &rarr; Setup.</p>
+    <%= poetry_link(href: "/", underline: :hover) { "Skip for now" } %>
+  </div>
+</div>

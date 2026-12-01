@@ -1,0 +1,118 @@
+<%# Activity inbox: mentions, assignments and status changes with unread
+    indicators, per-item mark-read/open actions, a filter by type, and an
+    all-caught-up marker at the end of the stream.
+    Page framing: this section IS the page's subject, so it keeps its own
+    container and breathing room. %>
+<% Entry = Struct.new(:type, :type_label, :actor, :initials, :headline, :detail, :when_text, :read, keyword_init: true) %>
+<% entries = [
+     Entry.new(type: "mention", type_label: "Mention", actor: "Priya Nair", initials: "PN",
+               headline: "Priya Nair mentioned you in Billing overhaul",
+               detail: "“Can you confirm the proration math before we ship?”",
+               when_text: "6 minutes ago", read: false),
+     Entry.new(type: "assignment", type_label: "Assignment", actor: "Dana Park", initials: "DP",
+               headline: "Dana Park assigned you Review vendor contract",
+               detail: "Due Friday",
+               when_text: "22 minutes ago", read: false),
+     Entry.new(type: "status", type_label: "Status change", actor: "Riley Santos", initials: "RS",
+               headline: "API migration moved to At risk",
+               detail: "Changed by Riley Santos",
+               when_text: "1 hour ago", read: false),
+     Entry.new(type: "mention", type_label: "Mention", actor: "Alex Lee", initials: "AL",
+               headline: "Alex Lee mentioned you in Mobile app v2",
+               detail: "“Good catch, filed a follow-up task for the gateway timeout.”",
+               when_text: "3 hours ago", read: true),
+     Entry.new(type: "assignment", type_label: "Assignment", actor: "Sam Okafor", initials: "SO",
+               headline: "Sam Okafor assigned you Rotate staging credentials",
+               detail: "Due next Tuesday",
+               when_text: "Yesterday", read: true),
+     Entry.new(type: "status", type_label: "Status change", actor: "Morgan Tate", initials: "MT",
+               headline: "Customer portal moved to On track",
+               detail: "Changed by Morgan Tate",
+               when_text: "Yesterday", read: true),
+   ] %>
+<% filters = [["All", "all"], ["Mentions", "mention"], ["Assignments", "assignment"], ["Status changes", "status"]] %>
+<% current_type = filters.map(&:last).include?(params[:type]) ? params[:type] : "all" %>
+<% visible_entries = current_type == "all" ? entries : entries.select { |e| e.type == current_type } %>
+<% unread_count = entries.count { |e| !e.read } %>
+
+<div class="mx-auto max-w-3xl space-y-6 p-6">
+  <header class="flex flex-wrap items-end justify-between gap-4">
+    <div class="space-y-1">
+      <div class="flex items-center gap-2">
+        <h1 class="text-2xl font-semibold tracking-tight">Activity</h1>
+        <% if unread_count.positive? %>
+          <%= poetry_badge(variant: :info) { "#{unread_count} unread" } %>
+        <% end %>
+      </div>
+      <p class="text-sm text-muted-foreground">Mentions, assignments and status changes across your work.</p>
+    </div>
+  </header>
+
+  <%= poetry_button_group("aria-label": "Filter by type") do %>
+    <% filters.each do |label, value| %>
+      <%= poetry_button(tag: :a, href: "?type=#{value}", variant: :outline, size: :sm,
+                        "aria-pressed": (current_type == value).to_s) { label } %>
+    <% end %>
+  <% end %>
+
+  <% if visible_entries.any? %>
+    <div class="overflow-hidden rounded-xl border">
+      <%= poetry_item_group do %>
+        <% visible_entries.each_with_index do |entry, index| %>
+          <%= poetry_item_separator if index.positive? %>
+          <%= poetry_item(role: "listitem", variant: entry.read ? :muted : :default) do |item| %>
+            <% item.with_media(media_variant: :image) do %>
+              <%= poetry_avatar(size: :sm, label: entry.actor) { entry.initials } %>
+            <% end %>
+            <% item.with_title do %>
+              <div class="flex items-center gap-2">
+                <% unless entry.read %>
+                  <span class="size-2 shrink-0 rounded-full bg-primary" aria-hidden="true"></span>
+                <% end %>
+                <span class="<%= entry.read ? "" : "font-semibold" %>">
+                  <%= entry.headline %>
+                  <% unless entry.read %><span class="sr-only"> (unread)</span><% end %>
+                </span>
+              </div>
+            <% end %>
+            <% item.with_description do %>
+              <div class="flex flex-wrap items-center gap-2 text-xs">
+                <%= poetry_badge(variant: :secondary) { entry.type_label } %>
+                <span class="text-muted-foreground"><%= entry.detail %></span>
+                <span class="text-muted-foreground" aria-hidden="true">&middot;</span>
+                <span class="text-muted-foreground"><%= entry.when_text %></span>
+              </div>
+            <% end %>
+            <% item.with_actions do %>
+              <div class="flex items-center gap-2">
+                <% unless entry.read %>
+                  <%= form_with(url: "#", method: :patch, class: "contents") do %>
+                    <%= poetry_button(type: :submit, variant: :ghost, size: :sm) do |button| %>
+                      <% button.with_leading { poetry_icon(name: :check) } %>
+                      Mark as read
+                    <% end %>
+                  <% end %>
+                <% end %>
+                <%= poetry_button(tag: :a, href: "#", variant: :outline, size: :sm) do |button| %>
+                  Open
+                  <% button.with_trailing { poetry_icon(name: :"arrow-right") } %>
+                <% end %>
+              </div>
+            <% end %>
+          <% end %>
+        <% end %>
+      <% end %>
+    </div>
+  <% end %>
+
+  <%= poetry_empty(media_variant: :icon, title_tag: :h2) do |empty| %>
+    <% empty.with_media { poetry_icon(name: :"circle-check") } %>
+    <% if visible_entries.any? %>
+      <% empty.with_title { "You're all caught up" } %>
+      <% empty.with_description { "No more activity below this point." } %>
+    <% else %>
+      <% empty.with_title { "No matching activity" } %>
+      <% empty.with_description { "Nothing to show for this filter right now." } %>
+    <% end %>
+  <% end %>
+</div>

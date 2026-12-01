@@ -1,0 +1,142 @@
+<% highlight = ->(text) { safe_join(text.split(/(deployment)/i).map { |part| part.downcase == "deployment" ? content_tag(:mark, part, class: "rounded-sm bg-primary/15 px-0.5 font-medium text-foreground not-italic") : part }) } %>
+<div class="mx-auto max-w-4xl space-y-8 p-6">
+  <header class="space-y-1">
+    <h1 class="text-2xl font-semibold tracking-tight">Search results</h1>
+    <p class="text-sm text-muted-foreground">
+      8 results for <%= highlight.call("“deployment”") %> across projects, documents, and people.
+    </p>
+  </header>
+
+  <section aria-labelledby="results-projects-heading" class="space-y-4">
+    <div class="flex items-center gap-2">
+      <h2 id="results-projects-heading" class="text-lg font-semibold tracking-tight">Projects</h2>
+      <%= poetry_badge(variant: :secondary) { "3" } %>
+    </div>
+    <%= poetry_item_group do %>
+      <%= poetry_item(tag: :a, href: "/projects/142", media_variant: :icon, role: "listitem") do |item| %>
+        <% item.with_media { poetry_icon(name: :folder) } %>
+        <% item.with_title { "Deployment Pipeline Revamp" } %>
+        <% item.with_description do %>
+          Automating the <%= highlight.call("deployment") %> pipeline end to end, cutting release time from two hours to twelve minutes.
+        <% end %>
+        <div class="mt-1 flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+          <span class="inline-flex items-center gap-1"><%= poetry_icon(name: :user, class: "size-3.5") %>Alex Chen</span>
+          <span class="inline-flex items-center gap-1"><%= poetry_icon(name: :clock, class: "size-3.5") %>Updated 2 days ago</span>
+          <span class="inline-flex items-center gap-1"><%= poetry_icon(name: :"list-checks", class: "size-3.5") %>12 open tasks</span>
+        </div>
+      <% end %>
+      <%= poetry_item_separator %>
+      <%= poetry_item(tag: :a, href: "/projects/156", media_variant: :icon, role: "listitem") do |item| %>
+        <% item.with_media { poetry_icon(name: :folder) } %>
+        <% item.with_title { "Q4 Infrastructure Deployment" } %>
+        <% item.with_description do %>
+          Staged rollout of the new cluster, with a phased <%= highlight.call("deployment") %> across staging and production regions.
+        <% end %>
+        <div class="mt-1 flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+          <span class="inline-flex items-center gap-1"><%= poetry_icon(name: :user, class: "size-3.5") %>Priya Nair</span>
+          <span class="inline-flex items-center gap-1"><%= poetry_icon(name: :clock, class: "size-3.5") %>Updated 5 days ago</span>
+          <span class="inline-flex items-center gap-1"><%= poetry_icon(name: :"list-checks", class: "size-3.5") %>4 open tasks</span>
+        </div>
+      <% end %>
+      <%= poetry_item_separator %>
+      <%= poetry_item(tag: :a, href: "/projects/171", media_variant: :icon, role: "listitem") do |item| %>
+        <% item.with_media { poetry_icon(name: :folder) } %>
+        <% item.with_title { "Mobile App Deployment Readiness" } %>
+        <% item.with_description do %>
+          Checklist and sign-offs required before the next <%= highlight.call("deployment") %> to the app stores.
+        <% end %>
+        <div class="mt-1 flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+          <span class="inline-flex items-center gap-1"><%= poetry_icon(name: :user, class: "size-3.5") %>Sam Okafor</span>
+          <span class="inline-flex items-center gap-1"><%= poetry_icon(name: :clock, class: "size-3.5") %>Updated yesterday</span>
+          <span class="inline-flex items-center gap-1"><%= poetry_icon(name: :"list-checks", class: "size-3.5") %>7 open tasks</span>
+        </div>
+      <% end %>
+    <% end %>
+  </section>
+
+  <section aria-labelledby="results-documents-heading" class="space-y-4">
+    <div class="flex items-center gap-2">
+      <h2 id="results-documents-heading" class="text-lg font-semibold tracking-tight">Documents</h2>
+      <%= poetry_badge(variant: :secondary) { "5" } %>
+    </div>
+    <%= poetry_item_group do %>
+      <%= poetry_item(tag: :a, href: "/documents/58", media_variant: :icon, role: "listitem") do |item| %>
+        <% item.with_media { poetry_icon(name: :"file-text") } %>
+        <% item.with_title { "Deployment Runbook" } %>
+        <% item.with_description do %>
+          This runbook covers the standard <%= highlight.call("deployment") %> procedure for production releases, including rollback steps.
+        <% end %>
+        <div class="mt-1 flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+          <span class="inline-flex items-center gap-1"><%= poetry_icon(name: :folder, class: "size-3.5") %>Engineering / Runbooks</span>
+          <span class="inline-flex items-center gap-1"><%= poetry_icon(name: :clock, class: "size-3.5") %>Edited 3 hours ago</span>
+          <span class="inline-flex items-center gap-1"><%= poetry_icon(name: :user, class: "size-3.5") %>Priya Nair</span>
+        </div>
+      <% end %>
+      <%= poetry_item_separator %>
+      <%= poetry_item(tag: :a, href: "/documents/61", media_variant: :icon, role: "listitem") do |item| %>
+        <% item.with_media { poetry_icon(name: :"file-text") } %>
+        <% item.with_title { "Zero-Downtime Deployment Strategy" } %>
+        <% item.with_description do %>
+          Outlines the blue-green <%= highlight.call("deployment") %> approach used to ship without interrupting live traffic.
+        <% end %>
+        <div class="mt-1 flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+          <span class="inline-flex items-center gap-1"><%= poetry_icon(name: :folder, class: "size-3.5") %>Engineering / Architecture</span>
+          <span class="inline-flex items-center gap-1"><%= poetry_icon(name: :clock, class: "size-3.5") %>Edited 1 day ago</span>
+          <span class="inline-flex items-center gap-1"><%= poetry_icon(name: :user, class: "size-3.5") %>Alex Chen</span>
+        </div>
+      <% end %>
+      <%= poetry_item_separator %>
+      <%= poetry_item(tag: :a, href: "/documents/64", media_variant: :icon, role: "listitem") do |item| %>
+        <% item.with_media { poetry_icon(name: :"file-text") } %>
+        <% item.with_title { "Deployment Checklist, v2" } %>
+        <% item.with_description do %>
+          Pre-flight and post-flight items to confirm before and after every <%= highlight.call("deployment") %>.
+        <% end %>
+        <div class="mt-1 flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+          <span class="inline-flex items-center gap-1"><%= poetry_icon(name: :folder, class: "size-3.5") %>Engineering / Runbooks</span>
+          <span class="inline-flex items-center gap-1"><%= poetry_icon(name: :clock, class: "size-3.5") %>Edited 4 days ago</span>
+          <span class="inline-flex items-center gap-1"><%= poetry_icon(name: :user, class: "size-3.5") %>Sam Okafor</span>
+        </div>
+      <% end %>
+      <%= poetry_item_separator %>
+      <%= poetry_item(tag: :a, href: "/documents/70", media_variant: :icon, role: "listitem") do |item| %>
+        <% item.with_media { poetry_icon(name: :"file-text") } %>
+        <% item.with_title { "Incident Postmortem: Failed Deployment" } %>
+        <% item.with_description do %>
+          Root cause for the failed <%= highlight.call("deployment") %> on November 12th and the follow-up guardrails added since.
+        <% end %>
+        <div class="mt-1 flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+          <span class="inline-flex items-center gap-1"><%= poetry_icon(name: :folder, class: "size-3.5") %>Engineering / Incidents</span>
+          <span class="inline-flex items-center gap-1"><%= poetry_icon(name: :clock, class: "size-3.5") %>Edited 2 weeks ago</span>
+          <span class="inline-flex items-center gap-1"><%= poetry_icon(name: :user, class: "size-3.5") %>Morgan Tate</span>
+        </div>
+      <% end %>
+      <%= poetry_item_separator %>
+      <%= poetry_item(tag: :a, href: "/documents/73", media_variant: :icon, role: "listitem") do |item| %>
+        <% item.with_media { poetry_icon(name: :"file-text") } %>
+        <% item.with_title { "CI/CD Deployment Architecture" } %>
+        <% item.with_description do %>
+          Diagrams the pipeline stages from commit to <%= highlight.call("deployment") %>, including approval gates.
+        <% end %>
+        <div class="mt-1 flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+          <span class="inline-flex items-center gap-1"><%= poetry_icon(name: :folder, class: "size-3.5") %>Engineering / Architecture</span>
+          <span class="inline-flex items-center gap-1"><%= poetry_icon(name: :clock, class: "size-3.5") %>Edited 3 weeks ago</span>
+          <span class="inline-flex items-center gap-1"><%= poetry_icon(name: :user, class: "size-3.5") %>Riley Santos</span>
+        </div>
+      <% end %>
+    <% end %>
+  </section>
+
+  <section aria-labelledby="results-people-heading" class="space-y-4">
+    <div class="flex items-center gap-2">
+      <h2 id="results-people-heading" class="text-lg font-semibold tracking-tight">People</h2>
+      <%= poetry_badge(variant: :secondary) { "0" } %>
+    </div>
+    <%= poetry_empty(media_variant: :icon, title_tag: :h3) do |empty| %>
+      <% empty.with_media { poetry_icon(name: :"user-search") } %>
+      <% empty.with_title { "No people matched “deployment”" } %>
+      <% empty.with_description { "People match on name, role, and email, not activity. Try a teammate's name instead." } %>
+      <%= poetry_button(tag: :a, href: "/people", variant: :outline, size: :sm) { "Browse all people" } %>
+    <% end %>
+  </section>
+</div>

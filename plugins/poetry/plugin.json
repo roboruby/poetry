@@ -1,0 +1,32 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "poetry",
+  "version": "0.1.13",
+  "description": "Skills for building Rails interfaces with Poetry, a ViewComponent and Stimulus component library: using the components, composing a page, authoring a component, and reading the documentation site.",
+  "author": {
+    "name": "Matt Solt",
+    "url": "https://poetryui.com"
+  },
+  "homepage": "https://poetryui.com",
+  "repository": "https://github.com/roboruby/poetry",
+  "license": "MIT",
+  "keywords": [
+    "rails",
+    "viewcomponent",
+    "stimulus",
+    "hotwire",
+    "components",
+    "ui"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Poetry",
+        "shortDescription": "Build Rails interfaces with the Poetry component library",
+        "developerName": "Matt Solt",
+        "category": "Coding",
+        "websiteURL": "https://poetryui.com"
+      }
+    }
+  }
+}
