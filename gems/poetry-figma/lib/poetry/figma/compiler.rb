@@ -34,6 +34,8 @@ module Poetry
                        600 => "semibold", 700 => "bold", 800 => "extrabold", 900 => "black" }.freeze
       # Displays that lay their children out inline, so the element hugs them.
       INLINE = %w[inline inline-flex inline-block inline-grid].freeze
+      # Widths that size a box to its content (w-fit): CSS never stretches it to its column.
+      FITTED = %w[fit-content max-content min-content].freeze
       # Tailwind's text scale, for naming a size no token declared.
       TEXT_SCALE = { 12.0 => "text-xs", 14.0 => "text-sm", 16.0 => "text-base", 18.0 => "text-lg", 20.0 => "text-xl",
                      24.0 => "text-2xl", 30.0 => "text-3xl", 36.0 => "text-4xl" }.freeze
@@ -820,6 +822,9 @@ module Poetry
         capped = capped?(el, ctx)
         full_width = declared["width"] == "100%" && !capped
         fixed_w = explicit?(declared["width"]) || explicit?(declared["min-width"]) || capped
+        # A box declared to fit its content (a Select's w-fit trigger) is as wide as its content
+        # under a block or a stretching column and in a grid cell, where it would otherwise fill.
+        fitted = FITTED.include?(declared["width"].to_s.strip)
         # Auto layout holds no ratio: an aspect-ratio box keeps the height Chrome gave it.
         fixed_h = explicit?(declared["height"]) || explicit?(declared["min-height"]) ||
                   !["auto", "", nil].include?(style["aspectRatio"])
@@ -852,7 +857,7 @@ module Poetry
                    end }
         when "VERTICAL"
           inline = ctx[:flow] == "block" && INLINE.include?(style["display"])
-          { "h" => if full_width || (ctx[:stretch] && self_stretch && !fixed_w && !inline) then "FILL"
+          { "h" => if full_width || (ctx[:stretch] && self_stretch && !fixed_w && !inline && !fitted) then "FILL"
                    elsif fixed_w then "FIXED"
                    else "HUG"
                    end,
@@ -861,7 +866,11 @@ module Poetry
                    else "HUG"
                    end }
         when "GRID"
-          { "h" => fixed_w ? "FIXED" : "FILL", "v" => fixed_h ? "FIXED" : "HUG" }
+          { "h" => if fixed_w then "FIXED"
+                   elsif fitted then "HUG"
+                   else "FILL"
+                   end,
+            "v" => fixed_h ? "FIXED" : "HUG" }
         else
           { "h" => "FIXED", "v" => "FIXED" }
         end

@@ -105,6 +105,14 @@ Poetry notes (Components Library - Figma Integration Plan).
   kept state (`built-state`) decides (`matchesKept` in plugin/src/state.ts):
   a nested instance's properties count only where then and now both have
   them.
+- Every variant of a set is read for edits before any of them is rebuilt
+  (`editedAtStart` in `applyComponent`). Rebuilding one variant renames
+  what the set shares for a moment: a slot property takes its layer's name
+  while it is built, and Figma renames that slot's layer in every variant,
+  until the set's slots are joined again. A sibling read then looked edited
+  and was kept as a conflict (Select's four other variants, when its
+  trigger changed; Mira's Combobox earlier), and nothing was left to pull
+  once the apply finished.
 - A variant whose fingerprint (shared plugin data `built`, from
   plugin/src/state.ts) no longer matches is a designer's edit: never rebuild
   it unless the plan now draws the same values (`matchesPlan`) or `--force`.
@@ -193,6 +201,15 @@ Poetry notes (Components Library - Figma Integration Plan).
   (Citation's number). A single line at a fixed width does not wrap
   (auto-resize NONE, at its own line height: Chrome's run height is the
   glyphs' box, shorter, and rows shrank when it was used).
+- A box declared to fit its content (`w-fit`, or `max-content` /
+  `min-content`) hugs under a block, a column that stretches its items and
+  in a grid cell (`FITTED` in `sizing`). CSS stretches only a box whose
+  width is auto; the compiler took `fit-content` for no width at all and
+  stretched it, so every closed Select's trigger filled its 448px column
+  where Chrome draws it 80px wide (vega·dark 5.8% to 0.5%). Light files
+  hid it: a pale border on white barely counts as differing. Tabs' list,
+  Field Separator's label and the date and time fields' groups were the
+  same bug (vega·dark Tabs 11.9% to 2.5%).
 - A single line whose box hugs it takes its alignment from where its
   parent sets the box, not from its CSS `text-align` (`hugging_align`). In
   Chrome such a box has no room to align in; Figma widens it to the next

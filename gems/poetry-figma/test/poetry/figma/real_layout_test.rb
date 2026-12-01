@@ -141,6 +141,25 @@ class RealLayoutTest < Minitest::Test
     assert_equal [0, 1, 2], cells.last.values_at("row", "column", "columnSpan")
   end
 
+  # A Select's trigger is w-fit: as wide as its value and chevron, not its column.
+  def test_a_box_that_fits_its_content_hugs_in_a_block_and_in_a_grid_cell
+    fitted = { "width" => "fit-content" }
+    flex = { "display" => "flex" }
+    value = el("span", { "w" => 38 })
+    trigger = el("button", { "w" => 80, "h" => 36 }, style: flex, declared: fitted, children: [value])
+    lower = el("span", { "y" => 40, "w" => 38 })
+    wide = el("button", { "y" => 40, "w" => 448, "h" => 36 }, style: flex, children: [lower])
+    column = el("div", { "w" => 448, "h" => 76 }, children: [trigger, wide])
+
+    assert_equal(%w[HUG FILL], compile(column)["children"].map { |child| child.dig("sizing", "h") })
+
+    tracks = { "display" => "grid", "gridTemplateColumns" => "200px", "gridTemplateRows" => "36px" }
+    cell = el("button", { "w" => 80, "h" => 36 }, style: flex, declared: fitted, children: [el("span", { "w" => 38 })])
+    grid = el("div", { "w" => 200, "h" => 36 }, style: tracks, children: [cell])
+
+    assert_equal "HUG", compile(grid)["children"].first.dig("sizing", "h")
+  end
+
   # A table row's border is inside its cells' height in Chrome; Figma would add it below them.
   def test_a_table_row_keeps_its_height_with_its_border
     cells = [el("td", { "w" => 100, "h" => 36.5 }, style: { "display" => "table-cell" }),
