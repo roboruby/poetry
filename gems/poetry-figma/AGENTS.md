@@ -244,8 +244,18 @@ Poetry notes (Components Library - Figma Integration Plan).
   overrides are keyed to the old shapes' ids: every icon-only Button's icon
   went black when a capture mark in the svg changed its hash (2026-11-30).
   The walker strips the capture's marks from svg markup; the applier keeps
-  an icon whose new svg draws the same shapes (`drawing`), and rebuilds
-  every variant that uses an icon it did redraw (`usesRedrawn`).
+  an icon whose new svg draws the same shapes (`drawing`), and marks every
+  variant drawing an icon it does redraw as stale, to be rebuilt
+  (`markUsersStale`). The mark lives on the variant, not in the apply: the
+  `--code` route applies the icons in one call and each component in its
+  own, so a set of icons redrawn in this apply was empty by the time a
+  component's call ran, and nothing was rebuilt (2026-12-01).
+- A screen's plan uses the library's icons as they are drawn and only adds
+  the ones the file lacks, as it does variables and text styles. A page
+  draws an icon at its own size (robosite's Organizations drew its check at
+  16px, the library at 14px); redrawing it on every screens apply turned
+  every check and chevron in robosite's library black, and the 12px chevron
+  shrank Select's. A screen instance is resized from the library's drawing.
 - Figma reloads a development plugin's code only when the plugin is launched;
   send the applier with `--code` to iterate without a relaunch.
 - `figma.root.name` is read-only to a plugin; assigning it is silently

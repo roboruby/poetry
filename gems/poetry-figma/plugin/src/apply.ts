@@ -39,8 +39,6 @@ interface Context {
   names?: Names
   // Whether the variant being built is its set's default (false for any other; unset outside a set).
   atDefault?: boolean
-  // Icons whose drawing changed in this apply: every variant using one is rebuilt.
-  redrawn: Set<string>
 }
 
 type Parent = FrameNode | ComponentNode | SlotNode
@@ -71,13 +69,11 @@ export async function apply(plan: Plan, options: Options = {}): Promise<Report> 
   // lacks and never rewrites a value, so a page read with another theme, or
   // without its stylesheet, cannot repaint the library.
   const owns = (plan.components || []).length > 0
-  const redrawn = new Set<string>()
   const ctx: Context = {
     page,
     vars: await applyVariables(plan.collections, report, !!options.force, owns),
     styles: await applyTextStyles(plan.textStyles, fonts, report, owns),
-    icons: await applyIcons(plan.icons, page, report, redrawn),
-    redrawn,
+    icons: await applyIcons(plan.icons, page, report, owns),
     components: new Map(),
     report,
     slotOwner: null,
@@ -349,14 +345,21 @@ async function holdsRemoved(component: ComponentNode): Promise<boolean> {
   return false
 }
 
-// Whether a variant draws an icon this apply redrew: its colors on that icon are gone, so it is rebuilt.
-async function usesRedrawn(component: ComponentNode, ctx: Context): Promise<boolean> {
-  if (ctx.redrawn.size === 0) return false
-  for (const node of component.findAll((n) => n.type === "INSTANCE") as InstanceNode[]) {
-    const main = await node.getMainComponentAsync()
-    if (main && ctx.redrawn.has(main.id)) return true
+// Redrawing an icon drops every color its instances were given, so each
+// variant drawing it is marked stale, to be rebuilt by whichever apply next
+// reaches it. The mark is kept on the variant, not for this apply: the agent
+// route applies the icons in one call and each component in its own.
+async function markUsersStale(icon: ComponentNode) {
+  for (const instance of await icon.getInstancesAsync()) {
+    let node: BaseNode | null = instance.parent
+    while (node && node.type !== "COMPONENT") node = node.parent
+    if (node && node.getSharedPluginData(NS, "variant")) node.setSharedPluginData(NS, "stale", "icon")
   }
-  return false
+}
+
+// Whether a variant was built before an icon it draws was redrawn.
+function stale(component: ComponentNode): boolean {
+  return component.getSharedPluginData(NS, "stale") !== ""
 }
 
 // The shapes an icon draws, as data: what its svg draws, whatever attributes the svg carries.
@@ -367,8 +370,11 @@ function drawing(node: FrameNode | ComponentNode): string {
   ])])
 }
 
+// A screen's plan (owns false) uses the library's icons as they are drawn and
+// only adds the ones it lacks: a page draws the same icon at its own size, and
+// redrawing it there would drop its colors throughout the library.
 async function applyIcons(icons: PlanIcon[], page: PageNode, report: Report,
-  redrawn: Set<string>): Promise<Map<string, ComponentNode>> {
+  owns = true): Promise<Map<string, ComponentNode>> {
   const out = new Map<string, ComponentNode>()
   let frame = page.children.find((n) => n.getSharedPluginData(NS, "id") === "frame/icons") as FrameNode | undefined
   if (!frame) {
@@ -386,7 +392,7 @@ async function applyIcons(icons: PlanIcon[], page: PageNode, report: Report,
   for (const spec of icons) {
     const hash = digest(spec.svg)
     let icon = frame.children.find((n) => n.getSharedPluginData(NS, "id") === spec.id) as ComponentNode | undefined
-    if (icon && icon.getSharedPluginData(NS, "hash") === hash) {
+    if (icon && (!owns || icon.getSharedPluginData(NS, "hash") === hash)) {
       report.unchanged++
       out.set(spec.name, icon)
       continue
@@ -401,7 +407,7 @@ async function applyIcons(icons: PlanIcon[], page: PageNode, report: Report,
       out.set(spec.name, icon)
       continue
     }
-    if (icon) redrawn.add(icon.id)
+    if (icon) await markUsersStale(icon)
     const created = !icon
     if (!icon) {
       icon = figma.createComponent()
@@ -432,7 +438,7 @@ async function applyComponent(spec: PlanComponent, page: PageNode,
     const variant = spec.variants[0]
     let component = existing as ComponentNode | undefined
     let built = false
-    if (component && !ctx.force && component.getSharedPluginData(NS, "hash") === variant.hash && !(await usesRedrawn(component, ctx))) {
+    if (component && !ctx.force && component.getSharedPluginData(NS, "hash") === variant.hash && !stale(component)) {
       ctx.report.unchanged++
       if (await edited(component, ctx)) waiting(ctx, spec.name)
     } else if (component && !ctx.force && await edited(component, ctx) &&
@@ -466,6 +472,7 @@ async function applyComponent(spec: PlanComponent, page: PageNode,
       component.setSharedPluginData(NS, "id", spec.id)
       component.setSharedPluginData(NS, "variant", variant.id)
       component.setSharedPluginData(NS, "hash", variant.hash)
+      component.setSharedPluginData(NS, "stale", "")
       count(ctx.report, created, true)
     }
     describe(component, spec)
@@ -485,7 +492,7 @@ async function applyComponent(spec: PlanComponent, page: PageNode,
     const members = set ? set.children as ComponentNode[] : lone ? [lone] : []
     let component = members.find((n) => ids.includes(n.getSharedPluginData(NS, "variant")))
     if (component && !ctx.force && component.getSharedPluginData(NS, "hash") === variant.hash &&
-        component.getSharedPluginData(NS, "variant") === variant.id && !(await usesRedrawn(component, ctx)) &&
+        component.getSharedPluginData(NS, "variant") === variant.id && !stale(component) &&
         !(await holdsRemoved(component))) {
       ctx.report.unchanged++
       if (await edited(component, ctx)) waiting(ctx, `${spec.name} · ${variant.key}`)
@@ -529,6 +536,7 @@ async function applyComponent(spec: PlanComponent, page: PageNode,
     }
     component.setSharedPluginData(NS, "variant", variant.id)
     component.setSharedPluginData(NS, "hash", variant.hash)
+    component.setSharedPluginData(NS, "stale", "")
     count(ctx.report, created, true)
     variants.push(component)
     rebuilt.add(component)
