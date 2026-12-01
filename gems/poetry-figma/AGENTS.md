@@ -63,9 +63,14 @@ Poetry notes (Components Library - Figma Integration Plan).
   Button, rendered from `with_trigger(**options)`) is placed on a page in its
   own right: its variant, texts, icon and booleans go to the nested instance
   (`nested`, by layer name), and the outer instance no longer reads it as
-  content. A placement that fails undoes what its nested ones recorded. The
-  way back does not read nested instances yet: an icon-only trigger would
-  need its accessible name (`label:`), which Figma does not carry.
+  content. A placement that fails undoes what its nested ones recorded. On
+  the way back the reader reads an instance's booleans and the components
+  it holds (`nested`), and a slot whose part is a held component comes back
+  as that component's call: `with_trigger(size: :icon, variant: :ghost,
+  label: "...") { poetry_icon(name: :code) }` (`held_call`). An icon-only
+  control's accessible name (`aria-label`) travels in its Label property,
+  its text kept hidden. A Sheet's trigger (its layer named `button`, not for
+  a slot) has no hint linking it to `with_trigger` yet.
 - `script/screens/recompile.rb <screen dir> <library plan>` compiles a
   captured page again from its `facts.json`, without the host app: the
   quick loop for compiler work on real pages.

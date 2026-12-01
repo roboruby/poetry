@@ -47,6 +47,35 @@ class ErbTest < Minitest::Test
     assert_includes Poetry::Figma::Erb.new(plan).render(root), %(<%= poetry_native_select(options: ["Newest first"]) %>)
   end
 
+  # A menu whose trigger is an icon button: the trigger comes back as with_trigger, its accessible name as label:.
+  def test_a_held_trigger_comes_back_as_its_buttons_call
+    style = { "to" => "style", "default" => "default" }
+    button = { "id" => "poetry/ui/button", "code" => {
+      "helper" => "poetry_button", "block" => "button", "axes" => { "size" => style, "variant" => style },
+      "texts" => { "Label" => { "to" => "content" } },
+      "swaps" => { "Leading" => { "name" => "leading", "form" => "block" } }
+    } }
+    menu = { "id" => "poetry/ui/dropdown_menu", "code" => {
+      "helper" => "poetry_dropdown_menu", "block" => "dropdown_menu",
+      "texts" => { "Trigger" => { "to" => "slot", "name" => "trigger" } }
+    } }
+    trigger = { "kind" => "component", "id" => "poetry/ui/button",
+                "variant" => { "size" => "icon", "variant" => "ghost" },
+                "texts" => { "Label" => "Notifications" }, "swaps" => { "Leading" => "bell" },
+                "booleans" => { "Text" => false, "Icon" => true }, "slots" => {} }
+    instance = { "kind" => "component", "id" => "poetry/ui/dropdown_menu", "name" => "Dropdown Menu", "variant" => {},
+                 "texts" => { "Trigger" => "Open" }, "swaps" => {}, "slots" => {},
+                 "nested" => { "dropdown-menu-trigger" => trigger } }
+    layout = { "mode" => "VERTICAL", "gap" => 0, "primary" => "MIN", "counter" => "MIN",
+               "padding" => { "t" => 0, "r" => 0, "b" => 0, "l" => 0 } }
+    root = { "kind" => "frame", "name" => "Page", "layout" => layout, "children" => [instance] }
+    output = Poetry::Figma::Erb.new({ "textStyles" => [], "components" => [button, menu] }).render(root)
+
+    call = %(dropdown_menu.with_trigger(size: :icon, variant: :ghost, label: "Notifications"))
+
+    assert_includes output, "#{call} { poetry_icon(name: :bell) }"
+  end
+
   def test_a_slot_whose_gap_changed_is_wrapped_without_the_slots_own_padding
     output = emitter.render(snapshot)
 

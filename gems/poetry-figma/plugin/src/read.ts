@@ -24,6 +24,8 @@ export interface SlotSnap { layout: LayoutSnap; children: Snap[]; grow?: boolean
 export type Snap =
   | { kind: "component"; id: string; name: string; variant: Record<string, string>; texts: Record<string, string>
       swaps: Record<string, string>; slots: Record<string, SlotSnap>
+      // Its booleans, and the components it holds as instances (a menu's trigger Button), by layer name.
+      booleans?: Record<string, boolean>; nested?: Record<string, Snap>
       sizing: { h: string; v: string }; width: number
       look?: SurfaceSnap; textColor?: string }
   | { kind: "icon"; name: string; size?: number; color?: PaintSnap }
@@ -84,8 +86,10 @@ async function readInstance(node: InstanceNode, id: string): Promise<Snap> {
   const variant: Record<string, string> = {}
   const texts: Record<string, string> = {}
   const swaps: Record<string, string> = {}
+  const booleans: Record<string, boolean> = {}
   for (const [key, property] of Object.entries(node.componentProperties)) {
     const name = key.split("#")[0]
+    if (property.type === "BOOLEAN") booleans[name] = Boolean(property.value)
     if (property.type === "VARIANT") variant[name] = String(property.value)
     else if (property.type === "TEXT") texts[name] = String(property.value)
     else if (property.type === "INSTANCE_SWAP" && drawsSwap(node, key)) {
@@ -99,9 +103,16 @@ async function readInstance(node: InstanceNode, id: string): Promise<Snap> {
     slots[slot.name] = { layout: await layoutOf(slot), children: await readChildren(slot) }
     if (await grows(slot)) slots[slot.name].grow = true
   }
+  // Components it holds itself (not in a slot, not inside another held one).
+  const nested: Record<string, Snap> = {}
+  const held = node.findAll((n) => n.type === "INSTANCE" && !inSlot(n, node) && !insideHeld(n, node)) as InstanceNode[]
+  for (const inner of held) {
+    const snap = await readNode(inner)
+    if (snap.kind === "component") nested[inner.name] = snap
+  }
   const main = await node.getMainComponentAsync()
   const look = main ? await lookOverride(node, main) : undefined
-  return { kind: "component", id, name: node.name, variant, texts, swaps, slots, sizing: sizingOf(node),
+  return { kind: "component", id, name: node.name, variant, texts, swaps, slots, booleans, nested, sizing: sizingOf(node),
     width: node.width, look, textColor: main ? await textColorOverride(node, main) : undefined }
 }
 
@@ -121,6 +132,16 @@ function drawn(layer: SceneNode, top: BaseNode): boolean {
     current = current.parent
   }
   return true
+}
+
+// Whether a layer sits inside another instance below the top one.
+function insideHeld(layer: BaseNode, top: BaseNode): boolean {
+  let current = layer.parent
+  while (current && current !== top) {
+    if (current.type === "INSTANCE") return true
+    current = current.parent
+  }
+  return false
 }
 
 function drawsSwap(node: InstanceNode, key: string): boolean {

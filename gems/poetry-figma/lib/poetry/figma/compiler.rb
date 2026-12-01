@@ -1268,6 +1268,8 @@ module Poetry
                  "sizing" => sizing(el, ctx) }
         text_property = @text_properties.fetch(target, "Label")
         node["texts"] = { text_property => runs.join(" ") } if !runs.empty? && text_property
+        # An icon-only control draws no text: its accessible name is what its label holds.
+        node["texts"] = { text_property => attrs["aria-label"] } if runs.empty? && text_property && attrs["aria-label"]
         nested_content(node, el, target, props)
         node
       end

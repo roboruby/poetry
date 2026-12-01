@@ -157,6 +157,10 @@ module Poetry
           end
 
           texts[property] = text_of(part)
+          # An icon-only control draws no text: its accessible name is what its label holds.
+          if texts[property].empty? && hint["to"] == "content" && el.dig("attrs", "aria-label")
+            texts[property] = el.dig("attrs", "aria-label")
+          end
           # The page may color a part its own way (a card on the primary surface), or set
           # its type its own way (a table's links underlined, a status badge in capitals).
           drawn = text_node_of(part, ctx)
@@ -382,7 +386,7 @@ module Poetry
         walk.call(tree)
         text = layers.find { |layer| layer["type"] == "TEXT" && layer["visible"] == false }
         icon = layers.find { |layer| layer["type"] != "TEXT" && layer["visible"] != false }
-        return unless text && own_icons(el).empty? && !texts.values.join.strip.empty?
+        return unless text && own_icons(el).empty? && !text_of(el).strip.empty? && texts.values.any?
 
         toggles[text["toggle"]] = true
         toggles[icon["toggle"]] = false if icon

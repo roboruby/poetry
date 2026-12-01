@@ -97,7 +97,11 @@ module Poetry
           when "option" then arguments << "#{hint["name"]}: #{value.inspect}"
           # A select's chosen option: the one option the design shows.
           when "selected" then arguments << "options: [#{value.inspect}]"
-          when "slot" then calls << "#{receiver}.with_#{hint["name"]} { #{value.inspect} }"
+          when "slot"
+            # A slot rendered as a component of its own (a menu's trigger Button) comes back as that one.
+            held = snap.dig("nested", "#{code.fetch("block", "component").tr("_", "-")}-#{hint["name"]}")
+            calls << ((held && held_call(receiver, hint["name"], held)) ||
+                      "#{receiver}.with_#{hint["name"]} { #{value.inspect} }")
           end
         end
         (code["swaps"] || {}).each do |property, hint|
@@ -226,6 +230,28 @@ module Poetry
         return [snap["characters"]] if snap["kind"] == "text"
 
         Array(snap["children"]).flat_map { |child| texts_of(child) }
+      end
+
+      # A slot that renders a component of its own (with_trigger renders a
+      # Button): its options, and its content. An icon form with its text off
+      # holds its icon, its label its accessible name (label:).
+      def held_call(receiver, slot, held)
+        code = @components.dig(held["id"], "code")
+        return nil unless code
+
+        arguments = variant_arguments(code, held["variant"])
+        label = (code["texts"] || {}).find { |_, hint| hint["to"] == "content" }&.first
+        text = label ? held.dig("texts", label).to_s : ""
+        icon = (held["swaps"] || {}).values.first
+        icon_form = held.dig("variant", "size").to_s.start_with?("icon") && !held.dig("booleans", "Text")
+        if icon_form
+          arguments << "label: #{text.inspect}" unless text.empty?
+          body = icon ? "poetry_icon(name: #{symbol(icon)})" : text.inspect
+        else
+          body = text.inspect
+        end
+        options = arguments.empty? ? "" : "(#{arguments.join(", ")})"
+        "#{receiver}.with_#{slot}#{options} { #{body} }"
       end
 
       def variant_arguments(code, variant)
