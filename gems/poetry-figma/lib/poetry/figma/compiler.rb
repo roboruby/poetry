@@ -1285,6 +1285,10 @@ module Poetry
           (node["texts"] ||= {})[property] = field_text(control) if control
         end
         icon = own_icons(el).first
+        # An icon form holding text (a pager's page number): its text shown, its icon not.
+        if !icon && props["size"].to_s.start_with?("icon") && node["texts"]&.values&.any? { |text| !text.strip.empty? }
+          node["toggles"] = { "Text" => true, "Icon" => false }
+        end
         return unless icon
 
         icon_only = props["size"].to_s.start_with?("icon")

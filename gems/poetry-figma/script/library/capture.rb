@@ -650,6 +650,39 @@ end
 # cn-* classes, which carry an edit to a value no theme rule set (an
 # unlayered override beats any layered rule); and the variant root's
 # classes, which scope an edit made to one variant.
+# An icon-only form (an icon-size Button) holds no text, yet a page puts text
+# in it (a pager's page numbers): each such variant gets the text form's label
+# as a hidden layer a "Text" boolean shows, and its icon a "Icon" boolean, on
+# by default, a page with text turns off.
+def give_icon_forms_text(variants, found)
+  label = (found.dig("code", "texts") || {}).find { |_, hint| hint["to"] == "content" }&.first
+  return unless label
+
+  texts = ->(node) { [node] + Array(node["children"]).flat_map { |child| texts.call(child) } }
+  donor = variants.lazy.flat_map { |variant| texts.call(variant["tree"]) }
+                  .find { |node| node["type"] == "TEXT" && node["property"] == label }
+  return unless donor
+
+  added = false
+  variants.each do |variant|
+    root = variant["tree"]
+    next if texts.call(root).any? { |node| node["property"] == label }
+
+    icon = Array(root["children"]).find { |child| texts.call(child).any? { |node| node["type"] == "ICON" } }
+    next unless icon
+
+    icon["toggle"] = "Icon"
+    text = JSON.parse(JSON.generate(donor)).merge("visible" => false, "toggle" => "Text",
+                                                  "sizing" => { "h" => "HUG", "v" => "HUG", "wrap" => false })
+    root["children"] = Array(root["children"]) + [text]
+    added = true
+  end
+  return unless added
+
+  found["properties"] |= [{ "type" => "BOOLEAN", "name" => "Text", "default" => false },
+                          { "type" => "BOOLEAN", "name" => "Icon", "default" => true }]
+end
+
 def variant_sources(root, origins)
   classes = ->(el) { el.dig("attrs", "class").to_s.split.grep(/\Acn-/) }
   nodes = origins.filter_map do |node_path, el|
@@ -745,6 +778,8 @@ order.each do |path|
   report[path]["warnings"] = compiler.warnings[before..].uniq
   report[path]["properties"] = derived[path]["properties"].map { |property| "#{property["name"]}:#{property["type"]}" }
   next if variants.empty?
+
+  give_icon_forms_text(variants, derived[path])
 
   plan.component(id: path, name: component["name"], axes: component["axes"], variants: variants,
                  description: "#{component["description"]}\n\nIn ERB: #{component["helper"]}",

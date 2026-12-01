@@ -208,6 +208,7 @@ module Poetry
         node["grow"] = grow unless grow.empty?
         node["empty"] = empty unless empty.empty?
         node["swaps"] = swaps unless swaps.empty?
+        icon_form_text(tree, el, texts, toggles)
         node["toggles"] = toggles unless toggles.empty?
         node["nested"] = nested unless nested.empty?
         look = overrides(el, ctx, tree)
@@ -370,12 +371,30 @@ module Poetry
         out
       end
 
+      # An icon form holding text and no icon (a pager's page number): its text
+      # shown, its icon not, by the booleans the library gave it.
+      def icon_form_text(tree, el, texts, toggles)
+        layers = []
+        walk = lambda do |node|
+          layers << node if node["toggle"]
+          Array(node["children"]).each(&walk)
+        end
+        walk.call(tree)
+        text = layers.find { |layer| layer["type"] == "TEXT" && layer["visible"] == false }
+        icon = layers.find { |layer| layer["type"] != "TEXT" && layer["visible"] != false }
+        return unless text && own_icons(el).empty? && !texts.values.join.strip.empty?
+
+        toggles[text["toggle"]] = true
+        toggles[icon["toggle"]] = false if icon
+      end
+
       # The boolean that shows a swap's icon layer, when a hidden layer holds it.
       def toggle_of(node, property, toggle = nil)
         return toggle if node["type"] == "ICON" && node["swap"] == property
 
         Array(node["children"]).each do |child|
-          found = toggle_of(child, property, child["toggle"] || toggle)
+          # Only a layer hidden until asked: an icon form's icon is shown by default.
+          found = toggle_of(child, property, (child["toggle"] if child["visible"] == false) || toggle)
           return found if found
         end
         nil

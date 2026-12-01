@@ -193,8 +193,11 @@ Poetry notes (Components Library - Figma Integration Plan).
   and its trailing one: the capture fills `trailing` as it does `leading`,
   each mark naming its slot, which tells the two apart in their shared
   `icon` part (`slot_icon`, roles `icon:<part>:<slot>`), and an icon goes to
-  the slot on its side of the text (`sided_icon`). An icon-size Button
-  holding text (page numbers) is not carried yet.
+  the slot on its side of the text (`sided_icon`). An icon form holding
+  text (a pager's page number) is carried too: the capture gives each
+  icon-only variant the text form's label, hidden, with a "Text" boolean,
+  and its icon an "Icon" boolean on by default (`give_icon_forms_text`); a
+  page or nested instance holding text and no icon turns Text on, Icon off.
 - A variant the applier removes stays alive as a component with no parent
   (not marked removed), and instances elsewhere keep drawing it: Field held
   Checkbox's and Switch's variants from before their checked axis and read as

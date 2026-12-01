@@ -238,6 +238,28 @@ class ScreenCompilerTest < Minitest::Test
                  trigger && trigger.values_at("texts", "swaps", "toggles"), compiler.misses.inspect
   end
 
+  # A pager's page number: an icon-size Button holding "2", shown by its text boolean, its icon off.
+  def test_an_icon_form_holding_text_shows_its_text
+    glyph = { "type" => "ICON", "name" => "icon/settings", "icon" => "settings", "swap" => "Leading" }
+    label = text("label", "Label").merge("visible" => false, "toggle" => "Text")
+    tree = { "type" => "FRAME", "name" => "button", "children" => [
+      { "type" => "FRAME", "name" => "icon", "toggle" => "Icon", "children" => [glyph] }, label
+    ] }
+    button = { "id" => "poetry/ui/button", "name" => "Button", "axes" => [],
+               "variants" => [{ "props" => {}, "key" => "default", "tree" => tree }],
+               "code" => { "texts" => { "Label" => { "to" => "content" } },
+                           "swaps" => { "Leading" => { "name" => "leading" } } } }
+    run = { "kind" => "text", "text" => "2", "lines" => 1, "rect" => { "x" => 14, "y" => 8, "w" => 8, "h" => 20 } }
+    page = element("button", { "w" => 36 }, attrs: { "data-component" => "button" }, children: [run])
+    compiler = Poetry::Figma::ScreenCompiler.new(library: [button], colors: {}, spacing: 4.0, radius: 10.0,
+                                                 radius_names: {})
+    instance = nodes(compiler.screen(element("div", { "w" => 100, "h" => 40 }, children: [page])))
+               .find { |node| node["type"] == "INSTANCE" }
+
+    assert_equal [{ "Label" => "2" }, { "Text" => true, "Icon" => false }],
+                 instance&.values_at("texts", "toggles"), compiler.misses.inspect
+  end
+
   def toggled_button_component
     glyph = { "type" => "ICON", "name" => "icon/settings", "icon" => "settings", "swap" => "Leading" }
     icon = { "type" => "FRAME", "name" => "icon", "visible" => false, "toggle" => "Leading icon",
