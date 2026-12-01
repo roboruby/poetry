@@ -207,6 +207,8 @@ module Poetry
         if own_controls(el).any? { |control| control["tag"] == "select" }
           node["sizing"] = node["sizing"].merge("h" => "FIXED")
         end
+        align = stretched_align(el, node["sizing"])
+        node["align"] = align if align
         node["textFills"] = text_fills unless text_fills.empty?
         node["textLooks"] = text_looks unless text_looks.empty?
         node["grow"] = grow unless grow.empty?

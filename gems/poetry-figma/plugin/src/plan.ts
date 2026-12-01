@@ -80,6 +80,8 @@ export interface InstanceSpec extends Base {
   textFills?: Record<string, Paint[]>
   // How the page sets a text unlike the component's layer (a table's links underlined).
   textLooks?: Record<string, { style?: string; case?: TextCase; decoration?: TextDecoration; underline?: Underline }>; grow?: string[]; empty?: string[]; swaps?: Record<string, string>
+  // Stretched wider than it hugs (a button across a vertical group): how its root sets the lines it hugs.
+  align?: "LEFT" | "CENTER" | "RIGHT"
 }
 // A page of the app as a frame of the library's instances, built on the Screens page.
 export interface PlanScreen { id: string; name: string; width: number; tree: FrameSpec }

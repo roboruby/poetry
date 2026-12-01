@@ -215,7 +215,8 @@ module Poetry
         gaps = layout.delete("gaps") || measured_gaps(el, shown, layout)
         child_ctx = { mode: layout["mode"], parent: el, stretch: layout.delete("stretch"), grid: layout["grid"],
                       flow: layout.delete("flow"), wrap: layout["wrap"], parent_sizing: frame["sizing"],
-                      all_grow: all_grow?(shown) }
+                      all_grow: all_grow?(shown), primary: layout["primary"], counter: layout["counter"],
+                      alone: shown.length == 1 }
         # Block flow stacks in visual order (a table's caption can sit below its rows).
         if child_ctx[:flow] && kids.all? { |kid| kid["kind"] == "element" }
           kids = kids.sort_by.with_index do |kid, i|
@@ -1122,9 +1123,37 @@ module Poetry
            style["fontVariantNumeric"].to_s.include?("tabular-nums")
           node["sizing"] = node["sizing"].merge("h" => "FIXED")
         end
+        hugs = node.dig("sizing", "h") == "HUG" && !node.dig("sizing", "wrap")
+        node["align"] = hugging_align(ctx, node["align"]) if hugs
         role = @roles[name]
         node["property"] = role[:text] if role&.key?(:text)
         node
+      end
+
+      # A line whose box hugs it has no room to align in, in Chrome: where it sits is its parent's to say.
+      # Figma widens the box to the next whole pixel, so the letters go to the side the parent sets the
+      # box against, as Chrome draws them: a button that hugs its label starts it at its padding (a
+      # centred label would start up to half a pixel right), a calendar's day is centred in its cell.
+      def hugging_align(ctx, align)
+        side = case ctx && ctx[:mode]
+               when "HORIZONTAL" then ctx.dig(:parent_sizing, "h") == "HUG" ? "MIN" : ctx[:primary]
+               when "VERTICAL" then ctx[:alone] && ctx.dig(:parent_sizing, "h") == "HUG" ? "MIN" : ctx[:counter]
+               end
+        { "MIN" => "LEFT", "CENTER" => "CENTER", "MAX" => "RIGHT" }.fetch(side, align)
+      end
+
+      # An instance wider than it hugs (a button stretched across a vertical group, a full-width one)
+      # sets the lines it hugs where its own layout puts them; its main, which hugs them, sets them
+      # left. Nil when the main's alignment is the instance's too.
+      def stretched_align(el, sizing)
+        return nil if sizing.nil? || sizing["h"] == "HUG"
+
+        shown = flatten(el).reject { |kid| kid["hidden"] }
+        layout = layout(el, shown)
+        ctx = { mode: layout["mode"], primary: layout["primary"], counter: layout["counter"],
+                parent_sizing: sizing, alone: shown.length == 1 }
+        align = hugging_align(ctx, "LEFT")
+        align == "LEFT" ? nil : align
       end
 
       def text_sizing(ctx, run, align = "LEFT")
@@ -1277,6 +1306,8 @@ module Poetry
         # An icon-only control draws no text: its accessible name is what its label holds.
         node["texts"] = { text_property => attrs["aria-label"] } if runs.empty? && text_property && attrs["aria-label"]
         nested_content(node, el, target, props)
+        align = stretched_align(el, node["sizing"])
+        node["align"] = align if align
         node
       end
 

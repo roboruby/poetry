@@ -193,6 +193,22 @@ Poetry notes (Components Library - Figma Integration Plan).
   (Citation's number). A single line at a fixed width does not wrap
   (auto-resize NONE, at its own line height: Chrome's run height is the
   glyphs' box, shorter, and rows shrank when it was used).
+- A single line whose box hugs it takes its alignment from where its
+  parent sets the box, not from its CSS `text-align` (`hugging_align`). In
+  Chrome such a box has no room to align in; Figma widens it to the next
+  whole pixel, so the letters must sit on the side the parent sets the box
+  against. A button that hugs its label starts it at its padding: left (a
+  centred label started up to half a pixel right of Chrome's and every
+  letter's edge differed; Mira's default-size buttons 9.1% to 4.0% from
+  Chrome). A button stretched across a vertical group, or a calendar's day,
+  centres the box: centred (setting those left made them worse). Pinning
+  the label to Chrome's width would also fix the button's width, but the
+  label would stop growing when a designer edits it.
+- Chrome draws light text on a dark fill heavier than Figma does, with or
+  without `-webkit-font-smoothing: antialiased` on the capture page
+  (measured on Mira's filled buttons, about 20% either way). Smoothing
+  thins dark text on light (an outline button 3.9% to 1.0%) but left the
+  median where it was, so the capture page keeps Chrome's default.
 - Still the library's long tail: Field's setting variant shows another
   variant's description (a set's TEXT property has one default), Tag
   Group's tags wrap (their texts are a nested component's, rounded up to

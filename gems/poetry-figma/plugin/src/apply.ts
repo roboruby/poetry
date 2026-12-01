@@ -1097,6 +1097,7 @@ async function update(node: SceneNode, spec: NodeSpec, parent: Parent, layout: L
       }
       // Its icon and the booleans that show it, as the variant has them (a pager's chevron).
       setNested(instance, { toggles: spec.toggles, swaps: spec.swaps }, ctx, spec.name)
+      alignLines(instance, main, spec.align)
       size(instance, spec.sizing, parent)
       break
     }
@@ -1552,6 +1553,7 @@ async function buildInstance(spec: InstanceSpec, parent: Parent, ctx: Context, p
     const key = Object.keys(instance.componentProperties).find((k) => k.split("#")[0] === name)
     if (key) instance.setProperties({ [key]: value })
   }
+  alignLines(instance, main, spec.align)
   // A layer the page shows (a button's leading icon), by its component's boolean.
   for (const [name, value] of Object.entries(spec.toggles || {})) {
     const key = Object.keys(instance.componentProperties).find((k) => k.split("#")[0] === name)
@@ -1640,6 +1642,18 @@ async function buildInstance(spec: InstanceSpec, parent: Parent, ctx: Context, p
   }
   size(instance, spec.sizing, parent)
   return instance
+}
+
+// The lines an instance's root sets that hug their text (a button's label): a main that hugs them sets
+// them left, as Chrome draws them; an instance stretched wider centres them as its layout does. With
+// no alignment of its own, each takes its main's back.
+function alignLines(instance: InstanceNode, main: ComponentNode, align: InstanceSpec["align"]) {
+  instance.children.forEach((child, i) => {
+    const own = main.children[i]
+    if (child.type !== "TEXT" || !own || own.type !== "TEXT" || child.textAutoResize !== "WIDTH_AND_HEIGHT") return
+    const want = align || own.textAlignHorizontal
+    if (child.textAlignHorizontal !== want) child.textAlignHorizontal = want
+  })
 }
 
 function matchMainOpacity(node: SceneNode, main: SceneNode) {

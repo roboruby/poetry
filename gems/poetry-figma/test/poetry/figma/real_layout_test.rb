@@ -213,6 +213,59 @@ class RealLayoutTest < Minitest::Test
     assert_equal ["FIXED", 7.92], [text.dig("sizing", "h"), text["w"]]
   end
 
+  # A button's label is centred in CSS, but its box hugs it. Figma widens a hugging box to the next
+  # whole pixel, so the label is set from its left, where Chrome draws it.
+  def test_a_centred_label_that_hugs_its_text_is_set_from_its_left
+    centred = { "display" => "inline-flex", "flexDirection" => "row", "alignItems" => "center",
+                "justifyContent" => "center", "textAlign" => "center", "paddingLeft" => "8px", "paddingRight" => "8px" }
+    button = el("button", { "w" => 96.03, "h" => 24 }, style: centred, children: [word("Save changes", 8, 80.03)])
+    label = compile(button)["children"].first
+
+    assert_equal %w[LEFT HUG], [label["align"], label.dig("sizing", "h")]
+  end
+
+  # A centred heading across its column: its box is the column's width, so it stays centred.
+  def test_a_centred_line_across_its_column_stays_centred
+    column = { "display" => "flex", "flexDirection" => "column", "alignItems" => "stretch" }
+    heading = el("h2", { "w" => 400, "h" => 28 }, style: { "textAlign" => "center" },
+                                                  children: [word("Pricing", 170, 60)])
+    title = compile(el("div", { "w" => 400, "h" => 28 }, style: column, children: [heading]))["children"].first
+
+    assert_equal %w[CENTER FILL], [title["align"], title.dig("sizing", "h")]
+  end
+
+  # A button stretched across a vertical group centres its label's box, so the label stays centred.
+  def test_a_label_its_button_centres_stays_centred
+    centred = { "display" => "flex", "flexDirection" => "row", "alignItems" => "center",
+                "justifyContent" => "center", "textAlign" => "center" }
+    button = el("button", { "w" => 200, "h" => 32 }, style: centred, children: [word("Archive", 72, 56.4)])
+    group = el("div", { "w" => 200, "h" => 32 },
+               style: { "display" => "flex", "flexDirection" => "column", "alignItems" => "stretch" },
+               children: [button])
+    label = compile(group)["children"].first["children"].first
+
+    assert_equal %w[CENTER HUG], [label["align"], label.dig("sizing", "h")]
+  end
+
+  # A toolbar's Buttons, stretched down its column: their main hugs its label and sets it left, so each
+  # instance centres its own. A Button that hugs its label keeps its main's.
+  def test_a_stretched_button_instance_centres_its_label
+    centred = { "display" => "inline-flex", "flexDirection" => "row", "alignItems" => "center",
+                "justifyContent" => "center", "textAlign" => "center" }
+    component = { "data-component" => "button" }
+    stretched = el("button", { "w" => 200, "h" => 32 },
+                   style: centred.merge("alignSelf" => "stretch"), attrs: component,
+                   children: [word("Bold", 80, 30.2)])
+    hugging = el("button", { "y" => 40, "w" => 46.2, "h" => 32 },
+                 style: centred.merge("alignSelf" => "flex-start"), attrs: component,
+                 children: [word("Link", 8, 30.2)])
+    column = { "display" => "flex", "flexDirection" => "column", "alignItems" => "stretch", "rowGap" => "8px" }
+    held = compile(el("div", { "w" => 200, "h" => 72 }, style: column, children: [stretched, hugging]))["children"]
+    placed = held.map { |node| [node["type"], node.dig("sizing", "h"), node["align"]] }
+
+    assert_equal [%w[INSTANCE FILL CENTER], ["INSTANCE", "HUG", nil]], placed
+  end
+
   # A data table holds an Input with a value and a pager's Previous Button with a leading chevron:
   # each instance carries its own content, not just its variant.
   def test_a_nested_component_carries_its_value_and_leading_icon
