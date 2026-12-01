@@ -200,8 +200,13 @@ Poetry notes (Components Library - Figma Integration Plan).
   against. A button that hugs its label starts it at its padding: left (a
   centred label started up to half a pixel right of Chrome's and every
   letter's edge differed; Mira's default-size buttons 9.1% to 4.0% from
-  Chrome). A button stretched across a vertical group, or a calendar's day,
-  centres the box: centred (setting those left made them worse). Pinning
+  Chrome). A calendar's day is centred in its cell: centred. A Button
+  instance stretched wider than it hugs (down a vertical toolbar, a
+  full-width button) centres its label's box, but its main hugs and sets
+  the label left: the instance carries `align` (`stretched_align`, both
+  compilers) and the applier sets it on the hugging lines directly under
+  its root (`alignLines`), or puts the main's back where the plan has
+  none (setting them left made the vertical toolbar worse). Pinning
   the label to Chrome's width would also fix the button's width, but the
   label would stop growing when a designer edits it.
 - Chrome draws light text on a dark fill heavier than Figma does, with or
