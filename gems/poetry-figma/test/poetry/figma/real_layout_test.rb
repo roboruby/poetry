@@ -248,6 +248,15 @@ class RealLayoutTest < Minitest::Test
     assert_equal [{ "Trailing" => "icon/plus" }, { "Trailing icon" => true }], held.values_at("swaps", "toggles")
   end
 
+  # A focused input's ring is a spread shadow, which Figma draws only on a frame that clips and has a fill.
+  def test_a_focus_ring_frame_clips_and_has_a_fill
+    ring = { "boxShadow" => "oklab(0.708 0 0 / 0.5) 0px 0px 0px 3px" }
+    input = compile(el("div", { "w" => 180, "h" => 32 }, style: ring))
+
+    assert_equal [3.0, true], [input.dig("effects", 0, "spread"), input["clips"]]
+    assert_in_delta 0.01, input.dig("fills", 0, "opacity"), 0.001
+  end
+
   # An unchecked box keeps its check in place, invisible (visibility: hidden).
   def test_an_element_kept_in_place_but_not_drawn_is_a_hidden_layer
     glyph = el("i", { "x" => 1, "y" => 1, "w" => 14, "h" => 14 })

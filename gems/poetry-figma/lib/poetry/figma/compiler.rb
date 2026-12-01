@@ -582,6 +582,12 @@ module Poetry
         # A scroll container clips what overflows it, as hidden and clip do.
         node["clips"] = %w[hidden clip auto scroll].include?(el.dig("style", "overflowX")) ||
                         %w[hidden clip auto scroll].include?(el.dig("style", "overflowY"))
+        # Figma draws a shadow's spread (a focus ring) only on a frame that clips its content and has a
+        # fill (measured: either alone draws none): such a frame clips, and takes a 1% white fill if it has none.
+        if Array(node["effects"]).any? { |effect| effect["spread"].to_f != 0 }
+          node["clips"] = true
+          node["fills"] = [{ "r" => 1.0, "g" => 1.0, "b" => 1.0, "opacity" => 0.01 }] if Array(node["fills"]).empty?
+        end
         node
       end
 

@@ -206,6 +206,11 @@ Poetry notes (Components Library - Figma Integration Plan).
   icon-only variant the text form's label, hidden, with a "Text" boolean,
   and its icon an "Icon" boolean on by default (`give_icon_forms_text`); a
   page or nested instance holding text and no icon turns Text on, Icon off.
+- Figma draws a shadow's spread (a focus ring: a 3 px spread, no blur) only
+  on a frame that clips its content and has a fill: measured on the
+  Popover's focused input, neither alone draws it. A frame with a spread
+  shadow clips, and takes a 1% white fill if it has none; the library's
+  median went from 3.27% to 2.39%.
 - A variant the applier removes stays alive as a component with no parent
   (not marked removed), and instances elsewhere keep drawing it: Field held
   Checkbox's and Switch's variants from before their checked axis and read as
