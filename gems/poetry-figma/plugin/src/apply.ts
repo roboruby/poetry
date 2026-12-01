@@ -487,6 +487,17 @@ async function applyComponent(spec: PlanComponent, page: PageNode,
   let set = lone ? undefined : existing as ComponentSetNode | undefined
   const variants: ComponentNode[] = []
   const rebuilt = new Set<ComponentNode>()
+  // Whether each variant was edited, read before any is rebuilt: a rebuild renames what the
+  // set shares (a slot's layer takes its property's name in every variant until the set's
+  // slots are joined again), and a variant read after that looks edited and is kept.
+  const editedAtStart = new Map<string, boolean>()
+  if (!ctx.force) {
+    for (const member of (set ? set.children : lone ? [lone] : []) as ComponentNode[]) {
+      editedAtStart.set(member.id, await edited(member, ctx))
+    }
+  }
+  const wasEdited = async (component: ComponentNode) =>
+    editedAtStart.get(component.id) ?? await edited(component, ctx)
   for (const variant of spec.variants) {
     const ids = [variant.id, ...(variant.aliases || [])]
     const members = set ? set.children as ComponentNode[] : lone ? [lone] : []
@@ -495,7 +506,7 @@ async function applyComponent(spec: PlanComponent, page: PageNode,
         component.getSharedPluginData(NS, "variant") === variant.id && !stale(component) &&
         !(await holdsRemoved(component))) {
       ctx.report.unchanged++
-      if (await edited(component, ctx)) waiting(ctx, `${spec.name} · ${variant.key}`)
+      if (await wasEdited(component)) waiting(ctx, `${spec.name} · ${variant.key}`)
       variants.push(component)
       continue
     }
@@ -505,7 +516,7 @@ async function applyComponent(spec: PlanComponent, page: PageNode,
     const orphaned = !!component && await holdsRemoved(component)
     if (orphaned) ctx.report.warnings.push(`${spec.name} · ${variant.key}: rebuilt, it held a removed component`)
     // Edited in the file and changed in code: rebuilt only when the code now draws what the designer did.
-    if (component && !ctx.force && !orphaned && await edited(component, ctx) &&
+    if (component && !ctx.force && !orphaned && await wasEdited(component) &&
         !(await matchesPlan(component, variant.tree, ctx))) {
       bothChanged(ctx, `${spec.name} · ${variant.key}`)
       variants.push(component)
