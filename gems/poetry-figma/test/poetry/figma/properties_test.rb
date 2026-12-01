@@ -52,6 +52,26 @@ class PropertiesTest < Minitest::Test
     assert_equal "Leading icon", found.dig("code", "swaps", "Leading", "toggle")
   end
 
+  # Leading and trailing icons share a part; the capture's marks tell them apart.
+  def test_a_leading_and_a_trailing_icon_are_two_swaps
+    registry = { "poetry/ui/button" => { "helper" => "poetry_button", "options" => [] } }
+    marked = lambda do |slot|
+      { "kind" => "element", "tag" => "span", "attrs" => { "data-slot" => "icon" }, "children" => [
+        { "kind" => "element", "tag" => "svg", "children" => [],
+          "attrs" => { "data-icon" => "settings", "data-figma-optional" => slot } }
+      ] }
+    end
+    root = { "kind" => "element", "tag" => "button", "attrs" => { "data-slot" => "button" },
+             "children" => [marked.call("leading"), { "kind" => "text", "text" => "Next" }, marked.call("trailing")] }
+    slots = { "leading" => { "many" => false, "kind" => "block" },
+              "trailing" => { "many" => false, "kind" => "block" } }
+    library = Poetry::Figma::Library.new(registry: registry, slots: { "poetry/ui/button" => slots })
+    found = library.derive(library.components.first, root)
+
+    assert_equal(%w[Leading Trailing], found.dig("code", "swaps").keys)
+    assert_equal(["Trailing icon"], found["properties"].filter_map { |p| p["name"] if p["name"] == "Trailing icon" })
+  end
+
   def item(title, answer)
     { "kind" => "element", "tag" => "div", "attrs" => { "data-slot" => "accordion-item" },
       "children" => [{ "kind" => "element", "tag" => "button", "attrs" => { "data-slot" => "accordion-trigger" },

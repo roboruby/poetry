@@ -378,7 +378,7 @@ pages = components.filter_map do |component|
   end
 
   # Icon slots a variant may leave empty are drawn in it, marked, and hidden in Figma.
-  $poetry_figma_fill = slots.fetch(path, {}).select { |name, slot| name == "leading" && slot["kind"] == "block" }.keys
+  $poetry_figma_fill = slots.fetch(path, {}).select { |name, slot| %w[leading trailing].include?(name) && slot["kind"] == "block" }.keys
   $poetry_figma_fill = nil if $poetry_figma_fill.empty?
   rendered = component["variants"].filter_map do |variant|
     props = variant["props"]

@@ -1206,7 +1206,9 @@ module Poetry
                  "w" => el.dig("rect", "w").round(2), "h" => el.dig("rect", "h").round(2),
                  "sizing" => { "h" => "FIXED", "v" => "FIXED" } }
         node["color"] = fill if fill
-        role = @roles["icon:#{ctx && ctx[:parent] && ctx[:parent].dig("attrs", "data-slot")}"] || @roles["icon"]
+        part = ctx && ctx[:parent]&.dig("attrs", "data-slot")
+        optional = el.dig("attrs", "data-figma-optional")
+        role = (optional && @roles["icon:#{part}:#{optional}"]) || @roles["icon:#{part}"] || @roles["icon"]
         node["swap"] = role[:swap] if role&.key?(:swap)
         fitted(node, el)
       end
@@ -1285,14 +1287,26 @@ module Poetry
         icon = own_icons(el).first
         return unless icon
 
-        first_text = text_runs(el).map { |run| run.dig("rect", "x").to_f }.min
+        icon_only = props["size"].to_s.start_with?("icon")
         (code["swaps"] || {}).each do |property, hint|
-          icon_only = props["size"].to_s.start_with?("icon")
-          # A text's leading icon only: one after the text is a trailing slot, not this one.
-          next unless icon_only || (hint["toggle"] && first_text && icon.dig("rect", "x").to_f < first_text)
+          placed = icon_only ? own_icons(el).first : sided_icon(el, hint["name"])
+          next unless placed && (icon_only || hint["toggle"])
 
-          (node["swaps"] ||= {})[property] = "icon/#{icon_name(icon)}"
+          (node["swaps"] ||= {})[property] = "icon/#{icon_name(placed)}"
           (node["toggles"] ||= {})[hint["toggle"]] = true if hint["toggle"] && !icon_only
+        end
+      end
+
+      # The icon on a slot's side of the text: before it for a leading one, after it for a trailing one.
+      def sided_icon(el, slot)
+        runs = text_runs(el)
+        return nil if runs.empty?
+
+        start = runs.map { |run| run.dig("rect", "x").to_f }.min
+        finish = runs.map { |run| run.dig("rect", "x").to_f + run.dig("rect", "w").to_f }.max
+        own_icons(el).find do |icon|
+          x = icon.dig("rect", "x").to_f
+          slot == "trailing" ? x >= finish : x < start
         end
       end
 

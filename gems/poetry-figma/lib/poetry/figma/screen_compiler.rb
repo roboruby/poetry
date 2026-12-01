@@ -120,11 +120,14 @@ module Poetry
         swapped = []
         toggles = {}
         # An icon the component lets a designer swap (a button's leading icon) takes the page's icon.
-        (code["swaps"] || {}).each_key do |property|
+        (code["swaps"] || {}).each do |property, hint|
           next unless icon_layer(tree, property)
 
-          icon = own_icons(el).find { |svg| !swapped.include?(svg) }
-          next unless icon
+          # An icon a boolean shows sits on its slot's side of the text (a Next link's chevron trails it).
+          icon = if toggle_of(tree, property) then sided_icon(el, hint["name"])
+                 else own_icons(el).find { |svg| !swapped.include?(svg) }
+                 end
+          next unless icon && !swapped.include?(icon)
 
           swapped << icon
           swaps[property] = "icon/#{icon_name(icon)}"

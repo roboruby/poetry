@@ -234,6 +234,20 @@ class RealLayoutTest < Minitest::Test
     assert_equal [{ "Leading" => "icon/plus" }, { "Leading icon" => true }], held.last.values_at("swaps", "toggles")
   end
 
+  # A pager's Next link: its chevron trails the text, so it is the Trailing icon, not the Leading one.
+  def test_a_nested_components_trailing_icon_goes_to_its_trailing_slot
+    swaps = { "Leading" => { "name" => "leading", "toggle" => "Leading icon" },
+              "Trailing" => { "name" => "trailing", "toggle" => "Trailing icon" } }
+    drawing = facts.dig("cells", "icons|icon=plus", "svg")
+    chevron = el("svg", { "x" => 60, "y" => 10, "w" => 16, "h" => 16 }, attrs: { "data-icon" => "plus" }, svg: drawing)
+    button = el("button", { "w" => 90, "h" => 36 }, attrs: { "data-component" => "button", "data-size" => "default" },
+                                                    children: [word("Next", 10, 44), chevron])
+    held = compiler(codes: { "poetry/ui/button" => { "swaps" => swaps } })
+           .variant(el("div", { "w" => 120, "h" => 40 }, children: [button]))["children"].first
+
+    assert_equal [{ "Trailing" => "icon/plus" }, { "Trailing icon" => true }], held.values_at("swaps", "toggles")
+  end
+
   # An unchecked box keeps its check in place, invisible (visibility: hidden).
   def test_an_element_kept_in_place_but_not_drawn_is_a_hidden_layer
     glyph = el("i", { "x" => 1, "y" => 1, "w" => 14, "h" => 14 })

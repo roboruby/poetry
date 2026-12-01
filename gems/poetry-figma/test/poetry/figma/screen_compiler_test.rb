@@ -250,7 +250,7 @@ class ScreenCompilerTest < Minitest::Test
   end
 
   def button_on_page(with_icon:)
-    run = { "kind" => "text", "text" => "New", "lines" => 1, "rect" => { "x" => 0, "y" => 0, "w" => 30, "h" => 20 } }
+    run = { "kind" => "text", "text" => "New", "lines" => 1, "rect" => { "x" => 24, "y" => 0, "w" => 30, "h" => 20 } }
     label = element("span", {}, attrs: { "data-slot" => "label" }, children: [run])
     svg = element("svg", { "w" => 16, "h" => 16 }, attrs: { "data-icon" => "plus" },
                                                    svg: facts.dig("cells", "icons|icon=plus", "svg"))

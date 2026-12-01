@@ -189,9 +189,12 @@ Poetry notes (Components Library - Figma Integration Plan).
   whole pixels), and Data Table and Pagination hold nested components
   whose content the library compiler carried only partly: a nested
   instance now takes its field's value or placeholder and its leading icon
-  (swap and boolean) from its component's code hints (`nested_content`); a
-  trailing icon (Pagination's Next, a sort button's arrows) and an
-  icon-size Button holding text (page numbers) are not carried yet.
+  (swap and boolean) from its component's code hints (`nested_content`),
+  and its trailing one: the capture fills `trailing` as it does `leading`,
+  each mark naming its slot, which tells the two apart in their shared
+  `icon` part (`slot_icon`, roles `icon:<part>:<slot>`), and an icon goes to
+  the slot on its side of the text (`sided_icon`). An icon-size Button
+  holding text (page numbers) is not carried yet.
 - A variant the applier removes stays alive as a component with no parent
   (not marked removed), and instances elsewhere keep drawing it: Field held
   Checkbox's and Switch's variants from before their checked axis and read as

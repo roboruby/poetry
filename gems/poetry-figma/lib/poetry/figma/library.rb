@@ -166,13 +166,15 @@ module Poetry
           next if slot["many"]
 
           if ICON_SLOTS.include?(name) || slot["kind"] == "icon"
-            icon = parts[:icons].find { |entry| [name, "#{dashed}-#{name}", "icon", dashed].include?(entry[:parent]) }
-            # Two icon slots drawn in the same part (Button's leading and trailing)
-            # cannot be told apart; the first claims it.
-            next unless icon && !roles.key?("icon:#{icon[:parent]}")
+            # Two icon slots drawn in the same part (Button's leading and trailing) are
+            # told apart by the slot a filled-in icon was marked with; otherwise the
+            # first claims the part.
+            icon = slot_icon(parts[:icons], name, dashed)
+            role = icon && (icon[:optional] ? "icon:#{icon[:parent]}:#{name}" : "icon:#{icon[:parent]}")
+            next unless icon && !roles.key?(role)
 
             property = title(name)
-            roles["icon:#{icon[:parent]}"] = { swap: property }
+            roles[role] = { swap: property }
             properties << { "type" => "INSTANCE_SWAP", "name" => property, "default" => "icon/#{icon[:name]}" }
             code["swaps"][property] = { "name" => name, "argument" => "name",
                                         "form" => slot["kind"] == "icon" ? "argument" : "block" }
@@ -358,6 +360,14 @@ module Poetry
         end
         content[:name] ||= title(content[:slot].delete_prefix("#{dashed}-")) if content
         { named: named, icons: icons, content: content, placeholder: placeholder, value: value }
+      end
+
+      # The icon a slot draws: the one the capture marked with the slot, else the first in its part.
+      def slot_icon(icons, name, dashed)
+        icons.find { |entry| entry[:optional] == name } ||
+          icons.find do |entry|
+            !entry[:optional] && [name, "#{dashed}-#{name}", "icon", dashed].include?(entry[:parent])
+          end
       end
 
       # The element whose children include the first element of a part.
