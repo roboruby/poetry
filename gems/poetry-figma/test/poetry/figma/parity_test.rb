@@ -38,4 +38,23 @@ class ParityTest < Minitest::Test
       assert_equal [false, 1.0], b.values_at("same_size", "differing")
     end
   end
+
+  def test_an_unchanged_pair_keeps_its_cached_row_and_a_changed_one_is_compared_again
+    Dir.mktmpdir do |dir|
+      %w[chrome figma].each { |side| Dir.mkdir(File.join(dir, side)) }
+      File.binwrite(File.join(dir, "chrome", "a.png"), png(4, 4, [0, 0, 0, 255]))
+      File.binwrite(File.join(dir, "figma", "a.png"), png(4, 4, [0, 0, 0, 255]))
+      parity = Poetry::Figma::Parity.new(File.join(dir, "chrome"), File.join(dir, "figma"))
+      cache = {}
+      parity.report(cache: cache)
+      cache["a.png"]["row"] = cache["a.png"]["row"].merge("differing" => 0.5)
+
+      assert_in_delta 0.5, parity.report(cache: cache).first["differing"]
+
+      File.binwrite(File.join(dir, "figma", "a.png"), png(4, 4, [255, 255, 255, 255]))
+
+      assert_in_delta 1.0, parity.report(cache: cache).first["differing"]
+      assert_in_delta 1.0, cache["a.png"]["row"]["differing"]
+    end
+  end
 end

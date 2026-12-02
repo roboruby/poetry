@@ -312,6 +312,18 @@ selectors. Before applying, make sure the plugin runs in the file holding
 that library (its mark), or in a new empty file: applying into the wrong
 file rewrites that file's components.
 
+A change to the compiler needs no new pictures: Chrome's change only when a
+component or the theme does. `capture.rb` saves what Chrome read
+(`facts.json`) and the components as Chrome settled them (`capture.json`,
+the variants a state never showed already dropped); `--recompile`, with
+the same options, builds the plan again from those in seconds and leaves
+`chrome/*.png` alone. `parity --cache rows.json` keeps the row of any
+picture pair whose bytes have not changed, so a round compares again only
+what it changed (decoding is the slow part: about 3 minutes for a whole
+library). Measured 2026-12-02 on default light: a full capture took 399 s,
+a recompile 2 s with a byte-identical plan, and a second Chrome reading
+gave the same plan as the night before.
+
 Right after a plugin closes, a command can be lost to the long-poll it left
 open at the bridge (a 504 after the wait). `send apply` resends; ask a
 read-only eval again. Close the plugin before moving to another tab: the

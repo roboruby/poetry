@@ -27,7 +27,8 @@
 #                                                     designers' edits to components as cn-* overrides, their
 #                                                     declarations and change requests (proposals, for review)
 #   poetry-figma erb <snapshot.json> <plan.json>      the snapshot as poetry_* ERB (report on stderr)
-#   poetry-figma parity <chrome-dir> <figma-dir>      compare Chrome's renders with Figma's exports
+#   poetry-figma parity <chrome-dir> <figma-dir> [--cache rows.json]  compare Chrome's renders with Figma's
+#                                                     exports (--cache: an unchanged pair keeps its last row)
 #   poetry-figma review <review.json> [--host DIR] [--plan plan.json] [--sources sources.json] [--out DIR] [--force]
 #                                                     a review from the plugin's Review panel, as the token
 #                                                     file, overrides and change requests (no Figma needed)
@@ -280,12 +281,15 @@ when "review"
                                                                   sources: sources, host_css: host_css, force: force)
   puts review.write(out)
 when "parity"
+  cache_path = (index = args.index("--cache")) ? args.slice!(index, 2).last : nil
   chrome, figma = args
-  abort "poetry-figma parity <chrome-dir> <figma-dir>" unless chrome && figma
+  abort "poetry-figma parity <chrome-dir> <figma-dir> [--cache rows.json]" unless chrome && figma
   # A capture in dark mode records its page color beside its pictures; Figma's transparent pixels go on it.
   page = File.join(File.dirname(File.expand_path(chrome)), "background.json")
   background = File.exist?(page) ? JSON.parse(File.read(page)) : [255, 255, 255]
-  rows = Poetry::Figma::Parity.new(chrome, figma, background: background).report
+  cache = cache_path && File.exist?(cache_path) ? JSON.parse(File.read(cache_path)) : ({} if cache_path)
+  rows = Poetry::Figma::Parity.new(chrome, figma, background: background).report(cache: cache)
+  File.write(cache_path, JSON.generate(cache)) if cache_path
   rows.each do |row|
     size = row["same_size"] ? "same size" : "SIZE #{row["chrome"].join("x")} vs #{row["figma"].join("x")}"
     puts format("%-58s %-22s differing %6.2f%%  mean %5.2f", row["name"], size, row["differing"] * 100, row["mean"])

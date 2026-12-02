@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "digest"
 require "json"
 require "zlib"
 
@@ -35,16 +36,28 @@ module Poetry
         @figma = figma
       end
 
-      # One row per picture the two directories share.
+      # One row per picture the two directories share. With a cache (the
+      # rows of an earlier report, by name, each with its two pictures'
+      # digests), a picture pair that has not changed takes its row from
+      # it instead of being compared again; the cache is updated in place.
+      # Decoding is the slow part, and a round usually changes few pictures.
       #
+      # @param cache [Hash, nil]
       # @return [Array<Hash>] name, sizes, differing share and mean difference
-      def report
+      def report(cache: nil)
         Dir.children(@chrome).select { |name| name.end_with?(".png") }.sort.filter_map do |name|
           other = File.join(@figma, name)
           next unless File.exist?(other)
 
-          compare(name, self.class.decode(File.binread(File.join(@chrome, name))),
-                  self.class.decode(File.binread(other)))
+          chrome = File.binread(File.join(@chrome, name))
+          figma = File.binread(other)
+          digests = [Digest::SHA256.hexdigest(chrome), Digest::SHA256.hexdigest(figma)]
+          kept = cache&.dig(name)
+          next kept["row"] if kept && kept["digests"] == digests && kept["background"] == @background
+
+          row = compare(name, self.class.decode(chrome), self.class.decode(figma))
+          cache[name] = { "digests" => digests, "background" => @background, "row" => row } if cache
+          row
         end
       end
 

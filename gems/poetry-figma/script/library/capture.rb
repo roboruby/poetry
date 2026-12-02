@@ -8,7 +8,8 @@
 # Runs inside a Rails app's bundle; poetry-ui's test host stands in for one:
 #
 #   cd gems/poetry-ui && bundle exec ruby ../poetry-figma/script/library/capture.rb \
-#     [--theme <name>] [--mode light|dark] [--overrides <css>] [--name <library>] [--out <dir>] [component ...]
+#     [--theme <name>] [--mode light|dark] [--overrides <css>] [--name <library>] [--out <dir>]
+#     [--recompile] [component ...]
 #
 # A theme and mode make a file of their own (Starter allows one variable
 # mode): the theme's own Tailwind build stands in for the host's
@@ -25,11 +26,19 @@
 #   chrome/*.png   each variant at 2x, named like the plugin's exports
 #   sources.json   per variant: the rule behind each value of each node, by the
 #                  node's path, for bringing a designer's edit back to code
-#   facts.json, pages/*.html
+#   facts.json     what Chrome read of every variant
+#   capture.json   the components as Chrome settled them, and the report before compiling
+#   pages/*.html
+#
+# --recompile builds the plan again from the facts.json and capture.json
+# already there, without Chrome, and leaves chrome/*.png as they are: a
+# compiler change needs no new pictures (Chrome's change only when a
+# component or the theme does). The same options name the same directory.
 
 ENV["RAILS_ENV"] ||= "test"
 require_relative "../../../poetry-ui/test/dummy/config/environment"
 require_relative "../../lib/poetry/figma"
+require_relative "compile"
 require "capybara/cuprite"
 require "fileutils"
 require "rack"
@@ -43,6 +52,7 @@ abort "--mode is light or dark" unless %w[light dark].include?(MODE)
 abort "unknown theme #{THEME}: #{Poetry::Ui::Themes.names.join(", ")}" unless Poetry::Ui::Themes.names.include?(THEME)
 OVERRIDES = (index = ARGV.index("--overrides")) ? File.read(ARGV.slice!(index, 2).last) : nil
 LIBRARY_NAME = (index = ARGV.index("--name")) ? ARGV.slice!(index, 2).last : THEME
+RECOMPILE = ARGV.delete("--recompile") ? true : false
 OUT = if (index = ARGV.index("--out"))
         File.expand_path(ARGV.slice!(index, 2).last)
       elsif THEME == "default" && MODE == "light"
@@ -51,8 +61,10 @@ OUT = if (index = ARGV.index("--out"))
         File.join(FIGMA, "tmp/themes/#{THEME}-#{MODE}")
       end
 FileUtils.mkdir_p(%w[pages chrome].map { |dir| File.join(OUT, dir) })
-FileUtils.rm_f(Dir[File.join(OUT, "chrome/*.png")])
-FileUtils.rm_f(File.join(OUT, "background.json"))
+unless RECOMPILE
+  FileUtils.rm_f(Dir[File.join(OUT, "chrome/*.png")])
+  FileUtils.rm_f(File.join(OUT, "background.json"))
+end
 FONTS = File.join(FIGMA, "tmp/fonts")
 WHITE = [255, 255, 255].freeze
 Poetry::Figma::Fonts.install(FONTS)
@@ -63,8 +75,12 @@ require "rake"
 load Poetry::Ui.root.join("rakelib/css.rake").to_s
 # Every Style class loaded first, as the host's asset task boots: the safelist is built from them.
 Rails.application.eager_load!
-THEME_CSS = poetry_ui_compile_tailwind(theme: THEME, extra_sources: poetry_ui_preview_sources) +
-            (OVERRIDES ? "\n#{OVERRIDES}" : "")
+THEME_CSS = if RECOMPILE
+              ""
+            else
+              poetry_ui_compile_tailwind(theme: THEME, extra_sources: poetry_ui_preview_sources) +
+                (OVERRIDES ? "\n#{OVERRIDES}" : "")
+            end
 
 # Components the library does not build (yet): icons are their own
 # components, and these render nothing a static frame can hold.
@@ -195,6 +211,18 @@ puts "slots blocks fill with elements: #{structured.map { |path, names| "#{path.
 components = library.components
 components.select! { |component| ONLY.include?(component["path"]) } unless ONLY.empty?
 
+# --recompile: the plan again from the last capture's reading, without Chrome. Chrome's pictures change
+# only when a component or the theme does; a compiler change is measured on the ones already taken.
+if RECOMPILE
+  saved = JSON.parse(File.read(File.join(OUT, "capture.json")))
+  pages = saved["pages"]
+  pages.select! { |component| ONLY.include?(component["path"]) } unless ONLY.empty?
+  compile_library(pages: pages, facts: JSON.parse(File.read(File.join(OUT, "facts.json"))), report: saved["report"],
+                  library: library,
+                  token_names: Poetry::Figma::Tokens.color_names(File.read(File.join(Poetry::Core.root, "tokens/tokens.css"))))
+  exit
+end
+
 # --- rendering previews in-process ------------------------------------------
 
 MOCK = Rack::MockRequest.new(Rails.application)
@@ -314,11 +342,6 @@ end
 
 def style_props(axes, props)
   props.slice(*axes.select { |axis| axis["kind"] == "style" }.map { |axis| axis["name"] })
-end
-
-# The same variant at rest: every open and state axis at its default.
-def at_rest(axes, props)
-  props.merge(axes.reject { |axis| axis["kind"] == "style" }.to_h { |axis| [axis["name"], axis["default"]] })
 end
 
 # One variant's cell: a pointer or keyboard state is marked for the capture
@@ -586,234 +609,8 @@ report.each do |path, entry|
   entry["axes"] = component["axes"].reject { |axis| axis["kind"] == "style" }.to_h { |axis| [axis["name"], axis["values"]] }
 end
 File.write(File.join(OUT, "facts.json"), JSON.generate(facts))
+# What --recompile needs besides the facts: the components as Chrome settled them, and the report so far.
+File.write(File.join(OUT, "capture.json"), JSON.generate("pages" => pages, "report" => report))
 
-# Prototype interactions between a component's variants: hovering shows
-# the hover state, pressing the pressed one, a click (or, for a tooltip or
-# hover card, hovering) opens an overlay; a click on its trigger, an item
-# or the close button, or Escape, closes it. Open modals are left to the
-# designer's own frames: changing a button into a dialog in place would
-# put the dialog where the button was.
-CLOSING_PARTS = %w[trigger close item].freeze
-
-def interactions(component, cells)
-  dashed = component["dir"].tr("_", "-")
-  key_of = component["variants"].to_h { |variant| [variant["props"], variant["key"]] }
-  out = []
-  component["variants"].each do |variant|
-    props = variant["props"]
-    key = variant["key"]
-    state = props.fetch("state", "default")
-    next if state == "disabled"
-
-    if state == "default" && props["open"] != "true" && (hover = key_of[props.merge("state" => "hover")])
-      out << { "from" => key, "trigger" => "ON_HOVER", "to" => hover, "transition" => "SMART_ANIMATE" }
-    end
-    if state == "hover" && (pressed = key_of[props.merge("state" => "pressed")])
-      out << { "from" => key, "trigger" => "ON_PRESS", "to" => pressed, "transition" => "SMART_ANIMATE" }
-    end
-    next unless props["open"] == "false"
-
-    opened_props = props.merge("open" => "true")
-    opened_props["state"] = "default" if props.key?("state")
-    opened = key_of[opened_props]
-    next unless opened && cells[opened] && !cells[opened]["modal"]
-
-    by_hover = hover_opened?(cells[key])
-    out << { "from" => key, "trigger" => by_hover ? "ON_HOVER" : "ON_CLICK", "to" => opened, "transition" => "DISSOLVE" }
-    next if by_hover || state != "default"
-
-    CLOSING_PARTS.each do |part|
-      out << { "from" => opened, "layer" => "#{dashed}-#{part}", "trigger" => "ON_CLICK", "to" => key,
-               "transition" => "DISSOLVE" }
-    end
-    next unless cells[opened]["root"]["children"].any? { |child| child["portaled"] }
-
-    out << { "from" => opened, "trigger" => "ON_KEY_DOWN", "keys" => [27], "to" => key, "transition" => "DISSOLVE" }
-  end
-  out
-end
-
-# Whether the component opens on hover: its markup listens for the pointer
-# coming over it, and no click or context-menu opens it.
-def hover_opened?(cell)
-  actions = []
-  stack = [cell&.dig("root")].compact
-  until stack.empty?
-    el = stack.pop
-    actions.concat(el.dig("attrs", "data-action").to_s.split)
-    stack.concat(Array(el["children"]).select { |child| child["kind"] == "element" })
-  end
-  return false if actions.any? { |action| action.match?(/\A(click|contextmenu)->[^#]+#(open|toggle|show)\b/) }
-
-  actions.any? { |action| action.match?(/\A(pointerenter|mouseenter|pointerover|pointermove)->[^#]+#(?!press)/i) }
-end
-
-# Where a designer's edit to each node of a variant comes back to: for
-# each node, the theme's cn-* rule behind each value, and the node's own
-# cn-* classes, which carry an edit to a value no theme rule set (an
-# unlayered override beats any layered rule); and the variant root's
-# classes, which scope an edit made to one variant.
-# An icon-only form (an icon-size Button) holds no text, yet a page puts text
-# in it (a pager's page numbers): each such variant gets the text form's label
-# as a hidden layer a "Text" boolean shows, and its icon a "Icon" boolean, on
-# by default, a page with text turns off. The label is the one of the text form
-# most like the variant (a ghost page number is drawn as a ghost button's text,
-# not a primary one's).
-def give_icon_forms_text(variants, found)
-  label = (found.dig("code", "texts") || {}).find { |_, hint| hint["to"] == "content" }&.first
-  return unless label
-
-  texts = ->(node) { [node] + Array(node["children"]).flat_map { |child| texts.call(child) } }
-  label_of = ->(variant) { texts.call(variant["tree"]).find { |node| node["type"] == "TEXT" && node["property"] == label } }
-  forms = variants.select { |variant| label_of.call(variant) }
-  return if forms.empty?
-
-  added = false
-  variants.each do |variant|
-    root = variant["tree"]
-    next if texts.call(root).any? { |node| node["property"] == label }
-
-    icon = Array(root["children"]).find { |child| texts.call(child).any? { |node| node["type"] == "ICON" } }
-    next unless icon
-
-    donor = label_of.call(forms.max_by.with_index do |form, index|
-      [variant["props"].count { |axis, value| form["props"][axis] == value }, -index]
-    end)
-    icon["toggle"] = "Icon"
-    text = JSON.parse(JSON.generate(donor)).merge("visible" => false, "toggle" => "Text",
-                                                  "sizing" => { "h" => "HUG", "v" => "HUG", "wrap" => false })
-    root["children"] = Array(root["children"]) + [text]
-    added = true
-  end
-  return unless added
-
-  found["properties"] |= [{ "type" => "BOOLEAN", "name" => "Text", "default" => false },
-                          { "type" => "BOOLEAN", "name" => "Icon", "default" => true }]
-end
-
-def variant_sources(root, origins)
-  classes = ->(el) { el.dig("attrs", "class").to_s.split.grep(/\Acn-/) }
-  nodes = origins.filter_map do |node_path, el|
-    kept = el["sources"].to_h.select { |_, selector| selector.include?(".cn-") }
-    [node_path, kept] unless kept.empty?
-  end.to_h
-  own = origins.filter_map { |node_path, el| [node_path, classes.call(el)] unless classes.call(el).empty? }.to_h
-  { "classes" => classes.call(root), "nodes" => nodes, "own" => own }
-end
-
-# --- compiling ----------------------------------------------------------------
-
-built = pages.select { |component| facts[component["path"]] }
-probe = facts.values.first.fetch("tokens")
-color_collection = Poetry::Figma::Tokens.color_collection(token_names, probe.fetch("colors"), first: MODE)
-colors = color_collection["variables"].to_h { |variable| [variable["name"], variable["values"]] }
-radius_names = Poetry::Figma::Tokens.radius_names(File.read(File.join(Poetry::Core.root, "tokens/tailwind-theme.css")))
-
-roots = built.to_h do |component|
-  cells = facts[component["path"]]["cells"]
-  [component["path"], component["variants"].map do |variant|
-    cells.find do |cell|
-      cell["key"] == variant["key"]
-    end&.dig("root")
-  end]
-end
-derived = built.to_h do |component|
-  [component["path"], library.derive_all(component, roots[component["path"]].compact)]
-end
-
-# Leaves first: a component is compiled after every component it nests.
-deps = built.to_h do |component|
-  nested = []
-  stack = roots[component["path"]].compact.dup
-  until stack.empty?
-    el = stack.pop
-    title = el.dig("attrs", "data-component")
-    nested << "poetry/ui/#{title}" if title && title != component["dir"] && title != "icon"
-    stack.concat(Array(el["children"]).select { |child| child["kind"] == "element" })
-  end
-  [component["path"], nested.uniq & built.map { |entry| entry["path"] }]
-end
-order = []
-pending = built.map { |component| component["path"] }
-until pending.empty?
-  ready = pending.select { |path| (deps[path] - order).empty? }
-  ready = [pending.first] if ready.empty?
-  order.concat(ready)
-  pending -= ready
-end
-
-text_properties = derived.transform_values do |found|
-  found.dig("code", "texts").find { |_, hint| hint["to"] == "content" }&.first
-end
-compiler = Poetry::Figma::Compiler.new(
-  mode: MODE,
-  colors: colors, spacing: Poetry::Figma::Tokens.pixels(probe["spacing"]),
-  radius: Poetry::Figma::Tokens.pixels(probe["radius"]), radius_names: radius_names,
-  # A nested instance reads its style axes off the element; its open and state axes stay at rest.
-  components: built.to_h do |component|
-    [component["path"], component["axes"].select { |axis| axis["kind"] == "style" }.map { |axis| axis["name"] }]
-  end,
-  text_properties: text_properties,
-  codes: derived.transform_values { |found| found["code"] },
-  component_sizes: built.to_h do |component|
-    style = component["axes"].select { |axis| axis["kind"] == "style" }
-    [component["path"], component["variants"].each_with_index.filter_map do |variant, index|
-      root = roots[component["path"]][index]
-      next unless root && variant["props"] == at_rest(component["axes"], variant["props"])
-
-      key = style.empty? ? "default" : style.map { |axis| "#{axis["name"]}=#{variant["props"][axis["name"]]}" }.join(", ")
-      [key, [root.dig("rect", "w").to_f, root.dig("rect", "h").to_f, Poetry::Figma::Compiler.look(root)]]
-    end.to_h]
-  end
-)
-
-plan = Poetry::Figma::Plan.new(theme: LIBRARY_NAME, poetry: Poetry::Figma::VERSION, mode: MODE)
-sources = {}
-order.each do |path|
-  component = built.find { |entry| entry["path"] == path }
-  before = compiler.warnings.length
-  variants = component["variants"].each_with_index.filter_map do |variant, index|
-    root = roots[path][index]
-    next unless root
-
-    tree = compiler.variant(root, roles: derived[path]["roles"], self_path: path)
-    sources[[path, variant["props"]]] = variant_sources(root, compiler.origins)
-    { "props" => variant["props"], "aliases" => variant["aliases"], "tree" => tree }.compact
-  rescue StandardError => e
-    (report[path]["errors"] ||= []) << "compile #{variant["key"]}: #{e.class}: #{e.message[0, 160]}"
-    nil
-  end
-  report[path]["warnings"] = compiler.warnings[before..].uniq
-  report[path]["properties"] = derived[path]["properties"].map { |property| "#{property["name"]}:#{property["type"]}" }
-  next if variants.empty?
-
-  give_icon_forms_text(variants, derived[path])
-
-  plan.component(id: path, name: component["name"], axes: component["axes"], variants: variants,
-                 description: "#{component["description"]}\n\nIn ERB: #{component["helper"]}",
-                 docs: "https://poetryui.com/components/#{component["dir"].tr("_", "-")}",
-                 properties: derived[path]["properties"], code: derived[path]["code"],
-                 interactions: interactions(component, facts[path]["cells"].to_h { |cell| [cell["key"], cell] }))
-end
-plan.collection(color_collection)
-plan.collection(Poetry::Figma::Tokens.size_collection(compiler.sizes))
-plan.text_styles(compiler.text_styles)
-plan.contrast(Poetry::Figma::Tokens.contrast_pairs(MODE))
-plan.icons(compiler.icons)
-plan.warnings(compiler.warnings.uniq)
-File.write(File.join(OUT, "plan.json"), plan.to_json)
-File.write(File.join(OUT, "sources.json"), JSON.generate(plan.to_h["components"].to_h do |entry|
-  [entry["id"], entry["variants"].to_h { |variant| [variant["key"], sources[[entry["id"], variant["props"]]]] }]
-end))
-File.write(File.join(OUT, "report.json"), JSON.pretty_generate(report))
-
-summary = plan.to_h
-puts "plan #{summary["hash"]}: #{summary["components"].length} components, " \
-     "#{summary["components"].sum { |c| c["variants"].length }} variants, #{compiler.sizes.length} sizes, " \
-     "#{compiler.text_styles.length} text styles, #{compiler.icons.length} icons, #{summary["warnings"].length} warnings"
-puts "skipped or empty: #{report.select { |_, r| r["skipped"] || r["variants"].to_i.zero? }.keys.join(", ")}"
-puts "with dropped variants: #{report.select do |_, r|
-  Array(r["dropped"]).any?
-end.map { |k, r| "#{k}(#{r["dropped"].length})" }.join(", ")}"
-puts "with errors: #{report.select { |_, r| r["errors"] }.keys.join(", ")}"
+compile_library(pages: pages, facts: facts, report: report, library: library, token_names: token_names)
 Capybara.reset_sessions!
