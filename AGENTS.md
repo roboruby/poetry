@@ -39,6 +39,8 @@ tests and gates; read the gem's file before working in it.
   serves `dist/javascript` when a gem carries it, so released gems serve
   minified files and a checkout serves source. `rake minify:write` and
   `minify:clean` in `tools/releaser` produce and remove the trees locally.
+- `tools/mutation/` — mutation testing for any gem, run by `bin/mutation`
+  (see Gates). No gem's bundle names the tool.
 - The root: the umbrella gem (`poetry.gemspec`, `lib/`, `test/`) plus
   `VERSION`, the single source of truth for every gem in the family. One
   `gem "poetry"` installs core, ui and lucide as hard runtime dependencies,
@@ -65,6 +67,25 @@ tests and gates; read the gem's file before working in it.
   merges a higher-level config's `Exclude` into every subproject, so a root
   exclusion silently empties the gems' lints. The umbrella lints from
   `.rubocop-umbrella.yml` by explicit paths.
+- Mutation testing: `bin/mutation <gem>` runs mutineer on a gem. It makes
+  one small change inside one method (a mutant) and runs the tests that
+  reach it; a mutant every test passes on has survived, which marks a gap
+  in the tests. A whole gem is a report and never fails. `bin/mutation
+  <gem> <file>` runs one file, and `bin/mutation <gem> --since <ref>`
+  judges only the lines changed since the ref and fails on a survivor.
+  Settle a survivor with a test that asserts behaviour through the public
+  surface, never by reading an instance variable, and never edit the
+  source only to make a mutant go away. A run happens in a clone of its
+  own under the system's temporary folder, at HEAD: mutineer writes a
+  hidden file beside each source while a mutant runs, and the linters of
+  another session at work in this tree would read it. `--here` runs in
+  place. It needs `gem install mutineer -v 1.10.0` once (run it without
+  `bundle exec`), and it is not part of any gem's chain or of CI. It
+  mutates only code inside methods: a component's declarations, its
+  templates and the JavaScript are outside it. A gem whose test files do
+  not each pass when run alone is stopped before its first mutant.
+  `tools/mutation/runner.rb` has the settings and why; its own decisions
+  are tested in `test/mutation_test.rb`.
 
 ## Releases
 

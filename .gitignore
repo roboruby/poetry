@@ -10,3 +10,7 @@
 .DS_Store
 /Gemfile.lock
 /gems/*/dist/
+# A mutation run in place (bin/mutation --here): mutineer cache and its
+# hidden mutant files.
+.mutineer/
+.mutineer_mutant*
