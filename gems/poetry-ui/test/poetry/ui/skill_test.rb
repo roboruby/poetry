@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 require "test_helper"
+require "rails/generators"
+require "generators/poetry/agents/agents_generator"
 
 module Poetry
   module Ui

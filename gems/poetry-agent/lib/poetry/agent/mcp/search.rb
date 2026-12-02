@@ -1,5 +1,10 @@
 # frozen_string_literal: true
 
+# Every result carries the command that reads it, so this file needs the
+# command line's name for itself. The MCP server's own executable loads no
+# command line, and it reads this file too.
+require "poetry/core/cli"
+
 module Poetry
   module Agent
     module MCP
