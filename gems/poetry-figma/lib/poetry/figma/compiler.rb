@@ -1424,8 +1424,8 @@ module Poetry
         at = Overrides.between(tree, as_own(el, target))
         @icons = icons if at.nil? || at.empty?
         if at.nil?
-          @warnings << "#{target.split("/").last} in #{@self.to_s.split("/").last}: " \
-                       "draws content its main has no layer for"
+          where = @self ? " in #{@self.split("/").last}" : ""
+          @warnings << "#{target.split("/").last}#{where}: draws content its main has no layer for"
         end
         at
       end

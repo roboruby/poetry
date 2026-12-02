@@ -1116,7 +1116,7 @@ async function update(node: SceneNode, spec: NodeSpec, parent: Parent, layout: L
       }
       // Its icon and the booleans that show it, as the variant has them (a pager's chevron).
       setNested(instance, { toggles: spec.toggles, swaps: spec.swaps }, ctx, spec.name)
-      applyAt(instance, main, spec, ctx)
+      await applyAt(instance, main, spec, ctx)
       alignLines(instance, main, spec.align)
       size(instance, spec.sizing, parent)
       break
@@ -1603,7 +1603,7 @@ async function buildInstance(spec: InstanceSpec, parent: Parent, ctx: Context, p
     }
     setNested(held, inner, ctx, `${spec.name} › ${name}`)
   }
-  applyAt(instance, main, spec, ctx)
+  await applyAt(instance, main, spec, ctx)
   // A slot the page leaves empty hugs nothing, so its column or row collapses.
   for (const name of spec.empty || []) {
     const slot = instance.findOne((n) => n.type === "SLOT" && n.name === name) as FrameNode | null
@@ -1639,18 +1639,7 @@ async function buildInstance(spec: InstanceSpec, parent: Parent, ctx: Context, p
     }
     if (look.effects) instance.effects = figmaEffects(look.effects)
   }
-  for (const [name, fills] of Object.entries(spec.textFills || {})) {
-    for (const layer of instance.findAll((n) => n.type === "TEXT" && n.name === name)) setPaints(layer, "fills", fills, ctx)
-  }
-  for (const [name, look] of Object.entries(spec.textLooks || {})) {
-    for (const layer of instance.findAll((n) => n.type === "TEXT" && n.name === name) as TextNode[]) {
-      const style = look.style ? ctx.styles.get(look.style) : undefined
-      if (style) await layer.setTextStyleIdAsync(style.id)
-      if (look.case && layer.textCase !== look.case) layer.textCase = look.case
-      if (look.decoration && layer.textDecoration !== look.decoration) layer.textDecoration = look.decoration
-      if (look.underline && layer.textDecoration === "UNDERLINE") underline(layer, look.underline, ctx)
-    }
-  }
+  await setTextLooks(instance, spec, ctx)
   // A fixed size the page gave it (a card stretched to its grid row).
   if (spec.sizing && (spec.sizing.h === "FIXED" || spec.sizing.v === "FIXED")) {
     instance.resize(spec.sizing.h === "FIXED" ? spec.w : instance.width, spec.sizing.v === "FIXED" ? spec.h : instance.height)
@@ -1670,7 +1659,7 @@ async function buildInstance(spec: InstanceSpec, parent: Parent, ctx: Context, p
 // What an instance shows of its own (a table's pager: three pages, the second current), layer by
 // layer. What an earlier build changed is put back first, from the main, so a plan that changes
 // less leaves nothing behind; the changes made are kept on the instance for the next build.
-function applyAt(instance: InstanceNode, main: ComponentNode, spec: InstanceSpec, ctx: Context) {
+async function applyAt(instance: InstanceNode, main: ComponentNode, spec: InstanceSpec, ctx: Context) {
   const now = JSON.stringify(spec.at || [])
   const before = instance.getSharedPluginData(NS, "at")
   if (before && before !== now) {
@@ -1693,11 +1682,32 @@ function applyAt(instance: InstanceNode, main: ComponentNode, spec: InstanceSpec
       continue
     }
     if (change.visible !== undefined) layer.visible = change.visible
-    if (change.nested && layer.type === "INSTANCE") setNested(layer, change.nested, ctx, `${spec.name} › ${change.name}`)
+    if (change.nested && layer.type === "INSTANCE") {
+      setNested(layer, change.nested, ctx, `${spec.name} › ${change.name}`)
+      await setTextLooks(layer, change.nested, ctx)
+    }
     if (change.characters !== undefined && layer.type === "TEXT") layer.characters = change.characters
     if (change.fills && layer.type === "TEXT") setPaints(layer, "fills", change.fills, ctx)
   }
   instance.setSharedPluginData(NS, "at", spec.at && spec.at.length > 0 ? now : "")
+}
+
+// Its text layers as the page sets them, by name: their color, and their type (a table's links
+// underlined, a pager's labels in bold capitals).
+async function setTextLooks(instance: InstanceNode, spec: { textFills?: InstanceSpec["textFills"]; textLooks?: InstanceSpec["textLooks"] },
+  ctx: Context) {
+  for (const [name, fills] of Object.entries(spec.textFills || {})) {
+    for (const layer of instance.findAll((n) => n.type === "TEXT" && n.name === name)) setPaints(layer, "fills", fills, ctx)
+  }
+  for (const [name, look] of Object.entries(spec.textLooks || {})) {
+    for (const layer of instance.findAll((n) => n.type === "TEXT" && n.name === name) as TextNode[]) {
+      const style = look.style ? ctx.styles.get(look.style) : undefined
+      if (style) await layer.setTextStyleIdAsync(style.id)
+      if (look.case && layer.textCase !== look.case) layer.textCase = look.case
+      if (look.decoration && layer.textDecoration !== look.decoration) layer.textDecoration = look.decoration
+      if (look.underline && layer.textDecoration === "UNDERLINE") underline(layer, look.underline, ctx)
+    }
+  }
 }
 
 // A layer by its place under a main or an instance of it: child indexes from the root.

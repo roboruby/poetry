@@ -37,6 +37,8 @@ module Poetry
           component["axes"].map { |axis| axis["name"] } - %w[state open checked]
         end
         super(components: style_axes, **)
+        # Each component's variants, so one whose content differs from its main's shows its own (see {Overrides}).
+        @library.each { |path, component| main(path, component["axes"], component["variants"]) }
         @placed = []
         @misses = []
       end
@@ -59,6 +61,16 @@ module Poetry
           return placed if placed
         end
         super
+      end
+
+      # Compiling a component as its own variant places and misses what it holds: none of it is the page's.
+      def as_own(el, target)
+        placed = @placed.length
+        misses = @misses.length
+        super
+      ensure
+        @placed.slice!(placed..)
+        @misses.slice!(misses..)
       end
 
       # In a screen a component that does not fit its instance stays as layers.
@@ -191,7 +203,11 @@ module Poetry
         content = (code["texts"] || {}).values.any? { |hint| hint["to"] == "content" }
         page = residual(el, used, [], [], content)
         library = tree_residual(tree, [], [], content, swaps.keys, nested.keys)
-        return miss(spec, "draws content outside its properties (#{difference(page, library)})") unless page == library
+        # Content of its own the main has layers for (a pager's own pages) is carried as overrides of them.
+        at = own_content(el, target, props) unless page == library
+        if page != library && (at.nil? || at.empty?)
+          return miss(spec, "draws content outside its properties (#{difference(page, library)})")
+        end
 
         @placed << spec["name"]
         attrs = el["attrs"] || {}
@@ -217,6 +233,7 @@ module Poetry
         icon_form_text(tree, el, texts, toggles)
         node["toggles"] = toggles unless toggles.empty?
         node["nested"] = nested unless nested.empty?
+        node["at"] = at if at
         look = overrides(el, ctx, tree)
         node["overrides"] = look unless look.empty?
         node

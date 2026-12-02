@@ -99,6 +99,8 @@ export interface Underline { color?: Paint; offset?: number; thickness?: number 
 export interface NestedSpec {
   props?: Record<string, string>; texts?: Record<string, string>; swaps?: Record<string, string>
   toggles?: Record<string, boolean>; hidden?: string[]
+  // Its text layers as the page sets them (a pager's labels in bold capitals), by layer name.
+  textFills?: InstanceSpec["textFills"]; textLooks?: InstanceSpec["textLooks"]
 }
 
 export interface PlanProperty { type: "TEXT" | "SLOT" | "INSTANCE_SWAP" | "BOOLEAN"; name: string; default?: string | boolean; preferred?: string[] }

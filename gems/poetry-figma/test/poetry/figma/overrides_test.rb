@@ -81,4 +81,14 @@ class OverridesTest < Minitest::Test
 
     assert_empty Poetry::Figma::Overrides.between(main, page)
   end
+
+  # A page that sets a component's labels its own way (robosite's pager in bold capitals): the components
+  # the instance holds take that look, by their text layer's name.
+  def test_a_held_component_takes_the_pages_text_look
+    look = { "label" => { "style" => "text-sm/bold", "case" => "UPPER" } }
+    page = pager(item(link("1").merge("textLooks" => look)))
+
+    assert_equal [{ "path" => [0, 0], "name" => "pagination-link", "nested" => { "textLooks" => look } }],
+                 Poetry::Figma::Overrides.between(pager(item(link("1"))), page)
+  end
 end

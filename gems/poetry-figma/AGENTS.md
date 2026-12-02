@@ -289,7 +289,12 @@ Poetry notes (Components Library - Figma Integration Plan).
   Date Picker's input group). The applier sets `at` on a new instance and
   on one rebuilt in place (`applyAt`), first putting back from the main
   what the last build changed (kept in the instance's `at` plugin data).
-  Screens do not use it yet; they draw such a component as layers.
+  Screens use it too: where a component draws content outside its
+  properties that its main has layers for, the page places an instance
+  with `at` instead of layers (robosite's pager on all three pages; their
+  tables, with more rows than Table's main, and the avatar in the account
+  menu's trigger stay layers). A held component also takes the page's
+  `textLooks` and `textFills` (robosite's pager labels in bold capitals).
 - Figma draws a shadow's spread (a focus ring: a 3 px spread, no blur) only
   on a frame that clips its content and has a fill: measured on the
   Popover's focused input, neither alone draws it. A frame with a spread

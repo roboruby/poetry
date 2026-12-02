@@ -20,8 +20,9 @@ module Poetry
     #   Poetry::Figma::Overrides.between(main_tree, page_tree)
     #   # => [{"path" => [0, 2], "name" => "pagination-item", "visible" => false}, ...]
     module Overrides
-      # What a component the instance holds takes from the page.
-      NESTED = %w[props texts toggles swaps].freeze
+      # What a component the instance holds takes from the page: its variant and content, and how its text
+      # layers are set (a pager's labels in bold capitals, as the page styles them).
+      NESTED = %w[props texts toggles swaps textFills textLooks].freeze
 
       module_function
 

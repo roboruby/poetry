@@ -137,6 +137,28 @@ class ScreenCompilerTest < Minitest::Test
     assert_includes compiler.misses.first, "draws content outside its properties (text \"Preview only\")"
   end
 
+  # Content no property carries but the main has a layer for (a pager's own pages) is carried as an
+  # override of that layer: the page leaves out a description, and the instance hides it.
+  def test_content_the_main_has_layers_for_is_carried_as_overrides
+    collection = Poetry::Figma::Tokens.color_collection(color_names, facts.dig("tokens", "colors"))
+    build = lambda do |library|
+      Poetry::Figma::ScreenCompiler.new(library: library, spacing: 4.0, radius: 10.0,
+                                        colors: collection["variables"].to_h { |each| [each["name"], each["values"]] })
+    end
+    card = card_component
+    card["code"]["texts"].delete("Description")
+    card["variants"][0]["tree"] = build.call([card, button_component]).send(:as_own, page["children"].first,
+                                                                            "poetry/ui/card")
+    compiler = build.call([card, button_component])
+    placed = card_in(compiler.screen(page(without: "card-description")))
+
+    assert_equal "INSTANCE", placed["type"]
+    changes = placed["at"].map { |change| change.values_at("name", "visible") }
+
+    assert_equal [["card-description", false]], changes
+    assert_empty compiler.misses
+  end
+
   def test_a_swappable_icon_takes_the_pages_icon
     icon_button = JSON.parse(JSON.generate(facts.dig("cells", "button|variant=default, size=icon")))
     root = page
