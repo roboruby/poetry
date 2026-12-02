@@ -322,6 +322,26 @@ class RealLayoutTest < Minitest::Test
     assert_includes pager.icons.keys, "plus"
   end
 
+  # A component inside another shows its own content (a table's pager, its own pages): compiled as
+  # its component's own variant and laid over that main, the instance hides what it does not draw.
+  def test_a_nested_component_with_fewer_items_than_its_main_hides_the_rest
+    button = lambda do |label, x|
+      el("button", { "x" => x, "w" => 36, "h" => 36 },
+         attrs: { "data-component" => "button" }, children: [word(label, x + 14, 8)])
+    end
+    card = lambda do |*labels|
+      buttons = labels.each_with_index.map { |label, index| button.call(label, index * 40) }
+      el("div", { "w" => 200, "h" => 40 },
+         attrs: { "data-component" => "card" }, style: { "display" => "flex" }, children: buttons)
+    end
+    built = compiler
+    main = built.variant(card.call("1", "2", "3"), self_path: "poetry/ui/card")
+    built.main("poetry/ui/card", [], [{ "props" => {}, "tree" => main }])
+    held = built.variant(el("div", { "w" => 300, "h" => 40 }, children: [card.call("1", "2")]))["children"].first
+
+    assert_equal [{ "path" => [2], "name" => "button", "visible" => false }], held["at"]
+  end
+
   # A table's caption is written first and drawn below its rows, centered, with its margins
   # inside the table: it stacks last, between a spacer above and one below.
   def test_a_caption_written_first_stacks_below_the_rows_centered_with_its_margins

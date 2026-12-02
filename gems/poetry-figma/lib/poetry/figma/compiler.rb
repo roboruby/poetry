@@ -79,8 +79,9 @@ module Poetry
       # @param component_sizes [Hash{String => Hash{String => Array<Float>}}] component => variant key => [w, h]
       # @param [String] mode
       # @param codes [Hash{String => Hash}] component => its ERB hints (texts, swaps), for its instances in others
+      # @param roles [Hash{String => Hash}] component => its parts' roles, to compile one inside another as its own
       def initialize(colors:, spacing:, radius:, radius_names: {}, components: [], icon_shapes: {},
-                     text_properties: {}, component_sizes: {}, mode: "light", codes: {})
+                     text_properties: {}, component_sizes: {}, mode: "light", codes: {}, roles: {})
         @colors = colors
         # The color mode Chrome drew in: a token's value in it is what a binding is checked against.
         @mode = mode
@@ -93,10 +94,25 @@ module Poetry
         @component_sizes = component_sizes
         # Each component's ERB hints (its text, swap and slot properties), for the instances of it inside others.
         @codes = codes
+        # Each component's roles, so one inside another compiles as its own variant does.
+        @component_roles = roles
+        # Each component compiled so far (a nested one is compiled first): its axes and variant trees.
+        @mains = {}
         @sizes = {}
         @text_styles = {}
         @icons = {}
         @warnings = []
+      end
+
+      # A component as compiled, so an instance of it in another shows what
+      # that one draws of its own (see {Overrides}): its axes and each
+      # variant's tree.
+      #
+      # @param path [String]
+      # @param axes [Array<Hash>]
+      # @param variants [Array<Hash>] props and tree
+      def main(path, axes, variants)
+        @mains[path] = { axes: axes, trees: variants.to_h { |variant| [variant["props"], variant["tree"]] } }
       end
 
       # One variant's node tree.
@@ -1358,6 +1374,8 @@ module Poetry
         # An icon-only control draws no text: its accessible name is what its label holds.
         node["texts"] = { text_property => attrs["aria-label"] } if runs.empty? && text_property && attrs["aria-label"]
         nested_content(node, el, target, props)
+        at = own_content(el, target, props)
+        node["at"] = at unless at.nil? || at.empty?
         align = stretched_align(el, node["sizing"])
         node["align"] = align if align
         node
@@ -1390,6 +1408,41 @@ module Poetry
           (node["swaps"] ||= {})[property] = swapped_icon(placed)
           (node["toggles"] ||= {})[hint["toggle"]] = true if hint["toggle"] && !icon_only
         end
+      end
+
+      # What an instance draws of its own beyond its properties (a table's
+      # pager: its own pages), as overrides of its main's layers: the element
+      # compiled as its component's own variant and laid over the main it
+      # takes (its props, every other axis at its default).
+      def own_content(el, target, props)
+        main = @mains[target]
+        tree = main && main[:trees][main[:axes].to_h { |axis| [axis["name"], props[axis["name"]] || axis["default"]] }]
+        return nil unless tree
+
+        # An icon compiling the page draws stays in the plan only if an override swaps it in.
+        icons = @icons.dup
+        at = Overrides.between(tree, as_own(el, target))
+        @icons = icons if at.nil? || at.empty?
+        if at.nil?
+          @warnings << "#{target.split("/").last} in #{@self.to_s.split("/").last}: " \
+                       "draws content its main has no layer for"
+        end
+        at
+      end
+
+      # The element compiled as its component's own variant is, without
+      # touching this variant's state (its roles, its component, what it
+      # built) or the plan's sizes and text styles.
+      def as_own(el, target)
+        saved = [@roles, @self, @built, @warnings.length, @sizes.dup, @text_styles.dup]
+        @roles = @component_roles.fetch(target, {})
+        @self = target
+        @built = {}.compare_by_identity
+        element(el, nil)
+      ensure
+        @roles, @self, @built = saved
+        @warnings.slice!(saved[3]..)
+        @sizes, @text_styles = saved.last(2)
       end
 
       # An icon an instance swaps in (a sort button's arrows), drawn into the plan's icons

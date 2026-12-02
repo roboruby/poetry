@@ -187,6 +187,7 @@ def compile_library(pages:, facts:, report:, library:, token_names:)
     end,
     text_properties: text_properties,
     codes: derived.transform_values { |found| found["code"] },
+    roles: derived.transform_values { |found| found["roles"] },
     component_sizes: built.to_h do |component|
       style = component["axes"].select { |axis| axis["kind"] == "style" }
       [component["path"], component["variants"].each_with_index.filter_map do |variant, index|
@@ -220,6 +221,8 @@ def compile_library(pages:, facts:, report:, library:, token_names:)
     next if variants.empty?
 
     give_icon_forms_text(variants, derived[path])
+    # Leaves first: an instance of this one in a later component shows what it draws of its own.
+    compiler.main(path, component["axes"], variants)
 
     plan.component(id: path, name: component["name"], axes: component["axes"], variants: variants,
                    description: "#{component["description"]}\n\nIn ERB: #{component["helper"]}",

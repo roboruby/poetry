@@ -7,7 +7,7 @@
 
 import type {
   Effect, FrameSpec, IconSpec, InstanceSpec, Layout, NodeSpec, Paint, Plan, PlanCollection, PlanComponent, PlanIcon,
-  PlanInteraction, PlanProperty, PlanScreen, PlanTextStyle, Sizing, TextSpec, NestedSpec, Underline
+  PlanInteraction, PlanProperty, PlanScreen, PlanTextStyle, Sizing, TextSpec, NestedSpec, Underline, LayerOverride
 } from "./plan"
 import { libraryRefusal } from "./files"
 import { INTER_STYLES, pngName } from "./names"
@@ -1116,6 +1116,7 @@ async function update(node: SceneNode, spec: NodeSpec, parent: Parent, layout: L
       }
       // Its icon and the booleans that show it, as the variant has them (a pager's chevron).
       setNested(instance, { toggles: spec.toggles, swaps: spec.swaps }, ctx, spec.name)
+      applyAt(instance, main, spec, ctx)
       alignLines(instance, main, spec.align)
       size(instance, spec.sizing, parent)
       break
@@ -1602,6 +1603,7 @@ async function buildInstance(spec: InstanceSpec, parent: Parent, ctx: Context, p
     }
     setNested(held, inner, ctx, `${spec.name} › ${name}`)
   }
+  applyAt(instance, main, spec, ctx)
   // A slot the page leaves empty hugs nothing, so its column or row collapses.
   for (const name of spec.empty || []) {
     const slot = instance.findOne((n) => n.type === "SLOT" && n.name === name) as FrameNode | null
@@ -1663,6 +1665,50 @@ async function buildInstance(spec: InstanceSpec, parent: Parent, ctx: Context, p
   }
   size(instance, spec.sizing, parent)
   return instance
+}
+
+// What an instance shows of its own (a table's pager: three pages, the second current), layer by
+// layer. What an earlier build changed is put back first, from the main, so a plan that changes
+// less leaves nothing behind; the changes made are kept on the instance for the next build.
+function applyAt(instance: InstanceNode, main: ComponentNode, spec: InstanceSpec, ctx: Context) {
+  const now = JSON.stringify(spec.at || [])
+  const before = instance.getSharedPluginData(NS, "at")
+  if (before && before !== now) {
+    for (const change of JSON.parse(before) as LayerOverride[]) {
+      const layer = layerAt(instance, change.path)
+      const original = layerAt(main, change.path)
+      if (!layer || !original) continue
+      if (change.visible !== undefined) layer.visible = original.visible
+      if (change.nested && layer.type === "INSTANCE") layer.resetOverrides()
+      if (layer.type === "TEXT" && original.type === "TEXT") {
+        if (change.characters !== undefined) layer.characters = original.characters
+        if (change.fills) layer.fills = original.fills
+      }
+    }
+  }
+  for (const change of spec.at || []) {
+    const layer = layerAt(instance, change.path)
+    if (!layer || layer.name !== change.name) {
+      ctx.report.warnings.push(`${spec.name}: no ${change.name} at ${change.path.join("/")}`)
+      continue
+    }
+    if (change.visible !== undefined) layer.visible = change.visible
+    if (change.nested && layer.type === "INSTANCE") setNested(layer, change.nested, ctx, `${spec.name} › ${change.name}`)
+    if (change.characters !== undefined && layer.type === "TEXT") layer.characters = change.characters
+    if (change.fills && layer.type === "TEXT") setPaints(layer, "fills", change.fills, ctx)
+  }
+  instance.setSharedPluginData(NS, "at", spec.at && spec.at.length > 0 ? now : "")
+}
+
+// A layer by its place under a main or an instance of it: child indexes from the root.
+function layerAt(root: InstanceNode | ComponentNode, path: number[]): SceneNode | undefined {
+  let node: SceneNode = root
+  for (const index of path) {
+    const next: SceneNode | undefined = "children" in node ? (node as FrameNode).children[index] : undefined
+    if (!next) return undefined
+    node = next
+  }
+  return node
 }
 
 // The lines an instance's root sets that hug their text (a button's label): a main that hugs them sets

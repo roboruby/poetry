@@ -84,6 +84,13 @@ export interface InstanceSpec extends Base {
   textLooks?: Record<string, { style?: string; case?: TextCase; decoration?: TextDecoration; underline?: Underline }>; grow?: string[]; empty?: string[]; swaps?: Record<string, string>
   // Stretched wider than it hugs (a button across a vertical group): how its root sets the lines it hugs.
   align?: "LEFT" | "CENTER" | "RIGHT"
+  // What it shows of its own beyond its properties (a table's pager: three pages, the second current).
+  at?: LayerOverride[]
+}
+// One layer of an instance by its place in the main (child indexes from the root) and its name,
+// which must agree: hidden or shown, a component it holds set, a text's characters or color.
+export interface LayerOverride {
+  path: number[]; name: string; visible?: boolean; nested?: NestedSpec; characters?: string; fills?: Paint[]
 }
 // A page of the app as a frame of the library's instances, built on the Screens page.
 export interface PlanScreen { id: string; name: string; width: number; tree: FrameSpec }

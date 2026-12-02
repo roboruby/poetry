@@ -269,6 +269,27 @@ Poetry notes (Components Library - Figma Integration Plan).
   `mb-4` within the table's border. A margin that collapses through its
   box measures nothing there. In the default library it reached Table,
   Data Table and Trace.
+- A component inside another shows its own content beyond its properties
+  (Data Table's pager: Previous 1 2 3 Next, 2 current, where Pagination's
+  main shows 1 … 3 4 5 … 10). The compiler keeps every component it has
+  compiled (`Compiler#main`, leaves first), compiles the nested element as
+  its component's own variant (`as_own`, which leaves the outer variant's
+  state, sizes and text styles alone), and lays it over the main
+  (`Overrides.between`): an instance's `at` lists layers by their place in
+  the main (child indexes) and name, hidden, a component held there set
+  (props, texts, toggles, swaps), a text's characters or fills (Data
+  Table's typed filter value against Input's placeholder color). The
+  alignment makes the fewest changes, so the current page lands on the
+  main's current page and only numbers change. A text a property carries
+  matches by its property and is never hidden (hidden, it would hide what
+  a designer types into the property: Field's empty placeholder), an icon
+  matches by type (a swap renames it), and a bare icon matches the main's
+  box around one. Content the main has no layer for gives nil: the plain
+  instance, and a warning ("draws content its main has no layer for":
+  Date Picker's input group). The applier sets `at` on a new instance and
+  on one rebuilt in place (`applyAt`), first putting back from the main
+  what the last build changed (kept in the instance's `at` plugin data).
+  Screens do not use it yet; they draw such a component as layers.
 - Figma draws a shadow's spread (a focus ring: a 3 px spread, no blur) only
   on a frame that clips its content and has a fill: measured on the
   Popover's focused input, neither alone draws it. A frame with a spread
