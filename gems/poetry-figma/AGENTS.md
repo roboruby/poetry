@@ -345,6 +345,13 @@ library). Measured 2026-12-02 on default light: a full capture took 399 s,
 a recompile 2 s with a byte-identical plan, and a second Chrome reading
 gave the same plan as the night before.
 
+Toast's capture failed now and then (NodeNotFoundError: Chrome lost its
+nodes), and every time with three captures at once: a toast dismisses
+itself after five seconds, mid-read on a busy machine, and a plan with no
+Toast would remove it from the file. Under capture every toast stays
+until closed (`PoetryFigmaToastStays`); its duration draws nothing. Check
+a capture's "with errors:" line before applying its plan.
+
 Right after a plugin closes, a command can be lost to the long-poll it left
 open at the bridge (a 504 after the wait). `send apply` resends; ask a
 read-only eval again. Close the plugin before moving to another tab: the

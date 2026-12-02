@@ -100,6 +100,17 @@ module PoetryFigmaIconName
 end
 Poetry::Ui::Icon::Component.prepend(PoetryFigmaIconName)
 
+# A toast dismisses itself after its duration (five seconds by default):
+# on a busy machine that came mid-read, and Chrome lost its nodes (every
+# Toast variant missing, so a plan without Toast). Under capture each one
+# stays until closed; the duration draws nothing.
+module PoetryFigmaToastStays
+  private
+
+  def effective_duration = 0
+end
+Poetry::Ui::Toast::Component.prepend(PoetryFigmaToastStays)
+
 # A preview renders with the style axes the library asks for.
 $poetry_figma_overrides = nil
 $poetry_figma_props_log = nil
