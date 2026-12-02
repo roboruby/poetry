@@ -314,10 +314,30 @@ class RealLayoutTest < Minitest::Test
     chevron = el("svg", { "x" => 60, "y" => 10, "w" => 16, "h" => 16 }, attrs: { "data-icon" => "plus" }, svg: drawing)
     button = el("button", { "w" => 90, "h" => 36 }, attrs: { "data-component" => "button", "data-size" => "default" },
                                                     children: [word("Next", 10, 44), chevron])
-    held = compiler(codes: { "poetry/ui/button" => { "swaps" => swaps } })
-           .variant(el("div", { "w" => 120, "h" => 40 }, children: [button]))["children"].first
+    pager = compiler(codes: { "poetry/ui/button" => { "swaps" => swaps } })
+    held = pager.variant(el("div", { "w" => 120, "h" => 40 }, children: [button]))["children"].first
 
     assert_equal [{ "Trailing" => "icon/plus" }, { "Trailing icon" => true }], held.values_at("swaps", "toggles")
+    # Drawn into the plan's icons, though only the nested Button draws it: the swap needs it in the file.
+    assert_includes pager.icons.keys, "plus"
+  end
+
+  # A table's caption is written first and drawn below its rows, centered, with its margins
+  # inside the table: it stacks last, between a spacer above and one below.
+  def test_a_caption_written_first_stacks_below_the_rows_centered_with_its_margins
+    run = { "kind" => "text", "text" => "A list of recent invoices.", "lines" => 1,
+            "rect" => { "x" => 284, "y" => 130.5, "w" => 158, "h" => 17 } }
+    look = { "display" => "table-caption", "textAlign" => "-webkit-center", "marginTop" => "16px",
+             "marginBottom" => "16px" }
+    caption = el("caption", { "y" => 129.5, "w" => 726, "h" => 20 }, style: look, children: [run])
+    head = el("thead", { "w" => 726, "h" => 40 }, style: { "display" => "table-header-group" })
+    body = el("tbody", { "y" => 40, "w" => 726, "h" => 73.5 }, style: { "display" => "table-row-group" })
+    table = el("table", { "w" => 726, "h" => 165.5 }, style: { "display" => "table" }, children: [caption, head, body])
+    kids = compile(table)["children"]
+    stack = kids.map { |kid| kid["name"] == "spacer" ? kid["h"] : kid["type"] }
+
+    assert_equal ["FRAME", "FRAME", 16.0, "TEXT", 16.0], stack
+    assert_equal %w[CENTER FILL], [kids[3]["align"], kids[3].dig("sizing", "h")]
   end
 
   # A focused input's ring is a spread shadow, which Figma draws only on a frame that clips and has a fill.

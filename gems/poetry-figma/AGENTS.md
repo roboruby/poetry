@@ -246,6 +246,29 @@ Poetry notes (Components Library - Figma Integration Plan).
   icon-only variant the text form's label, hidden, with a "Text" boolean,
   and its icon an "Icon" boolean on by default (`give_icon_forms_text`); a
   page or nested instance holding text and no icon turns Text on, Icon off.
+  The label is the one of the text form most like the variant (a ghost page
+  number takes a ghost button's dark text, not the primary one's white),
+  and a TEXT records its `toggle` as a frame does (`styleText`): until
+  2026-12-01 only frames did, so the label was never bound to Text and
+  every page number stayed hidden, though Pagination measured better for
+  losing its icons.
+- An icon a nested instance swaps in (a sort button's arrows) goes into the
+  plan's icons (`swapped_icon`): an icon no variant draws itself was never
+  in the file, so the swap failed and the slot kept its default, a gear.
+  Seven swaps in the default library (Data Table, Composer, Number Field,
+  Tooltip, Sidebar), more in themes with other icon sets (Pagination,
+  Calendar, Carousel in nova, rhea and lyra). A variant's hash covers only
+  its plan, so a fix in the applier, or an icon that was missing, reaches
+  an unchanged variant only when it is marked stale or --force is used.
+- A table's caption is written first and drawn below its rows: a block's
+  gaps are measured in drawn order, as its children are stacked (they
+  were measured in written order, so the caption's spacer was lost).
+  Chrome's sheet gives it `text-align: -webkit-center` (now CENTER). A
+  first or last child's margin that stays inside its box becomes a spacer
+  at the stack's end (`edge_margins`, `add_edge_spacers`): the caption's
+  `mb-4` within the table's border. A margin that collapses through its
+  box measures nothing there. In the default library it reached Table,
+  Data Table and Trace.
 - Figma draws a shadow's spread (a focus ring: a 3 px spread, no blur) only
   on a frame that clips its content and has a fill: measured on the
   Popover's focused input, neither alone draws it. A frame with a spread

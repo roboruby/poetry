@@ -60,6 +60,8 @@ export interface FrameSpec extends Base {
 export interface TextSpec extends Base {
   type: "TEXT"; characters: string; style: string; align: "LEFT" | "CENTER" | "RIGHT" | "JUSTIFIED"
   case?: "UPPER"; decoration?: "UNDERLINE"; fills?: Paint[]; property?: string
+  // The boolean property that shows this text (an icon-size button's page number, hidden until asked).
+  toggle?: string
   // An underline drawn unlike its text: a muted color, an offset, a thickness (px).
   underline?: Underline
   ranges?: { start: number; end: number; style?: string; fills?: Paint[] }[]

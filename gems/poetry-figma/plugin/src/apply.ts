@@ -1416,6 +1416,8 @@ async function styleText(text: TextNode, spec: TextSpec, parent: Parent, ctx: Co
     if (decoration === "UNDERLINE") underline(text, spec.underline, ctx)
   }
   text.setSharedPluginData(NS, "property", spec.property || "")
+  // As a frame does: a text a boolean shows is bound to it, and lets go when the plan stops asking.
+  text.setSharedPluginData(NS, "toggle", spec.toggle || "")
   // An inline run's pieces keep their own look (a link's color, code's font).
   for (const range of spec.ranges || []) {
     const style = range.style ? ctx.styles.get(range.style) : undefined

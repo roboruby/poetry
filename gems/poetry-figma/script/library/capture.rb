@@ -656,15 +656,17 @@ end
 # An icon-only form (an icon-size Button) holds no text, yet a page puts text
 # in it (a pager's page numbers): each such variant gets the text form's label
 # as a hidden layer a "Text" boolean shows, and its icon a "Icon" boolean, on
-# by default, a page with text turns off.
+# by default, a page with text turns off. The label is the one of the text form
+# most like the variant (a ghost page number is drawn as a ghost button's text,
+# not a primary one's).
 def give_icon_forms_text(variants, found)
   label = (found.dig("code", "texts") || {}).find { |_, hint| hint["to"] == "content" }&.first
   return unless label
 
   texts = ->(node) { [node] + Array(node["children"]).flat_map { |child| texts.call(child) } }
-  donor = variants.lazy.flat_map { |variant| texts.call(variant["tree"]) }
-                  .find { |node| node["type"] == "TEXT" && node["property"] == label }
-  return unless donor
+  label_of = ->(variant) { texts.call(variant["tree"]).find { |node| node["type"] == "TEXT" && node["property"] == label } }
+  forms = variants.select { |variant| label_of.call(variant) }
+  return if forms.empty?
 
   added = false
   variants.each do |variant|
@@ -674,6 +676,9 @@ def give_icon_forms_text(variants, found)
     icon = Array(root["children"]).find { |child| texts.call(child).any? { |node| node["type"] == "ICON" } }
     next unless icon
 
+    donor = label_of.call(forms.max_by.with_index do |form, index|
+      [variant["props"].count { |axis, value| form["props"][axis] == value }, -index]
+    end)
     icon["toggle"] = "Icon"
     text = JSON.parse(JSON.generate(donor)).merge("visible" => false, "toggle" => "Text",
                                                   "sizing" => { "h" => "HUG", "v" => "HUG", "wrap" => false })

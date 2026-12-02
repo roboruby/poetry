@@ -28,7 +28,9 @@ module Poetry
       ALIGN = { "center" => "CENTER", "flex-end" => "MAX", "end" => "MAX", "flow-end" => "MAX", "self-end" => "MAX",
                 "baseline" => "BASELINE" }.freeze
       # CSS text-align to Figma's.
-      TEXT_ALIGN = { "center" => "CENTER", "right" => "RIGHT", "end" => "RIGHT", "justify" => "JUSTIFIED" }.freeze
+      # (-webkit-center is what Chrome's own sheet gives a table's caption.)
+      TEXT_ALIGN = { "center" => "CENTER", "-webkit-center" => "CENTER", "right" => "RIGHT", "-webkit-right" => "RIGHT",
+                     "end" => "RIGHT", "justify" => "JUSTIFIED" }.freeze
       # Font weights to the names text styles carry.
       WEIGHT_NAMES = { 100 => "thin", 200 => "extralight", 300 => "light", 400 => "regular", 500 => "medium",
                        600 => "semibold", 700 => "bold", 800 => "extrabold", 900 => "black" }.freeze
@@ -215,6 +217,7 @@ module Poetry
         frame["layout"] = layout
         scrolled(frame, el, layout) if el["scroll"]
         gaps = layout.delete("gaps") || measured_gaps(el, shown, layout)
+        edges = layout.delete("edges")
         child_ctx = { mode: layout["mode"], parent: el, stretch: layout.delete("stretch"), grid: layout["grid"],
                       flow: layout.delete("flow"), wrap: layout["wrap"], parent_sizing: frame["sizing"],
                       all_grow: all_grow?(shown), primary: layout["primary"], counter: layout["counter"],
@@ -251,6 +254,7 @@ module Poetry
           node
         end
         add_spacers(frame, kids, gaps, layout) if gaps
+        add_edge_spacers(frame, edges, layout) if edges
         keep_filling_children(frame)
         wrap_items(frame, kids, layout) if ctx.nil?
         keep_root_height(frame, el, layout) if ctx.nil?
@@ -479,6 +483,38 @@ module Poetry
         frame["children"] = out
       end
 
+      # A first or last child's margin that stays inside its box (a table's caption keeps
+      # its space below, within the table's border): how far the child sits from the box's
+      # content edge, up to its margin. A margin that collapses through the box measures nothing.
+      def edge_margins(el, elements)
+        pad = padding(el)
+        border = stroke_widths(el)
+        top = el.dig("rect", "y").to_f + pad["t"].to_f + border["t"]
+        bottom = el.dig("rect", "y").to_f + el.dig("rect", "h").to_f - pad["b"].to_f - border["b"]
+        first = elements.first
+        last = elements.last
+        lead = [first.dig("rect", "y").to_f - top, px(first.dig("style", "marginTop")).to_f].min
+        trail = [bottom - last.dig("rect", "y").to_f - last.dig("rect", "h").to_f,
+                 px(last.dig("style", "marginBottom")).to_f].min
+        edges = { "t" => lead.round(2), "b" => trail.round(2) }.select { |_, space| space > 0.5 }
+        edges unless edges.empty?
+      end
+
+      # Those margins as spacers at the stack's ends: less the gap the spacer brings with it.
+      def add_edge_spacers(frame, edges, layout)
+        return unless layout["mode"] == "VERTICAL"
+
+        gap = layout.dig("gap", "value").to_f
+        spacer = lambda do |space|
+          { "type" => "FRAME", "name" => "spacer", "x" => 0, "y" => 0, "w" => 1, "h" => (space - gap).round(2),
+            "sizing" => { "h" => "FIXED", "v" => "FIXED" }, "fills" => [], "clips" => false,
+            "layout" => { "mode" => "VERTICAL", "padding" => { "t" => 0, "r" => 0, "b" => 0, "l" => 0 } },
+            "children" => [] }
+        end
+        frame["children"].unshift(spacer.call(edges["t"])) if edges["t"] && edges["t"] - gap > 0.5
+        frame["children"].push(spacer.call(edges["b"])) if edges["b"] && edges["b"] - gap > 0.5
+      end
+
       # A root taller than what it holds (a menu centered in a fixed band, say)
       # keeps Chrome's height instead of hugging; text counts at its line height.
       def keep_root_height(frame, el, layout)
@@ -697,6 +733,11 @@ module Poetry
                    "flow" => "block", "padding" => padding(el) }
         # Only what is in the flow stacks: a fixed toast region or an absolute badge sits elsewhere.
         elements = kids.select { |kid| kid["kind"] == "element" && !out_of_flow?(kid) }
+        # Measured in the order they are drawn, as they will be stacked (a caption written
+        # first sits below its table's rows).
+        if kids.all? { |kid| kid["kind"] == "element" }
+          elements = elements.sort_by.with_index { |kid, index| [kid.dig("rect", "y").to_f, index] }
+        end
         # Inline-level children (two links in a table cell) flow in a row, not a stack.
         if elements.length > 1 && kids.none? { |kid| kid["kind"] == "text" } &&
            elements.all? { |kid| INLINE.include?(kid.dig("style", "display")) }
@@ -715,6 +756,8 @@ module Poetry
           end
         end
         layout["gap"] ||= { "value" => 0 }
+        edges = edge_margins(el, elements) if elements.any? && kids.all? { |kid| kid["kind"] == "element" }
+        layout["edges"] = edges if edges
         # Every child centered in the content box (mx-auto columns): the column centers them.
         left, right = content_box(el)
         centered = elements.any? && elements.all? do |kid|
@@ -1344,9 +1387,17 @@ module Poetry
           placed = icon_only ? own_icons(el).first : sided_icon(el, hint["name"])
           next unless placed && (icon_only || hint["toggle"])
 
-          (node["swaps"] ||= {})[property] = "icon/#{icon_name(placed)}"
+          (node["swaps"] ||= {})[property] = swapped_icon(placed)
           (node["toggles"] ||= {})[hint["toggle"]] = true if hint["toggle"] && !icon_only
         end
+      end
+
+      # An icon an instance swaps in (a sort button's arrows), drawn into the plan's icons
+      # so the swap finds it: an icon no variant draws would otherwise leave the slot's default.
+      def swapped_icon(svg)
+        name = icon_name(svg)
+        @icons[name] ||= self.class.portable_svg(svg["svg"], black: true)
+        "icon/#{name}"
       end
 
       # The icon on a slot's side of the text: before it for a leading one, after it for a trailing one.

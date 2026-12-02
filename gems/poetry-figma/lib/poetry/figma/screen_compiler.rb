@@ -130,7 +130,7 @@ module Poetry
           next unless icon && !swapped.include?(icon)
 
           swapped << icon
-          swaps[property] = "icon/#{icon_name(icon)}"
+          swaps[property] = swapped_icon(icon)
           # An icon the component hides until asked (a text button's leading icon) is shown.
           toggle = toggle_of(tree, property)
           toggles[toggle] = true if toggle
