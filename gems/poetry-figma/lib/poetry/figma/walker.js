@@ -106,7 +106,14 @@
       return node;
     }
     node.children = [];
+    // A component's content block, between the capture's pf-content comments: its elements are marked.
+    let content = 0;
     for (const child of el.childNodes) {
+      if (child.nodeType === Node.COMMENT_NODE) {
+        if (child.data === "pf-content") content += 1;
+        else if (child.data === "/pf-content") content = Math.max(0, content - 1);
+        continue;
+      }
       if (child.nodeType === Node.TEXT_NODE) {
         const text = child.textContent.replace(/\s+/g, " ").trim();
         if (!text) continue;
@@ -131,6 +138,7 @@
         // Kept in its place but not drawn (visibility: hidden, an unchecked box's
         // check): a hidden layer. Only where it starts; what it holds inherits it.
         if (childStyle.visibility !== "visible" && cs.visibility === "visible") read.invisible = true;
+        if (content > 0) read.attrs["data-figma-content"] = "";
         node.children.push(read);
       }
     }

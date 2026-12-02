@@ -111,6 +111,23 @@ module PoetryFigmaToastStays
 end
 Poetry::Ui::Toast::Component.prepend(PoetryFigmaToastStays)
 
+# Where a component's content block lands is marked by a comment on each
+# side, which the walker reads (the elements between them get
+# data-figma-content), so the library can tell a component's content from
+# its own markup: a table's sections, put straight into its <table>, become
+# its Content slot; a fieldset's legend, from an option, does not. Comments
+# draw nothing and leave the markup as it was (re-parsing the block as a
+# fragment dropped a table's sections, which are not allowed loose).
+module PoetryFigmaContentMark
+  def content
+    html = super
+    return html unless html.is_a?(String) && html.html_safe? && html.include?("<")
+
+    "<!--pf-content-->".html_safe + html + "<!--/pf-content-->".html_safe
+  end
+end
+Poetry::Core::Component.prepend(PoetryFigmaContentMark)
+
 # A preview renders with the style axes the library asks for.
 $poetry_figma_overrides = nil
 $poetry_figma_props_log = nil

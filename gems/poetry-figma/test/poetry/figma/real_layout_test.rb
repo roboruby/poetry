@@ -342,6 +342,23 @@ class RealLayoutTest < Minitest::Test
     assert_equal [{ "path" => [2], "name" => "button", "visible" => false }], held["at"]
   end
 
+  # The content block's elements in the root are gathered into its Content slot, laid out as the root
+  # laid them out; the root's own markup stays outside it.
+  def test_content_in_the_root_is_gathered_into_its_content_slot
+    row_attrs = { "data-slot" => "row", "data-figma-content" => "" }
+    own = el("div", { "w" => 200, "h" => 20 }, attrs: { "data-slot" => "legend" })
+    rows = [0, 1].map do |index|
+      el("div", { "y" => 20 + (index * 20), "w" => 200, "h" => 20 }, attrs: row_attrs)
+    end
+    root = el("div", { "w" => 200, "h" => 60 }, attrs: { "data-slot" => "list" }, children: [own, *rows])
+    tree = compiler.variant(root, roles: { "content:root" => { content: "Content" } })
+    slot = tree["children"].last
+    names = tree["children"].map { |child| child["name"] }
+
+    assert_equal %w[legend Content], names
+    assert_equal ["Content", %w[row row]], [slot["slot"], slot["children"].map { |child| child["name"] }]
+  end
+
   # A table's caption is written first and drawn below its rows, centered, with its margins
   # inside the table: it stacks last, between a spacer above and one below.
   def test_a_caption_written_first_stacks_below_the_rows_centered_with_its_margins

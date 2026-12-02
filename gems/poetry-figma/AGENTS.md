@@ -357,6 +357,23 @@ Toast would remove it from the file. Under capture every toast stays
 until closed (`PoetryFigmaToastStays`); its duration draws nothing. Check
 a capture's "with errors:" line before applying its plan.
 
+A component's content block put straight into its root (Table's sections
+into its `<table>`, Typeset's prose, Fieldset's field group, Input Group's
+addons and control, Aspect Ratio's child) becomes a Content slot on a
+component with no style axes: the capture marks where the block lands with
+a `pf-content` comment on each side (`PoetryFigmaContentMark`), the walker
+gives the elements between them `data-figma-content`, the library records
+the slot (`root_content`, with the parts it held) and the compiler gathers
+those elements, with the spacers between them, into a frame that is the
+slot (`wrap_content`; a component's top layer cannot be one). The root's
+own markup stays outside (Fieldset's legend and hint). A page captured
+without the marks fills the slot with the root's children of those parts
+(all of them when the content had no named parts). Re-parsing the block
+to mark its elements was tried first and is wrong: an HTML5 fragment
+drops a table's sections, which are not allowed loose, and Data Table's
+table came out as its caption alone; comments change nothing (a capture
+with the marks stripped gave a byte-identical plan).
+
 Right after a plugin closes, a command can be lost to the long-poll it left
 open at the bridge (a 504 after the wait). `send apply` resends; ask a
 read-only eval again. Close the plugin before moving to another tab: the

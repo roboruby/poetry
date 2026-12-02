@@ -273,6 +273,7 @@ module Poetry
         add_edge_spacers(frame, edges, layout) if edges
         keep_filling_children(frame)
         wrap_items(frame, kids, layout) if ctx.nil?
+        wrap_content(frame, layout) if ctx.nil?
         keep_root_height(frame, el, layout) if ctx.nil?
         role = @roles[name]
         frame["slot"] = role[:slot] if role&.key?(:slot)
@@ -580,6 +581,36 @@ module Poetry
         first = indices.first
         frame["children"] = frame["children"].each_with_index.reject { |_, index| indices.include?(index) }.map(&:first)
         frame["children"].insert(first, wrapper)
+      end
+
+      # A content block put straight into the root (a table's sections) is
+      # gathered into a frame that is its Content slot, laid out as the root
+      # laid it out, with the spacers between its elements; the root's own
+      # markup stays outside it. Content interleaved with the root's own
+      # markup is left as it is.
+      def wrap_content(frame, layout)
+        role = @roles["content:root"]
+        return unless role && %w[VERTICAL HORIZONTAL].include?(layout["mode"])
+
+        kids = frame["children"]
+        marked = kids.each_index.select { |index| @built[kids[index]]&.dig("attrs", "data-figma-content") }
+        return if marked.empty?
+
+        run = (marked.first..marked.last).to_a
+        return if run.any? { |index| !marked.include?(index) && kids[index]["name"] != "spacer" }
+
+        items = run.map { |index| kids[index] }
+        left = items.map { |node| node["x"] }.min
+        top = items.map { |node| node["y"] }.min
+        wrapper = { "type" => "FRAME", "name" => role[:content], "slot" => role[:content], "x" => left, "y" => top,
+                    "w" => items.map { |node| node["x"] + node["w"] }.max - left,
+                    "h" => items.map { |node| node["y"] + node["h"] }.max - top,
+                    "sizing" => { "h" => "FILL", "v" => "HUG" }, "fills" => [], "clips" => false,
+                    "layout" => { "mode" => layout["mode"], "primary" => "MIN", "counter" => layout["counter"] || "MIN",
+                                  "gap" => layout["gap"] || { "value" => 0 },
+                                  "padding" => { "t" => 0, "r" => 0, "b" => 0, "l" => 0 } },
+                    "children" => items }
+        frame["children"] = kids[0...run.first] + [wrapper] + kids[(run.last + 1)..]
       end
 
       # The path a nested component's data-component names, when the plan builds it.

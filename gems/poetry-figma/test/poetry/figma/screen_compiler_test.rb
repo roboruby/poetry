@@ -159,6 +159,37 @@ class ScreenCompilerTest < Minitest::Test
     assert_empty compiler.misses
   end
 
+  # A table on a page (captured without the library's content marks): its sections are the parts the
+  # library's content held, and fill the Content slot the table's main gathers them into.
+  def test_a_tables_own_sections_fill_its_content_slot
+    base = facts.dig("cells", "card|default")
+    box = lambda do |tag, slot, y, children = []|
+      { "kind" => "element", "tag" => tag, "attrs" => { "data-slot" => slot }, "children" => children,
+        "rect" => { "x" => 0, "y" => y, "w" => 300, "h" => 20 }, "declared" => {},
+        "style" => base["style"].merge("display" => "block", "position" => "static", "paddingTop" => "0px",
+                                       "paddingRight" => "0px", "paddingBottom" => "0px", "paddingLeft" => "0px",
+                                       "borderTopWidth" => "0px", "borderRightWidth" => "0px",
+                                       "borderBottomWidth" => "0px", "borderLeftWidth" => "0px", "boxShadow" => "none"),
+        "colors" => base["colors"].transform_values { "rgba(0, 0, 0, 0)" } }
+    end
+    sections = [box.call("thead", "table-header", 0), box.call("tbody", "table-body", 20)]
+    table = box.call("table", "table", 0, sections)
+    table["attrs"]["data-component"] = "table"
+    content = { "type" => "FRAME", "name" => "Content", "slot" => "Content", "children" => [] }
+    library = { "id" => "poetry/ui/table", "name" => "Table", "axes" => [],
+                "variants" => [{ "props" => {}, "key" => "default",
+                                 "tree" => { "type" => "FRAME", "name" => "table", "children" => [content] } }],
+                "code" => { "slots" => { "Content" => { "to" => "content", "at" => "root",
+                                                        "parts" => %w[table-header table-body] } } } }
+    compiler = Poetry::Figma::ScreenCompiler.new(library: [library], colors: {}, spacing: 4.0, radius: 10.0)
+    placed = compiler.screen(box.call("div", "page", 0, [table]))["children"].first
+
+    filled = placed.dig("slots", "Content").map { |node| node["name"] }
+
+    assert_equal "INSTANCE", placed["type"]
+    assert_equal %w[table-header table-body], filled
+  end
+
   def test_a_swappable_icon_takes_the_pages_icon
     icon_button = JSON.parse(JSON.generate(facts.dig("cells", "button|variant=default, size=icon")))
     root = page

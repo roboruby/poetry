@@ -192,7 +192,11 @@ module Poetry
             empty << property if layer
             next
           end
-          slots[property] = slot_content(part, ctx, items: hint["to"] == "items")
+          slots[property] = if hint["at"] == "root"
+                              slot_content(part.merge("children" => root_content(el, hint)), ctx, items: true)
+                            else
+                              slot_content(part, ctx, items: hint["to"] == "items")
+                            end
           grow << property if part.dig("style", "flexGrow").to_f.positive?
         end
 
@@ -296,7 +300,9 @@ module Poetry
         used = (code["texts"] || {}).filter_map { |_, hint| parts["#{prefix}-#{hint["name"]}"] if hint["to"] == "slot" }
         used + (code["slots"] || {}).filter_map do |property, hint|
           part = slot_part(el, parts, prefix, hint, layers[property])
-          if part.equal?(el)
+          if part.equal?(el) && hint["at"] == "root"
+            root_content(el, hint)
+          elsif part.equal?(el)
             Array(el["children"]).select { |kid| kid.dig("attrs", "data-slot") == hint["item"] }
           else
             part
@@ -483,6 +489,8 @@ module Poetry
       # component itself when the items sit directly in it.
       def slot_part(el, parts, prefix, hint, layer)
         return parts["#{prefix}-#{hint["name"]}"] if hint["to"] == "slot"
+        # Content put straight into the root (a table's sections) is the root's to give.
+        return el if hint["at"] == "root"
         return parts[layer["name"]] || (hint["to"] == "items" ? el : nil) if layer
 
         parts["#{prefix}-content"]
@@ -534,6 +542,18 @@ module Poetry
       #
       # The part comes as one frame holding its layout (its gap and spacers),
       # without its padding, which the slot itself already has.
+      # The root's elements a content block put there: marked by a capture that marks them, else
+      # the parts the library's content held (a table's header, body and footer).
+      def root_content(el, hint)
+        kids = Array(el["children"]).select { |kid| kid["kind"] == "element" }
+        marked = kids.select { |kid| kid.dig("attrs", "data-figma-content") }
+        return marked unless marked.empty?
+        # Content of no named parts (a typeset's prose) was all the root held in the library.
+        return kids if Array(hint["parts"]).empty?
+
+        kids.select { |kid| Array(hint["parts"]).include?(kid.dig("attrs", "data-slot")) }
+      end
+
       def slot_content(part, ctx, items: false)
         bare = part.merge("attrs" => (part["attrs"] || {}).except("data-component", "data-slot"))
         frame = element(bare, ctx)

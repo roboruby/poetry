@@ -262,6 +262,12 @@ module Poetry
             code[kind == :text ? "texts" : "slots"][property] = { "to" => "content" }
           end
         end
+        marked = root_content(component, root) if lone && content.nil? && !code["slots"].key?("Content")
+        if marked
+          roles["content:root"] = { content: "Content" }
+          properties << { "type" => "SLOT", "name" => "Content" }
+          code["slots"]["Content"] = { "to" => "content", "at" => "root", "parts" => marked }
+        end
         # A slot whose part the host restyles through an option (Card's content_class:).
         option_names = Array(@registry.dig(component["path"], "options")).map { |option| option["name"].to_s }
         code["slots"].each_value do |hint|
@@ -372,6 +378,21 @@ module Poetry
         end
         content[:name] ||= title(content[:slot].delete_prefix("#{dashed}-")) if content
         { named: named, icons: icons, content: content, placeholder: placeholder, value: value }
+      end
+
+      # A content block put straight into the root (a table's sections into its
+      # <table>), with no part of its own: the elements the capture marked as
+      # the block's (data-figma-content) become a Content slot, which the
+      # compiler gathers into a frame (a component's top layer cannot be a
+      # slot). Returns the parts they are, for a page whose capture has no
+      # marks, or nil.
+      def root_content(component, root)
+        return unless @registry.dig(component["path"], "content")
+
+        marked = Array(root["children"]).select do |kid|
+          kid["kind"] == "element" && kid.dig("attrs", "data-figma-content")
+        end
+        marked.filter_map { |kid| kid.dig("attrs", "data-slot") }.uniq unless marked.empty?
       end
 
       # A slot rendered as a component of its own: the layer its instance becomes, for the way back.

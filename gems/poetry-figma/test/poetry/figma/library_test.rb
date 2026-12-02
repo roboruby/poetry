@@ -61,6 +61,27 @@ class LibraryTest < Minitest::Test
     assert_equal({ "variant" => { "to" => "style", "default" => "default" } }, found.dig("code", "axes"))
   end
 
+  # A table's sections go straight into its <table>: the elements the capture marked as the content
+  # block's become a Content slot; the root's own markup (here a caption from an option) does not.
+  def test_content_put_straight_into_the_root_becomes_a_content_slot_of_the_marked_parts
+    part = lambda do |slot, marked|
+      attrs = { "data-slot" => slot }
+      attrs["data-figma-content"] = "" if marked
+      { "kind" => "element", "tag" => "div", "attrs" => attrs, "children" => [] }
+    end
+    root = { "kind" => "element", "tag" => "table", "attrs" => { "data-slot" => "table" },
+             "children" => [part.call("table-caption", false), part.call("table-header", true),
+                            part.call("table-body", true)] }
+    table = { "helper" => "poetry_table", "content" => true, "styles" => [] }
+    built = Poetry::Figma::Library.new(registry: { "poetry/ui/table" => table }, slots: {})
+    found = built.derive(built.components.first, root)
+
+    assert_equal [{ "type" => "SLOT", "name" => "Content" }], found["properties"]
+    assert_equal({ "to" => "content", "at" => "root", "parts" => %w[table-header table-body] },
+                 found.dig("code", "slots", "Content"))
+    assert_equal({ content: "Content" }, found.dig("roles", "content:root"))
+  end
+
   def test_a_slot_whose_part_an_option_classes_names_that_option
     card = REGISTRY["poetry/ui/card"].merge("options" => [{ "name" => "content_class" }, { "name" => "header_class" }])
     with_options = Poetry::Figma::Library.new(registry: REGISTRY.merge("poetry/ui/card" => card), slots: SLOTS)
