@@ -56,13 +56,7 @@ module Poetry
         #   merge_controllers("dropdown modal", "dropdown tooltip")
         #   # => "dropdown modal tooltip"
         def merge_controllers(*controllers)
-          normalize = controllers.flatten.each_with_object({}) do |controller, result|
-            next if controller.blank?
-
-            controller.split.each { |identifier| result[identifier] = true }
-          end
-
-          normalize.keys.join(" ").presence
+          controllers.flatten.compact_blank.flat_map(&:split).uniq.join(" ").presence
         end
 
         # Merges multiple action strings into a single deduplicated string.
@@ -114,15 +108,15 @@ module Poetry
         # of the remaining attributes.
         #
         # @param source [Hash] The source attributes hash (will be modified)
-        # @param attributes [Hash] The attributes to merge into source
+        # @param attributes [Hash] The attributes to merge into source (left as they are)
         # @return [void]
         def merge_stimulus_attributes(source, attributes)
-          attributes[:data] ||= {}
-          controllers = merge_controllers source[:data].delete(:controller), attributes[:data].delete(:controller)
-          actions = merge_actions source[:data].delete(:action), attributes[:data].delete(:action)
+          data = attributes[:data] || {}
+          controllers = merge_controllers source[:data].delete(:controller), data[:controller]
+          actions = merge_actions source[:data].delete(:action), data[:action]
           source[:data][:controller] = controllers
           source[:data][:action] = actions
-          source.deep_merge! attributes
+          source.deep_merge! attributes.merge(data: data.except(:controller, :action))
         end
       end
     end
