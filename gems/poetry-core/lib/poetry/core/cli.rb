@@ -371,7 +371,7 @@ module Poetry
 
         # Help for the whole command line, or for one command.
         def help(name)
-          return Result.new(type: "help", data: manifest, text: overview) if name.nil? || name.to_s.empty?
+          return Result.new(type: "help", data: manifest, text: overview) if name.nil?
 
           entry = commands[name] or raise unknown(name, [])
           Result.new(type: "help", data: entry.to_h, text: describe(entry))
@@ -475,7 +475,7 @@ module Poetry
         #
         # @return [String, nil]
         def stray
-          @words.first if @command.nil? && !@words.empty?
+          @words.first if @command.nil?
         end
 
         # The input a command's `run` receives: its arguments and options by
@@ -512,7 +512,7 @@ module Poetry
         def option(entry, token, tokens)
           name, value = token.delete_prefix("--").split("=", 2)
           found = entry.options.find { |candidate| candidate.name == name } or raise stray_option(entry, name)
-          return [found, value.nil? || value] if found.type == :boolean
+          return [found, value.nil?] if found.type == :boolean
 
           value = tokens.shift if value.nil? && !tokens.first.to_s.start_with?("--")
           raise missing_value(entry, found) if value.nil? || value.strip.empty?

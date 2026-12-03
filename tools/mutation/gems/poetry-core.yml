@@ -2,15 +2,58 @@
 
 # The files held at no survivors: bin/mutation poetry-core --guarded.
 guarded:
+  - lib/poetry/core/cli.rb
   - lib/poetry/core/css/modes.rb
   - lib/poetry/core/css/resolver.rb
   - lib/poetry/core/css/tailwind_merger.rb
   - lib/poetry/core/stimulus/merger.rb
 
-# Mutants no test can tell from the original, each with the reason.
+# Mutants left alone, each with the reason. Two kinds: a mutant no test can
+# tell from the original, and a mutant a test does kill, in a process of its
+# own that a change made in this process does not reach.
 ignore:
   - id: 3de5e8de7641
     reason: >-
       css/resolver.rb, cached_root_classes: the left operand reads the cache
       without the mutex. Without it every render takes the mutex and is handed
       the same classes.
+  - id: 54a35fbd9032
+    reason: >-
+      cli.rb, load_extensions: each or map, the value of the loop over the
+      extensions is not used.
+  - id: cb095c76e31d
+    reason: >-
+      cli.rb, Line#initialize: the word at the index where the options end is
+      the two dashes themselves, which is no option, so < and <= read the
+      same line.
+  - id: 993acb88959a
+    reason: >-
+      cli.rb, Line#arguments_for: no argument that takes a list declares
+      choices, so checking a list against them finds none to check.
+  - id: b3959bb349ab
+    reason: >-
+      cli.rb, jobs_elsewhere loads the extensions: killed in a process of its
+      own by cli_test's "a gem's commands and jobs are there whichever is
+      asked for first". In this process the commands were asked for long before.
+  - id: 41daf57ab812
+    reason: >-
+      cli.rb, load_extensions requires each extension: killed in a process of
+      its own by the same test; this process loaded them once, before any mutant.
+  - id: b0d23d68e418
+    reason: >-
+      cli.rb, load_extensions raises what an extension fails to load: killed in
+      a process of its own by cli_test's "a gem whose commands cannot load is a
+      failure, not a gem that is absent".
+  - id: ac198e80384c
+    reason: >-
+      cli.rb, nearest without the spell checker: killed in a process started
+      without it by cli_test's "without the spell checker a mistyped command
+      still gets help". This process has it.
+  - id: 7ad19c4ef992
+    reason: >-
+      cli.rb, nearest without the spell checker: the same test, the same reason.
+  - id: 777b2a736175
+    reason: >-
+      cli.rb, overview with no job done elsewhere: killed in a process of its
+      own by cli_test's "with no gem beside it the door lists no jobs done
+      elsewhere". In this process the tests have registered two.
