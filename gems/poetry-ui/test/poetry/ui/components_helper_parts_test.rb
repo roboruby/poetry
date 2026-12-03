@@ -89,7 +89,7 @@ module Poetry
         assert_equal ["button", "button", "-1", "Toggle Sidebar", "sidebar-rail", TOGGLE, ""],
                      [bare.name, bare["type"], bare["tabindex"], bare["aria-label"], bare["data-slot"],
                       bare["data-action"], bare.inner_html]
-        assert_equal SIDEBAR.css(:rail), bare["class"]
+        assert_equal [SIDEBAR.css(:rail), "Toggle Sidebar"], [bare["class"], bare["title"]]
         assert_equal ["#{SIDEBAR.css(:rail)} mine", "x", TOGGLE],
                      [dressed["class"], dressed["data-kind"], dressed["data-action"]]
       end
@@ -222,6 +222,7 @@ module Poetry
 
         assert_equal ["group", "mine", "poetry--core--checkbox-group", "boxes"],
                      [group["role"], group["class"], group["data-controller"], group.inner_html]
+        assert_equal "poetry:checkbox:change->poetry--core--checkbox-group#changed", group["data-action"]
         assert_equal "", node(view.poetry_checkbox_group).inner_html
         assert_equal %w[all x], [all["data-poetry--core--checkbox-group-target"], all["data-kind"]]
         assert_equal %w[item y], [item["data-poetry--core--checkbox-group-target"], item["data-kind"]]

@@ -85,6 +85,15 @@ module Poetry
         def self.model_name = ActiveModel::Name.new(self, nil, "Lead")
       end
 
+      # A model that takes nested records for its leads.
+      class Team
+        include ActiveModel::Model
+
+        def self.model_name = ActiveModel::Name.new(self, nil, "Team")
+        def leads = [Lead.new]
+        def leads_attributes=(_given); end
+      end
+
       def test_an_enum_is_a_select_of_its_keys_and_the_models_other_attributes_are_not
         doc = form("<%= form.input(:status) %><%= form.input(:reference) %>", model: Order.new(status: "shipped"))
         options = doc.css('select[name="poetry_ui_form_builder_inference_test_order[status]"] option')
@@ -187,6 +196,17 @@ module Poetry
 
         assert_equal "Lead", doc.at_css("label").text.strip
         assert_equal "lead", doc.at_css("input:not([type=hidden])")["name"]
+      end
+
+      # Rails folds the index of a nested record out of the key, and so does the builder.
+      def test_a_nested_records_label_is_looked_up_under_the_parent_and_the_association
+        nested = "<%= form.fields_for(:leads, model.leads) do |lead| %><%= lead.field(:email) %><% end %>"
+        doc = translated(helpers: { label: { team: { leads: { email: "A member's email" } } } }) do
+          form(nested, model: Team.new)
+        end
+
+        assert_equal ["A member's email"], labels(doc)
+        assert_equal "team[leads_attributes][0][email]", doc.at_css("input:not([type=hidden])")["name"]
       end
 
       def test_labels_hints_and_placeholders_fall_back_to_the_defaults_of_every_model

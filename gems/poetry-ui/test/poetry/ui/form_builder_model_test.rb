@@ -178,6 +178,17 @@ module Poetry
         assert_equal %w[signup_email], required_in(doc)
       end
 
+      # f.input(required:) decides for the one control it renders. The
+      # next control, and the same attribute rendered again, are read from
+      # the validators.
+      def test_required_given_to_one_input_decides_for_that_input_alone
+        doc = form("<%= form.input(:for_new, required: false) %><%= form.input(:slug, required: true) %>" \
+                   "<%= form.field(:for_new) %><%= form.field(:slug) %>", model: Policy.new)
+
+        assert_equal([nil, "true", "true", nil],
+                     doc.css("input:not([type=hidden])").map { |input| input["aria-required"] })
+      end
+
       # -- no model at all ---------------------------------------------------------------
 
       def test_a_form_with_no_model_requires_nothing_shows_no_error_and_limits_no_file
@@ -195,7 +206,7 @@ module Poetry
       class Folder
         include ActiveModel::Model
 
-        attr_accessor :icons, :reports, :clips, :drafts, :loose, :notes, :memos, :scans
+        attr_accessor :icons, :reports, :clips, :drafts, :loose, :notes, :memos, :scans, :odd
 
         validates_with ActiveStorageValidations::ContentTypeValidator, attributes: [:icons],
                                                                        with: "image/png", in: [:png, "jpg"]
@@ -211,6 +222,8 @@ module Poetry
                                                                 less_than_or_equal_to: :cap,
                                                                 greater_than_or_equal_to: :floor
         validates_with ActiveStorageValidations::LimitValidator, attributes: [:loose], max: -> { 3 }
+        validates_with ActiveStorageValidations::ContentTypeValidator, attributes: [:odd], with: /pdf/
+        validates_with ActiveStorageValidations::SizeValidator, attributes: [:odd], between: -> { 1..2 }
         # Two validators of a kind on one attribute, each saying what the other leaves out.
         validates_with ActiveStorageValidations::SizeValidator, attributes: [:notes], greater_than_or_equal_to: 10
         validates_with ActiveStorageValidations::SizeValidator,
@@ -247,7 +260,7 @@ module Poetry
       end
 
       def test_a_bound_that_is_no_number_and_a_range_with_an_open_end_are_no_limit
-        %i[clips drafts loose].each { |attribute| assert_empty limits_of(attribute), attribute.to_s }
+        %i[clips drafts loose odd].each { |attribute| assert_empty limits_of(attribute), attribute.to_s }
       end
 
       private

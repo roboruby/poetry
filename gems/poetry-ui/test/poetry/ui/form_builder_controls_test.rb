@@ -74,6 +74,12 @@ module Poetry
         end
       end
 
+      def test_a_range_slider_with_no_value_and_no_bounds_spans_zero_to_a_hundred
+        doc = form('<%= form.slider(:span, range: true, label: ["Low", "High"]) %>')
+
+        assert_equal(%w[0 100], doc.css('[data-slot="slider-thumb"]').map { |thumb| thumb["aria-valuenow"] })
+      end
+
       def test_aria_label_names_a_sliders_thumb_and_leaves_the_field_its_label
         html = form('<%= form.slider(:volume, aria_label: "Level") %>')
 
@@ -248,6 +254,8 @@ module Poetry
                    model: Record.new(topics: [:ruby, 3]))
 
         assert_equal %w[Subjects Roles], texts(doc, '[data-slot="tag-group-label"]')
+        assert_equal(%w[record_topics-label record_roles-label],
+                     doc.css('[data-slot="tag-group-label"]').map { |caption| caption["id"] })
         assert_empty doc.css('label[data-slot="field-label"]'), "the caption is the one label"
         assert_equal(["", "ruby", "3"], doc.css('input[name="record[topics][]"]').map { |input| input["value"] })
         assert_empty doc.css('input[type="hidden"][value=""][id]'), "the clearing hidden carries no id"
@@ -267,6 +275,13 @@ module Poetry
         assert_equal [nil, label["id"]], [label["for"], group["aria-labelledby"]]
       end
 
+      def test_a_boxs_id_is_its_value_with_underscores_and_the_group_stacks_its_rows
+        doc = form('<%= form.checkbox_group(:roles, ["site editor"]) %>')
+
+        assert_equal(%w[record_roles_site_editor], doc.css('[role="checkbox"]').map { |box| box["id"] })
+        assert_equal "flex flex-col gap-2", doc.at_css('[data-slot="checkbox-group"]')["class"]
+      end
+
       def test_select_all_is_labelled_all_or_with_the_words_given
         all = form("<%= form.checkbox_group(:roles, %w[admin], select_all: true) %>")
         worded = form('<%= form.checkbox_group(:roles, %w[admin], select_all: "Everyone") %>')
@@ -278,15 +293,15 @@ module Poetry
       def test_a_checkbox_groups_choices_are_bare_values_or_records_read_for_a_value_a_label_or_both
         doc = form(<<~ERB, firms: [Company.new(1, "Initech")])
           <%= form.checkbox_group(:roles, %w[site_admin]) %>
-          <%= form.checkbox_group(:topics, firms, value_method: :id) %>
+          <%= form.checkbox_group(:topics, firms, value_method: ->(firm) { "firm_" + firm.id.to_s }) %>
           <%= form.checkbox_group(:answers, %w[yes], label_method: :upcase) %>
           <%= form.checkbox_group(:stay, firms, value_method: ->(firm) { firm.id + 1 }, label_method: :name) %>
         ERB
         boxes = doc.css('input[type="checkbox"]').map { |box| [box["name"], box["value"]] }
 
-        assert_equal [["record[roles][]", "site_admin"], ["record[topics][]", "1"], ["record[answers][]", "yes"],
+        assert_equal [["record[roles][]", "site_admin"], ["record[topics][]", "firm_1"], ["record[answers][]", "yes"],
                       ["record[stay][]", "2"]], boxes
-        assert_equal ["Site admin", "1", "YES", "Initech"], texts(doc, 'label[data-slot="label"]')
+        assert_equal ["Site admin", "Firm 1", "YES", "Initech"], texts(doc, 'label[data-slot="label"]')
       end
 
       # A group that is not disabled reads no box as disabled, whatever the
@@ -395,6 +410,31 @@ module Poetry
         doc = form("<%= form.field(:name) %><%= form.field(:roles) %>", model: Record.new(name: "", roles: []))
 
         assert_equal([false, false], doc.css('input[data-slot="input"]').map { |input| input.key?("value") })
+      end
+
+      # A control says it is invalid only when its attribute has an error.
+      def test_no_control_of_a_clean_model_is_marked_invalid
+        doc = form(<<~ERB, model: Record.new(plan: "a"))
+          <%= form.radio_group(:plan, %w[a b]) %><%= form.otp_field(:token) %><%= form.file_input(:avatar) %>
+          <%= form.search_field(:query) %><%= form.sensitive_input(:api_key) %>
+          <%= form.native_select(:country, %w[pt]) %><%= form.number_field(:quantity) %>
+          <%= form.check_box(:name) %><%= form.switch(:region) %>
+        ERB
+
+        assert_empty doc.css('[aria-invalid="true"], [data-invalid="true"]')
+        assert_equal 9, doc.css('[data-slot="field"]').size
+      end
+
+      def test_a_check_box_and_a_switch_are_described_by_the_hint_and_the_error_of_their_field
+        record = Record.new
+        record.errors.add(:name, "must be accepted")
+        record.errors.add(:region, "must be on")
+        doc = form('<%= form.check_box(:name, hint: "h") %><%= form.switch(:region, hint: "h") %>', model: record)
+        controls = [doc.at_css('[role="checkbox"]'), doc.at_css('[role="switch"]')]
+
+        assert_equal(["record_name-error record_name-hint", "record_region-error record_region-hint"],
+                     controls.map { |control| control["aria-describedby"] })
+        assert_equal(%w[true true], controls.map { |control| control["aria-invalid"] })
       end
 
       def test_an_aria_label_spelled_as_the_attribute_reaches_the_control
