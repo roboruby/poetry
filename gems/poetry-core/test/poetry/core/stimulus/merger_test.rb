@@ -48,6 +48,13 @@ module Poetry
           assert_empty @merger.merge
         end
 
+        def test_merge_joins_controllers_and_actions_named_by_string_keys
+          merged = @merger.merge({ "controller" => "tabs", "action" => "click->tabs#show" },
+                                 { "controller" => "menu", "action" => "keydown->menu#move" })
+
+          assert_equal ["tabs menu", "click->tabs#show keydown->menu#move"], merged.values_at(:controller, :action)
+        end
+
         def test_merge_hands_a_key_given_twice_to_the_block
           merged = @merger.merge({ count: 1, controller: "a" }, { count: 2, controller: "b" }) do |_key, old, new|
             old + new

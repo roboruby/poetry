@@ -62,6 +62,15 @@ module Poetry
         Component.strict = true
       end
 
+      # A title of two words, and classes of its own on the root.
+      module SplitRow
+        class Component < Poetry::Core::Component
+          def call = content_tag(:span, "row", html_attributes)
+
+          def css(*) = "cn-split-row"
+        end
+      end
+
       module Needy
         class Component < Poetry::Core::Component
           requires_content "the label"
@@ -207,6 +216,53 @@ module Poetry
         assert_empty Near::Component.new(webmcp: "probe").html_attributes.to_h.slice("webmcp")
       end
 
+      def test_what_is_declared_never_renders_as_an_html_attribute
+        component = Near::Component.new(tone: :rose, "roles" => "x", note: "n", title: "kept")
+
+        assert_equal({ "title" => "kept" }, component.html_attributes.to_h.except("class"))
+      end
+
+      def test_every_problem_with_what_was_passed_is_said_at_once
+        error = assert_raises(ArgumentError) { Near::Component.new("data-component" => "x", data: { component: "y" }) }
+        values = assert_raises(ArgumentError) { Sided::Component.new(side: :lft, mood: :lod) }
+
+        assert_equal "data-component is near's own identity attribute and is never overridable; " \
+                     "data: { component: } is near's own identity attribute and is never overridable", error.message
+        assert_equal "sided side: :lft is not one of :left, :right (did you mean :left?); " \
+                     "sided mood: :lod is not one of :calm, :loud (did you mean :loud?)", values.message
+      end
+
+      def test_where_problems_are_logged_they_are_logged_as_one_line
+        Near::Component.strict = false
+        log = logged { Near::Component.new("data-component" => "x", data: { component: "y" }) }
+
+        assert_includes log, "is never overridable; data: { component: } is near's own"
+      ensure
+        Near::Component.strict = true
+      end
+
+      def test_reading_the_html_attributes_twice_reads_the_same
+        component = SplitRow::Component.new(class: "cn-hook")
+
+        assert_equal ["cn-split-row cn-hook"] * 2, Array.new(2) { component.html_attributes[:class].to_s }
+      end
+
+      def test_a_title_of_two_words_names_its_parts_with_hyphens
+        assert_equal({ "data-slot" => "split-row-icon", "class" => "cn-split-row" },
+                     SplitRow::Component.new.element_attributes(:icon))
+      end
+
+      def test_an_id_given_as_a_symbol_is_the_instance_id_as_a_string_and_an_empty_one_is_none
+        assert_equal "given", Near::Component.new(id: :given).poetry_instance_id("near")
+        assert_match(/\Anear-.+/, Near::Component.new(id: "", key: "row").poetry_instance_id("near"))
+      end
+
+      def test_a_helper_name_that_is_no_method_name_is_refused_in_words
+        error = assert_raises(ArgumentError) { Class.new(Poetry::Core::Component) { helper "Not-A-Method" } }
+
+        assert_equal 'helper name "Not-A-Method" must be a plain method name (a-z, 0-9, _)', error.message
+      end
+
       def test_a_part_with_no_classes_of_its_own_has_no_class_attribute
         assert_equal({ "data-slot" => "near-icon" }, Near::Component.new.element_attributes(:icon))
       end
@@ -237,6 +293,12 @@ module Poetry
         log = logged { render_inline(Twice::Component.new) { 42 } }
 
         assert_equal 1, log.scan("content block returned 42").size
+      end
+
+      def test_a_long_return_is_cut_short_in_the_log
+        log = logged { render_inline(Twice::Component.new) { 10**80 } }
+
+        assert_includes log, "content block returned 1#{"0" * 56}... (Integer)"
       end
 
       def test_an_empty_string_is_a_string_and_no_scalar

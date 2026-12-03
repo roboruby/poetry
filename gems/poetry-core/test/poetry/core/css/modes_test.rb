@@ -66,6 +66,25 @@ module Poetry
           assert_equal :bem, Modes.for(Acme::Pill)
         end
 
+        def test_a_mode_that_is_none_is_refused_in_words
+          error = assert_raises(Poetry::Core::Error) { Modes.pin("#{HERE}::Acme", :sass) }
+
+          assert_equal "unknown css_mode :sass (expected :tailwind or :bem)", error.message
+        end
+
+        def test_a_pin_made_on_a_class_is_taken_off_by_the_class
+          Modes.pin(Acme::Pill, :bem)
+          Modes.unpin(Acme::Pill)
+
+          assert_nil Modes.for(Acme::Pill)
+        end
+
+        def test_a_class_with_no_name_has_no_pin
+          Modes.pin("#{HERE}::Acme", :bem)
+
+          assert_nil Modes.for(Class.new)
+        end
+
         def test_a_class_with_no_pinned_ancestor_inherits_none
           assert_nil Modes.inherited_for(Plain::Base)
         end

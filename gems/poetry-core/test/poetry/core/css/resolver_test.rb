@@ -150,6 +150,40 @@ module Poetry
           refute_equal forwards.digest, backwards.variant(:size, xl: "text-xl").digest
         end
 
+        def test_names_are_read_as_symbols_and_classes_as_strings_however_they_are_given
+          given = Resolver.new.base(:block).element("icon", :truncate).variant("size", sm: :italic)
+                          .variant(:color, red: "uppercase").compound({ "size" => :sm, "color" => :red }, :underline)
+          plain = Resolver.new.base("block").element(:icon, "truncate").variant(:size, sm: "italic")
+                          .variant(:color, red: "uppercase").compound({ size: :sm, color: :red }, "underline")
+
+          assert_equal "block italic uppercase underline", given.render(size: :sm, color: :red)
+          assert_equal %w[truncate truncate], [given.render("icon"), given.render(:icon)]
+          assert_equal %w[block truncate italic uppercase underline], given.all_classes
+          assert_equal plain.digest, given.digest
+        end
+
+        def test_a_class_named_twice_is_listed_once
+          assert_equal %w[p-4 flex], Resolver.new.base("p-4 flex").element(:icon, "flex").all_classes
+        end
+
+        def test_the_digest_is_twelve_characters_and_follows_a_compound_s_criteria_and_classes
+          dictionary = lambda do |criteria, classes|
+            Resolver.new.base("p-4").variant(:color, red: "a", gray: "b").variant(:size, lg: "c")
+                    .compound(criteria, classes)
+          end
+          digest = dictionary.call({ color: :red, size: :lg }, "font-bold").digest
+
+          assert_match(/\A\h{12}\z/, digest)
+          refute_equal digest, dictionary.call({ color: :red, size: :lg }, "font-black").digest
+          refute_equal digest, dictionary.call({ color: :gray, size: :lg }, "font-bold").digest
+        end
+
+        def test_a_compound_of_one_key_is_refused_in_words
+          error = assert_raises(ArgumentError) { Resolver.new.compound({ color: :red }, "x") }
+
+          assert_equal "compound criteria must name at least two variant keys", error.message
+        end
+
         def test_dup_isolates_the_copy_from_the_original
           original = build_resolver
           copy = original.dup

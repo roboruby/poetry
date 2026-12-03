@@ -247,6 +247,55 @@ module Poetry
         assert_equal [0, "", ""], [status, out, err]
       end
 
+      def test_each_refusal_of_a_line_says_in_words_what_was_wrong
+        usage = "bin/poetry probe <kind> [<words...>] [--limit <value>] [--detail <value>] [--quiet]"
+        { ["probe", "one", "--nope"] => "probe takes no --nope", ["probe"] => "probe needs <kind>",
+          %w[probe three] => 'kind is one of one, two, not "three"',
+          ["probe", "one", "--limit", "many"] => '--limit takes a whole number, not "many"',
+          ["probe", "one", "--limit"] => "--limit needs a value",
+          ["probe", "one", "--detail", "huge"] => '--detail is one of brief, full, not "huge"',
+          ["probe", "one", "--quiet=yes"] => "--quiet takes no value" }.each do |line, message|
+          _status, data = run_json(*line)
+
+          assert_equal message, data["error"], line.inspect
+          assert_equal [{ "run" => usage, "reason" => "what probe takes" }], data["suggestions"], line.inspect
+        end
+      end
+
+      def test_what_cannot_be_served_says_why_and_what_to_run_in_its_place
+        answers = %w[probe-silent probe-breaks nosuch probe-add].to_h { |word| [word, run_json(word).last] }
+
+        assert_equal ["ERR_JSON_UNSUPPORTED", "probe-silent cannot answer as JSON",
+                      [{ "run" => "bin/poetry probe-silent", "reason" => "the same command, as text" }]],
+                     answers["probe-silent"].values_at("code", "error", "suggestions")
+        assert_equal ["ERR_UNKNOWN", "ArgumentError: a fault inside"],
+                     answers["probe-breaks"].values_at("code", "error")
+        assert_equal ['"nosuch" is not a command', [{ "run" => "bin/poetry help", "reason" => "every command" }]],
+                     answers["nosuch"].values_at("error", "suggestions")
+        assert_equal({ "run" => "bin/rails g poetry:add <name>",
+                       "reason" => "Copy a component into the app - not a bin/poetry command yet" },
+                     answers["probe-add"]["suggestions"].first)
+      end
+
+      def test_an_option_s_value_is_everything_after_its_first_equals_sign
+        %w[full=x full=].each do |value|
+          _status, data = run_json("probe", "one", "--detail=#{value}")
+
+          assert_equal "--detail is one of brief, full, not #{value.inspect}", data["error"]
+        end
+      end
+
+      def test_a_whole_number_is_read_in_base_ten
+        _status, data = run_json("probe", "one", "--limit", "010")
+
+        assert_equal 10, data.dig("data", "limit")
+        %w[0x10 1a].each do |value|
+          status, refused = run_json("probe", "one", "--limit", value)
+
+          assert_equal [1, "--limit takes a whole number, not #{value.inspect}"], [status, refused["error"]]
+        end
+      end
+
       # --- help, the version and the manifest ---
 
       def test_no_words_at_all_is_the_list_of_every_command
@@ -316,6 +365,43 @@ module Poetry
                                                  "summary" => "Copy a component into the app" }
       end
 
+      def test_the_manifest_carries_a_command_and_each_of_its_tables_whole
+        _status, data = run_json("manifest")
+        manifest = data["data"]
+        probe, paths = %w[probe probe-paths].map { |name| manifest["commands"].find { |entry| entry["name"] == name } }
+
+        assert_equal %w[name summary description arguments options examples tools writes app json], probe.keys
+        assert_equal ["Echoes what it was given", "For the tests of the door.", ["bin/poetry probe one"]],
+                     probe.values_at("summary", "description", "examples")
+        assert_equal [{ "name" => "limit", "type" => "integer", "description" => "how many" },
+                      { "name" => "detail", "type" => "string", "description" => "how much",
+                        "choices" => %w[brief full] },
+                      { "name" => "quiet", "type" => "boolean", "description" => "say less" }], probe["options"]
+        refute paths.key?("description"), "what a command does not have is left out, not null"
+        assert_equal({ "flag" => "--help", "description" => "What a command takes" }, manifest["globalOptions"][1])
+        assert_equal({ "code" => "ERR_UNKNOWN_COMMAND", "meaning" => "the first word is not a command" },
+                     manifest["errorCodes"].first)
+        assert_equal({ "0" => "the command succeeded", "1" => "it failed, or its verdict is a failing one" },
+                     manifest["exit"])
+      end
+
+      def test_the_overview_opens_with_the_usage_and_closes_with_the_options_and_the_exit_status
+        _status, out, = run_line
+        lines = out.lines(chomp: true)
+
+        assert_equal ["poetry #{Poetry::Core::VERSION} - Poetry from the command line", "",
+                      "Usage: bin/poetry <command> [arguments] [--json]", "", "Commands:"], lines.first(5)
+        assert_equal ["", "Through Rails for now:"], lines[lines.index("Through Rails for now:") - 1, 2]
+        assert_equal ["", "Options for every command:",
+                      "  --json     Answer as one JSON document (the shapes: bin/poetry manifest --json)",
+                      "  --help     What a command takes", "  --version  The version that answers", "",
+                      "What one command takes: bin/poetry help <command>",
+                      "Exit status: 0 when the command succeeded, 1 when it failed or its verdict is a failing one."],
+                     lines.last(8)
+        assert_equal ["", "The whole of it, with options and error codes: bin/poetry manifest --json"],
+                     run_line("manifest")[1].lines(chomp: true).last(2)
+      end
+
       def test_the_manifest_in_text_is_one_line_for_each_command
         _status, out, = run_line("manifest")
 
@@ -375,6 +461,13 @@ module Poetry
         _status, data = run_json("--limit", "3")
 
         assert_equal "--limit is not an option of bin/poetry; a command comes first", data["error"]
+        assert_equal [{ "run" => "bin/poetry help", "reason" => "every command" }], data["suggestions"]
+      end
+
+      def test_each_answer_of_the_door_s_own_commands_names_its_type
+        types = [%w[help probe], %w[manifest], %w[version]].map { |words| run_json(*words).last["type"] }
+
+        assert_equal %w[help manifest version], types
       end
 
       def test_a_word_that_stands_for_a_command_is_answered_with_that_command_once
