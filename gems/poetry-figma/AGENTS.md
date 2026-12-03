@@ -368,7 +368,10 @@ those elements, with the spacers between them, into a frame that is the
 slot (`wrap_content`; a component's top layer cannot be one). The root's
 own markup stays outside (Fieldset's legend and hint). A page captured
 without the marks fills the slot with the root's children of those parts
-(all of them when the content had no named parts). Re-parsing the block
+(all of them when the content had no named parts), as one frame laid out
+as the page lays them out: as loose children they took the main's gap,
+and robosite's 50-row tables lost the half pixel between header and body
+(every row 1 px high at 2x, the pages 1.2 to 1.5 points worse). Re-parsing the block
 to mark its elements was tried first and is wrong: an HTML5 fragment
 drops a table's sections, which are not allowed loose, and Data Table's
 table came out as its caption alone; comments change nothing (a capture
