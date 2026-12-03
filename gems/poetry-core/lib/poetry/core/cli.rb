@@ -280,6 +280,8 @@ module Poetry
 
         # Works one parsed line out to an answer on `out` and a status.
         def answer(line, out)
+          raise unreadable(line.unreadable) if line.unreadable
+
           result =
             if line.version? then version
             elsif line.stray then raise stray(line.stray)
@@ -348,6 +350,13 @@ module Poetry
           suggestions << suggest(near, "a command with a similar name") if near && near != @words[word]
           suggestions << suggest("help", "every command") if suggestions.empty?
           Failure.new("#{word.inspect} is not a command", code: "ERR_UNKNOWN_COMMAND", suggestions: suggestions)
+        end
+
+        # The error for a word whose bytes are not UTF-8, which nothing
+        # here can read.
+        def unreadable(word)
+          Failure.new("#{word.inspect} is not UTF-8 text",
+                      code: "ERR_INVALID_ARGUMENT", suggestions: [suggest("help", "every command")])
         end
 
         # The error for an option given where a command belongs.
@@ -449,13 +458,20 @@ module Poetry
         #
         # @return [Array<String>]
         attr_reader :words
+        # The first word whose bytes are not UTF-8, which nothing takes.
+        #
+        # @return [String, nil]
+        attr_reader :unreadable
 
-        # Reads the words after `bin/poetry`.
+        # Reads the words after `bin/poetry` as UTF-8, whatever the locale
+        # tagged them with: under the C locale a word with an accent arrives
+        # as bytes.
         #
         # @param argv [Array<String>] the words, as the shell passed them
         def initialize(argv)
           @flags = {}
-          tokens = argv.map(&:to_s)
+          tokens = argv.map { |word| String.new(word.to_s, encoding: Encoding::UTF_8) }
+          @unreadable = tokens.find { |token| !token.valid_encoding? }
           closed = tokens.index("--") || tokens.size
           kept = tokens.each_with_index.reject do |token, index|
             index < closed && GLOBAL.key?(token) && (@flags[GLOBAL.fetch(token)] = true)

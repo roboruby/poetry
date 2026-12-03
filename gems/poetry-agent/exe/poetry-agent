@@ -16,6 +16,11 @@
 # wherever the binstub resolves - the old core/ui exe-parity doctrine is
 # retired by construction.
 
+# The registry, the skills and every request are UTF-8. Started with no
+# locale (an agent host that starts servers with an empty environment),
+# Ruby would read them as US-ASCII and stop at the first file.
+Encoding.default_external = Encoding::UTF_8
+
 require "poetry/agent"
 
 # One assembly for the exe and the HTTP mount (Poetry::Agent::MCP::Bundled):

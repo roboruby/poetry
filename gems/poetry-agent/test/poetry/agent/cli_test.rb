@@ -771,6 +771,20 @@ module Poetry
         end
       end
 
+      # A tool that starts a command with an empty environment gives it no
+      # locale, and Ruby then reads files as US-ASCII. The executable reads
+      # Poetry's files and the line's own words as UTF-8 all the same.
+      def test_the_executable_answers_where_no_locale_is_set
+        env = { "BUNDLE_GEMFILE" => Poetry::Agent.root.join("Gemfile").to_s, "LANG" => "C", "LC_ALL" => "C" }
+        exe = Poetry::Core.root.join("exe/poetry").to_s
+        [%w[show button], %w[icons café]].each do |line|
+          out, err, status = Open3.capture3(env, "ruby", "-rbundler/setup", exe, *line, chdir: Poetry::Agent.root.to_s)
+
+          assert_equal ["", 0], [err, status.exitstatus], line.join(" ")
+          assert_equal run_line(*line)[1], out.force_encoding(Encoding::UTF_8), line.join(" ")
+        end
+      end
+
       # --boot: the switches reach the task as it reads them, and the
       # answer says what the run was set against.
       def test_check_boot_hands_over_changed_and_design_and_says_what_the_run_was_set_against

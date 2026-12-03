@@ -420,6 +420,33 @@ module Poetry
         assert_equal({ "kind" => "one", "words" => "2" }, data["data"])
       end
 
+      # Under the C locale a word with an accent arrives tagged as bytes.
+      def test_a_word_is_read_as_utf8_whatever_it_was_tagged_and_the_callers_word_is_left_alone
+        bytes = "caf\xC3\xA9".b
+        _status, data = run_json("probe", "one", bytes)
+        _status, out, = run_line("probe", "one", bytes)
+
+        assert_equal({ "kind" => "one", "words" => "café" }, data["data"])
+        assert_equal({ "kind" => "one", "words" => "café" }.inspect, out.chomp)
+        assert_equal Encoding::BINARY, bytes.encoding
+      end
+
+      def test_a_word_whose_bytes_are_not_utf8_is_refused_by_name_wherever_it_stands
+        bad = "\xFF".b
+        help = [{ "run" => "bin/poetry help", "reason" => "every command" }]
+        [["probe", "one", bad], [bad], ["probe", "--limit", bad], ["--json", bad, "probe"],
+         ["probe-breaks", bad]].each do |line|
+          status, data = run_json(*line)
+
+          assert_equal [1, %("\\xFF" is not UTF-8 text), "ERR_INVALID_ARGUMENT", help],
+                       [status, *data.values_at("error", "code", "suggestions")], line.inspect
+        end
+        _status, _out, err = run_line("probe", "one", "\xFE".b, bad)
+
+        assert_equal %(Error: "\\xFE" is not UTF-8 text\n\n  bin/poetry help  (every command)\n), err,
+                     "the first of them is the one named"
+      end
+
       def test_after_two_dashes_an_option_of_every_command_is_a_word_too
         status, out, = run_line("probe", "one", "--", "--json", "--help")
 
@@ -668,6 +695,30 @@ module Poetry
         assert_equal ["poetry #{Poetry::Core::VERSION}\n", 0], [out, known.exitstatus]
         assert_equal 1, unknown.exitstatus
         assert_includes err, %(Error: "nonsense-word" is not a command)
+      end
+
+      # Started with no locale, Ruby reads a file as US-ASCII and stops at
+      # the first accent in it. The executable sets UTF-8 before a command
+      # reads anything, and reads the line's own words as UTF-8.
+      def test_the_executable_reads_utf8_where_no_locale_is_set
+        command = <<~RUBY
+          Poetry::Core::CLI.command("reads") do |command|
+            command.summary = "Says how files are read, and the word it was given"
+            command.arguments = [Poetry::Core::CLI::Argument.new(name: "word", required: true)]
+            command.run = lambda do |input|
+              Poetry::Core::CLI::Result.new(type: "reads", text: Encoding.default_external.name + " " + input["word"])
+            end
+          end
+        RUBY
+        Dir.mktmpdir do |dir|
+          FileUtils.mkdir_p(File.join(dir, "poetry/agent"))
+          File.write(File.join(dir, "poetry/agent/cli.rb"), command)
+          out, err, status = Open3.capture3({ "LANG" => "C", "LC_ALL" => "C" }, "ruby", "-I", dir, "-I",
+                                            Poetry::Core.root.join("lib").to_s,
+                                            Poetry::Core.root.join("exe/poetry").to_s, "reads", "café")
+
+          assert_equal ["UTF-8 café\n", "", 0], [out.force_encoding(Encoding::UTF_8), err, status.exitstatus]
+        end
       end
 
       # The door in a process of its own, with these files beside it as other

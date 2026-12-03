@@ -12,9 +12,9 @@ module Poetry
     # existed to prevent, because an exe launched the server without icon
     # names - every MCP check ran shape-only. One exe, one gem, one surface.
     class ExeTest < Minitest::Test
-      def call_exe(requests)
+      def call_exe(requests, env = {})
         stdout, _stderr, status = Open3.capture3(
-          { "BUNDLE_GEMFILE" => Poetry::Agent.root.join("Gemfile").to_s },
+          { "BUNDLE_GEMFILE" => Poetry::Agent.root.join("Gemfile").to_s }.merge(env),
           # The exe file itself (a path checkout has no RubyGems binstub; an
           # installed gem does, and .mcp.json's `bundle exec poetry-agent`
           # resolves through it).
@@ -24,7 +24,7 @@ module Poetry
         )
 
         assert_predicate status, :success?, "poetry-agent exited #{status.exitstatus}"
-        stdout.lines.map { |line| JSON.parse(line) }
+        stdout.force_encoding(Encoding::UTF_8).lines.map { |line| JSON.parse(line) }
       end
 
       def check_request(id, source)
@@ -80,6 +80,18 @@ module Poetry
 
         assert_match(/\Ano such component: "buton" - it may be button\b/, texts[1])
         assert_match(/\Ano such block: "nope"/, texts[2])
+      end
+
+      # An agent host may start the server with an empty environment, which
+      # gives it no locale. The registry, the skills and a request are
+      # UTF-8 all the same: the server starts, and reads an accent it is sent.
+      def test_the_exe_serves_where_no_locale_is_set
+        replies = call_exe([describe_request(1, "describe_component", "button"),
+                            describe_request(2, "describe_component", "café")], { "LANG" => "C", "LC_ALL" => "C" })
+        texts = replies.to_h { |reply| [reply["id"], reply.dig("result", "content", 0, "text")] }
+
+        assert_match(/\A# button \(`poetry_button`\)/, texts[1])
+        assert_match(/\Ano such component: "café"/, texts[2])
       end
 
       def describe_request(id, tool, name)
