@@ -4,10 +4,10 @@ require "test_helper"
 require "tmpdir"
 require_relative "../tools/mutation/runner"
 
-# bin/mutation's own decisions: what a command line asks for, which tests a
-# gem's run may use, and a gem's own settings (mutation_reading_test.rb has
-# the reading of a report). The run itself needs mutineer and a gem's
-# bundle, and is proven on the gems.
+# bin/mutation's own decisions: what a command line asks for, what a whole
+# gem is, and which tests a gem's run may use (mutation_settings_test.rb has
+# a gem's own settings, mutation_reading_test.rb the reading of a report).
+# The run itself needs mutineer and a gem's bundle, and is proven on the gems.
 class MutationTest < Minitest::Test
   GEMS = File.expand_path("../gems", __dir__)
   Settings = Mutation::Settings
@@ -28,10 +28,32 @@ class MutationTest < Minitest::Test
 
   def test_guarded_files_are_held_and_take_the_place_of_named_sources
     request = Mutation.parse(%w[poetry-core --guarded])
-    settings = Settings::Gem.new(%w[lib/a.rb], false)
+    settings = Settings::Gem.new(%w[lib/a.rb], false, [])
 
     assert_predicate request, :held?
     assert_equal %w[lib/a.rb], Mutation.sources(GEMS, request, settings)
+  end
+
+  def test_a_whole_gem_is_its_lib_and_app_folders
+    request = Mutation.parse(%w[fake])
+    fake_gem do |dir|
+      assert_equal %w[lib app], Mutation.sources(dir, request, Settings::Gem.new([], false, []))
+      assert_equal %w[lib app], Mutation.sources(dir, request, Settings::Gem.new([], false, ["lib/none/**/*.rb"]))
+    end
+  end
+
+  # What a generator copies into an app is the app's code: the gem's own
+  # process cannot load it (a recipe's job inherits from the app's
+  # ApplicationJob), and no test of the gem runs it.
+  def test_a_whole_gem_is_its_files_without_the_ones_its_generators_copy_into_an_app
+    copied = Settings::Gem.new([], false, ["lib/generators/**/templates/**/*.rb"])
+    fake_gem do |dir|
+      assert_equal %w[app/helpers/fake_helper.rb lib/fake.rb lib/generators/fake/install_generator.rb],
+                   Mutation.sources(dir, Mutation.parse(%w[fake]), copied)
+      assert_equal %w[lib/generators/fake/templates/job.rb],
+                   Mutation.sources(dir, Mutation.parse(%w[fake lib/generators/fake/templates/job.rb]), copied),
+                   "a file named on the command line is run as asked"
+    end
   end
 
   def test_the_tests_are_the_ones_the_gem_s_rake_task_runs
@@ -59,60 +81,26 @@ class MutationTest < Minitest::Test
   # A gem with a map lets mutineer pair each source with its tests; changed
   # lines then run only the tests of the changed sources.
   def test_a_gem_with_a_map_of_its_own_names_no_tests_to_mutineer
-    mapped = Settings::Gem.new([], true)
+    mapped = Settings::Gem.new([], true, [])
     dir = File.join(GEMS, "poetry-ui")
 
     assert_empty Mutation.tests(dir, Mutation.parse(%w[poetry-ui]), mapped)
     assert_equal ["--since-paired-tests"], Mutation.tests(dir, Mutation.parse(%w[poetry-ui --since HEAD~1]), mapped)
-    assert_includes Mutation.tests(dir, Mutation.parse(%w[poetry-ui]), Settings::Gem.new([], false)), "--test"
-  end
-
-  def test_a_gem_s_settings_are_written_where_mutineer_reads_them_without_our_own_key
-    own = "guarded:\n  - lib/a.rb\nignore:\n  - id: abc123abc123\n    reason: the two forms are equal\n"
-    with_settings(own) do |dir|
-      settings = Settings.install("fake", dir)
-
-      assert_equal [%w[lib/a.rb], false], settings.to_a
-      assert_equal({ "ignore" => [{ "id" => "abc123abc123", "reason" => "the two forms are equal" }] },
-                   YAML.safe_load_file(File.join(dir, ".mutineer.yml")))
-    end
-  end
-
-  def test_a_gem_with_no_settings_leaves_no_file_from_an_earlier_run
-    Dir.mktmpdir do |dir|
-      File.write(File.join(dir, ".mutineer.yml"), "ignore: []\n")
-
-      assert_equal [[], false], Settings.install("no-such-gem", dir).to_a
-      refute_path_exists File.join(dir, ".mutineer.yml")
-    end
-  end
-
-  # Every settings file names a real gem, real guarded files and real tests.
-  def test_the_settings_in_the_tree_name_what_exists
-    Dir.glob(File.join(File.dirname(Settings.path("x")), "*.yml")).each do |file|
-      gem_dir = File.join(GEMS, File.basename(file, ".yml"))
-
-      assert_path_exists gem_dir, file
-      assert_empty missing_from(gem_dir, YAML.safe_load_file(file)), file
-    end
+    assert_includes Mutation.tests(dir, Mutation.parse(%w[poetry-ui]), Settings::Gem.new([], false, [])), "--test"
   end
 
   private
 
-  # The guarded files that are not there, and the mapped test globs that match nothing.
-  def missing_from(gem_dir, own)
-    tests = Array(own["tests"]).flat_map { |entry| Array(entry["tests"]) }
-    Array(own["guarded"]).reject { |source| File.exist?(File.join(gem_dir, source)) } +
-      tests.select { |glob| Dir.glob(glob, base: gem_dir).empty? }
-  end
-
-  # A settings file for a gem named fake, put where Settings looks, for the block.
-  def with_settings(yaml, &)
-    path = Settings.path("fake")
-    FileUtils.mkdir_p(File.dirname(path))
-    File.write(path, yaml)
-    Dir.mktmpdir(&)
-  ensure
-    FileUtils.rm_f(path)
+  # A gem in a folder of its own, for the block: code, a generator, what the
+  # generator copies into an app, and a test.
+  def fake_gem
+    Dir.mktmpdir do |dir|
+      %w[lib/fake.rb lib/generators/fake/install_generator.rb lib/generators/fake/templates/job.rb
+         lib/generators/fake/templates/view.html.erb app/helpers/fake_helper.rb test/fake_test.rb].each do |file|
+        FileUtils.mkdir_p(File.join(dir, File.dirname(file)))
+        File.write(File.join(dir, file), "")
+      end
+      yield dir
+    end
   end
 end

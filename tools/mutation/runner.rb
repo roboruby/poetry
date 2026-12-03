@@ -127,12 +127,26 @@ module Mutation
   # @param dir [String]
   # @param request [Request]
   # @param settings [Settings::Gem]
-  # @return [Array<String>] the named files, the guarded ones, or the gem's lib and app folders
+  # @return [Array<String>] the named files, the guarded ones, or the whole gem
   def sources(dir, request, settings)
     return guarded(request, settings) if request.guarded
-    return request.sources unless request.sources.empty?
 
-    %w[lib app].select { |folder| Dir.exist?(File.join(dir, folder)) }
+    request.sources.empty? ? whole(dir, settings) : request.sources
+  end
+
+  # The whole gem: its lib and app folders, or their files one by one where
+  # the gem's generators copy some of them into an app. Those are an app's
+  # code, which the gem's own process cannot load.
+  #
+  # @param dir [String]
+  # @param settings [Settings::Gem]
+  # @return [Array<String>]
+  def whole(dir, settings)
+    folders = %w[lib app].select { |folder| Dir.exist?(File.join(dir, folder)) }
+    copied = settings.copied.flat_map { |glob| Dir.glob(glob, base: dir) }
+    return folders if copied.empty?
+
+    folders.flat_map { |folder| Dir.glob("#{folder}/**/*.rb", base: dir) }.sort - copied
   end
 
   # @param request [Request]

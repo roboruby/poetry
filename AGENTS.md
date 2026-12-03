@@ -90,9 +90,12 @@ tests and gates; read the gem's file before working in it.
   from it (what only that file would kill would read as survived). A
   gem's own settings are in `tools/mutation/gems/<gem>.yml`: which tests
   may judge which sources, the mutants ignored (each with a reason a
-  reviewer can check) and the guarded files. `tools/mutation/runner.rb`
+  reviewer can check), the guarded files, and the files its generators
+  copy into an app, which a run of the whole gem leaves out.
+  `tools/mutation/runner.rb`
   has the shared settings and why; the runner's own decisions are tested
-  in `test/mutation_test.rb` and `test/mutation_reading_test.rb`.
+  in `test/mutation_test.rb`, `test/mutation_settings_test.rb` and
+  `test/mutation_reading_test.rb`.
 
 ## Releases
 
