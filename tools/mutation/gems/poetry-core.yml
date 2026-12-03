@@ -91,3 +91,11 @@ ignore:
     reason: >-
       component.rb, log_misuse asks whether Rails has a logger: the same
       reason, for Rails.respond_to?(:logger).
+  - id: 2e7671efdded
+    reason: >-
+      cli.rb, commands loads the commands of every gem: killed in a process
+      of its own by cli_test, in "a gem whose commands cannot load is a
+      failure, not a gem that is absent" and "the executable reads UTF-8
+      where no locale is set". In this process the first test to name a word
+      that is no command loads them by another way, and no test after it can
+      tell. Which test that is depends on the order they run in.
