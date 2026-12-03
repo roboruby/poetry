@@ -239,11 +239,9 @@ module Poetry
       def test_poetry_attachment_for_download_is_a_stretched_link_named_for_screen_readers
         blob = StubBlob.new(id: 8, filename: "deck.pdf", content_type: "application/pdf", byte_size: 1, analyzed: true,
                             metadata: {})
-        view = ApplicationController.renderer
-        html = view.render(inline: <<~ERB, locals: { given: blob }, layout: false)
-          <% def rails_blob_path(blob, disposition:) = "/blobs/\#{blob.id}?disposition=\#{disposition}" %>
-          <%= poetry_attachment_for(given, download: true) %>
-        ERB
+        view = ApplicationController.new.view_context
+        def view.rails_blob_path(blob, disposition:) = "/blobs/#{blob.id}?disposition=#{disposition}"
+        html = view.poetry_attachment_for(blob, download: true)
         trigger = Nokogiri::HTML5.fragment(html).at_css("[data-slot=attachment-trigger]")
 
         assert_equal "a", trigger.name

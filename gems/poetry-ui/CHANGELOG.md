@@ -115,6 +115,7 @@
 - `poetry:check` reports `renderable-reader` as a warning on every Rails. It was an error on Rails 8.2, for a way of rendering views that Rails main has since taken back; a component with a `format` option still raises when a controller renders it, which the finding says.
 - `f.input` reads a validator's bound only where it is a number. A numericality validator with a bound given as a method's name or a Proc (`greater_than: :floor`, `less_than: -> { 5 }`) raised when the form rendered, and a length validator's wrote the name as the attribute (`maxlength="title_limit"`). Such a bound now writes no attribute, and `only_integer:` folds `greater_than` and `less_than` to the next integer only where it is `true`.
 - An option given to `f.input` as nil stays nil. `f.input(:token, value: nil)` showed the stored value, because nil options were dropped before the control was built, and `placeholder: nil` did not silence a translated placeholder as it does on a direct call (`f.field`, `f.search_field`).
+- A transcript row's `data-message-id` is always the row's own `id:`. `poetry_message_scroller_item(id: 7, data: { message_id: 1 })` wrote the caller's value: the helper took a caller's `data-message-id` attribute out and left the same key under `data:` in, which Rails writes with a dash.
 
 ## [0.1.13] - 2026-10-13
 

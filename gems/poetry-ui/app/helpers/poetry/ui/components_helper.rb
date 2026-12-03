@@ -493,7 +493,7 @@ module Poetry
       #   poetry_item_separator
       # @see Poetry::Ui::Item::Component
       def poetry_item_separator(**attrs)
-        classes = [Poetry::Ui::Item::Style.css(:separator), attrs.delete(:class)].compact.join(" ")
+        classes = [Poetry::Ui::Item::Style.css(:separator), attrs.delete(:class)]
         render(Poetry::Ui::Separator::Component.new(**attrs, class: classes, "data-slot": "item-separator"))
       end
 
@@ -582,9 +582,8 @@ module Poetry
       #   poetry_sidebar_rail
       # @see Poetry::Ui::Sidebar::Component
       def poetry_sidebar_rail(**attrs)
-        classes = [Poetry::Ui::Sidebar::Style.css(:rail), attrs.delete(:class)].compact.join(" ")
         wiring = { type: "button", "aria-label": "Toggle Sidebar", tabindex: "-1",
-                   title: "Toggle Sidebar", class: classes,
+                   title: "Toggle Sidebar", class: Poetry::Ui::Sidebar::Style.css(:rail),
                    data: { slot: "sidebar-rail",
                            action: Poetry::Ui::Sidebar::Component.stimulus_action(:toggle, on: :click) } }
         content_tag(:button, nil, Poetry::Core::HTML::Attributes.merged(wiring, attrs))
@@ -627,7 +626,7 @@ module Poetry
       #   poetry_sidebar_separator
       # @see Poetry::Ui::Sidebar::Component
       def poetry_sidebar_separator(**attrs)
-        classes = [Poetry::Ui::Sidebar::Style.css(:separator), attrs.delete(:class)].compact.join(" ")
+        classes = [Poetry::Ui::Sidebar::Style.css(:separator), attrs.delete(:class)]
         render(Poetry::Ui::Separator::Component.new(**attrs, class: classes, "data-slot": "sidebar-separator"))
       end
 
@@ -648,7 +647,7 @@ module Poetry
         classes = [style.css(:menu_button), style.menu_button_size(size),
                    "cn-sidebar-menu-button-variant-#{variant}", attrs.delete(:class)].compact.join(" ")
         data = { slot: "sidebar-menu-button", size: size, variant: variant,
-                 active: active ? "" : nil }.compact.merge(attrs.delete(:data) || {})
+                 active: active ? "" : nil }.merge(attrs.delete(:data) || {})
         if href
           content_tag(:a, (capture(&block) if block), href: href, class: classes, data: data,
                                                       "aria-current": active ? "page" : nil, **attrs)
@@ -677,7 +676,7 @@ module Poetry
       #   poetry_sidebar_input(placeholder: "Search...")
       # @see Poetry::Ui::Sidebar::Component
       def poetry_sidebar_input(**attrs)
-        classes = [Poetry::Ui::Sidebar::Style.css(:input_control), attrs.delete(:class)].compact.join(" ")
+        classes = [Poetry::Ui::Sidebar::Style.css(:input_control), attrs.delete(:class)]
         render(Poetry::Ui::Input::Component.new(**attrs, class: classes, "data-slot": "sidebar-input"))
       end
 
@@ -743,8 +742,7 @@ module Poetry
       def poetry_sidebar_menu_sub_button(href: nil, active: false, **attrs, &block)
         style = Poetry::Ui::Sidebar::Style
         classes = [style.css(:menu_sub_button), attrs.delete(:class)].compact.join(" ")
-        data = { slot: "sidebar-menu-sub-button",
-                 active: active ? "" : nil }.compact.merge(attrs.delete(:data) || {})
+        data = { slot: "sidebar-menu-sub-button", active: active ? "" : nil }.merge(attrs.delete(:data) || {})
         tag_name = href ? :a : :button
         extra = if href
                   { href: href, "aria-current": active ? "page" : nil }
@@ -776,8 +774,7 @@ module Poetry
       # @see Poetry::Ui::NavigationMenu::Component
       def poetry_navigation_menu_link(href:, active: false, **attrs, &block)
         classes = [Poetry::Ui::NavigationMenu::Style.css(:link), attrs.delete(:class)].compact.join(" ")
-        data = { slot: "navigation-menu-link", active: active ? "true" : nil }.compact
-                                                                              .merge(attrs.delete(:data) || {})
+        data = { slot: "navigation-menu-link", active: active ? "true" : nil }.merge(attrs.delete(:data) || {})
         content_tag(:a, (capture(&block) if block), **attrs, href: href, class: classes, data: data)
       end
 
@@ -877,7 +874,7 @@ module Poetry
       #   poetry_button_group_separator
       # @see Poetry::Ui::ButtonGroup::Component
       def poetry_button_group_separator(**attrs)
-        classes = [Poetry::Ui::ButtonGroup::Style.css(:separator), attrs.delete(:class)].compact.join(" ")
+        classes = [Poetry::Ui::ButtonGroup::Style.css(:separator), attrs.delete(:class)]
         render(Poetry::Ui::Separator::Component.new(orientation: :vertical, **attrs, class: classes,
                                                     "data-slot": "button-group-separator"))
       end
@@ -973,7 +970,7 @@ module Poetry
       #   poetry_input_group_input(placeholder: "Search...")
       # @see Poetry::Ui::InputGroup::Component
       def poetry_input_group_input(**attrs)
-        classes = [Poetry::Ui::InputGroup::Style.css(:control_input), attrs.delete(:class)].compact.join(" ")
+        classes = [Poetry::Ui::InputGroup::Style.css(:control_input), attrs.delete(:class)]
         render(Poetry::Ui::Input::Component.new(**attrs, class: classes, "data-slot": "input-group-control"))
       end
 
@@ -984,7 +981,7 @@ module Poetry
       #   poetry_input_group_textarea(placeholder: "Add a note...")
       # @see Poetry::Ui::InputGroup::Component
       def poetry_input_group_textarea(**attrs)
-        classes = [Poetry::Ui::InputGroup::Style.css(:control_textarea), attrs.delete(:class)].compact.join(" ")
+        classes = [Poetry::Ui::InputGroup::Style.css(:control_textarea), attrs.delete(:class)]
         render(Poetry::Ui::Textarea::Component.new(**attrs, class: classes, "data-slot": "input-group-control"))
       end
 
@@ -1009,7 +1006,7 @@ module Poetry
 
         style = Poetry::Ui::InputGroup::Style
         size_css = style.css(:"button_#{size.to_s.tr("-", "_")}")
-        classes = [style.css(:button), size_css, attrs.delete(:class)].compact.join(" ")
+        classes = [style.css(:button), size_css, attrs.delete(:class)]
         render(Poetry::Ui::Button::Component.new(variant: :ghost, **attrs, class: classes,
                                                  "data-size": size), &)
       end
@@ -1590,13 +1587,11 @@ module Poetry
       #     <% chip.with_action(label: "Remove", href: remove_path, tag: :a) { poetry_icon(name: :x) } %>
       #   <% end %>
       # @see Poetry::Ui::AttachmentLifecycle
-      def poetry_attachment_for(attachment, variant: nil, download: false, **options, &block)
+      def poetry_attachment_for(attachment, variant: nil, download: false, **, &block)
         lifecycle = Poetry::Ui::AttachmentLifecycle.new(attachment, variant: variant)
         return "".html_safe unless lifecycle.present?
 
-        attrs = { state: lifecycle.state }
-        attrs[:id] = lifecycle.dom_id if lifecycle.dom_id && !options.key?(:id)
-        render(Poetry::Ui::Attachment::Component.new(**attrs, **options)) do |chip|
+        render(Poetry::Ui::Attachment::Component.new(state: lifecycle.state, id: lifecycle.dom_id, **)) do |chip|
           if lifecycle.image_ready?
             chip.with_media(variant: :image) { image_tag(lifecycle.representation, alt: "") }
           else
@@ -1655,17 +1650,18 @@ module Poetry
       #   <% end %>
       # @see Poetry::Ui::MessageScroller::Component
       def poetry_message_scroller_item(id:, anchor: false, dom_id: nil, streaming: false, **attrs, &)
-        attrs[:id] = dom_id if dom_id
+        attrs[:id] = dom_id
         # A row being written is out of the log's hearing; the mark is
         # what the transcript's reply-announcer controller reads.
         attrs["aria-live"] = "off" if streaming
         classes = [Poetry::Ui::MessageScroller::Style.css(:item), attrs.delete(:class)].compact.join(" ")
         # data-message-id is the anchoring/Turbo-Stream identity - RESERVED:
-        # the id: argument wins over any caller spelling. Other caller data
-        # keys (and stimulus wiring) ride along.
-        attrs.delete("data-message-id")
-        attrs.delete(:"data-message-id")
-        data = (attrs.delete(:data) || {}).merge(slot: "message-scroller-item", "message-id": id)
+        # the id: argument wins over any caller spelling, as an attribute
+        # or as a key of data: (message_id: too, which Rails writes with a
+        # dash). Other caller data keys (and stimulus wiring) ride along.
+        attrs.except!("data-message-id", :"data-message-id")
+        data = (attrs.delete(:data) || {}).reject { |key, _value| key.to_s.dasherize == "message-id" }
+        data = data.merge(slot: "message-scroller-item", "message-id": id)
         data[:"scroll-anchor"] = "true" if anchor
         data[:streaming] = "" if streaming
         tag.div(**Poetry::Core::HTML::Attributes.merged({ class: classes, data: data }, attrs)
