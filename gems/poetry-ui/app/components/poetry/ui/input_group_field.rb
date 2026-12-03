@@ -53,7 +53,7 @@ module Poetry
           "tabindex" => tabindex,
           **extra,
           "aria-controls" => control_id
-        }.compact.merge(wiring))
+        }.merge(wiring))
       end
 
       private :control_id, :group_attributes, :addon_attributes

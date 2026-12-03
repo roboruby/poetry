@@ -6,6 +6,10 @@
 guarded:
   - app/components/poetry/ui/date_field/component.rb
   - app/components/poetry/ui/date_time_field/component.rb
+  - app/components/poetry/ui/input_group_field.rb
+  - app/components/poetry/ui/number_field/component.rb
+  - app/components/poetry/ui/search_field/component.rb
+  - app/components/poetry/ui/sensitive_input/component.rb
   - app/components/poetry/ui/time_field/component.rb
   - app/helpers/poetry/ui/components_helper.rb
   - app/helpers/poetry/ui/form_builder.rb

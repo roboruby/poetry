@@ -267,8 +267,8 @@ module Poetry
         # Integer ranges starting at zero take the digit keyboard; decimals
         # or open/negative ranges need the full layout.
         def inputmode
-          whole = increment == increment.to_i && step != :any && (!min.present? || min == min.to_i)
-          min.present? && min >= 0 && whole && number_format.blank? ? "numeric" : "decimal"
+          whole = step != :any && increment == increment.to_i && min.present? && min >= 0 && min == min.to_i
+          whole && number_format.blank? ? "numeric" : "decimal"
         end
 
         # Trailing-zero-free numeric strings (5.0 -> "5"), the slider idiom.
