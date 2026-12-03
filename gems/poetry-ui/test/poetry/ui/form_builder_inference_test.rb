@@ -24,6 +24,8 @@ module Poetry
         attribute :weight, :integer
         attribute :rating, :float
         attribute :discount, :float
+        attribute :price, :decimal
+        attribute :units, :decimal
         attribute :launched_on, :date
 
         validates :sku, length: { minimum: 3, maximum: 12 }
@@ -36,6 +38,7 @@ module Poetry
         validates :discount, numericality: { greater_than_or_equal_to: -> { 0 }, less_than: :rating,
                                              only_integer: -> { false } }
         validates :launched_on, length: { maximum: 10 }
+        validates :units, numericality: { only_integer: true }
 
         def longest_slug = 40
       end
@@ -168,6 +171,17 @@ module Poetry
 
         assert_equal({ "stock" => %w[1 99], "rating" => %w[0 5], "weight" => [nil, nil] }, bounds,
                      "where only integers pass, greater_than and less_than fold to the next integer")
+      end
+
+      # A number field's own step of 1 would refuse 9.99 in the browser.
+      def test_a_column_that_holds_fractions_takes_any_fraction_unless_only_integers_pass
+        doc = form("<%= form.input(:price) %><%= form.input(:rating) %><%= form.input(:weight) %>" \
+                   "<%= form.input(:units) %><%= form.input(:discount, step: 0.05) %>", model: Product.new(price: 9.99))
+        steps = doc.css('input[type="number"]').to_h { |input| [input["name"][/\[(\w+)\]/, 1], input["step"]] }
+
+        assert_equal({ "price" => "any", "rating" => "any", "weight" => "1", "units" => "1", "discount" => "0.05" },
+                     steps)
+        assert_equal "9.99", doc.at_css('input[type="number"][name$="[price]"]')["value"]
       end
 
       def test_a_validator_is_read_only_for_the_control_it_can_bound

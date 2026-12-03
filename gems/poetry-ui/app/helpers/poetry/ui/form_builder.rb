@@ -29,7 +29,8 @@ module Poetry
         "the foreign key, has_many the select-all checkbox group on singular_ids.",
         "Validations become attributes: presence -> aria-required (NEVER native required), " \
         "length -> maxlength/minlength, numericality -> min/max/step; f.input(required: true/false) " \
-        "overrides the presence inference (aria only).",
+        "overrides the presence inference (aria only). A decimal or float column's number field takes " \
+        "any fraction (step: :any) unless its validator allows integers only.",
         "Labels resolve from Rails' helpers.label.* i18n, then poetry_form.labels/simple_form.labels, " \
         "then human_attribute_name (a model-less form humanizes the method); hints and placeholders " \
         "from helpers.placeholder.*, then poetry_form.*/simple_form.*. Pass label:/hint:/placeholder: " \
@@ -420,7 +421,7 @@ module Poetry
         end
 
         options = length_attributes(method).merge(options) if %i[string password text].include?(type)
-        options = numeric_attributes(method).merge(options) if type == :number
+        options = fraction_step(method).merge(numeric_attributes(method), options) if type == :number
         dispatch = INPUT_DISPATCH.fetch(type) do
           raise ArgumentError, "f.input does not know as: #{type.inspect} " \
                                "(one of #{INPUT_DISPATCH.keys.inspect}, :email, :url, :tel, :boolean, :switch, :enum)"

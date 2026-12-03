@@ -9225,7 +9225,9 @@ components:
     - name: step
       type: float
       default: 1.0
-      description: The arrow-key / stepper increment.
+      description: The arrow-key / stepper increment, which native validation also
+        holds a typed value to. :any takes any fraction and leaves the increment at
+        1.
     - name: value
       type:
       description: Initial value - a number; nil renders empty (null semantics).
@@ -9276,6 +9278,10 @@ components:
     - Pair it with a Label/Field for the accessible name - the component ships none.
     - 'format: takes Intl.NumberFormatOptions as a Hash ({ style: "currency", currency:
       "USD" }); pick locale: to pin parsing separators.'
+    - 'The browser holds a typed value to step:, and the default step of 1 admits
+      whole numbers only - a field that takes fractions needs a step that admits them
+      (step: 0.01 for cents) or step: :any, which takes any fraction and leaves the
+      arrows moving by 1.'
     content: false
     parts:
     - name: number-field
@@ -14532,7 +14538,9 @@ form_builder:
     on the foreign key, has_many the select-all checkbox group on singular_ids.
   - 'Validations become attributes: presence -> aria-required (NEVER native required),
     length -> maxlength/minlength, numericality -> min/max/step; f.input(required:
-    true/false) overrides the presence inference (aria only).'
+    true/false) overrides the presence inference (aria only). A decimal or float column''s
+    number field takes any fraction (step: :any) unless its validator allows integers
+    only.'
   - 'Labels resolve from Rails'' helpers.label.* i18n, then poetry_form.labels/simple_form.labels,
     then human_attribute_name (a model-less form humanizes the method); hints and
     placeholders from helpers.placeholder.*, then poetry_form.*/simple_form.*. Pass
@@ -14648,6 +14656,7 @@ internals:
 - Poetry::Ui::Menus::RadioGroup
 - Poetry::Ui::Menus::Sub
 - Poetry::Ui::NavigationMenu::Component::Entry
+- Poetry::Ui::NumberField::Component::Step
 - Poetry::Ui::Questionnaire::Component::Choice
 - Poetry::Ui::Questionnaire::Component::TextInput
 - Poetry::Ui::ResetFloor

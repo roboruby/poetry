@@ -83,6 +83,13 @@ module Poetry
             .select { |_name, bound| bound.is_a?(Integer) }
         end
 
+        # A decimal or float column takes fractions, which a number field's
+        # own step of 1 would refuse: the step that lets any through. An
+        # integers-only validator's step of 1 takes its place.
+        def fraction_step(method)
+          %i[decimal float].include?(column_type(method)) ? { step: :any } : {}
+        end
+
         # Numericality -> min/max/step. Where only integers pass,
         # greater_than and less_than fold to the next integer. A bound the
         # model works out for each record (a Symbol or a Proc) is no

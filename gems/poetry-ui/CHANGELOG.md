@@ -64,6 +64,7 @@
 - `form.file_input` reads active_storage_validations' content type, size and limit validators on the attribute as `accept:`, `max_size:`, `min_size:` and `max_files:` when the gem is loaded and the call passes none of its own.
 - `poetry:install` wires Active Storage when its engine is in the app: the `@rails/activestorage` pin in `config/importmap.rb` and `ActiveStorage.start()` in `application.js`, once each, so FileInput's direct uploads find the class.
 - `poetry_webmcp_form` hands poetry-agent's form controller its spoken messages (the `poetry.webmcp.form.activated` and `.cancelled` locale keys) as values, so what screen-reader users hear when an agent fills or abandons the form speaks the app's language.
+- NumberField takes `step: :any`: the hidden input carries `step="any"`, so the browser's own validation lets every fraction through, and the arrows and steppers still move by 1. A numeric `step:` keeps holding a typed value to its multiples, as before.
 
 
 ### Changed
@@ -116,6 +117,7 @@
 - `f.input` reads a validator's bound only where it is a number. A numericality validator with a bound given as a method's name or a Proc (`greater_than: :floor`, `less_than: -> { 5 }`) raised when the form rendered, and a length validator's wrote the name as the attribute (`maxlength="title_limit"`). Such a bound now writes no attribute, and `only_integer:` folds `greater_than` and `less_than` to the next integer only where it is `true`.
 - An option given to `f.input` as nil stays nil. `f.input(:token, value: nil)` showed the stored value, because nil options were dropped before the control was built, and `placeholder: nil` did not silence a translated placeholder as it does on a direct call (`f.field`, `f.search_field`).
 - A transcript row's `data-message-id` is always the row's own `id:`. `poetry_message_scroller_item(id: 7, data: { message_id: 1 })` wrote the caller's value: the helper took a caller's `data-message-id` attribute out and left the same key under `data:` in, which Rails writes with a dash.
+- `f.input` on a decimal or float column renders a number field that takes fractions. The field's hidden input carried the component's default `step="1"`, so a browser refused to submit 9.99 ("the two nearest valid values are 9 and 10"). The builder now passes `step: :any` for those columns unless the attribute's numericality validator allows integers only; `step:` on the call still wins.
 
 ## [0.1.13] - 2026-10-13
 

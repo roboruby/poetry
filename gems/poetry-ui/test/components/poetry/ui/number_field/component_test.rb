@@ -12,6 +12,34 @@ module Poetry
           Nokogiri::HTML5.fragment(html)
         end
 
+        # The browser holds what is typed to the hidden input's step.
+        def test_a_step_is_the_increment_and_the_grain_the_browser_holds_a_value_to
+          fragment = doc(render_inline(Component.new(name: "opacity", min: 0, step: 0.25)).to_html)
+          root = fragment.at_css('[data-slot="number-field"]')
+
+          assert_equal "0.25", fragment.at_css('input[type="number"]')["step"]
+          assert_equal "0.25", root["data-poetry--core--number-field-step-value"]
+          assert_equal "decimal", fragment.at_css("input[inputmode]")["inputmode"]
+        end
+
+        def test_a_step_of_any_takes_every_fraction_and_leaves_the_arrows_moving_by_one
+          [:any, "any"].each do |step|
+            fragment = doc(render_inline(Component.new(name: "price", min: 0, step: step)).to_html)
+            root = fragment.at_css('[data-slot="number-field"]')
+
+            assert_equal "any", fragment.at_css('input[type="number"]')["step"]
+            assert_equal "1", root["data-poetry--core--number-field-step-value"]
+            assert_equal "decimal", fragment.at_css("input[inputmode]")["inputmode"], "fractions need the full keyboard"
+          end
+        end
+
+        def test_whole_steps_from_zero_up_take_the_digit_keyboard
+          fragment = doc(render_inline(Component.new(name: "quantity", min: 0)).to_html)
+
+          assert_equal "1", fragment.at_css('input[type="number"]')["step"]
+          assert_equal "numeric", fragment.at_css("input[inputmode]")["inputmode"]
+        end
+
         def test_the_display_format_reaches_the_controller_as_json
           fragment = doc(render_inline(Component.new(name: "price", format: CURRENCY)).to_html)
           root = fragment.css('[data-controller~="poetry--core--number-field"]').first

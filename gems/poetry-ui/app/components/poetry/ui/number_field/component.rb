@@ -36,7 +36,10 @@ module Poetry
           "ArrowUp/Down (Shift = large_step, Alt = small_step) on the input itself.",
           "Pair it with a Label/Field for the accessible name - the component ships none.",
           "format: takes Intl.NumberFormatOptions as a Hash ({ style: \"currency\", " \
-          "currency: \"USD\" }); pick locale: to pin parsing separators."
+          "currency: \"USD\" }); pick locale: to pin parsing separators.",
+          "The browser holds a typed value to step:, and the default step of 1 admits whole numbers only - " \
+          "a field that takes fractions needs a step that admits them (step: 0.01 for cents) or step: :any, " \
+          "which takes any fraction and leaves the arrows moving by 1."
         ].freeze
 
         use_stimulus do
@@ -88,7 +91,20 @@ module Poetry
                doc: "Initial value - a number; nil renders empty (null semantics)."
         option :min, :float, doc: "The lower clamp for stepping and native validation."
         option :max, :float, doc: "The upper clamp for stepping and native validation."
-        option :step, :float, default: 1.0, doc: "The arrow-key / stepper increment."
+        # A step: a positive number, or :any. The registry reads it as the
+        # number it nearly always is.
+        #
+        # @api private
+        class Step < ActiveModel::Type::Float
+          # The value as a step: :any by name, else a float.
+          def cast(value)
+            value.to_s == "any" ? :any : super
+          end
+        end
+
+        option :step, Step.new, default: 1.0,
+                                doc: "The arrow-key / stepper increment, which native validation also holds a typed " \
+                                     "value to. :any takes any fraction and leaves the increment at 1."
         option :large_step, :float, default: 10.0, doc: "The Shift-arrow step size (the coarse jump)."
         option :small_step, :float, default: 0.1, doc: "The Alt-arrow step size (the fine adjustment)."
         option :snap, :boolean, default: false, doc: "Snaps stepped values to step multiples counted from min:."
@@ -111,7 +127,7 @@ module Poetry
                     "wires ids instead - pass neither and pair with poetry_label/form."
         option :described_by, :string, doc: "aria-describedby wiring for Field hint/error pairing."
 
-        validates :step, numericality: { greater_than: 0 }
+        validates :step, numericality: { greater_than: 0 }, unless: -> { step == :any }
 
         part "number-field", "Root wrapper - the controller, disabled/invalid/filled state, " \
                              "and the two-input pair ride here",
@@ -218,7 +234,7 @@ module Poetry
           attrs["value"] = number(value) if value.present?
           attrs["min"] = number(min) if min.present?
           attrs["max"] = number(max) if max.present?
-          attrs["step"] = number(step)
+          attrs["step"] = step == :any ? "any" : number(step)
           attrs["disabled"] = "" if disabled
           attrs["required"] = "" if required
           element_attributes(attrs, stimulus: :hidden)
@@ -251,7 +267,7 @@ module Poetry
         # Integer ranges starting at zero take the digit keyboard; decimals
         # or open/negative ranges need the full layout.
         def inputmode
-          whole = step == step.to_i && (!min.present? || min == min.to_i)
+          whole = increment == increment.to_i && step != :any && (!min.present? || min == min.to_i)
           min.present? && min >= 0 && whole && number_format.blank? ? "numeric" : "decimal"
         end
 
@@ -265,8 +281,10 @@ module Poetry
         def min_number = number(min)
         # The maximum as a number.
         def max_number = number(max)
+        # What one press of an arrow or a stepper adds: the step, or 1 where any step passes.
+        def increment = step == :any ? 1.0 : step
         # The step as a number.
-        def step_number = number(step)
+        def step_number = number(increment)
         # The large step as a number.
         def large_step_number = number(large_step)
         # The small step as a number.
