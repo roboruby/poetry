@@ -84,7 +84,7 @@ module Poetry
         #   merge(nil, '', [])
         #   # => nil
         def merge(*classes)
-          normalized = classes.flatten.compact_blank.map(&:to_s)
+          normalized = classes.flatten.compact_blank
           return nil if normalized.empty?
 
           key = normalized.join(" ")
