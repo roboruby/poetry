@@ -2,6 +2,7 @@
 
 # The files held at no survivors: bin/mutation poetry-core --guarded.
 guarded:
+  - app/components/poetry/core/component.rb
   - lib/poetry/core/cli.rb
   - lib/poetry/core/css/modes.rb
   - lib/poetry/core/css/resolver.rb
@@ -57,3 +58,36 @@ ignore:
       cli.rb, overview with no job done elsewhere: killed in a process of its
       own by cli_test's "with no gem beside it the door lists no jobs done
       elsewhere". In this process the tests have registered two.
+  - id: b49fbba52eb2
+    reason: >-
+      component.rb, runtime_vocabulary: each or map, the value of the loop over
+      a validator's attributes is not used.
+  - id: af9b26079bbd
+    reason: >-
+      component.rb, render_in resets the content guard: ViewComponent 4.20
+      refuses a second render of one instance (ReusedInstanceError), so no
+      test here can render twice. The reset is for the 4.x versions that allow it.
+  - id: 4f08623548b5
+    reason: >-
+      component.rb, render_in forgets the last block's return: the same reason.
+  - id: f3873d6a6c24
+    reason: >-
+      component.rb, render_in forgets the last block's return: the same reason.
+  - id: 63b73620c743
+    reason: >-
+      component.rb, option_suggestion requires did_you_mean: it is loaded
+      already unless Ruby was started without it, which only a process of its
+      own could show.
+  - id: 76705ec98fbb
+    reason: >-
+      component.rb, variant_suggestion requires did_you_mean: the same reason.
+  - id: bc71c49b0b21
+    reason: >-
+      component.rb, strict_passthrough? asks whether Rails has an env: every
+      test process has Rails itself. The question is for a process with the
+      engine but not Rails (require "poetry/core" alone, where
+      Rails.respond_to?(:env) is false).
+  - id: 1dcdc31fe260
+    reason: >-
+      component.rb, log_misuse asks whether Rails has a logger: the same
+      reason, for Rails.respond_to?(:logger).

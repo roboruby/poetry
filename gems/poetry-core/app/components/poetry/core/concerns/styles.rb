@@ -254,7 +254,7 @@ module Poetry
           # @param style_class_name [String] the name of the style class that was not found
           # @param error [NameError] the error that was raised
           def log_style_class_not_found(style_class_name, error)
-            Rails.logger.debug { "Style class not found: #{style_class_name} (#{error.message})" }
+            Rails.logger&.debug { "Style class not found: #{style_class_name} (#{error.message})" }
           end
         end
 

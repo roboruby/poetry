@@ -353,10 +353,10 @@ module Poetry
         end
         own = attrs
         if part
-          own = { "data-slot" => "#{root_slot}-#{part.to_s.tr("_", "-")}", "class" => css(part) }.compact.merge(attrs)
+          own = { "data-slot" => "#{root_slot}-#{part.to_s.tr("_", "-")}", "class" => css(part) }.merge(attrs)
           stimulus = part.to_sym if stimulus.nil? && self.class.stimulus_elements.key?(part.to_sym)
         end
-        element_markup(own, stimulus: stimulus || nil).to_attributes
+        element_markup(own, stimulus: stimulus).to_attributes
       end
 
       # The merge-aware form of an element's markup with its wiring.
@@ -425,8 +425,6 @@ module Poetry
       #   component, in development and test
       def guard_content_return(captured)
         @content_guarded = true
-        return unless defined?(@content_return)
-
         value = @content_return
         return if value.nil? || value.is_a?(::String) || value.respond_to?(:each) || captured.present?
         return if value.is_a?(ViewComponent::Base) || value.is_a?(ViewComponent::Slot)
@@ -435,7 +433,7 @@ module Poetry
                   "which captures as nothing - return a String (call to_s on it) or write it with <%= %>"
         raise ArgumentError, message if strict_passthrough? && self.class.required_content
 
-        Rails.logger&.warn("poetry: #{message}") if defined?(Rails) && Rails.respond_to?(:logger)
+        log_misuse(message)
       end
       private :guard_content_return
 
@@ -478,13 +476,13 @@ module Poetry
         # option (yet): keeping it out of prop_definitions defers the
         # registry/check surface decision to a later migration.
         @stable_key = attributes[:key] || attributes["key"]
-        attributes = attributes.except(:key, "key") if @stable_key
+        attributes = attributes.except(:key, "key")
 
         # webmcp: is the per-instance opt-in of the agent-tool contract
         # (Concerns::AgentTools) - universal like key:, never an HTML
         # attribute; the root's Stimulus wiring carries the registration.
         @webmcp = attributes[:webmcp] || attributes["webmcp"]
-        attributes = attributes.except(:webmcp, "webmcp") unless @webmcp.nil?
+        attributes = attributes.except(:webmcp, "webmcp")
 
         # identity: is the composition seam for a component that renders AS
         # another component's root (ToastTrigger renders as a Button): the
@@ -492,7 +490,7 @@ module Poetry
         # never an HTML attribute - and the ONLY sanctioned way to set
         # data-component (the raw attribute is reserved, see guard_passthrough).
         @identity = attributes[:identity] || attributes["identity"]
-        attributes = attributes.except(:identity, "identity") unless @identity.nil?
+        attributes = attributes.except(:identity, "identity")
 
         # Initialize a fresh Set for this instance
         self.registered_styles = Set.new
@@ -508,14 +506,6 @@ module Poetry
         # (proc defaults should NOT be marked as initialized, so they get evaluated lazily)
         self.class.option_attributes_with_static_defaults.each do |attr|
           registered_options << attr.to_sym
-        end
-
-        # Then track which style attributes are being explicitly initialized
-        attributes.each_key do |key|
-          registered_styles << key.to_sym if self.class.has_style_attribute?(key)
-
-          # Then track which option attributes are being explicitly initialized
-          registered_options << key.to_sym if self.class.has_option_attribute?(key)
         end
 
         @attributes = self.class._default_attributes.deep_dup
@@ -570,7 +560,7 @@ module Poetry
 
         raise ArgumentError, problems.join("; ") if strict_passthrough?
 
-        Rails.logger&.warn("poetry: #{problems.join("; ")}") if defined?(Rails) && Rails.respond_to?(:logger)
+        log_misuse(problems.join("; "))
         html_attrs
       end
 
@@ -578,7 +568,7 @@ module Poetry
       # styles, the same checker the static check runs.
       def option_suggestion(key)
         require "did_you_mean"
-        DidYouMean::SpellChecker.new(dictionary: self.class.attribute_names.map(&:to_s)).correct(key.to_s).first
+        DidYouMean::SpellChecker.new(dictionary: attribute_names).correct(key.to_s).first
       end
 
       # The component named in a passthrough problem - an anonymous class
@@ -611,7 +601,7 @@ module Poetry
         message = problems.join("; ")
         raise ArgumentError, message if strict_passthrough?
 
-        Rails.logger&.warn("poetry: #{message}") if defined?(Rails) && Rails.respond_to?(:logger)
+        log_misuse(message)
       end
 
       # The message a developer reads for an off-list value: the declared
@@ -622,21 +612,29 @@ module Poetry
       end
 
       # The did-you-mean suffix for an off-list value, or an empty string.
+      # What it suggests is the allowed value itself, as it is written.
       def variant_suggestion(value, allowed)
-        return "" if allowed.empty? || value.nil?
-
         require "did_you_mean"
-        suggestion = DidYouMean::SpellChecker.new(dictionary: allowed.map(&:to_s)).correct(value.to_s).first
-        suggestion ? " (did you mean #{suggestion.to_sym.inspect}?)" : ""
+        names = allowed.index_by(&:to_s)
+        found = DidYouMean::SpellChecker.new(dictionary: names.keys).correct(value.to_s).first
+        found ? " (did you mean #{names[found].inspect}?)" : ""
       end
 
       # Raise (development, test) or log (everything else).
       def strict_passthrough?
-        defined?(Rails) && Rails.respond_to?(:env) && Rails.env.local?
+        Rails.respond_to?(:env) && Rails.env.local?
+      end
+
+      # Says a misuse in the log, where it does not raise.
+      #
+      # @param message [String]
+      # @return [void]
+      def log_misuse(message)
+        Rails.logger&.warn("poetry: #{message}") if Rails.respond_to?(:logger)
       end
 
       private :guard_passthrough, :option_suggestion, :passthrough_owner, :strict_passthrough?,
-              :guard_declared_values, :off_list_problem, :variant_suggestion
+              :guard_declared_values, :off_list_problem, :variant_suggestion, :log_misuse
 
       # Returns all component attributes, ensuring proc defaults are evaluated.
       #
@@ -645,18 +643,10 @@ module Poetry
       #
       # @return [Hash] the component's attributes with all defaults evaluated
       def attributes
-        # Trigger evaluation of proc defaults that haven't been explicitly set
-        # This ensures they appear in the attributes hash
-        self.class.style_attributes_with_proc_defaults.each do |attr|
-          # Access the attribute to trigger proc evaluation if needed
-          send(attr) if respond_to?(attr) && !style_attribute_initialized?(attr)
-        end
-
-        # Trigger evaluation of option proc defaults that haven't been explicitly set
-        self.class.option_attributes_with_proc_defaults.each do |attr|
-          # Access the attribute to trigger proc evaluation if needed
-          send(attr) if respond_to?(attr) && !option_attribute_initialized?(attr)
-        end
+        # A proc default follows the attributes it reads until it is written;
+        # reading each one puts its value of this moment in the hash.
+        self.class.style_attributes_with_proc_defaults.each { |attr| send(attr) }
+        self.class.option_attributes_with_proc_defaults.each { |attr| send(attr) }
 
         super
       end
