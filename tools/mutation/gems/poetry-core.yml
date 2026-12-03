@@ -1,0 +1,16 @@
+# poetry-core's own settings for bin/mutation (tools/mutation/settings.rb).
+
+# The files held at no survivors: bin/mutation poetry-core --guarded.
+guarded:
+  - lib/poetry/core/css/modes.rb
+  - lib/poetry/core/css/resolver.rb
+  - lib/poetry/core/css/tailwind_merger.rb
+  - lib/poetry/core/stimulus/merger.rb
+
+# Mutants no test can tell from the original, each with the reason.
+ignore:
+  - id: 3de5e8de7641
+    reason: >-
+      css/resolver.rb, cached_root_classes: the left operand reads the cache
+      without the mutex. Without it every render takes the mutex and is handed
+      the same classes.
