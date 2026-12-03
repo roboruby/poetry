@@ -52,7 +52,7 @@ module Poetry
         def for(klass)
           name = klass.name.to_s
           namespace = pins.keys.select { |prefix| name == prefix || name.start_with?("#{prefix}::") }.max_by(&:length)
-          namespace && pins[namespace]
+          pins[namespace]
         end
 
         # The pinned mode a component class inherits: the pin of the
