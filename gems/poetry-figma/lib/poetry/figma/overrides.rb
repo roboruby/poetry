@@ -38,6 +38,7 @@ module Poetry
       def node(main, page, path)
         # An icon the page draws bare where the main boxes it (an icon-only button's) is that icon.
         return boxed_icon(main, page, path) if main["type"] == "FRAME" && page["type"] == "ICON" && boxes_icon?(main)
+        return image_box(main, page, path) if page["image"] && main["type"] == "FRAME" && boxes_icon?(main)
         return nil unless same_layer?(main, page)
 
         shown = page["visible"] != false
@@ -69,6 +70,15 @@ module Poetry
       end
 
       def boxes_icon?(frame) = Array(frame["children"]).map { |kid| kid["type"] } == ["ICON"]
+
+      # An image where the main draws an icon (an avatar in an icon button): the icon's box takes the
+      # image and the page's corners, and its icon is hidden (by place: a swap renames it).
+      def image_box(main, page, path)
+        change = { "path" => path, "name" => main["name"], "image" => page["image"],
+                   "radius" => page["radius"] || { "tl" => 0, "tr" => 0, "br" => 0, "bl" => 0 } }
+        change["visible"] = true unless shown?(main) || main["toggle"]
+        [2, [{ "path" => path + [0], "name" => nil, "visible" => false }, change]]
+      end
 
       def boxed_icon(main, page, path)
         found = node(main["children"].first, page, path + [0])

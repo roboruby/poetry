@@ -1602,6 +1602,9 @@ async function buildInstance(spec: InstanceSpec, parent: Parent, ctx: Context, p
       continue
     }
     setNested(held, inner, ctx, `${spec.name} › ${name}`)
+    // What it shows of its own (an account menu's trigger, its avatar).
+    const heldMain = inner.at ? await held.getMainComponentAsync() : null
+    if (heldMain) await applyAt(held, heldMain, { name: `${spec.name} › ${name}`, at: inner.at } as InstanceSpec, ctx)
   }
   await applyAt(instance, main, spec, ctx)
   // A slot the page leaves empty hugs nothing, so its column or row collapses.
@@ -1680,11 +1683,18 @@ async function applyAt(instance: InstanceNode, main: ComponentNode, spec: Instan
         if (change.characters !== undefined) layer.characters = original.characters
         if (change.fills) layer.fills = original.fills
       }
+      if (change.image && layer.type === "FRAME" && original.type === "FRAME") {
+        layer.fills = original.fills
+        layer.topLeftRadius = original.topLeftRadius
+        layer.topRightRadius = original.topRightRadius
+        layer.bottomRightRadius = original.bottomRightRadius
+        layer.bottomLeftRadius = original.bottomLeftRadius
+      }
     }
   }
   for (const change of spec.at || []) {
     const layer = layerAt(instance, change.path)
-    if (!layer || layer.name !== change.name) {
+    if (!layer || (change.name !== null && layer.name !== change.name)) {
       ctx.report.warnings.push(`${spec.name}: no ${change.name} at ${change.path.join("/")}`)
       continue
     }
@@ -1695,6 +1705,21 @@ async function applyAt(instance: InstanceNode, main: ComponentNode, spec: Instan
     }
     if (change.characters !== undefined && layer.type === "TEXT") layer.characters = change.characters
     if (change.fills && layer.type === "TEXT") setPaints(layer, "fills", change.fills, ctx)
+    if (change.image && layer.type === "FRAME") {
+      try {
+        const image = figma.createImage(figma.base64Decode(change.image.data))
+        layer.fills = [{ type: "IMAGE", imageHash: image.hash, scaleMode: change.image.scaleMode }]
+        // The image takes the box's size: Figma keeps an instance layer at its main's size (resize,
+        // minimum sizes and padding on a held instance's box were all ignored or erratic, measured).
+        const corners = change.radius || { tl: 0, tr: 0, br: 0, bl: 0 }
+        layer.topLeftRadius = corners.tl
+        layer.topRightRadius = corners.tr
+        layer.bottomRightRadius = corners.br
+        layer.bottomLeftRadius = corners.bl
+      } catch (error) {
+        ctx.report.warnings.push(`${spec.name}: image not drawn in ${change.name} (${message(error)})`)
+      }
+    }
   }
   instance.setSharedPluginData(NS, "at", spec.at && spec.at.length > 0 ? now : "")
 }

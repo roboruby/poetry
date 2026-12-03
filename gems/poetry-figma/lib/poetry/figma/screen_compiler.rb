@@ -164,7 +164,7 @@ module Poetry
           end
           # A part that is a component placed in its own right carries its own text.
           next if nested_els.any? { |placed| placed.equal?(part) }
-          if structured?(part, el, swapped + nested_els)
+          if structured?(part, el, swapped + nested_els + icon_images(el, tree))
             return miss(spec, "#{property} holds more than text in this page (#{inner(part, el)})")
           end
 
@@ -331,6 +331,9 @@ module Poetry
             texts << kid["text"].to_s.gsub(/\s+/, " ").strip unless content
           elsif kid["tag"] == "svg"
             drawings << (icon_name(kid) || self.class.shape(kid["svg"]))
+          elsif kid["tag"] == "img"
+            # An image no main draws (an avatar in an icon button): the instance must carry it.
+            drawings << "image"
           else
             residual(kid, used, texts, drawings, content)
           end
@@ -392,7 +395,7 @@ module Poetry
           placed = place(kid, ctx, title, target)
           next unless placed
 
-          nested[layer["name"]] = placed.slice("props", "texts", "swaps", "toggles", "hidden")
+          nested[layer["name"]] = placed.slice("props", "texts", "swaps", "toggles", "hidden", "at")
           placed_els << kid
         end
         [nested, placed_els]
@@ -505,6 +508,30 @@ module Poetry
       end
 
       # Whether a part holds structure no text property can carry.
+      # Images the component can show where its main draws an icon (an avatar in an icon button), carried
+      # as overrides: no structure its properties must refuse.
+      def icon_images(el, tree)
+        boxes = []
+        walk = lambda do |node|
+          boxes << node if node["type"] == "FRAME" && Overrides.boxes_icon?(node)
+          Array(node["children"]).each(&walk)
+        end
+        walk.call(tree)
+        return [] if boxes.empty?
+
+        found = []
+        seek = lambda do |node|
+          Array(node["children"]).each do |kid|
+            next unless kid["kind"] == "element"
+            next if kid.dig("attrs", "data-component")
+
+            kid["tag"] == "img" ? found << kid : seek.call(kid)
+          end
+        end
+        seek.call(el)
+        found
+      end
+
       def structured?(part, root, swapped = [])
         Array(part["children"]).any? do |kid|
           next false unless kid["kind"] == "element"

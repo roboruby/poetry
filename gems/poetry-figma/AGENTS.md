@@ -299,6 +299,17 @@ Poetry notes (Components Library - Figma Integration Plan).
   from its main's (robosite's status badges are pills on a page, square in
   its theme, whose radius is zero), with the fills, strokes and shadow it
   already took.
+  An image where a main draws an icon (robosite's account menu: an icon
+  Button holding an avatar `<img>`) fills the icon's box as an override, at
+  the page's size and corners, its icon hidden by place (`name` null: a swap
+  renames it). The image takes the box's own size (16 px where Chrome draws
+  24): Figma keeps an instance's layer at its main's size. Measured on the
+  account menu's trigger: `resize` is ignored even with FIXED sizing, a
+  minimum size is ignored, and padding came out erratic (12 px a side gave
+  40 px, 4 px gave 16). Making Button's icon box FIXED in its main might let
+  an instance resize it; that rebuilds every Button and was not tried. A screen counts an image as content its instance must carry,
+  and a held component (a menu's trigger) passes its `at` on. With it the
+  account menu became an instance: robosite's pages keep nothing as layers.
 - Figma draws a shadow's spread (a focus ring: a 3 px spread, no blur) only
   on a frame that clips its content and has a fill: measured on the
   Popover's focused input, neither alone draws it. A frame with a spread

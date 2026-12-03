@@ -90,7 +90,10 @@ export interface InstanceSpec extends Base {
 // One layer of an instance by its place in the main (child indexes from the root) and its name,
 // which must agree: hidden or shown, a component it holds set, a text's characters or color.
 export interface LayerOverride {
-  path: number[]; name: string; visible?: boolean; nested?: NestedSpec; characters?: string; fills?: Paint[]
+  // The name the layer must have; null where a swap renames it (an icon hidden by place).
+  path: number[]; name: string | null; visible?: boolean; nested?: NestedSpec; characters?: string; fills?: Paint[]
+  // An image in an icon's box (an avatar in an icon button), with the page's corners.
+  image?: { data: string; scaleMode: "FILL" | "FIT" }; radius?: { tl: number; tr: number; br: number; bl: number }
 }
 // A page of the app as a frame of the library's instances, built on the Screens page.
 export interface PlanScreen { id: string; name: string; width: number; tree: FrameSpec }
@@ -99,6 +102,8 @@ export interface Underline { color?: Paint; offset?: number; thickness?: number 
 export interface NestedSpec {
   props?: Record<string, string>; texts?: Record<string, string>; swaps?: Record<string, string>
   toggles?: Record<string, boolean>; hidden?: string[]
+  // What it shows of its own beyond its properties (its avatar), as an instance's at.
+  at?: LayerOverride[]
   // Its text layers as the page sets them (a pager's labels in bold capitals), by layer name.
   textFills?: InstanceSpec["textFills"]; textLooks?: InstanceSpec["textLooks"]
 }

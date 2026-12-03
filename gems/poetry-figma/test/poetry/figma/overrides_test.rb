@@ -91,4 +91,20 @@ class OverridesTest < Minitest::Test
     assert_equal [{ "path" => [0, 0], "name" => "pagination-link", "nested" => { "textLooks" => look } }],
                  Poetry::Figma::Overrides.between(pager(item(link("1"))), page)
   end
+
+  # An avatar image where the main's icon button draws an icon: the icon's box takes the image and the
+  # page's corners, and its icon (renamed by any swap) is hidden by place.
+  def test_an_image_where_the_main_draws_an_icon_fills_the_icons_box
+    image = { "data" => "iVBOR", "scaleMode" => "FILL" }
+    round = { "tl" => 9999.0, "tr" => 9999.0, "br" => 9999.0, "bl" => 9999.0 }
+    box = { "type" => "FRAME", "name" => "icon", "toggle" => "Icon",
+            "children" => [{ "type" => "ICON", "name" => "icon/settings", "icon" => "settings", "swap" => "Leading" }] }
+    main = { "type" => "FRAME", "name" => "button", "children" => [box] }
+    avatar = { "type" => "FRAME", "name" => "img", "image" => image, "w" => 24, "h" => 24, "radius" => round }
+    page = { "type" => "FRAME", "name" => "dropdown-menu-trigger", "children" => [avatar] }
+
+    assert_equal [{ "path" => [0, 0], "name" => nil, "visible" => false },
+                  { "path" => [0], "name" => "icon", "image" => image, "radius" => round }],
+                 Poetry::Figma::Overrides.between(main, page)
+  end
 end
