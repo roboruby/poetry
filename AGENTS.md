@@ -71,8 +71,10 @@ tests and gates; read the gem's file before working in it.
   one small change inside one method (a mutant) and runs the tests that
   reach it; a mutant every test passes on has survived, which marks a gap
   in the tests. A whole gem is a report and never fails. `bin/mutation
-  <gem> <file>` runs one file, and `bin/mutation <gem> --since <ref>`
-  judges only the lines changed since the ref and fails on a survivor.
+  <gem> <file>` runs one file, `bin/mutation <gem> --since <ref>` judges
+  only the lines changed since the ref and fails on a survivor, and
+  `bin/mutation <gem> --guarded` runs the files the gem holds at no
+  survivors.
   Settle a survivor with a test that asserts behaviour through the public
   surface, never by reading an instance variable, and never edit the
   source only to make a mutant go away. A run happens in a clone of its
@@ -83,9 +85,14 @@ tests and gates; read the gem's file before working in it.
   `bundle exec`), and it is not part of any gem's chain or of CI. It
   mutates only code inside methods: a component's declarations, its
   templates and the JavaScript are outside it. A gem whose test files do
-  not each pass when run alone is stopped before its first mutant.
-  `tools/mutation/runner.rb` has the settings and why; its own decisions
-  are tested in `test/mutation_test.rb`.
+  not each pass when run alone is stopped before its first mutant, and a
+  run is stopped when a test file took too long alone and was dropped
+  from it (what only that file would kill would read as survived). A
+  gem's own settings are in `tools/mutation/gems/<gem>.yml`: which tests
+  may judge which sources, the mutants ignored (each with a reason a
+  reviewer can check) and the guarded files. `tools/mutation/runner.rb`
+  has the shared settings and why; the runner's own decisions are tested
+  in `test/mutation_test.rb` and `test/mutation_reading_test.rb`.
 
 ## Releases
 

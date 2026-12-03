@@ -15,21 +15,49 @@ module Mutation
     module_function
 
     # Reads a finished report. A whole run is a report and never fails on a
-    # survivor; a run of changed lines does. A mutant that crashes the test
-    # files while they load is "errored" to mutineer, with no verdict: here
-    # that is a declaration refusing the mutant, so it is counted and not held.
+    # survivor; a run of changed lines or of guarded files does. A mutant
+    # that crashes the test files while they load is "errored" to mutineer,
+    # with no verdict: here that is a declaration refusing the mutant, so it
+    # is counted and not held.
     #
     # @param report [Hash] mutineer's JSON report
-    # @param since [Boolean] whether the run was of changed lines
-    # @return [Verdict] status 0, 1 for survivors on changed lines, 3 for a run that measured nothing
-    def judge(report, since:)
-      problem = harness_problem(report)
+    # @param held [Boolean] whether a survivor fails the run
+    # @param dropped [Array<String>] the test files mutineer dropped from the run
+    # @return [Verdict] status 0, 1 for survivors where none may be, 3 for a run that measured less than it says
+    def judge(report, held:, dropped: [])
+      problem = dropped_tests(dropped) || harness_problem(report)
       return Verdict.new(3, [counts(report), problem]) if problem
 
       unsettled = tally(report).values_at("survived", "timeout").sum
-      return Verdict.new(0, [counts(report), *worst(report)]) unless since && unsettled.positive?
+      return Verdict.new(0, [counts(report), *left_out(report), *worst(report)]) unless held && unsettled.positive?
 
-      Verdict.new(1, [counts(report), *survivors(report), "#{unsettled} mutants on the changed lines were not killed"])
+      Verdict.new(1, [counts(report), *survivors(report), "#{unsettled} mutants were not killed where none may be"])
+    end
+
+    # The test files mutineer dropped from a gem's last run: each took longer
+    # alone than it is given, or could not be read. A dropped file kills
+    # nothing, and the report itself does not name it; mutineer's cache does.
+    #
+    # @param dir [String] the gem's directory
+    # @return [Array<String>]
+    def dropped(dir)
+      cache = File.join(dir, ".mutineer", "coverage.json")
+      File.exist?(cache) ? JSON.parse(File.read(cache)).fetch("failed_test_files", []) : []
+    end
+
+    # @param dropped [Array<String>]
+    # @return [String, nil]
+    def dropped_tests(dropped)
+      return if dropped.empty?
+
+      "mutineer dropped #{dropped.join(", ")} from the run, so what only they would kill reads as survived"
+    end
+
+    # @param report [Hash]
+    # @return [Array<String>] a line for the sources mutineer left out, having no test mapped to them
+    def left_out(report)
+      files, mutants = tally(report).values_at("unpaired_sources", "unpaired_mutants")
+      files.zero? ? [] : ["  left out, with no test mapped to them: #{files} files, #{mutants} mutants"]
     end
 
     # @param report [Hash]

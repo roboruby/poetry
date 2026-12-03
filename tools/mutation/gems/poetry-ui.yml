@@ -1,0 +1,31 @@
+# poetry-ui's own settings for bin/mutation (tools/mutation/settings.rb).
+#
+# Which tests may judge each source. The gem's 144 test files take about
+# twelve minutes to map before the first mutant; a source runs with the
+# tests that can tell on it.
+tests:
+  # Measured on five components (179 mutants, 2026-12-02): the component
+  # tests and these nine contract tests give the same verdict on every
+  # mutant as 140 of the gem's test files. The component tests alone miss
+  # 4% of the kills: what only a contract test looks at (a data table's
+  # selection attributes, a checkbox's type, a button's label).
+  - sources: "app/components/**/*.rb"
+    tests:
+      - "test/components/**/*_test.rb"
+      - test/poetry/ui/action_contract_test.rb
+      - test/poetry/ui/dictionary_fidelity_test.rb
+      - test/poetry/ui/host_components_test.rb
+      - test/poetry/ui/id_integrity_test.rb
+      - test/poetry/ui/part_contract_test.rb
+      - test/poetry/ui/registry_identity_test.rb
+      - test/poetry/ui/registry_test.rb
+      - test/poetry/ui/stimulus_contract_test.rb
+      - test/poetry/ui/theme_states_test.rb
+  # Not measured: everything but the generator tests.
+  - sources:
+      - "app/helpers/**/*.rb"
+      - "app/controllers/**/*.rb"
+      - "lib/poetry/**/*.rb"
+    tests:
+      - "test/components/**/*_test.rb"
+      - "test/poetry/**/*_test.rb"
