@@ -150,9 +150,7 @@ module Poetry
 
           # Caller options ride along (they were silently discarded before);
           # data-value is RESERVED - the row's collection identity comes
-          # from value:, any caller spelling loses.
-          options.delete(:"data-value")
-          options.delete("data-value")
+          # from value:, written last, so any caller spelling loses.
           merged = Poetry::Core::HTML::Attributes.merged(attrs, options.except(:id))
           merged["data-value"] = value
 
@@ -160,8 +158,10 @@ module Poetry
             content_tag(:span, { "role" => "gridcell", "class" => css(:cell) }) do
               safe_join([
                 # label: doubles as the visible content when no block is
-                # given (the builder's model-array path renders text-only).
-                block ? capture(&block) : label.to_s,
+                # given (the builder's model-array path renders text-only),
+                # and the value stands in for a label, as it does in the
+                # row's accessible name.
+                block ? capture(&block) : (label || value).to_s,
                 (remove_button(row_id, disabled: disabled) if removable),
                 (hidden_input(value) if name.present?)
               ].compact)
