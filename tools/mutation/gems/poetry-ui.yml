@@ -8,6 +8,29 @@ copied:
   - "lib/generators/poetry/recipes/**/*.rb"
   - "lib/generators/**/templates/**/*.rb"
 
+ignore:
+  - id: 54ac0ab943ec
+    reason: >-
+      form_builder.rb, radio_group adds one item for each choice with
+      each: map adds the same items, and what the block returns is not
+      text, so the group reads nothing from it.
+  - id: 91ab36a42989
+    reason: >-
+      form_builder.rb, tag_group adds one tag for each value with each:
+      map adds the same tags, and nothing reads what the block returns.
+  - id: 93e4a2f4fec4
+    reason: >-
+      form_builder.rb, populate_choices adds one item for each choice
+      with each: map adds the same items, and nothing reads the result.
+  - id: cae44ef56602
+    reason: >-
+      form_builder.rb, populate_choices adds one group for each key with
+      each: map adds the same groups, and nothing reads the result.
+  - id: 23eaaded9a38
+    reason: >-
+      form_builder.rb, populate_choices adds a group's items with each:
+      map adds the same items, and nothing reads the result.
+
 # Which tests may judge each source. The gem's 144 test files take about
 # twelve minutes to map before the first mutant; a source runs with the
 # tests that can tell on it.
@@ -35,9 +58,20 @@ tests:
   - sources: "lib/generators/**/*.rb"
     tests:
       - "test/generators/**/*_test.rb"
+  # The form builder and the inference it includes, judged by the builder's
+  # own tests. A slow test of something else reaches the builder too (the
+  # eval runner renders forms and takes over a minute): it is not asked.
+  - sources:
+      - app/helpers/poetry/ui/form_builder.rb
+      - "app/helpers/poetry/ui/form_builder/**/*.rb"
+    tests:
+      - test/poetry/ui/forms_test.rb
+      - "test/poetry/ui/form_builder_*_test.rb"
   # Not measured: everything but the generator tests.
   - sources:
-      - "app/helpers/**/*.rb"
+      - app/helpers/poetry/ui/components_helper.rb
+      - app/helpers/poetry/ui/optimistic_form_builder.rb
+      - app/helpers/poetry/ui/toast_stream_actions.rb
       - "app/controllers/**/*.rb"
       - "lib/poetry/**/*.rb"
     tests:

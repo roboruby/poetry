@@ -182,7 +182,7 @@ module Poetry
         value = object_value(method)
         slider_options = {
           name: field_name(method),
-          label: thumb_labels || options.delete(:aria_label) || (range ? nil : field_component.label_text),
+          label: thumb_labels || options.delete(:aria_label) || field_component.label_text,
           **group_control_attributes(field_component),
           **options.transform_keys(&:to_sym)
         }
@@ -216,7 +216,7 @@ module Poetry
             length: length,
             required: required?(method),
             invalid: field_component.invalid?,
-            **field_component.control_attributes.slice("id", "aria-describedby").transform_keys(&:to_sym),
+            **field_component.control_attributes.transform_keys(&:to_sym),
             **options.transform_keys(&:to_sym)
           )
         end
@@ -268,17 +268,15 @@ module Poetry
         self.multipart = true
         options = attachment_limits(method).merge(options.transform_keys(&:to_sym))
         field_component = field_for(method, hint: hint, label: take_label!(options))
-        describedby = field_component.control_attributes["aria-describedby"]
         @template.render(field_component) do
           control = @template.render FileInput::Component.new(
-            name: field_name(method, multiple: options[:multiple] || false),
+            name: field_name(method, multiple: options[:multiple]),
             invalid: field_component.invalid?,
             id: field_component.control_attributes["id"],
-            **(describedby ? { described_by: describedby } : {}),
-            **options.transform_keys(&:to_sym)
+            described_by: field_component.control_attributes["aria-describedby"],
+            **options
           )
-          preview = block && @template.capture(&block)
-          preview ? control + preview : control
+          block ? control + @template.capture(&block) : control
         end
       end
 
@@ -301,7 +299,7 @@ module Poetry
         end
 
         field_component = field_for(method, hint: hint, label: take_label!(options))
-        placeholder = include_blank.is_a?(String) ? include_blank : resolve_placeholder!(method, options)
+        placeholder = include_blank.is_a?(String) ? include_blank : placeholder_for(method)
         select_options = {
           name: field_name(method),
           value: value_string(method),
@@ -312,7 +310,7 @@ module Poetry
         }
         @template.render(field_component) do
           @template.render(Select::Component.new(**select_options)) do |select|
-            populate_select_choices(select, choices) if choices
+            populate_choices(select, choices, named: :label) if choices
             block&.call(select)
           end
         end
@@ -340,10 +338,10 @@ module Poetry
       def poetry_combobox(method, choices = nil, include_blank: nil, hint: nil, **options, &block)
         multiple = options[:multiple]
         field_component = field_for(method, hint: hint, label: take_label!(options))
-        placeholder = include_blank.is_a?(String) ? include_blank : resolve_placeholder!(method, options)
+        placeholder = include_blank.is_a?(String) ? include_blank : placeholder_for(method)
         combobox_options = {
           name: field_name(method, multiple: multiple),
-          value: multiple ? Array(object_value(method)).map(&:to_s) : value_string(method),
+          value: multiple ? Array(object_value(method)) : value_string(method),
           placeholder: placeholder,
           required: required?(method),
           **options.transform_keys(&:to_sym),
@@ -351,7 +349,7 @@ module Poetry
         }
         @template.render(field_component) do
           @template.render(Combobox::Component.new(**combobox_options)) do |combobox|
-            populate_combobox_choices(combobox, choices) if choices
+            populate_choices(combobox, choices, named: :heading) if choices
             block&.call(combobox)
           end
         end
@@ -411,8 +409,7 @@ module Poetry
         end
 
         type = as || infer_input_type(method, collection: collection)
-        options[:placeholder] = placeholder_for(method) if options[:placeholder].nil?
-        options.compact!
+        resolve_placeholder!(method, options)
 
         return boolean_input(method, hint: hint, **options) if type == :boolean
         return boolean_input(method, hint: hint, switch: true, **options) if type == :switch
@@ -513,14 +510,13 @@ module Poetry
       def search_field(method, hint: nil, **options)
         field_component = field_for(method, hint: hint, label: take_label!(options))
         resolve_placeholder!(method, options)
-        describedby = field_component.control_attributes["aria-describedby"]
         @template.render(field_component) do
           @template.render SearchField::Component.new(
             name: field_name(method),
             value: value_string(method),
             invalid: field_component.invalid?,
             id: field_component.control_attributes["id"],
-            **(describedby ? { described_by: describedby } : {}),
+            described_by: field_component.control_attributes["aria-describedby"],
             **options.transform_keys(&:to_sym)
           )
         end
@@ -531,14 +527,13 @@ module Poetry
       def sensitive_input(method, hint: nil, **options)
         field_component = field_for(method, hint: hint, label: take_label!(options))
         resolve_placeholder!(method, options)
-        describedby = field_component.control_attributes["aria-describedby"]
         @template.render(field_component) do
           @template.render SensitiveInput::Component.new(
             name: field_name(method),
             value: value_string(method),
             invalid: field_component.invalid?,
             id: field_component.control_attributes["id"],
-            **(describedby ? { described_by: describedby } : {}),
+            described_by: field_component.control_attributes["aria-describedby"],
             **options.transform_keys(&:to_sym)
           )
         end
@@ -559,10 +554,7 @@ module Poetry
         }
         @template.render(field_component) do
           @template.render(Autocomplete::Component.new(**control)) do |auto|
-            Array(suggestions).each do |choice|
-              label, value = choice.is_a?(Array) ? choice : [choice.to_s, nil]
-              auto.with_item(label: label, **(value ? { value: value } : {}))
-            end
+            Array(suggestions).each { |label, value| auto.with_item(label: label.to_s, value: value) }
             block&.call(auto)
           end
         end
@@ -573,8 +565,8 @@ module Poetry
       # rich paths. include_blank: posts "" (Rails semantics).
       def native_select(method, choices = nil, include_blank: nil, hint: nil, **options)
         field_component = field_for(method, hint: hint, label: take_label!(options))
-        pairs = Array(choices).map { |c| c.is_a?(Array) ? c : [c.to_s, c] }
-        pairs.unshift([include_blank.is_a?(String) ? include_blank : "", ""]) if include_blank
+        pairs = Array(choices)
+        pairs = [[include_blank.is_a?(String) ? include_blank : "", ""], *pairs] if include_blank
         @template.render(field_component) do
           # The quartet lands on the <select> itself (id, aria-describedby,
           # aria-invalid, aria-required) - NativeSelect routes aria-* there.
@@ -597,16 +589,15 @@ module Poetry
         # grid's accessible name - a Field label too would render the text
         # twice under one duplicated DOM id.
         caption = label_for(method, options.delete(:label)) || human_name(method)
-        field_component = field_for(method, hint: hint, group: true, label: false)
-        describedby = field_component.control_attributes["aria-describedby"]
-        values = Array(object_value(method)).map(&:to_s)
+        field_component = field_for(method, hint: hint, label: false)
+        values = Array(object_value(method))
         @template.hidden_field_tag(field_name(method, multiple: true), "", id: nil) +
           @template.render(field_component) do
             @template.render(TagGroup::Component.new(
                                name: field_name(method),
                                label: caption,
                                id: field_component.control_attributes["id"],
-                               **(describedby ? { described_by: describedby } : {}),
+                               described_by: field_component.control_attributes["aria-describedby"],
                                **options.transform_keys(&:to_sym)
                              )) do |group|
               values.each { |value| group.with_tag(value: value, label: value) }
@@ -666,7 +657,8 @@ module Poetry
       end
 
       # form.calendar(:starts_on) - the always-visible month grid as a
-      # form participant (mode: :range posts name[]).
+      # form participant (mode: :range reads an Array of two dates and
+      # posts name[start] and name[end]).
       def calendar(method, hint: nil, **options)
         field_component = field_for(method, hint: hint, group: true, label: take_label!(options))
         value = object_value(method)
@@ -675,7 +667,7 @@ module Poetry
             name: field_name(method),
             # Calendar's keyword is selected:, not value: - value: would fall
             # into html_attributes and the model's date silently never lands.
-            selected: value.is_a?(Array) ? value.map(&:to_s) : value_string(method),
+            selected: value.is_a?(Array) ? value : value_string(method),
             **group_control_attributes(field_component).slice(:id, :"aria-describedby"),
             **options.transform_keys(&:to_sym)
           )
@@ -758,18 +750,18 @@ module Poetry
 
       private
 
-      # Rails choice shapes -> Select parts: a Hash groups (label part per
-      # key), arrays are ["Label", value] pairs (options_for_select-exact)
-      # or bare values (value doubles as the label).
-      def populate_select_choices(owner, choices)
-        if choices.is_a?(Hash)
-          choices.each do |group_label, group_choices|
-            owner.with_group(label: group_label.to_s) do |group|
-              group_choices.each { |choice| add_select_item(group, choice) }
-            end
+      # Rails choice shapes -> Select or Combobox parts: a Hash groups (one
+      # group part per key, which a Select names with label: and a
+      # Combobox with the embedded Command's heading:), arrays are
+      # ["Label", value] pairs (options_for_select-exact) or bare values
+      # (value doubles as the label).
+      def populate_choices(owner, choices, named:)
+        return choices.each { |choice| add_select_item(owner, choice) } unless choices.is_a?(Hash)
+
+        choices.each do |name, group_choices|
+          owner.with_group(named => name.to_s) do |group|
+            group_choices.each { |choice| add_select_item(group, choice) }
           end
-        else
-          choices.each { |choice| add_select_item(owner, choice) }
         end
       end
 
@@ -777,20 +769,6 @@ module Poetry
       def add_select_item(owner, choice)
         label, value = choice.is_a?(Array) ? choice : [choice.to_s, choice]
         owner.with_item(value: value.to_s) { label.to_s }
-      end
-
-      # The same Rails shapes onto Combobox parts - groups wear the
-      # embedded Command's heading: (vs Select's label:).
-      def populate_combobox_choices(owner, choices)
-        if choices.is_a?(Hash)
-          choices.each do |group_heading, group_choices|
-            owner.with_group(heading: group_heading.to_s) do |group|
-              group_choices.each { |choice| add_select_item(group, choice) }
-            end
-          end
-        else
-          choices.each { |choice| add_select_item(owner, choice) }
-        end
       end
 
       # Group-shaped controls take the id (item ids derive from it) and
@@ -809,7 +787,6 @@ module Poetry
       # the caller's options last.
       def control_field(method, component, hint:, **options)
         field_component = field_for(method, hint: hint, label: take_label!(options))
-        describedby = field_component.control_attributes["aria-describedby"]
         @template.render(field_component) do
           @template.render component.new(
             name: field_name(method),
@@ -817,7 +794,7 @@ module Poetry
             required: required?(method),
             invalid: field_component.invalid?,
             id: field_component.control_attributes["id"],
-            **(describedby ? { described_by: describedby } : {}),
+            described_by: field_component.control_attributes["aria-describedby"],
             **options.transform_keys(&:to_sym)
           )
         end
@@ -895,12 +872,14 @@ module Poetry
       end
 
       # Resolves a control call's placeholder from i18n when the call
-      # carries none (an explicit nil or false silences it); returns the
-      # placeholder and leaves it in the options.
+      # carries none (an explicit nil or false silences it) and leaves it
+      # in the options. With none anywhere the options hold no placeholder,
+      # so a control with a placeholder of its own keeps it.
       def resolve_placeholder!(method, options)
-        options[:placeholder] = placeholder_for(method) unless options.key?(:placeholder)
-        options.delete(:placeholder) if options[:placeholder].nil?
-        options[:placeholder]
+        return if options.key?(:placeholder)
+
+        found = placeholder_for(method)
+        options[:placeholder] = found if found
       end
 
       # One checkbox-group choice as [value, label]: a [value, label] pair
@@ -926,7 +905,7 @@ module Poetry
         {
           name: field_name(method),
           id: field_id(method),
-          checked: ActiveModel::Type::Boolean.new.cast(object_value(method)) || false,
+          checked: ActiveModel::Type::Boolean.new.cast(object_value(method)),
           value: checked_value,
           unchecked_value: unchecked_value,
           required: required?(method),
@@ -1002,7 +981,7 @@ module Poetry
       # disabled when the group is, or when its value is among the
       # disabled ones.
       def checkbox_group_item_rows(method, pairs, chosen, base_id, disabled: false)
-        off = disabled && disabled != true ? Array(disabled).map(&:to_s) : []
+        off = disabled ? Array(disabled).map(&:to_s) : []
         pairs.map do |value, label|
           item_id = "#{base_id}_#{value.to_s.parameterize(separator: "_")}"
           @template.content_tag(:div, class: "flex items-center gap-2") do
@@ -1020,12 +999,10 @@ module Poetry
       # (the gem's own reading: a type as is, an extension or symbol through
       # Marcel, a `\Aimage/.*\z` pattern as image/*), a size validator's
       # bounds as max_size: and min_size:, a limit validator's max as
-      # max_files:. Empty without the gem, a model, or validators; a Proc
-      # bound is left alone.
+      # max_files:. Empty without a model or validators; a Proc bound is
+      # left alone.
       def attachment_limits(method)
-        return {} unless defined?(::ActiveStorageValidations) && object.class.respond_to?(:validators_on)
-
-        object.class.validators_on(method).each_with_object({}) do |validator, limits|
+        validators_for(method).each_with_object({}) do |validator, limits|
           case validator.class.name
           when "ActiveStorageValidations::ContentTypeValidator"
             limits[:accept] ||= accept_from_validator(validator).presence
@@ -1042,8 +1019,7 @@ module Poetry
         types = Array(validator.options[:with]) + Array(validator.options[:in])
         types.filter_map do |type|
           case type
-          when String then type.include?("/") ? type : marcel_type(type)
-          when Symbol then marcel_type(type.to_s)
+          when String, Symbol then marcel_type(type.to_s)
           when Regexp
             match = type.source.match(%r{\A\\A([a-z]+)/\.\*\\z\z})
             "#{match[1]}/*" if match
@@ -1051,12 +1027,12 @@ module Poetry
         end.uniq.join(",")
       end
 
-      # A content type by extension, through Marcel when it is around.
-      def marcel_type(extension)
-        require "marcel" unless defined?(::Marcel::MimeType)
-        ::Marcel::MimeType.for(declared_type: extension, extension: extension)
-      rescue LoadError
-        nil
+      # A content type as Marcel reads it: a full type as it is, an
+      # extension as the type it names. Marcel comes with Active Storage,
+      # which the validators that lead here need.
+      def marcel_type(type)
+        require "marcel"
+        ::Marcel::MimeType.for(declared_type: type, extension: type)
       end
 
       # The byte bounds a size validator implies, exclusive bounds moved by one.
@@ -1093,10 +1069,9 @@ module Poetry
       # must match the record's persistence.
       def required?(method)
         return @required_overrides[method] if @required_overrides&.key?(method)
-        return false unless object.class.respond_to?(:validators_on)
 
         context = object.respond_to?(:persisted?) && object.persisted? ? :update : :create
-        object.class.validators_on(method).any? do |validator|
+        validators_for(method).any? do |validator|
           next false unless validator.kind == :presence
           next false if validator.options[:if] || validator.options[:unless]
 
@@ -1112,7 +1087,7 @@ module Poetry
         (@required_overrides ||= {})[method] = value
         yield
       ensure
-        @required_overrides&.delete(method)
+        @required_overrides.delete(method)
       end
 
       # The Rails 8 respellings: ActionView 8

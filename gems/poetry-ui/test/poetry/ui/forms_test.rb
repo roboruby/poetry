@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "test_helper"
+require_relative "../../support/attachment_validators"
 
 module Poetry
   module Ui
@@ -1036,25 +1037,6 @@ module Poetry
         assert_equal(%w[draft button], buttons.map { |button| button["name"] })
         assert_equal(["Save draft", nil], buttons.map { |button| button["value"] })
         assert_equal "Go", buttons.last.text.strip
-      end
-
-      # active_storage_validations is not in the bundle: the validator
-      # classes the builder looks for by name stand in here, with the
-      # option shapes the gem documents.
-      unless defined?(::ActiveStorageValidations)
-        module ::ActiveStorageValidations
-          class ContentTypeValidator < ActiveModel::EachValidator
-            def validate_each(*) = nil
-          end
-
-          class SizeValidator < ActiveModel::EachValidator
-            def validate_each(*) = nil
-          end
-
-          class LimitValidator < ActiveModel::EachValidator
-            def validate_each(*) = nil
-          end
-        end
       end
 
       class Dossier
