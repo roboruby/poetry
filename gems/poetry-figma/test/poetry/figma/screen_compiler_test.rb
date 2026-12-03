@@ -160,7 +160,7 @@ class ScreenCompilerTest < Minitest::Test
   end
 
   # A table on a page (captured without the library's content marks): its sections are the parts the
-  # library's content held, and fill the Content slot the table's main gathers them into.
+  # library's content held, and fill the Content slot the table's main gathers them into, as one frame.
   def test_a_tables_own_sections_fill_its_content_slot
     base = facts.dig("cells", "card|default")
     box = lambda do |tag, slot, y, children = []|
@@ -184,10 +184,12 @@ class ScreenCompilerTest < Minitest::Test
     compiler = Poetry::Figma::ScreenCompiler.new(library: [library], colors: {}, spacing: 4.0, radius: 10.0)
     placed = compiler.screen(box.call("div", "page", 0, [table]))["children"].first
 
-    filled = placed.dig("slots", "Content").map { |node| node["name"] }
+    filled = placed.dig("slots", "Content")
+    sections = filled.first["children"].map { |node| node["name"] }
 
     assert_equal "INSTANCE", placed["type"]
-    assert_equal %w[table-header table-body], filled
+    # One frame, laid out as the page lays its sections out, holding them.
+    assert_equal [1, %w[table-header table-body]], [filled.length, sections]
   end
 
   def test_a_swappable_icon_takes_the_pages_icon

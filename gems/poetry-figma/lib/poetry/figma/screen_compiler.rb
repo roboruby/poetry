@@ -192,8 +192,10 @@ module Poetry
             empty << property if layer
             next
           end
+          # The root's content goes in as one frame laid out as the page lays it out (a table's half-pixel gap
+          # between its header and body), not as loose children taking the main's layout.
           slots[property] = if hint["at"] == "root"
-                              slot_content(part.merge("children" => root_content(el, hint)), ctx, items: true)
+                              slot_content(part.merge("children" => root_content(el, hint)), ctx)
                             else
                               slot_content(part, ctx, items: hint["to"] == "items")
                             end
