@@ -7,6 +7,7 @@ guarded:
   - lib/poetry/agent/cli/search.rb
   - lib/poetry/agent/cli/show.rb
   - lib/poetry/agent/mcp/search.rb
+  - lib/poetry/agent/webmcp/origin_trial.rb
 
 # Mutants left alone, each with the reason. Two kinds: a mutant a test does
 # kill, in a process of its own that a change made in this process does not

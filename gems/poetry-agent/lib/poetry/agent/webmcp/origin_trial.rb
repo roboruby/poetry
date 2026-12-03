@@ -33,7 +33,7 @@ module Poetry
         # @return [Array(Integer, Hash, Object)] the downstream response
         def call(env)
           status, headers, body = @app.call(env)
-          tokens = (@tokens || Poetry::Agent.config.origin_trial_tokens).compact.reject(&:empty?)
+          tokens = Array(@tokens || Poetry::Agent.config.origin_trial_tokens).compact.reject(&:empty?)
           if tokens.any? && html?(headers)
             existing = headers[HEADER] || headers["Origin-Trial"]
             headers[HEADER] = [existing, *tokens].compact.join(", ")
