@@ -17635,7 +17635,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/cli.rb",
-          "line": 152
+          "line": 153
         },
         {
           "name": "options_of",
@@ -17667,7 +17667,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/cli.rb",
-          "line": 189
+          "line": 190
         },
         {
           "name": "result",
@@ -17713,7 +17713,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/cli.rb",
-          "line": 141
+          "line": 142
         },
         {
           "name": "server",
@@ -17730,7 +17730,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/cli.rb",
-          "line": 124
+          "line": 125
         }
       ],
       "constants": [
