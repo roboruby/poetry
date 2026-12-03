@@ -2794,7 +2794,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/core/component.rb",
-          "line": 647
+          "line": 645
         },
         {
           "name": "classname_merger",
@@ -2811,7 +2811,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/core/component.rb",
-          "line": 723
+          "line": 713
         },
         {
           "name": "classnames",
@@ -2841,7 +2841,7 @@
             }
           ],
           "file": "app/components/poetry/core/component.rb",
-          "line": 715
+          "line": 705
         },
         {
           "name": "component_data_attributes",
@@ -2902,7 +2902,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/core/component.rb",
-          "line": 757
+          "line": 747
         },
         {
           "name": "element_attributes",
@@ -2990,7 +2990,7 @@
             }
           ],
           "file": "app/components/poetry/core/component.rb",
-          "line": 673
+          "line": 663
         },
         {
           "name": "initialize",
@@ -3028,7 +3028,7 @@
             }
           ],
           "file": "app/components/poetry/core/component.rb",
-          "line": 475
+          "line": 473
         },
         {
           "name": "persisted?",
@@ -3045,7 +3045,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/core/component.rb",
-          "line": 447
+          "line": 445
         },
         {
           "name": "poetry_instance_id",
@@ -3070,7 +3070,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/core/component.rb",
-          "line": 692
+          "line": 682
         },
         {
           "name": "render_in",
@@ -3172,7 +3172,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/core/component.rb",
-          "line": 743
+          "line": 733
         },
         {
           "name": "slot_data_attributes",
@@ -3238,7 +3238,7 @@
             }
           ],
           "file": "app/components/poetry/core/component.rb",
-          "line": 770
+          "line": 760
         }
       ],
       "constants": [
@@ -11873,7 +11873,7 @@
             }
           ],
           "file": "lib/poetry/core/stimulus/merger.rb",
-          "line": 99
+          "line": 93
         },
         {
           "name": "merge_actions",
@@ -11904,7 +11904,7 @@
             }
           ],
           "file": "lib/poetry/core/stimulus/merger.rb",
-          "line": 78
+          "line": 72
         },
         {
           "name": "merge_attributes",
