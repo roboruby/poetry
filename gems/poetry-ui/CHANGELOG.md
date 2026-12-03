@@ -119,6 +119,8 @@
 - A transcript row's `data-message-id` is always the row's own `id:`. `poetry_message_scroller_item(id: 7, data: { message_id: 1 })` wrote the caller's value: the helper took a caller's `data-message-id` attribute out and left the same key under `data:` in, which Rails writes with a dash.
 - `f.input` on a decimal or float column renders a number field that takes fractions. The field's hidden input carried the component's default `step="1"`, so a browser refused to submit 9.99 ("the two nearest valid values are 9 and 10"). The builder now passes `step: :any` for those columns unless the attribute's numericality validator allows integers only; `step:` on the call still wins.
 - A TagGroup tag given a `value:` and no `label:` shows its value. It was named for a screen reader by the value and showed no text at all.
+- A Questionnaire whose every question is disabled is refused by name ("needs at least one with_item that is not disabled"). It raised `undefined method 'required' for nil` from inside the template.
+- A Questionnaire's `default_item:` finds a question named with a Symbol. `with_item(name: :mood, ...)` with `default_item: "mood"` opened on the first question, because the two names were compared as they were given.
 
 ## [0.1.13] - 2026-10-13
 

@@ -9,6 +9,7 @@ guarded:
   - app/components/poetry/ui/date_time_field/component.rb
   - app/components/poetry/ui/input_group_field.rb
   - app/components/poetry/ui/number_field/component.rb
+  - app/components/poetry/ui/questionnaire/component.rb
   - app/components/poetry/ui/search_field/component.rb
   - app/components/poetry/ui/sensitive_input/component.rb
   - app/components/poetry/ui/tag_group/component.rb
@@ -29,6 +30,11 @@ copied:
   - "lib/generators/**/templates/**/*.rb"
 
 ignore:
+  - id: d65fe08b3d18
+    reason: >-
+      questionnaire/component.rb, an item's initialize ends by setting its
+      free-text field to nil: without the line the variable is unset, and
+      an unset one reads as nil too.
   - id: 54ac0ab943ec
     reason: >-
       form_builder.rb, radio_group adds one item for each choice with
