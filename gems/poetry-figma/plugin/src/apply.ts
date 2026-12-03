@@ -24,6 +24,8 @@ export interface Report {
 }
 
 interface Context {
+  // The components rebuilt in this apply, whose instances elsewhere take their mains' paint opacity again.
+  rebuilt?: string[]
   vars: Map<string, Variable>
   styles: Map<string, TextStyle>
   icons: Map<string, ComponentNode>
@@ -91,9 +93,22 @@ export async function apply(plan: Plan, options: Options = {}): Promise<Report> 
       node.y = Math.max(200, ...others.map((n) => n.y + n.height)) + 120
     }
   }
+  await rematchInstances(page, ctx)
   for (const screen of plan.screens || []) await applyScreen(screen, ctx)
   report.ms = Date.now() - started
   return report
+}
+
+// A layer a rebuilt main gains (a button's inset background) reaches its instances elsewhere
+// (a tooltip's trigger) at its variable's alpha, not the main's opacity: a white at 4.5% came out
+// solid. Every instance of a component rebuilt here takes its main's opacity again.
+async function rematchInstances(page: PageNode, ctx: Context) {
+  if (!ctx.rebuilt || ctx.rebuilt.length === 0) return
+  const rebuilt = new Set(ctx.rebuilt)
+  for (const instance of page.findAllWithCriteria({ types: ["INSTANCE"] })) {
+    const main = await instance.getMainComponentAsync()
+    if (main && rebuilt.has(main.id)) matchMainOpacity(instance, main)
+  }
 }
 
 // --- the page --------------------------------------------------------------
@@ -478,6 +493,7 @@ async function applyComponent(spec: PlanComponent, page: PageNode,
     describe(component, spec)
     bindProperties(component, spec, [component], ctx)
     await keepFingerprint(component, built, ctx)
+    if (built) (ctx.rebuilt = ctx.rebuilt || []).push(component.id)
     ctx.components.set(spec.id, { spec, node: component })
     return component
   }
@@ -581,6 +597,7 @@ async function applyComponent(spec: PlanComponent, page: PageNode,
   await interact(set, spec, ctx)
   // Fingerprints last: joining the slots and binding the properties rename layers.
   for (const variant of variants) await keepFingerprint(variant, rebuilt.has(variant), ctx)
+  for (const variant of variants) if (rebuilt.has(variant)) (ctx.rebuilt = ctx.rebuilt || []).push(variant.id)
   ctx.components.set(spec.id, { spec, node: set })
   return set
 }
@@ -1400,6 +1417,13 @@ async function styleText(text: TextNode, spec: TextSpec, parent: Parent, ctx: Co
   text.name = spec.name
   // A text bound to a TEXT property shows the property; setting its characters
   // would rewrite the default every variant of the set shares.
+  // A text the plan no longer binds (its characters unlike the property's default) lets go first:
+  // set while still bound, its characters would rewrite the default every variant shares.
+  const refs = text.componentPropertyReferences
+  if (!spec.property && refs && refs.characters) {
+    const { characters: _released, ...rest } = refs
+    text.componentPropertyReferences = rest
+  }
   const bound = text.componentPropertyReferences && text.componentPropertyReferences.characters
   if (!bound && text.characters !== spec.characters) text.characters = spec.characters
   setPaints(text, "fills", spec.fills, ctx)

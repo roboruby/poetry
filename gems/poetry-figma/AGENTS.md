@@ -417,7 +417,12 @@ small effect (29.81 to 29.06%) and left as is.
 A text bound to a TEXT property shows the property's one default in every
 variant; a visible text Chrome drew with other characters is left unbound
 (`unbind_other_texts`: an open drawer's Submit, bound by its part's name
-to the trigger's Label, showed "Open drawer" once a rebuild set it).
+to the trigger's Label, showed "Open drawer" once a rebuild set it). A text the
+plan no longer binds lets go of its binding before its characters are set.
+A layer a rebuilt main gains reaches its instances elsewhere at its
+variable's alpha (mira dark's tooltip trigger: white at 4.5% came out
+solid, 2 to 76% off); after a rebuild every instance of the rebuilt
+variants takes its main's paint opacity again (`rematchInstances`).
 
 Right after a plugin closes, a command can be lost to the long-poll it left
 open at the bridge (a 504 after the wait). `send apply` resends; ask a
