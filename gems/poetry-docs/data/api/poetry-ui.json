@@ -8252,7 +8252,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1790
+          "line": 1786
         },
         {
           "name": "poetry_alert",
@@ -8286,7 +8286,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1120
+          "line": 1117
         },
         {
           "name": "poetry_aspect_ratio",
@@ -8320,13 +8320,13 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1564
+          "line": 1561
         },
         {
           "name": "poetry_attachment_for",
           "scope": "instance",
           "group": null,
-          "signature": "poetry_attachment_for(attachment, variant: nil, download: false, **options, &block)",
+          "signature": "poetry_attachment_for(attachment, variant: nil, download: false, **, &block)",
           "docstring": "One Active Storage attachment as a chip through its lifecycle:\nprocessing until the blob is analyzed and the variant processed,\ndone with the representation as the media (or an icon by type),\nerror when an image was analyzed without dimensions. Takes an\nAttached::One, an Attachment or a Blob; renders nothing when\nnothing is attached. The chip's id is the broadcasts' target.",
           "params": [],
           "return": null,
@@ -8341,7 +8341,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1593
+          "line": 1590
         },
         {
           "name": "poetry_attachment_group",
@@ -8358,7 +8358,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1575
+          "line": 1572
         },
         {
           "name": "poetry_attachments_for",
@@ -8375,7 +8375,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1624
+          "line": 1619
         },
         {
           "name": "poetry_autocomplete",
@@ -8460,7 +8460,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1480
+          "line": 1477
         },
         {
           "name": "poetry_bubble_group",
@@ -8477,7 +8477,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1493
+          "line": 1490
         },
         {
           "name": "poetry_button",
@@ -8511,7 +8511,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 859
+          "line": 856
         },
         {
           "name": "poetry_button_group_separator",
@@ -8528,7 +8528,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 879
+          "line": 876
         },
         {
           "name": "poetry_button_group_text",
@@ -8545,7 +8545,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 868
+          "line": 865
         },
         {
           "name": "poetry_calendar",
@@ -8596,7 +8596,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 793
+          "line": 790
         },
         {
           "name": "poetry_checkbox",
@@ -8613,7 +8613,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1318
+          "line": 1315
         },
         {
           "name": "poetry_checkbox_group",
@@ -8630,7 +8630,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1334
+          "line": 1331
         },
         {
           "name": "poetry_checkbox_group_all",
@@ -8647,7 +8647,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1349
+          "line": 1346
         },
         {
           "name": "poetry_checkbox_group_item",
@@ -8664,7 +8664,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1359
+          "line": 1356
         },
         {
           "name": "poetry_citation",
@@ -8698,7 +8698,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1373
+          "line": 1370
         },
         {
           "name": "poetry_code_block",
@@ -8719,7 +8719,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1391
+          "line": 1388
         },
         {
           "name": "poetry_collapsible",
@@ -8736,7 +8736,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1777
+          "line": 1773
         },
         {
           "name": "poetry_color_scheme_script",
@@ -8753,7 +8753,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1986
+          "line": 1982
         },
         {
           "name": "poetry_combobox",
@@ -8770,7 +8770,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1894
+          "line": 1890
         },
         {
           "name": "poetry_command",
@@ -8787,7 +8787,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1920
+          "line": 1916
         },
         {
           "name": "poetry_command_dialog",
@@ -8804,7 +8804,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1933
+          "line": 1929
         },
         {
           "name": "poetry_composer",
@@ -8821,7 +8821,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1682
+          "line": 1678
         },
         {
           "name": "poetry_composer_action",
@@ -8842,7 +8842,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1699
+          "line": 1695
         },
         {
           "name": "poetry_composer_menu_options",
@@ -8863,7 +8863,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1736
+          "line": 1732
         },
         {
           "name": "poetry_composer_prompt",
@@ -8880,7 +8880,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1715
+          "line": 1711
         },
         {
           "name": "poetry_context_menu",
@@ -8897,7 +8897,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1907
+          "line": 1903
         },
         {
           "name": "poetry_data_table",
@@ -8931,7 +8931,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1185
+          "line": 1182
         },
         {
           "name": "poetry_date_picker",
@@ -8965,7 +8965,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1209
+          "line": 1206
         },
         {
           "name": "poetry_deferred",
@@ -8999,7 +8999,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1092
+          "line": 1089
         },
         {
           "name": "poetry_drawer",
@@ -9016,7 +9016,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 821
+          "line": 818
         },
         {
           "name": "poetry_dropdown_menu",
@@ -9033,7 +9033,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1864
+          "line": 1860
         },
         {
           "name": "poetry_empty",
@@ -9067,7 +9067,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1270
+          "line": 1267
         },
         {
           "name": "poetry_field_group",
@@ -9084,7 +9084,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1298
+          "line": 1295
         },
         {
           "name": "poetry_field_separator",
@@ -9101,7 +9101,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1308
+          "line": 1305
         },
         {
           "name": "poetry_fieldset",
@@ -9118,7 +9118,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1282
+          "line": 1279
         },
         {
           "name": "poetry_file_input",
@@ -9152,7 +9152,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1851
+          "line": 1847
         },
         {
           "name": "poetry_icon",
@@ -9186,7 +9186,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1965
+          "line": 1961
         },
         {
           "name": "poetry_input",
@@ -9203,7 +9203,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1130
+          "line": 1127
         },
         {
           "name": "poetry_input_group",
@@ -9220,7 +9220,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 933
+          "line": 930
         },
         {
           "name": "poetry_input_group_addon",
@@ -9237,7 +9237,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 946
+          "line": 943
         },
         {
           "name": "poetry_input_group_button",
@@ -9254,7 +9254,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1000
+          "line": 997
         },
         {
           "name": "poetry_input_group_input",
@@ -9271,7 +9271,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 975
+          "line": 972
         },
         {
           "name": "poetry_input_group_text",
@@ -9288,7 +9288,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 963
+          "line": 960
         },
         {
           "name": "poetry_input_group_textarea",
@@ -9305,7 +9305,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 986
+          "line": 983
         },
         {
           "name": "poetry_input_otp",
@@ -9322,7 +9322,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1152
+          "line": 1149
         },
         {
           "name": "poetry_item",
@@ -9407,7 +9407,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1161
+          "line": 1158
         },
         {
           "name": "poetry_link",
@@ -9462,7 +9462,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1552
+          "line": 1549
         },
         {
           "name": "poetry_menubar",
@@ -9479,7 +9479,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1949
+          "line": 1945
         },
         {
           "name": "poetry_message",
@@ -9496,7 +9496,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1531
+          "line": 1528
         },
         {
           "name": "poetry_message_group",
@@ -9513,7 +9513,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1543
+          "line": 1540
         },
         {
           "name": "poetry_message_scroller",
@@ -9530,7 +9530,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1635
+          "line": 1630
         },
         {
           "name": "poetry_message_scroller_item",
@@ -9551,7 +9551,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1657
+          "line": 1652
         },
         {
           "name": "poetry_metadata_list",
@@ -9585,7 +9585,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1219
+          "line": 1216
         },
         {
           "name": "poetry_native_select",
@@ -9602,7 +9602,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 894
+          "line": 891
         },
         {
           "name": "poetry_native_select_optgroup",
@@ -9619,7 +9619,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 916
+          "line": 913
         },
         {
           "name": "poetry_native_select_option",
@@ -9636,7 +9636,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 903
+          "line": 900
         },
         {
           "name": "poetry_navigation_menu",
@@ -9653,7 +9653,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 768
+          "line": 766
         },
         {
           "name": "poetry_navigation_menu_link",
@@ -9670,7 +9670,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 777
+          "line": 775
         },
         {
           "name": "poetry_number_field",
@@ -9687,7 +9687,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1174
+          "line": 1171
         },
         {
           "name": "poetry_optimistic_form",
@@ -9738,7 +9738,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1803
+          "line": 1799
         },
         {
           "name": "poetry_progress",
@@ -9772,7 +9772,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1443
+          "line": 1440
         },
         {
           "name": "poetry_radio_group",
@@ -9789,7 +9789,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1460
+          "line": 1457
         },
         {
           "name": "poetry_resizable",
@@ -9806,7 +9806,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 806
+          "line": 803
         },
         {
           "name": "poetry_scroll_area",
@@ -9823,7 +9823,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 832
+          "line": 829
         },
         {
           "name": "poetry_search_field",
@@ -9840,7 +9840,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1229
+          "line": 1226
         },
         {
           "name": "poetry_select",
@@ -9857,7 +9857,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1879
+          "line": 1875
         },
         {
           "name": "poetry_sensitive_input",
@@ -9874,7 +9874,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1417
+          "line": 1414
         },
         {
           "name": "poetry_separator",
@@ -9908,7 +9908,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1105
+          "line": 1102
         },
         {
           "name": "poetry_sidebar",
@@ -9942,7 +9942,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 666
+          "line": 665
         },
         {
           "name": "poetry_sidebar_group_label",
@@ -9959,7 +9959,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 618
+          "line": 617
         },
         {
           "name": "poetry_sidebar_input",
@@ -9976,7 +9976,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 679
+          "line": 678
         },
         {
           "name": "poetry_sidebar_menu_action",
@@ -9993,7 +9993,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 715
+          "line": 714
         },
         {
           "name": "poetry_sidebar_menu_badge",
@@ -10010,7 +10010,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 730
+          "line": 729
         },
         {
           "name": "poetry_sidebar_menu_button",
@@ -10027,7 +10027,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 641
+          "line": 640
         },
         {
           "name": "poetry_sidebar_menu_skeleton",
@@ -10044,7 +10044,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 691
+          "line": 690
         },
         {
           "name": "poetry_sidebar_menu_sub_button",
@@ -10061,7 +10061,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 743
+          "line": 742
         },
         {
           "name": "poetry_sidebar_rail",
@@ -10095,7 +10095,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 629
+          "line": 628
         },
         {
           "name": "poetry_sidebar_trigger",
@@ -10146,7 +10146,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1471
+          "line": 1468
         },
         {
           "name": "poetry_sources",
@@ -10231,7 +10231,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1428
+          "line": 1425
         },
         {
           "name": "poetry_table",
@@ -10265,7 +10265,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 845
+          "line": 842
         },
         {
           "name": "poetry_tag_group",
@@ -10282,7 +10282,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1242
+          "line": 1239
         },
         {
           "name": "poetry_textarea",
@@ -10299,7 +10299,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1142
+          "line": 1139
         },
         {
           "name": "poetry_time_field",
@@ -10316,7 +10316,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1197
+          "line": 1194
         },
         {
           "name": "poetry_timeline",
@@ -10350,7 +10350,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1748
+          "line": 1744
         },
         {
           "name": "poetry_toast_trigger",
@@ -10384,7 +10384,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1764
+          "line": 1760
         },
         {
           "name": "poetry_toggle",
@@ -10401,7 +10401,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1505
+          "line": 1502
         },
         {
           "name": "poetry_toggle_group",
@@ -10418,7 +10418,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1518
+          "line": 1515
         },
         {
           "name": "poetry_toolbar",
@@ -10452,7 +10452,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1817
+          "line": 1813
         },
         {
           "name": "poetry_tooltip_provider",
@@ -10469,7 +10469,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1832
+          "line": 1828
         },
         {
           "name": "poetry_trace",
@@ -10486,7 +10486,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1404
+          "line": 1401
         },
         {
           "name": "poetry_tree",
@@ -10503,7 +10503,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1257
+          "line": 1254
         },
         {
           "name": "poetry_typeset",
@@ -14769,7 +14769,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 81
+          "line": 82
         },
         {
           "name": "association",
@@ -14781,7 +14781,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 440
+          "line": 438
         },
         {
           "name": "autocomplete",
@@ -14793,7 +14793,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 551
+          "line": 547
         },
         {
           "name": "button",
@@ -14805,19 +14805,19 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 734
+          "line": 727
         },
         {
           "name": "calendar",
           "scope": "instance",
           "group": null,
           "signature": "calendar(method, hint: nil, **options)",
-          "docstring": "form.calendar(:starts_on) - the always-visible month grid as a\nform participant (mode: :range posts name[]).",
+          "docstring": "form.calendar(:starts_on) - the always-visible month grid as a\nform participant (mode: :range reads an Array of two dates and\nposts name[start] and name[end]).",
           "params": [],
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 670
+          "line": 663
         },
         {
           "name": "check_box",
@@ -14829,7 +14829,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 130
+          "line": 131
         },
         {
           "name": "checkbox",
@@ -14841,7 +14841,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 1129
+          "line": 1105
         },
         {
           "name": "checkbox_group",
@@ -14853,7 +14853,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 630
+          "line": 622
         },
         {
           "name": "collection_check_boxes",
@@ -14865,7 +14865,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 713
+          "line": 706
         },
         {
           "name": "collection_checkboxes",
@@ -14877,7 +14877,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 1134
+          "line": 1110
         },
         {
           "name": "collection_radio_buttons",
@@ -14889,7 +14889,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 706
+          "line": 699
         },
         {
           "name": "collection_select",
@@ -14901,7 +14901,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 696
+          "line": 689
         },
         {
           "name": "date_field",
@@ -14913,7 +14913,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 236
+          "line": 237
         },
         {
           "name": "date_picker",
@@ -14925,7 +14925,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 656
+          "line": 648
         },
         {
           "name": "datetime_field",
@@ -14965,7 +14965,7 @@
           },
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 254
+          "line": 255
         },
         {
           "name": "email_field",
@@ -14982,7 +14982,7 @@
           },
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 483
+          "line": 481
         },
         {
           "name": "field",
@@ -14994,7 +14994,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 95
+          "line": 96
         },
         {
           "name": "fieldset",
@@ -15006,7 +15006,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 744
+          "line": 737
         },
         {
           "name": "file_input",
@@ -15018,7 +15018,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 267
+          "line": 268
         },
         {
           "name": "group",
@@ -15030,7 +15030,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 753
+          "line": 746
         },
         {
           "name": "input",
@@ -15099,7 +15099,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 406
+          "line": 405
         },
         {
           "name": "native_select",
@@ -15111,7 +15111,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 574
+          "line": 567
         },
         {
           "name": "number_field",
@@ -15123,7 +15123,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 229
+          "line": 230
         },
         {
           "name": "otp_field",
@@ -15135,7 +15135,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 211
+          "line": 212
         },
         {
           "name": "password_field",
@@ -15147,7 +15147,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 495
+          "line": 493
         },
         {
           "name": "phone_field",
@@ -15164,7 +15164,7 @@
           },
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 490
+          "line": 488
         },
         {
           "name": "poetry_combobox",
@@ -15176,7 +15176,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 340
+          "line": 339
         },
         {
           "name": "poetry_select",
@@ -15188,7 +15188,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 298
+          "line": 297
         },
         {
           "name": "radio_group",
@@ -15200,7 +15200,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 150
+          "line": 151
         },
         {
           "name": "range_field",
@@ -15212,7 +15212,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 507
+          "line": 505
         },
         {
           "name": "search_field",
@@ -15224,7 +15224,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 513
+          "line": 511
         },
         {
           "name": "select",
@@ -15236,7 +15236,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 688
+          "line": 681
         },
         {
           "name": "sensitive_input",
@@ -15248,7 +15248,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 531
+          "line": 528
         },
         {
           "name": "slider",
@@ -15260,7 +15260,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 178
+          "line": 179
         },
         {
           "name": "submit",
@@ -15272,7 +15272,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 725
+          "line": 718
         },
         {
           "name": "switch",
@@ -15284,7 +15284,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 139
+          "line": 140
         },
         {
           "name": "tag_group",
@@ -15296,7 +15296,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 595
+          "line": 588
         },
         {
           "name": "telephone_field",
@@ -15313,7 +15313,7 @@
           },
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 483
+          "line": 481
         },
         {
           "name": "text_area",
@@ -15325,7 +15325,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 501
+          "line": 499
         },
         {
           "name": "text_field",
@@ -15342,7 +15342,7 @@
           },
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 483
+          "line": 481
         },
         {
           "name": "textarea",
@@ -15354,7 +15354,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 1126
+          "line": 1102
         },
         {
           "name": "time_field",
@@ -15366,7 +15366,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 242
+          "line": 243
         },
         {
           "name": "url_field",
@@ -15383,7 +15383,7 @@
           },
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 483
+          "line": 481
         }
       ],
       "constants": [
@@ -18771,7 +18771,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/number_field/component.rb",
-          "line": 112
+          "line": 128
         },
         {
           "name": "disabled",
@@ -18788,7 +18788,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/number_field/component.rb",
-          "line": 101
+          "line": 117
         },
         {
           "name": "format",
@@ -18805,7 +18805,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/number_field/component.rb",
-          "line": 96
+          "line": 112
         },
         {
           "name": "id",
@@ -18822,7 +18822,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/number_field/component.rb",
-          "line": 108
+          "line": 124
         },
         {
           "name": "invalid",
@@ -18839,7 +18839,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/number_field/component.rb",
-          "line": 105
+          "line": 121
         },
         {
           "name": "label",
@@ -18856,7 +18856,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/number_field/component.rb",
-          "line": 109
+          "line": 125
         },
         {
           "name": "large_step",
@@ -18873,7 +18873,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/number_field/component.rb",
-          "line": 92
+          "line": 108
         },
         {
           "name": "locale",
@@ -18890,7 +18890,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/number_field/component.rb",
-          "line": 98
+          "line": 114
         },
         {
           "name": "max",
@@ -18907,7 +18907,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/number_field/component.rb",
-          "line": 90
+          "line": 93
         },
         {
           "name": "min",
@@ -18924,7 +18924,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/number_field/component.rb",
-          "line": 89
+          "line": 92
         },
         {
           "name": "name",
@@ -18941,7 +18941,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/number_field/component.rb",
-          "line": 86
+          "line": 89
         },
         {
           "name": "placeholder",
@@ -18958,7 +18958,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/number_field/component.rb",
-          "line": 100
+          "line": 116
         },
         {
           "name": "readonly",
@@ -18975,7 +18975,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/number_field/component.rb",
-          "line": 102
+          "line": 118
         },
         {
           "name": "required",
@@ -18992,7 +18992,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/number_field/component.rb",
-          "line": 104
+          "line": 120
         },
         {
           "name": "root_attributes",
@@ -19004,7 +19004,7 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/ui/number_field/component.rb",
-          "line": 172
+          "line": 188
         },
         {
           "name": "small_step",
@@ -19021,7 +19021,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/number_field/component.rb",
-          "line": 93
+          "line": 109
         },
         {
           "name": "snap",
@@ -19038,24 +19038,24 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/number_field/component.rb",
-          "line": 94
+          "line": 110
         },
         {
           "name": "step",
           "scope": "instance",
           "group": "Options",
           "signature": "",
-          "docstring": "The arrow-key / stepper increment.\n\nConstructor option `step:`.",
+          "docstring": "The arrow-key / stepper increment, which native validation also holds a typed value to. :any takes any fraction and leaves the increment at 1.\n\nConstructor option `step:`.",
           "params": [],
           "return": {
             "types": [
-              "Float"
+              "Object"
             ],
             "text": "defaults to `1.0`"
           },
           "examples": [],
           "file": "app/components/poetry/ui/number_field/component.rb",
-          "line": 91
+          "line": 105
         },
         {
           "name": "value",
@@ -19072,7 +19072,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/number_field/component.rb",
-          "line": 87
+          "line": 90
         },
         {
           "name": "wheel",
@@ -19089,7 +19089,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/number_field/component.rb",
-          "line": 95
+          "line": 111
         }
       ],
       "constants": [
