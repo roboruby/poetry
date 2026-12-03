@@ -4,15 +4,21 @@
 # goes through before it reaches a component, then the components picked
 # from the gem's whole sweep, the form controls first.
 guarded:
+  - app/components/poetry/ui/checkbox/component.rb
   - app/components/poetry/ui/clipboard_text/component.rb
   - app/components/poetry/ui/date_field/component.rb
   - app/components/poetry/ui/date_time_field/component.rb
+  - app/components/poetry/ui/field/component.rb
+  - app/components/poetry/ui/input/component.rb
   - app/components/poetry/ui/input_group_field.rb
+  - app/components/poetry/ui/native_select/component.rb
   - app/components/poetry/ui/number_field/component.rb
   - app/components/poetry/ui/questionnaire/component.rb
   - app/components/poetry/ui/search_field/component.rb
   - app/components/poetry/ui/sensitive_input/component.rb
+  - app/components/poetry/ui/switch/component.rb
   - app/components/poetry/ui/tag_group/component.rb
+  - app/components/poetry/ui/textarea/component.rb
   - app/components/poetry/ui/time_field/component.rb
   - app/components/poetry/ui/toolbar/component.rb
   - app/helpers/poetry/ui/components_helper.rb

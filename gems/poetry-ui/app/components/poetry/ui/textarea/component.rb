@@ -52,7 +52,7 @@ module Poetry
           attrs = {}
           attrs["name"] = name if name.present?
           attrs["placeholder"] = placeholder if placeholder.present?
-          attrs["rows"] = rows if rows.present?
+          attrs["rows"] = rows
           attrs["disabled"] = true if disabled
           attrs["aria-invalid"] = true if invalid
           super(attrs)
