@@ -306,8 +306,9 @@ Poetry notes (Components Library - Figma Integration Plan).
   24): Figma keeps an instance's layer at its main's size. Measured on the
   account menu's trigger: `resize` is ignored even with FIXED sizing, a
   minimum size is ignored, and padding came out erratic (12 px a side gave
-  40 px, 4 px gave 16). Making Button's icon box FIXED in its main might let
-  an instance resize it; that rebuilds every Button and was not tried. A screen counts an image as content its instance must carry,
+  40 px, 4 px gave 16). Making Button's icon box FIXED in its main does not
+  help either (tried in robosite's file, 2026-12-02: a lone instance's box
+  and the held trigger's both stayed 16 px after `resize(24, 24)`). A screen counts an image as content its instance must carry,
   and a held component (a menu's trigger) passes its `at` on. With it the
   account menu became an instance: robosite's pages keep nothing as layers.
 - Figma draws a shadow's spread (a focus ring: a 3 px spread, no blur) only
