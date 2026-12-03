@@ -18,7 +18,7 @@
     "marginTop", "marginRight", "marginBottom", "marginLeft", "borderTopWidth", "borderRightWidth",
     "borderBottomWidth", "borderLeftWidth", "borderTopStyle", "borderRightStyle", "borderBottomStyle",
     "borderLeftStyle", "borderTopLeftRadius", "borderTopRightRadius", "borderBottomRightRadius",
-    "borderBottomLeftRadius", "backgroundImage", "opacity", "boxShadow", "fontFamily", "fontSize",
+    "borderBottomLeftRadius", "backgroundImage", "backgroundClip", "opacity", "boxShadow", "fontFamily", "fontSize",
     "fontWeight", "fontStyle", "lineHeight", "letterSpacing", "textAlign", "textTransform", "verticalAlign", "transform", "translate",
     "textDecorationLine", "textDecorationColor", "textUnderlineOffset", "textDecorationThickness", "fontVariantNumeric", "whiteSpace", "overflowX", "overflowY", "width", "height", "minWidth",
     "minHeight", "visibility", "textOverflow", "aspectRatio"

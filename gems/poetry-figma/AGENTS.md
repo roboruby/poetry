@@ -401,6 +401,24 @@ fixed box (a table cell) where Chrome drew it, out of auto layout
 (`place_bleeding`). A box that hugs keeps the rest of the bleed (Carousel's
 track, Sources' trigger); code lines bleed inside a grid, not touched.
 
+A background clipped to the padding box (`bg-clip-padding` under a
+transparent border: the filled buttons of every theme but default) stops
+at the border in Chrome; Figma fills under its stroke, so a 20 px button
+lost a 1 px ring all round (mira's icon buttons 20 to 30% off). The walker
+reads `backgroundClip`; the compiler draws such a fill as an absolute
+"background" layer inset by the border, with the border's inner corners,
+stretched with the box (`inset_background`). A frame with a spread ring
+keeps a 1% fill for it (a focus ring disappeared without). Tried first:
+an outside stroke on a frame shrunk by the border, which Figma leaves out
+of the export (36 px for 40). An icon instance resized smaller than its
+master keeps its stroke weight (`rescale` would scale it), measured as a
+small effect (29.81 to 29.06%) and left as is.
+
+A text bound to a TEXT property shows the property's one default in every
+variant; a visible text Chrome drew with other characters is left unbound
+(`unbind_other_texts`: an open drawer's Submit, bound by its part's name
+to the trigger's Label, showed "Open drawer" once a rebuild set it).
+
 Right after a plugin closes, a command can be lost to the long-poll it left
 open at the bridge (a 504 after the wait). `send apply` resends; ask a
 read-only eval again. Close the plugin before moving to another tab: the

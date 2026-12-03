@@ -391,6 +391,25 @@ class RealLayoutTest < Minitest::Test
                                    lines["children"].first["absolute"]]
   end
 
+  # A background clipped to the padding box under a transparent border (mira's filled buttons): Chrome
+  # stops it at the border, so it is a layer inset by the border with the border's inner corners.
+  def test_a_background_clipped_to_the_padding_box_is_an_inset_layer
+    look = { "backgroundClip" => "padding-box", "borderTopWidth" => "1px", "borderRightWidth" => "1px",
+             "borderBottomWidth" => "1px", "borderLeftWidth" => "1px", "borderTopStyle" => "solid",
+             "borderRightStyle" => "solid", "borderBottomStyle" => "solid", "borderLeftStyle" => "solid",
+             "borderTopLeftRadius" => "6px", "borderTopRightRadius" => "6px", "borderBottomRightRadius" => "6px",
+             "borderBottomLeftRadius" => "6px" }
+    button = el("button", { "w" => 20, "h" => 20 }, style: look)
+    button["colors"] = button["colors"].merge("backgroundColor" => "rgb(20, 20, 20)")
+    frame = compile(button)
+    back = frame["children"].first
+
+    assert_empty frame["fills"]
+    assert_equal ["background", true, 1.0, 1.0, 18.0, 18.0, 5.0],
+                 [back["name"], back["absolute"], back["x"], back["y"], back["w"], back["h"], back.dig("radius", "tl")]
+    assert_equal({ "h" => "STRETCH", "v" => "STRETCH" }, back["constraints"])
+  end
+
   # A table's caption is written first and drawn below its rows, centered, with its margins
   # inside the table: it stacks last, between a spacer above and one below.
   def test_a_caption_written_first_stacks_below_the_rows_centered_with_its_margins

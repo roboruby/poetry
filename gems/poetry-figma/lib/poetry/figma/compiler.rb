@@ -277,6 +277,7 @@ module Poetry
         wrap_items(frame, kids, layout) if ctx.nil?
         wrap_content(frame, layout) if ctx.nil?
         keep_root_height(frame, el, layout) if ctx.nil?
+        inset_background(frame, el)
         role = @roles[name]
         frame["slot"] = role[:slot] if role&.key?(:slot)
         texts = frame["children"].select { |child| child["type"] == "TEXT" }
@@ -619,6 +620,36 @@ module Poetry
         return unless child["sizing"]
 
         child["sizing"] = child["sizing"].transform_values { |value| value == "FILL" ? "FIXED" : value }
+      end
+
+      # A background clipped to the padding box (bg-clip-padding under a transparent border: a filled
+      # button in most themes) stops at the border in Chrome, where Figma fills under the stroke. It is
+      # drawn by a layer inset by the border, its corners the border's inner ones, stretched with the box.
+      def inset_background(frame, el)
+        return unless %w[padding-box content-box].include?(el.dig("style", "backgroundClip"))
+
+        border = stroke_widths(el)
+        return if border.values.all?(&:zero?) || Array(frame["fills"]).empty?
+
+        width = (frame["w"] - border["l"] - border["r"]).round(2)
+        height = (frame["h"] - border["t"] - border["b"]).round(2)
+        back = { "type" => "FRAME", "name" => "background", "x" => frame["x"].to_f + border["l"],
+                 "y" => frame["y"].to_f + border["t"], "w" => width, "h" => height,
+                 "sizing" => { "h" => "FIXED", "v" => "FIXED" },
+                 "fills" => frame["fills"], "clips" => false, "absolute" => true,
+                 "constraints" => { "h" => "STRETCH", "v" => "STRETCH" },
+                 "layout" => { "mode" => "VERTICAL", "padding" => { "t" => 0, "r" => 0, "b" => 0, "l" => 0 } },
+                 "children" => [] }
+        if frame["radius"]
+          inner = { "tl" => %w[t l], "tr" => %w[t r], "br" => %w[b r], "bl" => %w[b l] }
+          back["radius"] = frame["radius"].to_h do |corner, value|
+            [corner, [value - border.values_at(*inner[corner]).max, 0].max.round(2)]
+          end
+        end
+        # A spread shadow (a focus ring) still needs a fill on the frame to be drawn (see box).
+        ring = Array(frame["effects"]).any? { |effect| effect["spread"].to_f != 0 }
+        frame["fills"] = ring ? [{ "r" => 1.0, "g" => 1.0, "b" => 1.0, "opacity" => 0.01 }] : []
+        frame["children"] = [back] + Array(frame["children"])
       end
 
       # A content block put straight into the root (a table's sections) is

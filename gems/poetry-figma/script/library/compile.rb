@@ -115,6 +115,25 @@ def give_icon_forms_text(variants, found)
                           { "type" => "BOOLEAN", "name" => "Icon", "default" => true }]
 end
 
+# A text bound to a TEXT property shows the property's one default in every variant: a text Chrome
+# drew with other characters (an open drawer's Submit, bound by its part's name to the trigger's
+# Label "Open drawer"; a left drawer's own title) would show someone else's words, and whichever
+# variant was built last would set the default. It keeps its own characters, unbound. A hidden text
+# keeps its binding (an icon form's label, which a pager's page numbers set).
+def unbind_other_texts(variants, found)
+  defaults = Array(found["properties"]).select { |property| property["type"] == "TEXT" }
+                                       .to_h { |property| [property["name"], property["default"].to_s.strip] }
+  walk = lambda do |node|
+    property = node["property"]
+    if node["type"] == "TEXT" && property && defaults.key?(property) && node["visible"] != false &&
+       node["characters"].to_s.strip != defaults[property]
+      node.delete("property")
+    end
+    Array(node["children"]).each(&walk) unless node["type"] == "INSTANCE"
+  end
+  variants.each { |variant| walk.call(variant["tree"]) }
+end
+
 def variant_sources(root, origins)
   classes = ->(el) { el.dig("attrs", "class").to_s.split.grep(/\Acn-/) }
   nodes = origins.filter_map do |node_path, el|
@@ -221,6 +240,7 @@ def compile_library(pages:, facts:, report:, library:, token_names:)
     next if variants.empty?
 
     give_icon_forms_text(variants, derived[path])
+    unbind_other_texts(variants, derived[path])
     # Leaves first: an instance of this one in a later component shows what it draws of its own.
     compiler.main(path, component["axes"], variants)
 
