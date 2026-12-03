@@ -21,6 +21,12 @@ tests:
       - test/poetry/ui/registry_test.rb
       - test/poetry/ui/stimulus_contract_test.rb
       - test/poetry/ui/theme_states_test.rb
+  # The generators, judged by the generator tests alone. Each of those builds
+  # an app, so the eleven take about nine minutes to map (measured on two
+  # generators, 2026-12-02: 30 mutants, 27 killed).
+  - sources: "lib/generators/**/*.rb"
+    tests:
+      - "test/generators/**/*_test.rb"
   # Not measured: everything but the generator tests.
   - sources:
       - "app/helpers/**/*.rb"
