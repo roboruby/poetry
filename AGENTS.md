@@ -88,6 +88,10 @@ tests and gates; read the gem's file before working in it.
   not each pass when run alone is stopped before its first mutant, and a
   run is stopped when a test file took too long alone and was dropped
   from it (what only that file would kill would read as survived). A
+  mutant is judged by the tests that run its line, and Ruby counts a line
+  in the middle of a longer expression as run only when a new expression
+  starts on it: a mutant there can stand though a test would fail on it.
+  Give that value a statement of its own. A
   gem's own settings are in `tools/mutation/gems/<gem>.yml`: which tests
   may judge which sources, the mutants ignored (each with a reason a
   reviewer can check), the guarded files, and the files its generators
