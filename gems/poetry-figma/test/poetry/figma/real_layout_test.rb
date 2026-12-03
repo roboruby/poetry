@@ -359,6 +359,19 @@ class RealLayoutTest < Minitest::Test
     assert_equal ["Content", %w[row row]], [slot["slot"], slot["children"].map { |child| child["name"] }]
   end
 
+  # A right-aligned header cell puts its one link against its right edge; a block that reaches its
+  # right edge without text-align asking (a long code line) stays left.
+  def test_a_right_aligned_cells_link_sits_right_and_a_long_line_does_not
+    cell = lambda do |align, display|
+      link = el("a", { "x" => 19, "w" => 66, "h" => 20 }, style: { "display" => display })
+      padded = { "textAlign" => align, "paddingLeft" => "8px", "paddingRight" => "8px" }
+      el("th", { "w" => 93, "h" => 40 }, style: padded, children: [link])
+    end
+
+    assert_equal "MAX", compile(cell.call("right", "inline-flex")).dig("layout", "counter")
+    assert_equal "MIN", compile(cell.call("left", "block")).dig("layout", "counter")
+  end
+
   # A table's caption is written first and drawn below its rows, centered, with its margins
   # inside the table: it stacks last, between a spacer above and one below.
   def test_a_caption_written_first_stacks_below_the_rows_centered_with_its_margins

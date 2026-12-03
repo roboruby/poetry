@@ -813,6 +813,17 @@ module Poetry
           before > 0.5 && (before - after).abs < 1
         end
         layout["counter"] = "CENTER" if centered
+        # Inline-level children a right-aligned block puts against its right edge (a table cell's link):
+        # the column aligns them right. Only where text-align says so: a long code line reaches the
+        # edge too, and is not right-aligned.
+        flush_right = %w[right end].include?(el.dig("style", "textAlign")) && elements.any? && elements.all? do |kid|
+          next false unless INLINE.include?(kid.dig("style", "display"))
+
+          before = kid.dig("rect", "x").to_f - left
+          after = right - kid.dig("rect", "x").to_f - kid.dig("rect", "w").to_f
+          before > 0.5 && after.abs < 0.5
+        end
+        layout["counter"] = "MAX" if flush_right && !centered
         layout
       end
 
