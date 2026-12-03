@@ -393,6 +393,14 @@ drops a table's sections, which are not allowed loose, and Data Table's
 table came out as its caption alone; comments change nothing (a capture
 with the marks stripped gave a byte-identical plan).
 
+Figma has no negative margin. Children that bleed past a stack's content box
+across it (Data Table's sort buttons, -ml-3 in an 8 px padded header cell)
+take the padding on that side as far as it gives (`bleed_into_padding`,
+its spacing variable dropped); what it cannot give puts the one child of a
+fixed box (a table cell) where Chrome drew it, out of auto layout
+(`place_bleeding`). A box that hugs keeps the rest of the bleed (Carousel's
+track, Sources' trigger); code lines bleed inside a grid, not touched.
+
 Right after a plugin closes, a command can be lost to the long-poll it left
 open at the bridge (a 504 after the wait). `send apply` resends; ask a
 read-only eval again. Close the plugin before moving to another tab: the

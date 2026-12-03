@@ -234,6 +234,7 @@ module Poetry
         scrolled(frame, el, layout) if el["scroll"]
         gaps = layout.delete("gaps") || measured_gaps(el, shown, layout)
         edges = layout.delete("edges")
+        bleed = layout.delete("bleed")
         child_ctx = { mode: layout["mode"], parent: el, stretch: layout.delete("stretch"), grid: layout["grid"],
                       flow: layout.delete("flow"), wrap: layout["wrap"], parent_sizing: frame["sizing"],
                       all_grow: all_grow?(shown), primary: layout["primary"], counter: layout["counter"],
@@ -269,6 +270,7 @@ module Poetry
           end
           node
         end
+        place_bleeding(frame, bleed)
         add_spacers(frame, kids, gaps, layout) if gaps
         add_edge_spacers(frame, edges, layout) if edges
         keep_filling_children(frame)
@@ -583,6 +585,42 @@ module Poetry
         frame["children"].insert(first, wrapper)
       end
 
+      # Children that bleed past the content box across a stack (a sort button's -ml-3, every code
+      # line's -mx-3): Figma has no negative margin, so the padding on that side gives way, as far as it
+      # can. What it cannot give (8 px of padding under a 12 px bleed) is left in "bleed", for the one
+      # child of a fixed box to be placed where Chrome drew it.
+      def bleed_into_padding(el, elements, layout)
+        left, right = content_box(el)
+        pad = layout["padding"]
+        offsets = { "l" => elements.map { |kid| kid.dig("rect", "x").to_f - left },
+                    "r" => elements.map { |kid| right - kid.dig("rect", "x").to_f - kid.dig("rect", "w").to_f } }
+        offsets.each do |side, each|
+          next unless each.all? { |offset| offset < -0.5 } && each.max - each.min < 0.5
+
+          give = -each.max
+          taken = [give, pad[side].to_f].min
+          pad[side] = (pad[side].to_f - taken).round(2)
+          pad["vars"]&.delete(side)
+          pad.delete("vars") if pad["vars"] && pad["vars"].empty?
+          (layout["bleed"] ||= {})[side] = (give - taken).round(2) if give - taken > 0.5
+        end
+      end
+
+      # A box of fixed size whose one child bleeds further than its padding could give (Data Table's
+      # sort button in its header cell): the child is placed where Chrome drew it, out of auto layout.
+      def place_bleeding(frame, bleed)
+        return unless bleed && frame["sizing"]&.values_at("h", "v")&.all?("FIXED")
+
+        flowing = frame["children"].reject { |child| child["absolute"] }
+        return unless flowing.length == 1
+
+        child = flowing.first
+        child["absolute"] = true
+        return unless child["sizing"]
+
+        child["sizing"] = child["sizing"].transform_values { |value| value == "FILL" ? "FIXED" : value }
+      end
+
       # A content block put straight into the root (a table's sections) is
       # gathered into a frame that is its Content slot, laid out as the root
       # laid it out, with the spacers between its elements; the root's own
@@ -824,6 +862,7 @@ module Poetry
           before > 0.5 && after.abs < 0.5
         end
         layout["counter"] = "MAX" if flush_right && !centered
+        bleed_into_padding(el, elements, layout) if elements.any?
         layout
       end
 

@@ -372,6 +372,25 @@ class RealLayoutTest < Minitest::Test
     assert_equal "MIN", compile(cell.call("left", "block")).dig("layout", "counter")
   end
 
+  # A child that bleeds past its padding (-ml-3): the padding gives way; what it cannot give (8 px under
+  # a 12 px bleed) puts the one child of a fixed cell where Chrome drew it.
+  def test_a_bleeding_child_takes_the_padding_and_the_rest_by_place
+    padded = { "paddingLeft" => "8px", "paddingRight" => "8px" }
+    button = el("button", { "x" => -4, "w" => 80, "h" => 32 }, style: { "display" => "inline-flex" })
+    head = el("div", { "w" => 200, "h" => 40 }, children: [el("th", { "w" => 200, "h" => 40 },
+                                                              style: padded.merge("display" => "table-cell"),
+                                                              children: [button])])
+    cell = compile(head)["children"].first
+    rows = [4, 30].map { |y| el("div", { "x" => 4, "y" => y, "w" => 192, "h" => 20 }) }
+    lines = compile(el("div", { "w" => 200, "h" => 60 }, style: { "paddingLeft" => "16px", "paddingRight" => "16px" },
+                                                         children: rows))
+
+    assert_equal [0.0, true, -4.0], [cell.dig("layout", "padding", "l"), cell["children"].first["absolute"],
+                                     cell["children"].first["x"]]
+    assert_equal [4.0, 4.0, nil], [lines.dig("layout", "padding", "l"), lines.dig("layout", "padding", "r"),
+                                   lines["children"].first["absolute"]]
+  end
+
   # A table's caption is written first and drawn below its rows, centered, with its margins
   # inside the table: it stacks last, between a spacer above and one below.
   def test_a_caption_written_first_stacks_below_the_rows_centered_with_its_margins
