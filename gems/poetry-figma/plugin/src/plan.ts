@@ -78,7 +78,7 @@ export interface InstanceSpec extends Base {
   nested?: Record<string, NestedSpec>
   // Where the page restyles the component: its root's look, its text layers' colors, slots that grow.
   overrides?: { fills?: Paint[]; strokes?: Paint[]; strokeWeights?: { t: number; r: number; b: number; l: number }
-    effects?: Effect[] }
+    effects?: Effect[]; radius?: { tl: number; tr: number; br: number; bl: number }; radiusVars?: Record<string, string> }
   textFills?: Record<string, Paint[]>
   // How the page sets a text unlike the component's layer (a table's links underlined).
   textLooks?: Record<string, { style?: string; case?: TextCase; decoration?: TextDecoration; underline?: Underline }>; grow?: string[]; empty?: string[]; swaps?: Record<string, string>

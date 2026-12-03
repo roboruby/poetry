@@ -250,10 +250,16 @@ module Poetry
       # overrides them.
       def overrides(el, ctx, tree)
         look = box(el, ctx, "look")
-        %w[fills strokes strokeWeights effects].each_with_object({}) do |key, out|
+        found = %w[fills strokes strokeWeights effects].each_with_object({}) do |key, out|
           none = key == "strokeWeights" ? { "t" => 0, "r" => 0, "b" => 0, "l" => 0 } : []
           out[key] = look[key] || none if differs?(look[key], tree[key])
         end
+        # Its corners where the page rounds them its own way (robosite's status badges as pills on a square theme).
+        if differs?(look["radius"], tree["radius"])
+          found["radius"] = look["radius"] || { "tl" => 0, "tr" => 0, "br" => 0, "bl" => 0 }
+          found["radiusVars"] = look["radiusVars"] if look["radiusVars"]
+        end
+        found
       end
 
       # Whether two values differ beyond rounding, an empty list being none.

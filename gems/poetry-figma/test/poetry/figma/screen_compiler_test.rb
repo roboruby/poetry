@@ -192,6 +192,17 @@ class ScreenCompilerTest < Minitest::Test
     assert_equal [1, %w[table-header table-body]], [filled.length, sections]
   end
 
+  # A page that rounds a component its own way (robosite's status badges as pills, on a theme whose
+  # radius is zero): the instance takes the page's corners.
+  def test_an_instance_takes_the_pages_corners_where_they_differ
+    rounded = page
+    card = rounded["children"].first
+    %w[TopLeft TopRight BottomRight BottomLeft].each { |corner| card["style"]["border#{corner}Radius"] = "33554400px" }
+    placed = card_in(screen_compiler.screen(rounded))
+
+    assert_equal({ "tl" => 9999.0, "tr" => 9999.0, "br" => 9999.0, "bl" => 9999.0 }, placed.dig("overrides", "radius"))
+  end
+
   def test_a_swappable_icon_takes_the_pages_icon
     icon_button = JSON.parse(JSON.generate(facts.dig("cells", "button|variant=default, size=icon")))
     root = page

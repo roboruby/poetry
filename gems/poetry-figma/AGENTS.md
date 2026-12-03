@@ -295,6 +295,10 @@ Poetry notes (Components Library - Figma Integration Plan).
   tables, with more rows than Table's main, and the avatar in the account
   menu's trigger stay layers). A held component also takes the page's
   `textLooks` and `textFills` (robosite's pager labels in bold capitals).
+  An instance on a page also takes the page's corner radius where it differs
+  from its main's (robosite's status badges are pills on a page, square in
+  its theme, whose radius is zero), with the fills, strokes and shadow it
+  already took.
 - Figma draws a shadow's spread (a focus ring: a 3 px spread, no blur) only
   on a frame that clips its content and has a fill: measured on the
   Popover's focused input, neither alone draws it. A frame with a spread

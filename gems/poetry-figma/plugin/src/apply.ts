@@ -1638,6 +1638,13 @@ async function buildInstance(spec: InstanceSpec, parent: Parent, ctx: Context, p
       instance.strokeLeftWeight = look.strokeWeights.l
     }
     if (look.effects) instance.effects = figmaEffects(look.effects)
+    if (look.radius) {
+      instance.topLeftRadius = look.radius.tl
+      instance.topRightRadius = look.radius.tr
+      instance.bottomRightRadius = look.radius.br
+      instance.bottomLeftRadius = look.radius.bl
+      for (const [corner, name] of Object.entries(look.radiusVars || {})) bind(instance, RADIUS_FIELDS[corner], name, ctx)
+    }
   }
   await setTextLooks(instance, spec, ctx)
   // A fixed size the page gave it (a card stretched to its grid row).
