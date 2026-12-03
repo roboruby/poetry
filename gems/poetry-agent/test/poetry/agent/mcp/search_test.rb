@@ -219,6 +219,51 @@ module Poetry
           assert_equal({ "tabletop" => "tabletop" }, search.reading("tabletop"), "a longer word is another word")
         end
 
+        def test_one_letter_is_no_word
+          assert_empty catalog(components: { "button" => "A button to press" }).find("a")
+        end
+
+        def test_an_everyday_word_is_read_without_its_trailing_s_and_counts_five
+          found = catalog(blocks: { "pricing" => { "title" => "Tiers" } }).find("plans")
+
+          assert_equal([["pricing", 5]], found.map { |result| [result.name, result.score] })
+        end
+
+        def test_a_block_and_a_recipe_are_found_by_each_word_written_about_them
+          block = { "title" => "Three columns", "description" => "Side by side" }
+          recipe = { "name" => "checkout-flow", "title" => "Paying for an order", "description" => "Cart to receipt" }
+          search = catalog(blocks: { "team-grid" => block }, recipes: [recipe])
+          found = %w[columns order cart].map do |word|
+            search.find(word).map do |result|
+              [result.summary, result.score]
+            end
+          end
+
+          assert_equal [[["Three columns (a whole section, with its source)", 1]],
+                        [["checkout-flow: Paying for an order", 1]], [["checkout-flow: Paying for an order", 1]]], found
+        end
+
+        def test_a_guide_is_found_by_one_word_of_its_files_name
+          search = catalog(guides: { "poetry" => { "references/getting-started.md" => "# First steps\n" } })
+
+          assert_equal [3], search.find("started").map(&:score)
+        end
+
+        def test_a_slip_is_read_as_a_part_of_a_hyphenated_name_and_two_letters_longer_is_another_word
+          search = catalog(components: { "date_picker" => "Days" },
+                           blocks: { "price-table" => { "title" => "People" } })
+
+          assert_equal({ "pirce" => "price" }, search.reading("pirce"))
+          assert_equal({ "pickered" => "pickered" }, search.reading("pickered"))
+        end
+
+        def test_the_icons_line_runs_the_words_as_they_were_meant
+          anything = Object.new
+          def anything.find(_query, limit:) = [{ name: :trash }].first(limit)
+
+          assert_equal "bin/poetry icons zzzqq", catalog(icons: anything).find(" zzzqq ").last.run
+        end
+
         def test_only_components_and_blocks_are_offered_for_a_name_best_first_and_no_more_than_asked
           search = catalog(components: { "dialog" => "A window", "alert_dialog" => "A question" },
                            recipes: [{ "name" => "dialog", "title" => "A dialog flow", "description" => "Steps" }])

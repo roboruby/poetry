@@ -181,6 +181,19 @@ module Poetry
                      data.values_at("code", "error", "suggestions")
       end
 
+      # An answer in several parts is read as lines, and one that ends its
+      # last line gets one blank line before what to type, not two.
+      def test_an_answer_in_parts_is_read_as_lines_with_one_blank_line_before_what_to_type
+        server = Object.new
+        def server.handle(_request)
+          parts = ["Run the check tool.", "Then look.\n"].map { |text| { "type" => "text", "text" => text } }
+          { "result" => { "content" => parts } }
+        end
+        _status, out, = with_server(server) { run_line("icons", "x") }
+
+        assert_equal "Run the check tool.\nThen look.\n\nFrom a terminal: check is `bin/poetry check <paths>`.\n", out
+      end
+
       def test_the_server_the_commands_ask_composes_no_handshake_text
         in_app("README" => "x") { assert_nil CLI.server.instructions }
       end
@@ -332,6 +345,16 @@ module Poetry
         assert_equal [2, 1, 1], asks
       end
 
+      def test_show_names_itself_and_says_what_a_summary_leaves_out
+        _status, brief = run_json("show", "button", "--detail", "brief")
+        _status, whole = run_json("show", "badge", "stat", "--detail", "full")
+
+        assert_equal "show", brief["type"]
+        assert_equal({ "name" => "button", "holds" => "its options and slots", "run" => "bin/poetry show button" },
+                     brief.dig("data", "more"))
+        whole.dig("data", "shown").each { |answer| assert_equal %w[name tool text], answer.keys }
+      end
+
       # --- search ---
 
       def test_search_leads_each_line_with_the_command_that_reads_it
@@ -453,6 +476,35 @@ module Poetry
         assert_equal "  bin/poetry show wide  component: #{"w" * 96}", printed["wide"]
         assert_equal "  bin/poetry show long  component: #{"l" * 93}...", printed["long"]
         assert_equal "  bin/poetry show gaps  component: one two", printed["gaps"]
+      end
+
+      def test_a_limit_that_is_no_count_is_refused_in_words_and_nothing_found_says_where_to_look
+        _status, none = run_json("search", "button", "--limit", "0")
+        _status, out, = run_line("search", "zzzqq")
+
+        assert_equal ["--limit takes a count of 1 or more, not 0",
+                      [{ "run" => "bin/poetry help search", "reason" => "what search takes" }]],
+                     none.values_at("error", "suggestions")
+        assert_equal <<~TEXT, out
+          Nothing here answers "zzzqq".
+            bin/poetry start <the task>  where to begin a whole page or section
+            bin/poetry list              every component, one line each
+        TEXT
+      end
+
+      def test_a_summary_loses_the_spaces_around_it_and_the_space_before_where_it_is_cut
+        require "poetry/agent/mcp/search"
+        catalog = MCP::Search.new(
+          components: [{ "name" => "padded", "summary" => "  padded  " },
+                       { "name" => "broken", "summary" => "#{"b" * 92} and the rest of it" }],
+          blocks: {}, recipes: [], icons: nil, guides: -> { {} }
+        )
+        printed = with_server(Struct.new(:search).new(catalog)) do
+          %w[padded broken].map { |word| run_line("search", word)[1].lines[1].chomp }
+        end
+
+        assert_equal ["  bin/poetry show padded  component: padded",
+                      "  bin/poetry show broken  component: #{"b" * 92}..."], printed
       end
 
       # Ruby can be started without its spell checker. A search then reads
@@ -799,6 +851,63 @@ module Poetry
 
           assert_match(/\AFAIL - 2 error/, out)
           assert_includes out, "After changing one, run `bin/rails poetry:registry`, or check with --boot."
+        end
+      end
+
+      def test_checks_refusals_say_what_was_wrong_in_words_and_what_check_takes
+        help = [{ "run" => "bin/poetry help check", "reason" => "what check takes" }]
+        in_app("app/views/orders/index.html.erb" => GOOD) do |app|
+          { %w[check nope.erb nada.erb] => "no such file in the app: nope.erb, nada.erb",
+            ["check", "--since", "no revision"] =>
+              %(--since "no revision" is not a git revision (HEAD, main, origin/main, a1b2c3d)),
+            ["check", "--source", "<p>x</p>", "--since", "HEAD", "--changed"] =>
+              "--source is markup that is in no file, so it takes no since, changed",
+            %w[check --boot] => "--boot runs the app's own bin/rails, and #{app} has none" }.each do |line, message|
+            _status, data = run_json(*line)
+
+            assert_equal [message, help], data.values_at("error", "suggestions"), line.join(" ")
+          end
+          _status, outside = run_json("check", File.expand_path(__FILE__),
+                                      File.expand_path("../../test_helper.rb", __dir__))
+
+          assert_match(/cli_test\.rb, \S*test_helper\.rb is outside the app\z/, outside["error"])
+        end
+      end
+
+      def test_check_as_json_names_itself_and_carries_every_field
+        in_app("app/views/orders/index.html.erb" => GOOD) do
+          _status, file = run_json("check", "app/views/orders/index.html.erb")
+          _status, markup = run_json("check", "--source", "<p>x</p>")
+
+          assert_equal %w[check check], [file["type"], markup["type"]]
+          assert_equal %w[verdict errors warnings known files since booted findings notes text tool commands],
+                       file.fetch("data").keys
+          assert_equal ["check", [], {}], file.fetch("data").values_at("tool", "notes", "commands")
+          assert_equal "check", markup.dig("data", "tool")
+        end
+      end
+
+      def test_check_boot_names_several_paths_to_the_task_with_commas
+        paths = %w[app/views/orders/index.html.erb app/views/orders/show.html.erb]
+        in_app(paths.to_h { |path| [path, GOOD] }) do |app|
+          stub_rails(app, [])
+          run_line("check", *paths, "--boot")
+
+          assert_equal "poetry:check[#{paths.join(",")}] json=1 since= changed= design=",
+                       File.read(File.join(app, "rails-was-asked")).strip
+        end
+      end
+
+      # The note is for an error that names one of the app's components: a
+      # warning that names one, or an error that names none, adds nothing.
+      def test_a_warning_that_names_one_of_the_apps_components_adds_no_note
+        in_app("app/views/orders/index.html.erb" => BAD + RAW,
+               "config/component_registry.yml" => registry_of("theme")) do
+          out = run_line("check", "app/views/orders/index.html.erb")[1]
+
+          assert_match(/\AFAIL - 1 error\(s\), 1 warning\(s\)/, out)
+          assert_includes out, "add one to the theme", "the warning names the app's theme component"
+          refute_includes out, "poetry:registry"
         end
       end
 
