@@ -75,6 +75,15 @@ module Poetry
           assert_equal [__FILE__], Sweep.outside(root: @root, files: [view, __FILE__])
         end
 
+        # No file's name holds a NUL byte, and Ruby raises when asked for one.
+        def test_a_path_that_holds_a_nul_byte_names_nothing
+          view = write("app/views/orders/index.html.erb", RAW)
+          files, unmatched = Sweep.files(root: @root,
+                                         paths: ["app/views/\u0000.erb", "app/views/orders/index.html.erb"])
+
+          assert_equal [[view], ["app/views/\u0000.erb"]], [files, unmatched]
+        end
+
         # --- one run ---
 
         def test_a_run_reads_the_named_files_and_counts_what_it_found

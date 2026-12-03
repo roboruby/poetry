@@ -29,7 +29,7 @@ module Poetry
           found = search.find(query, kind: input["kind"])
           read = search.reading(query).reject { |written, searched| written == searched }
           data = { "query" => query, "read_as" => read, "count" => found.size,
-                   "results" => found.first(limit).map(&:to_h) }
+                   "results" => found.first([limit, found.size].min).map(&:to_h) }
           data["more"] = more(query, input["kind"], found.size) if found.size > limit
           data["start"] = "#{Poetry::Core::CLI::RUNNER} start #{query}" if query.split.size >= TASK
           Poetry::Core::CLI::Result.new(type: "search", data: data, text: text_of(data))

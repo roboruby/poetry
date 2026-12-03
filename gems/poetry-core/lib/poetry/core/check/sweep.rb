@@ -92,6 +92,12 @@ module Poetry
             root = Pathname.new(root).expand_path
             unmatched = []
             files = (paths || PATTERNS).flat_map do |path|
+              # No file's name holds a NUL byte, and the file system raises when asked for one.
+              if path.to_s.include?("\0")
+                unmatched << path.to_s
+                next []
+              end
+
               full = root.join(path.to_s).to_s
               next [full] if paths && File.file?(full)
 

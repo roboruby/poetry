@@ -40,6 +40,14 @@ component contract. Three ship:
   `config/controllers_manifest.json` after any edit under `app/javascript`,
   comments included; the repository's pre-commit hook runs it for a commit
   that touches those paths.
+- `test/poetry/agent/cli_fuzz_test.rb` runs with the suite: 600 generated
+  command lines from a fixed seed, each held to what the command line
+  promises (exit 0 or 1, one JSON document under `--json`, an error code
+  from the list, never a Ruby exception's name). After changing a reading
+  command, run it longer and from other seeds:
+  `POETRY_FUZZ_RUNS=15000 POETRY_FUZZ_SEED=7 bundle exec ruby -Itest test/poetry/agent/cli_fuzz_test.rb`.
+  A new command goes on its `READS` or its `NEVER` list; one that writes,
+  boots the app, serves or opens a browser goes on `NEVER`.
 
 ## Conventions
 

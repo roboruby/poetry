@@ -492,6 +492,14 @@ module Poetry
         TEXT
       end
 
+      def test_a_limit_past_everything_found_prints_everything_found
+        _status, all = run_json("search", "button", "--limit", "99999999999999999999999")
+
+        assert_operator all.dig("data", "count"), :>, 1
+        assert_equal all.dig("data", "count"), all.dig("data", "results").size
+        refute all.fetch("data").key?("more")
+      end
+
       def test_a_summary_loses_the_spaces_around_it_and_the_space_before_where_it_is_cut
         require "poetry/agent/mcp/search"
         catalog = MCP::Search.new(
@@ -885,6 +893,17 @@ module Poetry
                                       File.expand_path("../../test_helper.rb", __dir__))
 
           assert_match(/cli_test\.rb, \S*test_helper\.rb is outside the app\z/, outside["error"])
+        end
+      end
+
+      def test_a_path_that_holds_a_nul_byte_is_a_file_that_is_not_there_with_and_without_boot
+        in_app("app/views/orders/index.html.erb" => GOOD) do
+          [%W[check app/views/\u0000.erb], %W[check app/views/\u0000.erb --boot]].each do |line|
+            status, data = run_json(*line)
+
+            assert_equal [1, "no such file in the app: app/views/\u0000.erb", "ERR_INVALID_ARGUMENT"],
+                         [status, *data.values_at("error", "code")], line.inspect
+          end
         end
       end
 
