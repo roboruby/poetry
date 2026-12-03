@@ -1,0 +1,55 @@
+# poetry-agent's own settings for bin/mutation (tools/mutation/settings.rb).
+
+# The files held at no survivors: bin/mutation poetry-agent --guarded.
+guarded:
+  - lib/poetry/agent/cli.rb
+  - lib/poetry/agent/cli/check.rb
+  - lib/poetry/agent/cli/search.rb
+  - lib/poetry/agent/cli/show.rb
+  - lib/poetry/agent/mcp/search.rb
+
+# Mutants left alone, each with the reason. Two kinds: a mutant a test does
+# kill, in a process of its own that a change made in this process does not
+# reach; and a mutant no test can tell from the original.
+ignore:
+  - id: 0ae72b36987c
+    reason: >-
+      cli.rb, server requires poetry/core/standalone: killed in a process of
+      its own by cli_test's "the reading commands answer alone as they do
+      with the framework loaded". This process has it loaded already.
+  - id: c6c9d4ad6111
+    reason: >-
+      cli.rb, server requires poetry/agent/mcp_server: killed in a process of
+      its own by the same test and by "a reading command loads the server
+      alone and answers as the whole gem does".
+  - id: 3852eff7720a
+    reason: >-
+      cli/check.rb, committed requires mcp/bundled: killed in a process of
+      its own by cli_test's "check answers as the first command of a
+      process". In this process an earlier command has loaded it.
+  - id: f6dbbb834761
+    reason: >-
+      mcp/search.rb, nearest without the spell checker: killed in a process
+      of its own by cli_test's "search answers where Ruby was started
+      without its spell checker". This process has it.
+  - id: 3a1b3d45fe86
+    reason: >-
+      mcp/search.rb, nearest without the spell checker: the same test, the
+      same reason.
+  - id: f0d3592a9ca7
+    reason: >-
+      mcp/search.rb, nearest without the spell checker: the same test, the
+      same reason.
+  - id: f2ec2d85587a
+    reason: >-
+      cli/show.rb, run: the line is reached with one answer, so the rest
+      holds at most one line and its first is its last.
+  - id: 681b13929ba0
+    reason: >-
+      cli/check.rb, own_component_error?: with no error there is nothing
+      for a component to be named in, so the answer is false either way;
+      asking that first spares reading the committed registry.
+  - id: 2fb31cdd80c5
+    reason: >-
+      cli/check.rb, own_component_error?: nil and false are the same answer
+      where it is asked (one `if`).

@@ -62,7 +62,7 @@ module Poetry
         # path that names nothing, or a file outside the app, is refused: a
         # typo must not pass as a clean check.
         def named(root, paths)
-          return nil if paths.nil? || paths.empty?
+          return nil if paths.nil?
 
           sweeps = Poetry::Core::Check::Sweep
           files, unmatched = sweeps.files(root: root, paths: paths)
@@ -164,8 +164,7 @@ module Poetry
         # names it. The app's own task names a file by the folder's real
         # path, which a linked folder spells another way.
         def placed(finding, root)
-          real = root.exist? ? root.realpath : root
-          file = [root, real].uniq.reduce(finding["file"].to_s) { |name, folder| name.delete_prefix("#{folder}/") }
+          file = [root, root.realpath].reduce(finding["file"].to_s) { |name, folder| name.delete_prefix("#{folder}/") }
           finding.merge("severity" => finding["severity"].to_s, "file" => file.empty? ? nil : file).compact
         end
 

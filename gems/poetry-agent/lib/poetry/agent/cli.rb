@@ -102,11 +102,12 @@ module Poetry
       end
 
       # The code for a tool's refusal, read from how the server words it: a
-      # value off the tool's schema, an argument it needs, or anything else.
+      # value off the tool's schema, an argument it needs (left out, or
+      # blank), or anything else.
       # @api private
       def refusal_code(text)
         return "ERR_INVALID_ARGUMENT" if text.start_with?("Invalid arguments")
-        return "ERR_MISSING_ARGUMENT" if text.include?("missing required argument")
+        return "ERR_MISSING_ARGUMENT" if text.match?(/missing required argument/i)
 
         "ERR_COMMAND_FAILED"
       end

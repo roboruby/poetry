@@ -143,6 +143,48 @@ module Poetry
         assert_equal "#{data.dig("data", "text")}\n", out
       end
 
+      # --- what a command asks, and how a refusal is coded ---
+
+      def test_a_command_asks_its_tool_for_the_tools_inputs_and_nothing_else
+        server, asked = answering { "ok" }
+        with_server(server) { run_line("icons", "external", "link", "--limit", "3") }
+
+        assert_equal [{ "name" => "find_icon", "arguments" => { "query" => "external link", "limit" => 3 } }], asked
+      end
+
+      # The server words a refusal, and the code is read from its words: a
+      # value off the schema, an argument that is blank, one left out.
+      def test_a_refusal_is_coded_by_what_the_server_says_was_wrong
+        refused = [{ "name" => 3 }, { "name" => " " }, {}].map do |arguments|
+          assert_raises(ROOT::Failure) { CLI.ask("describe_component", arguments) }
+        end
+
+        assert_equal %w[ERR_INVALID_ARGUMENT ERR_MISSING_ARGUMENT ERR_MISSING_ARGUMENT], refused.map(&:code)
+        assert_includes refused[1].message, "missing required argument name"
+        assert_equal ["bin/poetry help show"], refused.first.suggestions.map(&:run)
+      end
+
+      def test_any_other_refusal_is_a_command_that_failed
+        server, = answering(error: true) { "screenshot: nothing is answering" }
+        _status, data = with_server(server) { run_json("icons", "x") }
+
+        assert_equal ["ERR_COMMAND_FAILED", "screenshot: nothing is answering"], data.values_at("code", "error")
+      end
+
+      def test_a_call_the_server_refuses_outright_is_refused_with_its_words
+        server = Object.new
+        def server.handle(_request) = { "error" => { "code" => -32_603, "message" => "Internal error calling tool" } }
+        _status, data = with_server(server) { run_json("icons", "x") }
+
+        assert_equal ["ERR_INVALID_ARGUMENT", "Internal error calling tool",
+                      [{ "run" => "bin/poetry help icons", "reason" => "what icons takes" }]],
+                     data.values_at("code", "error", "suggestions")
+      end
+
+      def test_the_server_the_commands_ask_composes_no_handshake_text
+        in_app("README" => "x") { assert_nil CLI.server.instructions }
+      end
+
       # --- show ---
 
       def test_show_finds_a_block_where_no_component_has_the_name
@@ -228,6 +270,66 @@ module Poetry
         assert_equal 1, status
         assert_empty out
         assert_includes err, %(no such component: "zzzqq")
+      end
+
+      def test_a_name_given_twice_is_answered_once_and_one_name_is_no_list
+        _status, twice = run_json("show", "badge", "badge")
+        _status, once = run_json("show", "badge")
+
+        assert_equal once.fetch("data"), twice.fetch("data")
+        refute once.fetch("data").key?("shown")
+      end
+
+      def test_several_names_are_led_by_the_first_ones_tool_and_carry_no_rest_of_one
+        _status, data = run_json("show", "badge", "pricing")
+
+        assert_equal "describe_component", data.dig("data", "tool")
+        refute data.fetch("data").key?("more")
+      end
+
+      def test_block_asks_for_the_block_even_where_a_component_has_the_name
+        status, data = run_json("show", "button", "--block")
+
+        assert_equal 1, status
+        assert_includes data["error"], %(no such block: "button")
+      end
+
+      # The rest of a component is counted by kind; its wiring is named, not counted.
+      def test_the_rest_counts_the_tools_and_names_the_wiring
+        _status, data = run_json("show", "dialog")
+        full = tool_text("describe_component", { "name" => "dialog", "detail" => "full" })
+        rules, parts, tools = ["- RULE:", "- part [", "- tool "].map do |start|
+          full.lines.count { |line| line.start_with?(start) }
+        end
+
+        assert_operator full.lines.count { |line| line.start_with?("- wiring ") }, :>=, 1
+        assert_equal "#{rules} rules, #{parts} parts, #{tools} tools, wiring", data.dig("data", "more", "holds")
+      end
+
+      # What the full answer adds that is none of the four kinds is counted
+      # in lines, and an answer already whole has no rest.
+      def test_a_rest_of_no_known_kind_is_counted_in_lines
+        rest = ["A note.\n", "A note.\nAnother.\n", ""].map do |added|
+          server, = answering do |params|
+            "# Thing\n- option a\n#{added if params.dig("arguments", "detail") == "full"}"
+          end
+          with_server(server) { run_json("show", "thing").last.dig("data", "more") }
+        end
+
+        assert_equal(["1 more line", "2 more lines"], rest.first(2).map { |more| more.fetch("holds") })
+        assert_nil rest.last
+      end
+
+      # A component is asked for, and once more to count its rest; the
+      # whole of it, or its summary, is asked for once.
+      def test_show_asks_the_server_no_more_than_it_needs
+        asks = [[], %w[--detail full], %w[--detail brief]].map do |flags|
+          server, asked = recording
+          with_server(server) { run_line("show", "button", *flags) }
+          asked.size
+        end
+
+        assert_equal [2, 1, 1], asks
       end
 
       # --- search ---
@@ -317,6 +419,56 @@ module Poetry
           assert_equal 0, status, "#{example}: #{err}"
           refute_includes out, "Nothing here answers", example
         end
+      end
+
+      def test_a_capped_list_is_the_best_of_the_whole_and_keeps_the_kind_it_was_asked_for
+        _status, capped = run_json("search", "button", "--kind", "component", "--limit", "2")
+        _status, all = run_json(*capped.dig("data", "more").split.drop(1))
+
+        assert_equal "bin/poetry search button --kind component --limit #{capped.dig("data", "count")}",
+                     capped.dig("data", "more")
+        assert_operator all.dig("data", "results").size, :>, 2
+        assert_equal all.dig("data", "results").first(2), capped.dig("data", "results")
+      end
+
+      def test_a_whole_task_is_pointed_at_start_in_the_text_too
+        _status, out, = run_line("search", "status", "page", "uptime", "incident")
+
+        assert_equal "A whole task? bin/poetry start status page uptime incident names the block to adapt, " \
+                     "or the components.", out.lines.last.chomp
+      end
+
+      # A summary is printed on one line, whole up to its length and cut past it.
+      def test_a_summary_is_printed_on_one_line_and_cut_only_past_its_length
+        require "poetry/agent/mcp/search"
+        catalog = MCP::Search.new(
+          components: [{ "name" => "wide", "summary" => "w" * 96 }, { "name" => "long", "summary" => "l" * 97 },
+                       { "name" => "gaps", "summary" => "one\n   two" }],
+          blocks: {}, recipes: [], icons: nil, guides: -> { {} }
+        )
+        printed = with_server(Struct.new(:search).new(catalog)) do
+          %w[wide long gaps].to_h { |word| [word, run_line("search", word)[1].lines[1].chomp] }
+        end
+
+        assert_equal "  bin/poetry show wide  component: #{"w" * 96}", printed["wide"]
+        assert_equal "  bin/poetry show long  component: #{"l" * 93}...", printed["long"]
+        assert_equal "  bin/poetry show gaps  component: one two", printed["gaps"]
+      end
+
+      # Ruby can be started without its spell checker. A search then reads
+      # every word as it was written, and still answers.
+      def test_search_answers_where_ruby_was_started_without_its_spell_checker
+        script = <<~RUBY
+          require "bundler/setup"
+          require "poetry/core/cli"
+          exit Poetry::Core::CLI.run(%w[search buton --json])
+        RUBY
+        out, err, status = Open3.capture3({ "BUNDLE_GEMFILE" => Poetry::Agent.root.join("Gemfile").to_s },
+                                          "ruby", "--disable=did_you_mean", "-e", script,
+                                          chdir: Poetry::Agent.root.to_s)
+
+        assert_predicate status, :success?, err
+        assert_empty JSON.parse(out).dig("data", "read_as"), "with the spell checker, buton is read as button"
       end
 
       # --- check ---
@@ -503,6 +655,150 @@ module Poetry
         end
         in_app("app/views/orders/index.html.erb" => BAD) do
           refute_includes run_line("check", "app/views/orders/index.html.erb")[1], "poetry:registry"
+        end
+      end
+
+      def test_a_passing_check_says_so_as_a_field_and_an_app_with_no_template_passes_with_no_note
+        in_app("app/views/orders/show.html.erb" => GOOD) do
+          assert_equal "PASS", run_json("check", "app/views/orders/show.html.erb")[1].dig("data", "verdict")
+        end
+        in_app("README" => "x") do
+          assert_equal "PASS - 0 error(s), 0 warning(s)\n", run_line("check")[1]
+        end
+      end
+
+      def test_check_changed_with_a_file_changed_does_not_say_none_did
+        in_app("app/views/orders/index.html.erb" => GOOD) do |app|
+          commit_all(app)
+          File.write(File.join(app, "app/views/orders/new.html.erb"), GOOD)
+
+          assert_equal "PASS - 0 error(s), 0 warning(s)\n", run_line("check", "--changed")[1]
+        end
+      end
+
+      # A finding that names a tool gets the line that says what to type for it.
+      def test_check_adds_what_to_type_for_a_tool_a_finding_names
+        in_app("app/views/orders/index.html.erb" => %(<button>×</button>\n)) do
+          _status, out, = run_line("check", "app/views/orders/index.html.erb", "--design")
+
+          assert_includes out, "find_icon"
+          assert_equal "From a terminal: find_icon is `bin/poetry icons <meaning>`.", out.lines.last.chomp
+        end
+      end
+
+      def test_check_says_how_to_add_the_parser_where_the_bundle_lacks_it
+        templates = Poetry::Core::CSS::TemplateClasses
+        original = templates.method(:available?)
+        templates.define_singleton_method(:available?) { false }
+        in_app("app/views/orders/index.html.erb" => GOOD) do
+          _status, data = run_json("check", "app/views/orders/index.html.erb")
+
+          assert_equal "ERR_COMMAND_FAILED", data["code"]
+          assert_includes data["error"], "the herb gem is required to parse templates"
+        end
+      ensure
+        templates.define_singleton_method(:available?, original)
+      end
+
+      # A command line is one command in one process: check loads what it
+      # reads from by itself, with no earlier command to have loaded it.
+      def test_check_answers_as_the_first_command_of_a_process
+        script = <<~RUBY
+          require "bundler/setup"
+          require "poetry/core/cli"
+          ENV["BUNDLE_GEMFILE"] = ARGV.shift
+          exit Poetry::Core::CLI.run(ARGV)
+        RUBY
+        in_app("app/views/orders/index.html.erb" => BAD) do |app|
+          out, err, status = Open3.capture3({ "BUNDLE_GEMFILE" => Poetry::Agent.root.join("Gemfile").to_s },
+                                            "ruby", "-e", script, File.join(app, "Gemfile"), "check",
+                                            "app/views/orders/index.html.erb", chdir: Poetry::Agent.root.to_s)
+
+          assert_equal [1, ""], [status.exitstatus, err]
+          assert_equal run_line("check", "app/views/orders/index.html.erb")[1], out
+        end
+      end
+
+      # --boot: the switches reach the task as it reads them, and the
+      # answer says what the run was set against.
+      def test_check_boot_hands_over_changed_and_design_and_says_what_the_run_was_set_against
+        in_app("app/views/orders/index.html.erb" => GOOD) do |app|
+          commit_all(app)
+          stub_rails(app, [])
+          _status, both = run_json("check", "--changed", "--design", "--boot")
+          asked = File.read(File.join(app, "rails-was-asked")).strip
+          _status, since = run_json("check", "--boot", "--since", "HEAD~0")
+          _status, plain = run_json("check", "--boot")
+
+          assert_equal "poetry:check json=1 since= changed=1 design=1", asked
+          assert_equal(["HEAD", "HEAD~0", nil], [both, since, plain].map { |answer| answer.dig("data", "since") })
+        end
+      end
+
+      def test_check_boot_refuses_a_path_the_task_could_not_be_handed
+        in_app("app/views/orders/a,b.html.erb" => GOOD) do |app|
+          stub_rails(app, [])
+          status, data = run_json("check", "app/views/orders/a,b.html.erb", "--boot")
+
+          assert_equal [1, "ERR_INVALID_ARGUMENT"], [status, data["code"]]
+          assert_equal "--boot cannot name a path that holds a comma or a bracket; check it without --boot",
+                       data["error"]
+          refute_path_exists File.join(app, "rails-was-asked")
+        end
+      end
+
+      # What the app's task printed is read as findings or not at all: a
+      # run that printed nothing and ended well found nothing.
+      def test_check_boot_reads_what_the_task_printed_as_findings_or_refuses
+        in_app("app/views/orders/index.html.erb" => GOOD) do |app|
+          rails_answering(app, "echo")
+          nothing, passed = run_json("check", "--boot")
+          refused = ["echo '{}'", "echo '[1, 2]'", "echo not json", %(echo '"text"')].map do |shell|
+            rails_answering(app, shell)
+            run_json("check", "--boot").last
+          end
+
+          assert_equal [0, "PASS", []], [nothing, *passed.fetch("data").values_at("verdict", "findings")]
+          refused.each do |answer|
+            assert_equal "ERR_COMMAND_FAILED", answer["code"]
+            assert_includes answer["error"], "the app's own check did not run (bin/rails poetry:check, exit 0)"
+          end
+        end
+      end
+
+      def test_check_boot_quotes_the_last_lines_the_task_said_when_it_failed
+        in_app("app/views/orders/index.html.erb" => GOOD) do |app|
+          rails_answering(app, "for n in 1 2 3 4 5 6 7; do echo line $n >&2; done; exit 3")
+          _status, data = run_json("check", "--boot")
+
+          assert_equal "the app's own check did not run (bin/rails poetry:check, exit 3): " \
+                       "line 3\nline 4\nline 5\nline 6\nline 7", data["error"]
+        end
+      end
+
+      # A booted run knows the app's components as loaded, so it adds no
+      # note about the committed registry; a finding with no file has none.
+      def test_a_booted_run_adds_no_note_and_a_finding_with_no_file_has_none
+        found = [{ "rule" => "app", "severity" => "error", "message" => "status_pill is not what it was" }]
+        in_app("app/views/orders/index.html.erb" => GOOD,
+               "config/component_registry.yml" => registry_of("status_pill")) do |app|
+          stub_rails(app, found)
+          _status, answer = run_json("check", "--boot")
+
+          refute answer.dig("data", "findings", 0).key?("file")
+          assert_equal "FAIL - 1 error(s), 0 warning(s)\n- [error] : status_pill is not what it was",
+                       answer.dig("data", "text")
+        end
+      end
+
+      def test_the_note_is_added_when_any_error_names_any_of_the_apps_components
+        page = %(#{BAD}<%= status_pill(tone: :shouting) %>\n)
+        in_app("app/views/orders/index.html.erb" => page,
+               "config/component_registry.yml" => registry_of("price_tag", "status_pill")) do
+          out = run_line("check", "app/views/orders/index.html.erb")[1]
+
+          assert_match(/\AFAIL - 2 error/, out)
+          assert_includes out, "After changing one, run `bin/rails poetry:registry`, or check with --boot."
         end
       end
 
@@ -739,6 +1035,50 @@ module Poetry
         CLI.instance_variable_set(:@server, nil)
       end
 
+      # Runs the block with the commands asking this server in place of the bundle's.
+      def with_server(server)
+        original = CLI.method(:server)
+        CLI.define_singleton_method(:server) { server }
+        yield
+      ensure
+        CLI.define_singleton_method(:server, original)
+      end
+
+      # A server that answers every tool call with the text the block gives
+      # for it, and the list of what it was asked.
+      def answering(error: false)
+        asked = []
+        server = Object.new
+        server.define_singleton_method(:handle) do |request|
+          asked << request.fetch("params")
+          answer = yield(request.fetch("params"))
+          { "result" => { "isError" => error, "content" => [{ "type" => "text", "text" => answer }] } }
+        end
+        [server, asked]
+      end
+
+      # The bundle's own server, with the list of what it was asked.
+      def recording
+        real = CLI.server
+        asked = []
+        server = Object.new
+        server.define_singleton_method(:handle) do |request|
+          asked << request.fetch("params")
+          real.handle(request)
+        end
+        [server, asked]
+      end
+
+      # A committed registry of the app's own components, one for each
+      # helper, each with one tone.
+      def registry_of(*helpers)
+        tone = { "name" => "tone", "type" => "symbol", "variants" => %w[calm loud], "default" => "calm" }
+        components = helpers.to_h do |helper|
+          ["demo/#{helper}", { "helper" => helper, "styles" => [tone], "slots" => [], "options" => [] }]
+        end
+        YAML.dump("components" => components)
+      end
+
       # Makes the app a repository with everything in it committed.
       def commit_all(app)
         env = { "GIT_AUTHOR_NAME" => "t", "GIT_AUTHOR_EMAIL" => "t@example.com",
@@ -752,12 +1092,17 @@ module Poetry
       # A bin/rails that answers the check task with these findings (nil: it
       # fails), and records the task and the switches it was run with.
       def stub_rails(app, findings)
+        rails_answering(app, findings ? "echo '#{JSON.generate(findings)}'" : "echo boom >&2; exit 1")
+      end
+
+      # A bin/rails that records the task and the switches it was run with,
+      # then runs this line of shell as its answer.
+      def rails_answering(app, shell)
         FileUtils.mkdir_p(File.join(app, "bin"))
-        answer = findings ? "echo '#{JSON.generate(findings)}'" : "echo boom >&2; exit 1"
         File.write(File.join(app, "bin/rails"), <<~SH)
           #!/bin/sh
           echo "$1 json=$POETRY_CHECK_JSON since=$POETRY_CHECK_SINCE changed=$POETRY_CHECK_CHANGED design=$POETRY_CHECK_DESIGN" > rails-was-asked
-          #{answer}
+          #{shell}
         SH
         File.chmod(0o755, File.join(app, "bin/rails"))
       end
