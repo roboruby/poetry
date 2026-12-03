@@ -138,7 +138,7 @@ module Poetry
             class: InputGroup::Style.css(:button, class: InputGroup::Style.css(:button_icon_xs)),
             "data-slot" => "clipboard-text-copy",
             "aria-controls" => control_id
-          }.compact.merge(stimulus_attributes_for(:copy_button)))
+          }.merge(stimulus_attributes_for(:copy_button)))
         end
 
         private

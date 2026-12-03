@@ -86,7 +86,7 @@ module Poetry
         # Renders the toolbar with its controls.
         # @api private
         def call
-          content_tag(:div, safe_join(items.map(&:to_s)), **root_attributes)
+          content_tag(:div, safe_join(items), **root_attributes)
         end
 
         # The root's attributes: this component's markup over the core default.

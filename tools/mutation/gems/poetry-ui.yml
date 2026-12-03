@@ -4,6 +4,7 @@
 # goes through before it reaches a component, then the components picked
 # from the gem's whole sweep, the form controls first.
 guarded:
+  - app/components/poetry/ui/clipboard_text/component.rb
   - app/components/poetry/ui/date_field/component.rb
   - app/components/poetry/ui/date_time_field/component.rb
   - app/components/poetry/ui/input_group_field.rb
@@ -12,6 +13,7 @@ guarded:
   - app/components/poetry/ui/sensitive_input/component.rb
   - app/components/poetry/ui/tag_group/component.rb
   - app/components/poetry/ui/time_field/component.rb
+  - app/components/poetry/ui/toolbar/component.rb
   - app/helpers/poetry/ui/components_helper.rb
   - app/helpers/poetry/ui/form_builder.rb
   - app/helpers/poetry/ui/form_builder/type_inference.rb
