@@ -2199,7 +2199,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/attachment_broadcasts.rb",
-          "line": 163
+          "line": 157
         },
         {
           "name": "broadcasts_attachment_updates_for",
@@ -2254,24 +2254,6 @@
           "examples": [],
           "file": "lib/poetry/ui/attachment_broadcasts.rb",
           "line": 93
-        },
-        {
-          "name": "logger",
-          "scope": "class",
-          "group": null,
-          "signature": "logger",
-          "docstring": "Where a failed broadcast is reported.",
-          "params": [],
-          "return": {
-            "types": [
-              "Logger",
-              "nil"
-            ],
-            "text": ""
-          },
-          "examples": [],
-          "file": "lib/poetry/ui/attachment_broadcasts.rb",
-          "line": 153
         },
         {
           "name": "register",
