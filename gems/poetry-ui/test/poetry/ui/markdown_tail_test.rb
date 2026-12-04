@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "test_helper"
+require "timeout"
 
 module Poetry
   module Ui
@@ -141,13 +142,13 @@ module Poetry
 
       def test_what_a_stream_left_open_is_closed
         CASES.each do |written, shown|
-          assert_equal shown, MarkdownTail.close(written), "for #{written.inspect}"
+          assert_equal shown, close(written), "for #{written.inspect}"
         end
       end
 
       def test_finished_text_is_returned_as_it_is
         UNTOUCHED.each do |text|
-          assert_equal text, MarkdownTail.close(text), "for #{text.inspect}"
+          assert_equal text, close(text), "for #{text.inspect}"
         end
       end
 
@@ -157,8 +158,16 @@ module Poetry
 
       def test_closing_twice_changes_nothing_more
         CASES.each_value do |shown|
-          assert_equal shown, MarkdownTail.close(shown), "for #{shown.inspect}"
+          assert_equal shown, close(shown), "for #{shown.inspect}"
         end
+      end
+
+      private
+
+      # The closer runs on every chunk of a stream, so it has to end: a scan
+      # that stops moving forward fails here in two seconds, not never.
+      def close(text)
+        Timeout.timeout(2) { MarkdownTail.close(text) }
       end
     end
   end
