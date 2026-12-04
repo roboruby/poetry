@@ -29,6 +29,31 @@ class MutationTest < Minitest::Test
     assert_equal %w[poetry-ui --guarded --], Mutation::Owed.argv(bare, "poetry-ui", :guarded)
   end
 
+  LOCK = "PATH\n  remote: /here/gems/poetry-core\n  specs:\n    poetry-core (0.2.0)\n\n" \
+         "GEM\n  specs:\n    rails (8.1.4)\n"
+
+  def test_a_run_that_takes_gems_out_of_the_lock_is_named_and_the_lock_is_put_back
+    Dir.mktmpdir do |dir|
+      lock = File.join(dir, "Gemfile.lock")
+      File.write(lock, LOCK)
+      lost = Mutation::Tree.lock_lost(dir) { File.write(lock, "GEM\n  specs:\n") }
+
+      assert_equal [%w[poetry-core rails], LOCK], [lost, File.read(lock)]
+    end
+  end
+
+  def test_a_lock_bundler_wrote_again_with_the_same_gems_is_left_as_it_is
+    Dir.mktmpdir do |dir|
+      lock = File.join(dir, "Gemfile.lock")
+      File.write(lock, LOCK)
+      moved = LOCK.sub("/here/", "/there/")
+
+      assert_empty(Mutation::Tree.lock_lost(dir) { File.write(lock, moved) })
+      assert_equal moved, File.read(lock)
+      assert_empty(Mutation::Tree.lock_lost(Dir.mktmpdir) { nil })
+    end
+  end
+
   def test_a_bare_gem_is_the_whole_gem_as_a_report_in_a_tree_of_its_own
     request = Mutation.parse(%w[poetry-ui])
 

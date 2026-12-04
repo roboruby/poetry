@@ -67,8 +67,11 @@ module Mutation
     dir = directory(request)
     return fail_with("no such gem: #{request.gem}") unless File.directory?(dir)
 
-    report = mutate(dir, request, Settings.install(request.gem, dir))
-    report ? conclude(request, dir, report) : fail_with("#{request.gem}: mutineer wrote no report (it says why above)")
+    report = nil
+    lost = Tree.lock_lost(dir) { report = mutate(dir, request, Settings.install(request.gem, dir)) }
+    return fail_with("#{request.gem}: mutineer wrote no report (it says why above)") unless report
+
+    conclude(request, dir, report, lost)
   end
 
   # No gem named: with a ref, what the change owes (owed.rb); else how to ask.
@@ -88,9 +91,11 @@ module Mutation
   # @param request [Request]
   # @param dir [String] the gem's directory
   # @param report [String] the report's path
+  # @param unlocked [Array<String>] the gems the run took out of the gem's lock
   # @return [Integer] the exit status
-  def conclude(request, dir, report)
-    verdict = Reading.judge(JSON.parse(File.read(report)), held: request.held?, dropped: Reading.dropped(dir))
+  def conclude(request, dir, report, unlocked)
+    verdict = Reading.judge(JSON.parse(File.read(report)), held: request.held?, dropped: Reading.dropped(dir),
+                                                           unlocked: unlocked)
     puts "#{request.gem}: #{verdict.lines.join("\n")}", "report: #{report}"
     verdict.status
   end

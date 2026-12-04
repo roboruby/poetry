@@ -63,6 +63,17 @@ class MutationReadingTest < Minitest::Test
     assert_includes verdict.lines.last, "mutineer dropped test/slow_test.rb"
   end
 
+  # A test that starts Bundler under the run's bundle makes it write the
+  # gem's lock again; what is judged after that can read as killed because
+  # nothing loads.
+  def test_a_run_that_took_gems_out_of_the_gem_s_lock_stops_it
+    verdict = Reading.judge(report(killed: 10), held: true, unlocked: %w[rails poetry-core])
+
+    assert_equal 3, verdict.status
+    assert_includes verdict.lines.last, "again without 2 of its gems"
+    assert_equal 0, Reading.judge(report(killed: 10), held: true, unlocked: []).status
+  end
+
   def test_the_dropped_test_files_are_read_from_mutineer_s_cache
     Dir.mktmpdir do |dir|
       assert_empty Reading.dropped(dir)

@@ -23,9 +23,10 @@ module Mutation
     # @param report [Hash] mutineer's JSON report
     # @param held [Boolean] whether a survivor fails the run
     # @param dropped [Array<String>] the test files mutineer dropped from the run
+    # @param unlocked [Array<String>] the gems the run took out of the gem's lock (Tree.lock_lost)
     # @return [Verdict] status 0, 1 for survivors where none may be, 3 for a run that measured less than it says
-    def judge(report, held:, dropped: [])
-      problem = dropped_tests(dropped) || harness_problem(report)
+    def judge(report, held:, dropped: [], unlocked: [])
+      problem = dropped_tests(dropped) || lost_lock(unlocked) || harness_problem(report)
       return Verdict.new(3, [counts(report), problem]) if problem
 
       unsettled = tally(report).values_at("survived", "timeout").sum
@@ -43,6 +44,16 @@ module Mutation
     def dropped(dir)
       cache = File.join(dir, ".mutineer", "coverage.json")
       File.exist?(cache) ? JSON.parse(File.read(cache)).fetch("failed_test_files", []) : []
+    end
+
+    # @param unlocked [Array<String>] the gems the run took out of the gem's lock
+    # @return [String, nil] why its kills are not to be trusted, when it took any
+    def lost_lock(unlocked)
+      return if unlocked.empty?
+
+      "the run wrote the gem's Gemfile.lock again without #{unlocked.size} of its gems (a test started Bundler " \
+        "under the run's bundle), so a mutant judged after that may read as killed because nothing loaded; " \
+        "the lock is put back"
     end
 
     # @param dropped [Array<String>]

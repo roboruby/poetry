@@ -97,7 +97,11 @@ tests and gates; read the gem's file before working in it.
   templates and the JavaScript are outside it. A gem whose test files do
   not each pass when run alone is stopped before its first mutant, and a
   run is stopped when a test file took too long alone and was dropped
-  from it (what only that file would kill would read as survived). A
+  from it (what only that file would kill would read as survived). A run
+  is stopped too when it wrote the gem's `Gemfile.lock` again without
+  some of its gems: a test started Bundler under the run's bundle, and
+  a mutant judged after that may read as killed because nothing loaded.
+  The lock is put back; make that test start no Bundler. A
   mutant is judged by the tests that run its line, and Ruby counts a line
   in the middle of a longer expression as run only when a new expression
   starts on it: a mutant there can stand though a test would fail on it.
