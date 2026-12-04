@@ -629,14 +629,16 @@ module Poetry
         return unless %w[padding-box content-box].include?(el.dig("style", "backgroundClip"))
 
         border = stroke_widths(el)
-        return if border.values.all?(&:zero?) || Array(frame["fills"]).empty?
+        # The 1% fill a focus ring needs is no background (a ghost button's): only real fills are inset.
+        fills = Array(frame["fills"]).reject { |fill| (fill["opacity"].to_f - 0.01).abs < 0.001 && !fill["var"] }
+        return if border.values.all?(&:zero?) || fills.empty?
 
         width = (frame["w"] - border["l"] - border["r"]).round(2)
         height = (frame["h"] - border["t"] - border["b"]).round(2)
         back = { "type" => "FRAME", "name" => "background", "x" => frame["x"].to_f + border["l"],
                  "y" => frame["y"].to_f + border["t"], "w" => width, "h" => height,
                  "sizing" => { "h" => "FIXED", "v" => "FIXED" },
-                 "fills" => frame["fills"], "clips" => false, "absolute" => true,
+                 "fills" => fills, "clips" => false, "absolute" => true,
                  "constraints" => { "h" => "STRETCH", "v" => "STRETCH" },
                  "layout" => { "mode" => "VERTICAL", "padding" => { "t" => 0, "r" => 0, "b" => 0, "l" => 0 } },
                  "children" => [] }

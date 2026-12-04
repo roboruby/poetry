@@ -408,7 +408,9 @@ lost a 1 px ring all round (mira's icon buttons 20 to 30% off). The walker
 reads `backgroundClip`; the compiler draws such a fill as an absolute
 "background" layer inset by the border, with the border's inner corners,
 stretched with the box (`inset_background`). A frame with a spread ring
-keeps a 1% fill for it (a focus ring disappeared without). Tried first:
+keeps a 1% fill for it (a focus ring disappeared without), and that 1%
+placeholder is never itself inset (a ghost button's focus state came out
+2% white, up to 0.8 points worse). Tried first:
 an outside stroke on a frame shrunk by the border, which Figma leaves out
 of the export (36 px for 40). An icon instance resized smaller than its
 master keeps its stroke weight (`rescale` would scale it), measured as a
