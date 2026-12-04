@@ -184,7 +184,7 @@ module Poetry
       # Base UI chooses; those compare as nil.
       def source_tag(tag)
         return "svg" if tag == "IconPlaceholder"
-        return nil if tag.include?(".") || tag.match?(/\A[A-Z]/)
+        return nil if tag.match?(/\A[A-Z]/)
 
         tag
       end
@@ -215,12 +215,11 @@ module Poetry
       # One slot's token and tag diff.
       def slot_diff(source, rendered)
         styled = source["styled"].to_set
-        classic_only = source["classic"].to_set - styled
         tokens = rendered["tokens"]
         entry = {}
         dropped = (styled - tokens).to_a.sort
         added = (tokens - styled).to_a.sort
-        classic = added & classic_only.to_a
+        classic = added & source["classic"]
         entry["dropped"] = dropped if dropped.any?
         entry["classic"] = classic if classic.any?
         entry["added"] = added - classic if (added - classic).any?
@@ -311,14 +310,16 @@ module Poetry
         files = `cd #{checkout} && git ls-tree --name-only #{pin} #{STYLED}/`.split("\n").grep(/\.tsx\z/)
         raise "no styled registry at #{pin}" if files.empty?
 
-        components = files.sort.to_h do |path|
+        components = files.to_h do |path|
           name = File.basename(path, ".tsx")
           styled = extract(`cd #{checkout} && git show #{pin}:#{path}`)
           classic_text = `cd #{checkout} && git show #{pin}:#{CLASSIC}/#{name}.tsx 2>/dev/null`
-          classic = classic_text.empty? ? {} : extract(classic_text)
+          # What extract hands back gives a slot it did not read an empty entry,
+          # so a component or a slot the classic registry lacks has no token.
+          classic = extract(classic_text)
           slots = styled.to_h do |slot, entry|
             [slot, { "tag" => entry["tag"], "styled" => entry["tokens"].sort,
-                     "classic" => (classic.dig(slot, "tokens") || []).sort }]
+                     "classic" => classic[slot]["tokens"].sort }]
           end
           [name, slots]
         end

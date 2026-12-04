@@ -43,6 +43,7 @@ guarded:
   - lib/poetry/ui/attachment_lifecycle.rb
   - lib/poetry/ui/audit.rb
   - lib/poetry/ui/chat.rb
+  - lib/poetry/ui/dictionary_fidelity.rb
   - lib/poetry/ui/doctor.rb
   - lib/poetry/ui/markdown_tail.rb
   - lib/poetry/ui/theme_fidelity.rb
@@ -57,6 +58,48 @@ copied:
   - "lib/generators/**/templates/**/*.rb"
 
 ignore:
+  - id: d87fa4c0c657
+    reason: >-
+      dictionary_fidelity.rb, opening_tags starts its scan of a tag's attributes
+      two characters early, inside the tag's name: a name holds no quote, no
+      brace and no closing bracket, so the scan ends where it did.
+  - id: eef248b75294
+    reason: >-
+      dictionary_fidelity.rb, opening_tags hands back a tag's attributes with
+      the last two characters of its name before them: every reader of the
+      attributes looks for a whole attribute, which the name's end is not.
+  - id: 2ab99ca36973
+    reason: >-
+      dictionary_fidelity.rb, opening_tags looks for the next tag from two
+      characters earlier, the end of the tag just read: no tag starts there.
+  - id: aa802bf76f7e
+    reason: >-
+      dictionary_fidelity.rb, use_render_slots looks for the next call from
+      two characters earlier, the closing bracket of the call just read: no
+      call starts there.
+  - id: 9b6e4e9da571
+    reason: >-
+      dictionary_fidelity.rb, opening_tags walks the text to its last
+      character: one step further there is no character, and no branch
+      takes nil.
+  - id: ff98a7d44742
+    reason: >-
+      dictionary_fidelity.rb, use_render_slots walks the text to its last
+      character the same way: one step further there is none.
+  - id: 089a6e245ae8
+    reason: >-
+      dictionary_fidelity.rb, cva_definitions walks the text to its last
+      character the same way: one step further there is none.
+  - id: 02b0002fcbc2
+    reason: >-
+      dictionary_fidelity.rb, verify_slots walks the recorded slots and adds
+      to the findings it was handed: nothing reads what the walk hands back,
+      so each and map are the same here.
+  - id: d2253f89e7d0
+    reason: >-
+      dictionary_fidelity.rb, snapshot_path hands back the one snapshot: it
+      is read where the candidates number exactly one, and the first of one
+      is its last.
   - id: 6a61a7e4ff7a
     reason: >-
       theme_fidelity.rb, verify_selector_lists walks the two kinds of list
@@ -267,6 +310,11 @@ tests:
   # The themes' fidelity gate, judged by its own tests on small stylesheets.
   - sources: lib/poetry/ui/theme_fidelity.rb
     tests: test/poetry/ui/theme_fidelity_test.rb
+  # The dictionaries' fidelity ledger, judged by its own tests on sources
+  # and records written for them. The gate over every preview of the gem
+  # (dictionary_fidelity_test.rb) is not asked: it takes minutes for a mutant.
+  - sources: lib/poetry/ui/dictionary_fidelity.rb
+    tests: test/poetry/ui/dictionary_fidelity_parts_test.rb
   # Not measured: everything but the generator tests. This entry judges
   # only what no entry above names (`rest`, see tools/mutation/settings.rb):
   # mutineer would otherwise add these tests to the ones named there.
