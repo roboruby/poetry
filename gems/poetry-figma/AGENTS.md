@@ -429,6 +429,17 @@ variable's alpha (mira dark's tooltip trigger: white at 4.5% came out
 solid, 2 to 76% off); after a rebuild every instance of the rebuilt
 variants takes its main's paint opacity again (`rematchInstances`).
 
+A component at a fractional position on the capture page (a stack of
+fractional heights above it) is drawn snapped to the device grid but was
+shot by its fractional box: half a pixel off, every edge different.
+Mira's buttons measured twice the other themes for it (median 8.51%,
+4.04% once snapped). Before the closed variants are shot, each cell's
+margin puts its component on a whole pixel (open overlay pages are left,
+their panels anchored by script). Facts are read before, so plans do not
+change. Ruled out on the way: the stroke weight of a resized icon (mira's
+icon master is already 14 px) and the variant's position on the canvas
+(an export ignores it).
+
 Right after a plugin closes, a command can be lost to the long-poll it left
 open at the bridge (a 504 after the wait). `send apply` resends; ask a
 read-only eval again. Close the plugin before moving to another tab: the

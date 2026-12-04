@@ -609,6 +609,21 @@ pages.each do |component|
     if open
       page.set_viewport(width: 1440, height: 900, scale_factor: 2)
     else
+      # Each component on a whole pixel: one a stack of fractional heights left at y + 0.25 is drawn
+      # snapped to the device grid but shot by its fractional box, half a pixel off (mira's icon
+      # buttons measured 8% off Figma for it). Its cell's margin takes the difference, top to bottom.
+      browser.execute(<<~JS)
+        for (const cell of document.querySelectorAll("[data-pf-index]")) {
+          const target = cell.querySelector("[data-pf-overlay]") || cell.querySelector('[data-component="#{dir}"]')
+          if (!target) continue
+          const box = target.getBoundingClientRect()
+          const down = Math.ceil(box.top - 1e-6) - box.top
+          const right = Math.ceil(box.left - 1e-6) - box.left
+          const style = getComputedStyle(cell)
+          if (down > 0.001) cell.style.marginTop = (parseFloat(style.marginTop) + down) + "px"
+          if (right > 0.001) cell.style.marginLeft = (parseFloat(style.marginLeft) + right) + "px"
+        }
+      JS
       height = browser.evaluate("Math.ceil(document.documentElement.scrollHeight)").to_i
       page.set_viewport(width: 1440, height: [height, 900].max, scale_factor: 2)
     end
