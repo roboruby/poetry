@@ -458,6 +458,15 @@ The cap stays only where the text's height moves another layer: a label
 centred in a fixed-height row (a Button's) keeps Figma's rounded box, as
 there the exact one only moved it a quarter pixel against how Chrome
 rounds text (Mira's small Buttons 4 points worse with it).
+In a column the boxes go further and place the texts: each one-line
+text's box is its line plus how far the next text must move to sit where
+Chrome draws it (a description measured at 33.5 is drawn at 34, one at
+36.25 at 36), and the last text's box gives the column back its height,
+a cap when shorter than Figma's rounded box and a floor (`minHeight`)
+when taller. A layer that is not such a text stays where it is. Mira's
+Items had come out 0.7 points worse with exact boxes, as their
+description sat on a half pixel; placed, they and Vega's are better than
+ever, and nothing got worse in the three files tried.
 Exact geometry can still draw unlike Chrome, which snaps box edges to the
 device pixel and text to the CSS pixel (a 40.75 px Bubble's last row, an
 Attachment's column centred at 11.25): in Vega light 16 images came out

@@ -65,8 +65,10 @@ export interface TextSpec extends Base {
   // An underline drawn unlike its text: a muted color, an offset, a thickness (px).
   underline?: Underline
   ranges?: { start: number; end: number; style?: string; fills?: Paint[] }[]
-  // One line on a fractional line height: its height, which Figma would round up to a whole pixel.
+  // One line: a box shorter than Figma's (which rounds a fractional line up to a whole pixel) or
+  // taller, so that the layer after it sits where Chrome draws it.
   maxHeight?: number
+  minHeight?: number
 }
 export interface IconSpec extends Base { type: "ICON"; icon: string | null; svg: string; color?: Paint; swap?: string }
 // In a screen an instance also carries the page's content: its slots' children, and the layers of

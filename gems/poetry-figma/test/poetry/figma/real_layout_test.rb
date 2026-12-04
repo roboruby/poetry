@@ -226,6 +226,31 @@ class RealLayoutTest < Minitest::Test
     refute title.call(19.25, 2).key?("maxHeight")
   end
 
+  # An item's title and description: the title's box puts the description where Chrome draws
+  # it (a line at 22.5 is drawn at 23, one at 25.25 at 25), and the description's gives the
+  # column back its height.
+  def test_a_column_puts_each_text_where_chrome_draws_it
+    item = lambda do |title_line, title_y, description_line, description_y|
+      run = lambda do |text, y|
+        { "kind" => "text", "text" => text, "lines" => 1, "rect" => { "x" => 0, "y" => y, "w" => 70, "h" => 15 } }
+      end
+      title = el("div", { "y" => title_y, "w" => 70, "h" => title_line },
+                 style: { "display" => "flex", "flexDirection" => "row", "lineHeight" => "#{title_line}px" },
+                 children: [run.call("Basic Item", title_y)])
+      description = el("p", { "y" => description_y - 2, "w" => 200, "h" => description_line },
+                       style: { "lineHeight" => "#{description_line}px" },
+                       children: [run.call("A simple item", description_y)])
+      column = el("div", { "w" => 200, "h" => title_line + 4 + description_line },
+                  style: { "display" => "flex", "flexDirection" => "column", "rowGap" => "4px" },
+                  children: [title, description])
+      kids = compile(column)["children"]
+      [kids.dig(0, "children", 0), kids[1]].map { |text| text.slice("maxHeight", "minHeight") }
+    end
+
+    assert_equal [{}, { "maxHeight" => 19.0 }], item.call(16.5, 0, 19.5, 22.5)
+    assert_equal [{ "maxHeight" => 19.0 }, { "minHeight" => 20.25 }], item.call(19.25, 1, 20, 25.25)
+  end
+
   # A button's label, centred in a row of fixed height: its height moves nothing, so no cap.
   def test_a_label_centred_in_a_fixed_row_is_not_held
     run = { "kind" => "text", "text" => "Save changes", "lines" => 1,

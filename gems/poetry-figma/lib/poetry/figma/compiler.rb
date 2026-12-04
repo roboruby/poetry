@@ -125,8 +125,10 @@ module Poetry
         @roles = roles
         @self = self_path
         @built = {}.compare_by_identity
+        @lines = {}.compare_by_identity
         tree = element(root, nil)
         release_caps(tree, [])
+        place_texts(tree, tree["y"].to_f)
         relativize(tree, tree["x"].to_f, tree["y"].to_f)
         @origins = {}
         trace(tree, "")
@@ -418,8 +420,11 @@ module Poetry
           range if range.length > 2
         end
         node["ranges"] = ranges unless ranges.empty?
-        # A run in another style can make the line taller than its owner's: no cap.
-        node.delete("maxHeight") if ranges.any? { |range| range["style"] }
+        # A run in another style can make the line taller than its owner's: no cap, nor a place.
+        if ranges.any? { |range| range["style"] }
+          node.delete("maxHeight")
+          @lines&.delete(node)
+        end
         node
       end
 
@@ -979,6 +984,76 @@ module Poetry
         end
       end
 
+      # Chrome draws a text at its box's position rounded half up to a whole CSS pixel (a line
+      # at 33.5 is drawn at 34, one at 36.25 at 36); Figma draws it where its box is. In a column
+      # each one-line text's box is made as much taller or shorter than its line as puts the next
+      # text where Chrome draws it, and the last one's gives the column back its own height:
+      # the texts land on Chrome's pixels and the column ends where Chrome's does. A layer that is
+      # not such a text (a paragraph, an icon) is left where it is, the text before it closing up.
+      def place_texts(node, top)
+        Array(node["children"]).each { |child| place_texts(child, top) }
+        layout = node["layout"] || {}
+        return unless layout["mode"] == "VERTICAL" && ["MIN", nil].include?(layout["primary"]) && !layout["wrap"]
+
+        before = nil # [text, its offset] for the text whose box sets where the next layer sits
+        Array(node["children"]).each do |kid|
+          next if kid["absolute"] || kid["visible"] == false || spacer?(kid)
+
+          text = carried_text(kid)
+          offset = text && before ? chrome_offset(text, top) : 0
+          hold(*before, offset) if before
+          before = text && [text, offset]
+        end
+        hold(*before, 0) if before
+      end
+
+      # The one-line text a column's child is, or is the tallest layer of (a title in its row).
+      def carried_text(kid)
+        return (kid if carries?(kid)) if kid["type"] == "TEXT"
+        return unless kid["type"] == "FRAME" && kid.dig("layout", "mode") == "HORIZONTAL"
+        return unless kid.dig("sizing", "v") == "HUG"
+
+        flow = Array(kid["children"]).reject { |child| child["absolute"] || child["visible"] == false }
+        texts = flow.select { |child| child["type"] == "TEXT" }
+        return unless texts.one? && carries?(texts.first)
+
+        line = @lines[texts.first]
+        texts.first if (flow - texts).all? { |child| child["h"].to_f < line - 0.01 }
+      end
+
+      def carries?(text)
+        @lines&.key?(text) && text.dig("sizing", "h") == "HUG" && text.dig("sizing", "v") == "HUG"
+      end
+
+      # An empty frame that only spaces its neighbours (see the spacer layers of #block).
+      def spacer?(kid)
+        kid["type"] == "FRAME" && [kid["children"], kid["fills"], kid["strokes"]].all? { |list| Array(list).empty? }
+      end
+
+      # How far below its measured position Chrome draws a text, in CSS pixels.
+      def chrome_offset(text, top)
+        y = (text["y"].to_f - top).round(3)
+        ((y + 0.5).floor - y).round(3)
+      end
+
+      # A text's box: its line, plus how far the layer after it moves against where it sits
+      # itself. Figma rounds a fractional line's box up; a box between that and the line is
+      # kept by a cap, a taller one by a floor.
+      def hold(text, at, after)
+        line = @lines[text]
+        natural = line.ceil
+        height = (line + after - at).round(2)
+        text.delete("maxHeight")
+        text.delete("minHeight")
+        if (height - natural).abs < 0.005
+          nil
+        elsif height < natural
+          text["maxHeight"] = height
+        else
+          text["minHeight"] = height
+        end
+      end
+
       # Each node's x and y relative to its parent (the walker measured them from the root).
       def relativize(node, parent_x, parent_y)
         x = node["x"].to_f
@@ -1351,6 +1426,9 @@ module Poetry
         # Figma rounds an auto-sized text's height up to a whole pixel (a 19.25px line is a 20px box) and
         # pushes what follows down: one line on a fractional line height is held to the line's own height.
         node["maxHeight"] = line if line && (line % 1).nonzero? && run["lines"].to_i <= 1 && !node.dig("sizing", "wrap")
+        # Its line, for the column it may sit in to place it (see #place_texts).
+        one_line = line && run["lines"].to_i <= 1 && !node.dig("sizing", "wrap")
+        (@lines ||= {}.compare_by_identity)[node] = line if one_line
         role = @roles[name]
         node["property"] = role[:text] if role&.key?(:text)
         node
