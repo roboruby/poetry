@@ -410,6 +410,20 @@ class RealLayoutTest < Minitest::Test
     assert_equal({ "h" => "STRETCH", "v" => "STRETCH" }, back["constraints"])
   end
 
+  # A ghost button's focus ring under a transparent border: its only fill is the 1% a spread ring needs,
+  # no background to inset.
+  def test_a_focus_rings_placeholder_fill_is_not_inset
+    look = { "backgroundClip" => "padding-box", "boxShadow" => "oklab(0.708 0 0 / 0.5) 0px 0px 0px 3px" }
+    %w[Top Right Bottom Left].each do |side|
+      look["border#{side}Width"] = "1px"
+      look["border#{side}Style"] = "solid"
+    end
+    frame = compile(el("button", { "w" => 20, "h" => 20 }, style: look))
+
+    assert_in_delta 0.01, frame.dig("fills", 0, "opacity"), 0.001
+    refute(frame["children"].any? { |child| child["name"] == "background" })
+  end
+
   # A table's caption is written first and drawn below its rows, centered, with its margins
   # inside the table: it stacks last, between a spacer above and one below.
   def test_a_caption_written_first_stacks_below_the_rows_centered_with_its_margins
