@@ -20041,7 +20041,7 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/ui/questionnaire/component.rb",
-          "line": 278
+          "line": 283
         },
         {
           "name": "shortcuts",
@@ -20121,7 +20121,7 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/ui/questionnaire/component.rb",
-          "line": 209
+          "line": 213
         },
         {
           "name": "with_progress",
@@ -20172,7 +20172,7 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/ui/questionnaire/component.rb",
-          "line": 377
+          "line": 380
         },
         {
           "name": "class_name",
@@ -20184,7 +20184,7 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/ui/questionnaire/component.rb",
-          "line": 377
+          "line": 380
         },
         {
           "name": "description",
@@ -20196,7 +20196,7 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/ui/questionnaire/component.rb",
-          "line": 377
+          "line": 380
         },
         {
           "name": "disabled",
@@ -20208,7 +20208,7 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/ui/questionnaire/component.rb",
-          "line": 377
+          "line": 380
         },
         {
           "name": "error",
@@ -20220,7 +20220,7 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/ui/questionnaire/component.rb",
-          "line": 377
+          "line": 380
         },
         {
           "name": "input",
@@ -20232,7 +20232,7 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/ui/questionnaire/component.rb",
-          "line": 377
+          "line": 380
         },
         {
           "name": "multiple",
@@ -20244,7 +20244,7 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/ui/questionnaire/component.rb",
-          "line": 377
+          "line": 380
         },
         {
           "name": "name",
@@ -20256,7 +20256,7 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/ui/questionnaire/component.rb",
-          "line": 377
+          "line": 380
         },
         {
           "name": "required",
@@ -20268,7 +20268,7 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/ui/questionnaire/component.rb",
-          "line": 377
+          "line": 380
         },
         {
           "name": "title",
@@ -20280,7 +20280,7 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/ui/questionnaire/component.rb",
-          "line": 377
+          "line": 380
         },
         {
           "name": "with_choice",
@@ -20329,7 +20329,7 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/ui/questionnaire/component.rb",
-          "line": 401
+          "line": 404
         },
         {
           "name": "with_input",
@@ -20365,7 +20365,7 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/ui/questionnaire/component.rb",
-          "line": 411
+          "line": 414
         }
       ],
       "constants": []
