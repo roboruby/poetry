@@ -121,6 +121,7 @@
 - A TagGroup tag given a `value:` and no `label:` shows its value. It was named for a screen reader by the value and showed no text at all.
 - A Questionnaire whose every question is disabled is refused by name ("needs at least one with_item that is not disabled"). It raised `undefined method 'required' for nil` from inside the template.
 - A Questionnaire's `default_item:` finds a question named with a Symbol. `with_item(name: :mood, ...)` with `default_item: "mood"` opened on the first question, because the two names were compared as they were given.
+- A DatePicker in range mode shows a chosen range in the text colour. Its trigger wore the placeholder's muted colour whatever was chosen, because only a single date counted as a value.
 
 ## [0.1.13] - 2026-10-13
 

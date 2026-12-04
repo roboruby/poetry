@@ -9,6 +9,7 @@ guarded:
   - app/components/poetry/ui/checkbox/component.rb
   - app/components/poetry/ui/clipboard_text/component.rb
   - app/components/poetry/ui/date_field/component.rb
+  - app/components/poetry/ui/date_picker/component.rb
   - app/components/poetry/ui/date_time_field/component.rb
   - app/components/poetry/ui/field/component.rb
   - app/components/poetry/ui/file_input/component.rb
