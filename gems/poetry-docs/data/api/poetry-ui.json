@@ -7391,7 +7391,7 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/ui/combobox/component.rb",
-          "line": 910
+          "line": 912
         },
         {
           "name": "search_placeholder",
@@ -7693,7 +7693,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/command/component.rb",
-          "line": 329
+          "line": 331
         },
         {
           "name": "empty",
@@ -7710,7 +7710,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/command/component.rb",
-          "line": 283
+          "line": 285
         },
         {
           "name": "filter",
@@ -7727,7 +7727,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/command/component.rb",
-          "line": 323
+          "line": 325
         },
         {
           "name": "id",
@@ -7744,7 +7744,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/command/component.rb",
-          "line": 330
+          "line": 332
         },
         {
           "name": "items",
@@ -7761,7 +7761,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/command/component.rb",
-          "line": 287
+          "line": 289
         },
         {
           "name": "list_label",
@@ -7778,7 +7778,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/command/component.rb",
-          "line": 326
+          "line": 328
         },
         {
           "name": "loading",
@@ -7795,7 +7795,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/command/component.rb",
-          "line": 284
+          "line": 286
         },
         {
           "name": "loop",
@@ -7812,7 +7812,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/command/component.rb",
-          "line": 324
+          "line": 326
         },
         {
           "name": "placeholder",
@@ -7829,7 +7829,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/command/component.rb",
-          "line": 325
+          "line": 327
         },
         {
           "name": "root_attributes",
@@ -7841,7 +7841,7 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/ui/command/component.rb",
-          "line": 512
+          "line": 514
         },
         {
           "name": "value",
@@ -7858,7 +7858,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/command/component.rb",
-          "line": 328
+          "line": 330
         },
         {
           "name": "with_empty",
@@ -7875,7 +7875,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/command/component.rb",
-          "line": 283
+          "line": 285
         },
         {
           "name": "with_group",
@@ -7892,7 +7892,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/command/component.rb",
-          "line": 287
+          "line": 289
         },
         {
           "name": "with_item",
@@ -7909,7 +7909,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/command/component.rb",
-          "line": 287
+          "line": 289
         },
         {
           "name": "with_loading",
@@ -7926,7 +7926,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/command/component.rb",
-          "line": 284
+          "line": 286
         },
         {
           "name": "with_separator",
@@ -7943,7 +7943,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/command/component.rb",
-          "line": 287
+          "line": 289
         }
       ],
       "constants": [
@@ -21137,7 +21137,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 291
+          "line": 292
         },
         {
           "name": "align_item_with_trigger",
@@ -21154,7 +21154,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 297
+          "line": 298
         },
         {
           "name": "align_offset",
@@ -21171,7 +21171,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 293
+          "line": 294
         },
         {
           "name": "avoid_collisions",
@@ -21188,7 +21188,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 294
+          "line": 295
         },
         {
           "name": "dir",
@@ -21205,7 +21205,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 302
+          "line": 303
         },
         {
           "name": "disabled",
@@ -21222,7 +21222,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 288
+          "line": 289
         },
         {
           "name": "id",
@@ -21239,7 +21239,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 281
+          "line": 282
         },
         {
           "name": "items",
@@ -21256,7 +21256,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 215
+          "line": 216
         },
         {
           "name": "loop",
@@ -21273,7 +21273,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 295
+          "line": 296
         },
         {
           "name": "modal",
@@ -21290,7 +21290,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 289
+          "line": 290
         },
         {
           "name": "name",
@@ -21307,7 +21307,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 277
+          "line": 278
         },
         {
           "name": "open",
@@ -21324,7 +21324,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 284
+          "line": 285
         },
         {
           "name": "placeholder",
@@ -21341,7 +21341,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 278
+          "line": 279
         },
         {
           "name": "required",
@@ -21358,7 +21358,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 285
+          "line": 286
         },
         {
           "name": "root_attributes",
@@ -21370,7 +21370,7 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 522
+          "line": 523
         },
         {
           "name": "side",
@@ -21387,7 +21387,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 290
+          "line": 291
         },
         {
           "name": "side_offset",
@@ -21404,7 +21404,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 292
+          "line": 293
         },
         {
           "name": "size",
@@ -21421,7 +21421,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 303
+          "line": 304
         },
         {
           "name": "trigger",
@@ -21438,7 +21438,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 211
+          "line": 212
         },
         {
           "name": "trigger_class",
@@ -21455,7 +21455,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 304
+          "line": 305
         },
         {
           "name": "value",
@@ -21472,7 +21472,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 274
+          "line": 275
         },
         {
           "name": "with_group",
@@ -21489,7 +21489,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 215
+          "line": 216
         },
         {
           "name": "with_item",
@@ -21506,7 +21506,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 215
+          "line": 216
         },
         {
           "name": "with_separator",
@@ -21523,7 +21523,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 215
+          "line": 216
         },
         {
           "name": "with_trigger",
@@ -21540,7 +21540,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 211
+          "line": 212
         }
       ],
       "constants": [
