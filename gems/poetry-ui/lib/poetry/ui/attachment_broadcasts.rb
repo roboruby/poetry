@@ -46,7 +46,7 @@ module Poetry
         # @param variant [Symbol, Hash, nil] the variant the chips show
         # @return [void]
         def broadcasts_attachment_updates_for(*names, to: nil, variant: nil)
-          AttachmentBroadcasts.register(self, names.map(&:to_sym), stream: to, variant: variant)
+          AttachmentBroadcasts.register(self, names, stream: to, variant: variant)
         end
       end
 
@@ -68,7 +68,7 @@ module Poetry
         # @return [Proc]
         def renderer
           @renderer ||= lambda do |attachment, variant|
-            rendering_controller.renderer.render(
+            rendering_controller.render(
               inline: "<%= poetry_attachment_for(attachment, variant: variant) %>",
               locals: { attachment: attachment, variant: variant }
             )
@@ -84,7 +84,7 @@ module Poetry
         # under this module, so its template prefixes resolve.
         # @return [Class]
         def rendering_controller
-          return const_get(:Renderer, false) if const_defined?(:Renderer, false)
+          return const_get(:Renderer) if const_defined?(:Renderer, false)
 
           const_set(:Renderer, Class.new(::ActionController::Base))
         end
@@ -132,7 +132,7 @@ module Poetry
         # @param channel [#broadcast_replace_to] the Turbo Streams channel
         # @return [Object, nil] the channel's answer, nil when nothing went out
         def broadcast(attachment, channel: self.channel)
-          return unless channel && attachment.respond_to?(:record) && attachment.record
+          return unless channel && attachment.respond_to?(:record)
 
           registration = registration_for(attachment.record, attachment.name)
           return unless registration
@@ -143,15 +143,9 @@ module Poetry
             html: renderer.call(attachment, registration.variant)
           )
         rescue StandardError => e
-          logger&.error("poetry: attachment broadcast for #{attachment.class}##{attachment.id} failed - " \
-                        "#{e.class}: #{e.message}")
+          Rails.logger&.error("poetry: attachment broadcast for #{attachment.class}##{attachment.id} failed - " \
+                              "#{e.class}: #{e.message}")
           nil
-        end
-
-        # Where a failed broadcast is reported.
-        # @return [Logger, nil]
-        def logger
-          Rails.logger if defined?(Rails) && Rails.respond_to?(:logger)
         end
 
         # Replaces the chips of every attachment of a blob (its analysis

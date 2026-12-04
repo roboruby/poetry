@@ -39,6 +39,8 @@ guarded:
   - app/helpers/poetry/ui/form_builder/type_inference.rb
   - app/helpers/poetry/ui/optimistic_form_builder.rb
   - app/helpers/poetry/ui/toast_stream_actions.rb
+  - lib/poetry/ui/attachment_broadcasts.rb
+  - lib/poetry/ui/attachment_lifecycle.rb
   - lib/poetry/ui/markdown_tail.rb
 
 # What the generators copy into an app: an app's code, not the gem's. The
@@ -50,6 +52,11 @@ copied:
   - "lib/generators/**/templates/**/*.rb"
 
 ignore:
+  - id: 887c36b5d0d7
+    reason: >-
+      attachment_broadcasts.rb, broadcast_blob walks a blob's attachments
+      and broadcasts each: nothing reads what the walk hands back, so each
+      and map are the same here.
   - id: 2ade004b15d2
     reason: >-
       markdown_tail.rb, outside_code walks the block to its last character:
@@ -178,6 +185,12 @@ tests:
   # The closer of a streaming reply's Markdown, judged by its own table of cases.
   - sources: lib/poetry/ui/markdown_tail.rb
     tests: test/poetry/ui/markdown_tail_test.rb
+  # An attachment's lifecycle and the broadcasts that follow it, each judged
+  # by its own tests over stand-ins: the gem's host loads no Active Storage.
+  - sources: lib/poetry/ui/attachment_lifecycle.rb
+    tests: test/poetry/ui/attachment_lifecycle_test.rb
+  - sources: lib/poetry/ui/attachment_broadcasts.rb
+    tests: test/poetry/ui/attachment_broadcasts_test.rb
   # Not measured: everything but the generator tests. This entry judges
   # only what no entry above names (`rest`, see tools/mutation/settings.rb):
   # mutineer would otherwise add these tests to the ones named there.

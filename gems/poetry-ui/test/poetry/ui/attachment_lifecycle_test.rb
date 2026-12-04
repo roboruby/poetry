@@ -158,6 +158,103 @@ module Poetry
                      AttachmentLifecycle.new(attachment).download_path(View.new(blob_path: "/blobs/x"))
         assert_nil AttachmentLifecycle.new(attachment).download_path(Object.new)
       end
+
+      # -- what the view holds answers less than Active Storage's blob -------------
+
+      # A blob that answers its filename and nothing else.
+      BareBlob = Struct.new(:filename, keyword_init: true)
+      # A blob that answers its content type too, and no question about itself.
+      TypedBlob = Struct.new(:filename, :content_type, keyword_init: true)
+
+      def test_a_blob_that_answers_only_its_filename_is_a_finished_file
+        lifecycle = AttachmentLifecycle.new(BareBlob.new(filename: "README"))
+
+        assert_predicate lifecycle, :present?
+        assert_equal ["", :file, :done, nil, ""],
+                     [lifecycle.content_type, lifecycle.icon, lifecycle.state, lifecycle.dom_id,
+                      lifecycle.description(View.new)]
+        assert_equal [false, false, false, false],
+                     [lifecycle.image?, lifecycle.unprocessable?, lifecycle.representable?,
+                      lifecycle.pending_representation?]
+      end
+
+      def test_a_blob_with_no_answer_about_images_is_one_by_its_content_type
+        image = AttachmentLifecycle.new(TypedBlob.new(filename: "a.png", content_type: "image/png"), variant: :thumb)
+        text = AttachmentLifecycle.new(TypedBlob.new(filename: "a.txt", content_type: "text/plain"), variant: :thumb)
+
+        assert_equal [true, :image, true], [image.image?, image.icon, image.representable?]
+        assert_equal [false, :"file-text", false], [text.image?, text.icon, text.representable?]
+      end
+
+      def test_an_image_with_no_metadata_to_read_is_done
+        assert_equal :done, AttachmentLifecycle.new(TypedBlob.new(filename: "a.png", content_type: "image/png")).state
+      end
+
+      def test_the_blobs_own_answers_win_over_its_content_type
+        not_an_image = Class.new(Blob) { def image? = false }
+        unreadable = AttachmentLifecycle.new(not_an_image.new(filename: "raw.png", content_type: "image/png"))
+        flat = AttachmentLifecycle.new(image_blob(representable: false), variant: :thumb)
+
+        assert_equal [false, :file], [unreadable.image?, unreadable.icon]
+        assert_equal [false, :done], [flat.representable?, flat.state]
+      end
+
+      # -- the edges of each answer ------------------------------------------------
+
+      def test_dimensions_are_read_under_either_kind_of_key_and_no_metadata_holds_none
+        symbols = AttachmentLifecycle.new(image_blob(metadata: { width: 10 }), variant: :thumb)
+        none = AttachmentLifecycle.new(image_blob(metadata: nil), variant: :thumb)
+
+        assert_equal %i[done error], [symbols.state, none.state]
+      end
+
+      # A constant of that name with no analyzer list is not Active Storage:
+      # missing dimensions are then an error, as with no Active Storage at all.
+      def test_a_namespace_with_no_analyzer_list_is_read_as_no_active_storage
+        defined_here = !defined?(::ActiveStorage)
+        Object.const_set(:ActiveStorage, Module.new) if defined_here
+
+        assert_equal :error, AttachmentLifecycle.new(image_blob(metadata: {}), variant: :thumb).state if defined_here
+      ensure
+        Object.send(:remove_const, :ActiveStorage) if defined_here
+      end
+
+      def test_the_attachments_own_representation_is_asked_before_the_blobs
+        own = Struct.new(:id, :blob, :rep, keyword_init: true) do
+          def representation(_variant) = rep
+        end
+        attachment = own.new(id: 3, blob: image_blob, rep: Representation.new(processed: false))
+
+        assert_equal :processing, AttachmentLifecycle.new(attachment, variant: :thumb).state
+      end
+
+      def test_a_representation_nobody_asked_for_holds_nothing_back
+        lifecycle = AttachmentLifecycle.new(image_blob(rep: Representation.new(processed: false)))
+
+        assert_equal [:done, false], [lifecycle.state, lifecycle.pending_representation?]
+      end
+
+      def test_the_description_leaves_out_a_size_or_an_extension_it_does_not_have
+        assert_equal "2 KB", AttachmentLifecycle.new(image_blob(filename: "README")).description(View.new)
+        assert_equal "PNG", AttachmentLifecycle.new(image_blob(byte_size: nil)).description(View.new)
+      end
+
+      def test_the_dom_id_is_the_attachments_then_the_blobs_then_none
+        unsaved = Attachment.new(id: nil, blob: image_blob)
+
+        assert_equal "poetry_blob_7", AttachmentLifecycle.new(unsaved).dom_id
+        assert_nil AttachmentLifecycle.new(image_blob(id: nil)).dom_id
+      end
+
+      def test_only_what_answers_both_attached_and_attachment_is_unwrapped
+        blob = image_blob
+        many = Struct.new(:blob) { def attached? = true }.new(blob)
+        holder = Struct.new(:attachment, :blob).new(:another, blob)
+
+        assert_equal [many, holder],
+                     [AttachmentLifecycle.new(many).attachment, AttachmentLifecycle.new(holder).attachment]
+        assert_nil AttachmentLifecycle.new(nil).attachment
+      end
     end
   end
 end

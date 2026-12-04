@@ -171,7 +171,6 @@ module Poetry
       # its blob), or a bare Blob.
       def resolve(given)
         given = given.attachment if given.respond_to?(:attached?) && given.respond_to?(:attachment)
-        return [nil, nil] if given.nil?
         return [given, given.blob] if given.respond_to?(:blob)
 
         [nil, given]
