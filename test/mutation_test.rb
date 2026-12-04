@@ -19,6 +19,16 @@ class MutationTest < Minitest::Test
     assert_predicate request, :held?
   end
 
+  def test_a_ref_with_no_gem_asks_what_the_change_owes_and_each_run_is_an_ordinary_one
+    request = Mutation.parse(%w[--since HEAD~1 --here -- --jobs 3])
+    bare = Mutation.parse(%w[--since HEAD~1])
+
+    assert_equal [nil, [], "HEAD~1", false, true, %w[--jobs 3]], request.to_a
+    assert_equal([%w[poetry-ui --since HEAD~1 --here -- --jobs 3], %w[poetry-ui --guarded --here -- --jobs 3]],
+                 %i[since guarded].map { |kind| Mutation::Owed.argv(request, "poetry-ui", kind) })
+    assert_equal %w[poetry-ui --guarded --], Mutation::Owed.argv(bare, "poetry-ui", :guarded)
+  end
+
   def test_a_bare_gem_is_the_whole_gem_as_a_report_in_a_tree_of_its_own
     request = Mutation.parse(%w[poetry-ui])
 

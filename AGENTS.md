@@ -75,6 +75,16 @@ tests and gates; read the gem's file before working in it.
   only the lines changed since the ref and fails on a survivor, and
   `bin/mutation <gem> --guarded` runs the files the gem holds at no
   survivors.
+  `bin/mutation --since <ref>`, with no gem, runs what a change owes in
+  every gem: the changed lines of each gem whose Ruby sources changed,
+  and the guarded files of each gem that holds some when one of them, a
+  test of the gem or its settings changed (a test that changed may have
+  stopped killing what it killed). It ends with one line for each run,
+  held or not, and exits with the worst status. Run it on your own
+  commits before you report work on a gem's Ruby code or its tests as
+  done, with the commit your work started from as the ref. It reads
+  commits, not the working tree, and a guard takes minutes (poetry-ui's
+  about half an hour), so run it once, at the end.
   Settle a survivor with a test that asserts behaviour through the public
   surface, never by reading an instance variable, and never edit the
   source only to make a mutant go away. A run happens in a clone of its
@@ -95,11 +105,13 @@ tests and gates; read the gem's file before working in it.
   gem's own settings are in `tools/mutation/gems/<gem>.yml`: which tests
   may judge which sources, the mutants ignored (each with a reason a
   reviewer can check), the guarded files, and the files its generators
-  copy into an app, which a run of the whole gem leaves out.
+  copy into an app, which a run of the whole gem leaves out. mutineer
+  joins the tests of every entry of the map a source matches, so an entry
+  marked `rest: true` judges only what no other entry names.
   `tools/mutation/runner.rb`
   has the shared settings and why; the runner's own decisions are tested
-  in `test/mutation_test.rb`, `test/mutation_settings_test.rb` and
-  `test/mutation_reading_test.rb`.
+  in `test/mutation_test.rb`, `test/mutation_settings_test.rb`,
+  `test/mutation_reading_test.rb` and `test/mutation_owed_test.rb`.
 
 ## Releases
 

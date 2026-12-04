@@ -42,6 +42,12 @@ module Mutation
       Gem.new(guarded, own.key?("tests"), copied)
     end
 
+    # @return [Hash{String => Array<String>}] the guarded files of each gem that holds some
+    def guarded
+      held = Dir.glob(path("*")).to_h { |file| [File.basename(file, ".yml"), YAML.safe_load_file(file)["guarded"]] }
+      held.compact.transform_values { |files| Array(files) }.reject { |_gem, files| files.empty? }
+    end
+
     # @param gem [String]
     # @return [Hash] the gem's settings as they are written, or none
     def read(gem)

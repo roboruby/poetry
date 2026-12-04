@@ -3,6 +3,7 @@
 require "fileutils"
 require "json"
 require "tmpdir"
+require_relative "owed"
 require_relative "reading"
 require_relative "settings"
 require_relative "tree"
@@ -18,6 +19,7 @@ require_relative "tree"
 #   bin/mutation poetry-core lib/poetry/core/cli.rb
 #   bin/mutation poetry-core --since HEAD~1       # changed lines; a survivor fails
 #   bin/mutation poetry-core --guarded            # the files held at no survivors
+#   bin/mutation --since HEAD~1                   # what a change owes, in every gem (owed.rb)
 #
 # A gem's own settings are in tools/mutation/gems/<gem>.yml (settings.rb).
 #
@@ -43,7 +45,8 @@ module Mutation
   CAPTURE = 600
   ROOT = File.expand_path("../..", __dir__)
   BOOT = File.expand_path("boot.rb", __dir__)
-  USAGE = "usage: bin/mutation <gem> [source...] [--since REF] [--guarded] [--here] [-- flags for mutineer]"
+  USAGE = "usage: bin/mutation <gem> [source...] [--since REF] [--guarded] [--here] [-- flags for mutineer]\n       " \
+          "bin/mutation --since REF [--here] [-- flags for mutineer]"
 
   # What one command line asks for.
   Request = Struct.new(:gem, :sources, :since, :guarded, :here, :extra) do
@@ -59,13 +62,21 @@ module Mutation
   # @return [Integer] the exit status
   def run(argv)
     request = parse(argv)
-    return fail_with(USAGE) if request.gem.nil?
+    return unnamed(request) if request.gem.nil?
 
     dir = directory(request)
     return fail_with("no such gem: #{request.gem}") unless File.directory?(dir)
 
     report = mutate(dir, request, Settings.install(request.gem, dir))
     report ? conclude(request, dir, report) : fail_with("#{request.gem}: mutineer wrote no report (it says why above)")
+  end
+
+  # No gem named: with a ref, what the change owes (owed.rb); else how to ask.
+  #
+  # @param request [Request]
+  # @return [Integer] the exit status
+  def unnamed(request)
+    request.since ? Owed.settle(request) : fail_with(USAGE)
   end
 
   # @param request [Request]

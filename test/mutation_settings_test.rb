@@ -55,6 +55,13 @@ class MutationSettingsTest < Minitest::Test
     end
   end
 
+  def test_the_guarded_files_are_read_for_every_gem_that_holds_some
+    guarded = Settings.guarded
+
+    assert_includes guarded.fetch("poetry-ui"), "lib/poetry/ui/markdown_tail.rb"
+    assert_empty(guarded.select { |_gem, files| files.empty? })
+  end
+
   # Every settings file names a real gem, real guarded files and real tests.
   def test_the_settings_in_the_tree_name_what_exists
     Dir.glob(File.join(File.dirname(Settings.path("x")), "*.yml")).each do |file|
