@@ -418,7 +418,10 @@ A text bound to a TEXT property shows the property's one default in every
 variant; a visible text Chrome drew with other characters is left unbound
 (`unbind_other_texts`: an open drawer's Submit, bound by its part's name
 to the trigger's Label, showed "Open drawer" once a rebuild set it). A text the
-plan no longer binds lets go of its binding before its characters are set.
+plan no longer binds is built afresh (`compatible`): released in place, its
+capitals set again unlinked its text style, and sera's open Drawer drew
+its SUBMIT without it (1.4 points worse). A file released in place is
+repaired by one more in-place build, the text already unbound.
 A layer a rebuilt main gains reaches its instances elsewhere at its
 variable's alpha (mira dark's tooltip trigger: white at 4.5% came out
 solid, 2 to 76% off); after a rebuild every instance of the rebuilt

@@ -1086,7 +1086,9 @@ function wantsSlot(spec: FrameSpec, parent: Parent, ctx: Context): boolean {
 
 function compatible(node: SceneNode, spec: NodeSpec, parent: Parent, ctx: Context): boolean {
   switch (spec.type) {
-    case "TEXT": return node.type === "TEXT"
+    // A text still bound to a property the plan no longer gives it is built afresh: released in place, its
+    // case set again unlinked its style (an open drawer's SUBMIT drawn without its letter spacing).
+    case "TEXT": return node.type === "TEXT" && !(!(spec as TextSpec).property && !!node.componentPropertyReferences?.characters)
     case "INSTANCE": return node.type === "INSTANCE"
     case "ICON": return node.type === "INSTANCE" && !!spec.icon && ctx.icons.has(`icon/${spec.icon}`)
     default: return node.type === (wantsSlot(spec, parent, ctx) ? "SLOT" : "FRAME")
