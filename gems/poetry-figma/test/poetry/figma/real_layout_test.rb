@@ -215,14 +215,27 @@ class RealLayoutTest < Minitest::Test
               "rect" => { "x" => 0, "y" => 1, "w" => 70, "h" => 17 } }
       label = el("div", { "w" => 70, "h" => line * lines }, style: { "display" => "flex", "flexDirection" => "row",
                                                                      "lineHeight" => "#{line}px" }, children: [run])
+      description = el("p", { "y" => line * lines, "w" => 200, "h" => 20 })
       column = el("div", { "w" => 200, "h" => 60 }, style: { "display" => "flex", "flexDirection" => "column" },
-                                                    children: [label])
+                                                    children: [label, description])
       compile(column).dig("children", 0, "children", 0)
     end
 
     assert_in_delta 19.25, title.call(19.25, 1)["maxHeight"], 0.001
     refute title.call(20, 1).key?("maxHeight")
     refute title.call(19.25, 2).key?("maxHeight")
+  end
+
+  # A button's label, centred in a row of fixed height: its height moves nothing, so no cap.
+  def test_a_label_centred_in_a_fixed_row_is_not_held
+    run = { "kind" => "text", "text" => "Save changes", "lines" => 1,
+            "rect" => { "x" => 25, "y" => 4.25, "w" => 80, "h" => 15 } }
+    button = el("button", { "w" => 130, "h" => 24 }, style: { "display" => "flex", "flexDirection" => "row",
+                                                              "alignItems" => "center", "lineHeight" => "19.5px" },
+                                                     declared: { "height" => "24px" }, children: [run])
+    label = compile(button)["children"].find { |kid| kid["type"] == "TEXT" }
+
+    refute label.key?("maxHeight")
   end
 
   # A menu trigger: its label, then its chevron 4px further (a margin, not a gap).

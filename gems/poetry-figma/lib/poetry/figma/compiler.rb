@@ -126,6 +126,7 @@ module Poetry
         @self = self_path
         @built = {}.compare_by_identity
         tree = element(root, nil)
+        release_caps(tree, [])
         relativize(tree, tree["x"].to_f, tree["y"].to_f)
         @origins = {}
         trace(tree, "")
@@ -937,6 +938,44 @@ module Poetry
         into = offset - start
         if (into - (free / 2)).abs <= 1 then "CENTER"
         elsif (into - free).abs <= 1 then "MAX"
+        end
+      end
+
+      # A one-line cap (see #text) stays only where the text's height moves another layer. A
+      # label centred in a fixed-height row (a Button's) moves nothing: there the exact height
+      # only shifts it a quarter pixel, against how Chrome rounds a text's position.
+      def release_caps(node, ancestors)
+        Array(node["children"]).each { |child| release_caps(child, ancestors + [node]) }
+        node.delete("maxHeight") if node["maxHeight"] && !moves_others?(node, ancestors)
+      end
+
+      # Whether a layer's height reaches another: one after it in a column (or every one, when
+      # the column centres them), or the hugging parent it is the tallest in, when that parent's
+      # own height reaches another. The root's height is the component's.
+      def moves_others?(node, ancestors)
+        parent = ancestors.last
+        return true unless parent
+        return false if node["absolute"]
+
+        layout = parent["layout"] || {}
+        flow = Array(parent["children"]).reject { |kid| kid["absolute"] || kid["visible"] == false }
+        hugs = parent.dig("sizing", "v") == "HUG"
+        case layout["mode"]
+        when "VERTICAL"
+          return true unless flow.last.equal?(node)
+          return moves_others?(parent, ancestors[0...-1]) if hugs
+
+          !["MIN", nil].include?(layout["primary"])
+        when "HORIZONTAL"
+          return true if layout["wrap"]
+          return false unless hugs
+
+          own = node["type"] == "TEXT" ? node["maxHeight"].to_f.ceil : node["h"].to_f
+          return false if flow.any? { |kid| !kid.equal?(node) && kid["type"] != "TEXT" && kid["h"].to_f >= own }
+
+          moves_others?(parent, ancestors[0...-1])
+        else
+          false
         end
       end
 

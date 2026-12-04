@@ -454,6 +454,10 @@ line on a fractional line height carries `maxHeight`, its line, and the
 plugin caps the text there: it still hugs its width and grows sideways as
 it is edited, in an instance too; a label made to wrap shows its first
 line. A fixed-size text would also keep the height but stops growing.
+The cap stays only where the text's height moves another layer: a label
+centred in a fixed-height row (a Button's) keeps Figma's rounded box, as
+there the exact one only moved it a quarter pixel against how Chrome
+rounds text (Mira's small Buttons 4 points worse with it).
 Exact geometry can still draw unlike Chrome, which snaps box edges to the
 device pixel and text to the CSS pixel (a 40.75 px Bubble's last row, an
 Attachment's column centred at 11.25): in Vega light 16 images came out
