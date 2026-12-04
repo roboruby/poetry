@@ -86,6 +86,10 @@ module Poetry
 
       # The request the server check sends.
       TOOLS_LIST = { "jsonrpc" => "2.0", "id" => 1, "method" => "tools/list" }.freeze
+      # What `bundle exec` hands a child and an editor does not: the bundle
+      # to load. Left in, a server started from under another bundle would
+      # answer for that one, and Bundler would write that bundle's lock again.
+      HANDED_DOWN = { "BUNDLE_GEMFILE" => nil, "BUNDLE_LOCKFILE" => nil, "RUBYOPT" => nil }.freeze
       # How long the server is given to answer, in seconds.
       SERVER_WAIT = 30
       # The helper that marks an app as using optimistic forms.
@@ -221,7 +225,7 @@ module Poetry
         return finding("mcp", :skip, "poetry-agent is not in the bundle") if command.nil?
 
         out, err, status = Timeout.timeout(SERVER_WAIT) do
-          Open3.capture3(*command, stdin_data: "#{JSON.generate(TOOLS_LIST)}\n", chdir: @root.to_s)
+          Open3.capture3(HANDED_DOWN, *command, stdin_data: "#{JSON.generate(TOOLS_LIST)}\n", chdir: @root.to_s)
         end
         tools = JSON.parse(out.lines.first.to_s).dig("result", "tools")
         raise JSON::ParserError, "no tools in the answer" unless tools.is_a?(Array) && tools.any?
@@ -380,7 +384,7 @@ module Poetry
       # arguments; nil where no policy block is written.
       def policy_directives
         reader = PolicyReader.new
-        Dir.glob("config/**/*.rb", base: @root.to_s).sort.each do |file|
+        Dir.glob("config/**/*.rb", base: @root.to_s).each do |file|
           result = Prism.parse(@root.join(file).read)
           result.value.accept(reader) if result.success?
         end

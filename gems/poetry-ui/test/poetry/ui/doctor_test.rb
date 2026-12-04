@@ -366,6 +366,232 @@ module Poetry
         assert_equal 1, status
         assert_equal "bin/poetry doctor", JSON.parse(out.string).dig("suggestions", 0, "run")
       end
+
+      # --- the policy, read as Ruby ---
+
+      # The directives a policy written as Ruby holds, as the doctor reads them.
+      def directives(ruby)
+        reader = Doctor::PolicyReader.new
+        Prism.parse(ruby).value.accept(reader)
+        reader.directives
+      end
+
+      def test_only_the_policys_own_block_is_read_for_directives
+        two_blocks = <<~RUBY
+          Rails.application.configure do
+            config.content_security_policy do |policy|
+              policy.style_src :self, :unsafe_inline
+            end
+            config.another_policy do |other|
+              other.style_src_attr :none
+            end
+          end
+        RUBY
+
+        assert_equal({ "style_src" => %i[self unsafe_inline] }, directives(two_blocks))
+        assert_nil directives("Rails.application.config.content_security_policy\nthing.style_src :none\n")
+      end
+
+      def test_a_directive_is_a_call_on_the_policy_that_ends_in_src_and_holds_its_symbols
+        ruby = <<~RUBY
+          config.content_security_policy do |policy|
+            policy.style_src :self, "https://cdn.example.com"
+            policy.font_src
+            policy.report_uri "/csp"
+            style_src_elem :none
+          end
+        RUBY
+
+        assert_equal({ "style_src" => [:self], "font_src" => [] }, directives(ruby))
+      end
+
+      # --- the report's lines ---
+
+      def test_the_fix_is_printed_under_a_finding_that_has_one_and_is_not_ok
+        findings = [Doctor::Finding.new(check: "a", status: :ok, detail: "fine", fix: "never said"),
+                    Doctor::Finding.new(check: "b", status: :warn, detail: "look"),
+                    Doctor::Finding.new(check: "c", status: :fail, detail: "broken", fix: "mend it")]
+        line = ->(mark, check, detail) { "#{mark.ljust(5)} #{check.ljust(12)} #{detail}" }
+
+        said = [line.call("ok", "a", "fine"), line.call("warn", "b", "look"), line.call("FAIL", "c", "broken"),
+                "      fix: mend it", "", "1 failing, 1 to look at, 1 ok"]
+
+        assert_equal said.join("\n"), Doctor.report(findings)[:text]
+      end
+
+      # --- the launcher and the server, at their edges ---
+
+      def test_a_launcher_that_cannot_be_run_is_told_apart_from_one_that_is_missing
+        write("bin/poetry", "#!/usr/bin/env ruby\n")
+
+        assert_equal [[:warn, "bin/poetry is not executable", "bin/rails g poetry:install"]], found("launcher")
+      end
+
+      def test_the_servers_first_line_is_its_answer_and_its_last_line_on_stderr_is_why
+        chatty = answering(2).tap { |command| command[-1] += "; puts 'bye'" }
+        failing = ["ruby", "-e", "warn 'warming up'; warn 'no such gem'; exit 3"]
+
+        assert_equal [:ok], status("mcp", server: chatty)
+        assert_match(/\(exit 3\): no such gem\z/, found("mcp", server: failing).first[1])
+      end
+
+      def test_an_answer_that_holds_no_list_of_tools_fails
+        assert_equal [:fail], status("mcp", server: ["ruby", "-e", "$stdin.read; puts '{\"result\":{}}'"])
+      end
+
+      def test_a_server_that_cannot_be_started_fails_with_no_exit_to_report
+        result, detail, = found("mcp", server: ["/nonexistent/poetry-agent"]).first
+
+        assert_equal [:fail, "`/nonexistent/poetry-agent` did not answer with its tools"], [result, detail]
+      end
+
+      def test_a_server_that_takes_too_long_fails_at_the_limit
+        limit = Doctor::SERVER_WAIT
+        Doctor.send(:remove_const, :SERVER_WAIT)
+        Doctor.const_set(:SERVER_WAIT, 1)
+
+        late = nil
+        capture_io { late = found("mcp", server: ["ruby", "-e", "sleep 3"]) }
+
+        assert_equal [[:fail, "`ruby -e sleep 3` did not answer in 1 s", "bundle exec poetry-agent"]], late
+      ensure
+        Doctor.send(:remove_const, :SERVER_WAIT)
+        Doctor.const_set(:SERVER_WAIT, limit)
+      end
+
+      # A script that answers as the server does, with that many tools.
+      def stand_in(tools)
+        answer = JSON.generate("jsonrpc" => "2.0", "id" => 1, "result" => { "tools" => Array.new(tools) { {} } })
+        "#!/usr/bin/env ruby\n$stdin.read\nputs #{answer.inspect}\n"
+      end
+
+      # Bundler itself is never started here: a stand-in named bundle is
+      # first on the path, so no run of this test loads or writes a bundle.
+      def test_with_the_agent_in_the_bundle_the_server_is_the_launcher_or_bundlers_own
+        agent = FAMILY + [Spec.new("poetry-agent", "0.2.0")]
+        path = ENV.fetch("PATH")
+        write("stand-ins/bundle", stand_in(2), mode: 0o755)
+        ENV["PATH"] = "#{@root.join("stand-ins")}:#{path}"
+
+        assert_equal [:skip], status("mcp", server: :launcher)
+        assert_equal [[:ok, "`bundle exec poetry-agent` starts and lists 2 tools", nil]],
+                     found("mcp", specs: agent, server: :launcher)
+        write("bin/poetry", stand_in(3), mode: 0o755)
+
+        assert_equal [[:ok, "`bin/poetry mcp` starts and lists 3 tools", nil]],
+                     found("mcp", specs: agent, server: :launcher)
+      ensure
+        ENV["PATH"] = path
+      end
+
+      # An editor starts the server from the app's root with no bundle
+      # handed down, and so does the doctor, whatever bundle it runs under.
+      def test_the_server_is_not_handed_the_bundle_the_doctor_runs_under
+        handed = %w[BUNDLE_GEMFILE BUNDLE_LOCKFILE]
+        before = handed.to_h { |name| [name, ENV.fetch(name, nil)] }
+        handed.each { |name| ENV[name] ||= "/nowhere/#{name}" }
+        seen = "puts((ENV.keys & #{handed.inspect}).empty? ? #{answering(1).last[/puts (.*)\z/m, 1]} : '{}')"
+
+        assert_equal [:ok], status("mcp", server: ["ruby", "-e", "$stdin.read; #{seen}"])
+      ensure
+        before.each { |name, value| ENV[name] = value }
+      end
+
+      # --- the hook, at its edges ---
+
+      def settings(entry)
+        write(".claude/settings.json", JSON.generate("hooks" => { "PostToolUse" => [{ "hooks" => [entry] }] }))
+      end
+
+      def test_a_settings_file_that_names_no_hook_script_is_no_registration
+        settings("type" => "command", "command" => "bin/lint")
+
+        assert_equal [:skip], status("hook")
+      end
+
+      def test_a_script_no_editor_registers_is_still_held_to_this_versions
+        write(HOOK::SCRIPT, File.read(HOOK::TEMPLATE), mode: 0o755)
+
+        assert_equal [[:ok, "bin/poetry-check-hook is this version's script", nil]], found("hook")
+      end
+
+      def test_a_command_is_a_text_under_a_command_key_however_deep_and_nothing_else
+        write(HOOK::SCRIPT, File.read(HOOK::TEMPLATE), mode: 0o755)
+        settings("type" => "command", "command" => "bin/poetry-check-hook",
+                 "note" => "was bin/poetry-check-hook claude")
+
+        assert_equal %i[ok fail], status("hook"), "a note that names the editor is no command"
+        settings("command" => { "command" => "bin/poetry-check-hook claude" })
+
+        assert_equal %i[ok warn], status("hook"), "a command inside a command is read"
+      end
+
+      # --- the skills, at their edges ---
+
+      def test_one_skill_of_the_three_makes_its_folder_a_home_and_it_is_behind
+        write(".claude/skills/poetry/SKILL.md", "an earlier skill\n")
+        result, detail, = found("skills").first
+
+        assert_equal :fail, result
+        assert_match(%r{\A\.claude/skills is behind this version in \d+ file\(s\): .+, \.\.\.\z}, detail)
+      end
+
+      def test_up_to_three_files_behind_are_named_and_more_are_only_counted
+        install_skills(".claude/skills")
+        files = Object.new.extend(Generators::SkillsSection).design_skill_files.keys.first(4)
+        named = files.first(3).map { |relative| "poetry-design/#{relative}" }.join(", ")
+        files.first(3).each { |relative| write(".claude/skills/poetry-design/#{relative}", "earlier\n") }
+
+        assert_equal ".claude/skills is behind this version in 3 file(s): #{named}", found("skills").first[1]
+        write(".claude/skills/poetry-design/#{files.last}", "earlier\n")
+
+        assert_equal ".claude/skills is behind this version in 4 file(s): #{named}, ...", found("skills").first[1]
+      end
+
+      def test_the_usage_skill_of_an_app_with_its_components_committed_is_held_to_this_versions
+        badge = YAML.safe_load_file(Poetry::Ui.root.join(Poetry::Core::Registry::RELATIVE_PATH)).fetch("components")
+                    .fetch("poetry/ui/badge")
+        write("app/components/pill_component.rb", "class PillComponent\n  helper :status_pill\nend\n")
+        write(Poetry::Core::Registry::RELATIVE_PATH,
+              YAML.dump("components" => { "demo/pill" => badge.merge("helper" => "status_pill") }))
+        install_skills(".claude/skills")
+
+        assert_equal [:ok], status("skills")
+        write(".claude/skills/poetry/SKILL.md", "an earlier skill\n")
+
+        assert_equal [:fail], status("skills")
+      end
+
+      # --- the policy and the layouts, at their edges ---
+
+      def test_styles_named_alone_or_their_attributes_named_alone_are_read_for_what_they_allow
+        policy(["policy.style_src :self"])
+
+        assert_equal [:fail], status("csp")
+        policy(["policy.style_src_attr :none"])
+
+        assert_equal [:fail], status("csp")
+      end
+
+      def test_a_config_file_that_does_not_parse_is_not_read_for_a_policy
+        write("config/initializers/half_written.rb",
+              "Rails.application.config.content_security_policy do |policy|\n  policy.style_src :self\n")
+
+        assert_equal [:skip], status("csp")
+      end
+
+      def test_one_layout_that_morphs_is_enough_and_the_first_form_is_the_one_named
+        form = "<%= poetry_optimistic_form(model: photo) do |form| %><% end %>\n"
+        write("app/views/photos/_favorite.html.erb", form)
+        write("app/views/albums/_star.html.erb", form)
+        write("app/views/layouts/mailer.html.erb", "<html></html>\n")
+
+        assert_includes found("morphing").first[1], "app/views/albums/_star.html.erb uses poetry_optimistic_form"
+        write("app/views/layouts/application.html.erb",
+              "<head><%= turbo_refreshes_with(method: :morph, scroll: :preserve) %></head>\n")
+
+        assert_equal [[:ok, "a layout turns morphing refreshes on for 2 optimistic form(s)", nil]], found("morphing")
+      end
     end
   end
 end

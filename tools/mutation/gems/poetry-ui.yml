@@ -43,6 +43,7 @@ guarded:
   - lib/poetry/ui/attachment_lifecycle.rb
   - lib/poetry/ui/audit.rb
   - lib/poetry/ui/chat.rb
+  - lib/poetry/ui/doctor.rb
   - lib/poetry/ui/markdown_tail.rb
 
 # What the generators copy into an app: an app's code, not the gem's. The
@@ -54,6 +55,20 @@ copied:
   - "lib/generators/**/templates/**/*.rb"
 
 ignore:
+  - id: 48c78bd6eab5
+    reason: >-
+      doctor.rb, hook_commands walks a settings file's pairs and keeps the
+      commands in a list of its own: nothing reads what the walk hands
+      back, so each and map are the same here.
+  - id: 4f7d27a86aa1
+    reason: >-
+      doctor.rb, hook_commands walks a settings file's lists the same way:
+      nothing reads what the walk hands back.
+  - id: dfdaf51f8c58
+    reason: >-
+      doctor.rb, versions names the one version every poetry gem is at:
+      it is read where the versions number exactly one, and the first of
+      one is its last.
   - id: 72e2913f6b87
     reason: >-
       audit.rb, partials_report requires Herb's render analyzer: the tests
@@ -218,6 +233,9 @@ tests:
     tests:
       - test/poetry/ui/audit_test.rb
       - test/poetry/ui/audit_app_test.rb
+  # bin/poetry doctor, judged by its own tests: an app made for each check.
+  - sources: lib/poetry/ui/doctor.rb
+    tests: test/poetry/ui/doctor_test.rb
   # Not measured: everything but the generator tests. This entry judges
   # only what no entry above names (`rest`, see tools/mutation/settings.rb):
   # mutineer would otherwise add these tests to the ones named there.
