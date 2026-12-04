@@ -1458,7 +1458,7 @@ async function styleText(text: TextNode, spec: TextSpec, parent: Parent, ctx: Co
     // One line at Chrome's width: Figma's wider glyphs run past it rather than wrap.
     // Its height is the line's own (Chrome's run is the glyphs' box, shorter).
     text.textAutoResize = "WIDTH_AND_HEIGHT"
-    const line = text.height
+    const line = spec.maxHeight || text.height
     text.textAutoResize = "NONE"
     text.resize(Math.max(spec.w, 1), Math.max(line, 1))
   } else if (sizing.h === "FIXED") {
@@ -1471,6 +1471,11 @@ async function styleText(text: TextNode, spec: TextSpec, parent: Parent, ctx: Co
     text.layoutSizingHorizontal = "FILL"
     text.textAutoResize = "HEIGHT"
   }
+  // Figma rounds an auto-sized text's height up to a whole pixel (a 19.25px line is a 20px box), pushing what
+  // follows down: one line on a fractional line height is held to the line's own. It still hugs its width, so
+  // a longer label grows sideways; a label made to wrap shows its first line.
+  const cap = spec.maxHeight && isAuto(parent) && text.textAutoResize === "WIDTH_AND_HEIGHT" ? spec.maxHeight : null
+  if (text.maxHeight !== cap) text.maxHeight = cap
 }
 
 async function buildIcon(spec: IconSpec, parent: Parent, ctx: Context): Promise<SceneNode> {

@@ -207,6 +207,24 @@ class RealLayoutTest < Minitest::Test
     assert_equal [4.0, nil], text["underline"].values_at("offset", "thickness")
   end
 
+  # Figma rounds an auto-sized text's height up (19.25 to 20): one line on a fractional line height is capped
+  # at its line; a whole-pixel line, or two lines, are left to hug.
+  def test_one_line_on_a_fractional_line_height_is_held_to_it
+    title = lambda do |line, lines|
+      run = { "kind" => "text", "text" => "Basic Item", "lines" => lines,
+              "rect" => { "x" => 0, "y" => 1, "w" => 70, "h" => 17 } }
+      label = el("div", { "w" => 70, "h" => line * lines }, style: { "display" => "flex", "flexDirection" => "row",
+                                                                     "lineHeight" => "#{line}px" }, children: [run])
+      column = el("div", { "w" => 200, "h" => 60 }, style: { "display" => "flex", "flexDirection" => "column" },
+                                                    children: [label])
+      compile(column).dig("children", 0, "children", 0)
+    end
+
+    assert_in_delta 19.25, title.call(19.25, 1)["maxHeight"], 0.001
+    refute title.call(20, 1).key?("maxHeight")
+    refute title.call(19.25, 2).key?("maxHeight")
+  end
+
   # A menu trigger: its label, then its chevron 4px further (a margin, not a gap).
   def test_a_margin_after_a_text_run_in_a_row_is_kept
     run = { "kind" => "text", "text" => "Products", "lines" => 1,

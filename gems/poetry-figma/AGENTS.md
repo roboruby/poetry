@@ -440,20 +440,24 @@ change. Ruled out on the way: the stroke weight of a resized icon (mira's
 icon master is already 14 px) and the variant's position on the canvas
 (an export ignores it).
 
-Text sits up to a CSS pixel apart in the two renderers, for reasons no plan
-can carry (measured with "H" in 16 styles at four sub-pixel positions):
-Chrome draws a text at its box's position rounded half up to a whole CSS
-pixel, Figma to the device pixel, so the two agree at whole pixels and
-Figma's text is a device pixel higher at a half (a Kbd or Badge centred
-in 20 px with a 15 px line). Figma also rounds an auto-sized text's height
-up to a whole pixel (19.25 to 20, 16.5 to 17, 22.75 to 23), so a title on
-a fractional line height pushes what follows down by the difference
-(Item and Radio Group 0.75 px, Item 67 px tall against 66.25). Only a
-fixed-size text keeps a fractional height, and it then stops growing as
-it is edited; moving glyphs otherwise takes paddings or line heights the
-component does not have, which the way back would read as code changes.
-Left as they are: perfect alignment would take Vega light's median from
-1.78 to 1.51 and Mira light's from 2.78 to 2.67 at best.
+Text sits up to a CSS pixel apart in the two renderers (measured with "H"
+in 16 styles at four sub-pixel positions): Chrome draws a text at its
+box's position rounded half up to a whole CSS pixel, Figma to the device
+pixel, so the two agree at whole pixels and Figma's text is a device pixel
+higher at a half (a Kbd or Badge centred in 20 px with a 15 px line).
+Moving glyphs without moving boxes takes paddings or line heights the
+component does not have, which the way back would read as code changes:
+left as it is. Figma also rounds an auto-sized text's height up to a whole
+pixel (19.25 to 20, 16.5 to 17, 22.75 to 23), so a title on a fractional
+line height pushed what follows down (Item and Radio Group 0.75 px). One
+line on a fractional line height carries `maxHeight`, its line, and the
+plugin caps the text there: it still hugs its width and grows sideways as
+it is edited, in an instance too; a label made to wrap shows its first
+line. A fixed-size text would also keep the height but stops growing.
+Exact geometry can still draw unlike Chrome, which snaps box edges to the
+device pixel and text to the CSS pixel (a 40.75 px Bubble's last row, an
+Attachment's column centred at 11.25): in Vega light 16 images came out
+better and 4 worse, the median 1.78 to 1.72.
 
 Right after a plugin closes, a command can be lost to the long-poll it left
 open at the bridge (a 504 after the wait). `send apply` resends; ask a

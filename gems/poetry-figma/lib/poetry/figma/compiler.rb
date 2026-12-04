@@ -417,6 +417,8 @@ module Poetry
           range if range.length > 2
         end
         node["ranges"] = ranges unless ranges.empty?
+        # A run in another style can make the line taller than its owner's: no cap.
+        node.delete("maxHeight") if ranges.any? { |range| range["style"] }
         node
       end
 
@@ -1307,6 +1309,9 @@ module Poetry
         end
         hugs = node.dig("sizing", "h") == "HUG" && !node.dig("sizing", "wrap")
         node["align"] = hugging_align(ctx, node["align"]) if hugs
+        # Figma rounds an auto-sized text's height up to a whole pixel (a 19.25px line is a 20px box) and
+        # pushes what follows down: one line on a fractional line height is held to the line's own height.
+        node["maxHeight"] = line if line && (line % 1).nonzero? && run["lines"].to_i <= 1 && !node.dig("sizing", "wrap")
         role = @roles[name]
         node["property"] = role[:text] if role&.key?(:text)
         node
