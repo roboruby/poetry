@@ -6,6 +6,7 @@
 guarded:
   - app/components/poetry/ui/autocomplete/component.rb
   - app/components/poetry/ui/button/component.rb
+  - app/components/poetry/ui/calendar/component.rb
   - app/components/poetry/ui/checkbox/component.rb
   - app/components/poetry/ui/clipboard_text/component.rb
   - app/components/poetry/ui/date_field/component.rb

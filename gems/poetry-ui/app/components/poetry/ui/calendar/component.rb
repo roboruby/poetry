@@ -178,12 +178,11 @@ module Poetry
         def range? = mode == :range
         # Whether both ends of the range are chosen.
         # @api private
-        def range_complete? = !!(@range_start && @range_end)
+        def range_complete? = !@range_end.nil?
 
         # Whether the date falls inside the current range selection.
         # @api private
         def in_span?(date)
-          return false unless range?
           return date == @range_start unless range_complete?
 
           date.between?(@range_start, @range_end)
@@ -211,7 +210,7 @@ module Poetry
         def in_month?(date) = date.month == @month.month
         # Whether the date is the selected one.
         # @api private
-        def selected?(date) = @selected && date == @selected
+        def selected?(date) = date == @selected
         # Whether the date is today.
         # @api private
         def today?(date) = date == @today
@@ -331,7 +330,7 @@ module Poetry
               attrs["data-range-start"] = "" if date == @range_start
               attrs["data-range-end"] = "" if date == @range_end
               attrs["data-range-middle"] = "" if date > @range_start && date < @range_end
-            elsif @range_start && date == @range_start
+            elsif date == @range_start
               attrs["data-selected"] = ""
             end
           elsif selected?(date)

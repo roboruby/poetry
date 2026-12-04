@@ -123,6 +123,7 @@
 - A Questionnaire's `default_item:` finds a question named with a Symbol. `with_item(name: :mood, ...)` with `default_item: "mood"` opened on the first question, because the two names were compared as they were given.
 - A DatePicker in range mode shows a chosen range in the text colour. Its trigger wore the placeholder's muted colour whatever was chosen, because only a single date counted as a value.
 - A Select group given a blank label is labelled by nothing. Its `aria-labelledby` named a label element that a blank label does not render.
+- A Calendar with no date chosen says `aria-selected="false"` on its cells. Every cell carried `aria-selected=""`, which is not a value the attribute takes.
 
 ## [0.1.13] - 2026-10-13
 
