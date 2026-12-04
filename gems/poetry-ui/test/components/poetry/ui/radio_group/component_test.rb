@@ -271,6 +271,51 @@ module Poetry
 
           assert_includes error.message, "known: default, card"
         end
+
+        def test_a_group_says_only_what_it_is_and_its_valid_items_are_not_marked_invalid
+          root = doc(render_inline(Component.new(name: "plan", label: " ", "aria-labelledby": "plan-label")) do |group|
+            group.with_item(value: "monthly", label: "Monthly")
+          end.to_html).css('[data-slot="radio-group"]').first
+
+          assert_empty(%w[aria-required aria-label data-disabled].select { |name| root.key?(name) })
+          item = root.at_css('[data-slot="radio-group-item"]')
+
+          assert_empty(%w[aria-invalid disabled data-disabled].select { |name| item.key?(name) })
+        end
+
+        def test_a_group_is_named_by_a_label_or_by_any_spelling_of_an_aria_name
+          names = [{ label: "Plan" }, { "aria-label": "Plan" }, { "aria-labelledby": "plan-label" },
+                   { aria: { label: "Plan" } }, { aria: { labelledby: "plan-label" } }]
+
+          names.each do |given|
+            html = render_inline(Component.new(name: "plan", **given)) do |group|
+              group.with_item(value: "a", label: "A")
+            end
+
+            refute_nil html.at_css('[role="radiogroup"]'), given.inspect
+          end
+          assert_raises(ArgumentError) do
+            render_inline(Component.new(name: "plan", label: " ")) { |group| group.with_item(value: "a", label: "A") }
+          end
+        end
+
+        # With nothing chosen nothing is checked, an item whose value is blank included.
+        def test_a_group_with_no_value_checks_no_item
+          root = render_inline(Component.new(name: "plan", label: "Plan")) do |group|
+            group.with_item(value: "", label: "None")
+            group.with_item(value: "monthly", label: "Monthly")
+          end
+
+          assert_equal(%w[false false], root.css('[data-slot="radio-group-item"]').map { |item| item["aria-checked"] })
+        end
+
+        def test_the_controller_is_told_the_value_only_when_there_is_one
+          attribute = "data-poetry--core--radio-group-value-value"
+          chosen = doc(render_group(value: :yearly)).css('[data-slot="radio-group"]').first
+          open = doc(render_group).css('[data-slot="radio-group"]').first
+
+          assert_equal ["yearly", false], [chosen[attribute], open.key?(attribute)]
+        end
       end
     end
   end

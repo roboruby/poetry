@@ -164,6 +164,50 @@ module Poetry
           assert_match(/advisory/, rules.first)
           assert_includes rules, Component::AGENT_RULES.first
         end
+
+        def test_the_plain_input_takes_many_files_only_when_asked
+          one = render_inline(Component.new(name: "file", "data-kind": "upload")).at_css('input[type="file"]')
+          many = render_inline(Component.new(name: "files[]", multiple: true)).at_css('input[type="file"]')
+
+          assert_equal [false, true, "upload"], [one.key?("multiple"), many.key?("multiple"), one["data-kind"]]
+        end
+
+        def test_the_dropzones_real_input_carries_the_states_it_is_given
+          bare = render_inline(Component.new(variant: :dropzone, name: "f")).at_css('[data-slot="file-input-control"]')
+          full = render_inline(Component.new(variant: :dropzone, name: "f", multiple: true, directory: true,
+                                             disabled: true, invalid: true))
+                 .at_css('[data-slot="file-input-control"]')
+          states = %w[multiple webkitdirectory disabled aria-invalid]
+
+          assert_empty(states.select { |name| bare.key?(name) })
+          assert_equal([true, "true", true, "true"],
+                       [full.key?("multiple"), full["webkitdirectory"], full.key?("disabled"), full["aria-invalid"]])
+        end
+
+        def test_a_disabled_dropzone_wears_the_disabled_classes_and_an_enabled_one_does_not
+          zone = lambda do |**given|
+            render_inline(Component.new(variant: :dropzone, name: "f",
+                                        **given)).at_css('[data-slot="file-input-dropzone"]')
+          end
+
+          assert_equal Style.css(:dropzone), zone.call["class"]
+          assert_equal "#{Style.css(:dropzone)} #{Style.css(:dropzone_disabled)}", zone.call(disabled: true)["class"]
+        end
+
+        # The dropzone is named by the words it shows: its own, or the translated ones.
+        def test_a_dropzone_shows_the_prompt_given_or_the_translated_one_and_is_refused_with_no_words_at_all
+          own = render_inline(Component.new(variant: :dropzone, name: "f", prompt: "Drop the contract here"))
+          default = render_inline(Component.new(variant: :dropzone, name: "f"))
+
+          assert_includes own.text, "Drop the contract here"
+          assert_includes default.text, I18n.t("poetry.file_input.prompt")
+          I18n.backend.store_translations(:en, poetry: { file_input: { prompt: "" } })
+
+          assert_raises(ArgumentError) { render_inline(Component.new(variant: :dropzone, name: "f")) }
+          assert render_inline(Component.new(name: "f")).at_css('input[type="file"]'), "a plain input shows no prompt"
+        ensure
+          I18n.reload!
+        end
       end
     end
   end

@@ -206,7 +206,7 @@ module Poetry
           super
           @input_aria = @html_attributes.keys.grep(INPUT_ARIA).to_h { |key| [key.to_sym, @html_attributes.delete(key)] }
           nested = @html_attributes.delete("aria")
-          nested.each { |key, value| @input_aria[:"aria-#{key}"] = value } if nested.is_a?(Hash)
+          @input_aria.merge!(nested.transform_keys { |key| :"aria-#{key}" }) if nested.is_a?(Hash)
         end
 
         private :item_models, :input_id, :autocomplete_id, :list_id, :input_attributes, :content_attributes

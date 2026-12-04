@@ -215,9 +215,9 @@ module Poetry
         def input_variant_component
           Input::Component.new(
             type: "file", name: name, disabled: disabled, invalid: invalid,
-            **{ "id" => id, "accept" => accept, "multiple" => multiple || nil, "capture" => camera,
+            **{ "id" => id, "accept" => accept, "multiple" => multiple, "capture" => camera,
                 "aria-describedby" => described_by, "data-direct-upload-url" => upload_url }.compact,
-            **html_attributes.to_attributes.transform_keys(&:to_sym)
+            **html_attributes.to_attributes
           )
         end
 
