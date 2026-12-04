@@ -440,6 +440,21 @@ change. Ruled out on the way: the stroke weight of a resized icon (mira's
 icon master is already 14 px) and the variant's position on the canvas
 (an export ignores it).
 
+Text sits up to a CSS pixel apart in the two renderers, for reasons no plan
+can carry (measured with "H" in 16 styles at four sub-pixel positions):
+Chrome draws a text at its box's position rounded half up to a whole CSS
+pixel, Figma to the device pixel, so the two agree at whole pixels and
+Figma's text is a device pixel higher at a half (a Kbd or Badge centred
+in 20 px with a 15 px line). Figma also rounds an auto-sized text's height
+up to a whole pixel (19.25 to 20, 16.5 to 17, 22.75 to 23), so a title on
+a fractional line height pushes what follows down by the difference
+(Item and Radio Group 0.75 px, Item 67 px tall against 66.25). Only a
+fixed-size text keeps a fractional height, and it then stops growing as
+it is edited; moving glyphs otherwise takes paddings or line heights the
+component does not have, which the way back would read as code changes.
+Left as they are: perfect alignment would take Vega light's median from
+1.78 to 1.51 and Mira light's from 2.78 to 2.67 at best.
+
 Right after a plugin closes, a command can be lost to the long-poll it left
 open at the bridge (a 504 after the wait). `send apply` resends; ask a
 read-only eval again. Close the plugin before moving to another tab: the
