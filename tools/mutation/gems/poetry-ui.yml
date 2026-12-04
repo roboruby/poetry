@@ -9,6 +9,7 @@ guarded:
   - app/components/poetry/ui/calendar/component.rb
   - app/components/poetry/ui/checkbox/component.rb
   - app/components/poetry/ui/clipboard_text/component.rb
+  - app/components/poetry/ui/combobox/component.rb
   - app/components/poetry/ui/date_field/component.rb
   - app/components/poetry/ui/date_picker/component.rb
   - app/components/poetry/ui/date_time_field/component.rb
@@ -44,6 +45,16 @@ copied:
   - "lib/generators/**/templates/**/*.rb"
 
 ignore:
+  - id: 07fe996a3b1b
+    reason: >-
+      combobox/component.rb, the option set's initialize ends by setting
+      its highlighted id to nil: an instance variable never set reads as
+      nil too, and nothing reads what initialize returns.
+  - id: 2a1a74e4951a
+    reason: >-
+      combobox/component.rb, highlight? answers false early once an option
+      is highlighted or for a disabled one: its one caller asks only
+      whether the answer is true, and reads nil as it reads false.
   - id: 774f81696070
     reason: >-
       radio_group/component.rb, tab_stop? answers false early for an item

@@ -435,6 +435,16 @@ module Poetry
 
         # -- separators and groups -----------------------------------------------------------------
 
+        # An item takes its caller's attributes once: the class used to be
+        # read from one copy and merged from another, and came out twice.
+        def test_a_callers_class_on_an_item_is_written_once
+          item = doc(render_select do |select|
+            select.with_item(value: "a", class: "letter") { "A" }
+          end).at_css('[data-slot="select-item"]')["class"].split
+
+          assert_equal [1, "letter"], [item.count("letter"), item.last]
+        end
+
         def test_a_separator_is_an_empty_rule
           separator = doc(render_select do |select|
             select.with_item(value: "a") { "A" }

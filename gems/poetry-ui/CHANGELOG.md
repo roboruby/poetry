@@ -124,6 +124,8 @@
 - A DatePicker in range mode shows a chosen range in the text colour. Its trigger wore the placeholder's muted colour whatever was chosen, because only a single date counted as a value.
 - A Select group given a blank label is labelled by nothing. Its `aria-labelledby` named a label element that a blank label does not render.
 - A Calendar with no date chosen says `aria-selected="false"` on its cells. Every cell carried `aria-selected=""`, which is not a value the attribute takes.
+- The popup of a Combobox with `multiple: true` is as wide as its chips field. It was 28px wider: the `data-chips` state its style reads was written on the filter input, which a multiple combobox does not render, and never on the popup.
+- A class given to an item or a group of a Combobox or a Command, or to an item of a Select, is written once. A class that is not a utility (`class: "my-hook"`) came out twice.
 
 ## [0.1.13] - 2026-10-13
 

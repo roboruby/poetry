@@ -122,11 +122,12 @@ module Poetry
           option_set.add(value: @value, label: plain_label, disabled: @disabled)
 
           selected = @value == selected_value
+          given = html_attributes
           attrs = {
             "data-slot" => "select-item", "role" => "option", "tabindex" => "-1",
             "data-poetry-collection-item" => "", "data-value" => @value,
             "aria-selected" => selected.to_s,
-            "class" => Style.css(:item, class: html_attributes.delete(:class))
+            "class" => Style.css(:item, class: given.delete(:class))
           }.merge(@item_wiring)
           # Selected state: bare data-selected on the committed option,
           # nothing while unselected (absence IS the state).
@@ -136,7 +137,7 @@ module Poetry
             attrs["data-disabled"] = ""
           end
           attrs["data-text-value"] = @text_value
-          merged = Poetry::Core::HTML::Attributes.merged(attrs, html_attributes)
+          merged = Poetry::Core::HTML::Attributes.merged(attrs, given)
           # data-value is RESERVED (the native-<select> mirror matches
           # options by it) - the value: argument beats any caller spelling.
           merged["data-value"] = @value

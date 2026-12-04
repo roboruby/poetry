@@ -41,6 +41,20 @@ module Poetry
           end
         end
 
+        # A part takes its caller's attributes once: the class used to be
+        # read from one copy and merged from another, and came out twice.
+        def test_a_callers_class_on_an_item_or_a_group_is_written_once
+          html = render_command do |command|
+            command.with_item(value: "a", class: "letter") { "A" }
+            command.with_group(heading: "More", class: "letters") { |group| group.with_item(value: "b") { "B" } }
+          end
+          item = doc(html).at_css('[data-slot="command-item"]')["class"].split
+          group = doc(html).at_css('[data-slot="command-group"]')["class"].split
+
+          assert_equal [1, 1], [item.count("letter"), group.count("letters")]
+          assert_equal %w[letter letters], [item.last, group.last]
+        end
+
         def test_root_hosts_the_command_controller_with_its_values
           root = doc(render_command).css('[data-slot="command"]').first
 

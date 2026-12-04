@@ -120,10 +120,11 @@ module Poetry
         # Renders the option, registered in the set, with its wiring and highlighted state.
         def call
           item_id, highlighted = item_set.register(value: @value, disabled: @disabled)
+          given = html_attributes
           attrs = {
             "id" => item_id, "data-slot" => "command-item", "role" => "option",
             "data-poetry-collection-item" => "", "data-value" => @value,
-            "class" => Style.css(:item, class: html_attributes.delete(:class))
+            "class" => Style.css(:item, class: given.delete(:class))
           }.merge(@item_wiring)
           attrs["data-highlighted"] = "" if highlighted
           if @disabled
@@ -133,7 +134,7 @@ module Poetry
           attrs["data-keywords"] = @keywords.join(" ") if @keywords.any?
           attrs["data-filter-value"] = @filter_value if @filter_value
           attrs["data-always-render"] = "" if @always_render
-          content_tag(:div, Poetry::Core::HTML::Attributes.merged(attrs, html_attributes)) do
+          content_tag(:div, Poetry::Core::HTML::Attributes.merged(attrs, given)) do
             safe_join([label_part, shortcut_part].compact)
           end
         end
@@ -198,12 +199,13 @@ module Poetry
 
         # Renders the group with its heading and items.
         def call
+          given = html_attributes
           attrs = {
             "data-slot" => "command-group", "role" => "group", "aria-labelledby" => heading_id,
-            "class" => Style.css(:group, class: html_attributes.delete(:class))
+            "class" => Style.css(:group, class: given.delete(:class))
           }
           attrs["data-always-render"] = "" if @always_render
-          content_tag(:div, Poetry::Core::HTML::Attributes.merged(attrs, html_attributes)) do
+          content_tag(:div, Poetry::Core::HTML::Attributes.merged(attrs, given)) do
             safe_join([heading_part, *items])
           end
         end

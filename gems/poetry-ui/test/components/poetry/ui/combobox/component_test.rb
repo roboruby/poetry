@@ -38,6 +38,8 @@ module Poetry
             value = tools.find { |tool| tool["name"] == "set_value" }.dig("inputSchema", "properties", "value")
 
             assert_equal %w[next.js remix], value["enum"]
+            assert_equal %w[string], value.values_at("type")
+            assert_equal %w[anyOf description enum type], value.keys.sort
             assert_equal [{ "type" => "string", "const" => "next.js", "title" => "Next.js" },
                           { "type" => "string", "const" => "remix", "title" => "Remix" }], value["anyOf"]
             assert_equal "framework", root["data-poetry--agent--webmcp-name-value"]
@@ -48,6 +50,21 @@ module Poetry
             value = tools.find { |tool| tool["name"] == "set_value" }.dig("inputSchema", "properties", "value")
 
             refute value.key?("enum")
+          end
+        end
+
+        # With every option disabled there is nothing to list: the tool keeps
+        # its plain text value.
+        def test_webmcp_payload_lists_no_options_when_every_one_is_disabled
+          with_registrar_manifest do
+            html = render_combobox(webmcp: "framework") do |combobox|
+              combobox.with_item(value: "next.js", disabled: true) { "Next.js" }
+            end
+            root = doc(html).at_css("[data-controller~='poetry--agent--webmcp']")
+            tools = JSON.parse(root["data-poetry--agent--webmcp-tools-value"])
+            value = tools.find { |tool| tool["name"] == "set_value" }.dig("inputSchema", "properties", "value")
+
+            assert_equal %w[description type], value.keys.sort
           end
         end
 
