@@ -45,6 +45,7 @@ guarded:
   - lib/poetry/ui/chat.rb
   - lib/poetry/ui/doctor.rb
   - lib/poetry/ui/markdown_tail.rb
+  - lib/poetry/ui/theme_fidelity.rb
   - lib/poetry/ui/upstream_watch.rb
 
 # What the generators copy into an app: an app's code, not the gem's. The
@@ -56,6 +57,20 @@ copied:
   - "lib/generators/**/templates/**/*.rb"
 
 ignore:
+  - id: 6a61a7e4ff7a
+    reason: >-
+      theme_fidelity.rb, verify_selector_lists walks the two kinds of list
+      and adds to the findings it was handed: nothing reads what the walk
+      hands back, so each and map are the same here.
+  - id: a82fb80880ee
+    reason: >-
+      theme_fidelity.rb, verify_rules walks the recorded rules the same
+      way: nothing reads what the walk hands back.
+  - id: 3a18253a4adc
+    reason: >-
+      theme_fidelity.rb, snapshot_path hands back the one snapshot: it is
+      read where the candidates number exactly one, and the first of one
+      is its last.
   - id: 0bea153500da
     reason: >-
       upstream_watch.rb, scan_families walks the files of a folder and
@@ -249,6 +264,9 @@ tests:
   # The upstream watch's tokens, diff and report, judged by their own tests.
   - sources: lib/poetry/ui/upstream_watch.rb
     tests: test/poetry/ui/upstream_watch_test.rb
+  # The themes' fidelity gate, judged by its own tests on small stylesheets.
+  - sources: lib/poetry/ui/theme_fidelity.rb
+    tests: test/poetry/ui/theme_fidelity_test.rb
   # Not measured: everything but the generator tests. This entry judges
   # only what no entry above names (`rest`, see tools/mutation/settings.rb):
   # mutineer would otherwise add these tests to the ones named there.
