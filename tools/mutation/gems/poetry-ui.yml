@@ -45,6 +45,7 @@ guarded:
   - lib/poetry/ui/chat.rb
   - lib/poetry/ui/doctor.rb
   - lib/poetry/ui/markdown_tail.rb
+  - lib/poetry/ui/upstream_watch.rb
 
 # What the generators copy into an app: an app's code, not the gem's. The
 # gem's own process cannot load it (a recipe's job inherits from the app's
@@ -55,6 +56,15 @@ copied:
   - "lib/generators/**/templates/**/*.rb"
 
 ignore:
+  - id: 0bea153500da
+    reason: >-
+      upstream_watch.rb, scan_families walks the files of a folder and
+      writes each family into a hash: nothing reads what the walk hands
+      back, so each and map are the same here.
+  - id: cd91ce0df756
+    reason: >-
+      upstream_watch.rb, scan_watched_files walks a tree's files the same
+      way: nothing reads what the walk hands back.
   - id: 48c78bd6eab5
     reason: >-
       doctor.rb, hook_commands walks a settings file's pairs and keeps the
@@ -236,6 +246,9 @@ tests:
   # bin/poetry doctor, judged by its own tests: an app made for each check.
   - sources: lib/poetry/ui/doctor.rb
     tests: test/poetry/ui/doctor_test.rb
+  # The upstream watch's tokens, diff and report, judged by their own tests.
+  - sources: lib/poetry/ui/upstream_watch.rb
+    tests: test/poetry/ui/upstream_watch_test.rb
   # Not measured: everything but the generator tests. This entry judges
   # only what no entry above names (`rest`, see tools/mutation/settings.rb):
   # mutineer would otherwise add these tests to the ones named there.

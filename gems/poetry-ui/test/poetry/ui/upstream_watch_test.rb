@@ -111,6 +111,87 @@ module Poetry
         assert_includes report, "(+23 more)", "token cap keeps the report readable"
         assert_includes report, "CHANGED watched file: typeset.css"
       end
+
+      # -- a manifest read from a checkout ---------------------------------------
+
+      def checkout(files)
+        root = File.realpath(Dir.mktmpdir("upstream"))
+        files.each do |path, content|
+          FileUtils.mkdir_p(File.dirname(File.join(root, path)))
+          File.write(File.join(root, path), content)
+        end
+        root
+      end
+
+      def test_a_manifest_holds_each_familys_tokens_once_under_its_path_in_the_registry
+        root = checkout("apps/v4/registry/new-york-v4/ui/button.tsx" => %(cva("flex gap-2", { a: 'flex h-8' })\n),
+                        "apps/v4/registry/new-york-v4/ui/notes.md" => %("not-a-family"\n))
+        manifest = UpstreamWatch.build_manifest(root, pin: "abc123", generated_at: "2026-12-04")
+
+        assert_equal %w[abc123 2026-12-04], manifest.values_at("pin", "generated_at")
+        assert_equal({ "new-york-v4/ui/button" => %w[flex gap-2 h-8] }, manifest["families"])
+      ensure
+        FileUtils.remove_entry(root)
+      end
+
+      def test_a_watched_file_is_its_digest_and_one_that_is_not_there_is_nil
+        watched = UpstreamWatch::WATCHED_FILES.first
+        there = checkout(watched => "p { margin: 0 }\n")
+        gone = checkout({})
+
+        assert_equal({ watched => Digest::SHA256.hexdigest("p { margin: 0 }\n") },
+                     UpstreamWatch.build_manifest(there, pin: "a", generated_at: "b")["watched_files"])
+        assert_equal({ watched => nil },
+                     UpstreamWatch.build_manifest(gone, pin: "a", generated_at: "b")["watched_files"])
+      ensure
+        [there, gone].each { |root| FileUtils.remove_entry(root) }
+      end
+
+      # -- the diff, at its edges -----------------------------------------------------
+
+      def test_a_family_that_only_gained_or_only_lost_tokens_has_changed_and_one_that_kept_them_has_not
+        old = { "families" => { "ui/gained" => %w[a], "ui/lost" => %w[a b], "ui/kept" => %w[a] } }
+        now = { "families" => { "ui/gained" => %w[a b], "ui/lost" => %w[a], "ui/kept" => %w[a] } }
+        diff = UpstreamWatch.diff(old, now)
+
+        assert_equal({ "ui/gained" => { added: %w[b], removed: [] }, "ui/lost" => { added: [], removed: %w[b] } },
+                     diff[:changed])
+        assert UpstreamWatch.drift?(diff), "changed families alone are drift"
+      end
+
+      def test_watched_files_that_changed_are_sorted_and_one_still_there_is_not_removed
+        old = { "watched_files" => { "b.css" => "1", "a.css" => "1", "same.css" => "1", "gone.css" => "1" } }
+        now = { "watched_files" => { "b.css" => "2", "a.css" => "2", "same.css" => "1" } }
+        diff = UpstreamWatch.diff(old, now)
+
+        assert_equal [%w[a.css b.css], %w[gone.css]], diff.values_at(:watched_changed, :watched_removed)
+      end
+
+      # -- the report, at its edges ------------------------------------------------------
+
+      def test_the_report_names_what_came_and_went_and_sorts_what_changed
+        diff = { added_families: [], removed_families: %w[ui/old-thing], watched_changed: [],
+                 watched_added: %w[packages/react/src/new.ts], watched_removed: [],
+                 changed: { "ui/zebra" => { added: %w[a], removed: [] }, "ui/apple" => { added: [], removed: %w[b] } } }
+
+        assert_equal ["REMOVED upstream family: ui/old-thing (not ported)", "CHANGED: ui/apple (not ported)", "  - b",
+                      "CHANGED: ui/zebra (not ported)", "  + a", "NEW watched file: packages/react/src/new.ts"],
+                     UpstreamWatch.format_report(diff)
+      end
+
+      def test_tokens_up_to_the_cap_are_listed_and_more_are_counted
+        changed = ->(tokens) { { "ui/button" => { added: tokens, removed: [] } } }
+        report = lambda do |tokens|
+          UpstreamWatch.format_report(UpstreamWatch.diff({ "families" => { "ui/button" => [] } },
+                                                         { "families" => changed.call(tokens).transform_values do
+                                                           tokens
+                                                         end }),
+                                      token_cap: 2).last
+        end
+
+        assert_equal "  + a b", report.call(%w[a b])
+        assert_equal "  + a b (+1 more)", report.call(%w[a b c])
+      end
     end
   end
 end

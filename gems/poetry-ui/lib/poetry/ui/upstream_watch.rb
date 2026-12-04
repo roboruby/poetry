@@ -78,10 +78,7 @@ module Poetry
       # scan dirs that exist in this checkout.
       def scan_families(root)
         SCAN_DIRS.each_with_object({}) do |dir, families|
-          base = File.join(root, dir)
-          next unless Dir.exist?(base)
-
-          Dir.glob(File.join(base, "**", "*.tsx")).each do |file|
+          Dir.glob(File.join(root, dir, "**", "*.tsx")).each do |file|
             key = file.delete_prefix("#{File.join(root, "apps/v4/registry")}/").delete_suffix(".tsx")
             families[key] = extract_tokens(File.read(file))
           end
