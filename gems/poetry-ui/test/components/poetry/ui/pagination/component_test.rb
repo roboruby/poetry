@@ -100,6 +100,88 @@ module Poetry
           assert_equal "true", ellipsis["aria-hidden"]
           assert_includes ellipsis.text, "More pages"
         end
+
+        # --- where the truncation starts and ends ---
+
+        def test_every_page_shows_up_to_five_and_two_for_each_sibling
+          assert_equal (1..7).to_a, items(current: 4, total: 7)
+          assert_equal [1, :gap, 3, 4, 5, :gap, 8], items(current: 4, total: 8)
+          assert_equal (1..9).to_a, items(current: 5, total: 9, siblings: 2)
+          assert_equal [1, :gap, 3, 4, 5, 6, 7, :gap, 10], items(current: 5, total: 10, siblings: 2)
+        end
+
+        def test_the_first_and_the_last_page_appear_once_at_either_end
+          assert_equal [1, 2, :gap, 20], items(current: 1, total: 20)
+          assert_equal [1, :gap, 18, 19, 20], items(current: 19, total: 20)
+          assert_equal [1, :gap, 19, 20], items(current: 20, total: 20)
+        end
+
+        # --- the links ---
+
+        def test_only_the_current_page_is_current_and_wears_the_outline
+          links = links(current: 2, total: 3, edges: :none)
+
+          assert_equal([nil, "page", nil], links.map { |link| link["aria-current"] })
+          assert_equal(%w[ghost outline ghost], links.map { |link| link["data-variant"] })
+          assert_equal(%w[false true false], links.map { |link| link["data-active"] })
+        end
+
+        def test_an_edge_link_is_disabled_only_past_the_first_or_the_last_page
+          disabled = lambda do |current|
+            links(current: current, total: 3, pages: false).map { |link| link["aria-disabled"] }
+          end
+
+          assert_equal ["true", nil], disabled.call(1)
+          assert_equal [nil, nil], disabled.call(2)
+          assert_equal [nil, "true"], disabled.call(3)
+        end
+
+        def test_labeled_edges_show_their_words_and_icon_edges_only_name_themselves
+          labeled = links(current: 2, total: 3, pages: false)
+          icons = links(current: 2, total: 3, pages: false, edges: :icons)
+          names = ["Go to previous page", "Go to next page"]
+
+          assert_equal([%w[Previous Next], %w[default default], names],
+                       [labeled.map { |link| link.text.strip }, labeled.map { |link| link["data-size"] },
+                        labeled.map { |link| link["aria-label"] }])
+          assert_equal([["", ""], %w[icon icon], names],
+                       [icons.map { |link| link.text.strip }, icons.map { |link| link["data-size"] },
+                        icons.map { |link| link["aria-label"] }])
+        end
+
+        def test_only_labeled_edges_carry_the_edge_padding
+          padded = lambda do |**given|
+            links(current: 2, total: 3, pages: false, **given).map do |link|
+              link["class"].split & [Style.css(:edge_previous), Style.css(:edge_next)]
+            end
+          end
+
+          assert_equal [[Style.css(:edge_previous)], [Style.css(:edge_next)]], padded.call
+          assert_equal [[], []], padded.call(edges: :icons)
+        end
+
+        def test_edges_none_leaves_only_the_pages_and_pages_false_only_the_edges
+          assert_equal(%w[1 2 3], links(current: 2, total: 3, edges: :none).map { |link| link.text.strip })
+          assert_equal 2, links(current: 2, total: 3, pages: false, edges: :icons).size
+        end
+
+        def test_a_pagination_with_neither_pages_nor_edges_is_refused
+          error = assert_raises(ArgumentError) { links(current: 2, total: 3, pages: false, edges: :none) }
+
+          assert_match(/needs edges/, error.message)
+        end
+
+        private
+
+        # The entries the component works out: page numbers and gaps.
+        def items(**)
+          Component.new(path: PATH, **).items
+        end
+
+        # The links of a rendered pagination, in order.
+        def links(**)
+          render_inline(Component.new(path: PATH, **)).css('[data-slot="pagination-link"]').to_a
+        end
       end
     end
   end

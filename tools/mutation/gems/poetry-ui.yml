@@ -10,6 +10,7 @@ guarded:
   - app/components/poetry/ui/checkbox/component.rb
   - app/components/poetry/ui/clipboard_text/component.rb
   - app/components/poetry/ui/combobox/component.rb
+  - app/components/poetry/ui/command/component.rb
   - app/components/poetry/ui/date_field/component.rb
   - app/components/poetry/ui/date_picker/component.rb
   - app/components/poetry/ui/date_time_field/component.rb
@@ -19,6 +20,7 @@ guarded:
   - app/components/poetry/ui/input_group_field.rb
   - app/components/poetry/ui/native_select/component.rb
   - app/components/poetry/ui/number_field/component.rb
+  - app/components/poetry/ui/pagination/component.rb
   - app/components/poetry/ui/questionnaire/component.rb
   - app/components/poetry/ui/radio_group/component.rb
   - app/components/poetry/ui/search_field/component.rb
@@ -29,7 +31,9 @@ guarded:
   - app/components/poetry/ui/tag_group/component.rb
   - app/components/poetry/ui/textarea/component.rb
   - app/components/poetry/ui/time_field/component.rb
+  - app/components/poetry/ui/toggle_group/component.rb
   - app/components/poetry/ui/toolbar/component.rb
+  - app/components/poetry/ui/tree/component.rb
   - app/helpers/poetry/ui/components_helper.rb
   - app/helpers/poetry/ui/form_builder.rb
   - app/helpers/poetry/ui/form_builder/type_inference.rb
@@ -45,6 +49,26 @@ copied:
   - "lib/generators/**/templates/**/*.rb"
 
 ignore:
+  - id: d2489b2dd10e
+    reason: >-
+      command/component.rb, the item set's initialize ends by setting its
+      highlighted id to nil: an instance variable never set reads as nil
+      too, and nothing reads what initialize returns.
+  - id: 5d9aa6d6eb79
+    reason: >-
+      command/component.rb, highlight? answers false early once an item is
+      highlighted or for a disabled one: its one caller asks only whether
+      the answer is true, and reads nil as it reads false.
+  - id: 80cb58f0bdc4
+    reason: >-
+      tree/component.rb, with_item ends with nil so that nothing of the
+      builder is handed back: the tree's template never prints what its
+      block returns, so no other value could show either.
+  - id: 253a25b3accc
+    reason: >-
+      tree/component.rb, a child's with_item hands back the child: nothing
+      in the gem reads it, since nesting goes through the builder the
+      method yields.
   - id: 07fe996a3b1b
     reason: >-
       combobox/component.rb, the option set's initialize ends by setting

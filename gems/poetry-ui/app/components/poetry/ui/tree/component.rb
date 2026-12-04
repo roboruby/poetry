@@ -138,12 +138,12 @@ module Poetry
             "id" => row_id(index), "role" => "row", "data-value" => row.value, "data-level" => row.level,
             "aria-level" => row.level, "aria-posinset" => row.posinset,
             "aria-setsize" => row.setsize,
-            "tabindex" => index == first_visible_index ? "0" : "-1",
+            "tabindex" => index.zero? ? "0" : "-1",
             "style" => "--poetry-tree-level: #{row.level}"
           }
           attrs = element_attributes(:item, attrs)
           attrs["aria-expanded"] = row.expanded.to_s if row.expandable
-          attrs["data-expanded"] = "" if row.expandable && row.expanded
+          attrs["data-expanded"] = "" if row.expanded
           if row.disabled
             attrs["data-disabled"] = ""
             attrs["aria-disabled"] = "true"
@@ -177,12 +177,6 @@ module Poetry
         # @api private
         def tree_id
           @tree_id ||= poetry_instance_id("poetry-tree")
-        end
-
-        # The index of the first row not hidden.
-        # @api private
-        def first_visible_index
-          @first_visible_index ||= rows.index { |row| !row.hidden } || 0
         end
 
         # One flattened row (built by #flatten below).
@@ -237,7 +231,6 @@ module Poetry
         end
 
         private :root_items, :rows, :row_attributes, :toggle_attributes, :row_id, :tree_id
-        private :first_visible_index
       end
     end
   end

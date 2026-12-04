@@ -189,7 +189,7 @@ module Poetry
         # The pressed values as text, from value or values by type.
         # @api private
         def pressed_values
-          @pressed_values ||= (single? ? Array(value) : Array(values)).compact.map(&:to_s)
+          @pressed_values ||= single? ? Array(value) : values
         end
 
         # The root's attributes: this component's markup over the core default.
@@ -219,7 +219,7 @@ module Poetry
 
         # Raises for an icon-only item without a label.
         def ensure_item_name!(content, label, item_value)
-          return if label.present? || content.to_s.gsub(/<[^>]+>/, " ").strip.present?
+          return if label.present? || content.to_s.gsub(/<[^>]+>/, " ").present?
 
           raise ArgumentError,
                 "icon-only ToggleGroup item #{item_value.inspect} requires label: (the accessible name, " \

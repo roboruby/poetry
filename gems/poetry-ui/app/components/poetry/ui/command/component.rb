@@ -110,10 +110,10 @@ module Poetry
           @item_set = item_set
           @item_wiring = item_wiring
           @value = value.to_s
-          @disabled = disabled || false
-          @keywords = Array(keywords).map(&:to_s)
+          @disabled = disabled
+          @keywords = Array(keywords)
           @filter_value = filter_value
-          @always_render = always_render || false
+          @always_render = always_render
           @shortcut = shortcut
         end
 
@@ -132,7 +132,7 @@ module Poetry
             attrs["data-disabled"] = ""
           end
           attrs["data-keywords"] = @keywords.join(" ") if @keywords.any?
-          attrs["data-filter-value"] = @filter_value if @filter_value
+          attrs["data-filter-value"] = @filter_value
           attrs["data-always-render"] = "" if @always_render
           content_tag(:div, Poetry::Core::HTML::Attributes.merged(attrs, given)) do
             safe_join([label_part, shortcut_part].compact)
@@ -453,7 +453,7 @@ module Poetry
           attrs = element_attributes(:input, attrs)
           attrs["placeholder"] = placeholder if placeholder.present?
           attrs["disabled"] = true if disabled
-          attrs["aria-activedescendant"] = item_set.highlighted_id if item_set.highlighted_id
+          attrs["aria-activedescendant"] = item_set.highlighted_id
           attrs.merge!(input_aria_attributes)
           attrs
         end
@@ -537,9 +537,7 @@ module Poetry
 
         # The aria attributes pulled off the root for the input.
         def input_aria_attributes
-          INPUT_ARIA_KEYS.each_with_object({}) do |key, attrs|
-            attrs["aria-#{key}"] = @input_aria[key] unless @input_aria[key].nil?
-          end
+          INPUT_ARIA_KEYS.to_h { |key| ["aria-#{key}", @input_aria[key]] }
         end
 
         # The wiring every item carries, memoized.
