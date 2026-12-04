@@ -4601,7 +4601,7 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/ui/calendar/component.rb",
-          "line": 267
+          "line": 266
         },
         {
           "name": "week_numbers",
