@@ -6,10 +6,11 @@ module Mutation
   # A gem's own settings for its mutation runs, in tools/mutation/gems/<gem>.yml.
   # Most gems have none. The file is mutineer's config (its `tests:` map of
   # sources to the tests that may judge them, its `ignore:` entries, each
-  # with an id and a reason) and two keys of ours. `guarded` is the files the
+  # with an id and a reason) and three keys of ours. `guarded` is the files the
   # gem holds at no survivors (bin/mutation <gem> --guarded). `copied` is the
   # files its generators copy into an app: an app's code, which the gem's own
-  # process cannot load, so a run of the whole gem leaves them out.
+  # process cannot load, so a run of the whole gem leaves them out. `rest: true`
+  # on an entry of the map makes it judge only what no other entry names.
   #
   # The settings live here and not in the gem, so no gem packages them. For a
   # run they are written into the gem's directory as .mutineer.yml, which is
@@ -33,11 +34,39 @@ module Mutation
     # @param dir [String] the gem's directory in the tree of the run
     # @return [Gem]
     def install(gem, dir)
-      own = File.exist?(path(gem)) ? YAML.safe_load_file(path(gem)) : {}
+      own = read(gem)
       guarded, copied = %w[guarded copied].map { |key| Array(own.delete(key)) }
+      spell_out_the_rest(Array(own["tests"]), dir)
       target = File.join(dir, ".mutineer.yml")
       own.empty? ? FileUtils.rm_f(target) : File.write(target, YAML.dump(own))
       Gem.new(guarded, own.key?("tests"), copied)
+    end
+
+    # @param gem [String]
+    # @return [Hash] the gem's settings as they are written, or none
+    def read(gem)
+      File.exist?(path(gem)) ? YAML.safe_load_file(path(gem)) : {}
+    end
+
+    # mutineer joins the tests of every entry a source matches, so a wide
+    # entry beside a narrow one adds its tests to the narrow one's. An entry
+    # marked `rest: true` is written out file by file, without the files the
+    # other entries match.
+    #
+    # @param entries [Array<Hash>] the `tests:` map, changed in place
+    # @param dir [String] the gem's directory in the tree of the run
+    # @return [void]
+    def spell_out_the_rest(entries, dir)
+      rest, named = entries.partition { |entry| entry.delete("rest") }
+      taken = named.flat_map { |entry| files(entry, dir) }
+      rest.each { |entry| entry["sources"] = files(entry, dir) - taken }
+    end
+
+    # @param entry [Hash] one entry of the map
+    # @param dir [String]
+    # @return [Array<String>] the files its sources match, sorted
+    def files(entry, dir)
+      Array(entry["sources"]).flat_map { |glob| Dir.glob(glob, base: dir) }.sort
     end
   end
 end

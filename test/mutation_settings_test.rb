@@ -10,6 +10,16 @@ require_relative "../tools/mutation/runner"
 class MutationSettingsTest < Minitest::Test
   GEMS = File.expand_path("../gems", __dir__)
   Settings = Mutation::Settings
+  # A map with one file named and an entry for the rest.
+  REST = <<~YAML
+    tests:
+      - sources: lib/a.rb
+        tests: test/a_test.rb
+      - sources:
+          - "lib/**/*.rb"
+        tests: "test/**/*_test.rb"
+        rest: true
+  YAML
 
   def test_a_gem_s_settings_are_written_where_mutineer_reads_them_without_our_own_keys
     own = "guarded:\n  - lib/a.rb\ncopied:\n  - lib/templates/**/*.rb\n" \
@@ -29,6 +39,19 @@ class MutationSettingsTest < Minitest::Test
 
       assert_equal [[], false, []], Settings.install("no-such-gem", dir).to_a
       refute_path_exists File.join(dir, ".mutineer.yml")
+    end
+  end
+
+  # mutineer joins the tests of every entry a source matches. The entry
+  # marked as the rest is written out without what the others name.
+  def test_an_entry_marked_as_the_rest_judges_only_what_no_other_entry_names
+    with_settings(REST) do |dir|
+      touch(dir, "lib/a.rb", "lib/b.rb", "lib/deep/c.rb")
+      Settings.install("fake", dir)
+
+      assert_equal [{ "sources" => "lib/a.rb", "tests" => "test/a_test.rb" },
+                    { "sources" => %w[lib/b.rb lib/deep/c.rb], "tests" => "test/**/*_test.rb" }],
+                   YAML.safe_load_file(File.join(dir, ".mutineer.yml"))["tests"]
     end
   end
 
@@ -53,6 +76,14 @@ class MutationSettingsTest < Minitest::Test
   # The globs a settings file holds: of the tests it maps, and of the files copied into an app.
   def globs_of(own)
     Array(own["tests"]).flat_map { |entry| Array(entry["tests"]) } + Array(own["copied"])
+  end
+
+  # Empty files at those paths under dir.
+  def touch(dir, *files)
+    files.each do |file|
+      FileUtils.mkdir_p(File.join(dir, File.dirname(file)))
+      FileUtils.touch(File.join(dir, file))
+    end
   end
 
   # A settings file for a gem named fake, put where Settings looks, for the block.
