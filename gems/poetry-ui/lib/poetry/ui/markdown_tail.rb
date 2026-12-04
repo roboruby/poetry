@@ -44,7 +44,7 @@ module Poetry
         def close(text)
           text = text.to_s
           head, tail = split(text)
-          return text if tail.nil? || tail.strip.empty?
+          return text if tail.nil?
 
           head + table(inline(tail))
         end
@@ -161,7 +161,7 @@ module Poetry
               index = close_at + run.length
             elsif char == "]" && block[index + 1] == "("
               close_at = block.index(")", index + 2)
-              return marks(unlinked(block, index)) if close_at.nil? && block[(index + 2)..].match?(ADDRESS)
+              return marks(unlinked(block, index)) if close_at.nil? && link?(block, index)
 
               index = close_at ? close_at + 1 : index + 1
             elsif MARKS.key?(char)
@@ -187,12 +187,17 @@ module Poetry
           finish("#{written}#{" " if written.end_with?("`")}#{run}#{block[written.length..]}", opened, cuts)
         end
 
+        # Whether the "](" at that bracket is a link's, still being written:
+        # a label opens before it, and what follows is an address as far as
+        # it goes. Anything else is prose that happens to hold "](".
+        def link?(block, bracket)
+          block.rindex("[", bracket) && block[(bracket + 2)..].match?(ADDRESS)
+        end
+
         # The block with a link whose address is still being written
         # reduced to its label (an image, to nothing).
         def unlinked(block, bracket)
           opener = block.rindex("[", bracket)
-          return block[0, bracket] + block[(bracket + 1)..].delete_prefix("(") if opener.nil?
-
           label = block[(opener + 1)...bracket]
           image = opener.positive? && block[opener - 1] == "!"
           image ? block[0, opener - 1] : block[0, opener] + label
@@ -204,7 +209,7 @@ module Poetry
         def mark(block, index, run, opened, cuts)
           char = run[0]
           return if run.length > MARKS.fetch(char) || rule?(block, index, run)
-          return half_struck(block, index, run, opened, cuts) if char == "~" && run.length == 1
+          return half_struck(block, index, opened, cuts) if char == "~" && run.length == 1
 
           before = index.zero? ? " " : block[index - 1]
           after = block[index + run.length] || " "
@@ -216,56 +221,45 @@ module Poetry
           elsif opens
             opened << { mark: run, at: index }
           elsif index + run.length == block.rstrip.length
-            half_closed(block, index, run, opened, cuts)
-          end
-        end
-
-        # One tilde is not a mark, unless it is the first of the two that
-        # close a strikethrough, at the very end.
-        def half_struck(block, index, run, opened, cuts)
-          closing = index + 1 == block.rstrip.length && opened.last&.fetch(:mark) == "~~" && block[index - 1] !~ /\s/
-          half_closed(block, index, run, opened, cuts) if closing
-        end
-
-        # A thematic break: a line of nothing but three or more of the mark.
-        def rule?(block, index, run)
-          line_start = (block.rindex("\n", index) || -1) + 1
-          line_end = block.index("\n", index) || block.length
-          run.length >= 3 && block[line_start...line_end].strip == run
-        end
-
-        # A run at the end that is the start of the closing mark (one star
-        # of two) completes it; any other is taken out.
-        def half_closed(block, index, run, opened, cuts)
-          last = opened.last
-          if last && last[:mark][0] == run[0] && run.length < last[:mark].length && block[index - 1] !~ /\s/
-            opened.pop
-            cuts << [block.length, last[:mark][run.length..]]
-          else
             cuts << [index, run.length]
           end
         end
 
-        # Applies what the scan decided: the runs to take out, the half
-        # closers to complete, then a closer for each mark still open,
-        # innermost first, before any trailing whitespace. A mark with
-        # nothing after it is taken out instead.
+        # One tilde is not a mark, unless it may be the first of the two that
+        # close a strikethrough: at the very end, with that mark the last
+        # one opened. It is taken out for now, as half a closing mark is.
+        def half_struck(block, index, opened, cuts)
+          closing = index + 1 == block.rstrip.length && opened.last&.fetch(:mark) == "~~"
+          cuts << [index, 1] if closing
+        end
+
+        # A thematic break the block ends on: a last line of nothing but
+        # three or more of the mark. (One with a line after it neither opens
+        # nor closes a mark, and needs no telling apart.)
+        def rule?(block, index, run)
+          line_start = (block.rindex("\n", index) || -1) + 1
+          run.length >= 3 && block[line_start..].strip == run
+        end
+
+        # Applies what the scan decided: the run to take out, then a closer
+        # for each mark still open, innermost first, before any trailing
+        # whitespace. Half of a closing mark is such a run: with it out, the
+        # mark it would have closed is closed whole. A mark with nothing
+        # after it is taken out instead, and so is one whose every follower
+        # was.
         def finish(block, opened, cuts)
+          body = block.dup
+          cuts.each { |at, length| body[at, length] = "" }
           closers = +""
           opened.reverse_each do |entry|
-            rest = block[(entry[:at] + entry[:mark].length)..]
-            if rest.strip.empty?
-              cuts << [entry[:at], entry[:mark].length]
+            if body[(entry[:at] + entry[:mark].length)..].strip.empty?
+              body[entry[:at], entry[:mark].length] = ""
             else
               closers << entry[:mark]
             end
           end
-          additions, removals = cuts.partition { |_at, what| what.is_a?(String) }
-          body = block.dup
-          removals.sort.reverse_each { |at, length| body[at, length] = "" }
-          completed = additions.map(&:last).join
           stripped = body.rstrip
-          stripped + completed + closers + body[stripped.length..]
+          stripped + closers + body[stripped.length..]
         end
 
         # A table's first row with no delimiter row under it yet is given
