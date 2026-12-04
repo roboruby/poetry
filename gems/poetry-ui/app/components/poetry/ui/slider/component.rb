@@ -275,7 +275,7 @@ module Poetry
             "aria-valuenow" => number(thumb_values[index]),
             "aria-orientation" => orientation
           }
-          attrs["aria-valuetext"] = thumb_text(index) if value_text.present?
+          attrs["aria-valuetext"] = thumb_text(index)
           attrs["aria-label"] = thumb_label(index) if thumb_label(index).present?
           attrs["aria-labelledby"] = labelled_by if labelled_by.present?
           attrs["aria-describedby"] = described_by if described_by.present?
@@ -308,10 +308,7 @@ module Poetry
 
         # A value's position along the track as a percentage.
         def percent(value)
-          span = max - min
-          return 0 if span <= 0
-
-          ((value - min) / span * 100).round(4)
+          ((value - min) / (max - min) * 100).round(4)
         end
 
         # The custom properties placing the filled range.
