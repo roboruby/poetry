@@ -19320,7 +19320,7 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/ui/pagination/component.rb",
-          "line": 159
+          "line": 158
         },
         {
           "name": "siblings",
@@ -28470,7 +28470,7 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/ui/tree/component.rb",
-          "line": 212
+          "line": 206
         }
       ],
       "constants": []
