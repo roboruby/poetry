@@ -362,6 +362,104 @@ module Poetry
           assert_includes html, "cn-select-trigger"
           assert_includes html, "cn-select-content"
         end
+
+        # -- what a select says only when it is so ---------------------------------------
+
+        def test_a_plain_select_and_its_items_say_nothing_they_were_not_given
+          fragment = doc(render_inline(Component.new("aria-label": "Fruit", name: "", placeholder: "")) do |select|
+            select.with_item(value: "apple", "data-value": "spoofed") { "Apple" }
+          end.to_html)
+          native = fragment.css('[data-slot="select-native"]').first
+          item = fragment.css('[data-slot="select-item"]').first
+
+          assert_equal "apple", item["data-value"], "an item's value is its own, whatever a caller spells"
+
+          assert_empty(%w[name required disabled].select { |name| native.key?(name) })
+          assert_empty(%w[aria-disabled data-disabled data-text-value data-selected].select { |name| item.key?(name) })
+          assert_equal [false, false, false],
+                       [fragment.css('[data-slot="select-trigger"]').first.key?("disabled"),
+                        fragment.css('[data-slot="select"]').first.key?("dir"),
+                        fragment.css('[data-slot="select-value"]').first.key?("data-placeholder")]
+          refute native.css("option").last.key?("disabled")
+        end
+
+        def test_a_disabled_item_is_a_disabled_option_of_the_native_select
+          fragment = doc(render_select do |select|
+            select.with_item(value: "apple") { "Apple" }
+            select.with_item(value: "kiwi", disabled: true) { "Kiwi" }
+          end)
+
+          assert_equal([false, true],
+                       fragment.css('[data-slot="select-native"] option:not([value=""])').map do |o|
+                         o.key?("disabled")
+                       end)
+          assert_equal([nil, "true"], fragment.css('[data-slot="select-item"]').map { |item| item["aria-disabled"] })
+        end
+
+        def test_the_native_select_has_a_blank_option_unless_a_value_is_chosen_and_no_placeholder_is_shown
+          blank = lambda do |**given|
+            fragment = doc(render_inline(Component.new("aria-label": "Fruit", **given)) do |select|
+              select.with_item(value: "apple") { "Apple" }
+            end.to_html)
+            fragment.css('[data-slot="select-native"] option[value=""]').map { |option| option.key?("selected") }
+          end
+
+          assert_equal [true], blank.call
+          assert_empty blank.call(value: "apple")
+          assert_equal [false], blank.call(value: "apple", placeholder: "Pick")
+          assert_equal [true], blank.call(placeholder: "Pick")
+        end
+
+        def test_multiple_is_refused_under_either_kind_of_key
+          assert_raises(ArgumentError) { Component.new("multiple" => true, "aria-label": "Fruit") }
+        end
+
+        # -- names ------------------------------------------------------------------------------
+
+        def test_a_select_is_named_by_aria_given_flat_or_nested_and_the_list_by_the_same_label
+          flat = doc(render_inline(Component.new("aria-labelledby": "fruit-label", "data-kind": "fruit")) do |select|
+            select.with_item(value: "apple") { "Apple" }
+          end.to_html)
+          nested = doc(render_inline(Component.new(aria: { label: "Fruit" })) do |select|
+            select.with_item(value: "apple") { "Apple" }
+          end.to_html)
+          trigger = flat.css('[data-slot="select-trigger"]').first
+
+          assert_equal %w[fruit-label fruit-label fruit],
+                       [trigger["aria-labelledby"], flat.css('[data-slot="select-viewport"]').first["aria-labelledby"],
+                        flat.css('[data-slot="select"]').first["data-kind"]]
+          assert_equal "Fruit", nested.css('[data-slot="select-trigger"]').first["aria-label"]
+          assert_equal nested.css('[data-slot="select-trigger"]').first["id"],
+                       nested.css('[data-slot="select-viewport"]').first["aria-labelledby"]
+        end
+
+        # -- separators and groups -----------------------------------------------------------------
+
+        def test_a_separator_is_an_empty_rule
+          separator = doc(render_select do |select|
+            select.with_item(value: "a") { "A" }
+            select.with_separator(class: "mine")
+          end).css('[data-slot="select-separator"]').first
+
+          assert_equal ["", "true"], [separator.inner_html, separator["aria-hidden"]]
+          assert_includes separator["class"].split, "mine"
+        end
+
+        def test_a_group_is_labelled_by_its_heading_or_its_label_and_by_nothing_without_words
+          groups = doc(render_select(value: "kiwi") do |select|
+            select.with_group(heading: "Fruits") { |group| group.with_item(value: "kiwi") { "Kiwi" } }
+            select.with_group { |group| group.with_item(value: "leek") { "Leek" } }
+            select.with_group(label: "") { |group| group.with_item(value: "corn") { "Corn" } }
+          end).css('[data-slot="select-group"]')
+
+          assert_equal ["Fruits"], groups.css('[data-slot="select-label"]').map(&:text)
+          assert_match(/\Apoetry-select-group-\h+-label\z/, groups.first["aria-labelledby"])
+          assert_equal groups.first["aria-labelledby"], groups.css('[data-slot="select-label"]').first["id"]
+          assert_equal([true, false, false], groups.map { |group| group.key?("aria-labelledby") })
+          assert_equal(%w[kiwi], groups.css('[data-slot="select-item"][data-selected]').map do |item|
+            item["data-value"]
+          end)
+        end
       end
     end
   end

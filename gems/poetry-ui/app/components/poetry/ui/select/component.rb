@@ -111,17 +111,17 @@ module Poetry
           @option_set = option_set
           @selected_value = selected_value
           @value = value.to_s
-          @disabled = disabled || false
+          @disabled = disabled
           @text_value = text_value
         end
 
         # Renders the option, registered in the set, marked selected when it matches.
         def call
-          label_html = content || "".html_safe
+          label_html = content
           plain_label = (@text_value.presence || ActionView::Base.full_sanitizer.sanitize(label_html.to_s)).squish
           option_set.add(value: @value, label: plain_label, disabled: @disabled)
 
-          selected = selected_value.present? && @value == selected_value
+          selected = @value == selected_value
           attrs = {
             "data-slot" => "select-item", "role" => "option", "tabindex" => "-1",
             "data-poetry-collection-item" => "", "data-value" => @value,
@@ -135,7 +135,7 @@ module Poetry
             attrs["aria-disabled"] = "true"
             attrs["data-disabled"] = ""
           end
-          attrs["data-text-value"] = @text_value if @text_value
+          attrs["data-text-value"] = @text_value
           merged = Poetry::Core::HTML::Attributes.merged(attrs, html_attributes)
           # data-value is RESERVED (the native-<select> mirror matches
           # options by it) - the value: argument beats any caller spelling.
@@ -427,13 +427,13 @@ module Poetry
         # The selected value as text.
         # @api private
         def selected_value
-          @selected_value ||= value.presence.to_s
+          @selected_value ||= value.to_s
         end
 
         # The selected option's label, or nil.
         # @api private
         def selected_label
-          option_set.label_for(selected_value) if selected_value.present?
+          option_set.label_for(selected_value)
         end
 
         # The serialization truth: a real <select> carrying name/required/
@@ -547,9 +547,7 @@ module Poetry
 
         # The aria attributes pulled off the root for the trigger.
         def trigger_aria_attributes
-          TRIGGER_ARIA_KEYS.each_with_object({}) do |key, attrs|
-            attrs["aria-#{key}"] = @trigger_aria[key] unless @trigger_aria[key].nil?
-          end
+          TRIGGER_ARIA_KEYS.to_h { |key| ["aria-#{key}", @trigger_aria[key]] }
         end
 
         # The value DISPLAY: server-rendered selected-option label (no
@@ -573,12 +571,11 @@ module Poetry
         def native_options
           rendered = []
           if placeholder.present? || selected_label.nil?
-            rendered << tag.option(placeholder.to_s, value: "", selected: selected_label.nil? || nil)
+            rendered << tag.option(placeholder.to_s, value: "", selected: selected_label.nil?)
           end
           option_set.entries.each do |entry|
             rendered << tag.option(entry.label, value: entry.value,
-                                                selected: entry.value == selected_value || nil,
-                                                disabled: entry.disabled || nil)
+                                                selected: entry.value == selected_value, disabled: entry.disabled)
           end
           safe_join(rendered)
         end
@@ -634,7 +631,7 @@ module Poetry
         # Renders the group with its label and items.
         def call
           attrs = { "data-slot" => "select-group", "role" => "group", "class" => "cn-select-group" }
-          attrs["aria-labelledby"] = label_id if @label_text
+          attrs["aria-labelledby"] = label_id if @label_text.present?
           content_tag(:div, Poetry::Core::HTML::Attributes.merged(attrs, html_attributes)) do
             safe_join([label_part, *items].compact)
           end

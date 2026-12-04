@@ -20,6 +20,7 @@ guarded:
   - app/components/poetry/ui/questionnaire/component.rb
   - app/components/poetry/ui/radio_group/component.rb
   - app/components/poetry/ui/search_field/component.rb
+  - app/components/poetry/ui/select/component.rb
   - app/components/poetry/ui/sensitive_input/component.rb
   - app/components/poetry/ui/slider/component.rb
   - app/components/poetry/ui/switch/component.rb
