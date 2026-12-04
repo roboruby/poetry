@@ -12849,7 +12849,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/dictionary_fidelity.rb",
-          "line": 238
+          "line": 237
         },
         {
           "name": "diff",
@@ -12931,7 +12931,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/dictionary_fidelity.rb",
-          "line": 334
+          "line": 335
         },
         {
           "name": "snapshot_path",
@@ -12956,7 +12956,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/dictionary_fidelity.rb",
-          "line": 342
+          "line": 343
         },
         {
           "name": "verify",
@@ -12988,7 +12988,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/dictionary_fidelity.rb",
-          "line": 254
+          "line": 253
         },
         {
           "name": "write_snapshot",
@@ -13027,7 +13027,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/dictionary_fidelity.rb",
-          "line": 310
+          "line": 309
         }
       ],
       "constants": [
@@ -26543,7 +26543,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/ui/theme_fidelity.rb",
-          "line": 113
+          "line": 110
         },
         {
           "name": "diff",
@@ -26570,7 +26570,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/ui/theme_fidelity.rb",
-          "line": 87
+          "line": 84
         },
         {
           "name": "parse_css",
@@ -26615,7 +26615,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/theme_fidelity.rb",
-          "line": 194
+          "line": 191
         },
         {
           "name": "verify",
@@ -26635,7 +26635,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/ui/theme_fidelity.rb",
-          "line": 127
+          "line": 124
         },
         {
           "name": "write_snapshot",
@@ -26669,7 +26669,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/ui/theme_fidelity.rb",
-          "line": 178
+          "line": 175
         }
       ],
       "constants": [
