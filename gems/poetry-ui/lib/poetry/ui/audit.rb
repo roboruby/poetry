@@ -164,13 +164,21 @@ module Poetry
       # The design tier over the page templates (mail has no tokens).
       def design_findings(templates)
         templates.reject { |path| Poetry::Core::Check.mail_template?(path, root: @root) }.flat_map do |path|
-          Poetry::Core::DesignLint.lint(File.read(path, encoding: "UTF-8"), file: relative(path))
+          Poetry::Core::DesignLint.lint(text(path), file: relative(path))
         end
       end
 
       # One template's token counts.
       def token_scan(path)
-        Poetry::Core::Audit::Tokens.scan(File.read(path, encoding: "UTF-8"), catalog: @catalog)
+        Poetry::Core::Audit::Tokens.scan(text(path), catalog: @catalog)
+      end
+
+      # A file's text; none when it is not valid UTF-8. The check reports
+      # such a file as unreadable, and the readers here have nothing to
+      # read in it.
+      def text(path)
+        source = File.read(path, encoding: "UTF-8")
+        source.valid_encoding? ? source : ""
       end
 
       # Herb's render graph over the app: partials nothing renders, static
@@ -183,7 +191,7 @@ module Poetry
         result.render_calls.each do |call|
           next unless call[:partial] && !call[:dynamic]
 
-          target = result.partial_files[call[:partial]]
+          target = partial_file(result, call)
           graph[relative(call[:file])] << relative(target) if target
         end
         {
@@ -191,12 +199,27 @@ module Poetry
           "unused" => result.unused.map { |name, file| { "partial" => name, "file" => relative(file) } }
                             .sort_by { |row| row["file"] },
           "unresolved" => result.unresolved.map { |call| render_call(call) },
-          "dynamic" => result.dynamic_calls.map { |call| render_call(call) },
+          "dynamic" => dynamic_renders(result).map { |call| render_call(call) },
           "graph" => graph
         }
       rescue LoadError, StandardError => e
         { "available" => false, "reason" => "#{e.class}: #{e.message}", "unused" => [], "unresolved" => [],
           "dynamic" => [], "graph" => {} }
+      end
+
+      # The file a render call's partial is. A name with no folder is the
+      # partial of that name beside the template that renders it, which is
+      # how the analyzer reads it for its own lists.
+      def partial_file(result, call)
+        folder = File.dirname(call[:file]).delete_prefix("#{result.view_root}/")
+        result.partial_files[File.join(folder, call[:partial])] || result.partial_files[call[:partial]]
+      end
+
+      # The renders static analysis cannot follow: a name with an
+      # interpolation in it (the analyzer's own list) and a target that is
+      # no literal at all, in the order they are written.
+      def dynamic_renders(result)
+        result.render_calls.select { |call| call[:dynamic] || result.dynamic_calls.include?(call) }
       end
 
       # The analyzer's result. Its own file walk forks through the
@@ -261,7 +284,7 @@ module Poetry
       # Every edge in the app's templates, helpers and controllers.
       def edge_records
         paths(EDGE_GLOB).flat_map do |path|
-          Poetry::Core::Audit::Edges.scan(File.read(path, encoding: "UTF-8"), file: relative(path))
+          Poetry::Core::Audit::Edges.scan(text(path), file: relative(path))
         end
       end
 

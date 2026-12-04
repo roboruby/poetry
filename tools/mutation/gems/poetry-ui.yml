@@ -41,6 +41,7 @@ guarded:
   - app/helpers/poetry/ui/toast_stream_actions.rb
   - lib/poetry/ui/attachment_broadcasts.rb
   - lib/poetry/ui/attachment_lifecycle.rb
+  - lib/poetry/ui/audit.rb
   - lib/poetry/ui/chat.rb
   - lib/poetry/ui/markdown_tail.rb
 
@@ -53,6 +54,22 @@ copied:
   - "lib/generators/**/templates/**/*.rb"
 
 ignore:
+  - id: 72e2913f6b87
+    reason: >-
+      audit.rb, partials_report requires Herb's render analyzer: the tests
+      stand in for that analyzer and have to load it first, so in a test
+      process the audit's own require finds it loaded.
+  - id: a0575b083f13
+    reason: >-
+      audit.rb, render_analysis asks whether the analyzer has the private
+      seam for templates read here. Asked about public methods only, the
+      analyzer runs its own walk, which gives the same result in a bundle
+      that holds the parallel gem, as the gem's own does.
+  - id: 6ce5d5fa563e
+    reason: >-
+      audit.rb, render_analysis with the analyzer's own walk taken every
+      time: the same result as the templates read here, in a bundle that
+      holds the parallel gem. The seam is for a host without it.
   - id: 887c36b5d0d7
     reason: >-
       attachment_broadcasts.rb, broadcast_blob walks a blob's attachments
@@ -195,6 +212,12 @@ tests:
   # The chat replay's script and timeline, judged by their own tests.
   - sources: lib/poetry/ui/chat.rb
     tests: test/poetry/ui/chat_test.rb
+  # The audit of an app, judged by its own tests: over the dummy app, and
+  # over a small app written for it.
+  - sources: lib/poetry/ui/audit.rb
+    tests:
+      - test/poetry/ui/audit_test.rb
+      - test/poetry/ui/audit_app_test.rb
   # Not measured: everything but the generator tests. This entry judges
   # only what no entry above names (`rest`, see tools/mutation/settings.rb):
   # mutineer would otherwise add these tests to the ones named there.
