@@ -41,6 +41,7 @@ guarded:
   - app/helpers/poetry/ui/toast_stream_actions.rb
   - lib/poetry/ui/attachment_broadcasts.rb
   - lib/poetry/ui/attachment_lifecycle.rb
+  - lib/poetry/ui/chat.rb
   - lib/poetry/ui/markdown_tail.rb
 
 # What the generators copy into an app: an app's code, not the gem's. The
@@ -191,6 +192,9 @@ tests:
     tests: test/poetry/ui/attachment_lifecycle_test.rb
   - sources: lib/poetry/ui/attachment_broadcasts.rb
     tests: test/poetry/ui/attachment_broadcasts_test.rb
+  # The chat replay's script and timeline, judged by their own tests.
+  - sources: lib/poetry/ui/chat.rb
+    tests: test/poetry/ui/chat_test.rb
   # Not measured: everything but the generator tests. This entry judges
   # only what no entry above names (`rest`, see tools/mutation/settings.rb):
   # mutineer would otherwise add these tests to the ones named there.

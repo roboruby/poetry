@@ -119,6 +119,105 @@ module Poetry
         assert_equal :done, script.segments[1].final_parts[1][:state]
         assert_equal :denied, script.segments[3].final_parts(approved: false)[1][:state]
       end
+
+      # -- the script's other forms ---------------------------------------------
+
+      test "a user segment never pauses and its final parts are its text" do
+        first = script.segments.first
+
+        refute_predicate first, :pause?
+        assert_equal [{ kind: :text, text: "What's the weather in Tokyo?" }], first.final_parts
+      end
+
+      test "an assistant turn given as text is one streamed text part, and one given nothing is empty" do
+        spoken = Chat.script { assistant "Hello there" }.segments.first
+
+        assert_equal [{ kind: :text, text: "Hello there", state: :done }], spoken.final_parts
+        assert_empty Chat.script { assistant }.segments.first.frames
+      end
+
+      test "the writer chains" do
+        turn = Chat.script do
+          assistant { |w| w.text("First.").reasoning("Think.").tool("getWeather", input: {}).text("Done.") }
+        end.segments.first
+
+        assert_equal(%i[text reasoning tool text], turn.final_parts.map { |part| part[:kind] })
+      end
+
+      # -- text ---------------------------------------------------------------------
+
+      test "a part's delay is the one given, or thirty milliseconds" do
+        frames = Chat.script do
+          assistant do |w|
+            w.text "one two three four", delay_ms: 5
+            w.text "five"
+          end
+        end.segments.first.frames
+
+        assert_equal [5, 5, 30], frames.map(&:sleep_ms)
+      end
+
+      test "an empty text part is done at once and adds no frame" do
+        frames = Chat.script do
+          assistant do |w|
+            w.text ""
+            w.text "Hi"
+          end
+        end.segments.first.frames
+
+        assert_equal 1, frames.size
+        assert_equal [{ kind: :text, text: "", state: :done }, { kind: :text, text: "Hi", state: :done }],
+                     frames.last.parts
+      end
+
+      # -- tools ------------------------------------------------------------------------
+
+      test "a plain tool loads with no output, then is done with it" do
+        frames = Chat.script do
+          assistant { |w| w.tool("getWeather", input: { city: "Tokyo" }, output: { temp: 21 }, sleep_ms: 500) }
+        end.segments.first.frames
+
+        assert_equal([[:loading, nil, 0], [:done, { temp: 21 }, 500]],
+                     frames.map { |frame| [*frame.parts.last.values_at(:state, :output), frame.sleep_ms] })
+      end
+
+      test "a tool scripted as denied ends denied" do
+        frames = Chat.script { assistant { |w| w.tool("delete", input: {}, denied: true) } }.segments.first.frames
+
+        assert_equal(%i[loading denied], frames.map { |frame| frame.parts.last[:state] })
+      end
+
+      # -- the pause for approval ------------------------------------------------------------
+
+      test "a turn that ends on its approval tool still shows the request" do
+        turn = Chat.script do
+          assistant do |w|
+            w.text "Shall I?"
+            w.text "It is quick."
+            w.tool("book", input: {}, approval: true, output: { ok: true })
+          end
+        end.segments.first
+
+        assert_equal [3, :awaiting_approval], [turn.frames.last.parts.size, turn.frames.last.parts.last[:state]]
+      end
+
+      test "a decision changes the tool that asked and nothing before it" do
+        turn = Chat.script do
+          assistant do |w|
+            w.tool("lookUp", input: {}, output: { found: 1 })
+            w.tool("book", input: {}, approval: true, output: { ok: true })
+            w.text "Booked."
+          end
+        end.segments.first
+        denied = turn.final_parts(approved: false)
+        approved = turn.final_parts(approved: true)
+
+        assert_equal([[:done, { found: 1 }], [:denied, nil]], denied.map { |part| part.values_at(:state, :output) })
+        assert_equal([%i[tool done], %i[tool done], %i[text done]], approved.map do |part|
+          part.values_at(:kind, :state)
+        end)
+        assert_equal [{ ok: true }, false], [approved[1][:output], approved.last.key?(:output)]
+      end
     end
   end
 end

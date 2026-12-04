@@ -161,13 +161,13 @@ module Poetry
         # Whether any tool part requests approval (pausing the segment).
         #
         # @return [Boolean]
-        def pause? = @parts.any? { |part| part[:kind] == :tool && part[:approval] }
+        def pause? = @parts.any? { |part| part[:approval] }
 
         # Frames up to (and including) the pause, or the whole turn.
         #
         # @return [Array<Frame>]
         def frames
-          compile(@parts.take_while.with_index { |_part, i| i.zero? || !pause_before?(i) })
+          compile(@parts.take_while.with_index { |_part, i| !pause_before?(i) })
         end
 
         # Frames AFTER the pause point, resolved by the decision. Versions
@@ -183,7 +183,7 @@ module Poetry
           raise Error, "turn has no approval pause" unless pause?
 
           resolved = @parts.map do |part|
-            next part unless part[:kind] == :tool && part[:approval]
+            next part unless part[:approval]
 
             part.merge(state: approved ? :done : :denied,
                        output: approved ? part[:output] : nil)
@@ -196,13 +196,13 @@ module Poetry
 
         # The index of the first tool part awaiting approval, or nil.
         def pause_index
-          @parts.index { |part| part[:kind] == :tool && part[:approval] }
+          @parts.index { |part| part[:approval] }
         end
 
         # Whether a tool awaiting approval precedes the index.
         def pause_before?(index)
           before = @parts.first(index)
-          before.any? { |part| part[:kind] == :tool && part[:approval] }
+          before.any? { |part| part[:approval] }
         end
 
         # The accumulated-state timeline: every frame is the FULL part list
@@ -238,14 +238,14 @@ module Poetry
           # @param part [Hash] the part, with its text and optional delay_ms
           def stream_text(part)
             chunks = part[:text].split(/(?<=\S)\s+/).each_slice(Script::TEXT_CHUNK_WORDS).map { |w| w.join(" ") }
-            delay = part.fetch(:delay_ms, Script::DEFAULT_TEXT_DELAY_MS) || Script::DEFAULT_TEXT_DELAY_MS
+            delay = part.fetch(:delay_ms, Script::DEFAULT_TEXT_DELAY_MS)
             @acc << part.merge(text: "", state: :streaming)
             chunks.each_with_index do |chunk, index|
               amend(text: [@acc[-1][:text], chunk].reject(&:empty?).join(" "),
                     state: index == chunks.length - 1 ? :done : :streaming)
               push(delay)
             end
-            amend(state: :done) if chunks.empty?
+            amend(state: :done)
           end
 
           # Streams a tool part: loading, then awaiting approval when it asks
