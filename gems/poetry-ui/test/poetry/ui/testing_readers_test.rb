@@ -441,6 +441,18 @@ module Poetry
         assert_equal [], value.call("multiple_empty")
       end
 
+      test "a combobox under a root that holds two is the first" do
+        box = lambda do |name, state|
+          "<div><button data-slot=\"combobox-trigger\" aria-controls=\"list-#{name}\">Pick</button>" \
+            "<div data-slot=\"combobox-content\" id=\"content-#{name}\"#{state}>" \
+            "<div id=\"list-#{name}\"></div></div></div>"
+        end
+        open = ->(html) { poetry_combobox("body", session: written(html)).open? }
+
+        assert_equal [false, true], [open.call(box.call("a", "") + box.call("b", " data-open")),
+                                     open.call(box.call("a", " data-open") + box.call("b", ""))]
+      end
+
       test "a combobox with nothing to choose from holds the empty text" do
         html = '<div data-component="combobox"><select data-slot="combobox-native"></select></div>'
 
