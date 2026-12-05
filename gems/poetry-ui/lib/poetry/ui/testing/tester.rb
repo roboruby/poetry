@@ -81,7 +81,6 @@ module Poetry
         # keyboard path simulates) - a click would run the pointer seams.
         def focus(node)
           session.execute_script("arguments[0].focus()", node)
-          node
         end
 
         # A real pointer press. Under Cuprite the raw mouse is driven at
@@ -106,8 +105,6 @@ module Poetry
           else
             node.click
           end
-
-          node
         end
 
         # Keys go to whatever HAS focus (the keyboard reality). Under
@@ -129,9 +126,9 @@ module Poetry
           end
         end
 
-        # The focused element, when the driver can evaluate script.
+        # The focused element.
         def active_element
-          session.evaluate_script("document.activeElement") if session.driver.respond_to?(:evaluate_script)
+          session.evaluate_script("document.activeElement")
         end
 
         # Waits for the block to be truthy, failing with the message.

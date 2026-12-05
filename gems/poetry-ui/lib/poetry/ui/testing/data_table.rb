@@ -126,7 +126,7 @@ module Poetry
         # @param to [String] the id of the row pressed with Shift held
         # @return [DataTable] self
         def select_range(from, to)
-          deselect(from) if box(from).checked?
+          deselect(from)
           press(box(from))
           press(box(to), shift: true)
           wait_until("the rows from #{from.inspect} to #{to.inspect} were not all selected") do
