@@ -194,6 +194,90 @@ module Poetry
             Poetry::Core::Icons.registry.delete(:filled_test)
           end
         end
+
+        # -- the missing-icon policy, at its edges --------------------------------------
+
+        # A set that holds one icon, and refuses a name of nil in a way of its own.
+        def strict_set
+          Class.new do
+            def include?(name) = name.to_s == "dot"
+            def names = [:dot]
+
+            def fetch(name)
+              raise KeyError, "no name given" if name.nil?
+              raise Poetry::Core::IconNotFound.new("unknown icon #{name.inspect}", name: name) unless include?(name)
+
+              '<circle cx="12" cy="12" r="10"/>'
+            end
+          end.new
+        end
+
+        def test_the_hook_is_told_the_set_the_icon_was_asked_from
+          config = Poetry::Core::Config.current
+          Poetry::Core::Icons.register(:strict, strict_set)
+          config.raise_on_missing_icon = false
+          config.icon_fallback = :dot
+          seen = nil
+          config.on_missing_icon = ->(name:, library:, error:) { seen = [name, library, error.class] }
+          html = render_inline(Component.new(name: :nowhere, library: :strict)).to_html
+
+          assert_includes html, "<circle"
+          assert_equal [:nowhere, :strict, Poetry::Core::IconNotFound], seen
+        ensure
+          config.raise_on_missing_icon = nil
+          config.on_missing_icon = nil
+          config.icon_fallback = :"circle-question-mark"
+        end
+
+        def test_with_no_fallback_configured_the_set_is_not_asked_for_one
+          config = Poetry::Core::Config.current
+          Poetry::Core::Icons.register(:strict, strict_set)
+          config.raise_on_missing_icon = false
+          config.icon_fallback = nil
+
+          assert_raises(Poetry::Core::IconNotFound) { render_inline(Component.new(name: :nowhere, library: :strict)) }
+        ensure
+          config.raise_on_missing_icon = nil
+          config.icon_fallback = :"circle-question-mark"
+        end
+
+        def test_an_app_that_asks_for_the_raise_gets_it_whatever_the_environment
+          config = Poetry::Core::Config.current
+          environment = Rails.env
+          config.raise_on_missing_icon = true
+          Rails.env = "production"
+
+          assert_raises(Poetry::Core::IconNotFound) { render_inline(Component.new(name: :"definitely-not-an-icon")) }
+        ensure
+          Rails.env = environment
+          config.raise_on_missing_icon = nil
+        end
+
+        def test_with_nothing_configured_an_unknown_icon_draws_the_fallback_outside_a_local_environment
+          environment = Rails.env
+          Rails.env = "production"
+          html = render_inline(Component.new(name: :"definitely-not-an-icon")).to_html
+
+          assert_includes html, "M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"
+        ensure
+          Rails.env = environment
+        end
+
+        # -- the validation, at its edges ----------------------------------------------------
+
+        def test_a_known_icon_is_valid
+          assert_empty Component.new(name: :check).tap(&:valid?).errors[:name]
+        end
+
+        def test_the_invalid_message_names_the_set_that_was_asked
+          Poetry::Core::Icons.register(:strict, strict_set)
+          message = lambda do |**given|
+            Component.new(name: :"definitely-not-an-icon", **given).tap(&:valid?).errors[:name].first
+          end
+
+          assert_includes message.call, "in the lucide set"
+          assert_includes message.call(library: :strict), "in the strict set"
+        end
       end
     end
   end

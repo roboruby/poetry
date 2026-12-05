@@ -1,11 +1,14 @@
 # frozen_string_literal: true
 
 require "test_helper"
+require "support/webmcp_registrar"
 
 module Poetry
   module Ui
     module Tabs
       class ComponentTest < ViewComponent::TestCase
+        include WebmcpRegistrar
+
         def render_tabs(**, &block)
           block ||= lambda { |tabs|
             tabs.with_tab("Account", value: "account") { "account panel" }
@@ -127,6 +130,72 @@ module Poetry
 
         def test_tabs_require_at_least_one_tab
           assert_raises(ArgumentError) { render_inline(Component.new) }
+        end
+
+        # -- the edges ---------------------------------------------------------------
+
+        def test_an_unknown_default_is_refused_with_the_values_there_are
+          error = assert_raises(ArgumentError) { render_tabs(default: "nope") }
+
+          assert_equal 'Tabs default: "nope" matches no tab value (["account", "password"])', error.message
+        end
+
+        def test_with_every_tab_disabled_the_first_is_the_active_one
+          html = render_inline(Component.new) do |tabs|
+            tabs.with_tab("One", value: "one", disabled: true) { "one" }
+            tabs.with_tab("Two", value: "two", disabled: true) { "two" }
+          end
+
+          assert_equal(%w[one], html.css("[data-active]").map { |tab| tab["data-value"] })
+        end
+
+        def test_only_the_active_tab_takes_tab_and_a_list_with_a_blank_label_has_none
+          html = render_tabs(label: "")
+
+          assert_equal(%w[0 -1], html.css('[role="tab"]').map { |tab| tab["tabindex"] })
+          refute html.at_css('[role="tablist"]').key?("aria-label")
+          assert_empty html.css('[role="tab"][disabled], [role="tab"][data-disabled]')
+        end
+
+        def test_every_id_hangs_from_one_made_for_the_tabs
+          ids = render_tabs.css('[role="tab"]').map { |tab| tab["id"] }
+
+          assert_match(/\Apoetry-tabs-\h+-trigger-account\z/, ids.first)
+          assert_equal ids.first.sub("account", "password"), ids.last
+        end
+
+        def test_a_deferred_tab_shows_its_block_until_its_frame_loads_and_nothing_without_one
+          html = render_inline(Component.new) do |tabs|
+            tabs.with_tab("Reports", value: "reports", defer: "/reports") { "Fetching reports" }
+            tabs.with_tab("Logs", value: "logs", defer: "/logs")
+          end
+          reports, logs = html.css('[role="tabpanel"]')
+
+          assert_includes reports.text, "Fetching reports"
+          refute_match(/Fetching|true/, logs.text)
+        end
+
+        # -- the agent's tool ------------------------------------------------------------
+
+        def test_the_agents_tool_takes_one_of_the_tabs_values
+          with_registrar_manifest do
+            root = render_tabs(webmcp: "settings").at_css("[data-controller~='poetry--agent--webmcp']")
+            tools = JSON.parse(root["data-poetry--agent--webmcp-tools-value"])
+            value = tools.find { |tool| tool["name"] == "set_value" }.dig("inputSchema", "properties", "value")
+
+            assert_equal [%w[account password], "string"], value.values_at("enum", "type")
+          end
+        end
+
+        def test_another_tool_and_a_component_with_no_tab_yet_are_left_as_declared
+          rendered = Component.new
+          render_inline(rendered) { |tabs| tabs.with_tab("Account", value: "account") { "panel" } }
+          other = { "name" => "other" }
+          schema = { "properties" => { "value" => { "type" => "string" } } }
+          declared = { "name" => "set_value", "inputSchema" => schema }
+
+          assert_same other, rendered.webmcp_tool_definition(other)
+          assert_same declared, Component.new.webmcp_tool_definition(declared)
         end
       end
     end

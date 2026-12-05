@@ -89,12 +89,12 @@ module Poetry
           configured = self.class.config.raise_on_missing_icon
           return configured unless configured.nil?
 
-          !defined?(Rails.env) || Rails.env.local?
+          Rails.env.local?
         end
 
         # Adds a validation error for an unknown icon name, with a suggestion when one is close.
         def icon_must_exist
-          return if name.blank? || icon_set.include?(name)
+          return if icon_set.include?(name)
 
           suggestion = Poetry::Core::Icons.suggest(name, icon_set.names)
           hint = suggestion ? " - did you mean #{suggestion.to_sym.inspect}?" : ""

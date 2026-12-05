@@ -233,7 +233,7 @@ module Poetry
             raise ArgumentError, "Drawer snap_points: is a bottom-sheet recipe - direction: :down only"
           end
 
-          valid = snap_points.is_a?(Array) && snap_points.any? && snap_points.all? do |point|
+          valid = snap_points.is_a?(Array) && snap_points.all? do |point|
             (point.is_a?(Numeric) && point.positive? && point <= 1) ||
               (point.is_a?(String) && point.match?(SNAP_POINT_LENGTH))
           end
@@ -241,12 +241,6 @@ module Poetry
 
           raise ArgumentError, "Drawer snap_points: entries are fractions in (0, 1] or CSS " \
                                'px/rem lengths ("31rem", "400px"), ascending'
-        end
-
-        # Host-facing close descriptor (no template consumer) - the
-        # explicit click event preserved from the pre-declaration shape.
-        def close_action
-          stimulus_action(:close, on: :click)
         end
 
         # The snap points as JSON.

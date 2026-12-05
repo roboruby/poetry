@@ -257,6 +257,39 @@ module Poetry
           refute_includes Component.option_attributes, :show_close_button
           assert_includes Poetry::Ui::Sheet::Component.option_attributes, :show_close_button
         end
+
+        # -- the edges -------------------------------------------------------------------
+
+        def test_the_panel_names_its_description_only_when_it_has_one
+          described = render_drawer do |drawer|
+            drawer.with_title { "Move goal" }
+            drawer.with_description { "Set your daily activity goal." }
+            "body"
+          end
+
+          assert_equal described.at_css('[data-slot="drawer-description"]')["id"],
+                       described.at_css("dialog")["aria-describedby"]
+          refute render_drawer.at_css("dialog").key?("aria-describedby")
+        end
+
+        def test_a_modal_panels_class_is_the_content_and_its_direction_with_nothing_between
+          names = render_drawer.at_css("dialog")["class"]
+
+          assert_equal names.split.join(" "), names
+          assert_includes names.split, "cn-drawer-direction-down"
+        end
+
+        def test_snap_points_are_a_list_of_fractions_up_to_one_and_lengths_in_px_or_rem
+          accepted = [[0.4, 1], ["31rem", "400px"], [0.5, "12.5rem"]]
+          refused = ["31rem", [0], [-0.5], [1.5], ["31vh"], [0.4, "31vh"], [nil]]
+
+          accepted.each { |points| assert render_drawer(snap_points: points).at_css("dialog[data-snap-points]") }
+          refused.each do |points|
+            error = assert_raises(ArgumentError, points.inspect) { render_drawer(snap_points: points) }
+
+            assert_match(/fractions in \(0, 1\]/, error.message)
+          end
+        end
       end
     end
   end

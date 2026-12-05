@@ -98,8 +98,9 @@ module Poetry
         def before_render
           # panels? forces the render block (the slot-predicate rule -
           # panel_defs is empty until it runs).
-          raise ArgumentError, "Resizable requires at least two with_panel declarations" unless
-            panels? && panel_defs.size >= 2
+          return if panels? && panel_defs.size >= 2
+
+          raise ArgumentError, "Resizable requires at least two with_panel declarations"
         end
 
         # The declared panels, in order.
@@ -126,14 +127,12 @@ module Poetry
         # One panel's attributes: its id, size, bounds and classes.
         # @api private
         def panel_attributes(panel, index)
-          attrs = {
+          {
             "id" => panel_id(index), "data-slot" => "resizable-panel",
             "class" => [css(:panel), panel.classes].compact.join(" "),
-            "style" => "flex: #{size_of(panel)} 1 0px"
+            "style" => "flex: #{size_of(panel)} 1 0px",
+            "data-min-size" => panel.min_size, "data-max-size" => panel.max_size
           }
-          attrs["data-min-size"] = panel.min_size if panel.min_size
-          attrs["data-max-size"] = panel.max_size if panel.max_size
-          attrs
         end
 
         # The splitter: a separator whose value tracks the PRECEDING

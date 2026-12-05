@@ -179,7 +179,7 @@ module Poetry
         def panel_body(tab)
           return capture(&tab.panel) unless tab.defer
 
-          render(Poetry::Ui::Deferred::Component.new(src: tab.defer)) { tab.panel ? capture(&tab.panel) : nil }
+          render(Poetry::Ui::Deferred::Component.new(src: tab.defer)) { capture(&tab.panel) if tab.panel }
         end
 
         # The root's attributes: this component's markup over the core default.

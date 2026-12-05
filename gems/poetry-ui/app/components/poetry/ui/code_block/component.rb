@@ -137,7 +137,7 @@ module Poetry
           attrs["data-wrap"] = "" if wrap
           attrs["data-numbered"] = "" if line_numbers
           attrs["style"] = "counter-reset: line #{start_line - 1}" if line_numbers && start_line != 1
-          attrs["class"] = css(:content, class: content_class) if content_class.present?
+          attrs["class"] = css(:content, class: content_class)
           element_attributes(:content, attrs)
         end
 

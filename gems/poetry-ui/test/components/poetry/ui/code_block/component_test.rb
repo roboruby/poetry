@@ -156,6 +156,58 @@ module Poetry
         def test_rejects_an_unknown_size
           assert_raises(ArgumentError) { render_block(size: :lg) }
         end
+
+        # -- the edges ---------------------------------------------------------------------
+
+        def test_a_plain_block_wears_nothing_it_was_not_asked_for
+          component = Component.new(code: "a\nb", language: "text", start_line: 40)
+          render_inline(component)
+          fragment = Nokogiri::HTML5.fragment(rendered_content)
+          pre = fragment.at_css("pre")
+
+          assert_empty(%w[data-wrap data-numbered style] & pre.keys)
+          assert_equal component.css(:content), pre["class"]
+          assert_equal([component.css(:line)], lines(fragment).map { |line| line["class"] }.uniq)
+        end
+
+        def test_the_code_ends_with_a_line_break_only_when_the_source_does
+          assert_equal "a\nb", render_block(code: "a\nb", language: "text").at_css("code").text
+          assert_equal "a\nb\n", render_block(code: "a\nb\n", language: "text").at_css("code").text
+        end
+
+        def test_a_plus_or_a_minus_marks_nothing_outside_a_diff_and_the_code_is_copied_from_the_page
+          fragment = render_block(code: "+ a\n- b", language: "text")
+
+          assert_equal(%w[default default], lines(fragment).map { |line| line["data-variant"] })
+          assert_equal "+ a\n- b", fragment.at_css("code").text
+          root = fragment.at_css('[data-slot="code-block"]')
+
+          assert_equal "", root["data-poetry--core--clipboard-text-text-value"]
+          assert_equal I18n.t("poetry.clipboard_text.copied"),
+                       root["data-poetry--core--clipboard-text-message-value"]
+        end
+
+        def test_highlight_lines_takes_one_position_and_positions_as_text
+          variants = ->(given) { lines(render_block(highlight_lines: given)).map { |line| line["data-variant"] } }
+
+          assert_equal %w[default highlighted default], variants.call(2)
+          assert_equal %w[highlighted default highlighted], variants.call(%w[1 3])
+        end
+
+        def test_a_label_names_the_region_before_the_title_does
+          fragment = render_block(label: "Install") { |block| block.with_title { "hello.rb" } }
+          pre = fragment.at_css("pre")
+
+          assert_equal ["Install", nil], [pre["aria-label"], pre["aria-labelledby"]]
+        end
+
+        def test_actions_show_without_the_copy_button
+          fragment = render_block(copy: false) { |block| block.with_actions { "Run" } }
+          actions = fragment.at_css('[data-slot="code-block-actions"]')
+
+          assert_equal "Run", actions.text.strip
+          assert_nil actions.at_css('[data-slot="code-block-copy-button"]')
+        end
       end
     end
   end
