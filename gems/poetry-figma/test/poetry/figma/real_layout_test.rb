@@ -251,6 +251,48 @@ class RealLayoutTest < Minitest::Test
     assert_equal [{ "maxHeight" => 19.0 }, { "minHeight" => 20.25 }], item.call(19.25, 1, 20, 25.25)
   end
 
+  def line(text, y, height)
+    { "kind" => "text", "text" => text, "lines" => 1, "rect" => { "x" => 13, "y" => y, "w" => 120, "h" => height } }
+  end
+
+  def filled
+    facts.dig("cells", "card|default")["colors"].transform_values { "rgba(0, 0, 0, 0)" }
+                                                .merge("backgroundColor" => "rgb(240, 240, 240)")
+  end
+
+  # A Bubble 40.75 px tall: Chrome draws its edge on the device pixel, at 41, so its line keeps
+  # Figma's rounded box (23 px, not 22.75) and the bubble ends there too.
+  def test_a_column_ending_a_drawn_box_ends_on_the_device_pixel
+    column = { "display" => "flex", "flexDirection" => "column" }
+    content = el("div", { "w" => 200, "h" => 40.75 },
+                 style: column.merge("paddingTop" => "9px", "paddingBottom" => "9px", "lineHeight" => "22.75px"),
+                 children: [line("Sounds good", 11, 17)], colors: filled)
+    bubble = compile(el("div", { "w" => 200, "h" => 40.75 }, style: column, children: [content]))
+
+    refute bubble.dig("children", 0, "children", 0).key?("maxHeight")
+  end
+
+  # An Attachment's name and size, a 35.5 px column centred beside a 40 px box at 11.25:
+  # Chrome draws the name at 11, so the column takes Figma's rounded boxes (18 + 2 + 16) and
+  # centres at 11, the size landing at 31 as Chrome draws it.
+  def test_a_centred_column_places_its_first_text_through_its_height
+    media = el("div", { "x" => 9, "y" => 9, "w" => 40, "h" => 40 }, declared: { "height" => "40px" }, colors: filled)
+    name = el("p", { "y" => 11.25, "w" => 120, "h" => 17.5 }, style: { "lineHeight" => "17.5px" },
+                                                              children: [line("quarterly-report", 11.25, 17)])
+    size = el("p", { "y" => 30.75, "w" => 120, "h" => 16 }, style: { "lineHeight" => "16px" },
+                                                            children: [line("1.2 MB", 30.75, 15)])
+    column = el("div", { "y" => 11.25, "w" => 120, "h" => 35.5 },
+                style: { "display" => "flex", "flexDirection" => "column", "rowGap" => "2px" }, children: [name, size])
+    row = el("div", { "w" => 200, "h" => 58 },
+             style: { "display" => "flex", "flexDirection" => "row", "flexWrap" => "wrap", "alignItems" => "center",
+                      "columnGap" => "8px",
+                      "paddingTop" => "9px", "paddingBottom" => "9px", "paddingLeft" => "9px" },
+             children: [media, column], colors: filled)
+    texts = compile(row).dig("children", 1, "children")
+
+    assert_equal([{}, {}], texts.map { |text| text.slice("maxHeight", "minHeight") })
+  end
+
   # A button's label, centred in a row of fixed height: its height moves nothing, so no cap.
   def test_a_label_centred_in_a_fixed_row_is_not_held
     run = { "kind" => "text", "text" => "Save changes", "lines" => 1,

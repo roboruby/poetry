@@ -467,6 +467,12 @@ when taller. A layer that is not such a text stays where it is. Mira's
 Items had come out 0.7 points worse with exact boxes, as their
 description sat on a half pixel; placed, they and Vega's are better than
 ever, and nothing got worse in the three files tried.
+Two more boxes come from the same pass. A column centred in a row moves
+by half what its height does, so its last box also places its first
+text (an Attachment's name at 11.25, drawn at 11: its column takes
+18 + 2 + 16 and centres at 11). A column ending a drawn box with nothing
+after it ends where Chrome snaps that edge, on the device pixel (a
+Bubble 40.75 px tall is drawn 41, its border on whole rows).
 Exact geometry can still draw unlike Chrome, which snaps box edges to the
 device pixel and text to the CSS pixel (a 40.75 px Bubble's last row, an
 Attachment's column centred at 11.25): in Vega light 16 images came out
