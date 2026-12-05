@@ -21,15 +21,16 @@ module Poetry
         # @param y0 [Proc, Symbol, String, Numeric, nil] the accessor:
         #   a (d, i) lambda, a hash key, or a constant for the baseline
         # @param y1 [Proc, Symbol, String, Numeric, nil] the accessor:
-        #   a (d, i) lambda, a hash key, or a constant for the topline
+        #   a (d, i) lambda, a hash key, or a constant for the topline;
+        #   defaults to d[1]
         # @param curve [Symbol] the curve name
         # @param defined [Proc, nil] the defined predicate (d, i) -> Boolean; nil for every point
         # @param digits [Integer] path coordinate precision
         def initialize(x: nil, x1: nil, y0: nil, y1: nil, curve: :linear, defined: nil, digits: 3)
           @x0 = Line::Accessor.wrap(x) { |d, _i| d[0] }
-          @x1 = x1.nil? ? nil : Line::Accessor.wrap(x1) { |d, _i| d[0] }
+          @x1 = Line::Accessor.wrap(x1) # none stays none: the top then takes the baseline's x
           @y0 = Line::Accessor.wrap(y0) { |_d, _i| 0.0 }
-          @y1 = y1.nil? ? nil : Line::Accessor.wrap(y1) { |d, _i| d[1] }
+          @y1 = Line::Accessor.wrap(y1) { |d, _i| d[1] }
           @curve = curve
           @digits = digits
           @defined = Line::Accessor.wrap(defined) { |_d, _i| true }
@@ -50,7 +51,7 @@ module Poetry
           j = 0
 
           (0..n).each do |i|
-            d = i < n ? data[i] : nil
+            d = data[i]
             if (!(i < n && @defined.call(d, i))) == defined0
               defined0 = !defined0
               if defined0
@@ -69,8 +70,7 @@ module Poetry
 
             x0z[i] = @x0.call(d, i).to_f
             y0z[i] = @y0.call(d, i).to_f
-            output.point(@x1 ? @x1.call(d, i).to_f : x0z[i],
-                         @y1 ? @y1.call(d, i).to_f : y0z[i])
+            output.point(@x1 ? @x1.call(d, i).to_f : x0z[i], @y1.call(d, i).to_f)
           end
 
           buffer.empty? ? nil : buffer.to_s

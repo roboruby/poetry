@@ -116,7 +116,7 @@ module Poetry
       # @param external [Boolean] whether the circle sits outside the arc
       def tangent_circle(cx:, cy:, radius:, angle:, sign:, corner_radius:, external: false)
         center_radius = (corner_radius * (external ? 1 : -1)) + radius
-        theta = Math.asin(corner_radius / center_radius) / RADIAN
+        theta = Math.asin(corner_radius.fdiv(center_radius)) / RADIAN
         center_angle = angle + (sign * theta)
         {
           circle_tangency: polar_to_cartesian(cx, cy, radius, center_angle),

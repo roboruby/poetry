@@ -53,6 +53,24 @@ module Poetry
           end
         end
 
+        # An area asked for nothing: its baseline is 0 and its top each
+        # point's y.
+        def test_an_area_as_it_comes_is_byte_equal_to_d3
+          fixtures["area_paths_default"].each do |kase|
+            actual = Area.new(curve: kase["curve"]).path(points(kase["points"]))
+
+            assert_equal kase["expected"], actual, "area #{kase["curve"]} over #{kase["points"]}"
+          end
+        end
+
+        def test_an_area_whose_top_has_an_x_of_its_own_is_byte_equal_to_d3
+          fixtures["area_paths_x1"].each do |kase|
+            actual = Area.new(x1: ->(d, _i) { d[0] + 10 }, y0: 120, curve: kase["curve"]).path(points(kase["points"]))
+
+            assert_equal kase["expected"], actual, "area #{kase["curve"]} over #{kase["points"]}"
+          end
+        end
+
         def test_empty_data_returns_nil
           assert_nil Line.new.path([])
           assert_nil Area.new.path([])
@@ -63,6 +81,33 @@ module Poetry
           actual = Line.new(x: :x, y: :y).path(data)
 
           assert_equal "M0,10L50,20", actual
+        end
+
+        def test_an_accessor_of_one_argument_is_given_the_datum_alone
+          data = [{ x: 0, y: 10 }, { x: 50, y: 20 }]
+
+          assert_equal "M0,10L50,20", Line.new(x: ->(d) { d[:x] }, y: ->(d) { d[:y] }).path(data)
+          assert_equal "M0,10L50,20L50,5L0,5Z", Area.new(x: ->(d) { d[:x] }, y0: 5, y1: ->(d) { d[:y] }).path(data)
+        end
+
+        # The top's own x, named as a key: 10 to the right of the baseline's.
+        def test_an_areas_second_x_is_an_accessor_like_the_others
+          data = [{ x: 0, right: 10, y: 10 }, { x: 50, right: 60, y: 20 }]
+
+          assert_equal "M10,10L60,20L50,5L0,5Z", Area.new(x: :x, x1: :right, y0: 5, y1: :y).path(data)
+        end
+
+        def test_an_accessor_that_is_none_of_the_kinds_is_refused
+          error = assert_raises(ArgumentError) { Line.new(x: [0]) }
+
+          assert_equal "bad accessor [0]", error.message
+        end
+
+        def test_data_is_anything_that_can_be_walked
+          pairs = [[0, 10], [50, 20]]
+
+          assert_equal "M0,10L50,20", Line.new.path(pairs.each)
+          assert_equal "M0,10L50,20L50,0L0,0Z", Area.new.path(pairs.each)
         end
       end
     end

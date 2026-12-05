@@ -24,12 +24,7 @@ module Poetry
         # The [first index, last index, increment] spec for a tick run.
         def tick_spec(start, stop, count)
           step = (stop - start) / [0, count].max.to_f
-          # JS runs degenerate inputs (zero span) through its float arithmetic
-          # and lands on inc = -Infinity; Ruby's floor would raise on the way.
-          # Return the same OBSERVABLE outputs analytically: tickIncrement
-          # gives -Infinity, tickStep gives 1/Infinity = 0, and the linearish
-          # nice() loop bails via its non-finite guard.
-          return [Float::NAN, Float::NAN, -Float::INFINITY] unless step.finite? && step.positive?
+          return [Float::NAN, Float::NAN, endless_increment(step)] unless step.finite? && step.positive?
 
           power = Math.log10(step).floor
           error = step / (10.0**power)
@@ -59,23 +54,37 @@ module Poetry
           [i1, i2, inc]
         end
 
+        # The increment of a step that is no positive finite number. JS runs
+        # such a step through its float arithmetic, where Ruby's floor would
+        # raise on the way; these are the answers it lands on. A span of
+        # nothing has an increment of -Infinity (a divisor with no end), a
+        # step with no end (no ticks asked for, an end at infinity) is its
+        # own increment, and a step that is negative or no number has none.
+        def endless_increment(step)
+          if step.zero? then -Float::INFINITY
+          elsif step.positive? then Float::INFINITY
+          else Float::NAN
+          end
+        end
+
         # About `count` evenly stepped, float-exact values covering
         # [start, stop].
         #
         # @param start [Numeric] where the run begins
         # @param stop [Numeric] where the run ends
         # @param count [Integer] the ticks wanted
-        # @return [Array<Numeric>]
+        # @return [Array<Float>]
         def ticks(start, stop, count)
-          start = start.to_f
-          stop = stop.to_f
-          count = count.to_f
+          start, stop, count = [start, stop, count].map(&:to_f)
           return [] unless count.positive?
           return [start] if start == stop
 
           reverse = stop < start
           i1, i2, inc = reverse ? tick_spec(stop, start, count) : tick_spec(start, stop, count)
-          return [] if i2 < i1
+          # No tick fits, or an end is no number (d3 answers one tick that
+          # is no number when two finite ends are further apart than a
+          # float can say; this answers none).
+          return [] unless i2 >= i1
 
           n = i2 - i1 + 1
           Array.new(n) do |i|
@@ -100,15 +109,12 @@ module Poetry
         # @param stop [Numeric] where the run ends
         # @param count [Integer] the ticks wanted
         def tick_step(start, stop, count)
-          start = start.to_f
-          stop = stop.to_f
-          count = count.to_f
           reverse = stop < start
           inc = reverse ? tick_increment(stop, start, count) : tick_increment(start, stop, count)
           (reverse ? -1 : 1) * (inc.negative? ? 1.0 / -inc : inc)
         end
 
-        private_class_method :tick_spec
+        private_class_method :tick_spec, :endless_increment
       end
     end
   end

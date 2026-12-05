@@ -29,18 +29,7 @@ module Poetry
           # @param value [Numeric]
           # @return [Float]
           def call(value)
-            value = value.to_f
-            d0, d1 = domain
-            r0, r1 = range
-
-            # bimap: descending domains swap both sides.
-            if d1 < d0
-              d0, d1 = d1, d0
-              r0, r1 = r1, r0
-            end
-
-            t = normalize(value, d0, d1)
-            r0 + ((r1 - r0) * t)
+            bimap(value.to_f, domain, range)
           end
           alias [] call
 
@@ -49,23 +38,13 @@ module Poetry
           # @param value [Numeric]
           # @return [Float]
           def invert(value)
-            value = value.to_f
-            d0, d1 = domain
-            r0, r1 = range
-
-            if d1 < d0
-              d0, d1 = d1, d0
-              r0, r1 = r1, r0
-            end
-
-            t = normalize(value, r0, r1)
-            d0 + ((d1 - d0) * t)
+            bimap(value.to_f, range, domain)
           end
 
           # Float-exact ticks across the domain.
           #
           # @param count [Integer] the ticks wanted
-          # @return [Array<Numeric>]
+          # @return [Array<Float>]
           def ticks(count = 10)
             Ticks.ticks(domain.first, domain.last, count)
           end
@@ -97,16 +76,18 @@ module Poetry
                 d[i0] = start
                 d[i1] = stop
                 break
-              elsif step.positive?
+              end
+              # An increment that is no finite number (a span of nothing, no
+              # ticks asked for, an end that is none): JS churns it into NaN
+              # and leaves the domain as it was; so does this.
+              break unless step.finite?
+
+              if step.positive?
                 start = (start / step).floor * step
                 stop = (stop / step).ceil * step
-              elsif step.negative? && step.finite?
+              else
                 start = (start * step).ceil / step
                 stop = (stop * step).floor / step
-              else
-                # Degenerate domain (zero span): JS churns NaN until maxIter
-                # and leaves the domain unchanged; bail with the same result.
-                break
               end
               prestep = step
             end
@@ -116,10 +97,26 @@ module Poetry
 
           private
 
+          # d3's bimap: a descending source swaps both sides, then the
+          # value's share of the source interval is taken of the target
+          # one, blended as d3 blends (a * (1 - t) + b * t: the same
+          # arithmetic, so the same float to the last digit).
+          def bimap(value, source, target)
+            s0, s1 = source
+            t0, t1 = target
+            if s1 < s0
+              s0, s1 = s1, s0
+              t0, t1 = t1, t0
+            end
+
+            t = normalize(value, s0, s1)
+            (t0 * (1 - t)) + (t1 * t)
+          end
+
           # A degenerate (zero-span) interval maps everything to t = 0.5.
           def normalize(value, from, to)
             span = to - from
-            return span.nan? ? Float::NAN : 0.5 if span.zero?
+            return 0.5 if span.zero?
 
             (value - from) / span
           end

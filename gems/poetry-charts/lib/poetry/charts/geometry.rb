@@ -36,8 +36,6 @@ module Poetry
       #
       # @param value [Numeric] the number to print
       def js_number(value)
-        return "0" if value.zero?
-
         integral = value.to_i
         return integral.to_s if value == integral
 

@@ -15,17 +15,19 @@ module Poetry
           raw.map { |row| row.transform_keys(&:to_s) }
         end
 
-        def assert_stack_matches(kase, data)
-          series = Stack.new(keys: kase["keys"], offset: kase["offset"].to_sym).series(data)
+        def assert_stack_matches(kase, data, **)
+          series = Stack.new(keys: kase["keys"], offset: kase["offset"].to_sym, **).series(data)
 
+          assert_equal kase["expected"].length, series.length, "#{kase["offset"]}: series"
           kase["expected"].each_with_index do |want, i|
             got = series[i]
 
             assert_equal want["key"], got.key, "#{kase["offset"]}: series #{i} key"
             assert_equal want["index"], got.index, "#{kase["offset"]}: series #{i} index"
+            assert_equal want["points"].length, got.length, "#{kase["offset"]}: #{want["key"]} rows"
             want["points"].each_with_index do |(lo, hi), j|
-              assert_equal lo, got.points[j][0], "#{kase["offset"]}: #{want["key"]}[#{j}] base"
-              assert_equal hi, got.points[j][1], "#{kase["offset"]}: #{want["key"]}[#{j}] top"
+              assert_number_equal lo, got[j][0], "#{kase["offset"]}: #{want["key"]}[#{j}] base"
+              assert_number_equal hi, got[j][1], "#{kase["offset"]}: #{want["key"]}[#{j}] top"
             end
           end
         end
@@ -40,6 +42,32 @@ module Poetry
           data = stack_rows(fixtures["stack_diverging_data"])
 
           fixtures["stack_diverging"].each { |kase| assert_stack_matches(kase, data) }
+        end
+
+        # A zero after a negative, a value that is not there, rows that sum
+        # to nothing: each offset's own way with them.
+        def test_rows_at_the_edges_match_d3
+          data = stack_rows(fixtures["stack_edge_data"])
+
+          fixtures["stack_edge"].each { |kase| assert_stack_matches(kase, data) }
+        end
+
+        def test_a_value_read_some_other_way_matches_d3
+          data = stack_rows(fixtures["stack_data"])
+
+          fixtures["stack_value"].each { |kase| assert_stack_matches(kase, data, value: ->(row, key) { row[key] * 2 }) }
+        end
+
+        def test_no_keys_stack_to_no_series
+          Stack::OFFSETS.each do |offset|
+            assert_empty Stack.new(keys: [], offset: offset).series([{ "a" => 1 }]), offset
+          end
+        end
+
+        def test_an_offset_that_is_not_one_is_refused
+          error = assert_raises(ArgumentError) { Stack.new(keys: %w[a], offset: :wiggle) }
+
+          assert_equal "unknown stack offset :wiggle", error.message
         end
 
         def test_missing_values_stack_like_js_nan

@@ -21,7 +21,13 @@ import {
 // NiceTicksTest. KERNEL_VERSIONS pins the bundle to package.json.
 
 const ROOT = path.dirname(path.dirname(path.dirname(fileURLToPath(import.meta.url))))
-const FIXTURES = JSON.parse(fs.readFileSync(path.join(ROOT, "test/fixtures/geometry_fixtures.json"), "utf8"))
+// JSON has no NaN and no infinity: the generator writes each by its name,
+// and it is read back as the number it names.
+const UNSAID = new Set(["NaN", "Infinity", "-Infinity"])
+const FIXTURES = JSON.parse(
+  fs.readFileSync(path.join(ROOT, "test/fixtures/geometry_fixtures.json"), "utf8"),
+  (_key, value) => (UNSAID.has(value) ? Number(value) : value)
+)
 
 const CURVES = {
   linear: curveLinear, natural: curveNatural, step: curveStep,
@@ -30,18 +36,19 @@ const CURVES = {
 
 describe("the vendored kernel reproduces the committed oracle fixtures", () => {
   it("d3-array ticks / tickIncrement / tickStep", () => {
-    // The fixtures went through JSON, where NaN and +-Infinity encode as
-    // null - normalize the live scalars the same way before comparing.
-    const jsonSafe = (v) => (typeof v === "number" && !Number.isFinite(v) ? null : v)
     for (const { args, expected } of FIXTURES.ticks) expect(ticks(...args)).toEqual(expected)
-    for (const { args, expected } of FIXTURES.tick_increment) expect(jsonSafe(tickIncrement(...args))).toEqual(expected)
-    for (const { args, expected } of FIXTURES.tick_step) expect(jsonSafe(tickStep(...args))).toEqual(expected)
+    for (const { args, expected } of FIXTURES.tick_increment) expect(tickIncrement(...args)).toEqual(expected)
+    for (const { args, expected } of FIXTURES.tick_step) expect(tickStep(...args)).toEqual(expected)
   })
 
   it("scaleLinear mapping, nice, and the axis recipe", () => {
     for (const { domain, range, expected } of FIXTURES.scale_linear) {
       const s = scaleLinear().domain(domain).range(range)
       for (const [input, output] of expected) expect(s(input)).toEqual(output)
+    }
+    for (const { domain, range, expected } of FIXTURES.scale_linear_invert) {
+      const s = scaleLinear().domain(domain).range(range)
+      for (const [output, input] of expected) expect(s.invert(output)).toEqual(input)
     }
     for (const { domain, count, expected } of FIXTURES.scale_linear_nice) {
       expect(scaleLinear().domain(domain).nice(count).domain()).toEqual(expected)
@@ -52,12 +59,21 @@ describe("the vendored kernel reproduces the committed oracle fixtures", () => {
   })
 
   it("scaleBand / scalePoint", () => {
-    for (const c of FIXTURES.scale_band) {
-      const s = scaleBand().domain(c.domain).range(c.range)
-        .paddingInner(c.paddingInner).paddingOuter(c.paddingOuter).align(c.align)
+    const expectBand = (s, c) => {
       expect(s.step()).toEqual(c.expected.step)
       expect(s.bandwidth()).toEqual(c.expected.bandwidth)
       expect(c.domain.map((v) => s(v))).toEqual(c.expected.positions)
+    }
+    for (const c of FIXTURES.scale_band) {
+      expectBand(scaleBand().domain(c.domain).range(c.range)
+        .paddingInner(c.paddingInner).paddingOuter(c.paddingOuter).align(c.align), c)
+    }
+    for (const c of FIXTURES.scale_band_round) {
+      expectBand(scaleBand().domain(c.domain).range(c.range).round(true)
+        .paddingInner(c.paddingInner).paddingOuter(c.paddingOuter).align(c.align), c)
+    }
+    for (const c of FIXTURES.scale_band_padded) {
+      expectBand(scaleBand().domain(c.domain).range(c.range).round(c.round).padding(c.padding).align(c.align), c)
     }
     for (const c of FIXTURES.scale_point) {
       const s = scalePoint().domain(c.domain).range(c.range).padding(c.padding)
@@ -81,6 +97,13 @@ describe("the vendored kernel reproduces the committed oracle fixtures", () => {
       expect(area().defined(gapDefined).y0(120).y1((d) => d[1]).curve(CURVES[curve])(FIXTURES.point_sets[points]))
         .toEqual(expected)
     }
+    for (const { points, curve, expected } of FIXTURES.area_paths_default) {
+      expect(area().curve(CURVES[curve])(FIXTURES.point_sets[points])).toEqual(expected)
+    }
+    for (const { points, curve, expected } of FIXTURES.area_paths_x1) {
+      expect(area().x0((d) => d[0]).x1((d) => d[0] + 10).y0(120).y1((d) => d[1])
+        .curve(CURVES[curve])(FIXTURES.point_sets[points])).toEqual(expected)
+    }
   })
 
   it("stack offsets (none / expand / diverging)", () => {
@@ -91,6 +114,13 @@ describe("the vendored kernel reproduces the committed oracle fixtures", () => {
     }
     for (const { offset, keys, expected } of FIXTURES.stack_diverging) {
       expect(serialize(stack().keys(keys).offset(OFFSETS[offset])(FIXTURES.stack_diverging_data))).toEqual(expected)
+    }
+    for (const { offset, keys, expected } of FIXTURES.stack_edge) {
+      expect(serialize(stack().keys(keys).offset(OFFSETS[offset])(FIXTURES.stack_edge_data))).toEqual(expected)
+    }
+    for (const { offset, keys, expected } of FIXTURES.stack_value) {
+      const doubled = stack().keys(keys).value((d, key) => d[key] * 2).offset(OFFSETS[offset])
+      expect(serialize(doubled(FIXTURES.stack_data))).toEqual(expected)
     }
   })
 })

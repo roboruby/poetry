@@ -17,6 +17,11 @@
 ### Fixed
 
 - A chart keeps its series colors under a Content Security Policy. The frame writes those colors in a `<style>` block, and a policy with a nonce in its `style-src` (the one a new Rails app ships, once switched on) refused the block: every series drew black, and nothing was raised. The block now carries the request's nonce, from Rails' own helper. An app that sets no policy renders as before, with no `nonce` attribute. A chart rendered where there is no session to hold a nonce (a broadcast from a job) goes out without one, as it always did, and still renders. `rake test:content_security_policy` loads every chart preview under that policy in a browser and fails on anything refused; it found 62 refused blocks before the change and none after.
+- `Poetry::Charts::Geometry::Scale::Linear#call` and `#invert` answer the same float as d3's linear scale, to the last digit. They blended the two ends of the range in another order of arithmetic, and about half of 4,000 random values came out one step of the last digit away, far below the three decimals a path is written with.
+- `Poetry::Charts::Geometry::Area` given no `y1:` draws its top through each point's y, as its documentation says. It drew such an area flat along its baseline. The charts pass `y1:` and draw as before.
+- A `:monotone_x` line or area through three points that share one x is drawn; it raised `ArgumentError`. A chart met this on a box no wider than its margins, where every point stands on one x.
+- `Poetry::Charts::Geometry::Ticks.ticks` (and a linear scale's `ticks`) answers no ticks for an end that is infinite or not a number; it raised `RangeError`. `tick_increment` and `tick_step` answer what d3 answers when no ticks are asked for and when a run goes backwards: `Infinity` and `NaN`, where they answered `-Infinity` and `0`.
+- `Poetry::Charts::Polar.tangent_circle` and `Poetry::Charts::Geometry::NiceTicks.calculate_step` divide whole numbers as decimals. Given whole numbers, the first answered a corner of no angle and the second, asked for one tick, raised `ZeroDivisionError`. The charts hand both floats and draw as before.
 
 ## [0.1.13] - 2026-10-13
 

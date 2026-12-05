@@ -46,17 +46,50 @@ module Poetry
           assert_in_delta 48.5, scale.invert(scale.call(48.5)), 1e-9
         end
 
+        def test_linear_invert_matches_d3
+          fixtures["scale_linear_invert"].each do |kase|
+            scale = Scale::Linear.new(domain: kase["domain"], range: kase["range"])
+
+            kase["expected"].each do |output, want|
+              assert_number_equal want, scale.invert(output),
+                                  "invert #{kase["domain"]}->#{kase["range"]} at #{output}"
+            end
+          end
+        end
+
+        def test_a_scale_holds_its_ends_as_floats
+          linear = Scale::Linear.new(domain: [0, 100], range: [0, 500])
+          band = Scale::Band.new(domain: %w[a b], range: [0, 100])
+
+          assert_equal [Float] * 6, (linear.domain + linear.range + band.range).map(&:class)
+        end
+
         def test_band_matches_d3
           fixtures["scale_band"].each do |kase|
             scale = Scale::Band.new(domain: kase["domain"], range: kase["range"],
                                     padding_inner: kase["paddingInner"], padding_outer: kase["paddingOuter"],
                                     align: kase["align"])
-            expected = kase["expected"]
 
-            assert_equal expected["step"], scale.step, "band step #{kase["domain"]}"
-            assert_equal expected["bandwidth"], scale.bandwidth, "band bandwidth #{kase["domain"]}"
-            assert_numbers_equal expected["positions"], kase["domain"].map { |v| scale.call(v) },
-                                 "band positions #{kase["domain"]}"
+            assert_band_matches kase, scale
+          end
+        end
+
+        def test_band_rounded_to_whole_pixels_matches_d3
+          fixtures["scale_band_round"].each do |kase|
+            scale = Scale::Band.new(domain: kase["domain"], range: kase["range"],
+                                    padding_inner: kase["paddingInner"], padding_outer: kase["paddingOuter"],
+                                    align: kase["align"], round: true)
+
+            assert_band_matches kase, scale
+          end
+        end
+
+        def test_band_with_one_padding_for_both_matches_d3
+          fixtures["scale_band_padded"].each do |kase|
+            scale = Scale::Band.padded(domain: kase["domain"], range: kase["range"], padding: kase["padding"],
+                                       align: kase["align"], round: kase["round"])
+
+            assert_band_matches kase, scale
           end
         end
 
@@ -76,6 +109,17 @@ module Poetry
           scale = Scale::Band.new(domain: %w[a b], range: [0, 100])
 
           assert_nil scale.call("z")
+        end
+
+        private
+
+        def assert_band_matches(kase, scale)
+          expected = kase["expected"]
+
+          assert_equal expected["step"], scale.step, "band step #{kase["domain"]}"
+          assert_equal expected["bandwidth"], scale.bandwidth, "band bandwidth #{kase["domain"]}"
+          assert_numbers_equal expected["positions"], kase["domain"].map { |v| scale.call(v) },
+                               "band positions #{kase["domain"]}"
         end
       end
     end

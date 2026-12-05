@@ -8,8 +8,9 @@ module Poetry
       # Numbers are rounded to `digits` decimals with JS Math.round
       # semantics and stringified as JS does (digits defaults to 3) - the
       # contract that keeps poetry's path strings byte-equal to the
-      # geometry fixtures. Internal cursor state keeps FULL precision
-      # (rounding is output-formatting only).
+      # geometry fixtures. The cursor (where the subpath began, and the
+      # current point) keeps FULL precision: rounding is output-formatting
+      # only.
       #
       # The arc/sector verbs are deliberately absent - polar sector paths
       # are built by Polar, not through this class.
@@ -25,7 +26,7 @@ module Poetry
         # @param digits [Integer, nil] output rounding decimals; nil disables
         #   rounding (full-precision output)
         def initialize(digits: 3)
-          @x0 = @y0 = @x1 = @y1 = nil
+          @start = @point = nil
           @data = +""
           @scale = digits.nil? ? nil : 10**digits
         end
@@ -37,8 +38,7 @@ module Poetry
         def move_to(x, y)
           x = x.to_f
           y = y.to_f
-          @x0 = @x1 = x
-          @y0 = @y1 = y
+          @start = @point = [x, y]
           @data << "M#{fmt(x)},#{fmt(y)}"
         end
 
@@ -49,8 +49,7 @@ module Poetry
         def line_to(x, y)
           x = x.to_f
           y = y.to_f
-          @x1 = x
-          @y1 = y
+          @point = [x, y]
           @data << "L#{fmt(x)},#{fmt(y)}"
         end
 
@@ -63,8 +62,7 @@ module Poetry
         def quadratic_curve_to(cpx, cpy, x, y)
           x = x.to_f
           y = y.to_f
-          @x1 = x
-          @y1 = y
+          @point = [x, y]
           @data << "Q#{fmt(cpx.to_f)},#{fmt(cpy.to_f)},#{fmt(x)},#{fmt(y)}"
         end
 
@@ -79,18 +77,16 @@ module Poetry
         def bezier_curve_to(cp1x, cp1y, cp2x, cp2y, x, y)
           x = x.to_f
           y = y.to_f
-          @x1 = x
-          @y1 = y
+          @point = [x, y]
           @data << "C#{fmt(cp1x.to_f)},#{fmt(cp1y.to_f)},#{fmt(cp2x.to_f)},#{fmt(cp2y.to_f)},#{fmt(x)},#{fmt(y)}"
         end
 
         # Closes the current subpath back to its start (a no-op before
         # any move).
         def close_path
-          return if @x1.nil?
+          return if @point.nil?
 
-          @x1 = @x0
-          @y1 = @y0
+          @point = @start
           @data << "Z"
         end
 

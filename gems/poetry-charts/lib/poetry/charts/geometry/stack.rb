@@ -49,7 +49,6 @@ module Poetry
         # @param data [Enumerable] the rows
         # @return [Array<Series>]
         def series(data)
-          data = data.to_a
           sz = @keys.map { |key| Series.new(key, nil, []) }
 
           data.each do |d|

@@ -164,7 +164,7 @@ module Poetry
         # @param correction_factor [Integer] the current widening pass
         # @param step_fn [Method, Proc] the step function (adaptive_step by default)
         def calculate_step(min, max, tick_count, allow_decimals, correction_factor = 0, step_fn: method(:adaptive_step))
-          unless ((max - min) / (tick_count - 1)).finite?
+          unless (max - min).fdiv(tick_count - 1).finite?
             return { step: BigDecimal(0), tick_min: BigDecimal(0), tick_max: BigDecimal(0) }
           end
 

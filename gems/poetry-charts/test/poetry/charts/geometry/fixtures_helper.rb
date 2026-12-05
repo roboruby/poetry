@@ -10,22 +10,39 @@ module Poetry
       # generate_geometry_fixtures.mjs), so these tests compare the Ruby
       # ports against ground truth, not our own reading of the source.
       module FixturesHelper
+        # JSON has no NaN and no infinity: the generator writes each by its
+        # name, and it is read back as the float it names.
+        UNSAID = { "NaN" => Float::NAN, "Infinity" => Float::INFINITY, "-Infinity" => -Float::INFINITY }.freeze
+
         def fixtures
-          @fixtures ||= JSON.parse(
-            File.read(Poetry::Charts.root.join("test/fixtures/geometry_fixtures.json"))
-          )
+          @fixtures ||= real(JSON.parse(
+                               File.read(Poetry::Charts.root.join("test/fixtures/geometry_fixtures.json"))
+                             ))
         end
 
         # Exact by default (the ports share IEEE-754 arithmetic with JS);
         # the assertion names the case for forensics when a port drifts.
         def assert_numbers_equal(expected, actual, label)
           assert_equal expected.length, actual.length, "#{label}: length"
-          expected.zip(actual).each_with_index do |(want, got), i|
-            if want.nil?
-              refute_predicate got, :finite?, "#{label}[#{i}]: JS produced non-finite (null in JSON)"
-            else
-              assert_equal want, got, "#{label}[#{i}]"
-            end
+          expected.zip(actual).each_with_index { |(want, got), i| assert_number_equal want, got, "#{label}[#{i}]" }
+        end
+
+        # NaN equals nothing, itself included: it is asked for by what it is.
+        def assert_number_equal(want, got, label)
+          if want.is_a?(Float) && want.nan?
+            assert_predicate got, :nan?, label
+          else
+            assert_equal want, got, label
+          end
+        end
+
+        private
+
+        def real(value)
+          case value
+          when Hash then value.transform_values { |inner| real(inner) }
+          when Array then value.map { |inner| real(inner) }
+          else UNSAID.fetch(value, value)
           end
         end
       end

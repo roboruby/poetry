@@ -1,0 +1,1070 @@
+{
+  "nice_ticks": [
+    {
+      "domain": [
+        0,
+        44
+      ],
+      "count": 5,
+      "allow": true,
+      "mode": "auto",
+      "expected": [
+        0,
+        15,
+        30,
+        45,
+        60
+      ]
+    },
+    {
+      "domain": [
+        -44,
+        0
+      ],
+      "count": 5,
+      "allow": true,
+      "mode": "auto",
+      "expected": [
+        -60,
+        -45,
+        -30,
+        -15,
+        0
+      ]
+    },
+    {
+      "domain": [
+        -44,
+        -1
+      ],
+      "count": 5,
+      "allow": true,
+      "mode": "auto",
+      "expected": [
+        -60,
+        -45,
+        -30,
+        -15,
+        0
+      ]
+    },
+    {
+      "domain": [
+        1,
+        44
+      ],
+      "count": 5,
+      "allow": true,
+      "mode": "auto",
+      "expected": [
+        0,
+        15,
+        30,
+        45,
+        60
+      ]
+    },
+    {
+      "domain": [
+        0,
+        44
+      ],
+      "count": 5,
+      "allow": false,
+      "mode": "auto",
+      "expected": [
+        0,
+        15,
+        30,
+        45,
+        60
+      ]
+    },
+    {
+      "domain": [
+        0,
+        44
+      ],
+      "count": 1,
+      "allow": true,
+      "mode": "auto",
+      "expected": [
+        0,
+        45
+      ]
+    },
+    {
+      "domain": [
+        0.2,
+        0.9
+      ],
+      "count": 4,
+      "allow": true,
+      "mode": "auto",
+      "expected": [
+        0,
+        0.3,
+        0.6,
+        0.9
+      ]
+    },
+    {
+      "domain": [
+        12,
+        1234
+      ],
+      "count": 7,
+      "allow": true,
+      "mode": "auto",
+      "expected": [
+        0,
+        250,
+        500,
+        750,
+        1000,
+        1250,
+        1500
+      ]
+    },
+    {
+      "domain": [
+        -0.3,
+        0.3
+      ],
+      "count": 5,
+      "allow": true,
+      "mode": "auto",
+      "expected": [
+        -0.3,
+        -0.15,
+        0,
+        0.15,
+        0.3
+      ]
+    },
+    {
+      "domain": [
+        1e-7,
+        5e-7
+      ],
+      "count": 4,
+      "allow": true,
+      "mode": "auto",
+      "expected": [
+        0,
+        2e-7,
+        4e-7,
+        6e-7
+      ]
+    },
+    {
+      "domain": [
+        3,
+        97
+      ],
+      "count": 6,
+      "allow": false,
+      "mode": "auto",
+      "expected": [
+        0,
+        20,
+        40,
+        60,
+        80,
+        100
+      ]
+    },
+    {
+      "domain": [
+        "Infinity",
+        -100
+      ],
+      "count": 5,
+      "allow": true,
+      "mode": "auto",
+      "expected": [
+        "Infinity",
+        "Infinity",
+        "Infinity",
+        "Infinity",
+        -100
+      ]
+    },
+    {
+      "domain": [
+        100,
+        "-Infinity"
+      ],
+      "count": 5,
+      "allow": true,
+      "mode": "auto",
+      "expected": [
+        100,
+        "-Infinity",
+        "-Infinity",
+        "-Infinity",
+        "-Infinity"
+      ]
+    },
+    {
+      "domain": [
+        "-Infinity",
+        "Infinity"
+      ],
+      "count": 3,
+      "allow": true,
+      "mode": "auto",
+      "expected": [
+        "-Infinity",
+        "Infinity",
+        "Infinity"
+      ]
+    },
+    {
+      "domain": [
+        "Infinity",
+        "-Infinity"
+      ],
+      "count": 3,
+      "allow": true,
+      "mode": "auto",
+      "expected": [
+        "Infinity",
+        "Infinity",
+        "-Infinity"
+      ]
+    },
+    {
+      "domain": [
+        0,
+        44
+      ],
+      "count": 5,
+      "allow": true,
+      "mode": "snap125",
+      "expected": [
+        0,
+        20,
+        40,
+        60,
+        80
+      ]
+    },
+    {
+      "domain": [
+        -44,
+        0
+      ],
+      "count": 5,
+      "allow": true,
+      "mode": "snap125",
+      "expected": [
+        -80,
+        -60,
+        -40,
+        -20,
+        0
+      ]
+    },
+    {
+      "domain": [
+        0,
+        9
+      ],
+      "count": 4,
+      "allow": true,
+      "mode": "snap125",
+      "expected": [
+        0,
+        5,
+        10,
+        15
+      ]
+    },
+    {
+      "domain": [
+        3,
+        97
+      ],
+      "count": 6,
+      "allow": true,
+      "mode": "snap125",
+      "expected": [
+        0,
+        20,
+        40,
+        60,
+        80,
+        100
+      ]
+    },
+    {
+      "domain": [
+        0,
+        0.7
+      ],
+      "count": 5,
+      "allow": true,
+      "mode": "snap125",
+      "expected": [
+        0,
+        0.2,
+        0.4,
+        0.6,
+        0.8
+      ]
+    },
+    {
+      "domain": [
+        0,
+        44
+      ],
+      "count": 5,
+      "allow": false,
+      "mode": "snap125",
+      "expected": [
+        0,
+        20,
+        40,
+        60,
+        80
+      ]
+    },
+    {
+      "domain": [
+        97,
+        3
+      ],
+      "count": 6,
+      "allow": true,
+      "mode": "snap125",
+      "expected": [
+        100,
+        80,
+        60,
+        40,
+        20,
+        0
+      ]
+    }
+  ],
+  "fixed_domain_ticks": [
+    {
+      "domain": [
+        0,
+        14
+      ],
+      "count": 5,
+      "allow": true,
+      "mode": "auto",
+      "expected": [
+        0,
+        4,
+        8,
+        12,
+        14
+      ]
+    },
+    {
+      "domain": [
+        0,
+        14
+      ],
+      "count": 5,
+      "allow": false,
+      "mode": "auto",
+      "expected": [
+        0,
+        4,
+        8,
+        12,
+        14
+      ]
+    },
+    {
+      "domain": [
+        0.6,
+        1.4
+      ],
+      "count": 2,
+      "allow": false,
+      "mode": "auto",
+      "expected": [
+        1
+      ]
+    },
+    {
+      "domain": [
+        0,
+        4.4
+      ],
+      "count": 3,
+      "allow": false,
+      "mode": "auto",
+      "expected": [
+        0,
+        3,
+        4
+      ]
+    },
+    {
+      "domain": [
+        14,
+        0
+      ],
+      "count": 5,
+      "allow": true,
+      "mode": "snap125",
+      "expected": [
+        14,
+        10,
+        5,
+        0
+      ]
+    },
+    {
+      "domain": [
+        14,
+        0
+      ],
+      "count": 5,
+      "allow": false,
+      "mode": "auto",
+      "expected": [
+        14,
+        12,
+        8,
+        4,
+        0
+      ]
+    },
+    {
+      "domain": [
+        2.5,
+        7.5
+      ],
+      "count": 3,
+      "allow": false,
+      "mode": "auto",
+      "expected": [
+        3,
+        6,
+        8
+      ]
+    },
+    {
+      "domain": [
+        -7.5,
+        -2.5
+      ],
+      "count": 3,
+      "allow": false,
+      "mode": "auto",
+      "expected": [
+        -7,
+        -4,
+        -2
+      ]
+    },
+    {
+      "domain": [
+        0,
+        14
+      ],
+      "count": 1,
+      "allow": true,
+      "mode": "auto",
+      "expected": [
+        0,
+        14
+      ]
+    },
+    {
+      "domain": [
+        5,
+        5
+      ],
+      "count": 3,
+      "allow": true,
+      "mode": "auto",
+      "expected": [
+        5
+      ]
+    },
+    {
+      "domain": [
+        5,
+        5
+      ],
+      "count": 3,
+      "allow": false,
+      "mode": "auto",
+      "expected": [
+        5
+      ]
+    },
+    {
+      "domain": [
+        0.25,
+        0.75
+      ],
+      "count": 6,
+      "allow": true,
+      "mode": "auto",
+      "expected": [
+        0.25,
+        0.35,
+        0.45,
+        0.55,
+        0.65,
+        0.75
+      ]
+    },
+    {
+      "domain": [
+        "-Infinity",
+        5
+      ],
+      "count": 3,
+      "allow": true,
+      "mode": "auto",
+      "expected": [
+        "-Infinity",
+        5
+      ]
+    },
+    {
+      "domain": [
+        5,
+        "Infinity"
+      ],
+      "count": 3,
+      "allow": true,
+      "mode": "auto",
+      "expected": [
+        5,
+        "Infinity"
+      ]
+    },
+    {
+      "domain": [
+        "Infinity",
+        5
+      ],
+      "count": 3,
+      "allow": true,
+      "mode": "auto",
+      "expected": [
+        "Infinity",
+        5
+      ]
+    },
+    {
+      "domain": [
+        5,
+        "-Infinity"
+      ],
+      "count": 3,
+      "allow": false,
+      "mode": "auto",
+      "expected": [
+        5,
+        "-Infinity"
+      ]
+    },
+    {
+      "domain": [
+        0,
+        9
+      ],
+      "count": 4,
+      "allow": false,
+      "mode": "snap125",
+      "expected": [
+        0,
+        5,
+        9
+      ]
+    },
+    {
+      "domain": [
+        -3,
+        3
+      ],
+      "count": 4,
+      "allow": false,
+      "mode": "auto",
+      "expected": [
+        -3,
+        -1,
+        1,
+        3
+      ]
+    },
+    {
+      "domain": [
+        5.5,
+        5.5
+      ],
+      "count": 3,
+      "allow": false,
+      "mode": "auto",
+      "expected": [
+        5.5
+      ]
+    }
+  ],
+  "adaptive_step": [
+    {
+      "rough": "0",
+      "allow": true,
+      "correction": 0,
+      "expected": 0
+    },
+    {
+      "rough": "0",
+      "allow": true,
+      "correction": 1,
+      "expected": 0
+    },
+    {
+      "rough": "-0.5",
+      "allow": true,
+      "correction": 0,
+      "expected": 0
+    },
+    {
+      "rough": "0.5",
+      "allow": true,
+      "correction": 0,
+      "expected": 0.5
+    },
+    {
+      "rough": "3.45687e9",
+      "allow": true,
+      "correction": 0,
+      "expected": 3500000000
+    },
+    {
+      "rough": "9.6341e-9",
+      "allow": true,
+      "correction": 0,
+      "expected": 1e-8
+    },
+    {
+      "rough": "16.6667",
+      "allow": true,
+      "correction": 0,
+      "expected": 20
+    },
+    {
+      "rough": "16.6667",
+      "allow": true,
+      "correction": 1,
+      "expected": 25
+    },
+    {
+      "rough": "16.6667",
+      "allow": true,
+      "correction": 2,
+      "expected": 30
+    },
+    {
+      "rough": "1",
+      "allow": true,
+      "correction": 0,
+      "expected": 1
+    },
+    {
+      "rough": "10",
+      "allow": true,
+      "correction": 0,
+      "expected": 10
+    },
+    {
+      "rough": "0.05",
+      "allow": true,
+      "correction": 3,
+      "expected": 0.065
+    },
+    {
+      "rough": "7.3",
+      "allow": false,
+      "correction": 0,
+      "expected": 8
+    },
+    {
+      "rough": "0.3",
+      "allow": false,
+      "correction": 0,
+      "expected": 1
+    },
+    {
+      "rough": "99.9",
+      "allow": true,
+      "correction": 1,
+      "expected": 105
+    }
+  ],
+  "snap125_step": [
+    {
+      "rough": "0",
+      "allow": true,
+      "correction": 0,
+      "expected": 0
+    },
+    {
+      "rough": "0",
+      "allow": true,
+      "correction": 1,
+      "expected": 0
+    },
+    {
+      "rough": "-0.5",
+      "allow": true,
+      "correction": 0,
+      "expected": 0
+    },
+    {
+      "rough": "1.0000000001",
+      "allow": true,
+      "correction": 0,
+      "expected": 1
+    },
+    {
+      "rough": "1.5",
+      "allow": true,
+      "correction": 0,
+      "expected": 2
+    },
+    {
+      "rough": "1.5",
+      "allow": true,
+      "correction": 1,
+      "expected": 2.5
+    },
+    {
+      "rough": "5",
+      "allow": true,
+      "correction": 1,
+      "expected": 10
+    },
+    {
+      "rough": "5",
+      "allow": true,
+      "correction": 5,
+      "expected": 100
+    },
+    {
+      "rough": "7.3",
+      "allow": true,
+      "correction": 0,
+      "expected": 10
+    },
+    {
+      "rough": "2.5",
+      "allow": true,
+      "correction": 3,
+      "expected": 20
+    },
+    {
+      "rough": "0.03",
+      "allow": true,
+      "correction": 2,
+      "expected": 0.2
+    },
+    {
+      "rough": "5",
+      "allow": false,
+      "correction": 1,
+      "expected": 10
+    },
+    {
+      "rough": "0.3",
+      "allow": false,
+      "correction": 0,
+      "expected": 1
+    },
+    {
+      "rough": "2",
+      "allow": true,
+      "correction": 9,
+      "expected": 250
+    },
+    {
+      "rough": "250",
+      "allow": true,
+      "correction": 2,
+      "expected": 1000
+    }
+  ],
+  "single_value_ticks": [
+    {
+      "value": 15.5,
+      "count": 5,
+      "allow": true,
+      "expected": [
+        13,
+        14,
+        15,
+        16,
+        17
+      ]
+    },
+    {
+      "value": 15.5,
+      "count": 5,
+      "allow": false,
+      "expected": [
+        13,
+        14,
+        15,
+        16,
+        17
+      ]
+    },
+    {
+      "value": -15.5,
+      "count": 3,
+      "allow": true,
+      "expected": [
+        -17,
+        -16,
+        -15
+      ]
+    },
+    {
+      "value": 150.25,
+      "count": 5,
+      "allow": true,
+      "expected": [
+        148,
+        149,
+        150,
+        151,
+        152
+      ]
+    },
+    {
+      "value": 0,
+      "count": 5,
+      "allow": true,
+      "expected": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "value": 0,
+      "count": 4,
+      "allow": false,
+      "expected": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "value": 0.05,
+      "count": 4,
+      "allow": true,
+      "expected": [
+        0.04,
+        0.05,
+        0.06,
+        0.07
+      ]
+    },
+    {
+      "value": -0.05,
+      "count": 4,
+      "allow": true,
+      "expected": [
+        -0.06,
+        -0.05,
+        -0.04,
+        -0.03
+      ]
+    },
+    {
+      "value": 1,
+      "count": 3,
+      "allow": true,
+      "expected": [
+        0,
+        1,
+        2
+      ]
+    },
+    {
+      "value": -1,
+      "count": 3,
+      "allow": false,
+      "expected": [
+        -2,
+        -1,
+        0
+      ]
+    },
+    {
+      "value": 0.5,
+      "count": 2,
+      "allow": true,
+      "expected": [
+        0.5,
+        0.6
+      ]
+    },
+    {
+      "value": 7,
+      "count": 1,
+      "allow": true,
+      "expected": [
+        7
+      ]
+    },
+    {
+      "value": 0.999,
+      "count": 3,
+      "allow": true,
+      "expected": [
+        0.8,
+        0.9,
+        1
+      ]
+    },
+    {
+      "value": 1.001,
+      "count": 3,
+      "allow": true,
+      "expected": [
+        0,
+        1,
+        2
+      ]
+    }
+  ],
+  "calculate_step": [
+    {
+      "min": 100,
+      "max": 200,
+      "count": 1,
+      "allow": true,
+      "correction": 0,
+      "mode": "auto",
+      "expected": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "min": -1e+308,
+      "max": 1e+308,
+      "count": 5,
+      "allow": true,
+      "correction": 0,
+      "mode": "auto",
+      "expected": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "min": 0,
+      "max": 44,
+      "count": 5,
+      "allow": true,
+      "correction": 0,
+      "mode": "auto",
+      "expected": [
+        15,
+        0,
+        60
+      ]
+    },
+    {
+      "min": -44,
+      "max": 0,
+      "count": 5,
+      "allow": true,
+      "correction": 0,
+      "mode": "auto",
+      "expected": [
+        15,
+        -60,
+        0
+      ]
+    },
+    {
+      "min": -44,
+      "max": -1,
+      "count": 5,
+      "allow": true,
+      "correction": 0,
+      "mode": "auto",
+      "expected": [
+        15,
+        -60,
+        0
+      ]
+    },
+    {
+      "min": 100,
+      "max": 200,
+      "count": 5,
+      "allow": true,
+      "correction": 0,
+      "mode": "snap125",
+      "expected": [
+        25,
+        100,
+        200
+      ]
+    },
+    {
+      "min": 0,
+      "max": 44,
+      "count": 5,
+      "allow": true,
+      "correction": 2,
+      "mode": "auto",
+      "expected": [
+        25,
+        0,
+        100
+      ]
+    },
+    {
+      "min": 3,
+      "max": 97,
+      "count": 6,
+      "allow": false,
+      "correction": 0,
+      "mode": "auto",
+      "expected": [
+        20,
+        0,
+        100
+      ]
+    },
+    {
+      "min": 1,
+      "max": 44,
+      "count": 5,
+      "allow": true,
+      "correction": 0,
+      "mode": "auto",
+      "expected": [
+        15,
+        0,
+        60
+      ]
+    }
+  ]
+}

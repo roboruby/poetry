@@ -261,7 +261,7 @@ module Poetry
         @series.each do |entry|
           if entry.stack
             stacked_bands(entry.stack)[entry.key].each do |lo, hi|
-              values << lo unless lo.nan?
+              values << lo # a base is 0 or a top below it, never NaN
               values << hi unless hi.nan?
             end
           else

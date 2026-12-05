@@ -41,7 +41,7 @@ module Poetry
           defined0 = false
 
           (0..n).each do |i|
-            d = i < n ? data[i] : nil
+            d = data[i]
             if (!(i < n && @defined.call(d, i))) == defined0
               defined0 = !defined0
               defined0 ? output.line_start : output.line_end

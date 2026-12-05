@@ -38,9 +38,7 @@ module Poetry
         #
         # @param line [Numeric, nil] the line state flag
         def self.js_flip(line)
-          return Float::NAN if line.nil? || (line.is_a?(Float) && line.nan?)
-
-          1 - line
+          line.nil? ? Float::NAN : 1 - line
         end
 
         # Shared area/line bookkeeping (identical across all four curves).
@@ -135,7 +133,7 @@ module Poetry
             @context.line_to(@x, @y) if @t.positive? && @t < 1 && @point == 2
             @context.close_path if close_on_line_end?(@point == 1)
             # JS: if (this._line >= 0) - false for undefined and NaN.
-            return unless !@line.nil? && !(@line.is_a?(Float) && @line.nan?) && @line >= 0
+            return if @line.nil? || @line.to_f.nan?
 
             @t = 1 - @t
             @line = 1 - @line
@@ -150,7 +148,7 @@ module Poetry
               @point = 1
               line_truthy? ? @context.line_to(x, y) : @context.move_to(x, y)
             else
-              @point = 2 if @point == 1
+              @point = 2
               if @t <= 0
                 @context.line_to(@x, y)
                 @context.line_to(x, y)
@@ -204,7 +202,6 @@ module Poetry
 
             @context.close_path if close_on_line_end?(n == 1)
             flip_line
-            @xs = @ys = nil
           end
 
           # Collects a point for the spline.
@@ -319,12 +316,12 @@ module Poetry
           def slope3(x2, y2)
             h0 = @x1 - @x0
             h1 = x2 - @x1
-            d0 = if h0.zero? && !h0.nan?
+            d0 = if h0.zero?
                    h1.negative? ? -0.0 : 0.0
                  else
                    h0
                  end
-            d1 = if h1.zero? && !h1.nan?
+            d1 = if h1.zero?
                    h0.negative? ? -0.0 : 0.0
                  else
                    h1
@@ -332,8 +329,14 @@ module Poetry
             s0 = (@y1 - @y0) / d0
             s1 = (y2 - @y1) / d1
             p = ((s0 * h1) + (s1 * h0)) / (h0 + h1)
-            result = (sign(s0) + sign(s1)) * [s0.abs, s1.abs, 0.5 * p.abs].min
-            result.nan? ? 0.0 : result
+            least = [s0.abs, s1.abs, 0.5 * p.abs]
+            # JS Math.min is not a number once one of its arguments is, and
+            # the tangent is then 0; Ruby's min refuses to compare one. No
+            # other step here makes one: 0 times an infinity needs both
+            # slopes infinite, which leaves p not a number.
+            return 0.0 if least.any?(&:nan?)
+
+            (sign(s0) + sign(s1)) * least.min
           end
 
           # The tangent at the current point from the previous tangent.

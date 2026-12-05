@@ -144,6 +144,93 @@ module Poetry
 
           assert_equal 0, degenerate[:step].to_f
         end
+
+        # The cases below are answered by the upstream functions themselves
+        # (test/support/generate_nice_ticks_fixtures.mjs runs the source this
+        # gem vendors), so they hold the port to the original where the
+        # translated spec is silent: domains given backwards, bounds with no
+        # end, whole-number ticks, steps on a later correction.
+        def test_nice_ticks_answer_as_the_upstream_function_does
+          upstream("nice_ticks").each do |c|
+            actual = NiceTicks.nice_ticks(c["domain"], c["count"], allow_decimals: c["allow"], mode: c["mode"].to_sym)
+
+            assert_equal c["expected"], actual, c.except("expected").inspect
+          end
+        end
+
+        def test_fixed_domain_ticks_answer_as_the_upstream_function_does
+          upstream("fixed_domain_ticks").each do |c|
+            actual = NiceTicks.fixed_domain_ticks(c["domain"], c["count"], allow_decimals: c["allow"],
+                                                                           mode: c["mode"].to_sym)
+
+            assert_equal c["expected"], actual, c.except("expected").inspect
+          end
+        end
+
+        def test_the_steps_answer_as_the_upstream_functions_do
+          { "adaptive_step" => :adaptive_step, "snap125_step" => :snap125_step }.each do |key, step|
+            upstream(key).each do |c|
+              actual = NiceTicks.public_send(step, BigDecimal(c["rough"]), c["allow"], c["correction"])
+
+              assert_instance_of BigDecimal, actual, "#{step} #{c.except("expected").inspect}"
+              assert_equal c["expected"], actual.to_f, "#{step} #{c.except("expected").inspect}"
+            end
+          end
+        end
+
+        def test_one_value_alone_is_ticked_as_the_upstream_function_does
+          upstream("single_value_ticks").each do |c|
+            assert_equal c["expected"], NiceTicks.ticks_of_single_value(c["value"], c["count"], c["allow"]),
+                         c.except("expected").inspect
+          end
+        end
+
+        def test_a_step_and_its_bounds_answer_as_the_upstream_function_does
+          upstream("calculate_step").each do |c|
+            bounds = NiceTicks.calculate_step(c["min"], c["max"], c["count"], c["allow"], c["correction"],
+                                              step_fn: NiceTicks.step_function(c["mode"].to_sym))
+
+            assert_equal c["expected"], bounds.values_at(:step, :tick_min, :tick_max).map(&:to_f),
+                         c.except("expected").inspect
+          end
+        end
+
+        def test_a_decimal_is_taken_as_it_is
+          exact = BigDecimal("1.00000000000000000001")
+
+          assert_same exact, NiceTicks.dec(exact)
+          assert_equal BigDecimal("0.1"), NiceTicks.dec(0.1), "a double by its shortest decimal"
+        end
+
+        def test_digits_are_counted_from_the_decimal_point
+          assert_equal([3, 1, 1, 0, -1, 1], [123, 9.99, 1, 0.5, 0.05, 0].map { |value| NiceTicks.digit_count(value) })
+        end
+
+        def test_a_range_stops_before_its_end
+          one = BigDecimal(1)
+          three = BigDecimal(3)
+
+          assert_equal [0.0, 1.0, 2.0], NiceTicks.range_step(BigDecimal(0), three, one)
+          assert_equal [], NiceTicks.range_step(three, three, one)
+        end
+
+        # A step of nothing never reaches the end: the count is the stop.
+        def test_a_range_that_cannot_end_stops_at_a_hundred_thousand
+          values = Timeout.timeout(20) { NiceTicks.range_step(BigDecimal(0), BigDecimal(1), BigDecimal(0)) }
+
+          assert_equal [100_000, [0.0]], [values.length, values.uniq]
+        end
+
+        private
+
+        # @return [Array<Hash>] one group of the upstream's answers, an
+        #   infinity read back from the word JSON carries it as
+        def upstream(group)
+          @upstream ||= JSON.parse(File.read(Poetry::Charts.root.join("test/fixtures/nice_ticks_fixtures.json")))
+          endless = { "Infinity" => INF, "-Infinity" => -INF }
+          read = ->(value) { value.is_a?(Array) ? value.map(&read) : endless.fetch(value, value) }
+          @upstream.fetch(group).map { |c| c.transform_values(&read) }
+        end
       end
     end
   end
