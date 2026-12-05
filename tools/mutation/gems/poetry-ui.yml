@@ -359,6 +359,111 @@ ignore:
     reason: >-
       testing/tester.rb, keys types each key on the driver's keyboard with map
       in place of each: nothing reads what the walk hands back.
+  - id: 86820bf6bf2a
+    reason: >-
+      testing/select.rb, open without its wait for the popup to be open and
+      placed. This and the waits named after it are judged only by the proofs
+      in Chrome (test/browser/testers): on every page they reach, the page
+      has settled by the time the driver's press or key returns, or what the
+      tester asks next waits for the same thing itself. The wait is there for
+      a page that settles later.
+  - id: 6a973196a3b3
+    reason: >-
+      testing/select.rb, close without its wait for the popup to have closed:
+      it passes at once on every page the Chrome proofs reach.
+  - id: 5ed3ddabc20d
+    reason: >-
+      testing/select.rb, select_option without its wait for the popup to have
+      closed: it passes at once on every page the Chrome proofs reach.
+  - id: b15567a7e08b
+    reason: >-
+      testing/menu.rb, open without its wait for the menu to be open and
+      placed: it passes at once on every page the Chrome proofs reach.
+  - id: 39db843b7134
+    reason: >-
+      testing/menu.rb, close without its wait for the menu to have closed: it
+      passes at once on every page the Chrome proofs reach.
+  - id: 701a2bcf2a5d
+    reason: >-
+      testing/combobox.rb, open without its wait for the popup to be open and
+      placed: it passes at once on every page the Chrome proofs reach.
+  - id: 1cb61c91da2b
+    reason: >-
+      testing/combobox.rb, close without its wait for the popup to have
+      closed: it passes at once on every page the Chrome proofs reach.
+  - id: 4ae70861a51f
+    reason: >-
+      testing/composer.rb, attach without its wait for a chip: the chip is on
+      the page by the time the attachments are read on every page the Chrome
+      proofs reach.
+  - id: 772d0f927ea2
+    reason: >-
+      testing/composer.rb, attach waits for as many chips as before in place
+      of one more: that wait passes at once, as the wait itself does on every
+      page the Chrome proofs reach.
+  - id: 993f02ef1ec5
+    reason: >-
+      testing/composer.rb, remove_attachment without its wait for the chip to
+      go: it passes at once on every page the Chrome proofs reach.
+  - id: 0cf27e5781f6
+    reason: >-
+      testing/composer.rb, choose without its wait for the menus to finish
+      loading: the next line finds the open menu and its option, and waits
+      for both itself.
+  - id: 8a50a5c5986d
+    reason: >-
+      testing/composer.rb, choose without its wait for the menu to close: it
+      passes at once on every page the Chrome proofs reach.
+  - id: edf892d2ba24
+    reason: >-
+      testing/composer.rb, remove_reference without its wait for the chip to
+      go: it passes at once on every page the Chrome proofs reach.
+  - id: 1819a0ca08ba
+    reason: >-
+      testing/composer.rb, arrow_to without its wait for the highlight to
+      reach the option: the arrows before it have brought it there on every
+      page the Chrome proofs reach.
+  - id: 03101a32746a
+    reason: >-
+      testing/data_table.rb, select_all without its wait for the header box
+      to read checked: it passes at once on the page the Chrome proof reaches.
+  - id: 092817fb3368
+    reason: >-
+      testing/data_table.rb, deselect_all without its wait for the selection
+      to be empty: it passes at once on the page the Chrome proof reaches.
+  - id: a742580cdefa
+    reason: >-
+      testing/composer.rb, choose without giving the field focus before it
+      types the trigger: the typing that follows gives the field focus itself
+      under the proofs' driver.
+  - id: 02b743622dec
+    reason: >-
+      testing/data_table.rb, filter without giving the field focus before
+      Enter: setting the field's text has given it focus under the proofs'
+      driver.
+  - id: d8de181b46d0
+    reason: >-
+      testing/composer.rb, attach hands Capybara the paths as they were given
+      in place of their text: Capybara takes a Pathname as it takes its text.
+  - id: 5ed19748888c
+    reason: >-
+      testing/composer.rb, the words of attach's wait name the paths in place
+      of the files' names: they are said only when no chip appears, and the
+      proofs reach no page that refuses a file.
+  - id: f57c7657e457
+    reason: >-
+      testing/composer.rb, the words of attach's wait walk the paths with
+      each in place of map: said only when no chip appears, as above.
+  - id: 4ec234ee2d3b
+    reason: >-
+      testing/menu.rb, highlighted_text answers true in place of nil while a
+      row that is no item has focus: the walk looks the answer up among the
+      items' texts, where neither is found.
+  - id: 1b4ac404c164
+    reason: >-
+      testing/tester.rb, walk_highlight goes up when the highlight stands at
+      or after the option, in place of after it: it has returned already when
+      the highlight stands at it.
 
 # Which tests may judge each source. The gem's 144 test files take about
 # twelve minutes to map before the first mutant; a source runs with the
@@ -451,7 +556,9 @@ tests:
   # the tests that need no browser: what a tester reads, what it says when
   # it pressed and nothing answered, and which door its press and its
   # keys take into a driver. Their moves on a live page are proven in
-  # Chrome (rake test:testers), which a mutation run does not see.
+  # Chrome (rake test:testers). A mutation run sees those proofs only when
+  # it is given them (--test test/browser/testers, see AGENTS.md): they
+  # need a browser, and a mutant takes seconds, so the guard is not.
   - sources:
       - lib/poetry/ui/testing.rb
       - "lib/poetry/ui/testing/*.rb"

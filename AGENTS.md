@@ -85,6 +85,15 @@ tests and gates; read the gem's file before working in it.
   done, with the commit your work started from as the ref. It reads
   commits, not the working tree, and a guard takes minutes (poetry-ui's
   about half an hour), so run it once, at the end.
+  The moves of poetry-ui's testers (`Poetry::Ui::Testing`) are judged on
+  live pages by a run of its own, never by the guard: `bin/mutation
+  poetry-ui lib/poetry/ui/testing.rb lib/poetry/ui/testing/*.rb -- --jobs
+  1 --test test/poetry/ui/testing_readers_test.rb --test
+  test/poetry/ui/testing_driver_test.rb --test test/browser/testers`. It
+  needs Chrome and `bundle exec rake browser:assets` once in the tree
+  that runs it, takes about 25 minutes, and is given one job: a proof
+  that times out on a loaded machine reads as a kill. Run it when a
+  tester or its proofs change.
   Settle a survivor with a test that asserts behaviour through the public
   surface, never by reading an instance variable, and never edit the
   source only to make a mutant go away. A run happens in a clone of its
