@@ -393,6 +393,16 @@ module Poetry
         assert_equal [false], [absent]
       end
 
+      test "a popup whose root is not on the page is not open" do
+        page.visit("/previews/poetry/ui/tabs/default")
+        open = Capybara.using_wait_time(0.1) do
+          [poetry_dialog("#nowhere"), poetry_select("#nowhere"), poetry_dropdown_menu("#nowhere"),
+           poetry_combobox("#nowhere")].map(&:open?)
+        end
+
+        assert_equal [false, false, false, false], open
+      end
+
       test "a dialog that is neither open nor marked closed is not taken for closed" do
         dialog = poetry_dialog("body", session: written('<div data-slot="dialog-content">Rename</div>'))
 
@@ -405,6 +415,20 @@ module Poetry
         status = ->(example) { poetry_composer(visit("composer", example)).status }
 
         assert_equal %i[idle running stopping], %w[default running stopping].map(&status)
+      end
+
+      test "a composer says whether it is idle or running, yes or no" do
+        says = lambda do |example|
+          poetry_composer(visit("composer", example)).then { |composer| [composer.idle?, composer.running?] }
+        end
+
+        assert_equal [[true, false], [false, true]], [says.call("default"), says.call("running")]
+      end
+
+      test "a composer with no files, no references and no menu open reads none of each" do
+        composer = poetry_composer(visit("composer"))
+
+        assert_equal [[], [], []], [composer.attachments, composer.references, composer.options]
       end
 
       test "a combobox reads one value as text and several as a list" do

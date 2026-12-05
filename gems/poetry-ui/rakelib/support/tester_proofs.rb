@@ -14,9 +14,10 @@ class PoetryTesterProofs
     select_mouse_sequence: "select drives the full mouse sequence",
     select_popup_height: "select popup opens to its list, never the trigger height",
     select_keyboard_sequence: "select drives the keyboard sequence",
-    menu_sequence: "menu opens, activates, and closes",
+    menu_sequence: "menu opens, activates by pointer and by keyboard, and closes",
     dialog_keyboard_and_escape: "dialog opens by keyboard, Escape returns focus to the trigger",
-    combobox_filter_and_commit: "combobox filters and commits",
+    combobox_filter_and_commit: "combobox filters, commits by pointer and by keyboard, and closes",
+    combobox_holds_several: "combobox on multiple opens from its chips, filters, picks and removes a chip",
     checkbox_toggles_by_keyboard_and_pointer: "checkbox checks by keyboard, unchecks by pointer, reports its value",
     checkbox_reports_what_the_form_submits: "checkbox reports what the form submits: in a field, disabled, " \
                                             "visual-only",
@@ -62,12 +63,18 @@ class PoetryTesterProofs
     visit("/previews/poetry/ui/select/default")
     select = Poetry::Ui::Testing::Select.new(root_for("select"), session: @session)
 
+    count_input
     raise "born open" if select.open?
-    raise "options missing Apple: #{select.options}" unless select.options.include?("Apple")
+    raise "options #{select.options}" unless select.options == %w[Apple Banana Blueberry Grapes Pineapple]
+    raise "an open select's open did not answer the tester" unless select.open.equal?(select)
 
-    select.select_option("Banana")
-    raise "native value #{select.value.inspect}" unless select.value == "banana"
-    raise "value text #{select.text.inspect}" unless select.text == "Banana"
+    # Another option's text holds "Apple" too: the pick is the option whose whole text it is.
+    relabel("[data-value='banana'] [data-slot='select-item-text']", "Not Apple")
+    raise "a pick did not answer the tester" unless select.select_option("Apple").equal?(select)
+    raise "a pick returned before the popup had closed" unless now?("[data-slot='select-content'][data-closed]")
+    raise "native value #{select.value.inspect}" unless select.value == "apple"
+    raise "value text #{select.text.inspect}" unless select.text == "Apple"
+    raise "a pick by pointer sent keys: #{input_seen}" unless input_seen.first.zero?
   end
 
   # The open popup sizes to its list. Five ~32px items cannot fit a
@@ -77,12 +84,22 @@ class PoetryTesterProofs
     visit("/previews/poetry/ui/select/default")
     select = Poetry::Ui::Testing::Select.new(root_for("select"), session: @session)
 
-    select.open
+    raise "open did not answer the tester" unless select.open.equal?(select)
+    raise "open returned before the popup was open and placed" unless
+      now?("[data-slot='select-content'][data-open][data-side]")
+
     popup_height, item_count = @session.evaluate_script(<<~JS)
       [document.querySelector('[data-slot="select-content"][data-open]')?.getBoundingClientRect()?.height || 0,
        document.querySelectorAll('[data-slot="select-item"]').length]
     JS
     raise "popup #{popup_height}px for #{item_count} items - collapsed to trigger height" if popup_height < 100
+
+    count_input
+    raise "close did not answer the tester" unless select.close.equal?(select)
+    raise "close returned before the popup had closed" unless now?("[data-slot='select-content'][data-closed]")
+    raise "still open" if select.open?
+    raise "a closed select's close did not answer the tester" unless select.close.equal?(select)
+    raise "closing sent #{input_seen.first} keys, where one Escape closes it" unless input_seen.first == 1
   end
 
   # The select through its keyboard sequence.
@@ -90,20 +107,68 @@ class PoetryTesterProofs
     visit("/previews/poetry/ui/select/default")
     select = Poetry::Ui::Testing::Select.new(root_for("select"), session: @session)
 
+    count_input
     select.select_option("Blueberry", via: :keyboard)
     raise "native value #{select.value.inspect}" unless select.value == "blueberry"
+    raise "a pick by keyboard pressed the pointer: #{input_seen}" unless input_seen.last.zero?
+
+    # The last of three, none disabled: a walk one press short does not reach it.
+    visit("/previews/poetry/ui/select/small")
+    small = Poetry::Ui::Testing::Select.new(root_for("select"), session: @session)
+    small.select_option("50", via: :keyboard)
+    raise "native value #{small.value.inspect}" unless small.value == "50"
+
+    said = refusal(Capybara::ElementNotFound) { small.select_option("75", via: :keyboard) }
+    raise "an option that is not there: #{said.inspect}" unless
+      said == 'no option "75" reached by the arrow keys - options: ["10", "25", "50"]'
+
+    # An open list starts on the chosen option and does not wrap: one before it is walked up to.
+    visit("/previews/poetry/ui/select/valued")
+    valued = Poetry::Ui::Testing::Select.new(root_for("select"), session: @session)
+    valued.select_option("Apple", via: :keyboard)
+    raise "native value #{valued.value.inspect}" unless valued.value == "apple"
   end
 
-  # The menu lists items, activates one, and settles closed.
+  # The menu activates an item by pointer and by keyboard, lists its
+  # items, and settles closed.
   def menu_sequence
     visit("/previews/poetry/ui/dropdown_menu/default")
     menu = Poetry::Ui::Testing::Menu.new(root_for("dropdown_menu"), session: @session)
+    count_input
+    record_menu_choices
 
-    raise "items empty" if menu.items.empty?
+    raise "born open" if menu.open?
+    raise "a closed menu's close did not answer the tester" unless menu.close.equal?(menu)
+    raise "closing a closed menu sent keys: #{input_seen}" unless input_seen.first.zero?
 
-    menu.choose("Billing")
-    menu.close if menu.open? # plain items may or may not auto-close; either way close settles
-    raise "still open" if menu.open?
+    # A choice opens the closed menu itself.
+    raise "a choice did not answer the tester" unless menu.choose("Billing").equal?(menu)
+    raise "chose #{menu_choices}" unless menu_choices == ["Billing"]
+    raise "a choice by pointer sent keys: #{input_seen}" unless input_seen.first.zero?
+    raise "still open after a choice" if menu.open?
+
+    items = menu.items
+    labels = items.map { |item| item.lines.first.strip }
+    raise "items #{items}" unless labels == ["Profile", "Billing", "Settings", "API", "Log out"]
+    raise "an open menu's open did not answer the tester" unless menu.open.equal?(menu)
+    raise "close did not answer the tester" unless menu.close.equal?(menu)
+    raise "close returned before the menu had closed" unless now?("[data-slot='dropdown-menu-content'][data-closed]")
+
+    count_input
+    unfocus
+    raise "opening by keyboard did not answer the tester" unless menu.open(via: :keyboard).equal?(menu)
+    raise "open returned before the menu was open and placed" unless
+      now?("[data-slot='dropdown-menu-content'][data-open][data-side]")
+
+    # An item with a shortcut is named by its label, as the pointer finds it.
+    menu.choose("Settings", via: :keyboard)
+    raise "chose #{menu_choices}" unless menu_choices == %w[Billing Settings]
+    raise "a choice by keyboard pressed the pointer: #{input_seen}" unless input_seen.last.zero?
+
+    # The arrows pass a disabled item.
+    said = refusal(Capybara::ElementNotFound) { menu.choose("API", via: :keyboard) }
+    raise "a disabled item: #{said.inspect}" unless
+      said == "no option \"API\" reached by the arrow keys - options: #{items.inspect}"
   end
 
   # The dialog opens from the keyboard and Escape hands focus back to the trigger.
@@ -111,10 +176,10 @@ class PoetryTesterProofs
     visit("/previews/poetry/ui/dialog/default")
     dialog = Poetry::Ui::Testing::Dialog.new(root_for("dialog"), session: @session)
 
-    dialog.open(via: :keyboard)
+    chained(dialog, dialog.open(via: :keyboard))
     raise "not open" unless dialog.open?
 
-    dialog.close
+    chained(dialog, dialog.close)
     focused_action = @session.evaluate_script(
       "document.activeElement && document.activeElement.getAttribute('data-action')"
     )
@@ -129,13 +194,16 @@ class PoetryTesterProofs
 
     raise "checked at birth" if checkbox.checked?
 
-    checkbox.check(via: :keyboard)
+    chained(checkbox, checkbox.check(via: :keyboard))
     raise "not checked after Space" unless checkbox.checked?
     raise "checked value #{checkbox.value.inspect}" unless checkbox.value == "1"
 
-    checkbox.uncheck
+    chained(checkbox, checkbox.uncheck)
     raise "still checked after the press" if checkbox.checked?
     raise "unchecked value #{checkbox.value.inspect}" unless checkbox.value == "0"
+
+    chained(checkbox, checkbox.toggle)
+    raise "a toggle left it unchecked" unless checkbox.checked?
   end
 
   # The value is what the form submits: the same answers when the root is
@@ -164,9 +232,62 @@ class PoetryTesterProofs
     visit("/previews/poetry/ui/combobox/default")
     combobox = Poetry::Ui::Testing::Combobox.new(root_for("combobox"), session: @session)
 
-    combobox.filter("re")
-    combobox.select_option("Remix")
-    raise "native value #{combobox.value.inspect}" unless combobox.value.to_s == "remix"
+    count_input
+    raise "born open" if combobox.open?
+    raise "a closed combobox's close did not answer the tester" unless combobox.close.equal?(combobox)
+
+    # Filtering opens the closed popup itself, and narrows what it shows.
+    raise "filtering did not answer the tester" unless combobox.filter("re").equal?(combobox)
+    raise "shown after filtering: #{combobox_shown}" unless combobox_shown == ["Remix"]
+
+    # Another option's text holds "Remix" too: the pick is the option whose whole text it is.
+    combobox.filter("")
+    relabel("[data-slot='combobox-item'][data-value='astro'] [data-slot='combobox-item-text']", "Not Remix")
+    raise "a pick did not answer the tester" unless combobox.select_option("Remix").equal?(combobox)
+    raise "native value #{combobox.value.inspect}" unless combobox.value == "remix"
+    raise "a pick by pointer sent keys beyond the two typed: #{input_seen}" unless input_seen.first == 2
+
+    raise "opening did not answer the tester" unless combobox.open.equal?(combobox)
+    raise "open returned before the popup was open and placed" unless
+      now?("[data-slot='combobox-content'][data-open][data-side]")
+    raise "an open combobox's open did not answer the tester" unless combobox.open.equal?(combobox)
+    raise "close did not answer the tester" unless combobox.close.equal?(combobox)
+    raise "close returned before the popup had closed" unless now?("[data-slot='combobox-content'][data-closed]")
+
+    # By keyboard, to an option before the chosen one: the list opens on "Remix".
+    count_input
+    unfocus
+    combobox.select_option("SvelteKit", via: :keyboard)
+    raise "native value #{combobox.value.inspect}" unless combobox.value == "sveltekit"
+    raise "a pick by keyboard pressed the pointer: #{input_seen}" unless input_seen.last.zero?
+
+    said = refusal(Capybara::ElementNotFound) { combobox.select_option("Rails", via: :keyboard) }
+    raise "an option that is not there: #{said.inspect}" unless
+      said == "no option \"Rails\" reached by the arrow keys - options: #{combobox_shown.inspect}"
+  end
+
+  # A multiple combobox has no trigger button: its chips' inline input
+  # opens it and filters it, a pick adds a chip and leaves the popup up.
+  def combobox_holds_several
+    visit("/previews/poetry/ui/combobox/multiple")
+    combobox = Poetry::Ui::Testing::Combobox.new(root_for("combobox"), session: @session)
+    raise "chips at birth: #{combobox.chips}" unless combobox.chips == %w[SvelteKit Remix]
+    raise "value at birth: #{combobox.value}" unless combobox.value == %w[sveltekit remix]
+
+    combobox.filter("a")
+    raise "shown after filtering: #{combobox_shown}" unless combobox_shown == ["Astro"]
+
+    combobox.select_option("Astro")
+    raise "chips #{combobox.chips}" unless combobox.chips == %w[SvelteKit Remix Astro]
+    raise "closed after a pick" unless combobox.open?
+
+    raise "removing a chip did not answer the tester" unless combobox.remove_chip("Remix").equal?(combobox)
+    raise "chips #{combobox.chips}" unless combobox.chips == %w[SvelteKit Astro]
+    raise "value #{combobox.value}" unless combobox.value == %w[sveltekit astro]
+
+    combobox.close
+    combobox.select_option("Nuxt.js", via: :keyboard)
+    raise "value #{combobox.value}" unless combobox.value.sort == %w[astro nuxt.js sveltekit]
   end
 
   # The composer takes text, follows it with its emptiness, and both
@@ -176,17 +297,19 @@ class PoetryTesterProofs
     composer = Poetry::Ui::Testing::Composer.new(root_for("composer"), session: @session)
     raise "empty at birth expected" unless composer.empty? && composer.status == :idle
 
-    composer.write("Hello there")
+    chained(composer, composer.write("Hello there"))
     raise "text #{composer.text.inspect}" unless composer.text == "Hello there"
     raise "still empty with text" if composer.empty?
 
+    # A send by keyboard gives the field focus itself.
     count_composer_submits
-    composer.send_message
-    composer.send_message(via: :mouse)
+    unfocus
+    chained(composer, composer.send_message)
+    chained(composer, composer.send_message(via: :mouse))
     submits = @session.evaluate_script("window.__composerSubmits")
     raise "submits #{submits.inspect}" unless submits == %w[composer-form composer-form]
 
-    composer.write("")
+    chained(composer, composer.write(""))
     raise "not empty after clearing" unless composer.empty?
   end
 
@@ -202,9 +325,18 @@ class PoetryTesterProofs
     raise "idle? while running" if composer.idle?
 
     count_composer_submits
-    composer.stop
+    chained(composer, composer.stop)
     submits = @session.evaluate_script("window.__composerSubmits")
     raise "stop submitted #{submits.inspect}" unless submits == ["composer-running-stop"]
+
+    visit("/previews/poetry/ui/composer/running")
+    again = Poetry::Ui::Testing::Composer.new(root_for("composer"), session: @session)
+    count_composer_submits
+    count_input
+    chained(again, again.stop(via: :keyboard))
+    submits = @session.evaluate_script("window.__composerSubmits")
+    raise "stop by keyboard submitted #{submits.inspect}" unless submits == ["composer-running-stop"]
+    raise "stop by keyboard pressed the pointer: #{input_seen}" unless input_seen.last.zero?
   end
 
   # A file attached through the composer's input shows as a chip, makes
@@ -216,12 +348,12 @@ class PoetryTesterProofs
     Dir.mktmpdir("poetry-composer") do |dir|
       file = File.join(dir, "plan.pdf")
       File.binwrite(file, "%PDF-1.4\n%%EOF\n")
-      composer.attach(file)
+      chained(composer, composer.attach([Pathname(file)]))
     end
     raise "attachments #{composer.attachments.inspect}" unless composer.attachments == ["plan.pdf"]
     raise "files alone should not be empty" if composer.empty?
 
-    composer.remove_attachment("plan.pdf")
+    chained(composer, composer.remove_attachment("plan.pdf"))
     raise "still attached: #{composer.attachments.inspect}" unless composer.attachments.empty? && composer.empty?
   end
 
@@ -231,15 +363,15 @@ class PoetryTesterProofs
     visit("/previews/poetry/ui/composer/with_menus")
     composer = Poetry::Ui::Testing::Composer.new(root_for("composer"), session: @session)
 
-    composer.choose("@", "Jordan Lee")
+    chained(composer, composer.choose("@", "Jordan Lee"))
     raise "mention text #{composer.text.inspect}" unless composer.text == "@jordan "
     raise "menu left open" if composer.menu_open?
 
-    composer.choose("#", "Roadmap.md", via: :mouse)
+    chained(composer, composer.choose("#", "Roadmap.md", via: :mouse))
     raise "references #{composer.references.inspect}" unless composer.references == ["Roadmap.md"]
     raise "text after a chip #{composer.text.inspect}" unless composer.text == "@jordan "
 
-    composer.remove_reference("Roadmap.md")
+    chained(composer, composer.remove_reference("Roadmap.md"))
     raise "still referenced: #{composer.references.inspect}" unless composer.references.empty?
   end
 
@@ -252,13 +384,13 @@ class PoetryTesterProofs
     visit("/cgate")
     composer = Poetry::Ui::Testing::Composer.new(@session.find("#people-composer"), session: @session)
 
-    composer.choose("@pri", "Priya Shah")
+    chained(composer, composer.choose("@pri", "Priya Shah"))
     raise "mention text #{composer.text.inspect}" unless composer.text == "@priya "
 
-    composer.choose("@acme", "Jordan Lee", via: :mouse)
+    chained(composer, composer.choose("@acme", "Jordan Lee", via: :mouse))
     raise "text after a match by address #{composer.text.inspect}" unless composer.text == "@priya @jordan "
 
-    composer.write("")
+    chained(composer, composer.write(""))
     field = @session.find("#people-composer textarea")
     field.send_keys("@r")
     sleep 0.3
@@ -293,7 +425,7 @@ class PoetryTesterProofs
     field = @session.find("#broken-composer textarea")
 
     { "@" => "an error answer", "#" => "an answer without the frame" }.each do |trigger, answer|
-      composer.write("")
+      chained(composer, composer.write(""))
       field.send_keys("#{trigger}ana")
       @session.assert_no_selector("#broken-composer [data-slot='composer-menu'][data-loading]", visible: :all)
       sleep 0.3
@@ -361,7 +493,7 @@ class PoetryTesterProofs
     raise "the microphone is born pressed" unless mic["aria-pressed"] == "false"
 
     @session.execute_script(SCRIPTED_RECOGNIZER)
-    composer.write("Call Lumen about the delay")
+    chained(composer, composer.write("Call Lumen about the delay"))
     @session.execute_script("arguments[0].setSelectionRange(10, 10)", field)
     mic.click
     held = @session.evaluate_script("document.activeElement === arguments[0]", field)
@@ -378,7 +510,7 @@ class PoetryTesterProofs
     caret = @session.evaluate_script("arguments[0].selectionStart", field)
     raise "the caret is at #{caret}" unless field.value[0, caret] == "Call Lumen Labs today"
 
-    composer.write("")
+    chained(composer, composer.write(""))
     @session.execute_script("window.__recognizer.onend()")
     mic.click
     @session.execute_script("window.__recognizer.onstart(); window.__recognizer.hears(['two orders are late', true])")
@@ -542,19 +674,19 @@ class PoetryTesterProofs
     raise "values #{accordion.values.inspect}" unless accordion.values == %w[shipping returns warranty]
     raise "born with #{accordion.open.inspect} open" unless accordion.open == %w[shipping]
 
-    accordion.expand("returns", via: :keyboard)
+    chained(accordion, accordion.expand("returns", via: :keyboard))
     raise "keyboard left #{accordion.open.inspect} open" unless accordion.open == %w[returns]
     raise "the panel has no text" if accordion.panel_text("returns").empty?
 
     kept = begin
-      accordion.collapse("returns")
+      chained(accordion, accordion.collapse("returns"))
       false
     rescue Capybara::ExpectationNotMet => e
       e.message.include?("collapsible")
     end
     raise "a single accordion let its open item close" unless kept && accordion.open?("returns")
 
-    accordion.expand(accordion.labels.last)
+    chained(accordion, accordion.expand(accordion.labels.last))
     raise "a label did not name the item: #{accordion.open.inspect}" unless accordion.open == %w[warranty]
   end
 
@@ -567,7 +699,7 @@ class PoetryTesterProofs
     values.each { |value| accordion.expand(value, via: :keyboard) }
     raise "not every item opened: #{accordion.open.inspect}" unless accordion.open == values
 
-    accordion.collapse(values.first)
+    chained(accordion, accordion.collapse(values.first))
     raise "closing one left #{accordion.open.inspect}" unless accordion.open == values.drop(1)
   end
 
@@ -580,6 +712,10 @@ class PoetryTesterProofs
     raise "rows #{table.rows.inspect}" unless table.rows.first == ["INV-001", "Acme", "$250.00"]
     raise "born with #{table.selected.inspect}" unless table.selected.empty? && table.all_state == "false"
 
+    count_input
+    chained(table, table.deselect_all)
+    raise "clearing an empty selection pressed: #{input_seen}" unless input_seen == [0, 0]
+
     table.select("INV-002", via: :keyboard)
     raise "one row: #{table.selected.inspect}, header #{table.all_state}" unless
       table.selected == %w[INV-002] && table.all_state == "mixed"
@@ -590,12 +726,16 @@ class PoetryTesterProofs
     raise "the header over every row: #{table.all_state}" unless table.all_state == "true"
 
     table.deselect("INV-002")
-    table.deselect_all
+    chained(table, table.deselect_all)
     raise "cleared: #{table.selected.inspect}, header #{table.all_state}" unless
       table.selected.empty? && table.all_state == "false"
 
-    table.select_all(via: :keyboard)
+    chained(table, table.select_all(via: :keyboard))
     raise "every row: #{table.selected.inspect}" unless table.selected.size == 3
+
+    count_input
+    chained(table, table.select_all)
+    raise "selecting every row again pressed: #{input_seen}" unless input_seen == [0, 0] && table.selected.size == 3
   end
 
   # The server's half: the sorted column is read from the headings, a
@@ -611,7 +751,7 @@ class PoetryTesterProofs
     raise "the address after sorting: #{@session.current_url}" unless
       @session.current_url.include?("sort=customer") && @session.current_url.include?("dir=asc")
 
-    table.filter("acme")
+    chained(table, table.filter("acme"))
     raise "the address after filtering: #{@session.current_url}" unless @session.current_url.include?("q=acme")
 
     unknown = begin
@@ -662,6 +802,69 @@ class PoetryTesterProofs
         event.preventDefault()
       }, true)
     JS
+  end
+
+  # Counts the keys and the pointer presses the page sees from here on.
+  def count_input
+    @session.execute_script(<<~JS)
+      window.__input = { keys: 0, presses: 0 }
+      document.addEventListener("keydown", () => { window.__input.keys += 1 }, true)
+      document.addEventListener("pointerdown", () => { window.__input.presses += 1 }, true)
+    JS
+  end
+
+  # The keys and the pointer presses the page has seen since count_input.
+  def input_seen
+    @session.evaluate_script("[window.__input.keys, window.__input.presses]")
+  end
+
+  # Whether the page holds the selector at this instant: a move has settled when it returns, so nothing is waited for.
+  def now?(selector)
+    @session.has_selector?(selector, visible: :all, wait: 0)
+  end
+
+  # Notes the label of each item a menu says was chosen, from here on. The
+  # menu says it twice, on the item and on its own root: the item's is kept.
+  def record_menu_choices
+    @session.execute_script(<<~JS)
+      window.__chosen = []
+      document.addEventListener("poetry:menu:select", (event) => {
+        if (event.target === event.detail.item) window.__chosen.push(event.detail.item.firstChild.textContent.trim())
+      }, true)
+    JS
+  end
+
+  # The labels of the items a menu has said were chosen since record_menu_choices.
+  def menu_choices
+    @session.evaluate_script("window.__chosen")
+  end
+
+  # The options a combobox shows now.
+  def combobox_shown
+    @session.all("[data-slot='combobox-item']").map(&:text)
+  end
+
+  # A move answers its tester, so that moves chain.
+  def chained(tester, answer)
+    raise "a move did not answer its tester: #{answer.inspect[0, 80]}" unless answer.equal?(tester)
+  end
+
+  # Gives an element another text, for a list whose labels must overlap.
+  def relabel(selector, text)
+    @session.execute_script("document.querySelector(arguments[0]).textContent = arguments[1]", selector, text)
+  end
+
+  # Takes focus off whatever has it.
+  def unfocus
+    @session.execute_script("document.activeElement && document.activeElement.blur()")
+  end
+
+  # What a move that must be refused says; nil when it is not refused.
+  def refusal(error)
+    yield
+    nil
+  rescue error => e
+    e.message
   end
 
   # The first rendered root of a component on the page.
