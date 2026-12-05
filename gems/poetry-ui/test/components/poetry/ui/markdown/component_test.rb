@@ -351,10 +351,11 @@ module Poetry
         end
 
         def test_a_blank_text_is_the_empty_container
-          [nil, "", "  \n"].each do |text|
-            root = render_markdown(text, streaming: true).at_css('[data-slot="markdown"]')
+          [nil, "", "  \n"].product([*PARSERS, false], [true, false]).each do |text, parser, streaming|
+            MarkdownParser.parser = parser
+            root = render_markdown(text, streaming: streaming).at_css('[data-slot="markdown"]')
 
-            assert_empty root.children, text.inspect
+            assert_empty root.children, [text, parser, streaming].inspect
           end
         end
 
@@ -387,6 +388,91 @@ module Poetry
           MarkdownParser.renderer = ->(_text) { "loose words<p>and a paragraph</p>" }
 
           assert_equal ["loose words", "and a paragraph"], render_markdown("x").css("p").map(&:text)
+        end
+
+        # -- the edges ---------------------------------------------------------------------
+
+        def test_the_preset_is_the_roots_alone_and_no_preset_is_no_class
+          table = "| A |\n|---|\n| 1 |"
+          scroller = render_markdown(table, preset: "docs").at_css('[data-slot="markdown"] > div')
+
+          assert scroller.at_css("table")
+          refute_includes scroller["class"].split, "typeset-docs"
+          assert_equal %w[typeset], render_markdown("Hello").at_css('[data-slot="markdown"]')["class"].split
+        end
+
+        def test_a_mark_numbered_zero_is_text
+          each_parser do |parser|
+            html = render_markdown("Nothing [0] here, and nothing after.", sources: SOURCES)
+
+            assert_empty html.css('[data-slot="citation"]'), parser
+            assert_includes html.text, "Nothing [0] here, and nothing after.", parser
+          end
+        end
+
+        def test_an_image_with_no_alt_text_is_a_link_that_shows_its_address
+          each_parser do |parser|
+            address = "https://example.com/chart.png"
+            link = render_markdown("![](#{address})").at_css("a")
+
+            assert_equal [address, address], [link["href"], link.text], parser
+          end
+        end
+
+        # What a parser of the app's own may hand over, beyond what the two known ones write.
+        def test_code_is_read_from_a_pre_alone_by_its_first_class_and_an_empty_one_is_left_out
+          code = ->(html) { MarkdownParser.renderer = ->(_text) { html } and render_markdown("x") }
+          bare = code.call("<pre>plain words</pre>").at_css('[data-slot="code-block"]')
+          classed = code.call('<pre><code class="language-ruby hljs">puts 1</code></pre>')
+
+          assert_equal "text", bare["data-language"]
+          assert_equal "plain words", bare.at_css('[data-slot="code-block-code"]').text
+          assert_equal "ruby", classed.at_css('[data-slot="code-block"]')["data-language"]
+          assert_empty code.call("<pre><code>  \n</code></pre><p>after</p>").css('[data-slot="code-block"]')
+        end
+
+        # -- text that is not tagged UTF-8 ---------------------------------------------------------
+
+        def each_reading
+          [*PARSERS, false].product([false, true]).each do |parser, streaming|
+            MarkdownParser.parser = parser
+            yield streaming, [parser, streaming].inspect
+          end
+        end
+
+        def test_bytes_that_name_no_encoding_are_read_as_utf8_and_left_as_they_were_given
+          each_reading do |streaming, reading|
+            bytes = "Un café, s'il vous plaît".b.freeze
+
+            assert_equal "Un café, s'il vous plaît", render_markdown(bytes, streaming: streaming).at_css("p").text,
+                         reading
+            assert_equal Encoding::BINARY, bytes.encoding, reading
+          end
+        end
+
+        def test_a_text_in_another_encoding_is_converted
+          each_reading do |streaming, reading|
+            %w[UTF-16LE ISO-8859-1 US-ASCII].each do |encoding|
+              words = encoding == "US-ASCII" ? "Two late orders" : "Déjà vu"
+              html = render_markdown(words.encode(encoding), streaming: streaming)
+
+              assert_equal words, html.at_css("p").text, "#{reading} #{encoding}"
+            end
+          end
+        end
+
+        def test_a_number_renders_as_its_digits
+          each_reading do |streaming, reading|
+            assert_equal "42", render_markdown(42, streaming: streaming).text.strip, reading
+          end
+        end
+
+        def test_a_character_cut_in_two_is_shown_as_the_replacement_character
+          each_reading do |streaming, reading|
+            html = render_markdown("Un café".byteslice(0, 7), streaming: streaming)
+
+            assert_equal "Un caf�", html.at_css("p").text, reading
+          end
         end
       end
     end

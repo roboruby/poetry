@@ -119,11 +119,20 @@ module Poetry
 
         # The text as rebuilt elements.
         def body
-          source = text.to_s
-          return "".html_safe if source.strip.empty?
-
-          source = MarkdownTail.close(source) if streaming
+          source = streaming ? MarkdownTail.close(source_text) : source_text
           blocks(document(MarkdownParser.to_html(source, hard_breaks: hard_breaks)))
+        end
+
+        # The text as UTF-8, which is what a parser reads. Bytes that name
+        # no encoding are taken as UTF-8, another encoding is converted,
+        # and what is no character becomes the replacement character: a
+        # reply's bytes never fail the page that shows it.
+        def source_text
+          @source_text ||= begin
+            given = text.to_s
+            given = given.dup.force_encoding(Encoding::UTF_8) if given.encoding == Encoding::BINARY
+            given.encode(Encoding::UTF_8, invalid: :replace, undef: :replace).scrub
+          end
         end
 
         # The parser's HTML as a tree. HTML nested past the tree's depth
@@ -131,7 +140,7 @@ module Poetry
         def document(html)
           fragment(html)
         rescue ArgumentError
-          fragment(MarkdownParser.plain(text.to_s))
+          fragment(MarkdownParser.plain(source_text))
         end
 
         # HTML as a tree, by the HTML5 parser where the platform has it.
@@ -156,7 +165,7 @@ module Poetry
         # One node as the page receives it: text escaped, a known element
         # written anew, an unknown one reduced to its children.
         def element(node)
-          return words(node) if node.text? || node.cdata?
+          return words(node) if node.text?
           return "".html_safe unless node.element?
 
           case node.name
@@ -200,8 +209,6 @@ module Poetry
 
         # The citation for a mark, or the mark as text when no source carries its number.
         def citation(mark, number)
-          return if mark.nil?
-
           source = cited[number.to_i - 1] if number.to_i.positive?
           return mark unless source
 
