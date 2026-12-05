@@ -31,6 +31,10 @@ module Poetry
           end
         end
 
+        # Shift in the DevTools protocol's modifier bitfield.
+        SHIFT = 8
+        private_constant :SHIFT
+
         private
 
         # A part under the root, by its data-slot name. The error names
@@ -77,15 +81,15 @@ module Poetry
         # keyboard path simulates) - a click would run the pointer seams.
         def focus(node)
           session.execute_script("arguments[0].focus()", node)
-          node
         end
 
         # A real pointer press. Under Cuprite the raw mouse is driven at
         # the element's LIVE center (Cuprite's cached quads can disagree
         # with the settled layout and hit-test the wrong point) - still a
         # genuine CDP pointerdown/up/click sequence, never a synthetic
-        # dispatch. Other drivers take Capybara's own click.
-        def press(node)
+        # dispatch. Other drivers take Capybara's own click. shift: holds
+        # Shift through the press.
+        def press(node, shift: false)
           mouse = session.driver.respond_to?(:browser) && session.driver.browser.respond_to?(:mouse) &&
                   session.driver.browser.mouse
 
@@ -95,12 +99,36 @@ module Poetry
               (() => { const r = arguments[0].getBoundingClientRect();
                        return [r.x + r.width / 2, r.y + r.height / 2]; })()
             JS
-            mouse.click(x: x, y: y)
+            mouse.click(x: x, y: y, **(shift ? { modifiers: SHIFT } : {}))
+          elsif shift
+            node.click(:shift)
           else
             node.click
           end
+        end
 
-          node
+        # Walks a list's highlight to one of its options with the arrow
+        # keys: down from where it stands, and up when the option stands
+        # before it (an open list starts on the chosen option, and does not
+        # wrap). At most one press for each option and one more: an option
+        # the arrows pass over is not arrowed to forever.
+        #
+        # @param texts [Array<String>] the options' texts, in order
+        # @param wanted [Integer, nil] the place of the option wanted
+        # @param text [String] the option as it was asked for
+        # @yieldreturn [String, nil] the text of the option highlighted now
+        # @raise [Capybara::ElementNotFound] when the list has no such option, or the arrows never reach it
+        def walk_highlight(texts, wanted, text)
+          presses = wanted ? texts.size + 1 : 0
+          presses.times do
+            at = texts.index(yield)
+            return if at == wanted
+
+            keys(at && at > wanted ? :up : :down)
+          end
+
+          raise Capybara::ElementNotFound,
+                "no option #{text.inspect} reached by the arrow keys - options: #{texts.inspect}"
         end
 
         # Keys go to whatever HAS focus (the keyboard reality). Under
@@ -122,9 +150,9 @@ module Poetry
           end
         end
 
-        # The focused element, when the driver can evaluate script.
+        # The focused element.
         def active_element
-          session.evaluate_script("document.activeElement") if session.driver.respond_to?(:evaluate_script)
+          session.evaluate_script("document.activeElement")
         end
 
         # Waits for the block to be truthy, failing with the message.

@@ -38,6 +38,19 @@ module Poetry
           end
         end
 
+        # open: true - the server decides the sheet is open, so it slides
+        # in when the page arrives. It needs no trigger.
+        def opened_by_the_server
+          render_component(side: :right, open: true) do |sheet|
+            sheet.with_title { "Order 1042" }
+            sheet.with_description { "This page arrived with its sheet open." }
+            sheet.with_footer do
+              embed(Poetry::Ui::Button::Component.new.with_content("Mark as shipped"))
+            end
+            "Order details go here."
+          end
+        end
+
         private
 
         def side_example(side)

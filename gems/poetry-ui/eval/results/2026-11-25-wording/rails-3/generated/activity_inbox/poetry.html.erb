@@ -1,0 +1,109 @@
+<%# Sample data stands in for the inbox query; swap for the host's own
+    notifications association, keeping the same fields. %>
+<% activity_type_icon = {
+     mention: :"message-circle",
+     assignment: :"user-plus",
+     status_change: :"refresh-cw"
+   } %>
+<% activity_type_label = {
+     mention: "Mention",
+     assignment: "Assignment",
+     status_change: "Status change"
+   } %>
+<% activities = [
+     { type: :mention, headline: "Jordan Avery mentioned you in “Checkout redesign spec”",
+       context: "Design docs", time: "2m ago", unread: true, href: "#" },
+     { type: :assignment, headline: "Priya Nair assigned you “Review payment gateway PR”",
+       context: "Pull request #482", time: "18m ago", unread: true, href: "#" },
+     { type: :status_change, headline: "Build for release 4.12 passed",
+       context: "release/4.12", time: "32m ago", unread: true, href: "#" },
+     { type: :mention, headline: "Sam Okafor mentioned you in “Q3 roadmap” comments",
+       context: "Q3 roadmap", time: "1h ago", unread: false, href: "#" },
+     { type: :assignment, headline: "You were assigned “Update onboarding copy”",
+       context: "Onboarding flow", time: "3h ago", unread: false, href: "#" },
+     { type: :status_change, headline: "Incident INC-204 was resolved",
+       context: "INC-204", time: "Yesterday", unread: false, href: "#" },
+     { type: :mention, headline: "Dana Park mentioned you in “Billing overhaul” thread",
+       context: "Billing overhaul", time: "Yesterday", unread: false, href: "#" }
+   ] %>
+<% unread_count = activities.count { |a| a[:unread] } %>
+<% filters = [
+     { value: "all", title: "All", items: activities, empty: "No new activity to review." },
+     { value: "mentions", title: "Mentions", items: activities.select { |a| a[:type] == :mention },
+       empty: "No new mentions to review." },
+     { value: "assignments", title: "Assignments", items: activities.select { |a| a[:type] == :assignment },
+       empty: "No new assignments to review." },
+     { value: "status_changes", title: "Status changes", items: activities.select { |a| a[:type] == :status_change },
+       empty: "No new status changes to review." }
+   ] %>
+
+<div class="mx-auto max-w-3xl space-y-6 p-6">
+  <header class="flex flex-wrap items-end justify-between gap-4">
+    <div class="space-y-1">
+      <h1 class="text-2xl font-semibold tracking-tight">Activity</h1>
+      <p class="text-sm text-muted-foreground">Mentions, assignments, and status changes across your work.</p>
+    </div>
+    <div class="flex items-center gap-3">
+      <%= poetry_badge(variant: :secondary) { "#{unread_count} unread" } %>
+      <%= poetry_button(variant: :ghost, size: :sm) do |button| %>
+        <% button.with_leading { poetry_icon(name: :"check-check") } %>
+        Mark all as read
+      <% end %>
+    </div>
+  </header>
+
+  <%= poetry_tabs(default: "all", label: "Filter activity by type", variant: :line) do |tabs| %>
+    <% filters.each do |filter| %>
+      <% tab_unread = filter[:items].count { |a| a[:unread] } %>
+      <% tab_title = tab_unread.positive? ? "#{filter[:title]} (#{tab_unread})" : filter[:title] %>
+      <% tabs.with_tab(tab_title, value: filter[:value]) do %>
+        <div class="space-y-4 pt-4">
+          <%= poetry_item_group("aria-label": "#{filter[:title]} activity") do %>
+            <% filter[:items].each_with_index do |activity, index| %>
+              <%= poetry_item(role: "listitem", size: :default,
+                              variant: activity[:unread] ? :default : :muted,
+                              media_variant: :icon) do |item| %>
+                <% item.with_media do %>
+                  <%= poetry_icon(name: activity_type_icon[activity[:type]],
+                                  label: activity_type_label[activity[:type]]) %>
+                <% end %>
+                <% item.with_title do %>
+                  <span class="flex items-center gap-2">
+                    <% if activity[:unread] %>
+                      <span class="size-2 shrink-0 rounded-full bg-primary" aria-hidden="true"></span>
+                      <span class="sr-only">Unread.</span>
+                    <% else %>
+                      <span class="size-2 shrink-0" aria-hidden="true"></span>
+                    <% end %>
+                    <span class="<%= activity[:unread] ? "font-semibold" : "font-medium" %>"><%= activity[:headline] %></span>
+                  </span>
+                <% end %>
+                <% item.with_description { "#{activity[:context]} · #{activity[:time]}" } %>
+                <% item.with_actions do %>
+                  <div class="flex items-center gap-2">
+                    <% if activity[:unread] %>
+                      <%= poetry_button(variant: :ghost, size: :sm) { "Mark as read" } %>
+                    <% end %>
+                    <%= poetry_button(tag: :a, href: activity[:href], variant: :outline, size: :sm) do |button| %>
+                      Open
+                      <% button.with_trailing { poetry_icon(name: :"arrow-right") } %>
+                    <% end %>
+                  </div>
+                <% end %>
+              <% end %>
+              <% unless index == filter[:items].length - 1 %>
+                <%= poetry_item_separator %>
+              <% end %>
+            <% end %>
+          <% end %>
+
+          <%= poetry_empty(media_variant: :icon, title_tag: :h3) do |empty| %>
+            <% empty.with_media { poetry_icon(name: :check, class: "size-5") } %>
+            <% empty.with_title { "You're all caught up" } %>
+            <% empty.with_description { filter[:empty] } %>
+          <% end %>
+        </div>
+      <% end %>
+    <% end %>
+  <% end %>
+</div>

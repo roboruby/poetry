@@ -1,0 +1,10 @@
+/coverage/
+/pkg/
+/tmp/
+*.gem
+/.yardoc
+/doc/
+.DS_Store
+Gemfile.lock
+/plugin/node_modules/
+/plugin/dist/

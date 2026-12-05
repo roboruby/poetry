@@ -1,0 +1,226 @@
+# frozen_string_literal: true
+
+require "fileutils"
+require "json"
+require "tmpdir"
+require_relative "owed"
+require_relative "reading"
+require_relative "settings"
+require_relative "tree"
+
+# Mutation testing for any gem of the family, through mutineer: it makes one
+# small change inside one method (a mutant) and runs the tests that reach
+# it. A mutant every test passes on has survived, which marks a gap in the
+# tests. This is the one way to run it here (bin/mutation), so the version,
+# the strategy, the tests, the boot file, the time limit and the operators
+# are fixed in one place and no Gemfile names the tool.
+#
+#   bin/mutation poetry-core                      # the whole gem, a report
+#   bin/mutation poetry-core lib/poetry/core/cli.rb
+#   bin/mutation poetry-core --since HEAD~1       # changed lines; a survivor fails
+#   bin/mutation poetry-core --guarded            # the files held at no survivors
+#   bin/mutation --since HEAD~1                   # what a change owes, in every gem (owed.rb)
+#
+# A gem's own settings are in tools/mutation/gems/<gem>.yml (settings.rb).
+#
+# A run happens in a tree of its own, a clone of this repository at HEAD:
+# mutineer writes a hidden file beside each source while a mutant runs, and
+# the linters of another session at work in this tree would read it.
+# `--here` runs in place, for CI or a tree nobody else is working in.
+module Mutation
+  # The mutineer release every run uses. Exact: a mutant's id, which an
+  # ignore entry names, can shift between releases.
+  VERSION = "1.10.0"
+  # The operators that carried signal on Poetry's code. The others mostly
+  # change the wording of messages.
+  OPERATORS = %w[arithmetic comparison boolean_connector boolean_literal statement_removal operand_removal
+                 condition_true condition_false collection_method chain_link return_nil negation_removal
+                 safe_navigation].freeze
+  # Seconds one mutant may take. A survivor runs every test that reaches
+  # it, and a mutant cut short has no verdict.
+  TIMEOUT = 120
+  # Seconds one test file may take when mutineer runs it alone to map what it
+  # reaches. One that takes longer is dropped from the run, and then kills
+  # nothing; the run is stopped when that happens (Reading).
+  CAPTURE = 600
+  ROOT = File.expand_path("../..", __dir__)
+  BOOT = File.expand_path("boot.rb", __dir__)
+  USAGE = "usage: bin/mutation <gem> [source...] [--since REF] [--guarded] [--here] [-- flags for mutineer]\n       " \
+          "bin/mutation --since REF [--here] [-- flags for mutineer]"
+
+  # What one command line asks for.
+  Request = Struct.new(:gem, :sources, :since, :guarded, :here, :extra) do
+    # @return [Boolean] whether a survivor fails the run
+    def held? = guarded || !since.nil?
+  end
+
+  module_function
+
+  # Runs one request from the command line.
+  #
+  # @param argv [Array<String>]
+  # @return [Integer] the exit status
+  def run(argv)
+    request = parse(argv)
+    return unnamed(request) if request.gem.nil?
+
+    dir = directory(request)
+    return fail_with("no such gem: #{request.gem}") unless File.directory?(dir)
+
+    report = nil
+    lost = Tree.lock_lost(dir) { report = mutate(dir, request, Settings.install(request.gem, dir)) }
+    return fail_with("#{request.gem}: mutineer wrote no report (it says why above)") unless report
+
+    conclude(request, dir, report, lost)
+  end
+
+  # No gem named: with a ref, what the change owes (owed.rb); else how to ask.
+  #
+  # @param request [Request]
+  # @return [Integer] the exit status
+  def unnamed(request)
+    request.since ? Owed.settle(request) : fail_with(USAGE)
+  end
+
+  # @param request [Request]
+  # @return [String] the gem's directory, in this tree or in the tree of the run
+  def directory(request)
+    File.join(request.here ? ROOT : Tree.prepare(request.gem), "gems", request.gem)
+  end
+
+  # @param request [Request]
+  # @param dir [String] the gem's directory
+  # @param report [String] the report's path
+  # @param unlocked [Array<String>] the gems the run took out of the gem's lock
+  # @return [Integer] the exit status
+  def conclude(request, dir, report, unlocked)
+    verdict = Reading.judge(JSON.parse(File.read(report)), held: request.held?, dropped: Reading.dropped(dir),
+                                                           unlocked: unlocked)
+    puts "#{request.gem}: #{verdict.lines.join("\n")}", "report: #{report}"
+    verdict.status
+  end
+
+  # @param argv [Array<String>]
+  # @return [Request]
+  def parse(argv)
+    split = argv.index("--") || argv.size
+    words = argv.first(split)
+    since = words.index("--since")
+    ref = words.slice!(since, 2).last if since
+    guarded, here = %w[--guarded --here].map { |flag| !words.delete(flag).nil? }
+    Request.new(words.first, words.drop(1), ref, guarded, here, argv.drop(split + 1))
+  end
+
+  # The test files mutineer may run: the ones the gem's own Rake task runs.
+  # Some gems narrow them there, to leave out the apps their generator
+  # tests write and the tiers that have a task of their own.
+  #
+  # @param rakefile [String] the text of the gem's Rakefile
+  # @return [Array<String>] globs, or the whole test folder
+  def test_globs(rakefile)
+    globs = rakefile[/t\.test_globs = \[(.*?)\]/m, 1].to_s.scan(/"([^"]+)"/).flatten
+    globs.empty? ? ["test"] : globs
+  end
+
+  # Runs mutineer inside the gem's own bundle, with the caller's bundle
+  # settings dropped.
+  #
+  # @param dir [String] the gem's directory
+  # @param request [Request]
+  # @param settings [Settings::Gem]
+  # @return [String, nil] the report's path, when one was written
+  def mutate(dir, request, settings)
+    report = File.join(dir, ".mutineer", "report.json")
+    FileUtils.mkdir_p(File.dirname(report))
+    FileUtils.rm_f(report)
+    sources = sources(dir, request, settings)
+    env = { "RAILS_ENV" => "test", "COVERAGE" => "0", "POETRY_MUTATION_SOURCES" => files(dir, sources),
+            "BUNDLE_GEMFILE" => nil, "BUNDLE_LOCKFILE" => nil, "RUBYOPT" => nil, "RUBYLIB" => nil }
+    system(env, *command(sources, request, report), *tests(dir, request, settings), chdir: dir)
+    report if File.exist?(report)
+  end
+
+  # @param dir [String]
+  # @param request [Request]
+  # @param settings [Settings::Gem]
+  # @return [Array<String>] the named files, the guarded ones, or the whole gem
+  def sources(dir, request, settings)
+    return guarded(request, settings) if request.guarded
+
+    request.sources.empty? ? whole(dir, settings) : request.sources
+  end
+
+  # The whole gem: its lib and app folders, or their files one by one where
+  # the gem's generators copy some of them into an app. Those are an app's
+  # code, which the gem's own process cannot load.
+  #
+  # @param dir [String]
+  # @param settings [Settings::Gem]
+  # @return [Array<String>]
+  def whole(dir, settings)
+    folders = %w[lib app].select { |folder| Dir.exist?(File.join(dir, folder)) }
+    copied = settings.copied.flat_map { |glob| Dir.glob(glob, base: dir) }
+    return folders if copied.empty?
+
+    folders.flat_map { |folder| Dir.glob("#{folder}/**/*.rb", base: dir) }.sort - copied
+  end
+
+  # @param request [Request]
+  # @param settings [Settings::Gem]
+  # @return [Array<String>] the files the gem holds at no survivors
+  def guarded(request, settings)
+    return settings.guarded unless settings.guarded.empty?
+
+    exit fail_with("#{request.gem} holds no guarded files (#{Settings.path(request.gem)})")
+  end
+
+  # The tests of a run. A gem with a map of its own lets mutineer pair each
+  # source with its tests, and a run of changed lines then uses only the
+  # tests of the changed sources. Every other gem runs what its Rake task runs.
+  #
+  # @param dir [String]
+  # @param request [Request]
+  # @param settings [Settings::Gem]
+  # @return [Array<String>] flags for mutineer
+  def tests(dir, request, settings)
+    return request.since ? ["--since-paired-tests"] : [] if settings.mapped
+
+    test_globs(File.read(File.join(dir, "Rakefile"))).flat_map { |glob| ["--test", glob] }
+  end
+
+  # @param dir [String]
+  # @param sources [Array<String>] files and folders
+  # @return [String] every Ruby file among them, as the boot file reads them
+  def files(dir, sources)
+    paths = sources.map { |source| File.join(dir, source) }
+    paths.flat_map { |path| Dir.exist?(path) ? Dir.glob(File.join(path, "**/*.rb")) : [path] }.join(File::PATH_SEPARATOR)
+  end
+
+  # @param sources [Array<String>]
+  # @param request [Request]
+  # @param report [String] where the JSON report goes
+  # @return [Array<String>] mutineer's command line, but for the tests
+  def command(sources, request, report)
+    tool = mutineer
+    since = request.since ? ["--since", `git -C #{ROOT} rev-parse #{request.since}`.strip] : []
+    ["bundle", "exec", "ruby", "-I#{File.join(tool, "lib")}", File.join(tool, "bin", "mutineer"), "run", *sources,
+     "--boot", BOOT, "--strategy", "redefine", "--timeout", TIMEOUT.to_s, "--capture-timeout", CAPTURE.to_s,
+     "--operators", OPERATORS.join(","), "--no-fail-fast", "--format", "json", "--output", report, *since,
+     *request.extra]
+  end
+
+  # @return [String] where the pinned mutineer is installed
+  def mutineer
+    Gem::Specification.find_by_name("mutineer", "= #{VERSION}").full_gem_path
+  rescue Gem::MissingSpecError
+    abort "mutineer #{VERSION} is not installed: gem install mutineer -v #{VERSION} " \
+          "(and run bin/mutation without bundle exec)"
+  end
+
+  # @param message [String]
+  # @return [Integer]
+  def fail_with(message)
+    warn message
+    2
+  end
+end

@@ -95,6 +95,31 @@ module Poetry
         assert_nil Registry.helper_for("demo/pill", "class_name" => "Demo::Pill::Component")
       end
 
+      # The file is parsed once for each state of it, and no reader can
+      # change what the next one reads.
+      def test_every_reader_of_a_registry_file_gets_its_own_copy_of_the_file_as_it_is_now
+        Dir.mktmpdir do |root|
+          path = Pathname.new(root).join(Registry::RELATIVE_PATH)
+          path.dirname.mkpath
+          path.write("components:\n  demo/badge:\n    helper: badge\ninternals:\n- Demo::Hidden\n")
+          first = Registry.read_file(root)
+          first["components"]["demo/badge"]["helper"] = "changed by a reader"
+          first["components"]["demo/extra"] = {}
+
+          assert_equal({ "demo/badge" => { "helper" => "badge" } }, Registry.read_file(root)["components"])
+          assert Registry.published_at?(root)
+          assert_equal ["Demo::Hidden"], Registry.merged([root]).internals
+          path.write("components:\n  demo/badge:\n    helper: pill\ninternal: true\n")
+
+          assert_equal "pill", Registry.read_file(root).dig("components", "demo/badge", "helper")
+          refute Registry.published_at?(root), "the file as it is now marks itself internal"
+          path.delete
+
+          assert_nil Registry.read_file(root)
+          refute Registry.invalid_at?(root)
+        end
+      end
+
       def test_read_file_answers_nil_for_anything_that_is_not_a_registry
         Dir.mktmpdir do |root|
           path = Pathname.new(root).join(Registry::RELATIVE_PATH)
@@ -205,7 +230,8 @@ module Poetry
         assert_equal "toggle_section", tool["name"]
         assert_equal "poetry--core--accordion#toggle", tool["executes"]
         assert_equal ["value"], tool.dig("inputSchema", "required")
-        assert_equal({ "readOnlyHint" => false, "untrustedContentHint" => false }, tool["annotations"])
+        assert_equal({ "readOnlyHint" => false, "untrustedContentHint" => false, "consequentialHint" => false,
+                       "debugging" => false }, tool["annotations"])
         refute registry.entries.fetch("poetry/core/box").key?("tools")
       end
 
@@ -219,6 +245,85 @@ module Poetry
         assert_includes tone["variants"], "sky"
         assert_equal "sky", tone["default"]
         assert_equal StyleProbe::Style.capsule, entry["capsule"]
+      end
+
+      def test_content_is_true_when_the_class_renders_its_block
+        assert registry.entries.fetch("poetry/core/box")["content"], "Box renders its block"
+        assert registry.entries.fetch("poetry/core/registry_test/style_probe")["content"]
+      end
+
+      def test_content_is_false_when_only_a_nested_class_renders_a_block
+        Dir.mktmpdir do |dir|
+          eval_probe(dir, "nested_probe", <<~RUBY)
+            module ContentNestedProbe
+              class Component < Poetry::Core::Component
+                class Item < Poetry::Core::Component
+                  def call = content_tag(:li, content)
+                end
+
+                def call = content_tag(:ul, "fixed")
+              end
+            end
+          RUBY
+
+          entry = Registry.new(components: [::ContentNestedProbe::Component]).entries.values.first
+
+          assert entry.key?("content"), "the fact is always written"
+          refute entry["content"], "the nested class's block is its own"
+        end
+      end
+
+      def test_content_sees_a_sidecar_template
+        Dir.mktmpdir do |dir|
+          # The template sits where ViewComponent looks: beside the class, named for it.
+          File.write(File.join(dir, "component.html.erb"), "<%# the block %>\n<div><%= content %></div>\n")
+          eval_probe(dir, "component", <<~RUBY)
+            module ContentTemplatedProbe
+              class Component < Poetry::Core::Component
+              end
+            end
+          RUBY
+
+          entry = Registry.new(components: [::ContentTemplatedProbe::Component]).entries.values.first
+
+          assert entry["content"], "the sidecar template renders the block"
+        end
+      end
+
+      def test_content_sees_a_family_module
+        Dir.mktmpdir do |dir|
+          eval_probe(dir, "family_module", <<~RUBY)
+            module ContentFamilyProbe
+              module Body
+                def body = content? ? content : "empty"
+              end
+            end
+          RUBY
+          eval_probe(dir, "family_component", <<~RUBY)
+            module ContentFamilyProbe
+              class Component < Poetry::Core::Component
+                include Body
+
+                def call = content_tag(:div, body)
+              end
+            end
+          RUBY
+
+          entry = Registry.new(components: [::ContentFamilyProbe::Component]).entries.values.first
+
+          assert entry["content"], "the module's body renders the block for its includers"
+        end
+      end
+
+      def test_content_scan_reads_a_template_call_and_nothing_that_looks_like_one
+        scan = Registry::ContentScan
+
+        assert scan.template?("<%= content %>")
+        assert scan.template?("<% if content? %>x<% end %>")
+        assert scan.template?("<%= element_tag(:div, **root_attributes) do %><%= content %><% end -%>")
+        refute scan.template?("<%# <%= content %> %>")
+        refute scan.template?("<%= content_for(:x) %><%= item.content %><%= render(content: 1) %>")
+        refute scan.template?("<% content = capture { 1 } %><%= content_attributes %>")
       end
 
       def test_identity_is_false_for_components_that_never_mint

@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest"
-import { getTools, executeTool, _resetArgumentShape } from "@poetry/agent"
+import { getTools, executeTool, waitForToolsUntil, _resetArgumentShape } from "@poetry/agent"
 
 // A Chrome-151-shaped ModelContext: getTools() serializes inputSchema and
 // executeTool() parses only a JSON-string argument (spec issue #278).
@@ -11,9 +11,10 @@ const chrome151 = () => {
       {
         name: "poetry.sections.set_value", description: "Activate.", title: "",
         inputSchema: JSON.stringify({ type: "object", properties: { value: { type: "string", enum: ["a"] } } }),
+        outputSchema: JSON.stringify({ type: "string" }),
         annotations: { readOnlyHint: false, untrustedContentHint: false }
       },
-      { name: "broken", description: "Broken.", title: "", inputSchema: "{not json", annotations: null }
+      { name: "broken", description: "Broken.", title: "", inputSchema: "{not json", outputSchema: "", annotations: null }
     ]),
     executeTool: vi.fn(async (tool, args) => {
       calls.push(args)
@@ -39,8 +40,47 @@ const specShaped = () => ({
   })
 })
 
+// A Tool as the specification has it since November 2026: attributes on the
+// prototype with no setters, so a spread copies nothing and an assignment
+// throws.
+class ReadOnlyTool {
+  #fields
+  constructor(fields) { this.#fields = { title: "", description: "D.", source: null, origin: "https://example.test", annotations: null, ...fields } }
+  get name() { return this.#fields.name }
+  get title() { return this.#fields.title }
+  get description() { return this.#fields.description }
+  get inputSchema() { return this.#fields.inputSchema }
+  get outputSchema() { return this.#fields.outputSchema }
+  get source() { return this.#fields.source }
+  get origin() { return this.#fields.origin }
+  get annotations() { return this.#fields.annotations }
+}
+
 describe("the modelContext adapter", () => {
   beforeEach(() => _resetArgumentShape())
+
+  it("hands the browser the promise its tools are waited for until", () => {
+    document.modelContext = { waitForToolsUntil: vi.fn() }
+    const registering = Promise.resolve()
+
+    expect(waitForToolsUntil(registering)).toBe(true)
+    expect(document.modelContext.waitForToolsUntil).toHaveBeenCalledWith(registering)
+  })
+
+  it("asks nothing of a browser that has no way to wait for tools, or no modelContext", () => {
+    expect(waitForToolsUntil(Promise.resolve()), "no modelContext").toBe(false)
+
+    document.modelContext = specShaped()
+    expect(waitForToolsUntil(Promise.resolve()), "a browser from before the method").toBe(false)
+  })
+
+  it("leaves a browser that refuses the wait alone", () => {
+    document.modelContext = {
+      waitForToolsUntil: vi.fn(() => { throw new DOMException("the document is not fully active", "InvalidStateError") })
+    }
+
+    expect(waitForToolsUntil(Promise.resolve())).toBe(false)
+  })
 
   afterEach(() => {
     delete document.modelContext
@@ -54,6 +94,41 @@ describe("the modelContext adapter", () => {
 
     expect(tool.inputSchema).toEqual({ type: "object", properties: { value: { type: "string", enum: ["a"] } } })
     expect(broken.inputSchema).toBeNull()
+    expect(tool.outputSchema).toEqual({ type: "string" })
+    expect(broken.outputSchema, "an empty serialization is no output schema, which the spec reads as null").toBeNull()
+  })
+
+  it("hands a serialized tool out as a copy and gives the browser its own object back", async () => {
+    const context = chrome151()
+    const [given] = await context.getTools()
+    Object.freeze(given)
+    context.getTools = vi.fn(async () => [given])
+    document.modelContext = context
+
+    const [tool] = await getTools()
+
+    expect(tool).not.toBe(given)
+    expect(given.inputSchema, "the browser's object is left as it came").toBeTypeOf("string")
+    expect([tool.name, tool.description, tool.annotations]).toEqual([given.name, given.description, given.annotations])
+    await executeTool(tool, { value: "a" })
+    expect(context.executeTool.mock.calls[0][0]).toBe(given)
+  })
+
+  it("returns a read-only Tool as it is, and reads one that still serializes off its prototype", async () => {
+    const whole = new ReadOnlyTool({ name: "t", inputSchema: { type: "object" }, outputSchema: null })
+    const serializing = new ReadOnlyTool({ name: "s", inputSchema: '{"type":"object"}', outputSchema: "" })
+    const context = specShaped()
+    context.getTools = vi.fn(async () => [whole, serializing])
+    document.modelContext = context
+
+    const [first, second] = await getTools()
+
+    expect(first, "nothing to parse: the browser's own object").toBe(whole)
+    expect([first.inputSchema, first.outputSchema]).toEqual([{ type: "object" }, null])
+    expect([second.name, second.inputSchema, second.outputSchema]).toEqual(["s", { type: "object" }, null])
+    _resetArgumentShape()
+    await executeTool(second, {})
+    expect(context.executeTool.mock.calls[0][0], "executeTool takes only what getTools() resolved").toBe(serializing)
   })
 
   it("falls back to JSON-string arguments when the browser rejects the object shape, then remembers", async () => {

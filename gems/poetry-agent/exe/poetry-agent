@@ -3,7 +3,8 @@
 
 # poetry-agent: the poetry MCP server - newline-delimited JSON-RPC 2.0
 # over stdio, serving list_components / describe_component / check /
-# compose / build_page / get_skill from the committed registry. Boot-free:
+# compose / build_page / get_skill from the committed registry, on the
+# official mcp gem. Boot-free:
 # the gems load once per agent session (~0.4s); the Rails app never boots,
 # so every call after that is milliseconds.
 #
@@ -14,6 +15,11 @@
 # One gem ships this exe (poetry-agent), so the surface is the same
 # wherever the binstub resolves - the old core/ui exe-parity doctrine is
 # retired by construction.
+
+# The registry, the skills and every request are UTF-8. Started with no
+# locale (an agent host that starts servers with an empty environment),
+# Ruby would read them as US-ASCII and stop at the first file.
+Encoding.default_external = Encoding::UTF_8
 
 require "poetry/agent"
 

@@ -1,0 +1,50 @@
+<div class="mx-auto max-w-2xl p-6">
+  <div class="mb-8 space-y-2 text-center">
+    <h1 class="text-2xl font-semibold tracking-tight">Welcome to your new workspace</h1>
+    <p class="text-sm text-muted-foreground">
+      Your workspace is ready. Finish a few quick steps to get your team up and running.
+    </p>
+  </div>
+
+  <div class="mb-6">
+    <%= poetry_meter(label: "Setup progress", value: 1, max: 3, value_text: "1 of 3 completed") %>
+  </div>
+
+  <%= poetry_item_group do %>
+    <%= poetry_item(variant: :outline, media_variant: :icon, role: "listitem") do |item| %>
+      <% item.with_media { poetry_icon(name: :check) } %>
+      <% item.with_title { "Connect a repository" } %>
+      <% item.with_description { "Link your Git provider so pushes and pull requests show up here." } %>
+      <% item.with_actions do %>
+        <%= poetry_badge(variant: :success) { "Completed" } %>
+      <% end %>
+    <% end %>
+
+    <%= poetry_item_separator %>
+
+    <%= poetry_item(variant: :outline, media_variant: :icon, role: "listitem") do |item| %>
+      <% item.with_media { poetry_icon(name: :"user-group") } %>
+      <% item.with_title { "Invite the team" } %>
+      <% item.with_description { "Bring teammates into the workspace so they can start collaborating." } %>
+      <% item.with_actions do %>
+        <%= poetry_button(tag: :a, href: "#") { "Invite" } %>
+      <% end %>
+    <% end %>
+
+    <%= poetry_item_separator %>
+
+    <%= poetry_item(variant: :outline, media_variant: :icon, role: "listitem") do |item| %>
+      <% item.with_media { poetry_icon(name: :"folder-plus") } %>
+      <% item.with_title { "Create your first project" } %>
+      <% item.with_description { "Set up a project to start organizing your team's work." } %>
+      <% item.with_actions do %>
+        <%= poetry_button(tag: :a, href: "#") { "Create project" } %>
+      <% end %>
+    <% end %>
+  <% end %>
+
+  <div class="mt-6 flex items-center justify-between">
+    <%= poetry_button(tag: :a, href: "#", variant: :ghost) { "Skip for now" } %>
+    <%= poetry_button(tag: :a, href: "#") { "Go to dashboard" } %>
+  </div>
+</div>

@@ -141,7 +141,6 @@ module Poetry
             options[:size] = :icon
             options[:label] = aria_label
           else
-            options[:size] = :default
             options[:"aria-label"] = aria_label
             options[:class] = padding
           end
@@ -172,7 +171,7 @@ module Poetry
         # The pages with a gap marker wherever a number is skipped.
         def with_gaps(pages)
           pages.each_with_object([]) do |page, sequence|
-            previous = sequence.reject { |item| item == :gap }.last
+            previous = sequence.last
             sequence << :gap if previous && page - previous > 1
             sequence << page
           end

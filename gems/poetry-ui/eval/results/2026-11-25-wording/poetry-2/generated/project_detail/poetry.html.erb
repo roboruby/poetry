@@ -1,0 +1,126 @@
+<%#
+  locals: ()
+  A single project's detail page: identity + actions up top, owner and key
+  dates, a milestone timeline, and the five most recent tasks. All content
+  below is representative sample data for this standalone view.
+%>
+<% milestone = Struct.new(:title, :time, :completed, :description) %>
+<% milestones = [
+     milestone.new("Discovery complete", "Sep 2", true, "Stakeholder interviews and the requirements brief signed off."),
+     milestone.new("Design approved", "Oct 6", true, "Visual direction and the component inventory locked for build."),
+     milestone.new("Beta launch", "Nov 14", false, "Rolled out to the pilot customer group for feedback."),
+     milestone.new("General availability", "Dec 18", false, "Full rollout across every workspace, support runbook ready.")
+   ] %>
+<% task = Struct.new(:name, :assignee, :initials, :due, :status) %>
+<% tasks = [
+     task.new("Finalize onboarding checklist copy", "Jamie Kim", "JK", "Nov 26", :warning),
+     task.new("Wire billing webhook retries", "Alex Lee", "AL", "Nov 27", :default),
+     task.new("Accessibility pass on settings forms", "Riley Santos", "RS", "Nov 29", :default),
+     task.new("Draft beta customer announcement", "Morgan Tate", "MT", "Dec 1", :default),
+     task.new("Migrate legacy project records", "Sam Okafor", "SO", "Nov 24", :destructive)
+   ] %>
+<% status_label = { warning: "At risk", default: "On track", destructive: "Overdue" } %>
+
+<div class="mx-auto max-w-6xl space-y-6 p-6">
+  <header class="flex flex-col gap-4">
+    <%= poetry_breadcrumb do |crumb| %>
+      <% crumb.with_item("Home", href: "/") %>
+      <% crumb.with_item("Projects", href: "/projects") %>
+      <% crumb.with_item("Customer portal revamp") %>
+    <% end %>
+    <div class="flex flex-wrap items-start justify-between gap-4">
+      <div class="space-y-1.5">
+        <div class="flex flex-wrap items-center gap-3">
+          <h1 class="text-2xl font-semibold tracking-tight">Customer portal revamp</h1>
+          <%= poetry_badge(variant: :success) { "On track" } %>
+        </div>
+        <p class="max-w-2xl text-sm text-muted-foreground">
+          Rebuilding the self-serve customer portal on the new design system, with a staged rollout to pilot
+          accounts ahead of general availability.
+        </p>
+      </div>
+      <div class="flex items-center gap-2">
+        <%= poetry_button(tag: :a, href: "#", variant: :outline) do |button| %>
+          <% button.with_leading { poetry_icon(name: :pencil) } %>
+          Edit
+        <% end %>
+        <%= form_with(url: "#", method: :patch, id: "archive-project-form", class: "hidden") { } %>
+        <%= poetry_alert_dialog do |dialog| %>
+          <% dialog.with_trigger(variant: :outline) do %>
+            <%= poetry_icon(name: :archive) %>
+            Archive
+          <% end %>
+          <% dialog.with_title { "Archive this project?" } %>
+          <% dialog.with_description { "Customer portal revamp moves out of active projects. Tasks and milestones stay as they are, and you can restore it from the archive at any time." } %>
+          <% dialog.with_cancel { "Keep active" } %>
+          <% dialog.with_action(submit: "archive-project-form") { "Archive project" } %>
+        <% end %>
+      </div>
+    </div>
+    <%= poetry_separator %>
+  </header>
+
+  <div class="grid gap-6 lg:grid-cols-3">
+    <%= poetry_card(title_tag: :h2, class: "lg:col-span-1") do |card| %>
+      <% card.with_title { "Overview" } %>
+      <% card.with_description { "Owner and key dates." } %>
+      <%= poetry_metadata_list do |list| %>
+        <% list.with_item(label: "Owner") do %>
+          <span class="flex items-center gap-2">
+            <%= poetry_avatar(size: :sm, label: "Jamie Kim") { "JK" } %>
+            Jamie Kim
+          </span>
+        <% end %>
+        <% list.with_item(label: "Start date") { "Aug 19, 2026" } %>
+        <% list.with_item(label: "Target date") { "Dec 18, 2026" } %>
+        <% list.with_item(label: "Last updated") { "2 hours ago" } %>
+      <% end %>
+    <% end %>
+
+    <div class="space-y-6 lg:col-span-2">
+      <%= poetry_card(title_tag: :h2) do |card| %>
+        <% card.with_title { "Milestones" } %>
+        <% card.with_description { "The path from discovery to general availability." } %>
+        <%= poetry_timeline do |timeline| %>
+          <% milestones.each do |item| %>
+            <% timeline.with_item(title: item.title, time: item.time, completed: item.completed) { item.description } %>
+          <% end %>
+        <% end %>
+      <% end %>
+
+      <%= poetry_card(title_tag: :h2) do |card| %>
+        <% card.with_title { "Recent tasks" } %>
+        <% card.with_description { "The five most recently updated tasks on this project." } %>
+        <% card.with_action do %>
+          <%= poetry_link(href: "#", underline: :always) { "View all tasks" } %>
+        <% end %>
+        <%= poetry_table do %>
+          <%= poetry_table_caption(class: "sr-only") { "Recent tasks with assignee, due date, and status." } %>
+          <%= poetry_table_header do %>
+            <%= poetry_table_row do %>
+              <%= poetry_table_head { "Task" } %>
+              <%= poetry_table_head { "Assignee" } %>
+              <%= poetry_table_head(class: "text-right") { "Due" } %>
+              <%= poetry_table_head(class: "text-right") { "Status" } %>
+            <% end %>
+          <% end %>
+          <%= poetry_table_body do %>
+            <% tasks.each do |t| %>
+              <%= poetry_table_row do %>
+                <%= poetry_table_cell(class: "font-medium") { t.name } %>
+                <%= poetry_table_cell do %>
+                  <span class="flex items-center gap-2">
+                    <%= poetry_avatar(size: :sm, label: t.assignee) { t.initials } %>
+                    <%= t.assignee %>
+                  </span>
+                <% end %>
+                <%= poetry_table_cell(class: "text-right") { t.due } %>
+                <%= poetry_table_cell(class: "text-right") { poetry_badge(variant: t.status) { status_label.fetch(t.status) } } %>
+              <% end %>
+            <% end %>
+          <% end %>
+        <% end %>
+      <% end %>
+    </div>
+  </div>
+</div>

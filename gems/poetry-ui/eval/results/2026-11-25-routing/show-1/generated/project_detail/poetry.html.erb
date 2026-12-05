@@ -1,0 +1,120 @@
+<div class="mx-auto max-w-5xl space-y-6 p-6">
+  <header class="flex flex-col gap-4">
+    <%= poetry_breadcrumb do |crumb| %>
+      <% crumb.with_item("Home", href: "/") %>
+      <% crumb.with_item("Projects", href: "/projects") %>
+      <% crumb.with_item("Atlas Redesign") %>
+    <% end %>
+    <div class="flex flex-wrap items-start justify-between gap-4">
+      <div class="space-y-1">
+        <div class="flex items-center gap-3">
+          <h1 class="text-2xl font-semibold tracking-tight">Atlas Redesign</h1>
+          <%= poetry_badge(variant: :success) { "Active" } %>
+        </div>
+        <p class="max-w-2xl text-sm text-muted-foreground">Redesigning the Atlas customer portal for faster onboarding and a modernized visual system, from discovery through general availability.</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <%= poetry_button(tag: :a, href: "#", variant: :outline) do |button| %>
+          <% button.with_leading { poetry_icon(name: :archive) } %>
+          Archive
+        <% end %>
+        <%= poetry_button(tag: :a, href: "#") do |button| %>
+          <% button.with_leading { poetry_icon(name: :pencil) } %>
+          Edit project
+        <% end %>
+      </div>
+    </div>
+    <%= poetry_separator %>
+  </header>
+
+  <div class="grid gap-6 lg:grid-cols-3">
+    <%= poetry_card(title_tag: :h2, class: "min-w-0") do |card| %>
+      <% card.with_title { "Details" } %>
+      <% card.with_description { "Owner and key dates." } %>
+      <%= poetry_metadata_list do |list| %>
+        <% list.with_item(label: "Owner") do %>
+          <span class="flex items-center gap-2">
+            <%= poetry_avatar(size: :sm) { "JB" } %>
+            Jordan Blake
+          </span>
+        <% end %>
+        <% list.with_item(label: "Start date") { "Oct 1, 2026" } %>
+        <% list.with_item(label: "Due date") { "Jan 15, 2027" } %>
+        <% list.with_item(label: "Created") { "Sep 12, 2026" } %>
+      <% end %>
+    <% end %>
+
+    <%= poetry_card(title_tag: :h2, class: "min-w-0 lg:col-span-2") do |card| %>
+      <% card.with_title { "Milestones" } %>
+      <% card.with_description { "Progress from discovery through general availability." } %>
+      <%= poetry_timeline do |timeline| %>
+        <% timeline.with_item(title: "Discovery & research", time: "Sep 2026", completed: true) { "Stakeholder interviews and a competitive audit are complete." } %>
+        <% timeline.with_item(title: "Design system foundations", time: "Oct 2026", completed: true) { "Core tokens, type scale, and the component library are approved." } %>
+        <% timeline.with_item(title: "Onboarding flow redesign", time: "Nov 2026") { "Wireframes are in review with the growth team." } %>
+        <% timeline.with_item(title: "Beta rollout", time: "Dec 2026") { "Staged release to 10% of new signups." } %>
+        <% timeline.with_item(title: "General availability", time: "Jan 2027") { "Full rollout and retirement of the legacy flow." } %>
+      <% end %>
+    <% end %>
+  </div>
+
+  <%= poetry_card(title_tag: :h2) do |card| %>
+    <% card.with_title { "Recent tasks" } %>
+    <% card.with_description { "The five most recently updated tasks on this project." } %>
+    <% card.with_action do %>
+      <%= poetry_link(href: "#", underline: :always) { "View all tasks" } %>
+    <% end %>
+    <%= poetry_table do %>
+      <%= poetry_table_caption(class: "sr-only") { "Recent tasks with assignee, due date, and status." } %>
+      <%= poetry_table_header do %>
+        <%= poetry_table_row do %>
+          <%= poetry_table_head { "Task" } %>
+          <%= poetry_table_head { "Assignee" } %>
+          <%= poetry_table_head { "Due date" } %>
+          <%= poetry_table_head { "Status" } %>
+        <% end %>
+      <% end %>
+      <%= poetry_table_body do %>
+        <%= poetry_table_row do %>
+          <%= poetry_table_cell(class: "font-medium") { "Finalize onboarding wireframes" } %>
+          <%= poetry_table_cell do %>
+            <span class="flex items-center gap-2"><%= poetry_avatar(size: :sm) { "PN" } %> Priya Nair</span>
+          <% end %>
+          <%= poetry_table_cell { "Nov 28, 2026" } %>
+          <%= poetry_table_cell { poetry_badge(variant: :info) { "In progress" } } %>
+        <% end %>
+        <%= poetry_table_row do %>
+          <%= poetry_table_cell(class: "font-medium") { "Fix onboarding form validation bug" } %>
+          <%= poetry_table_cell do %>
+            <span class="flex items-center gap-2"><%= poetry_avatar(size: :sm) { "SO" } %> Sam Okafor</span>
+          <% end %>
+          <%= poetry_table_cell { "Nov 27, 2026" } %>
+          <%= poetry_table_cell { poetry_badge(variant: :warning) { "Blocked" } } %>
+        <% end %>
+        <%= poetry_table_row do %>
+          <%= poetry_table_cell(class: "font-medium") { "Review design system docs" } %>
+          <%= poetry_table_cell do %>
+            <span class="flex items-center gap-2"><%= poetry_avatar(size: :sm) { "MT" } %> Morgan Tate</span>
+          <% end %>
+          <%= poetry_table_cell { "Nov 30, 2026" } %>
+          <%= poetry_table_cell { poetry_badge(variant: :success) { "Done" } } %>
+        <% end %>
+        <%= poetry_table_row do %>
+          <%= poetry_table_cell(class: "font-medium") { "Write beta rollout plan" } %>
+          <%= poetry_table_cell do %>
+            <span class="flex items-center gap-2"><%= poetry_avatar(size: :sm) { "JB" } %> Jordan Blake</span>
+          <% end %>
+          <%= poetry_table_cell { "Dec 5, 2026" } %>
+          <%= poetry_table_cell { poetry_badge(variant: :info) { "In progress" } } %>
+        <% end %>
+        <%= poetry_table_row do %>
+          <%= poetry_table_cell(class: "font-medium") { "QA mobile signup flow" } %>
+          <%= poetry_table_cell do %>
+            <span class="flex items-center gap-2"><%= poetry_avatar(size: :sm) { "AL" } %> Alex Lee</span>
+          <% end %>
+          <%= poetry_table_cell { "Dec 2, 2026" } %>
+          <%= poetry_table_cell { poetry_badge(variant: :outline) { "To do" } } %>
+        <% end %>
+      <% end %>
+    <% end %>
+  <% end %>
+</div>

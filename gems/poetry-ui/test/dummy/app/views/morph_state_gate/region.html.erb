@@ -1,0 +1,11 @@
+<%# What a deferred region of the gate loads, for the frame that asked.
+    The count changes on every render; the disclosure and the field are
+    for the reader to change. %>
+<turbo-frame id="<%= @frame %>">
+  <span id="<%= @frame %>-count" data-count="<%= @renders %>" class="text-sm">region renders: <%= @renders %></span>
+  <%= poetry_collapsible(id: "#{@frame}-local", open: false) do |collapsible| %>
+    <% collapsible.with_trigger(variant: :ghost, size: :sm) { "In the region" } %>
+    <div id="<%= @frame %>-body">Region body</div>
+  <% end %>
+  <%= poetry_input(id: "#{@frame}-input", name: "region_note", "aria-label" => "Region note") %>
+</turbo-frame>

@@ -1,0 +1,22 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# poetry: Poetry from the command line. Run it through the app's launcher,
+# bin/poetry (written by `rails g poetry:install`), so the version the app's
+# bundle holds is the one that answers:
+#
+#   bin/poetry                 every command, one line each
+#   bin/poetry show button     one command
+#   bin/poetry manifest --json the whole command line as data
+#
+# It loads only the door (poetry/core/cli) to start; a command loads what
+# it needs when it runs.
+
+# Poetry's files are UTF-8 and so is what this prints. Started with no
+# locale (a bare container, a tool that starts a server with an empty
+# environment), Ruby would read them as US-ASCII and stop at the first one.
+Encoding.default_external = Encoding::UTF_8
+
+require "poetry/core/cli"
+
+exit Poetry::Core::CLI.run(ARGV)

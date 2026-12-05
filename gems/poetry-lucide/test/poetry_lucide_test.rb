@@ -22,6 +22,76 @@ class PoetryLucideTest < Minitest::Test
     assert_match(/\A[0-9a-f]{40}\z/, Poetry::Lucide.vendored_commit)
   end
 
+  def test_the_readme_count_and_the_pin_match_the_vendored_tree
+    readme = File.read(File.expand_path("../README.md", __dir__))
+    count = Poetry::Lucide.set.names.size.to_s.reverse.scan(/\d{1,3}/).join(",").reverse
+
+    assert_includes readme, "#{count} icons"
+    assert_equal PoetryLucide::Fetcher::PINNED_COMMIT, Poetry::Lucide.vendored_commit
+  end
+
+  # Lucide files every icon under words for what it is used for; a search
+  # by meaning reads them.
+  def test_icons_are_found_by_meaning_through_lucides_tags
+    tags = Poetry::Lucide.tags
+    names = Poetry::Lucide.set.names.map(&:to_s)
+
+    assert_includes tags.fetch("trash"), "delete"
+    assert_empty tags.keys - names, "a tagged name that is not a vendored icon"
+    assert_operator tags.size, :>, names.size * 0.95, "nearly every icon carries tags"
+    assert(tags.values.flatten.all? { |tag| tag.match?(/\A[a-z0-9][a-z0-9 .+&'-]*\z/) }, "tags are plain words")
+
+    found = Poetry::Core::Icons.find("delete", :lucide).map { |match| match[:name] }
+
+    assert_equal "delete", found.first
+    assert_includes found, "trash"
+    assert_equal "triangle-alert", Poetry::Core::Icons.find("warning triangle", :lucide).first[:name]
+    assert_equal "search", Poetry::Core::Icons.find("search", :lucide).first[:name]
+  end
+
+  # The design tier's rule for a symbol standing in for an icon tells the
+  # reader what to look the icon up by. Every one of its words finds an
+  # icon here, and the common ones find the icon meant first.
+  def test_every_word_the_glyph_rule_looks_an_icon_up_by_finds_one
+    words = Poetry::Core::DesignLint::GLYPH_MEANINGS.values.uniq
+    first = words.to_h { |word| [word, Poetry::Core::Icons.find(word, :lucide).first&.fetch(:name)] }
+
+    assert_empty first.select { |_word, name| name.nil? }.keys
+    { "menu" => "menu", "check" => "check", "x" => "x", "chevron down" => "chevron-down",
+      "arrow right" => "arrow-right", "external link" => "external-link", "star" => "star",
+      "sparkles" => "sparkles", "warning triangle" => "triangle-alert", "reload" => "refresh-cw",
+      "alarm clock" => "alarm-clock", "settings" => "settings" }.each do |word, name|
+      assert_equal name, first.fetch(word), word
+    end
+    assert_includes %w[arrow-down-up arrow-up-down], first.fetch("sorting")
+  end
+
+  # Lucide stopped drawing brands, and a brand is what an integrations
+  # page asks for: the error says where brand marks are.
+  def test_a_brand_asked_of_lucide_is_pointed_at_the_brand_set
+    error = assert_raises(Poetry::Core::IconNotFound) { Poetry::Lucide.set.fetch(:github) }
+
+    assert_includes error.message, "unknown icon :github (not in this set) - Lucide draws no brand marks"
+    assert_includes error.message, "poetry_icon(name: :github, library: :simple_icons)"
+    assert_includes assert_raises(Poetry::Core::IconNotFound) { Poetry::Lucide.set.fetch(:dashboard) }.message,
+                    "try :\"layout-dashboard\""
+    assert_equal "unknown icon :trsh (not in this set) - did you mean :trash?",
+                 assert_raises(Poetry::Core::IconNotFound) { Poetry::Lucide.set.fetch(:trsh) }.message
+  end
+
+  # Lucide renamed icons upstream; the old names render through aliases.
+  def test_renamed_icons_render_through_their_aliases
+    aliases = Poetry::Lucide.aliases
+
+    assert_equal "trash", aliases["trash-2"]
+    assert_equal "face-slightly-smiling", aliases["smile"]
+    assert_equal Poetry::Lucide.set.fetch(:trash), Poetry::Lucide.set.fetch(:"trash-2")
+    assert_empty aliases.values.reject { |current| Poetry::Lucide.set.names.include?(current.to_sym) },
+                 "every alias names a vendored icon"
+    assert_empty aliases.keys.select { |old| Poetry::Lucide.set.names.include?(old.to_sym) },
+                 "no alias shadows a current name"
+  end
+
   def test_icon_names_are_traversal_safe
     assert_raises(Poetry::Core::IconNotFound) { Poetry::Lucide.set.fetch("../secrets") }
     refute_includes Poetry::Lucide.set, "../secrets"

@@ -85,14 +85,224 @@ module Poetry
       def self.build_page_available? = ENV["POETRY_BENCH_BUILD_PAGE"] == "1"
       def self.guided? = ENV["POETRY_BENCH_GUIDED"] == "1"
 
+      # The installed treatment (POETRY_BENCH_INSTALLED=1): host A also
+      # carries what `poetry:install --editor claude` leaves in an app
+      # today and the first hosts did not have - the check hook that runs
+      # on every template the agent writes, registered as the install
+      # registers it - and the belt gains the icon lookup the server now
+      # has. Off by default: the standing benchmark's hosts stay as they
+      # were pre-registered, and a run with it on says so in its manifest.
+      def self.installed? = ENV["POETRY_BENCH_INSTALLED"] == "1"
+
+      # The check hook's script as the install copies it into an app.
+      HOOK_TEMPLATE = "lib/generators/poetry/editor/templates/poetry-check-hook"
+      # The entries the install registers it under, in .claude/settings.json:
+      # after an edit, and when the agent is about to finish (a test holds
+      # this to the generator's own constant).
+      HOOK_SETTINGS = {
+        "hooks" => {
+          "PostToolUse" => [
+            { "matcher" => "Edit|Write|MultiEdit",
+              "hooks" => [{ "type" => "command", "command" => "bin/poetry-check-hook claude", "timeout" => 120 }] }
+          ],
+          "Stop" => [
+            { "hooks" => [{ "type" => "command", "command" => "bin/poetry-check-hook claude stop", "timeout" => 120 }] }
+          ]
+        }
+      }.freeze
+      # The files the installed treatment adds, from the host's root.
+      INSTALL_FILES = %w[bin/poetry-check-hook bin/poetry .claude/settings.json].freeze
+
+      # The shell belt (POETRY_BENCH_SHELL=1): an agent with a shell and no
+      # MCP server, the caller `bin/poetry` is for. Host A's belt is the
+      # file tools and two commands, the app's launcher and `bin/rails`
+      # (which answers `poetry:check` alone here); no MCP server is
+      # configured, and bin/check is not written. The fixture's bin/poetry
+      # is the real command line: it borrows the agent gem's bundle and is
+      # told where the app is, since this checkout has neither. Off by
+      # default, and the other knobs do not add to this belt.
+      def self.shell? = ENV["POETRY_BENCH_SHELL"] == "1"
+
+      # The files the shell belt's host has and the standing host does not.
+      SHELL_FILES = %w[bin/poetry bin/rails].freeze
+
+      # Host A's belt under POETRY_BENCH_SHELL=1. Edit and MultiEdit, and
+      # the two commands typed with a leading `./`, joined it on 2026-11-25:
+      # the runs before then refused them, and an agent told of an error
+      # reaches for Edit first (eval/wording.md, the run with the hook).
+      SHELL_BELT = "Read,Glob,Grep,Write,Edit,MultiEdit,Skill,Bash(bin/poetry:*),Bash(./bin/poetry:*)," \
+                   "Bash(bin/rails:*),Bash(./bin/rails:*)"
+
+      # Where the usage skill sends an agent for a component's contract
+      # (POETRY_BENCH_SKILL_ROUTE): `family`, the shipped text, to the
+      # family's reference file; `show`, to `bin/poetry show` for one
+      # component, with the family's file kept for a whole family. The two
+      # are run against each other (protocol: eval/routing.md).
+      def self.skill_route
+        name = ENV.fetch("POETRY_BENCH_SKILL_ROUTE", "family")
+        return name if %w[family show].include?(name)
+
+        raise ArgumentError, "unknown POETRY_BENCH_SKILL_ROUTE #{name.inspect} (family | show)"
+      end
+
+      # The skill's routing paragraph as shipped, and as the `show` route reads.
+      ROUTES = [<<~SHIPPED, <<~ROUTED].freeze
+        Load the reference for the family you are composing in - each file
+        carries the full contracts (options, variants, slots, wiring, RULE
+        lines) for its components:
+      SHIPPED
+        One component's contract: `bin/poetry show <name>` - what a call
+        needs, on one screen. Several names go in one call (`bin/poetry show
+        badge stat data_table`), and `--detail full` adds a component's RULE
+        lines and wiring. A block's source: `bin/poetry show <name> --block`.
+        Not sure what it is called: `bin/poetry search <words>`. With the
+        poetry MCP server, `describe_component` gives the same. Each
+        family's file below holds EVERY component of the family in full and
+        runs to tens of thousands of characters: open one when the whole
+        family is the subject, or when the app has neither `bin/poetry` nor
+        the MCP server:
+      ROUTED
+
+      # The usage skill's SKILL.md under the route this run asks for. The
+      # shipped paragraph has to be there to be replaced: a text that has
+      # moved on stops the run, since it would be measured against itself.
+      def self.route(text)
+        return text if skill_route == "family"
+
+        shipped, routed = ROUTES
+        unless text.include?(shipped)
+          raise Error, "the shipped routing paragraph was not found in SKILL.md - " \
+                       "bring Benchmark::ROUTES up to date before a run with POETRY_BENCH_SKILL_ROUTE=show"
+        end
+
+        text.sub(shipped) { routed }
+      end
+
+      # The wording of the last-action rule in host A's text
+      # (POETRY_BENCH_CHECK_WORDING): `poetry`, the shipped text, names
+      # `bin/poetry check`; `rails` puts back the wording from before
+      # 2026-11-25, which named `bin/rails poetry:check`, in the AGENTS.md
+      # section, the usage skill and the llms.txt rule, so the two can be
+      # run against each other (protocol: eval/wording.md).
+      def self.check_wording
+        name = ENV.fetch("POETRY_BENCH_CHECK_WORDING", "poetry")
+        return name if %w[poetry rails].include?(name)
+
+        raise ArgumentError, "unknown POETRY_BENCH_CHECK_WORDING #{name.inspect} (poetry | rails)"
+      end
+
+      # The last-action rule as shipped and as it read before, by the file
+      # it is in: [shipped, earlier].
+      WORDINGS = {
+        "AGENTS.md" => [<<~SHIPPED, <<~EARLIER],
+          - Check comes LAST: `bin/poetry check <the files you wrote>` as the FINAL
+            action, after the last edit (unknown components/slots/variants/wiring,
+            icon names, enum values, typed-slot props, helper + setter arity,
+            yield-less blocks, setter keywords, required content blocks,
+            required slots, component templates Herb will not compile,
+            did-you-mean, `--json` for JSON; it does not boot the app. No
+            `bin/poetry` in the app yet: `bin/rails poetry:check`.
+            `poetry:install` adds the `herb` gem it parses with, unless Rails
+            brings it). An edit
+        SHIPPED
+          - Check comes LAST: `bin/rails poetry:check` as the FINAL action, after
+            the last edit (unknown components/slots/variants/wiring, icon names,
+            enum values, typed-slot props, helper + setter arity, yield-less
+            blocks, setter keywords, required content blocks, required slots,
+            component templates Herb will not compile, did-you-mean,
+            `POETRY_CHECK_JSON=1` for JSON; `poetry:install` adds the `herb` gem it
+            parses with, unless Rails brings it). An edit
+        EARLIER
+        "SKILL.md" => [<<~SHIPPED, <<~EARLIER],
+          - Check comes LAST: run `bin/poetry check <the files you wrote>` (or
+            the poetry MCP `check` tool; neither boots the app) as the FINAL action, after
+            your last edit. No `bin/poetry` in the app yet:
+            `bin/rails poetry:check`. An edit made after your last check is
+            unverified markup - re-run check before finishing, every time.
+        SHIPPED
+          - Check comes LAST: run `bin/rails poetry:check` (or the poetry MCP
+            `check` tool - instant, no app boot) as the FINAL action, after
+            your last edit. An edit made after your last check is unverified
+            markup - re-run check before finishing, every time.
+        EARLIER
+        "llms" => [
+          "run `bin/poetry check <the files you wrote>` as the final action after the last edit " \
+          "(`bin/rails poetry:check` in an app with no `bin/poetry` yet) - it validates",
+          "run `bin/rails poetry:check` as the final action after the last edit - it validates"
+        ]
+      }.freeze
+
+      # A text of host A in the wording this run asks for. The shipped
+      # wording has to be there to be replaced: a text that has moved on
+      # stops the run, since it would otherwise be measured against itself.
+      def self.reword(text, kind)
+        return text if check_wording == "poetry"
+
+        shipped, earlier = WORDINGS.fetch(kind)
+        unless text.include?(shipped)
+          raise Error, "the shipped wording of the last-action rule was not found in #{kind} - " \
+                       "bring Benchmark::WORDINGS up to date before a run with POETRY_BENCH_CHECK_WORDING=rails"
+        end
+
+        text.sub(shipped) { earlier }
+      end
+
       def self.toolbelt(arm)
         belt = TOOLBELTS.fetch(arm)
-        return belt unless arm == "poetry" && (build_page_available? || guided?)
+        return belt unless arm == "poetry"
+        return SHELL_BELT if shell?
 
-        "#{belt},mcp__poetry__build_page"
+        belt = "#{belt},mcp__poetry__build_page" if build_page_available? || guided?
+        belt = "#{belt},mcp__poetry__find_icon" if installed?
+        belt
       end
 
       def self.resolved_toolbelts = TOOLBELTS.keys.to_h { |arm| [arm, toolbelt(arm)] }
+
+      # The brand colors both arms can be given (POETRY_BENCH_BRAND=indigo).
+      # In the first runs the plain agent chose its own accent while the
+      # other worked in the neutral default theme under a rule to stay on
+      # its tokens, and the judge credited color in 62% of the votes the
+      # plain arm won. With a brand, both hosts state the same color: the
+      # plain host as a palette color, host A as its theme's primary, which
+      # the capture stylesheet then holds. Off by default.
+      BRANDS = {
+        "indigo" => {
+          "words" => "indigo (Tailwind's indigo-600, #4f46e5)",
+          "light" => { "primary" => "oklch(0.511 0.262 276.966)", "primary-foreground" => "oklch(0.985 0 0)" },
+          "dark" => { "primary" => "oklch(0.585 0.233 277.117)", "primary-foreground" => "oklch(0.985 0 0)" }
+        }
+      }.freeze
+
+      # The brand this run names, or nil; an unknown name stops the run.
+      def self.brand
+        name = ENV["POETRY_BENCH_BRAND"].to_s
+        return if name.empty?
+        return name if BRANDS.key?(name)
+
+        raise ArgumentError, "unknown POETRY_BENCH_BRAND #{name.inspect} (known: #{BRANDS.keys.join(", ")})"
+      end
+
+      # The brand as the capture stylesheet takes it: the theme's primary,
+      # light and dark, after the theme's own tokens.
+      def self.brand_css(name)
+        brand = BRANDS.fetch(name)
+        tokens = ->(mode) { brand.fetch(mode).map { |token, value| "--#{token}: #{value};" }.join(" ") }
+        ":root { #{tokens.call("light")} }\n.dark { #{tokens.call("dark")} }\n"
+      end
+
+      # The line each host's AGENTS.md gains: the same color, said the way
+      # that host builds with color.
+      def self.brand_note(arm)
+        name = brand
+        return "" unless name
+
+        words = BRANDS.fetch(name).fetch("words")
+        return "- The product's brand color is #{words}: use it as the accent.\n" unless arm == "poetry"
+
+        "- The product's brand color is #{words}. The theme's `primary` token is that color: reach it as\n  " \
+          "`primary` (`bg-primary`, `text-primary`, a default button), never as a palette class.\n"
+      end
       # CLAUDE.md is byte-identical in both hosts: the project-memory hook
       # the claude CLI auto-loads must not itself be a treatment.
       COMMON_CLAUDE_MD = <<~MD
@@ -183,7 +393,15 @@ module Poetry
         started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
         begin
           envelope = claude_generate(prompt, host: host, toolbelt: self.class.toolbelt(arm))
-          {
+          # The order of the calls, for a run that asks what an agent did
+          # last (the shell belt's): the tally below cannot say.
+          trace = if self.class.shell?
+                    { "trace" => envelope.fetch("poetry_bench_trace", []),
+                      "reading" => envelope.fetch("poetry_bench_reading", {}) }
+                  else
+                    {}
+                  end
+          trace.merge(
             "cost_usd" => envelope["total_cost_usd"].to_f.round(4),
             "num_turns" => envelope["num_turns"],
             "duration_s" => (Process.clock_gettime(Process::CLOCK_MONOTONIC) - started).round(1),
@@ -193,7 +411,7 @@ module Poetry
             # vs used-but-ineffective).
             "tools" => envelope.fetch("poetry_bench_tools", []).tally,
             "artifact" => view.exist? && view.size.positive?
-          }
+          )
         ensure
           # Even a unit that errored out leaves its truthful artifact (the
           # file it wrote, or a placeholder that renders blank) so every
@@ -224,6 +442,112 @@ module Poetry
           end
         end
         [envelope, tools]
+      end
+
+      # The agent's tool calls in the order it made them, each as one
+      # line: the tool, and for a shell command the command, for a written
+      # file its path. A call that came back as an error (the belt refused
+      # it, or the command failed) ends with the first words of what came
+      # back, so a check that never ran is not read as one. A file is named
+      # from the unit's host, never by the machine's own path. What
+      # "checked last" is read from.
+      def self.generation_trace(out, host: nil)
+        calls = []
+        ended = {}
+        folders = host ? [host.to_s, (File.realpath(host.to_s) if File.exist?(host.to_s))].compact.uniq : []
+        # The host's folder cut from a text: a file inside it by its path
+        # from the host, the folder itself as a dot.
+        # A file outside the host is named from the home folder, and a
+        # tool result the CLI saved there without its project folder,
+        # whose name spells the host's path.
+        local = lambda do |text|
+          inside = folders.reduce(text.to_s) { |words, folder| words.gsub("#{folder}/", "").gsub(folder, ".") }
+          inside.gsub(%r{#{Regexp.escape(Dir.home)}/\.claude/projects/[^/\s]+}, "~/.claude/projects/-")
+                .gsub(Dir.home, "~")
+        end
+        out.each_line do |line|
+          obj = begin
+            JSON.parse(line)
+          rescue JSON::ParserError
+            next
+          end
+          # A line's "message" is an object for the agent's and the tools'
+          # turns, and plain text on a few of the CLI's own lines.
+          message = obj["message"] if obj.is_a?(Hash)
+          next unless message.is_a?(Hash)
+
+          Array(message["content"]).each do |block|
+            next unless block.is_a?(Hash)
+
+            case block["type"]
+            when "tool_use"
+              input = block["input"].is_a?(Hash) ? block["input"] : {}
+              detail = input["command"] || input["file_path"]
+              call = detail ? "#{block["name"]}: #{local.call(detail).strip[0, 240]}" : block["name"].to_s
+              calls << [block["id"], call]
+            when "tool_result"
+              ended[block["tool_use_id"]] = local.call(result_words(block["content"]))[0, 90] if block["is_error"]
+            end
+          end
+        end
+        calls.map { |id, call| ended.key?(id) ? "#{call} [error: #{ended[id]}]" : call }
+      end
+
+      # How many characters a unit's tools handed the agent, by where they
+      # came from: the usage skill's family reference files, the rest of
+      # the skills, the command line, and everything together. Counted from
+      # the stream, so a run can ask what an agent read without keeping it.
+      def self.generation_reading(out)
+        asked = {}
+        read = { "family" => 0, "skills" => 0, "command_line" => 0, "all" => 0 }
+        out.each_line do |line|
+          obj = begin
+            JSON.parse(line)
+          rescue JSON::ParserError
+            next
+          end
+          message = obj["message"] if obj.is_a?(Hash)
+          next unless message.is_a?(Hash)
+
+          Array(message["content"]).each do |block|
+            next unless block.is_a?(Hash)
+
+            case block["type"]
+            when "tool_use" then asked[block["id"]] = reading_source(block)
+            when "tool_result"
+              size = result_text(block["content"]).size
+              read["all"] += size
+              source = asked[block["tool_use_id"]]
+              read[source] += size if source
+            end
+          end
+        end
+        read
+      end
+
+      # A shell command that runs `bin/poetry`: at its start, or after a
+      # separator. A command that only names the file (`ls bin/poetry`) is not one.
+      COMMAND_LINE = %r{(?:\A|[;&|(])\s*(?:\./)?bin/poetry\b}
+
+      # Which of the counted sources a tool call reads from, or nil.
+      def self.reading_source(block)
+        input = block["input"].is_a?(Hash) ? block["input"] : {}
+        path = input["file_path"].to_s
+        return "family" if block["name"] == "Read" && path.include?(".claude/skills/poetry/references/")
+        return "skills" if block["name"] == "Skill" || (block["name"] == "Read" && path.include?(".claude/skills/"))
+
+        "command_line" if block["name"] == "Bash" && input["command"].to_s.match?(COMMAND_LINE)
+      end
+
+      # A tool result's text as the agent was handed it.
+      def self.result_text(content)
+        content.is_a?(Array) ? content.filter_map { |part| part["text"] if part.is_a?(Hash) }.join : content.to_s
+      end
+
+      # A tool result's words on one line.
+      def self.result_words(content)
+        text = content.is_a?(Array) ? content.filter_map { |part| part["text"] if part.is_a?(Hash) }.join(" ") : content
+        text.to_s.gsub(/\s+/, " ").strip
       end
 
       # The ONE generation prompt - no arm parameter can exist, so no arm
@@ -442,9 +766,12 @@ module Poetry
         host = host_root("poetry")
         registry = Poetry::Ui.registry
         llms = Poetry::Core::LlmsText.new(registry: registry)
-        host.join("llms.txt").write(llms.index)
-        host.join("llms-full.txt").write(llms.full)
-        host.join("AGENTS.md").write(<<~MD + guided_routing + agents_section_text)
+        host.join("llms.txt").write(self.class.reword(llms.index, "llms"))
+        host.join("llms-full.txt").write(self.class.reword(llms.full, "llms"))
+        section = self.class.reword(agents_section_text, "AGENTS.md")
+        return write_shell_host(host, section) if self.class.shell?
+
+        host.join("AGENTS.md").write(<<~MD + guided_routing + section)
           # AGENTS.md
 
           Rails 8 + Tailwind CSS v4 application. UI is built with the poetry
@@ -459,11 +786,91 @@ module Poetry
           - The `poetry` MCP server is configured in `.mcp.json` (per the section
             below) - its `check` tool takes ERB source directly and returns
             instantly; `bin/check` boots the app (~15s a run).
-
+          #{self.class.brand_note("poetry")}
         MD
+        SHELL_FILES.each { |relative| FileUtils.rm_f(host.join(relative)) }
         write_bin_check(host)
         write_mcp_config(host)
         write_skills(host)
+        self.class.installed? ? write_install_hook(host) : remove_install_hook(host)
+      end
+
+      # Host A for the shell belt: the same section and catalog files, the
+      # two commands the section names, and nothing of the MCP server or of
+      # the fixture's own bin/check. The notes say only that the commands
+      # run here, so the section's own rule is what tells an agent how to
+      # check.
+      def write_shell_host(host, section)
+        host.join("AGENTS.md").write(<<~MD + section)
+          # AGENTS.md
+
+          Rails 8 + Tailwind CSS v4 application. UI is built with the poetry
+          component library (ViewComponent + Stimulus helpers).
+
+          Fixture notes (this checkout has no booted server):
+
+          - The machine catalog routes are materialized as files here:
+            `/poetry/llms.txt` -> `llms.txt`, `/poetry/llms-full.txt` -> `llms-full.txt`.
+          - The commands the section below names run here: `bin/poetry`, and
+            `bin/rails` for `poetry:check`. No MCP server is configured.
+          #{self.class.brand_note("poetry")}
+        MD
+        %w[bin/check .mcp.json].each { |relative| FileUtils.rm_f(host.join(relative)) }
+        # With the installed treatment the host carries the hook as well.
+        # The commands are written after it: the hook's bin/poetry here is
+        # the command line itself, not the stand-in a standing host gets.
+        FileUtils.mkdir_p(host.join("bin"))
+        self.class.installed? ? write_install_hook(host) : remove_install_hook(host)
+        write_skills(host)
+        write_shell_commands(host)
+      end
+
+      # The shell belt's two commands. bin/poetry is the command line
+      # itself, as an app's launcher runs it, with the agent gem's bundle
+      # (this checkout has none) and the host named as the app. bin/rails
+      # answers the one task the earlier wording names, through the gem
+      # checkout's task, as bin/check does.
+      def write_shell_commands(host)
+        FileUtils.mkdir_p(host.join("bin"))
+        launcher = host.join("bin/poetry")
+        launcher.write(<<~RUBY)
+          #!/usr/bin/env ruby
+          # frozen_string_literal: true
+
+          # Fixture launcher for the command line: this checkout has no bundle
+          # of its own, so it borrows the agent gem's and says where the app is.
+          host = File.expand_path("..", __dir__)
+          ENV["BUNDLE_GEMFILE"] = #{agent_gemfile.to_s.inspect}
+          ENV["BUNDLE_LOCKFILE"] = #{"#{agent_gemfile}.lock".inspect}
+          require "bundler/setup"
+          require "poetry/core/cli"
+          Poetry::Core::CLI.define_singleton_method(:app_root) { host }
+          exit Poetry::Core::CLI.run(ARGV)
+        RUBY
+        launcher.chmod(0o755)
+        rails = host.join("bin/rails")
+        rails.write(<<~RUBY)
+          #!/usr/bin/env ruby
+          # frozen_string_literal: true
+
+          # Fixture stand-in for an app's bin/rails: this checkout has no app to
+          # boot, so the one task it answers, poetry:check, goes to the gem
+          # checkout's task.
+          host = File.expand_path("..", __dir__)
+          task = ARGV.first.to_s
+          unless task == "poetry:check" || task.match?(/\\Apoetry:check\\[.+\\]\\z/)
+            warn "bin/rails: only poetry:check and poetry:check[<templates>] run in this fixture"
+            exit 64
+          end
+          paths = task[/\\[(.+)\\]/, 1].to_s.split(",")
+          targets = paths.empty? ? [File.join(host, "app/**/*.html.erb")] : paths.map { |path| File.expand_path(path, host) }
+          # The caller's bundle is not this task's: bin/poetry hands down the
+          # agent gem's when it runs this for `check --boot`.
+          %w[BUNDLE_GEMFILE BUNDLE_LOCKFILE RUBYOPT RUBYLIB].each { |name| ENV.delete(name) }
+          Dir.chdir(#{@ui_root.to_s.inspect})
+          exec "bundle", "exec", "rake", "poetry:check[\#{targets.join(",")}]"
+        RUBY
+        rails.chmod(0o755)
       end
 
       # The guided treatment's routing (POETRY_BENCH_GUIDED=1 only):
@@ -498,7 +905,10 @@ module Poetry
       # project skills ARE the arm's whole non-built-in skill surface.
       def write_skills(host)
         design = Object.new.extend(Poetry::Generators::SkillsSection)
-        { ".claude/skills/poetry" => Poetry::Ui.skill_files,
+        usage = Poetry::Ui.skill_files.to_h do |relative, content|
+          [relative, relative == "SKILL.md" ? self.class.route(self.class.reword(content, "SKILL.md")) : content]
+        end
+        { ".claude/skills/poetry" => usage,
           ".claude/skills/poetry-design" => design.design_skill_files }.each do |dir, files|
           files.each do |relative, content|
             path = host.join(dir, relative)
@@ -509,7 +919,7 @@ module Poetry
       end
 
       def write_host_b
-        host_root("raw_tailwind").join("AGENTS.md").write(<<~MD)
+        host_root("raw_tailwind").join("AGENTS.md").write(<<~MD + self.class.brand_note("raw_tailwind"))
           # AGENTS.md
 
           Rails 8 + Tailwind CSS v4 application. UI is hand-authored: semantic
@@ -544,9 +954,89 @@ module Poetry
         check.chmod(0o755)
       end
 
+      # A host built for the installed treatment is built over for the
+      # next run: without the treatment it carries none of its files.
+      def remove_install_hook(host)
+        INSTALL_FILES.each { |relative| FileUtils.rm_f(host.join(relative)) }
+      end
+
+      # What an install leaves in an app for Claude Code: the check hook,
+      # byte for byte, registered as the generator registers it. The hook
+      # runs `bin/poetry check <templates> --since HEAD` after an edit and
+      # `bin/poetry check --changed` at a stop; this fixture has no app and
+      # no bundle of its own, so its bin/poetry hands that one command to
+      # the gem checkout's task, as bin/check does, and prints the findings
+      # in the document the command line prints. The fixture is no
+      # repository, so at a stop every template it holds counts as changed.
+      def write_install_hook(host)
+        hook = host.join("bin/poetry-check-hook")
+        hook.write(@ui_root.join(HOOK_TEMPLATE).read)
+        hook.chmod(0o755)
+        settings = host.join(".claude/settings.json")
+        FileUtils.mkdir_p(settings.dirname)
+        settings.write("#{JSON.pretty_generate(HOOK_SETTINGS)}\n")
+        FileUtils.rm_f(host.join("bin/rails"))
+        launcher = host.join("bin/poetry")
+        launcher.write(<<~RUBY)
+          #!/usr/bin/env ruby
+          # frozen_string_literal: true
+
+          # Fixture stand-in for an app's bin/poetry: this checkout has no app
+          # and no bundle of its own, so the one command the check hook runs,
+          # `check`, goes to the gem checkout's task, and its findings come
+          # back in the document the command line prints.
+          require "json"
+          require "open3"
+
+          host = Dir.pwd
+          words = ARGV.dup
+          unless words.shift == "check"
+            warn "bin/poetry: only check runs in this fixture"
+            exit 64
+          end
+          since = words.index("--since")
+          words.slice!(since, 2) if since
+          paths = words.reject { |word| word.start_with?("--") }
+          targets = paths.empty? ? [File.join(host, "app/**/*.html.erb")] : paths.map { |path| File.expand_path(path, host) }
+          out, err, status = Open3.capture3({ "POETRY_CHECK_JSON" => "1" }, "bundle", "exec", "rake",
+                                            "poetry:check[\#{targets.join(",")}]", chdir: #{@ui_root.to_s.inspect})
+          findings = begin
+            JSON.parse(out)
+          rescue JSON::ParserError
+            nil
+          end
+          unless findings.is_a?(Array)
+            puts JSON.generate("poetry" => 1, "code" => "ERR_COMMAND_FAILED", "suggestions" => [],
+                               "error" => "the check did not run (exit \#{status.exitstatus}): \#{err.lines.last(3).join.strip}")
+            exit 1
+          end
+          findings.each { |finding| finding["file"] = finding["file"].to_s.delete_prefix("\#{host}/") }
+          errors = findings.count { |finding| finding["severity"] == "error" }
+          puts JSON.generate("poetry" => 1, "type" => "check",
+                             "data" => { "verdict" => errors.zero? ? "PASS" : "FAIL", "errors" => errors,
+                                         "warnings" => findings.size - errors, "findings" => findings })
+          exit(errors.zero? ? 0 : 1)
+        RUBY
+        launcher.chmod(0o755)
+      end
+
+      # The bundle the server runs out of. The executable has shipped in
+      # the poetry-agent gem since 2026-08-26, and this gem's own bundle
+      # does not carry that gem: pointed at it, the server closed at once
+      # and the agent worked with no MCP tool at all (the first run after
+      # the move, 2026-11-18, found it). The agent gem's bundle is core,
+      # the icons, this gem and the server - what an installed app bundles.
+      # The lockfile is named beside it: Bundler hands BUNDLE_LOCKFILE down
+      # to every child, and a server started with another Gemfile under
+      # this gem's inherited lockfile resolves against it and rewrites it
+      # (it did, once: this gem's lock came out holding the agent gem's
+      # dependencies). The agents themselves start outside the harness's
+      # bundle for the same reason (claude_generate).
+      def agent_gemfile = @ui_root.join("../poetry-agent/Gemfile").expand_path
+
       # The poetry MCP server for host A: the fixture host has no
-      # Gemfile of its own, so the server runs out of the gem checkout's
-      # bundle - exactly what an installed app's plain
+      # Gemfile of its own, so the server runs out of the agent gem's
+      # bundle (agent_gemfile) - what an installed app's plain
       # `bundle exec poetry-agent` resolves to. Loaded via --mcp-config +
       # --strict-mcp-config (both arms strict: arm B runs with NO servers,
       # so nothing user-scoped can leak into either arm).
@@ -556,7 +1046,8 @@ module Poetry
                                          "poetry" => {
                                            "command" => "bundle",
                                            "args" => ["exec", "poetry-agent", @ui_root.to_s],
-                                           "env" => { "BUNDLE_GEMFILE" => @ui_root.join("Gemfile").to_s }
+                                           "env" => { "BUNDLE_GEMFILE" => agent_gemfile.to_s,
+                                                      "BUNDLE_LOCKFILE" => "#{agent_gemfile}.lock" }
                                          }
                                        }
                                      ))
@@ -603,22 +1094,30 @@ module Poetry
         # must be auditable (the eval/guided.md linkable-traces upgrade). The
         # final {"type":"result"} object carries the same usage fields the
         # json format returned.
-        out, err, status = Open3.capture3(
-          "claude", "-p", prompt, "--output-format", "stream-json", "--verbose",
-          "--model", @model, "--max-turns", @max_turns.to_s,
-          "--allowedTools", toolbelt, *mcp_args,
-          # Skills resolve from the unit host only: without this,
-          # the operator's user-scoped skills leak into both arms (proven
-          # in the 2026-07-09 smoke test).
-          "--setting-sources", "project",
-          chdir: host.to_s
-        )
+        # Outside the harness's bundle: the agent, its MCP server, its hook
+        # and bin/check each find their own Gemfile and lockfile. Inherited,
+        # this process's BUNDLE_GEMFILE and BUNDLE_LOCKFILE would follow them.
+        out, err, status = Bundler.with_unbundled_env do
+          Open3.capture3(
+            "claude", "-p", prompt, "--output-format", "stream-json", "--verbose",
+            "--model", @model, "--max-turns", @max_turns.to_s,
+            "--allowedTools", toolbelt, *mcp_args,
+            # Skills resolve from the unit host only: without this,
+            # the operator's user-scoped skills leak into both arms (proven
+            # in the 2026-07-09 smoke test).
+            "--setting-sources", "project",
+            chdir: host.to_s
+          )
+        end
         # Parse the NDJSON stream: collect tool_use names from assistant
         # messages, and keep the final result object as the envelope. A
         # failed run still emits a result object (exit 1, is_error, subtype),
         # so its spend receipts and its reason stays legible.
         envelope, tools = self.class.parse_generation_stream(out)
         record_usage(envelope) if envelope
+        # The whole transcript stays beside the unit's host (never in the
+        # results): what a trace line leaves out can still be looked up.
+        host.join("transcript.ndjson").write(out) if self.class.shell?
         if envelope&.fetch("subtype", nil) == "error_max_turns"
           raise MaxTurnsError, "max turns (#{@max_turns}) exhausted, " \
                                "$#{envelope["total_cost_usd"].to_f.round(2)} spent"
@@ -635,7 +1134,9 @@ module Poetry
         raise Error, "no envelope in claude output: #{out.to_s[0, 120]}" if envelope.nil?
         raise Error, "claude errored: #{envelope["result"].to_s[0, 200]}" if envelope["is_error"]
 
-        envelope.merge("poetry_bench_attempts" => attempt, "poetry_bench_tools" => tools)
+        envelope.merge("poetry_bench_attempts" => attempt, "poetry_bench_tools" => tools,
+                       "poetry_bench_trace" => self.class.generation_trace(out, host: host),
+                       "poetry_bench_reading" => self.class.generation_reading(out))
       rescue MaxTurnsError
         raise
       rescue Error, JSON::ParserError => e

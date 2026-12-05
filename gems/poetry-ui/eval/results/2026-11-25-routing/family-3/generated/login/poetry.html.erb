@@ -1,0 +1,46 @@
+<div class="flex min-h-svh flex-col items-center justify-center gap-8 bg-background px-6 py-12">
+  <%= poetry_link(href: "/", underline: :none, class: "inline-flex items-center gap-2 text-sm font-semibold") do %>
+    <%= poetry_icon(name: :"audio-waveform", class: "size-4") %> Meridian
+  <% end %>
+
+  <%= poetry_card(title_tag: :h1, class: "w-full max-w-sm") do |card| %>
+    <% card.with_title { "Sign in" } %>
+    <% card.with_description { "Enter your email and password to access your Meridian workspace." } %>
+
+    <%= form_with(url: "#", method: :post, class: "space-y-6") do %>
+      <%= poetry_field_group do %>
+        <%= poetry_field(id: "login-email", label_text: "Email", required: true) do |field| %>
+          <%= poetry_input(**field.control_attributes, type: "email", name: "email",
+                           placeholder: "you@company.com", autocomplete: "email") %>
+        <% end %>
+        <%= poetry_field(id: "login-password", label_text: "Password", required: true) do |field| %>
+          <%= poetry_sensitive_input(**field.control_attributes, name: "password", label: "Password",
+                                     placeholder: "••••••••", autocomplete: "current-password") %>
+        <% end %>
+      <% end %>
+
+      <div class="flex justify-end">
+        <%= poetry_link(href: "/forgot-password", underline: :hover, class: "text-sm") { "Forgot password?" } %>
+      </div>
+
+      <%= poetry_button(type: :submit, class: "w-full") { "Sign in" } %>
+    <% end %>
+
+    <%= poetry_field_separator(class: "my-6") { "Or continue with" } %>
+
+    <%= poetry_button(tag: :a, href: "/sso", variant: :outline, class: "w-full") { "Continue with SSO" } %>
+
+    <% card.with_footer(class: "justify-center border-t pt-6") do %>
+      <p class="text-sm text-muted-foreground">
+        New to Meridian?
+        <%= poetry_link(href: "/request-access", underline: :always) { "Request access" } %>
+      </p>
+    <% end %>
+  <% end %>
+
+  <p class="max-w-sm text-center text-xs text-muted-foreground">
+    By continuing, you agree to Meridian's
+    <%= poetry_link(href: "/terms", underline: :hover) { "Terms of Service" } %> and
+    <%= poetry_link(href: "/privacy", underline: :hover) { "Privacy Policy" } %>.
+  </p>
+</div>

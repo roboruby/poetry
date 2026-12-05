@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "tailwind_merge"
+
 module Poetry
   module Core
     # The CSS tooling namespace: class-name merging and the compiled-build gates.
@@ -82,7 +84,7 @@ module Poetry
         #   merge(nil, '', [])
         #   # => nil
         def merge(*classes)
-          normalized = classes.flatten.compact_blank.map(&:to_s)
+          normalized = classes.flatten.compact_blank
           return nil if normalized.empty?
 
           key = normalized.join(" ")

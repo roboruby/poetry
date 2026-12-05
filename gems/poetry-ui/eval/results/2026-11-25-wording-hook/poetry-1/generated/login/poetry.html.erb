@@ -1,0 +1,44 @@
+<div class="flex min-h-[calc(100vh-4rem)] flex-col items-center justify-center gap-8 p-6">
+  <div class="flex items-center gap-2">
+    <div class="flex size-9 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+      <%= poetry_icon(name: :"audio-waveform", class: "size-5") %>
+    </div>
+    <span class="text-lg font-semibold tracking-tight">Meridian</span>
+  </div>
+
+  <div class="w-full max-w-sm">
+    <%= poetry_card do |card| %>
+      <% card.with_title { "Sign in" } %>
+      <% card.with_description { "Enter your work email and password to continue." } %>
+      <% card.with_footer(class: "justify-center") do %>
+        <p class="text-sm text-muted-foreground">
+          New here?
+          <%= poetry_link(href: "/request-access", underline: :always) { "Request access" } %>
+        </p>
+      <% end %>
+
+      <%= form_with(url: "/session", method: :post, class: "flex flex-col gap-6") do %>
+        <%= poetry_field_group do %>
+          <%= poetry_field(id: "login-email", label_text: "Email", required: true) do |field| %>
+            <%= poetry_input(**field.control_attributes, type: "email", name: "email",
+                             placeholder: "you@company.com", autocomplete: "email") %>
+          <% end %>
+          <%= poetry_field(id: "login-password", label_text: "Password", required: true, hint_position: :above) do |field| %>
+            <% field.with_hint do %>
+              <div class="flex justify-end">
+                <%= poetry_link(href: "/password/forgot", underline: :hover) { "Forgot password?" } %>
+              </div>
+            <% end %>
+            <%= poetry_input(**field.control_attributes, type: "password", name: "password",
+                             autocomplete: "current-password") %>
+          <% end %>
+        <% end %>
+        <%= poetry_button(type: :submit, class: "w-full") { "Sign in" } %>
+      <% end %>
+
+      <%= poetry_field_separator(class: "my-6") { "Or continue with" } %>
+
+      <%= poetry_button(variant: :outline, tag: :a, href: "/auth/sso", class: "w-full") { "Continue with single sign-on" } %>
+    <% end %>
+  </div>
+</div>

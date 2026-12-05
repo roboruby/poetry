@@ -41,6 +41,20 @@ module Poetry
           end
         end
 
+        # A part takes its caller's attributes once: the class used to be
+        # read from one copy and merged from another, and came out twice.
+        def test_a_callers_class_on_an_item_or_a_group_is_written_once
+          html = render_command do |command|
+            command.with_item(value: "a", class: "letter") { "A" }
+            command.with_group(heading: "More", class: "letters") { |group| group.with_item(value: "b") { "B" } }
+          end
+          item = doc(html).at_css('[data-slot="command-item"]')["class"].split
+          group = doc(html).at_css('[data-slot="command-group"]')["class"].split
+
+          assert_equal [1, 1], [item.count("letter"), group.count("letters")]
+          assert_equal %w[letter letters], [item.last, group.last]
+        end
+
         def test_root_hosts_the_command_controller_with_its_values
           root = doc(render_command).css('[data-slot="command"]').first
 
@@ -205,8 +219,13 @@ module Poetry
 
           assert empty.key?("hidden")
           assert_equal "No results found.", empty.text
+          assert_equal %w[option true], [empty["role"], empty["aria-disabled"]],
+                       "shown alone in the listbox, it has to be something a listbox may hold"
+          refute empty.key?("data-poetry-collection-item"), "and it is no item: no key lands on it"
           assert loading.key?("hidden")
-          assert_equal "status", loading["role"]
+          assert_equal %w[option true], [loading["role"], loading["aria-disabled"]],
+                       "shown, it is a child of the listbox too"
+          assert(fragment.css('[role="option"]').all? { |option| option["id"].present? }, "every option carries an id")
           assert_equal "Loading…", loading.text.strip
           refute status.key?("hidden"), "the live region must stay in the tree - sr-only, not hidden"
           assert_equal "status", status["role"]
@@ -363,6 +382,26 @@ module Poetry
           assert_includes dialog["class"], "overflow-hidden"
           assert_includes dialog["class"], "p-0"
           refute_includes dialog["class"], "p-6"
+        end
+
+        # An item's own options are read by the component and written as
+        # the data attributes it means; none goes out under its own name.
+        def test_an_items_own_options_never_reach_its_markup_as_attributes
+          html = render_command do |command|
+            command.with_group(heading: "One") do |group|
+              group.with_item(value: "a", shortcut: "⌘P", keywords: %w[x y], filter_value: "alpha",
+                              always_render: true, disabled: true, title: "Kept") { "A" }
+            end
+          end
+          item = doc(html).css('[data-slot="command-item"]').first
+
+          assert_empty item.attributes.keys & %w[shortcut keywords filter_value always_render disabled]
+          assert_equal "x y", item["data-keywords"]
+          assert_equal "alpha", item["data-filter-value"]
+          assert item.key?("data-always-render")
+          assert_equal "true", item["aria-disabled"]
+          assert_equal "⌘P", item.css('[data-slot="command-shortcut"]').text
+          assert_equal "Kept", item["title"], "what is not an option of the item still passes through"
         end
 
         def test_dialog_variant_leaves_the_palette_sizing_to_the_theme

@@ -1054,7 +1054,7 @@
       "path": "poetry--charts--window",
       "type": "controller",
       "superclass": null,
-      "docstring": "The window controller: brush + zoom over the live\nrenderer. One concept drives both - frame.window = [start, end]\n(inclusive indices into the FULL data) slices the data before the\nkernel computes. The brush drags the window (handles resize it, the\nbody shifts it); zoom drag-selects a range on the plot; double-click\nresets. Window changes go through the live controller's setWindow\n(instant renders - no tween mid-drag), and this controller repaints\nthe strip visuals from index fractions of the server-computed rects\n(its Stimulus values) - no chart math.\n\n**Values**:\n- `zoom` (Boolean): Whether a drag on the plot zooms the window into the dragged span.\n- `plot` (Array): The plot's left and right edges in SVG units, the range a drag maps onto.\n- `brush` (Array): [left, right, top, bottom] in viewBox units",
+      "docstring": "The window controller: brush + zoom over the live\nrenderer. One concept drives both - frame.window = [start, end]\n(inclusive indices into the FULL data) slices the data before the\nkernel computes. The brush drags the window (handles resize it, the\nbody shifts it); zoom drag-selects a range on the plot; double-click\nresets. Window changes go through the live controller's setWindow\n(instant renders - no tween mid-drag), and this controller repaints\nthe strip visuals from index fractions of the server-computed rects\n(its Stimulus values) - no chart math.\n\nA drag is never the only way to move the window. The two brush handles\nand the window between them are sliders: the arrows move one data\npoint, Page Up and Page Down a tenth of the data, Home and End the\nends. A press on the track outside the window brings the window there.\nA chart that zooms carries three buttons, zoom in, zoom out and show\neverything, which a click, Enter or Space presses. Each move made\nwithout a drag is said to a screen reader.\n\n**Values**:\n- `zoom` (Boolean): Whether a drag on the plot zooms the window into the dragged span.\n- `plot` (Array): The plot's left and right edges in SVG units, the range a drag maps onto.\n- `brush` (Array): [left, right, top, bottom] in viewBox units\n- `rangeText` (String, default: \"{from} to {to}\"): [x, y, width, height] in viewBox units How a range is worded for a slider; {from} and {to} are filled in.\n- `showingText` (String, default: \"\"): What a screen reader hears after a move made without a drag.",
       "examples": [],
       "file": "app/javascript/poetry/charts/window_controller.js",
       "methods": [
@@ -1068,7 +1068,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/charts/window_controller.js",
-          "line": 24
+          "line": 43
         },
         {
           "name": "disconnect",
@@ -1080,14 +1080,14 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/charts/window_controller.js",
-          "line": 31
+          "line": 51
         },
         {
           "name": "startBrush",
           "scope": "instance",
           "group": null,
           "signature": "startBrush(event)",
-          "docstring": "The strip's pointerdown action: begins a brush drag - a handle\nresizes its edge, the body shifts the whole window.",
+          "docstring": "The strip's pointerdown action: begins a brush drag - a handle\nresizes its edge, the body shifts the whole window. A press on the\ntrack outside the window brings the window there first, centred on\nthe press, and a drag from it then shifts the window.",
           "params": [
             {
               "name": "event",
@@ -1100,7 +1100,27 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/charts/window_controller.js",
-          "line": 43
+          "line": 65
+        },
+        {
+          "name": "brushKey",
+          "scope": "instance",
+          "group": null,
+          "signature": "brushKey(event)",
+          "docstring": "The strip's keydown action: a handle's keys move its edge, the\nwindow's keys move the whole window (the keys of a slider).",
+          "params": [
+            {
+              "name": "event",
+              "types": [
+                "KeyboardEvent"
+              ],
+              "text": ""
+            }
+          ],
+          "return": null,
+          "examples": [],
+          "file": "app/javascript/poetry/charts/window_controller.js",
+          "line": 85
         },
         {
           "name": "startZoom",
@@ -1120,7 +1140,47 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/charts/window_controller.js",
-          "line": 63
+          "line": 103
+        },
+        {
+          "name": "zoom",
+          "scope": "instance",
+          "group": null,
+          "signature": "zoom(event)",
+          "docstring": "A zoom button's click action: data-zoom on the button says which -\nin narrows the window by a quarter from each end, out widens it the\nsame way, reset shows everything. A button marked aria-disabled does\nnothing.",
+          "params": [
+            {
+              "name": "event",
+              "types": [
+                "Event"
+              ],
+              "text": ""
+            }
+          ],
+          "return": null,
+          "examples": [],
+          "file": "app/javascript/poetry/charts/window_controller.js",
+          "line": 120
+        },
+        {
+          "name": "zoomKey",
+          "scope": "instance",
+          "group": null,
+          "signature": "zoomKey(event)",
+          "docstring": "A zoom button's keydown action: Enter and Space press it, as they\npress any button (the buttons are drawn in the SVG, where nothing\ndoes it for them).",
+          "params": [
+            {
+              "name": "event",
+              "types": [
+                "KeyboardEvent"
+              ],
+              "text": ""
+            }
+          ],
+          "return": null,
+          "examples": [],
+          "file": "app/javascript/poetry/charts/window_controller.js",
+          "line": 143
         },
         {
           "name": "reset",
@@ -1132,7 +1192,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/charts/window_controller.js",
-          "line": 73
+          "line": 150
         }
       ],
       "constants": []

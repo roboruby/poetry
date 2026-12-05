@@ -1,0 +1,577 @@
+# poetry-ui's own settings for bin/mutation (tools/mutation/settings.rb).
+
+# The files held at no survivors: what every form and every view call
+# goes through before it reaches a component, then the components picked
+# from the gem's whole sweep, the form controls first.
+guarded:
+  - app/components/poetry/ui/autocomplete/component.rb
+  - app/components/poetry/ui/button/component.rb
+  - app/components/poetry/ui/calendar/component.rb
+  - app/components/poetry/ui/checkbox/component.rb
+  - app/components/poetry/ui/clipboard_text/component.rb
+  - app/components/poetry/ui/code_block/component.rb
+  - app/components/poetry/ui/combobox/component.rb
+  - app/components/poetry/ui/command/component.rb
+  - app/components/poetry/ui/data_table/component.rb
+  - app/components/poetry/ui/date_field/component.rb
+  - app/components/poetry/ui/date_picker/component.rb
+  - app/components/poetry/ui/date_time_field/component.rb
+  - app/components/poetry/ui/drawer/component.rb
+  - app/components/poetry/ui/field/component.rb
+  - app/components/poetry/ui/file_input/component.rb
+  - app/components/poetry/ui/icon/component.rb
+  - app/components/poetry/ui/input/component.rb
+  - app/components/poetry/ui/input_group_field.rb
+  - app/components/poetry/ui/markdown/component.rb
+  - app/components/poetry/ui/menus.rb
+  - app/components/poetry/ui/native_select/component.rb
+  - app/components/poetry/ui/number_field/component.rb
+  - app/components/poetry/ui/pagination/component.rb
+  - app/components/poetry/ui/questionnaire/component.rb
+  - app/components/poetry/ui/radio_group/component.rb
+  - app/components/poetry/ui/resizable/component.rb
+  - app/components/poetry/ui/search_field/component.rb
+  - app/components/poetry/ui/select/component.rb
+  - app/components/poetry/ui/sensitive_input/component.rb
+  - app/components/poetry/ui/slider/component.rb
+  - app/components/poetry/ui/switch/component.rb
+  - app/components/poetry/ui/tabs/component.rb
+  - app/components/poetry/ui/tag_group/component.rb
+  - app/components/poetry/ui/textarea/component.rb
+  - app/components/poetry/ui/time_field/component.rb
+  - app/components/poetry/ui/toggle_group/component.rb
+  - app/components/poetry/ui/toolbar/component.rb
+  - app/components/poetry/ui/tree/component.rb
+  - app/helpers/poetry/ui/components_helper.rb
+  - app/helpers/poetry/ui/form_builder.rb
+  - app/helpers/poetry/ui/form_builder/type_inference.rb
+  - app/helpers/poetry/ui/optimistic_form_builder.rb
+  - app/helpers/poetry/ui/toast_stream_actions.rb
+  - lib/poetry/ui/attachment_broadcasts.rb
+  - lib/poetry/ui/attachment_lifecycle.rb
+  - lib/poetry/ui/audit.rb
+  - lib/poetry/ui/chat.rb
+  - lib/poetry/ui/dictionary_fidelity.rb
+  - lib/poetry/ui/doctor.rb
+  - lib/poetry/ui/jobs.rb
+  - lib/poetry/ui/markdown_tail.rb
+  - lib/poetry/ui/reset_floor.rb
+  - lib/poetry/ui/testing.rb
+  - lib/poetry/ui/testing/accordion.rb
+  - lib/poetry/ui/testing/checkbox.rb
+  - lib/poetry/ui/testing/data_table.rb
+  - lib/poetry/ui/testing/dialog.rb
+  - lib/poetry/ui/testing/radio_group.rb
+  - lib/poetry/ui/testing/registration.rb
+  - lib/poetry/ui/testing/tabs.rb
+  - lib/poetry/ui/testing/tester.rb
+  - lib/poetry/ui/testing/tree.rb
+  - lib/poetry/ui/theme_fidelity.rb
+  - lib/poetry/ui/upstream_watch.rb
+
+# What the generators copy into an app: an app's code, not the gem's. The
+# gem's own process cannot load it (a recipe's job inherits from the app's
+# ApplicationJob) and no test of the gem runs it, so a run of the whole gem
+# leaves these files out.
+copied:
+  - "lib/generators/poetry/recipes/**/*.rb"
+  - "lib/generators/**/templates/**/*.rb"
+
+ignore:
+  - id: d87fa4c0c657
+    reason: >-
+      dictionary_fidelity.rb, opening_tags starts its scan of a tag's attributes
+      two characters early, inside the tag's name: a name holds no quote, no
+      brace and no closing bracket, so the scan ends where it did.
+  - id: eef248b75294
+    reason: >-
+      dictionary_fidelity.rb, opening_tags hands back a tag's attributes with
+      the last two characters of its name before them: every reader of the
+      attributes looks for a whole attribute, which the name's end is not.
+  - id: 2ab99ca36973
+    reason: >-
+      dictionary_fidelity.rb, opening_tags looks for the next tag from two
+      characters earlier, the end of the tag just read: no tag starts there.
+  - id: aa802bf76f7e
+    reason: >-
+      dictionary_fidelity.rb, use_render_slots looks for the next call from
+      two characters earlier, the closing bracket of the call just read: no
+      call starts there.
+  - id: 9b6e4e9da571
+    reason: >-
+      dictionary_fidelity.rb, opening_tags walks the text to its last
+      character: one step further there is no character, and no branch
+      takes nil.
+  - id: ff98a7d44742
+    reason: >-
+      dictionary_fidelity.rb, use_render_slots walks the text to its last
+      character the same way: one step further there is none.
+  - id: 089a6e245ae8
+    reason: >-
+      dictionary_fidelity.rb, cva_definitions walks the text to its last
+      character the same way: one step further there is none.
+  - id: 02b0002fcbc2
+    reason: >-
+      dictionary_fidelity.rb, verify_slots walks the recorded slots and adds
+      to the findings it was handed: nothing reads what the walk hands back,
+      so each and map are the same here.
+  - id: d2253f89e7d0
+    reason: >-
+      dictionary_fidelity.rb, snapshot_path hands back the one snapshot: it
+      is read where the candidates number exactly one, and the first of one
+      is its last.
+  - id: 6a61a7e4ff7a
+    reason: >-
+      theme_fidelity.rb, verify_selector_lists walks the two kinds of list
+      and adds to the findings it was handed: nothing reads what the walk
+      hands back, so each and map are the same here.
+  - id: a82fb80880ee
+    reason: >-
+      theme_fidelity.rb, verify_rules walks the recorded rules the same
+      way: nothing reads what the walk hands back.
+  - id: 3a18253a4adc
+    reason: >-
+      theme_fidelity.rb, snapshot_path hands back the one snapshot: it is
+      read where the candidates number exactly one, and the first of one
+      is its last.
+  - id: 0bea153500da
+    reason: >-
+      upstream_watch.rb, scan_families walks the files of a folder and
+      writes each family into a hash: nothing reads what the walk hands
+      back, so each and map are the same here.
+  - id: cd91ce0df756
+    reason: >-
+      upstream_watch.rb, scan_watched_files walks a tree's files the same
+      way: nothing reads what the walk hands back.
+  - id: 48c78bd6eab5
+    reason: >-
+      doctor.rb, hook_commands walks a settings file's pairs and keeps the
+      commands in a list of its own: nothing reads what the walk hands
+      back, so each and map are the same here.
+  - id: 4f7d27a86aa1
+    reason: >-
+      doctor.rb, hook_commands walks a settings file's lists the same way:
+      nothing reads what the walk hands back.
+  - id: dfdaf51f8c58
+    reason: >-
+      doctor.rb, versions names the one version every poetry gem is at:
+      it is read where the versions number exactly one, and the first of
+      one is its last.
+  - id: 72e2913f6b87
+    reason: >-
+      audit.rb, partials_report requires Herb's render analyzer: the tests
+      stand in for that analyzer and have to load it first, so in a test
+      process the audit's own require finds it loaded.
+  - id: a0575b083f13
+    reason: >-
+      audit.rb, render_analysis asks whether the analyzer has the private
+      seam for templates read here. Asked about public methods only, the
+      analyzer runs its own walk, which gives the same result in a bundle
+      that holds the parallel gem, as the gem's own does.
+  - id: 6ce5d5fa563e
+    reason: >-
+      audit.rb, render_analysis with the analyzer's own walk taken every
+      time: the same result as the templates read here, in a bundle that
+      holds the parallel gem. The seam is for a host without it.
+  - id: 887c36b5d0d7
+    reason: >-
+      attachment_broadcasts.rb, broadcast_blob walks a blob's attachments
+      and broadcasts each: nothing reads what the walk hands back, so each
+      and map are the same here.
+  - id: 2ade004b15d2
+    reason: >-
+      markdown_tail.rb, outside_code walks the block to its last character:
+      one step further there is no character, so the extra position names
+      nothing a reader of the positions can find.
+  - id: fb7035f501e0
+    reason: >-
+      markdown_tail.rb, marks walks the block to its last character: one
+      step further there is no character, and no branch takes nil.
+  - id: 3aa096c81cac
+    reason: >-
+      markdown_tail.rb, a run at the very end is read as followed by a
+      space, so it is half a mark and is taken out. Read as followed by
+      nothing it opens a mark with nothing after it, which finish takes
+      out: the text is the same (1.2 million random texts agree).
+  - id: d2489b2dd10e
+    reason: >-
+      command/component.rb, the item set's initialize ends by setting its
+      highlighted id to nil: an instance variable never set reads as nil
+      too, and nothing reads what initialize returns.
+  - id: 5d9aa6d6eb79
+    reason: >-
+      command/component.rb, highlight? answers false early once an item is
+      highlighted or for a disabled one: its one caller asks only whether
+      the answer is true, and reads nil as it reads false.
+  - id: 80cb58f0bdc4
+    reason: >-
+      tree/component.rb, with_item ends with nil so that nothing of the
+      builder is handed back: the tree's template never prints what its
+      block returns, so no other value could show either.
+  - id: 253a25b3accc
+    reason: >-
+      tree/component.rb, a child's with_item hands back the child: nothing
+      in the gem reads it, since nesting goes through the builder the
+      method yields.
+  - id: 07fe996a3b1b
+    reason: >-
+      combobox/component.rb, the option set's initialize ends by setting
+      its highlighted id to nil: an instance variable never set reads as
+      nil too, and nothing reads what initialize returns.
+  - id: 2a1a74e4951a
+    reason: >-
+      combobox/component.rb, highlight? answers false early once an option
+      is highlighted or for a disabled one: its one caller asks only
+      whether the answer is true, and reads nil as it reads false.
+  - id: 774f81696070
+    reason: >-
+      radio_group/component.rb, tab_stop? answers false early for an item
+      that cannot be the stop: its one caller asks only whether the answer
+      is true, and reads nil as it reads false.
+  - id: d65fe08b3d18
+    reason: >-
+      questionnaire/component.rb, an item's initialize ends by setting its
+      free-text field to nil: without the line the variable is unset, and
+      an unset one reads as nil too.
+  - id: 54ac0ab943ec
+    reason: >-
+      form_builder.rb, radio_group adds one item for each choice with
+      each: map adds the same items, and what the block returns is not
+      text, so the group reads nothing from it.
+  - id: 91ab36a42989
+    reason: >-
+      form_builder.rb, tag_group adds one tag for each value with each:
+      map adds the same tags, and nothing reads what the block returns.
+  - id: 93e4a2f4fec4
+    reason: >-
+      form_builder.rb, populate_choices adds one item for each choice
+      with each: map adds the same items, and nothing reads the result.
+  - id: cae44ef56602
+    reason: >-
+      form_builder.rb, populate_choices adds one group for each key with
+      each: map adds the same groups, and nothing reads the result.
+  - id: 23eaaded9a38
+    reason: >-
+      form_builder.rb, populate_choices adds a group's items with each:
+      map adds the same items, and nothing reads the result.
+  - id: 679ac2aeae86
+    reason: >-
+      drawer/component.rb, dialog_attributes joins the direction's classes
+      and the non-modal class without dropping the one that is absent: the
+      class handed to css() then ends in a space, and css() writes the same
+      class for it (a test holds the panel's class to single spaces).
+  - id: a472dd35f4aa
+    reason: >-
+      markdown/component.rb, fragment always takes Nokogiri's HTML5 parser:
+      the tests' Nokogiri has it, and the older parser is taken only on a
+      Ruby whose Nokogiri has none. No test can stand in for that one:
+      Nokogiri::HTML5 is a method as well as a module, so it stays defined
+      with the module taken away.
+  - id: 14af22276825
+    reason: >-
+      markdown/component.rb, element without its answer for a node that is
+      neither text nor an element: under the HTML5 parser such a node is a
+      comment, which has no children, and the walk below makes the same
+      empty text of it. The line is for the older parser, which keeps a
+      processing instruction as a node named by its target.
+  - id: 498e76f9086a
+    reason: >-
+      markdown/component.rb, element without its answer for a node that is
+      neither text nor an element: under the HTML5 parser such a node is a
+      comment, which has no children, and the walk below makes the same
+      empty text of it. The line is for the older parser, which keeps a
+      processing instruction as a node named by its target.
+  - id: 80605ab54348
+    reason: >-
+      markdown/component.rb, element without its answer for a node that is
+      neither text nor an element: under the HTML5 parser such a node is a
+      comment, which has no children, and the walk below makes the same
+      empty text of it. The line is for the older parser, which keeps a
+      processing instruction as a node named by its target.
+  - id: 3a575da7c7a2
+    reason: >-
+      markdown/component.rb, words without one or both of its shortcuts (no
+      source is cited, or the text holds no mark): the split below gives the
+      same escaped text, since a mark with no source is written back as it
+      was and a text with no mark is one piece. The shortcuts spare the walk
+      up a node's ancestors.
+  - id: ce70335d1145
+    reason: >-
+      markdown/component.rb, words without one or both of its shortcuts (no
+      source is cited, or the text holds no mark): the split below gives the
+      same escaped text, since a mark with no source is written back as it
+      was and a text with no mark is one piece. The shortcuts spare the walk
+      up a node's ancestors.
+  - id: 764728dfccb8
+    reason: >-
+      markdown/component.rb, words without one or both of its shortcuts (no
+      source is cited, or the text holds no mark): the split below gives the
+      same escaped text, since a mark with no source is written back as it
+      was and a text with no mark is one piece. The shortcuts spare the walk
+      up a node's ancestors.
+  - id: e2eb38305ce6
+    reason: >-
+      markdown/component.rb, words without one or both of its shortcuts (no
+      source is cited, or the text holds no mark): the split below gives the
+      same escaped text, since a mark with no source is written back as it
+      was and a text with no mark is one piece. The shortcuts spare the walk
+      up a node's ancestors.
+  - id: 30515e1d52fb
+    reason: >-
+      markdown/component.rb, code_block answers nil in place of the empty
+      text for a fence with nothing in it: both callers join what they get
+      with safe_join, which writes nil as nothing.
+  - id: d03c1aa61c55
+    reason: >-
+      markdown/component.rb, cell asks the style for whatever alignment a
+      cell names: the dictionary holds align_left, align_center and
+      align_right and no other align_ element, and css() answers nil for an
+      element it does not hold, so another alignment has no class either way.
+  - id: 4c4f595617dd
+    reason: >-
+      menus.rb, a submit item given no method asks button_to for none in
+      place of a post. Given a path, which is what a submit item is given in
+      the tests and the docs, button_to posts either way. The two differ only
+      for a saved record, which button_to would send as a patch and the item
+      sends as a post.
+  - id: 91f30366c731
+    reason: >-
+      jobs.rb, snapshot walks a folder's children with map in place of each:
+      the block writes each file's digest into the hash it closes over, and
+      nothing reads what the walk hands back.
+  - id: c3163c637da6
+    reason: >-
+      reset_floor.rb, compiled_preflight without its require of tmpdir: the
+      tests' own process has loaded it before the first test runs (Rails and
+      the test helper use it), and a require cannot be undone for a test.
+  - id: 90ea8a127fb6
+    reason: >-
+      reset_floor.rb, wrap_rules walks one step past the last character: the
+      character there is nil, which is no comment's start and no brace, so
+      the step changes nothing.
+  - id: 22f281a239da
+    reason: >-
+      reset_floor.rb, wrap_rules writes out what it has read at every closing
+      brace in place of at a top-level one: only a top-level opening brace
+      reads where the last writing stopped, and none stands between a rule's
+      opening brace and its close, so the same text is written in more pieces.
+  - id: 4e14bbdd4f3f
+    reason: >-
+      testing/tester.rb, keys types each key on the driver's keyboard with map
+      in place of each: nothing reads what the walk hands back.
+  - id: 86820bf6bf2a
+    reason: >-
+      testing/select.rb, open without its wait for the popup to be open and
+      placed. This and the waits named after it are judged only by the proofs
+      in Chrome (test/browser/testers): on every page they reach, the page
+      has settled by the time the driver's press or key returns, or what the
+      tester asks next waits for the same thing itself. The wait is there for
+      a page that settles later.
+  - id: 6a973196a3b3
+    reason: >-
+      testing/select.rb, close without its wait for the popup to have closed:
+      it passes at once on every page the Chrome proofs reach.
+  - id: 5ed3ddabc20d
+    reason: >-
+      testing/select.rb, select_option without its wait for the popup to have
+      closed: it passes at once on every page the Chrome proofs reach.
+  - id: b15567a7e08b
+    reason: >-
+      testing/menu.rb, open without its wait for the menu to be open and
+      placed: it passes at once on every page the Chrome proofs reach.
+  - id: 39db843b7134
+    reason: >-
+      testing/menu.rb, close without its wait for the menu to have closed: it
+      passes at once on every page the Chrome proofs reach.
+  - id: 701a2bcf2a5d
+    reason: >-
+      testing/combobox.rb, open without its wait for the popup to be open and
+      placed: it passes at once on every page the Chrome proofs reach.
+  - id: 1cb61c91da2b
+    reason: >-
+      testing/combobox.rb, close without its wait for the popup to have
+      closed: it passes at once on every page the Chrome proofs reach.
+  - id: 4ae70861a51f
+    reason: >-
+      testing/composer.rb, attach without its wait for a chip: the chip is on
+      the page by the time the attachments are read on every page the Chrome
+      proofs reach.
+  - id: 772d0f927ea2
+    reason: >-
+      testing/composer.rb, attach waits for as many chips as before in place
+      of one more: that wait passes at once, as the wait itself does on every
+      page the Chrome proofs reach.
+  - id: 993f02ef1ec5
+    reason: >-
+      testing/composer.rb, remove_attachment without its wait for the chip to
+      go: it passes at once on every page the Chrome proofs reach.
+  - id: 0cf27e5781f6
+    reason: >-
+      testing/composer.rb, choose without its wait for the menus to finish
+      loading: the next line finds the open menu and its option, and waits
+      for both itself.
+  - id: 8a50a5c5986d
+    reason: >-
+      testing/composer.rb, choose without its wait for the menu to close: it
+      passes at once on every page the Chrome proofs reach.
+  - id: edf892d2ba24
+    reason: >-
+      testing/composer.rb, remove_reference without its wait for the chip to
+      go: it passes at once on every page the Chrome proofs reach.
+  - id: 1819a0ca08ba
+    reason: >-
+      testing/composer.rb, arrow_to without its wait for the highlight to
+      reach the option: the arrows before it have brought it there on every
+      page the Chrome proofs reach.
+  - id: 03101a32746a
+    reason: >-
+      testing/data_table.rb, select_all without its wait for the header box
+      to read checked: it passes at once on the page the Chrome proof reaches.
+  - id: 092817fb3368
+    reason: >-
+      testing/data_table.rb, deselect_all without its wait for the selection
+      to be empty: it passes at once on the page the Chrome proof reaches.
+  - id: a742580cdefa
+    reason: >-
+      testing/composer.rb, choose without giving the field focus before it
+      types the trigger: the typing that follows gives the field focus itself
+      under the proofs' driver.
+  - id: 02b743622dec
+    reason: >-
+      testing/data_table.rb, filter without giving the field focus before
+      Enter: setting the field's text has given it focus under the proofs'
+      driver.
+  - id: d8de181b46d0
+    reason: >-
+      testing/composer.rb, attach hands Capybara the paths as they were given
+      in place of their text: Capybara takes a Pathname as it takes its text.
+  - id: 5ed19748888c
+    reason: >-
+      testing/composer.rb, the words of attach's wait name the paths in place
+      of the files' names: they are said only when no chip appears, and the
+      proofs reach no page that refuses a file.
+  - id: f57c7657e457
+    reason: >-
+      testing/composer.rb, the words of attach's wait walk the paths with
+      each in place of map: said only when no chip appears, as above.
+  - id: 4ec234ee2d3b
+    reason: >-
+      testing/menu.rb, highlighted_text answers true in place of nil while a
+      row that is no item has focus: the walk looks the answer up among the
+      items' texts, where neither is found.
+  - id: 1b4ac404c164
+    reason: >-
+      testing/tester.rb, walk_highlight goes up when the highlight stands at
+      or after the option, in place of after it: it has returned already when
+      the highlight stands at it.
+
+# Which tests may judge each source. The gem's 144 test files take about
+# twelve minutes to map before the first mutant; a source runs with the
+# tests that can tell on it.
+tests:
+  # Measured on five components (179 mutants, 2026-12-02): the component
+  # tests and these nine contract tests give the same verdict on every
+  # mutant as 140 of the gem's test files. The component tests alone miss
+  # 4% of the kills: what only a contract test looks at (a data table's
+  # selection attributes, a checkbox's type, a button's label).
+  - sources: "app/components/**/*.rb"
+    tests:
+      - "test/components/**/*_test.rb"
+      - test/poetry/ui/action_contract_test.rb
+      - test/poetry/ui/dictionary_fidelity_test.rb
+      - test/poetry/ui/host_components_test.rb
+      - test/poetry/ui/id_integrity_test.rb
+      - test/poetry/ui/part_contract_test.rb
+      - test/poetry/ui/registry_identity_test.rb
+      - test/poetry/ui/registry_test.rb
+      - test/poetry/ui/stimulus_contract_test.rb
+      - test/poetry/ui/theme_states_test.rb
+  # The generators, judged by the generator tests alone. Each of those builds
+  # an app, so the eleven take about nine minutes to map (measured on two
+  # generators, 2026-12-02: 30 mutants, 27 killed).
+  - sources: "lib/generators/**/*.rb"
+    tests:
+      - "test/generators/**/*_test.rb"
+  # The form builder and the inference it includes, judged by the builder's
+  # own tests. A slow test of something else reaches the builder too (the
+  # eval runner renders forms and takes over a minute): it is not asked.
+  - sources:
+      - app/helpers/poetry/ui/form_builder.rb
+      - "app/helpers/poetry/ui/form_builder/**/*.rb"
+    tests:
+      - test/poetry/ui/forms_test.rb
+      - "test/poetry/ui/form_builder_*_test.rb"
+  # The view helpers, judged by their own tests: one calls every helper, one
+  # reads the parts written out by hand, one the forms and the attachments.
+  # Blocks, previews and the eval pages call the helpers too, and none of
+  # them is asked: together they take minutes for a mutant.
+  - sources:
+      - app/helpers/poetry/ui/components_helper.rb
+      # The builder of poetry_optimistic_form, which those tests render.
+      - app/helpers/poetry/ui/optimistic_form_builder.rb
+    tests:
+      - "test/poetry/ui/components_helper*_test.rb"
+  - sources: app/helpers/poetry/ui/toast_stream_actions.rb
+    tests: test/poetry/ui/toast_stream_actions_test.rb
+  # The closer of a streaming reply's Markdown, judged by its own table of cases.
+  - sources: lib/poetry/ui/markdown_tail.rb
+    tests: test/poetry/ui/markdown_tail_test.rb
+  # An attachment's lifecycle and the broadcasts that follow it, each judged
+  # by its own tests over stand-ins: the gem's host loads no Active Storage.
+  - sources: lib/poetry/ui/attachment_lifecycle.rb
+    tests: test/poetry/ui/attachment_lifecycle_test.rb
+  - sources: lib/poetry/ui/attachment_broadcasts.rb
+    tests: test/poetry/ui/attachment_broadcasts_test.rb
+  # The chat replay's script and timeline, judged by their own tests.
+  - sources: lib/poetry/ui/chat.rb
+    tests: test/poetry/ui/chat_test.rb
+  # The audit of an app, judged by its own tests: over the dummy app, and
+  # over a small app written for it.
+  - sources: lib/poetry/ui/audit.rb
+    tests:
+      - test/poetry/ui/audit_test.rb
+      - test/poetry/ui/audit_app_test.rb
+  # bin/poetry doctor, judged by its own tests: an app made for each check.
+  - sources: lib/poetry/ui/doctor.rb
+    tests: test/poetry/ui/doctor_test.rb
+  # The upstream watch's tokens, diff and report, judged by their own tests.
+  - sources: lib/poetry/ui/upstream_watch.rb
+    tests: test/poetry/ui/upstream_watch_test.rb
+  # The themes' fidelity gate, judged by its own tests on small stylesheets.
+  - sources: lib/poetry/ui/theme_fidelity.rb
+    tests: test/poetry/ui/theme_fidelity_test.rb
+  # The dictionaries' fidelity ledger, judged by its own tests on sources
+  # and records written for them. The gate over every preview of the gem
+  # (dictionary_fidelity_test.rb) is not asked: it takes minutes for a mutant.
+  - sources: lib/poetry/ui/dictionary_fidelity.rb
+    tests: test/poetry/ui/dictionary_fidelity_parts_test.rb
+  # The jobs bin/poetry hands to the app's own bin/rails, judged by their
+  # own tests against a stand-in for it.
+  - sources: lib/poetry/ui/jobs.rb
+    tests: test/poetry/ui/jobs_test.rb
+  # The reset floor's scan and its file, judged by their own tests.
+  - sources: lib/poetry/ui/reset_floor.rb
+    tests: test/poetry/ui/reset_floor_test.rb
+  # The testers an app's system tests drive a component with, judged by
+  # the tests that need no browser: what a tester reads, what it says when
+  # it pressed and nothing answered, and which door its press and its
+  # keys take into a driver. Their moves on a live page are proven in
+  # Chrome (rake test:testers). A mutation run sees those proofs only when
+  # it is given them (--test test/browser/testers, see AGENTS.md): they
+  # need a browser, and a mutant takes seconds, so the guard is not.
+  - sources:
+      - lib/poetry/ui/testing.rb
+      - "lib/poetry/ui/testing/*.rb"
+    tests:
+      - test/poetry/ui/testing_readers_test.rb
+      - test/poetry/ui/testing_driver_test.rb
+  # Not measured: everything but the generator tests. This entry judges
+  # only what no entry above names (`rest`, see tools/mutation/settings.rb):
+  # mutineer would otherwise add these tests to the ones named there.
+  - rest: true
+    sources:
+      - "app/controllers/**/*.rb"
+      - "lib/poetry/**/*.rb"
+    tests:
+      - "test/components/**/*_test.rb"
+      - "test/poetry/**/*_test.rb"

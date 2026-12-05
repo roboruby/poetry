@@ -1,0 +1,155 @@
+{
+  "schema": "probes-v1",
+  "steps": [
+    "opens",
+    "escape_closes",
+    "focus_returns",
+    "keyboard_opens"
+  ],
+  "tasks": {
+    "dialog": {
+      "poetry": {
+        "opens": true,
+        "escape_closes": true,
+        "focus_returns": true,
+        "keyboard_opens": true,
+        "pass": true,
+        "note": null
+      },
+      "raw_tailwind": {
+        "opens": true,
+        "escape_closes": false,
+        "focus_returns": true,
+        "keyboard_opens": true,
+        "pass": false,
+        "note": "failed: Escape takes it away again"
+      }
+    },
+    "overlay": {
+      "poetry": {
+        "opens": true,
+        "escape_closes": true,
+        "focus_returns": true,
+        "keyboard_opens": true,
+        "pass": true,
+        "note": null
+      },
+      "raw_tailwind": {
+        "opens": true,
+        "escape_closes": false,
+        "focus_returns": true,
+        "keyboard_opens": true,
+        "pass": false,
+        "note": "failed: Escape takes it away again"
+      }
+    },
+    "mobile_sheet": {
+      "poetry": {
+        "opens": true,
+        "escape_closes": true,
+        "focus_returns": true,
+        "keyboard_opens": true,
+        "pass": true,
+        "note": null
+      },
+      "raw_tailwind": {
+        "opens": true,
+        "escape_closes": false,
+        "focus_returns": true,
+        "keyboard_opens": true,
+        "pass": false,
+        "note": "failed: Escape takes it away again"
+      }
+    },
+    "menu": {
+      "poetry": {
+        "opens": true,
+        "escape_closes": true,
+        "focus_returns": true,
+        "keyboard_opens": true,
+        "pass": true,
+        "note": null
+      },
+      "raw_tailwind": {
+        "opens": true,
+        "escape_closes": false,
+        "focus_returns": false,
+        "keyboard_opens": false,
+        "pass": false,
+        "note": "failed: Escape takes it away again"
+      }
+    },
+    "searchable_select": {
+      "poetry": {
+        "opens": true,
+        "escape_closes": true,
+        "focus_returns": true,
+        "keyboard_opens": true,
+        "pass": true,
+        "note": null
+      },
+      "raw_tailwind": {
+        "opens": true,
+        "escape_closes": false,
+        "focus_returns": true,
+        "keyboard_opens": true,
+        "pass": false,
+        "note": "failed: Escape takes it away again"
+      }
+    },
+    "site_nav": {
+      "poetry": {
+        "opens": true,
+        "escape_closes": true,
+        "focus_returns": true,
+        "keyboard_opens": true,
+        "pass": true,
+        "note": null
+      },
+      "raw_tailwind": {
+        "opens": true,
+        "escape_closes": false,
+        "focus_returns": false,
+        "keyboard_opens": false,
+        "pass": false,
+        "note": "failed: Escape takes it away again"
+      }
+    },
+    "date_field": {
+      "poetry": {
+        "opens": true,
+        "escape_closes": true,
+        "focus_returns": true,
+        "keyboard_opens": true,
+        "pass": true,
+        "note": null
+      },
+      "raw_tailwind": {
+        "opens": false,
+        "escape_closes": false,
+        "focus_returns": true,
+        "keyboard_opens": false,
+        "pass": false,
+        "note": "failed: a click on the trigger shows something that was not on screen"
+      }
+    },
+    "floating": {
+      "poetry": {
+        "opens": true,
+        "escape_closes": true,
+        "focus_returns": true,
+        "keyboard_opens": true,
+        "pass": true,
+        "note": null
+      },
+      "raw_tailwind": {
+        "opens": true,
+        "escape_closes": false,
+        "focus_returns": true,
+        "keyboard_opens": true,
+        "pass": false,
+        "note": "failed: Escape takes it away again"
+      }
+    }
+  }
+}

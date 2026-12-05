@@ -1,0 +1,603 @@
+# frozen_string_literal: true
+
+require "test_helper"
+
+# Layouts a real app's pages have and a component's preview does not: a
+# capped page column, a fixed toast region in the header, a menu in a
+# wrapper that hugs it, two links in a table cell, a cell centered on its
+# row, an icon in a box of other proportions, an avatar image.
+class RealLayoutTest < Minitest::Test
+  include FigmaFixtures
+
+  # An element fact on the fixture card's style, as the walker reports one.
+  def el(tag, rect, style: {}, declared: {}, children: [], **extra)
+    base = facts.dig("cells", "card|default")
+    { "kind" => "element", "id" => rand(1_000_000), "tag" => tag, "attrs" => {},
+      "rect" => { "x" => 0, "y" => 0, "w" => 100, "h" => 20 }.merge(rect),
+      "style" => base["style"].merge("display" => "block", "position" => "static", "paddingTop" => "0px",
+                                     "paddingRight" => "0px", "paddingBottom" => "0px", "paddingLeft" => "0px",
+                                     "borderTopWidth" => "0px", "borderRightWidth" => "0px",
+                                     "borderBottomWidth" => "0px", "borderLeftWidth" => "0px", "boxShadow" => "none",
+                                     "flexGrow" => "0", "alignSelf" => "auto").merge(style),
+      "colors" => base["colors"].transform_values { "rgba(0, 0, 0, 0)" }, "declared" => declared,
+      "children" => children }.merge(extra.transform_keys(&:to_s))
+  end
+
+  def compile(root)
+    compiler.variant(root)
+  end
+
+  def test_a_capped_column_keeps_its_width_though_it_is_declared_full_width
+    capped = { "width" => "100%", "max-width" => "var(--container-6xl)" }
+    column = el("div", { "x" => 144, "w" => 1152 }, declared: capped, children: [el("p", { "x" => 144, "w" => 1152 })])
+    page = el("main", { "w" => 1440 }, children: [column])
+
+    assert_equal({ "h" => "FIXED", "v" => "HUG" }, compile(page)["children"].first["sizing"])
+  end
+
+  def test_a_fixed_region_in_a_block_makes_no_spacer
+    toast = el("div", { "y" => 48, "w" => 384, "h" => 0 }, style: { "position" => "fixed" })
+    bar = el("div", { "y" => 0, "w" => 1440, "h" => 56 }, children: [el("span", { "w" => 40 })])
+    header = el("header", { "w" => 1440, "h" => 56 }, children: [el("div", { "w" => 1440, "h" => 0 }), toast, bar])
+
+    refute_includes(compile(header)["children"].map { |child| child["name"] }, "spacer")
+  end
+
+  def test_two_inline_links_in_a_cell_sit_in_a_row
+    links = [el("a", { "x" => 8, "y" => 9, "w" => 68 }, style: { "display" => "inline-flex" }),
+             el("a", { "x" => 80, "y" => 9, "w" => 78 }, style: { "display" => "inline-flex" })]
+    cell = el("td", { "w" => 187, "h" => 38 }, style: { "display" => "table-cell", "verticalAlign" => "middle" },
+                                               children: links)
+    layout = compile(cell)["layout"]
+
+    assert_equal %w[HORIZONTAL CENTER], layout.values_at("mode", "counter")
+    assert_in_delta 4, layout.dig("gap", "value"), 0.01
+  end
+
+  # A table wider than its scroller, its last column pinned to the right edge.
+  def test_a_sticky_column_drawn_over_another_sits_where_it_is_drawn
+    cells = [el("td", { "x" => 0, "w" => 493 }), el("td", { "x" => 493, "w" => 686 }),
+             el("td", { "x" => 1000, "w" => 102 }, style: { "position" => "sticky" })]
+    cells.each { |cell| cell["style"] = cell["style"].merge("display" => "table-cell") }
+    row = compile(el("tr", { "w" => 1281, "h" => 40 }, style: { "display" => "table-row" }, children: cells))
+
+    assert_equal([nil, nil, true], row["children"].map { |child| child["absolute"] })
+    refute_includes(row["children"].map { |child| child["name"] }, "spacer")
+    # Drawn against its scroller, not its row: never pinned to the row's edges.
+    assert_nil row["children"].last["constraints"]
+  end
+
+  def test_a_switch_thumb_moved_by_a_translation_sits_where_it_is_drawn
+    thumb = el("span", { "x" => 16, "w" => 16, "h" => 16 }, style: { "translate" => "14px" })
+    track = compile(el("button", { "w" => 32, "h" => 18 }, style: { "display" => "flex", "flexDirection" => "row" },
+                                                           children: [thumb]))
+
+    assert track["children"].first["absolute"]
+  end
+
+  def test_a_table_cell_centers_its_stack_as_vertical_align_says
+    cell = el("th", { "w" => 180, "h" => 40 }, style: { "display" => "table-cell", "verticalAlign" => "middle" },
+                                               children: [el("div", { "y" => 10, "w" => 180 })])
+
+    assert_equal "CENTER", compile(cell).dig("layout", "primary")
+  end
+
+  def test_a_row_aligned_to_its_end_in_every_spelling
+    row = el("div", { "w" => 600, "h" => 56 }, style: { "display" => "flex", "flexDirection" => "row",
+                                                        "alignItems" => "flow-end" },
+                                               children: [el("div", { "h" => 56 }),
+                                                          el("div", { "x" => 400, "h" => 36 })])
+
+    assert_equal "MAX", compile(row).dig("layout", "counter")
+  end
+
+  def test_an_svg_that_asks_to_stretch_keeps_its_box
+    svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 32" preserveAspectRatio="none" ' \
+          'width="192" height="40"><path d="M0 30L100 2"/></svg>'
+    line = el("svg", { "w" => 192, "h" => 40 }, svg: svg)
+    node = compile(el("div", { "w" => 192, "h" => 40 }, children: [line]))["children"].first
+
+    assert_equal ["ICON", 192, 40], node.values_at("type", "w", "h")
+  end
+
+  def test_a_wrapper_that_hugs_its_only_filling_child_lets_the_child_keep_its_width
+    menu = el("div", { "x" => 0, "w" => 393, "h" => 36 }, declared: { "width" => "100%" })
+    wrapper = el("div", { "w" => 393, "h" => 36 }, children: [menu])
+    across = { "display" => "flex", "flexDirection" => "row", "alignItems" => "center" }
+    row = el("div", { "w" => 600, "h" => 36 }, style: across,
+                                               children: [el("a", { "w" => 143, "h" => 24 }), wrapper])
+    kept = compile(row)["children"].last["children"].first
+
+    assert_equal "FIXED", kept.dig("sizing", "h")
+  end
+
+  def test_an_image_fills_its_frame_with_its_pixels
+    avatar = el("img", { "w" => 24, "h" => 24 }, image: { "data" => "data:image/png;base64,AAAA", "fit" => "cover" })
+    node = compile(el("div", { "w" => 24, "h" => 24 }, children: [avatar]))["children"].first
+
+    assert_equal({ "data" => "AAAA", "scaleMode" => "FILL" }, node["image"])
+  end
+
+  def test_an_icon_in_a_box_of_other_proportions_is_drawn_fitted_and_centered
+    svg = '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="16" viewBox="0 0 24 24">' \
+          '<path d="M6 9l6 6 6-6"/></svg>'
+    chevron = el("svg", { "w" => 32, "h" => 16 }, svg: svg)
+    node = compile(el("div", { "w" => 32, "h" => 16 }, children: [chevron]))["children"].first
+
+    assert_equal ["FRAME", 32, 16], node.values_at("type", "w", "h")
+    assert_equal [16.0, 16.0], node["children"].first.values_at("w", "h")
+  end
+
+  # A form row (grid-cols-3 items-center): the label centered on its input's row.
+  def test_a_grid_item_keeps_its_place_in_its_cell
+    tracks = { "display" => "grid", "gridTemplateColumns" => "84.67px 84.67px 84.67px", "gridTemplateRows" => "32px",
+               "columnGap" => "16px", "rowGap" => "16px" }
+    label = el("label", { "y" => 9, "w" => 84.67, "h" => 14 })
+    input = el("div", { "x" => 100.67, "w" => 185.33, "h" => 32 })
+    row = el("div", { "w" => 286, "h" => 32 }, style: tracks, children: [label, input])
+    cells = compile(row)["children"].map { |child| child["grid"] }
+
+    assert_equal(["CENTER", nil], cells.map { |cell| cell["vAlign"] })
+    assert_equal [0, 1, 2], cells.last.values_at("row", "column", "columnSpan")
+  end
+
+  # A Select's trigger is w-fit: as wide as its value and chevron, not its column.
+  def test_a_box_that_fits_its_content_hugs_in_a_block_and_in_a_grid_cell
+    fitted = { "width" => "fit-content" }
+    flex = { "display" => "flex" }
+    value = el("span", { "w" => 38 })
+    trigger = el("button", { "w" => 80, "h" => 36 }, style: flex, declared: fitted, children: [value])
+    lower = el("span", { "y" => 40, "w" => 38 })
+    wide = el("button", { "y" => 40, "w" => 448, "h" => 36 }, style: flex, children: [lower])
+    column = el("div", { "w" => 448, "h" => 76 }, children: [trigger, wide])
+
+    assert_equal(%w[HUG FILL], compile(column)["children"].map { |child| child.dig("sizing", "h") })
+
+    tracks = { "display" => "grid", "gridTemplateColumns" => "200px", "gridTemplateRows" => "36px" }
+    cell = el("button", { "w" => 80, "h" => 36 }, style: flex, declared: fitted, children: [el("span", { "w" => 38 })])
+    grid = el("div", { "w" => 200, "h" => 36 }, style: tracks, children: [cell])
+
+    assert_equal "HUG", compile(grid)["children"].first.dig("sizing", "h")
+  end
+
+  # A table row's border is inside its cells' height in Chrome; Figma would add it below them.
+  def test_a_table_row_keeps_its_height_with_its_border
+    cells = [el("td", { "w" => 100, "h" => 36.5 }, style: { "display" => "table-cell" }),
+             el("td", { "x" => 100, "w" => 100, "h" => 36.5 }, style: { "display" => "table-cell" })]
+    row = el("tr", { "w" => 200, "h" => 36.5 }, style: { "display" => "table-row", "borderBottomWidth" => "1px" },
+                                                children: cells)
+    body = el("tbody", { "w" => 200, "h" => 36.5 }, style: { "display" => "table-row-group" }, children: [row])
+
+    assert_equal([36.5, "FIXED"], compile(body)["children"].first.then { |node| [node["h"], node.dig("sizing", "v")] })
+  end
+
+  # The capture filled a text button's leading slot: its part is a hidden layer the boolean shows.
+  def test_a_filled_in_icon_is_a_hidden_layer_its_boolean_shows
+    svg = el("svg", { "x" => 16, "y" => 10, "w" => 16, "h" => 16 },
+             attrs: { "data-icon" => "plus", "data-figma-optional" => "leading" },
+             svg: facts.dig("cells", "icons|icon=plus", "svg"))
+    icon = el("span", { "x" => 16, "y" => 10, "w" => 16, "h" => 16 }, attrs: { "data-slot" => "icon" }, children: [svg])
+    button = el("button", { "w" => 120, "h" => 36 }, style: { "display" => "flex" }, children: [icon])
+    part = compile(button)["children"].first
+
+    assert_equal [false, "Leading icon"], part.values_at("visible", "toggle")
+  end
+
+  # A select's chevron sits against the right edge, centered: it stays there when the select is widened.
+  def test_an_absolute_child_is_pinned_where_chrome_drew_it
+    chevron = el("span", { "x" => 93, "y" => 10, "w" => 32, "h" => 16 }, style: { "position" => "absolute" })
+    select = el("div", { "w" => 125, "h" => 36 }, declared: { "width" => "100%" })
+    wrapper = el("div", { "w" => 125, "h" => 36 }, style: { "position" => "relative" }, children: [select, chevron])
+
+    assert_equal({ "h" => "MAX", "v" => "CENTER" }, compile(wrapper)["children"].last["constraints"])
+  end
+
+  # A table's link: underlined in a muted color, set 4px below the text.
+  def test_an_underline_keeps_its_color_and_offset
+    run = { "kind" => "text", "text" => "Red Canary", "lines" => 1,
+            "rect" => { "x" => 0, "y" => 0, "w" => 80, "h" => 20 } }
+    line = { "display" => "inline", "textDecorationLine" => "underline",
+             "textDecorationColor" => "rgba(10, 10, 10, 0.4)", "textUnderlineOffset" => "4px",
+             "textDecorationThickness" => "auto" }
+    link = el("a", { "w" => 80, "h" => 20 }, style: line, children: [run])
+    text = compile(el("div", { "w" => 200, "h" => 20 }, children: [link]))["children"].first
+
+    assert_equal "UNDERLINE", text["decoration"]
+    assert_in_delta 0.4, text.dig("underline", "color", "opacity"), 0.01
+    assert_equal [4.0, nil], text["underline"].values_at("offset", "thickness")
+  end
+
+  # Figma rounds an auto-sized text's height up (19.25 to 20): one line on a fractional line height is capped
+  # at its line; a whole-pixel line, or two lines, are left to hug.
+  def test_one_line_on_a_fractional_line_height_is_held_to_it
+    title = lambda do |line, lines|
+      run = { "kind" => "text", "text" => "Basic Item", "lines" => lines,
+              "rect" => { "x" => 0, "y" => 1, "w" => 70, "h" => 17 } }
+      label = el("div", { "w" => 70, "h" => line * lines }, style: { "display" => "flex", "flexDirection" => "row",
+                                                                     "lineHeight" => "#{line}px" }, children: [run])
+      description = el("p", { "y" => line * lines, "w" => 200, "h" => 20 })
+      column = el("div", { "w" => 200, "h" => 60 }, style: { "display" => "flex", "flexDirection" => "column" },
+                                                    children: [label, description])
+      compile(column).dig("children", 0, "children", 0)
+    end
+
+    assert_in_delta 19.25, title.call(19.25, 1)["maxHeight"], 0.001
+    refute title.call(20, 1).key?("maxHeight")
+    refute title.call(19.25, 2).key?("maxHeight")
+  end
+
+  # An item's title and description: the title's box puts the description where Chrome draws
+  # it (a line at 22.5 is drawn at 23, one at 25.25 at 25), and the description's gives the
+  # column back its height.
+  def test_a_column_puts_each_text_where_chrome_draws_it
+    item = lambda do |title_line, title_y, description_line, description_y|
+      run = lambda do |text, y|
+        { "kind" => "text", "text" => text, "lines" => 1, "rect" => { "x" => 0, "y" => y, "w" => 70, "h" => 15 } }
+      end
+      title = el("div", { "y" => title_y, "w" => 70, "h" => title_line },
+                 style: { "display" => "flex", "flexDirection" => "row", "lineHeight" => "#{title_line}px" },
+                 children: [run.call("Basic Item", title_y)])
+      description = el("p", { "y" => description_y - 2, "w" => 200, "h" => description_line },
+                       style: { "lineHeight" => "#{description_line}px" },
+                       children: [run.call("A simple item", description_y)])
+      column = el("div", { "w" => 200, "h" => title_line + 4 + description_line },
+                  style: { "display" => "flex", "flexDirection" => "column", "rowGap" => "4px" },
+                  children: [title, description])
+      kids = compile(column)["children"]
+      [kids.dig(0, "children", 0), kids[1]].map { |text| text.slice("maxHeight", "minHeight") }
+    end
+
+    assert_equal [{}, { "maxHeight" => 19.0 }], item.call(16.5, 0, 19.5, 22.5)
+    assert_equal [{ "maxHeight" => 19.0 }, { "minHeight" => 20.25 }], item.call(19.25, 1, 20, 25.25)
+  end
+
+  def line(text, y, height)
+    { "kind" => "text", "text" => text, "lines" => 1, "rect" => { "x" => 13, "y" => y, "w" => 120, "h" => height } }
+  end
+
+  def filled
+    facts.dig("cells", "card|default")["colors"].transform_values { "rgba(0, 0, 0, 0)" }
+                                                .merge("backgroundColor" => "rgb(240, 240, 240)")
+  end
+
+  # A Bubble 40.75 px tall: Chrome draws its edge on the device pixel, at 41, so its line keeps
+  # Figma's rounded box (23 px, not 22.75) and the bubble ends there too.
+  def test_a_column_ending_a_drawn_box_ends_on_the_device_pixel
+    column = { "display" => "flex", "flexDirection" => "column" }
+    content = el("div", { "w" => 200, "h" => 40.75 },
+                 style: column.merge("paddingTop" => "9px", "paddingBottom" => "9px", "lineHeight" => "22.75px"),
+                 children: [line("Sounds good", 11, 17)], colors: filled)
+    bubble = compile(el("div", { "w" => 200, "h" => 40.75 }, style: column, children: [content]))
+
+    refute bubble.dig("children", 0, "children", 0).key?("maxHeight")
+  end
+
+  # An Attachment's name and size, a 35.5 px column centred beside a 40 px box at 11.25:
+  # Chrome draws the name at 11, so the column takes Figma's rounded boxes (18 + 2 + 16) and
+  # centres at 11, the size landing at 31 as Chrome draws it.
+  def test_a_centred_column_places_its_first_text_through_its_height
+    media = el("div", { "x" => 9, "y" => 9, "w" => 40, "h" => 40 }, declared: { "height" => "40px" }, colors: filled)
+    name = el("p", { "y" => 11.25, "w" => 120, "h" => 17.5 }, style: { "lineHeight" => "17.5px" },
+                                                              children: [line("quarterly-report", 11.25, 17)])
+    size = el("p", { "y" => 30.75, "w" => 120, "h" => 16 }, style: { "lineHeight" => "16px" },
+                                                            children: [line("1.2 MB", 30.75, 15)])
+    column = el("div", { "y" => 11.25, "w" => 120, "h" => 35.5 },
+                style: { "display" => "flex", "flexDirection" => "column", "rowGap" => "2px" }, children: [name, size])
+    row = el("div", { "w" => 200, "h" => 58 },
+             style: { "display" => "flex", "flexDirection" => "row", "flexWrap" => "wrap", "alignItems" => "center",
+                      "columnGap" => "8px",
+                      "paddingTop" => "9px", "paddingBottom" => "9px", "paddingLeft" => "9px" },
+             children: [media, column], colors: filled)
+    texts = compile(row).dig("children", 1, "children")
+
+    assert_equal([{}, {}], texts.map { |text| text.slice("maxHeight", "minHeight") })
+  end
+
+  # A Fieldset's legend and hint, then its fields: the first field's label is measured at 55.5
+  # and drawn at 56, so the hint keeps Figma's rounded box (20 px, not 19.5) and puts the
+  # fields where their labels are drawn.
+  def test_a_text_places_the_section_after_it_by_its_first_text
+    legend = el("p", { "y" => 0, "w" => 200, "h" => 20 }, style: { "lineHeight" => "20px" },
+                                                          children: [line("Address information", 1, 17)])
+    hint = el("p", { "y" => 22, "w" => 200, "h" => 19.5 }, style: { "lineHeight" => "19.5px" },
+                                                           children: [line("We need your address", 24, 15)])
+    label = el("label", { "y" => 57.5, "w" => 200, "h" => 12 }, style: { "lineHeight" => "12px" },
+                                                                children: [line("Street address", 55.5, 15)])
+    input = el("div", { "y" => 75.5, "w" => 200, "h" => 32 }, declared: { "height" => "32px" }, colors: filled)
+    fields = el("div", { "y" => 57.5, "w" => 200, "h" => 50 },
+                style: { "display" => "flex", "flexDirection" => "column", "rowGap" => "6px" },
+                children: [label, input])
+    set = el("fieldset", { "w" => 200, "h" => 107.5 },
+             style: { "display" => "flex", "flexDirection" => "column", "rowGap" => "2px" },
+             children: [legend, hint, fields])
+    kids = compile(set)["children"]
+
+    assert_equal([{}, {}], kids.first(2).map { |text| text.slice("maxHeight", "minHeight") })
+  end
+
+  # A robosite Item: a wrapping row with a border, 55.25 px tall, which Chrome draws 55 where it
+  # draws a Bubble 40.75 px tall 41. Its description puts the end back where Chrome measured it
+  # (18 + 0.25, after a title held to 19), not on the device pixel.
+  def test_a_wrapping_row_keeps_its_measured_height
+    title = el("div", { "y" => 9, "w" => 70, "h" => 19.25 },
+               style: { "display" => "flex", "flexDirection" => "row", "lineHeight" => "19.25px" },
+               children: [line("Basic Item", 10, 17)])
+    description = el("p", { "y" => 28.25, "w" => 200, "h" => 18 }, style: { "lineHeight" => "18px" },
+                                                                   children: [line("A simple item", 29.25, 15)])
+    content = el("div", { "y" => 9, "w" => 200, "h" => 37.25 },
+                 style: { "display" => "flex", "flexDirection" => "column" }, children: [title, description])
+    item = el("div", { "w" => 220, "h" => 55.25 },
+              style: { "display" => "flex", "flexDirection" => "row", "flexWrap" => "wrap", "alignItems" => "center",
+                       "paddingTop" => "9px", "paddingBottom" => "9px" },
+              children: [content], colors: filled)
+    texts = compile(item).dig("children", 0, "children")
+
+    assert_equal([{ "maxHeight" => 19.0 }, { "minHeight" => 18.25 }],
+                 [texts.dig(0, "children", 0), texts[1]].map { |text| text.slice("maxHeight", "minHeight") })
+  end
+
+  # A button's label, centred in a row of fixed height: its height moves nothing, so no cap.
+  def test_a_label_centred_in_a_fixed_row_is_not_held
+    run = { "kind" => "text", "text" => "Save changes", "lines" => 1,
+            "rect" => { "x" => 25, "y" => 4.25, "w" => 80, "h" => 15 } }
+    button = el("button", { "w" => 130, "h" => 24 }, style: { "display" => "flex", "flexDirection" => "row",
+                                                              "alignItems" => "center", "lineHeight" => "19.5px" },
+                                                     declared: { "height" => "24px" }, children: [run])
+    label = compile(button)["children"].find { |kid| kid["type"] == "TEXT" }
+
+    refute label.key?("maxHeight")
+  end
+
+  # A menu trigger: its label, then its chevron 4px further (a margin, not a gap).
+  def test_a_margin_after_a_text_run_in_a_row_is_kept
+    run = { "kind" => "text", "text" => "Products", "lines" => 1,
+            "rect" => { "x" => 16, "y" => 10, "w" => 60, "h" => 17 } }
+    chevron = el("span", { "x" => 80, "y" => 12, "w" => 12, "h" => 12 })
+    trigger = el("button", { "w" => 108, "h" => 36 }, style: { "display" => "flex", "flexDirection" => "row" },
+                                                      children: [run, chevron])
+    row = compile(trigger)
+
+    assert_in_delta 4, row.dig("layout", "gap", "value"), 0.01
+  end
+
+  def word(text, x, w)
+    { "kind" => "text", "text" => text, "lines" => 1, "rect" => { "x" => x, "y" => 4, "w" => w, "h" => 20 } }
+  end
+
+  # A citation's number in tabular figures, which Figma cannot draw: it keeps Chrome's width.
+  def test_a_tabular_number_keeps_chromes_width
+    figures = { "display" => "inline-flex", "fontVariantNumeric" => "tabular-nums" }
+    chip = el("span", { "w" => 22, "h" => 22 }, style: figures, children: [word("1", 6, 7.92)])
+    text = compile(chip)["children"].first
+
+    assert_equal ["FIXED", 7.92], [text.dig("sizing", "h"), text["w"]]
+  end
+
+  # A button's label is centred in CSS, but its box hugs it. Figma widens a hugging box to the next
+  # whole pixel, so the label is set from its left, where Chrome draws it.
+  def test_a_centred_label_that_hugs_its_text_is_set_from_its_left
+    centred = { "display" => "inline-flex", "flexDirection" => "row", "alignItems" => "center",
+                "justifyContent" => "center", "textAlign" => "center", "paddingLeft" => "8px", "paddingRight" => "8px" }
+    button = el("button", { "w" => 96.03, "h" => 24 }, style: centred, children: [word("Save changes", 8, 80.03)])
+    label = compile(button)["children"].first
+
+    assert_equal %w[LEFT HUG], [label["align"], label.dig("sizing", "h")]
+  end
+
+  # A centred heading across its column: its box is the column's width, so it stays centred.
+  def test_a_centred_line_across_its_column_stays_centred
+    column = { "display" => "flex", "flexDirection" => "column", "alignItems" => "stretch" }
+    heading = el("h2", { "w" => 400, "h" => 28 }, style: { "textAlign" => "center" },
+                                                  children: [word("Pricing", 170, 60)])
+    title = compile(el("div", { "w" => 400, "h" => 28 }, style: column, children: [heading]))["children"].first
+
+    assert_equal %w[CENTER FILL], [title["align"], title.dig("sizing", "h")]
+  end
+
+  # A button stretched across a vertical group centres its label's box, so the label stays centred.
+  def test_a_label_its_button_centres_stays_centred
+    centred = { "display" => "flex", "flexDirection" => "row", "alignItems" => "center",
+                "justifyContent" => "center", "textAlign" => "center" }
+    button = el("button", { "w" => 200, "h" => 32 }, style: centred, children: [word("Archive", 72, 56.4)])
+    group = el("div", { "w" => 200, "h" => 32 },
+               style: { "display" => "flex", "flexDirection" => "column", "alignItems" => "stretch" },
+               children: [button])
+    label = compile(group)["children"].first["children"].first
+
+    assert_equal %w[CENTER HUG], [label["align"], label.dig("sizing", "h")]
+  end
+
+  # A toolbar's Buttons, stretched down its column: their main hugs its label and sets it left, so each
+  # instance centres its own. A Button that hugs its label keeps its main's.
+  def test_a_stretched_button_instance_centres_its_label
+    centred = { "display" => "inline-flex", "flexDirection" => "row", "alignItems" => "center",
+                "justifyContent" => "center", "textAlign" => "center" }
+    component = { "data-component" => "button" }
+    stretched = el("button", { "w" => 200, "h" => 32 },
+                   style: centred.merge("alignSelf" => "stretch"), attrs: component,
+                   children: [word("Bold", 80, 30.2)])
+    hugging = el("button", { "y" => 40, "w" => 46.2, "h" => 32 },
+                 style: centred.merge("alignSelf" => "flex-start"), attrs: component,
+                 children: [word("Link", 8, 30.2)])
+    column = { "display" => "flex", "flexDirection" => "column", "alignItems" => "stretch", "rowGap" => "8px" }
+    held = compile(el("div", { "w" => 200, "h" => 72 }, style: column, children: [stretched, hugging]))["children"]
+    placed = held.map { |node| [node["type"], node.dig("sizing", "h"), node["align"]] }
+
+    assert_equal [%w[INSTANCE FILL CENTER], ["INSTANCE", "HUG", nil]], placed
+  end
+
+  # A data table holds an Input with a value and a pager's Previous Button with a leading chevron:
+  # each instance carries its own content, not just its variant.
+  def test_a_nested_component_carries_its_value_and_leading_icon
+    codes = { "poetry/ui/input" => { "texts" => { "Placeholder" => { "to" => "option", "name" => "placeholder" } } },
+              "poetry/ui/button" => { "texts" => { "Label" => { "to" => "content" } },
+                                      "swaps" => { "Leading" => { "name" => "leading",
+                                                                  "toggle" => "Leading icon" } } } }
+    input = el("input", { "w" => 200, "h" => 32 }, attrs: { "data-component" => "input" },
+                                                   input: { "value" => "inv", "placeholder" => "Filter" })
+    drawing = facts.dig("cells", "icons|icon=plus", "svg")
+    chevron = el("svg", { "x" => 8, "y" => 10, "w" => 16, "h" => 16 }, attrs: { "data-icon" => "plus" }, svg: drawing)
+    button = el("button", { "y" => 40, "w" => 100, "h" => 36 },
+                attrs: { "data-component" => "button", "data-size" => "default" },
+                children: [chevron, word("Previous", 28, 60)])
+    table = compiler(codes: codes).variant(el("div", { "w" => 300, "h" => 80 }, children: [input, button]))
+    held = table["children"]
+
+    assert_equal({ "Placeholder" => "inv" }, held.first["texts"])
+    assert_equal [{ "Leading" => "icon/plus" }, { "Leading icon" => true }], held.last.values_at("swaps", "toggles")
+  end
+
+  # A pager's Next link: its chevron trails the text, so it is the Trailing icon, not the Leading one.
+  def test_a_nested_components_trailing_icon_goes_to_its_trailing_slot
+    swaps = { "Leading" => { "name" => "leading", "toggle" => "Leading icon" },
+              "Trailing" => { "name" => "trailing", "toggle" => "Trailing icon" } }
+    drawing = facts.dig("cells", "icons|icon=plus", "svg")
+    chevron = el("svg", { "x" => 60, "y" => 10, "w" => 16, "h" => 16 }, attrs: { "data-icon" => "plus" }, svg: drawing)
+    button = el("button", { "w" => 90, "h" => 36 }, attrs: { "data-component" => "button", "data-size" => "default" },
+                                                    children: [word("Next", 10, 44), chevron])
+    pager = compiler(codes: { "poetry/ui/button" => { "swaps" => swaps } })
+    held = pager.variant(el("div", { "w" => 120, "h" => 40 }, children: [button]))["children"].first
+
+    assert_equal [{ "Trailing" => "icon/plus" }, { "Trailing icon" => true }], held.values_at("swaps", "toggles")
+    # Drawn into the plan's icons, though only the nested Button draws it: the swap needs it in the file.
+    assert_includes pager.icons.keys, "plus"
+  end
+
+  # A component inside another shows its own content (a table's pager, its own pages): compiled as
+  # its component's own variant and laid over that main, the instance hides what it does not draw.
+  def test_a_nested_component_with_fewer_items_than_its_main_hides_the_rest
+    button = lambda do |label, x|
+      el("button", { "x" => x, "w" => 36, "h" => 36 },
+         attrs: { "data-component" => "button" }, children: [word(label, x + 14, 8)])
+    end
+    card = lambda do |*labels|
+      buttons = labels.each_with_index.map { |label, index| button.call(label, index * 40) }
+      el("div", { "w" => 200, "h" => 40 },
+         attrs: { "data-component" => "card" }, style: { "display" => "flex" }, children: buttons)
+    end
+    built = compiler
+    main = built.variant(card.call("1", "2", "3"), self_path: "poetry/ui/card")
+    built.main("poetry/ui/card", [], [{ "props" => {}, "tree" => main }])
+    held = built.variant(el("div", { "w" => 300, "h" => 40 }, children: [card.call("1", "2")]))["children"].first
+
+    assert_equal [{ "path" => [2], "name" => "button", "visible" => false }], held["at"]
+  end
+
+  # The content block's elements in the root are gathered into its Content slot, laid out as the root
+  # laid them out; the root's own markup stays outside it.
+  def test_content_in_the_root_is_gathered_into_its_content_slot
+    row_attrs = { "data-slot" => "row", "data-figma-content" => "" }
+    own = el("div", { "w" => 200, "h" => 20 }, attrs: { "data-slot" => "legend" })
+    rows = [0, 1].map do |index|
+      el("div", { "y" => 20 + (index * 20), "w" => 200, "h" => 20 }, attrs: row_attrs)
+    end
+    root = el("div", { "w" => 200, "h" => 60 }, attrs: { "data-slot" => "list" }, children: [own, *rows])
+    tree = compiler.variant(root, roles: { "content:root" => { content: "Content" } })
+    slot = tree["children"].last
+    names = tree["children"].map { |child| child["name"] }
+
+    assert_equal %w[legend Content], names
+    assert_equal ["Content", %w[row row]], [slot["slot"], slot["children"].map { |child| child["name"] }]
+  end
+
+  # A right-aligned header cell puts its one link against its right edge; a block that reaches its
+  # right edge without text-align asking (a long code line) stays left.
+  def test_a_right_aligned_cells_link_sits_right_and_a_long_line_does_not
+    cell = lambda do |align, display|
+      link = el("a", { "x" => 19, "w" => 66, "h" => 20 }, style: { "display" => display })
+      padded = { "textAlign" => align, "paddingLeft" => "8px", "paddingRight" => "8px" }
+      el("th", { "w" => 93, "h" => 40 }, style: padded, children: [link])
+    end
+
+    assert_equal "MAX", compile(cell.call("right", "inline-flex")).dig("layout", "counter")
+    assert_equal "MIN", compile(cell.call("left", "block")).dig("layout", "counter")
+  end
+
+  # A child that bleeds past its padding (-ml-3): the padding gives way; what it cannot give (8 px under
+  # a 12 px bleed) puts the one child of a fixed cell where Chrome drew it.
+  def test_a_bleeding_child_takes_the_padding_and_the_rest_by_place
+    padded = { "paddingLeft" => "8px", "paddingRight" => "8px" }
+    button = el("button", { "x" => -4, "w" => 80, "h" => 32 }, style: { "display" => "inline-flex" })
+    head = el("div", { "w" => 200, "h" => 40 }, children: [el("th", { "w" => 200, "h" => 40 },
+                                                              style: padded.merge("display" => "table-cell"),
+                                                              children: [button])])
+    cell = compile(head)["children"].first
+    rows = [4, 30].map { |y| el("div", { "x" => 4, "y" => y, "w" => 192, "h" => 20 }) }
+    lines = compile(el("div", { "w" => 200, "h" => 60 }, style: { "paddingLeft" => "16px", "paddingRight" => "16px" },
+                                                         children: rows))
+
+    assert_equal [0.0, true, -4.0], [cell.dig("layout", "padding", "l"), cell["children"].first["absolute"],
+                                     cell["children"].first["x"]]
+    assert_equal [4.0, 4.0, nil], [lines.dig("layout", "padding", "l"), lines.dig("layout", "padding", "r"),
+                                   lines["children"].first["absolute"]]
+  end
+
+  # A background clipped to the padding box under a transparent border (mira's filled buttons): Chrome
+  # stops it at the border, so it is a layer inset by the border with the border's inner corners.
+  def test_a_background_clipped_to_the_padding_box_is_an_inset_layer
+    look = { "backgroundClip" => "padding-box", "borderTopWidth" => "1px", "borderRightWidth" => "1px",
+             "borderBottomWidth" => "1px", "borderLeftWidth" => "1px", "borderTopStyle" => "solid",
+             "borderRightStyle" => "solid", "borderBottomStyle" => "solid", "borderLeftStyle" => "solid",
+             "borderTopLeftRadius" => "6px", "borderTopRightRadius" => "6px", "borderBottomRightRadius" => "6px",
+             "borderBottomLeftRadius" => "6px" }
+    button = el("button", { "w" => 20, "h" => 20 }, style: look)
+    button["colors"] = button["colors"].merge("backgroundColor" => "rgb(20, 20, 20)")
+    frame = compile(button)
+    back = frame["children"].first
+
+    assert_empty frame["fills"]
+    assert_equal ["background", true, 1.0, 1.0, 18.0, 18.0, 5.0],
+                 [back["name"], back["absolute"], back["x"], back["y"], back["w"], back["h"], back.dig("radius", "tl")]
+    assert_equal({ "h" => "STRETCH", "v" => "STRETCH" }, back["constraints"])
+  end
+
+  # A ghost button's focus ring under a transparent border: its only fill is the 1% a spread ring needs,
+  # no background to inset.
+  def test_a_focus_rings_placeholder_fill_is_not_inset
+    look = { "backgroundClip" => "padding-box", "boxShadow" => "oklab(0.708 0 0 / 0.5) 0px 0px 0px 3px" }
+    %w[Top Right Bottom Left].each do |side|
+      look["border#{side}Width"] = "1px"
+      look["border#{side}Style"] = "solid"
+    end
+    frame = compile(el("button", { "w" => 20, "h" => 20 }, style: look))
+
+    assert_in_delta 0.01, frame.dig("fills", 0, "opacity"), 0.001
+    refute(frame["children"].any? { |child| child["name"] == "background" })
+  end
+
+  # A table's caption is written first and drawn below its rows, centered, with its margins
+  # inside the table: it stacks last, between a spacer above and one below.
+  def test_a_caption_written_first_stacks_below_the_rows_centered_with_its_margins
+    run = { "kind" => "text", "text" => "A list of recent invoices.", "lines" => 1,
+            "rect" => { "x" => 284, "y" => 130.5, "w" => 158, "h" => 17 } }
+    look = { "display" => "table-caption", "textAlign" => "-webkit-center", "marginTop" => "16px",
+             "marginBottom" => "16px" }
+    caption = el("caption", { "y" => 129.5, "w" => 726, "h" => 20 }, style: look, children: [run])
+    head = el("thead", { "w" => 726, "h" => 40 }, style: { "display" => "table-header-group" })
+    body = el("tbody", { "y" => 40, "w" => 726, "h" => 73.5 }, style: { "display" => "table-row-group" })
+    table = el("table", { "w" => 726, "h" => 165.5 }, style: { "display" => "table" }, children: [caption, head, body])
+    kids = compile(table)["children"]
+    stack = kids.map { |kid| kid["name"] == "spacer" ? kid["h"] : kid["type"] }
+
+    assert_equal ["FRAME", "FRAME", 16.0, "TEXT", 16.0], stack
+    assert_equal %w[CENTER FILL], [kids[3]["align"], kids[3].dig("sizing", "h")]
+  end
+
+  # A focused input's ring is a spread shadow, which Figma draws only on a frame that clips and has a fill.
+  def test_a_focus_ring_frame_clips_and_has_a_fill
+    ring = { "boxShadow" => "oklab(0.708 0 0 / 0.5) 0px 0px 0px 3px" }
+    input = compile(el("div", { "w" => 180, "h" => 32 }, style: ring))
+
+    assert_equal [3.0, true], [input.dig("effects", 0, "spread"), input["clips"]]
+    assert_in_delta 0.01, input.dig("fills", 0, "opacity"), 0.001
+  end
+
+  # An unchecked box keeps its check in place, invisible (visibility: hidden).
+  def test_an_element_kept_in_place_but_not_drawn_is_a_hidden_layer
+    glyph = el("i", { "x" => 1, "y" => 1, "w" => 14, "h" => 14 })
+    check = el("span", { "x" => 1, "y" => 1, "w" => 14, "h" => 14 }, invisible: true, children: [glyph])
+    box = el("button", { "w" => 16, "h" => 16 }, children: [check])
+
+    assert_equal([false], compile(box)["children"].map { |child| child["visible"] })
+  end
+end

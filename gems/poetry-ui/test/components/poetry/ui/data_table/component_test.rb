@@ -133,6 +133,70 @@ module Poetry
             render_inline(Component.new(rows: ROWS, state: state, path: path))
           end
         end
+
+        # -- the edges -----------------------------------------------------------------
+
+        def test_a_column_announces_its_sort_only_when_it_is_sortable_and_sorted_and_says_which_way
+          down = render_table(table_state: state({ sort: "title", dir: "desc" }))
+          unsortable = render_table(table_state: state({ sort: "author", dir: "asc" })) do |t|
+            t.with_column("Title", key: :title, sortable: true, &:title)
+            t.with_column("Author", key: :author, &:author)
+          end
+
+          assert_equal(%w[descending], down.css("th[aria-sort]").map { |head| head["aria-sort"] })
+          assert_empty unsortable.css("th[aria-sort]")
+        end
+
+        def test_a_sort_link_draws_which_way_its_column_is_sorted_or_that_it_is_not
+          drawn = ->(name) { render_inline(Icon::Component.new(name: name)).at_css("svg").inner_html }
+          shown = lambda do |params|
+            render_table(table_state: state(params)).at_css('[data-slot="data-table-sort"] svg').inner_html
+          end
+
+          assert_equal drawn.call(:"arrow-up"), shown.call({ sort: "title", dir: "asc" })
+          assert_equal drawn.call(:"arrow-down"), shown.call({ sort: "title", dir: "desc" })
+          assert_equal drawn.call(:"arrow-up-down"), shown.call({ sort: "author", dir: "asc" })
+        end
+
+        def test_heads_and_cells_wear_the_tables_style_then_the_columns_own_classes
+          html = render_table do |t|
+            t.with_column("Title", key: :title, sortable: true, classes: "w-40", &:title)
+            t.with_column("Author", &:author)
+          end
+
+          assert_equal(["#{Table::Style.css(:head)} w-40", Table::Style.css(:head)],
+                       html.css("th").map { |head| head["class"] })
+          assert_equal(["#{Table::Style.css(:cell)} w-40", Table::Style.css(:cell)],
+                       html.css("tbody tr").first.css("td").map { |cell| cell["class"] })
+          assert_equal(%w[table-cell], html.css("td").map { |cell| cell["data-slot"] }.uniq)
+        end
+
+        def test_the_filter_form_goes_to_the_path_with_no_parameter_of_its_own
+          assert_equal "/notes?", render_table.at_css('[data-slot="data-table-filter"]')["action"]
+        end
+
+        # -- selection ---------------------------------------------------------------------
+
+        def test_a_selectable_table_has_a_box_for_all_rows_and_one_for_each_that_posts_its_value
+          html = render_table(selectable: ->(row) { row.title.downcase }, selection_name: "note_ids")
+          all = html.at_css('[data-slot="data-table-select-all"]')
+          rows = html.css('[data-slot="data-table-select-row"]')
+
+          assert_equal ["checkbox", I18n.t("poetry.data_table.select_all"), "all"],
+                       all.to_h.values_at("type", "aria-label", "data-poetry--core--table-selection-target")
+          assert_equal([["checkbox", "note_ids[]", "beta"], ["checkbox", "note_ids[]", "alpha"]],
+                       rows.map { |box| box.to_h.values_at("type", "name", "value") })
+          assert_equal([I18n.t("poetry.data_table.select_row")], rows.map { |box| box["aria-label"] }.uniq)
+          assert_equal I18n.t("poetry.data_table.selected_count"),
+                       html.at_css('[data-slot="data-table"]')["data-poetry--core--table-selection-label-value"]
+        end
+
+        def test_a_table_given_nothing_to_select_by_has_no_box_and_no_selection_controller
+          html = render_table
+
+          assert_empty html.css('input[type="checkbox"]')
+          refute_includes html.at_css('[data-slot="data-table"]')["data-controller"].to_s, "table-selection"
+        end
       end
     end
   end

@@ -27,3 +27,48 @@
     viewport's classes.
   </p>
 </section>
+
+<%
+  # Heredocs live inside ONE scriptlet tag; ERB delimiters are interpolated.
+  e = "%" + ">"
+  o = "<" + "%"
+  streaming_source = <<~CODE
+    #{o}# One row, drawn again with every few words while the reply is written. #{e}
+    #{o}= poetry_message_scroller_item(id: reply.id, dom_id: dom_id(reply), streaming: streaming) do #{e}
+      #{o}= poetry_message do #{e}
+        #{o}= poetry_markdown(text: text, streaming: streaming, heading_level: 3) #{e}
+      #{o} end #{e}
+    #{o} end #{e}
+  CODE
+%>
+<section class="flex flex-col gap-3">
+  <h2 class="text-lg font-medium" id="a-reply-being-written">A reply being written</h2>
+  <p class="max-w-2xl text-muted-foreground">
+    The transcript is a log: a screen reader reads each row as it is added. A reply that streams is
+    one row drawn again and again with more of its text, and left to the log every drawing would be
+    read, the reply's opening words over and over. So pass
+    <code class="text-foreground">streaming: true</code> on the row for as long as the reply is being
+    written, and draw the row once more without it when the reply ends or is stopped.
+  </p>
+  <p class="max-w-2xl text-muted-foreground">
+    A row marked that way is out of the log's hearing
+    (<code class="text-foreground">aria-live="off"</code>), and the transcript speaks for it instead.
+    When the first drawing arrives it says once that a reply is being written. When the finished row
+    replaces the last drawing, the log reads it once and whole, as it reads any new row. When the row
+    is finished in place, by a morph, nothing was added for the log to read, so the transcript says
+    the reply itself. Either way of streaming ends the same: one cue, then the reply once.
+  </p>
+  <p class="max-w-2xl text-muted-foreground">
+    A page that draws only an element inside the row again, and leaves the row where it is, gives
+    that element the two attributes itself while the reply is being written:
+    <code class="text-foreground">data-streaming</code> and
+    <code class="text-foreground">aria-live="off"</code>. The transcript speaks for it the same way.
+  </p>
+  <p class="max-w-2xl text-muted-foreground">
+    The cue's words are in the locale as
+    <code class="text-foreground">poetry.message_scroller.replying</code>. This was measured in a
+    browser, by recording what changes inside the page's live regions while a reply streams; it has
+    not been listened to with a screen reader.
+  </p>
+  <%= poetry_code_block(code: streaming_source, language: "erb", label: "A reply's row") %>
+</section>

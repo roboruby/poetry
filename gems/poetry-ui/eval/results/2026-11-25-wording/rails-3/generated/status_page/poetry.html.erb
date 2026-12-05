@@ -1,0 +1,180 @@
+<%
+  full_uptime = Array.new(90, 100)
+
+  dashboard_trend = Array.new(90, 100)
+  dashboard_trend[41] = 99
+
+  auth_trend = Array.new(90, 100)
+  auth_trend[12] = 99
+
+  database_trend = Array.new(90, 100)
+  database_trend[67] = 99
+
+  payment_trend = Array.new(90, 100)
+  payment_trend[85..89] = [97, 95, 93, 97, 99]
+%>
+<div class="mx-auto max-w-5xl space-y-10 p-6 lg:p-10">
+  <header class="flex flex-wrap items-start justify-between gap-4">
+    <div class="space-y-1">
+      <h1 class="text-2xl font-semibold tracking-tight">Nimbus Cloud Status</h1>
+      <p class="text-sm text-muted-foreground">Live status and 90-day uptime history for Nimbus Cloud services.</p>
+    </div>
+    <div class="flex flex-col items-end gap-1">
+      <%= poetry_link(href: "#subscribe", underline: :always, class: "inline-flex items-center gap-1 text-sm") do %>
+        <%= poetry_icon(name: :bell, class: "size-3.5") %> Subscribe to updates
+      <% end %>
+      <span class="text-xs text-muted-foreground">Last updated Nov 25, 2026 · 14:40 UTC</span>
+    </div>
+  </header>
+
+  <%= poetry_alert(variant: :default) do |alert| %>
+    <% alert.with_icon(name: :"triangle-alert", class: "text-warning") %>
+    <% alert.with_title { "Degraded performance" } %>
+    <p>We're seeing elevated error rates on Payment Processing. Follow the active incident below for live updates.</p>
+  <% end %>
+
+  <section class="space-y-4">
+    <h2 class="text-lg font-semibold tracking-tight">Service status</h2>
+    <%= poetry_card do |card| %>
+      <% card.with_description { "Uptime reflects the trailing 90 days." } %>
+      <%= poetry_item_group do %>
+        <%= poetry_item(role: "listitem") do |item| %>
+          <% item.with_media(media_variant: :icon) { poetry_icon(name: :"circle-check", class: "text-success") } %>
+          <% item.with_title do %>
+            <div class="flex items-center gap-2">
+              <span class="font-medium">API</span>
+              <%= poetry_badge(variant: :success) { "Operational" } %>
+            </div>
+          <% end %>
+          <% item.with_description { "Core REST and GraphQL endpoints for client integrations." } %>
+          <% item.with_actions do %>
+            <div class="flex flex-col items-end gap-1">
+              <span class="text-sm font-semibold tabular-nums">99.99%</span>
+              <%= poetry_sparkline(values: full_uptime, variant: :success, label: "API uptime over the last 90 days") %>
+            </div>
+          <% end %>
+        <% end %>
+
+        <%= poetry_item_separator %>
+
+        <%= poetry_item(role: "listitem") do |item| %>
+          <% item.with_media(media_variant: :icon) { poetry_icon(name: :"circle-check", class: "text-success") } %>
+          <% item.with_title do %>
+            <div class="flex items-center gap-2">
+              <span class="font-medium">Web Dashboard</span>
+              <%= poetry_badge(variant: :success) { "Operational" } %>
+            </div>
+          <% end %>
+          <% item.with_description { "Customer-facing web application and account settings." } %>
+          <% item.with_actions do %>
+            <div class="flex flex-col items-end gap-1">
+              <span class="text-sm font-semibold tabular-nums">99.98%</span>
+              <%= poetry_sparkline(values: dashboard_trend, variant: :success, label: "Web Dashboard uptime over the last 90 days") %>
+            </div>
+          <% end %>
+        <% end %>
+
+        <%= poetry_item_separator %>
+
+        <%= poetry_item(role: "listitem") do |item| %>
+          <% item.with_media(media_variant: :icon) { poetry_icon(name: :"circle-check", class: "text-success") } %>
+          <% item.with_title do %>
+            <div class="flex items-center gap-2">
+              <span class="font-medium">Authentication</span>
+              <%= poetry_badge(variant: :success) { "Operational" } %>
+            </div>
+          <% end %>
+          <% item.with_description { "Login, single sign-on, and session tokens." } %>
+          <% item.with_actions do %>
+            <div class="flex flex-col items-end gap-1">
+              <span class="text-sm font-semibold tabular-nums">99.97%</span>
+              <%= poetry_sparkline(values: auth_trend, variant: :success, label: "Authentication uptime over the last 90 days") %>
+            </div>
+          <% end %>
+        <% end %>
+
+        <%= poetry_item_separator %>
+
+        <%= poetry_item(role: "listitem") do |item| %>
+          <% item.with_media(media_variant: :icon) { poetry_icon(name: :"triangle-alert", class: "text-warning") } %>
+          <% item.with_title do %>
+            <div class="flex items-center gap-2">
+              <span class="font-medium">Payment Processing</span>
+              <%= poetry_badge(variant: :warning) { "Degraded Performance" } %>
+            </div>
+          <% end %>
+          <% item.with_description { "Card and bank transfer processing." } %>
+          <% item.with_actions do %>
+            <div class="flex flex-col items-end gap-1">
+              <span class="text-sm font-semibold tabular-nums">97.42%</span>
+              <%= poetry_sparkline(values: payment_trend, variant: :warning, label: "Payment Processing uptime over the last 90 days") %>
+            </div>
+          <% end %>
+        <% end %>
+
+        <%= poetry_item_separator %>
+
+        <%= poetry_item(role: "listitem") do |item| %>
+          <% item.with_media(media_variant: :icon) { poetry_icon(name: :"circle-check", class: "text-success") } %>
+          <% item.with_title do %>
+            <div class="flex items-center gap-2">
+              <span class="font-medium">Database</span>
+              <%= poetry_badge(variant: :success) { "Operational" } %>
+            </div>
+          <% end %>
+          <% item.with_description { "Primary data store and read replicas." } %>
+          <% item.with_actions do %>
+            <div class="flex flex-col items-end gap-1">
+              <span class="text-sm font-semibold tabular-nums">99.99%</span>
+              <%= poetry_sparkline(values: database_trend, variant: :success, label: "Database uptime over the last 90 days") %>
+            </div>
+          <% end %>
+        <% end %>
+      <% end %>
+    <% end %>
+  </section>
+
+  <section id="incident" class="space-y-4">
+    <h2 class="text-lg font-semibold tracking-tight">Active incident</h2>
+    <%= poetry_card(class: "border-warning/30") do |card| %>
+      <% card.with_title { "Elevated error rates on Payment Processing" } %>
+      <% card.with_description { "Started Nov 25, 2026 · 13:58 UTC — Affected: Payment Processing" } %>
+      <% card.with_action do %>
+        <%= poetry_badge(variant: :info) { "Monitoring" } %>
+      <% end %>
+      <% card.with_footer(class: "justify-start") do %>
+        <%= poetry_link(href: "#", underline: :always) { "View incident history" } %>
+      <% end %>
+      <%= poetry_timeline do |timeline| %>
+        <% timeline.with_item(title: "Investigating", time: "13:58 UTC", icon: :"circle-alert", completed: true) do %>
+          <p>We are investigating reports of elevated error rates and timeouts when processing payments.</p>
+        <% end %>
+        <% timeline.with_item(title: "Identified", time: "14:15 UTC", icon: :search, completed: true) do %>
+          <p>The issue has been identified as a degraded upstream connection to our payment processor. A fix is being deployed.</p>
+        <% end %>
+        <% timeline.with_item(title: "Monitoring", time: "14:40 UTC", icon: :eye, completed: false) do %>
+          <p>A fix has been deployed and error rates have returned to normal levels. We are continuing to monitor before marking this incident resolved.</p>
+        <% end %>
+      <% end %>
+    <% end %>
+  </section>
+
+  <section id="subscribe" class="space-y-4">
+    <h2 class="text-lg font-semibold tracking-tight">Subscribe to updates</h2>
+    <%= poetry_card do |card| %>
+      <% card.with_description { "Get an email the moment we open, update, or resolve an incident." } %>
+      <form action="#" method="post" class="space-y-4">
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-end">
+          <%= poetry_field(id: "subscribe-email", label_text: "Email address", class: "flex-1") do |field| %>
+            <%= poetry_input(**field.control_attributes(type: "email", name: "email", placeholder: "you@example.com", autocomplete: "email")) %>
+          <% end %>
+          <%= poetry_button(type: :submit) { "Subscribe" } %>
+        </div>
+        <p class="text-xs text-muted-foreground">
+          You can unsubscribe at any time. Prefer a feed reader?
+          <%= poetry_link(href: "/status.rss", underline: :always) { "Subscribe via RSS" } %>.
+        </p>
+      </form>
+    <% end %>
+  </section>
+</div>

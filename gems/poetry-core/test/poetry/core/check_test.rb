@@ -121,6 +121,73 @@ module Poetry
 
       def lint(source) = Check.lint(source, catalog: CATALOG)
 
+      # --- the catalog of an app that is never booted ---
+
+      def committed_app
+        Dir.mktmpdir do |dir|
+          shipped = Pathname(dir).join("gem")
+          app = Pathname(dir).join("app")
+          shipped.join("config").mkpath
+          shipped.join(Registry::RELATIVE_PATH).write(<<~YAML)
+            components:
+              poetry/ui/button:
+                styles:
+                - name: variant
+                  variants: [default, ghost]
+            helpers:
+              poetry_button_group: {}
+            internals:
+            - Poetry::Ui::Hidden
+          YAML
+          app.join("app/components").mkpath
+          app.join("app/components/pill_component.rb").write("class PillComponent\n  helper :status_pill\nend\n")
+          app.join("app/helpers").mkpath
+          app.join("app/helpers/pager_helper.rb").write("module PagerHelper\n  def poetry_pager(page) = page\nend\n")
+          yield app, shipped
+        end
+      end
+
+      def test_the_committed_catalog_is_the_gems_registries_and_the_apps_own_files
+        committed_app do |app, shipped|
+          catalog = Check::Catalog.committed(app_root: app, roots: [shipped])
+          lint = ->(source) { Check.lint(source, catalog: catalog).map(&:message) }
+
+          %w[poetry_button poetry_button_group status_pill poetry_pager].each do |helper|
+            assert catalog.helper?(helper), "#{helper} is a helper of the app"
+          end
+          assert catalog.host_helper?("poetry_pager")
+          assert_includes catalog.internals, "Poetry::Ui::Hidden"
+          assert_includes lint.call(%(<%= poetry_button(variant: :nope) %>)).first, "is not a poetry_button variant"
+          assert_empty lint.call(%(<%= status_pill(tone: :anything) %>)), "declared in source: valid, contract unknown"
+        end
+      end
+
+      # Once the app committed its registry, the file is the truth: its
+      # contracts are checked, and the source is not read for names.
+      def test_the_committed_catalog_reads_an_apps_committed_registry_in_place_of_its_source
+        committed_app do |app, shipped|
+          app.join("config").mkpath
+          app.join(Registry::RELATIVE_PATH).write(<<~YAML)
+            components:
+              demo/chip:
+                helper: chip
+                styles:
+                - name: tone
+                  variants: [calm, loud]
+          YAML
+          catalog = Check::Catalog.committed(app_root: app, roots: [shipped, app])
+
+          assert catalog.helper?("chip")
+          refute catalog.helper?("status_pill"), "the source scan is for an app that committed nothing"
+          assert_includes Check.lint(%(<%= chip(tone: :shouting) %>), catalog: catalog).first.message,
+                          "is not a chip tone (calm, loud)"
+        end
+      end
+
+      def test_the_committed_catalog_needs_a_registry_to_read
+        assert_raises(ArgumentError) { Check::Catalog.committed(roots: []) }
+      end
+
       # An app component's entry: the declared helper maps it, so the
       # catalog, the collector, and every message use that name.
       HOST_CATALOG = Check::Catalog.new(
@@ -502,6 +569,10 @@ module Poetry
         assert_includes finding.message, "name: is required on poetry_icon"
       end
 
+      def test_a_positional_argument_stands_down_on_required_options
+        refute_includes rules(%(<%= poetry_icon("plus", label: "Plus") %>)), "missing-option"
+      end
+
       def test_a_splatted_call_stands_down_on_required_options
         refute_includes rules(%(<%= poetry_icon(**icon_attrs) %>)), "missing-option"
       end
@@ -517,6 +588,27 @@ module Poetry
                         "unknown-icon"
         refute_includes Check.lint(%(<%= poetry_icon(name: :"any-kebab-name") %>), catalog: catalog).map(&:rule),
                         "unknown-icon"
+      end
+
+      def test_a_named_library_checks_the_name_against_that_set
+        entry = { "options" => ICON_ENTRY["options"] + [{ "name" => "library", "type" => "symbol" }] }
+        catalog = Check::Catalog.new({ "poetry/ui/icon" => entry }, icon_names: %w[circle-alert],
+                                                                    icon_libraries: { lucide: %w[circle-alert],
+                                                                                      tabler: %w[brand-github] })
+        lint = ->(source) { Check.lint(source, catalog: catalog) }
+
+        assert_empty lint.call(%(<%= poetry_icon(name: :"brand-github", library: :tabler) %>))
+        assert_equal ["unknown-icon"], lint.call(%(<%= poetry_icon(name: :"brand-github") %>)).map(&:rule)
+
+        missing = lint.call(%(<%= poetry_icon(name: :"brand-githb", library: :tabler) %>)).first
+
+        assert_equal "brand-github", missing.suggestion
+        assert_includes missing.message, "the tabler icon set"
+
+        unknown = lint.call(%(<%= poetry_icon(name: :home, library: :tabeler) %>)).first
+
+        assert_equal "unknown-icon-library", unknown.rule
+        assert_equal "tabler", unknown.suggestion
       end
 
       def test_a_reversed_compound_icon_gets_the_rename_suggestion
@@ -570,6 +662,341 @@ module Poetry
 
         assert_equal "circle-alert", finding.suggestion
         assert_includes finding.message, "kebab-case"
+      end
+
+      RETIRING = Check::Catalog.new(
+        { "demo/pill" => { "class_name" => "Demo::Pill::Component", "helper" => "demo_pill", "styles" => [],
+                           "slots" => [],
+                           "options" => [
+                             { "name" => "variant", "type" => "symbol" },
+                             { "name" => "kind", "type" => "symbol",
+                               "deprecated" => { "use" => "variant", "since" => "0.2.0" } },
+                             { "name" => "glyph", "type" => "symbol",
+                               "deprecated" => { "note" => "use the icon slot" } }
+                           ] } }
+      )
+
+      def test_a_run_is_an_event_that_counts_what_it_found
+        events = []
+        subscriber = ActiveSupport::Notifications.subscribe("check.poetry") { |event| events << event.payload }
+        Dir.mktmpdir do |dir|
+          path = File.join(dir, "show.html.erb")
+          File.write(path, %(<%= demo_pill(kind: :soft) %>\n<%= demo_pill(variant: :soft) %>\n))
+          Check::Runner.new(RETIRING).run([path])
+        end
+
+        assert_equal [{ files: 1, errors: 0, warnings: 1 }], events
+      ensure
+        ActiveSupport::Notifications.unsubscribe(subscriber)
+      end
+
+      def test_a_deprecated_option_warns_with_the_option_to_write_instead
+        finding = Check.lint(%(<%= demo_pill(kind: :soft) %>), catalog: RETIRING).sole
+
+        assert_equal %w[deprecated-option warning], [finding.rule, finding.severity.to_s]
+        assert_equal "kind: is deprecated on demo_pill since 0.2.0 - use variant:", finding.message
+        assert_equal %w[variant kind], [finding.suggestion, finding.subject]
+        refute finding.to_h.key?(:subject), "the subject is for the rename, not for the report"
+      end
+
+      def test_a_deprecation_with_no_replacement_warns_with_its_note_and_the_current_option_is_quiet
+        finding = Check.lint(%(<%= demo_pill(glyph: :star) %>), catalog: RETIRING).sole
+
+        assert_equal "glyph: is deprecated on demo_pill - use the icon slot", finding.message
+        assert_nil finding.suggestion
+        assert_empty Check.lint(%(<%= demo_pill(variant: :soft) %>), catalog: RETIRING)
+      end
+
+      def test_the_warnings_that_carry_a_rename_fix_the_template_they_point_at
+        Dir.mktmpdir do |dir|
+          path = File.join(dir, "show.html.erb")
+          File.write(path, %(<%= demo_pill(kind: :soft) %>\n<%= demo_pill(glyph: :star) %>\n))
+          findings = Check::Runner.new(RETIRING).run([path])
+          changes = Check::Renames.new(findings).apply
+
+          assert_equal [true], changes.map(&:applied), "the renamed option is rewritten; a note is left to a person"
+          assert_equal %(<%= demo_pill(variant: :soft) %>\n<%= demo_pill(glyph: :star) %>\n), File.read(path)
+          assert_equal ["deprecated-option"], Check::Runner.new(RETIRING).run([path]).map(&:rule)
+        end
+      end
+
+      ICONS = Check::Catalog.new(
+        { "poetry/ui/icon" => ICON_ENTRY }, icon_names: %w[trash layout-dashboard plug],
+                                            icon_aliases: { "trash-2" => "trash" },
+                                            icon_finder: Icons::Finder.new(
+                                              names: %w[trash layout-dashboard plug],
+                                              tags: { "layout-dashboard" => %w[dashboard] }, hint: "No brands here"
+                                            )
+      )
+
+      def test_an_unknown_icon_nothing_is_close_to_says_what_is_filed_under_it_or_what_the_set_lacks
+        filed = Check.lint(%(<%= poetry_icon(name: :dashboard) %>), catalog: ICONS).sole
+        brand = Check.lint(%(<%= poetry_icon(name: :github) %>), catalog: ICONS).sole
+        typo = Check.lint(%(<%= poetry_icon(name: :trsh) %>), catalog: ICONS).sole
+
+        assert_equal "name: \"dashboard\" is not in the icon set - try :\"layout-dashboard\"", filed.message
+        assert_equal "name: \"github\" is not in the icon set - No brands here", brand.message
+        assert_equal ["name: \"trsh\" is not in the icon set", "trash"], [typo.message, typo.suggestion]
+      end
+
+      def test_icon_names_in_a_templates_own_data_are_read_as_a_ruby_files_are
+        Dir.mktmpdir do |dir|
+          path = File.join(dir, "integrations.html.erb")
+          File.write(path, <<~ERB)
+            <% services = [
+                 { name: "GitHub", icon: :github },
+                 { name: "Bin", icon: :"trash-2" },
+                 { name: "Plug", icon: :plug }
+               ] %>
+            <% services.each do |service| %>
+              <%= poetry_icon(name: service[:icon]) %>
+            <% end %>
+            <%= poetry_icon(name: :github) %>
+          ERB
+          found = Check::Runner.new(ICONS).run([path])
+          findings = found.select { |finding| finding.rule.include?("icon") }.sort_by(&:line)
+
+          assert_equal([["icon-declaration", 2], ["renamed-icon", 3], ["unknown-icon", 9]],
+                       findings.map { |finding| [finding.rule, finding.line] })
+          assert_includes findings.first.message, "icon: \"github\" looks like an icon name but is not in the icon set"
+          assert_includes findings.first.message, "No brands here"
+          assert_equal [true], Check::Renames.new(findings).apply.map(&:applied)
+          assert_includes File.read(path), %({ name: "Bin", icon: :trash })
+        end
+      end
+
+      def test_template_data_is_read_through_block_helpers_and_uncompilable_ruby_is_an_error
+        Dir.mktmpdir do |dir|
+          path = File.join(dir, "team.html.erb")
+          File.write(path, <<~ERB)
+            <% Member = Struct.new(:name, :icon) %>
+            <% members = [{ name: "Ada", icon: :github }] %>
+            <%= content_tag(:ul) do %>
+              <% members.each do |member| %>
+                <li><%= poetry_icon(name: member[:icon]) %></li>
+              <% end %>
+            <% end %>
+          ERB
+          findings = Check::Runner.new(ICONS).run([path]).select { |finding| finding.rule.match?(/icon|parse/) }
+
+          assert_equal([["parse-error", 1, :error], ["icon-declaration", 2, :warning]],
+                       findings.sort_by(&:line).map { |finding| [finding.rule, finding.line, finding.severity] })
+          refused = findings.find { |finding| finding.rule == "parse-error" }
+
+          assert_includes refused.message, "dynamic constant assignment"
+        end
+      end
+
+      def test_a_name_a_helper_call_already_answered_for_is_not_reported_twice
+        Dir.mktmpdir do |dir|
+          path = File.join(dir, "one.html.erb")
+          File.write(path, %(<%= render Thing.new(icon: :github) %>\n) +
+                           %(<%= poetry_icon(name: :github, data: { icon: :github }) %>\n))
+          findings = Check::Runner.new(ICONS).run([path]).sort_by(&:line)
+
+          assert_equal([["icon-declaration", 1], ["unknown-icon", 2]],
+                       findings.map { |finding| [finding.rule, finding.line] })
+        end
+      end
+
+      def test_a_required_option_written_empty_is_missing
+        catalog = Check::Catalog.new({ "poetry/ui/icon" => ICON_ENTRY }, icon_names: %w[trash])
+        empty = Check.lint(%(<%= poetry_icon(name: "") %>), catalog: catalog).sole
+
+        assert_equal %w[missing-option error], [empty.rule, empty.severity.to_s]
+        assert_equal "name: is required on poetry_icon and cannot be empty", empty.message
+        assert_empty Check.lint(%(<%= poetry_icon(name: :trash, label: "") %>), catalog: catalog),
+                     "an option that is not required may be empty"
+      end
+
+      # A card and an accordion as the registry describes them: a title
+      # slot and an option that sets the heading it is drawn as.
+      HEADING_CATALOG = Check::Catalog.new(
+        {
+          "poetry/ui/card" => {
+            "slots" => [{ "name" => "title" }],
+            "options" => [{ "name" => "title_tag", "type" => "symbol", "default" => "h3" }]
+          },
+          "poetry/ui/accordion" => {
+            "slots" => [{ "name" => "item" }],
+            "options" => [{ "name" => "heading_level", "type" => "symbol", "default" => "h3" }]
+          },
+          "poetry/ui/badge" => {}
+        }
+      )
+
+      def test_a_component_title_left_at_its_default_level_under_the_page_title_skips_a_level
+        found = Check.lint(<<~ERB, catalog: HEADING_CATALOG)
+          <h1>Billing</h1>
+          <%= poetry_card do |card| %>
+            <% card.with_title { "Plan" } %>
+          <% end %>
+          <%= poetry_card do |card| %>
+            <% card.with_title { "Usage" } %>
+          <% end %>
+          <%= poetry_accordion do |accordion| %>
+            <% accordion.with_item(value: "a", title: "Can I change plans?") { "Yes." } %>
+          <% end %>
+        ERB
+
+        assert_equal [["heading-skip", :warning, 2], ["heading-skip", :warning, 5], ["heading-skip", :warning, 8]],
+                     found.map { |finding|
+                       [finding.rule, finding.severity, finding.line]
+                     }, "each one, so siblings are fixed together"
+        assert_equal "poetry_card draws its title as an h3 unless title_tag: says otherwise, and the heading above " \
+                     "it is an h1 - pass title_tag: :h2 so the outline does not skip a level", found.first.message
+        assert_includes found.last.message, "poetry_accordion draws each item's heading as an h3 unless heading_level:"
+      end
+
+      def test_a_heading_the_author_chose_or_a_fragment_with_none_is_left_alone
+        chosen = <<~ERB
+          <h1>Billing</h1>
+          <%= poetry_card(title_tag: :h2) do |card| %>
+            <% card.with_title { "Plan" } %>
+          <% end %>
+          <%= poetry_card do |card| %>
+            <% card.with_title { "Usage this month" } %>
+          <% end %>
+          <%= poetry_card(title_tag: level) do |card| %>
+            <% card.with_title { "Computed" } %>
+          <% end %>
+        ERB
+        fragment = %(<%= poetry_card do |card| %>\n  <% card.with_title { "Plan" } %>\n<% end %>\n)
+        untitled = %(<h1>Billing</h1>\n<%= poetry_card do |card| %>\n  <p>No title, no heading.</p>\n<% end %>\n)
+
+        [chosen, fragment, untitled].each do |source|
+          assert_empty(Check.lint(source, catalog: HEADING_CATALOG).select { |finding| finding.rule == "heading-skip" })
+        end
+      end
+
+      def test_a_heading_the_author_wrote_that_skips_a_level_is_reported_and_a_step_down_is_not
+        found = Check.lint(<<~ERB, catalog: HEADING_CATALOG)
+          <h1>Welcome</h1>
+          <h3>Connect a repository</h3>
+          <h3>Invite your team</h3>
+          <h2>Later</h2>
+          <h3>Create a project</h3>
+          <%= poetry_card(title_tag: :h5) do |card| %>
+            <% card.with_title { "Details" } %>
+          <% end %>
+        ERB
+
+        assert_equal [["heading-skip", :warning, 2], ["heading-skip", :warning, 6]],
+                     found.map { |finding| [finding.rule, finding.severity, finding.line] },
+                     "the second h3 sits beside the first, and h2 then h3 is one step"
+        assert_equal "this h3 follows an h1 - heading levels go one step at a time: make it an h2 (how large a " \
+                     "heading looks is its classes, not its level)", found.first.message
+        assert_includes found.last.message, "poetry_card's title_tag: :h5 follows an h3"
+        assert_empty Check.lint("<h3>A fragment's own heading</h3>\n<h4>Under it</h4>\n", catalog: HEADING_CATALOG)
+      end
+
+      # A dialog as the registry describes it: its trigger slot renders a Button.
+      TRIGGER_CATALOG = Check::Catalog.new(
+        {
+          "poetry/ui/dialog" => { "slots" => [{ "name" => "trigger", "component" => "poetry/ui/button" },
+                                              { "name" => "title" }] },
+          "poetry/ui/button" => {},
+          "poetry/ui/badge" => {}
+        }
+      )
+
+      def test_a_control_inside_a_trigger_that_is_already_a_button_is_an_error_in_every_way_it_is_written
+        across_tags = <<~ERB
+          <%= poetry_dialog do |dialog| %>
+            <% dialog.with_trigger do %>
+              <%= poetry_button { "Settings" } %>
+            <% end %>
+          <% end %>
+        ERB
+        one_tag = <<~ERB
+          <%= poetry_dialog do |dialog| %>
+            <% dialog.with_trigger { poetry_button { "Settings" } } %>
+          <% end %>
+        ERB
+        element = <<~ERB
+          <%= poetry_dialog do |dialog| %>
+            <% dialog.with_trigger do %>
+              <button type="button">Settings</button>
+            <% end %>
+          <% end %>
+        ERB
+
+        { across_tags => 3, one_tag => 2, element => 3 }.each do |source, line|
+          finding = Check.lint(source, catalog: TRIGGER_CATALOG).find { |found| found.rule == "nested-control" }
+
+          assert_equal [:error, line], [finding&.severity, finding&.line], source
+        end
+        message = Check.lint(across_tags, catalog: TRIGGER_CATALOG).find do |found|
+          found.rule == "nested-control"
+        end.message
+
+        assert_includes message, "poetry_dialog's with_trigger already renders a Button, so the poetry_button inside it"
+        assert_includes message, %(with_trigger(variant: :outline) { "Open" })
+      end
+
+      def test_a_label_a_composed_trigger_and_a_control_in_another_slot_are_left_alone
+        fine = <<~ERB
+          <%= poetry_dialog do |dialog| %>
+            <% dialog.with_trigger(variant: :outline) { "Settings" } %>
+            <% dialog.with_trigger do %>
+              <%= poetry_badge { "3" } %> Settings
+            <% end %>
+            <% dialog.with_trigger(compose: true) do |wiring| %>
+              <%= poetry_button(**wiring) { "Settings" } %>
+            <% end %>
+            <% dialog.with_title do %>
+              <%= poetry_button { "Not a trigger" } %>
+            <% end %>
+          <% end %>
+          <%= poetry_button { "Outside any slot" } %>
+        ERB
+
+        assert_empty(Check.lint(fine, catalog: TRIGGER_CATALOG).select { |found| found.rule == "nested-control" })
+      end
+
+      def test_an_entity_or_a_tag_in_a_blocks_string_is_reported_with_what_to_write
+        found = Check.lint(<<~ERB, catalog: HEADING_CATALOG)
+          <%= poetry_card do |card| %>
+            <% card.with_title { "We couldn&rsquo;t find anyone" } %>
+            <%= poetry_badge { "New <mark>deployment</mark>" } %>
+            <%= poetry_badge { "Costs &#8364;\#{amount}" } %>
+          <% end %>
+        ERB
+
+        assert_equal([["escaped-markup", :error, 2], ["escaped-markup", :error, 3], ["escaped-markup", :error, 4]],
+                     found.map { |finding| [finding.rule, finding.severity, finding.line] })
+        assert_equal "&rsquo; will show as text: a block's string is escaped - write the character itself (’)",
+                     found.first.message
+        assert_includes found[1].message, "<mark> will show as text"
+        assert_includes found[1].message, "write the markup in the template"
+      end
+
+      def test_text_that_only_looks_like_markup_and_text_made_safe_are_left_alone
+        clean = <<~ERB
+          <%= poetry_badge { "R&D < 3 > 2" } %>
+          <%= poetry_badge { "Tom & Jerry" } %>
+          <%= poetry_badge { "New <mark>deployment</mark>".html_safe } %>
+          <%= poetry_badge { raw("We couldn&rsquo;t") } %>
+          <%= poetry_badge do %>We couldn&rsquo;t find <mark>anyone</mark><% end %>
+          <% caption = "Not a helper's block: &rsquo;" %>
+        ERB
+
+        assert_empty Check.lint(clean, catalog: HEADING_CATALOG)
+      end
+
+      def test_a_renamed_icon_warns_with_its_current_name
+        catalog = Check::Catalog.new({ "poetry/ui/icon" => ICON_ENTRY }, icon_names: %w[trash],
+                                                                         icon_aliases: { "trash-2" => "trash" })
+        call = Check.lint(%(<%= poetry_icon(name: :"trash-2") %>), catalog: catalog).first
+        declared = Check::IconDeclarations.new(catalog).lint(%(ACTION_ICONS = { delete: :"trash-2" }.freeze)).first
+
+        [call, declared].each do |finding|
+          assert_equal "renamed-icon", finding.rule
+          assert_equal :warning, finding.severity
+          assert_equal "trash", finding.suggestion
+          assert_includes finding.message, "renamed :trash"
+        end
+        assert_empty Check.lint(%(<%= poetry_icon(name: :trash) %>), catalog: catalog)
       end
 
       def test_valid_declarations_and_non_name_values_stay_silent
@@ -1229,6 +1656,59 @@ module Poetry
         assert_includes finding.message, "bg-red-500"
       end
 
+      # A palette class is read for the token it stands in for: the role
+      # its family most often plays, on the same utility.
+      def test_a_raw_color_names_the_token_it_most_likely_stands_for
+        named = { "bg-red-500" => "bg-destructive", "text-green-600" => "text-success",
+                  "border-amber-300" => "border-warning", "text-blue-700" => "text-info",
+                  "ring-rose-500" => "ring-destructive", "from-emerald-400" => "from-success",
+                  "text-gray-500" => "text-muted-foreground", "text-slate-900" => "text-foreground",
+                  "bg-zinc-100" => "bg-muted", "border-gray-200" => "border-border",
+                  "divide-neutral-200" => "divide-border", "ring-stone-300" => "ring-ring",
+                  "fill-gray-400" => "fill-muted-foreground" }
+
+        named.each do |written, token|
+          finding = first(%(<div class="#{written}"></div>), "raw-color")
+
+          assert_equal token, finding.suggestion, written
+          assert_includes finding.to_s, "(did you mean #{token}?)"
+        end
+      end
+
+      def test_a_pale_status_background_is_a_tint_and_a_filled_blue_may_be_the_primary
+        tint = first(%(<div class="bg-green-100"></div>), "raw-color")
+        filled = first(%(<button class="bg-blue-600"></button>), "raw-color")
+
+        assert_equal "bg-success/10", tint.suggestion
+        assert_equal "bg-primary or bg-info", filled.suggestion
+      end
+
+      def test_the_token_keeps_the_classes_variants_and_its_opacity
+        hover = first(%(<a class="hover:bg-red-600"></a>), "raw-color")
+        dark = first(%(<p class="dark:md:text-gray-400"></p>), "raw-color")
+        faded = first(%(<div class="bg-red-500/50"></div>), "raw-color")
+        pale = first(%(<div class="bg-amber-50/80"></div>), "raw-color")
+        blue = first(%(<a class="hover:bg-sky-500"></a>), "raw-color")
+
+        assert_equal "hover:bg-destructive", hover.suggestion
+        assert_equal "dark:md:text-muted-foreground", dark.suggestion
+        assert_equal "bg-destructive/50", faded.suggestion
+        assert_equal "bg-warning/80", pale.suggestion, "an opacity that was written is kept, not replaced by the tint's"
+        assert_equal "hover:bg-primary or hover:bg-info", blue.suggestion
+      end
+
+      # A family with no role, a grey where no token is the plain reading,
+      # and a literal typed into the class are left to the reader.
+      def test_no_token_is_named_where_none_is_the_plain_reading
+        ["bg-purple-500", "text-pink-600", "bg-gray-700", "from-slate-200", "bg-[#6366f1]",
+         "text-[oklch(0.7_0.1_250)]"].each do |written|
+          finding = first(%(<div class="#{written}"></div>), "raw-color")
+
+          assert_nil finding.suggestion, written
+          refute_includes finding.to_s, "did you mean"
+        end
+      end
+
       def test_a_mailer_template_keeps_its_inline_colors_and_every_other_rule
         source = %(<td style="color:#18181b"><span class="text-[#6366f1]">hi</span></td>\n<%= poetry_nope %>)
 
@@ -1440,6 +1920,10 @@ module Poetry
         refute_includes rules(clean), "fake-button"
       end
 
+      def test_an_attribute_named_by_erb_is_read_as_no_name_not_a_crash
+        refute_includes rules(%(<div <%= "hidden" if flag %> class="p-4">x</div>)), "fake-button"
+      end
+
       def test_a_dynamic_role_is_left_alone_but_a_dynamic_onclick_still_counts
         refute_includes rules(%(<div role="<%= role %>">x</div>)), "fake-button"
         assert_includes rules(%(<div onclick="<%= handler %>">x</div>)), "fake-button"
@@ -1598,6 +2082,151 @@ module Poetry
         ERB
 
         assert_empty(findings.select { |f| f.rule == "unknown-option" })
+      end
+
+      # --- motion rules (poetry-motion's effects) ---
+
+      MOTION_CATALOG = Check::Catalog.new({
+                                            "poetry/motion/marquee" => { "options" => [{ "name" => "pausable" }],
+                                                                         "slots" => [] },
+                                            "poetry/motion/tilt_card" => { "options" => [], "slots" => [] },
+                                            "poetry/ui/popover" => { "options" => [], "slots" => [],
+                                                                     "behaviors" => [{ "name" => "popper" }] },
+                                            "poetry/ui/badge" => { "options" => [], "slots" => [] }
+                                          })
+
+      def test_a_marquee_without_its_pause_control_is_a_warning
+        findings = Check.lint(<<~ERB, catalog: MOTION_CATALOG)
+          <%= poetry_marquee { "a" } %>
+          <%= poetry_marquee(pausable: true) { "b" } %>
+          <%= poetry_marquee(label: "Logos",
+                             pausable: false) { "c" } %>
+        ERB
+
+        assert_equal([["motion-autoplay-pause", 4]], findings.map { |f| [f.rule, f.line] })
+        assert_equal :warning, findings.first.severity
+      end
+
+      def test_an_anchored_panel_inside_a_tilt_card_is_a_warning
+        findings = Check.lint(<<~ERB, catalog: MOTION_CATALOG)
+          <%= poetry_popover { "outside" } %>
+          <%= poetry_tilt_card do %>
+            <div>
+              <%= poetry_badge { "fine" } %>
+              <%= poetry_popover { "inside" } %>
+            </div>
+          <% end %>
+          <%= poetry_popover { "after" } %>
+        ERB
+
+        assert_equal([["motion-overlay-in-transform", 5]], findings.map { |f| [f.rule, f.line] })
+        assert_includes findings.first.message, "poetry_popover sits inside poetry_tilt_card"
+      end
+
+      # --- upload rules (FileInput's direct uploads) ---
+
+      UPLOAD_CATALOG = Check::Catalog.new({
+                                            "poetry/ui/file_input" => {
+                                              "options" => [{ "name" => "name" }, { "name" => "upload" },
+                                                            { "name" => "direct_upload" },
+                                                            { "name" => "direct_upload_url" }],
+                                              "slots" => []
+                                            }
+                                          })
+
+      def test_immediate_uploads_need_an_endpoint
+        findings = Check.lint(<<~ERB, catalog: UPLOAD_CATALOG)
+          <%= poetry_file_input(name: "a", upload: :immediate) %>
+          <%= poetry_file_input(name: "b", upload: :immediate, direct_upload: true) %>
+          <%= poetry_file_input(name: "c", upload: :immediate, direct_upload_url: "/uploads") %>
+          <%= poetry_file_input(name: "d", upload: :on_submit) %>
+        ERB
+
+        assert_equal([["upload-immediate-without-direct-upload", 1]], findings.map { |f| [f.rule, f.line] })
+        assert_equal :error, findings.first.severity
+        assert_includes findings.first.message, "direct_upload: true"
+      end
+
+      def test_direct_uploads_warn_when_the_importmap_lacks_the_pin
+        source = <<~ERB
+          <%= poetry_file_input(name: "a", direct_upload: true) %>
+          <%= poetry_file_input(name: "b", direct_upload_url: "/uploads", upload: :immediate) %>
+          <%= poetry_file_input(name: "c") %>
+        ERB
+        unpinned = Check.lint(source, catalog: UPLOAD_CATALOG, importmap_pins: %w[application @hotwired/turbo-rails])
+
+        assert_equal([["direct-upload-unpinned", 1], ["direct-upload-unpinned", 2]], unpinned.map do |f|
+          [f.rule, f.line]
+        end)
+        assert_equal :warning, unpinned.first.severity
+        assert_includes unpinned.first.message, %(pin "@rails/activestorage")
+        assert_empty Check.lint(source, catalog: UPLOAD_CATALOG, importmap_pins: %w[application @rails/activestorage])
+        assert_empty Check.lint(source, catalog: UPLOAD_CATALOG), "no importmap known: the pin rule stands down"
+      end
+
+      ISLAND_CATALOG = Check::Catalog.new({
+                                            "poetry/island/island" => {
+                                              "options" => [{ "name" => "import" }, { "name" => "mode" },
+                                                            { "name" => "props" }],
+                                              "slots" => []
+                                            }
+                                          })
+
+      def test_an_island_warns_when_the_importmap_does_not_pin_its_module
+        source = <<~ERB
+          <%= poetry_island(import: "islands/map") { "shell" } %>
+          <%= poetry_island(import: "community/islands/editor", mode: :flow) { "shell" } %>
+          <%= poetry_island(import: "@acme/scene", props: { tone: 1 }) { "shell" } %>
+          <%= poetry_island(import: island_module) { "shell" } %>
+        ERB
+        unpinned = Check.lint(source, catalog: ISLAND_CATALOG, importmap_pins: %w[application islands])
+
+        assert_equal([["island-import-unpinned", 2], ["island-import-unpinned", 3]],
+                     unpinned.map { |f| [f.rule, f.line] })
+        assert_equal :warning, unpinned.first.severity
+        assert_includes unpinned.first.message, %(pin "community/islands/editor")
+        assert_empty Check.lint(source, catalog: ISLAND_CATALOG, importmap_pins: %w[islands community @acme/scene])
+        assert_empty Check.lint(source, catalog: ISLAND_CATALOG), "no importmap known: the pin rule stands down"
+      end
+
+      def test_importmap_pins_read_pin_and_pin_all_from
+        Dir.mktmpdir do |root|
+          FileUtils.mkdir_p(File.join(root, "config"))
+          File.write(File.join(root, "config/importmap.rb"), <<~RUBY)
+            pin "application"
+            pin "@rails/activestorage", to: "activestorage.esm.js"
+            pin_all_from "app/javascript/controllers", under: "controllers"
+            pin_all_from Engine.root.join("app/javascript/islands"),
+                         under: "poetry_docs/islands", to: "poetry_docs/islands", preload: false
+            pin_all_from "app/javascript/kernels"
+            pin "@poetry/island"
+          RUBY
+
+          assert_equal %w[application @rails/activestorage @poetry/island controllers poetry_docs/islands],
+                       Check.importmap_pins(root)
+
+          # An engine's importmap joins the host's; an interpolated name is
+          # unknowable and dropped.
+          Dir.mktmpdir do |engine|
+            FileUtils.mkdir_p(File.join(engine, "config"))
+            File.write(File.join(engine, "config/importmap.rb"), <<~RUBY)
+              pin "@poetry/motion", to: "poetry/motion/index.js"
+              pin "@poetry/motion/\#{file.delete_suffix(".js")}", to: "x", preload: false
+              pin_all_from File.join(motion, "behaviors"), under: "@poetry/motion/behaviors", to: "y",
+                                                           preload: false
+            RUBY
+            pins = Check.importmap_pins(root, engine_roots: [engine, File.join(engine, "nowhere")])
+
+            assert_includes pins, "@poetry/motion"
+            assert_includes pins, "@poetry/motion/behaviors"
+            assert_includes pins, "controllers"
+            refute(pins.any? { |pin| pin.include?("delete_suffix") })
+          end
+        end
+
+        Dir.mktmpdir do |root|
+          assert_nil Check.importmap_pins(root)
+        end
       end
 
       # --- internal constants (the family's @api private namespaces) ---

@@ -10,19 +10,17 @@
 # calibration rate).
 POETRY_JUDGE_UNDECIDED = %w[inconclusive error].freeze
 
-# Candidates carry every arm's actual spelling, tried in order - frozen
-# arms match their original entries first (committed captures untouched);
-# the tail entries are the generated arms' spellings.
-POETRY_EVAL_REVEAL = {
-  "dialog" => ["Settings"],
-  "overlay" => ["Delete API key", "Delete"],
-  "mobile_sheet" => ["Set goal", "Set daily goal"],
-  "menu" => %w[Options File],
-  "searchable_select" => ["Select framework", "Select a framework", "Filter frameworks", "Next.js"],
-  "site_nav" => ["Products"],
-  "date_field" => ["June 12, 2026", "Pick a date", "Pick a due date", "Jul 15, 2026", "July 14, 2026"],
-  "floating" => ["Open popover"]
-}.freeze
+# The table of reveal clicks lives with the eval's library (eval/reveal.rb):
+# the judge reads it too, to say whether a click was made.
+require_relative "../eval/reveal"
+POETRY_EVAL_REVEAL = Poetry::Eval::REVEAL
+
+# What a person would use to open something: tried first, under every spelling.
+POETRY_EVAL_CONTROLS = "button, summary, a[href], [role=button], [role=combobox]"
+# Controls that declare they open something, for a page whose trigger
+# matches none of its task's spellings.
+POETRY_EVAL_POPUP_CONTROLS = "button[aria-haspopup], button[aria-expanded], button[popovertarget], " \
+                             "[role=combobox], [role=button][aria-haspopup], summary"
 
 # Tags preferred on text-length ties when picking the reveal trigger.
 POETRY_EVAL_INTERACTIVE_TAGS = %w[button summary a].freeze
@@ -35,10 +33,20 @@ POETRY_EVAL_INTERACTIVE_TAGS = %w[button summary a].freeze
 # ("Open settings" vs the table's "Settings"); the frozen captures stay
 # byte-identical under this widening - verified at the change.
 def poetry_ui_eval_reveal_target(session, candidates)
-  candidates.each do |needle|
-    pattern = Regexp.new(Regexp.escape(needle), Regexp::IGNORECASE)
+  patterns = candidates.map { |needle| Regexp.new(Regexp.escape(needle), Regexp::IGNORECASE) }
+  # A control a person would use, under any of the task's spellings, comes
+  # before a wrapper that merely contains the first one. The searchable
+  # select showed why: its trigger reads "Next.js" (the last spelling),
+  # the first spelling matched only the wrapper around the whole control,
+  # and a click on a wrapper opens nothing - so the arm was photographed
+  # closed while the judge was told it had been clicked.
+  patterns.each_with_index do |pattern, index|
+    controls = session.all(POETRY_EVAL_CONTROLS, text: pattern, visible: true, wait: index.zero? ? 2 : 0)
+    return controls.min_by { |el| el.text.length } if controls.any?
+  end
+  patterns.each do |pattern|
     matches = session.all("button, summary, a, [role=button], [onclick], span, div",
-                          text: pattern, visible: true, wait: 2)
+                          text: pattern, visible: true, wait: 0)
     if matches.any?
       return matches.min_by { |el| [el.text.length, POETRY_EVAL_INTERACTIVE_TAGS.index(el.tag_name) || 9] }
     end
@@ -46,7 +54,12 @@ def poetry_ui_eval_reveal_target(session, candidates)
     input = session.all("input", visible: true, wait: 0).find { |el| el.value.to_s.match?(pattern) }
     return input if input
   end
-  nil
+  # No spelling on the page: a trigger can read as anything (a date field
+  # shows the date the agent chose, which no list of spellings holds). A
+  # control that says it opens something is the trigger then. Found on
+  # the run of 2026-11-18, where a working date picker was scored as
+  # having nothing to click.
+  session.all(POETRY_EVAL_POPUP_CONTROLS, visible: true, wait: 0).first
 end
 
 def poetry_ui_eval_reveal(session, task)
@@ -64,6 +77,42 @@ def poetry_ui_eval_reveal(session, task)
   rescue StandardError => e
     puts "  (#{task}: reveal click failed - #{e.class}: #{e.message} - captured at rest)"
   end
+end
+
+# The behaviour tier (eval/probes.rb) over every arm of the tasks that have
+# a trigger to use: the same steps, in the same browser, on each arm's own
+# page. A page that errors is a failed probe with the error as its note.
+def poetry_ui_eval_probe_all(runner, only: nil)
+  require_relative "../eval/probes"
+
+  session = poetry_ui_browser_session
+  POETRY_EVAL_REVEAL.each_with_object({}) do |(task, candidates), results|
+    arms = runner.tasks.key?(task) ? runner.arms(task) : {}
+    arms = arms.slice(*only) if only
+    next if arms.empty?
+
+    results[task] = arms.keys.sort.to_h do |arm|
+      record = begin
+        Poetry::Eval::Probes.run(session, visit: -> { poetry_ui_visit_preview(session, "/eval/#{task}/#{arm}") },
+                                          find: -> { poetry_ui_eval_reveal_target(session, candidates) })
+      rescue StandardError => e
+        Poetry::Eval::Probes.verdict({}, "page errored: #{e.class}")
+      end
+      [arm, record]
+    end
+  end
+end
+
+# Prints a probe run as one line per task and arm, then the totals.
+def poetry_ui_eval_probe_report(results)
+  results.each do |task, arms|
+    arms.each do |arm, record|
+      steps = Poetry::Eval::Probes::STEPS.map { |step| "#{step} #{record[step] ? "yes" : "no"}" }.join(", ")
+      note = record["note"] ? "  (#{record["note"]})" : ""
+      puts "  #{task.ljust(18)} #{arm.ljust(13)} #{(record["pass"] ? "PASS" : "FAIL").ljust(5)} #{steps}#{note}"
+    end
+  end
+  puts "behaviour: #{Poetry::Eval::Probes.summary(results)}"
 end
 
 # Screenshot every arm the runner can see into captures_root - shared by
@@ -122,7 +171,8 @@ def poetry_ui_eval_judge_run(names:, card:, captures_root:, judge:, partial:)
       [arm, { "capture" => png.to_s, "ledger" => spec["arms"][arm]["cross_arm"] }]
     end
     record = begin
-      judge.judge_pair(task: task, brief: spec["description"], arms: arms)
+      judge.judge_pair(task: task, brief: spec["description"], arms: arms,
+                       revealed: POETRY_EVAL_REVEAL.key?(task))
     rescue Poetry::Eval::Judge::Error => e
       # A task-level failure is a reported verdict class, not a run
       # killer (the blast-radius lesson: call ~180 of 186 once raised
@@ -151,6 +201,56 @@ namespace :eval do
     count = poetry_ui_eval_capture_all(Poetry::Eval::Runner.new, Poetry::Ui.root.join("eval/captures"))
     puts "eval capture: #{count} screenshots in eval/captures/ " \
          "(#{Poetry::Eval::Runner::TASKS.size} tasks, viewport #{POETRY_BROWSER_VIEWPORT.join("x")})"
+  end
+
+  desc "The behaviour tier over the frozen arms: use each trigger in a real browser, no judge " \
+       "-> eval/probes.json (needs Chrome; every poetry arm must pass)"
+  task probe: :"browser:assets" do
+    require_relative "../eval/runner"
+
+    results = poetry_ui_eval_probe_all(Poetry::Eval::Runner.new)
+    path = Poetry::Ui.root.join("eval/probes.json")
+    path.write("#{JSON.pretty_generate("schema" => "probes-v1", "steps" => Poetry::Eval::Probes::STEPS,
+                                       "tasks" => results)}\n")
+    poetry_ui_eval_probe_report(results)
+    failed = results.select { |_task, arms| arms["poetry"] && !arms["poetry"]["pass"] }.keys
+    abort "eval:probe: the poetry arm fails its own behaviour probe on #{failed.join(", ")}" if failed.any?
+  end
+
+  namespace :probe do
+    desc "The behaviour probe proved on two pages of its own: a native popover must pass every step " \
+         "and a button that does nothing must fail (needs Chrome)"
+    task self_test: :"browser:assets" do
+      require_relative "../eval/probes"
+      require "tmpdir"
+
+      # The controls use the platform alone, so they say nothing about any
+      # library: a probe that failed the first would be measuring itself,
+      # and one that passed the second would be measuring nothing.
+      controls = {
+        "native" => %(<button type="button" popovertarget="probe-panel">Open popover</button>\n) +
+                    %(<div id="probe-panel" popover><p>Shown by the platform.</p></div>\n),
+        "inert" => %(<button type="button">Open popover</button>\n<p hidden>Never shown.</p>\n)
+      }
+      Dir.mktmpdir("eval-probe-controls") do |root|
+        FileUtils.mkdir_p(File.join(root, "floating"))
+        controls.each { |arm, html| File.write(File.join(root, "floating", "#{arm}.html.erb"), html) }
+        previous = ENV.fetch("POETRY_EVAL_ARMS_ROOT", nil)
+        ENV["POETRY_EVAL_ARMS_ROOT"] = root
+        session = poetry_ui_browser_session
+        results = controls.keys.to_h do |arm|
+          [arm, Poetry::Eval::Probes.run(session, visit: lambda {
+            poetry_ui_visit_preview(session, "/eval/floating/#{arm}")
+          },
+                                                  find: -> { poetry_ui_eval_reveal_target(session, ["Open popover"]) })]
+        end
+        ENV["POETRY_EVAL_ARMS_ROOT"] = previous
+        poetry_ui_eval_probe_report("floating" => results)
+        abort "eval:probe:self_test: the native popover must pass every step" unless results["native"]["pass"]
+        abort "eval:probe:self_test: a button that does nothing must fail" if results["inert"]["pass"]
+        puts "eval:probe:self_test: the probe passes what works and fails what does nothing"
+      end
+    end
   end
 
   desc "The eval regression net (deterministic - in the default gate): every poetry arm passes " \
@@ -228,6 +328,7 @@ namespace :eval do
     agreement = decided.count { |_, record| record["verdict"] == "poetry" }
     payload = {
       "schema" => Poetry::Eval::Judge::SCHEMA,
+      "prompt_version" => Poetry::Eval::Judge::PROMPT_VERSION,
       "generated_on" => generated_on,
       "model" => judge.model,
       "votes_per_order" => judge.votes_per_order,
@@ -317,6 +418,11 @@ namespace :eval do
       manifest.config = { "model" => bench.model, "max_turns" => bench.max_turns,
                           "guided" => Poetry::Eval::Benchmark.guided?,
                           "build_page_available" => Poetry::Eval::Benchmark.build_page_available?,
+                          "installed" => Poetry::Eval::Benchmark.installed?,
+                          "brand" => Poetry::Eval::Benchmark.brand,
+                          "shell" => Poetry::Eval::Benchmark.shell?,
+                          "check_wording" => Poetry::Eval::Benchmark.check_wording,
+                          "skill_route" => Poetry::Eval::Benchmark.skill_route,
                           "toolbelts" => Poetry::Eval::Benchmark.resolved_toolbelts }
       prior_receipted = manifest.prior_receipted
 
@@ -403,14 +509,39 @@ namespace :eval do
       # Recompile the capture stylesheet WITH the generated arms as a
       # Tailwind source: a raw arm's arbitrary utilities must render with
       # full fidelity or the judge's evidence is purge-biased.
+      # A run generated with a brand is captured with it: the manifest
+      # says which, so a capture made later, in another shell, agrees.
+      require_relative "../eval/benchmark"
+      manifest = poetry_bench_results_root.join("generation-manifest.json")
+      brand = (manifest.exist? && JSON.parse(manifest.read).dig("config", "brand")) || Poetry::Eval::Benchmark.brand
       File.write(poetry_ui_dummy_assets_dir.join("poetry.css"),
-                 poetry_ui_compile_tailwind(extra_sources: [generated]))
+                 poetry_ui_compile_tailwind(extra_sources: [generated]) +
+                 (brand ? Poetry::Eval::Benchmark.brand_css(brand) : ""))
       ENV["POETRY_EVAL_ARMS_ROOT"] = generated.to_s
       count = poetry_ui_eval_capture_all(
         Poetry::Eval::Runner.new(arms_root: generated, tasks: poetry_bench_spec_tasks),
         poetry_bench_results_root.join("captures"), tolerant: true
       )
       puts "benchmark capture: #{count} screenshots in #{poetry_bench_results_root.join("captures")}"
+    end
+
+    desc "The behaviour tier over the generated arms: use each trigger in a real browser, no judge " \
+         "-> generated-probes.json"
+    task probe: :"browser:assets" do
+      require_relative "../eval/runner"
+
+      generated = poetry_bench_results_root.join("generated")
+      abort "no generated arms at #{generated} - run eval:benchmark:generate first" unless generated.exist?
+
+      File.write(poetry_ui_dummy_assets_dir.join("poetry.css"),
+                 poetry_ui_compile_tailwind(extra_sources: [generated]))
+      ENV["POETRY_EVAL_ARMS_ROOT"] = generated.to_s
+      results = poetry_ui_eval_probe_all(Poetry::Eval::Runner.new(arms_root: generated, tasks: poetry_bench_spec_tasks))
+      path = poetry_bench_results_root.join(ENV.fetch("POETRY_BENCH_PROBES", "generated-probes.json"))
+      path.write("#{JSON.pretty_generate("schema" => "probes-v1", "steps" => Poetry::Eval::Probes::STEPS,
+                                         "tasks" => results)}\n")
+      poetry_ui_eval_probe_report(results)
+      puts "behaviour probes: #{path}"
     end
 
     desc "Theme-variant recapture: poetry arms under POETRY_BENCH_THEME, raw PNGs reused byte-for-byte"
@@ -491,6 +622,7 @@ namespace :eval do
 
       payload = {
         "schema" => Poetry::Eval::Judge::SCHEMA,
+        "prompt_version" => Poetry::Eval::Judge::PROMPT_VERSION,
         "context" => "generated-arm benchmark - agent output, unknown intended winner; " \
                      "no calibration key by design (the frozen-arm judge-verdicts.json carries it)",
         "generated_on" => ENV.fetch("POETRY_BENCH_DATE", Date.today.iso8601),
@@ -705,6 +837,98 @@ namespace :eval do
 
     desc "The full degradation pipeline: generate -> score -> capture -> judge -> aggregate"
     task run: %i[generate score capture judge aggregate]
+  end
+
+  # The check-wording run's result (protocol: eval/wording.md): the six
+  # manifests under eval/results/<POETRY_WORDING_RUN>/{rails,poetry}-{1,2,3}
+  # and the errors the check finds in each page, folded into results.json.
+  # Token-free: it reads what the generate stage wrote.
+  namespace :wording do
+    desc "Fold the check-wording run's manifests and pages into its results.json (POETRY_WORDING_RUN names the run)"
+    task :report do
+      poetry_ui_boot!
+      require_relative "../eval/wording"
+
+      run = Poetry::Ui.root.join("eval/results", ENV.fetch("POETRY_WORDING_RUN"))
+      catalog = Poetry::Ui::CheckCatalog.build(root: Rails.root)
+      units = Poetry::Eval::Wording::WORDINGS.to_h do |wording|
+        trials = Dir.glob(run.join("#{wording}-*").to_s)
+        read = trials.flat_map do |trial|
+          manifest = JSON.parse(File.read(File.join(trial, "generation-manifest.json")))
+          manifest.fetch("units").filter_map do |task, arms|
+            entry = arms["poetry"] or next
+            page = File.join(trial, "generated", task, "poetry.html.erb")
+            errors = if File.file?(page)
+                       Poetry::Core::Check.lint(File.read(page), catalog: catalog)
+                                          .count { |finding| finding.severity == :error }
+                     end
+            Poetry::Eval::Wording.unit(entry, errors: errors).merge("task" => task, "trial" => File.basename(trial))
+          end
+        end
+        [wording, read]
+      end
+      result = Poetry::Eval::Wording.result(units).merge("units" => units)
+      run.join("results.json").write("#{JSON.pretty_generate(result)}\n")
+      result.fetch("wordings").each do |wording, pooled|
+        puts format("%<wording>-7s %<units>2d units, checked %<checked>2d, checked last %<last>2d, " \
+                    "pages with errors %<pages>2d, median %<seconds>ss and %<turns>s turns, $%<cost>.2f (%<by>s)",
+                    wording: wording, units: pooled["units"], checked: pooled["checked"],
+                    last: pooled["checked_last"], pages: pooled["pages_with_errors"],
+                    seconds: pooled["median_duration_s"], turns: pooled["median_turns"], cost: pooled["cost_usd"],
+                    by: pooled["by_command"].map { |name, count| "#{name} #{count}" }.join(", "))
+      end
+      result.fetch("predictions").each { |name, held| puts "#{name}: #{held.inspect}" }
+      puts "results: #{run.join("results.json")}"
+    end
+  end
+
+  # The routing run's result (protocol: eval/routing.md): the manifests
+  # under eval/results/<POETRY_ROUTING_RUN>/{family,show}-{1,2,3} and what
+  # the check finds in each page (errors, warnings, the design tier's
+  # warnings), folded into results.json. Token-free: it reads what the
+  # generate stage wrote.
+  namespace :routing do
+    desc "Fold the routing run's manifests and pages into its results.json (POETRY_ROUTING_RUN names the run)"
+    task :report do
+      poetry_ui_boot!
+      require_relative "../eval/routing"
+
+      run = Poetry::Ui.root.join("eval/results", ENV.fetch("POETRY_ROUTING_RUN"))
+      catalog = Poetry::Ui::CheckCatalog.build(root: Rails.root)
+      units = Poetry::Eval::Routing::ROUTES.to_h do |route|
+        read = Dir.glob(run.join("#{route}-*").to_s).flat_map do |trial|
+          manifest = JSON.parse(File.read(File.join(trial, "generation-manifest.json")))
+          manifest.fetch("units").filter_map do |task, arms|
+            entry = arms["poetry"] or next
+            page = File.join(trial, "generated", task, "poetry.html.erb")
+            findings = if File.file?(page)
+                         found = Poetry::Core::Check.lint(File.read(page), catalog: catalog)
+                         { "errors" => found.count { |finding| finding.severity == :error },
+                           "warnings" => found.count { |finding| finding.severity == :warning },
+                           "design" => Poetry::Core::DesignLint.lint(File.read(page)).size }
+                       end
+            Poetry::Eval::Routing.unit(entry, findings: findings)
+                                 .merge("task" => task, "trial" => File.basename(trial))
+          end
+        end
+        [route, read]
+      end
+      result = Poetry::Eval::Routing.result(units).merge("units" => units)
+      run.join("results.json").write("#{JSON.pretty_generate(result)}\n")
+      result.fetch("routes").each do |route, pooled|
+        puts format("%<route>-6s %<units>2d units, $%<mean>.3f a unit ($%<cost>.2f), median %<turns>s turns; read " \
+                    "%<family>s of family files and %<line>s from the command line a unit; opened a family " \
+                    "file %<opened>d; pages with errors %<pages>d, warnings %<warnings>d, design %<design>d (%<ran>s)",
+                    route: route, units: pooled["units"], mean: pooled["mean_cost_usd"].to_f, cost: pooled["cost_usd"],
+                    turns: pooled["median_turns"], family: pooled["mean_read_family"],
+                    line: pooled["mean_read_command_line"], opened: pooled["opened_a_family_file"],
+                    pages: pooled["pages_with_errors"], warnings: pooled["warnings_left"],
+                    design: pooled["design_left"],
+                    ran: pooled["ran"].map { |name, count| "#{name} #{count}" }.join(", "))
+      end
+      result.fetch("predictions").each { |name, held| puts "#{name}: #{held.inspect}" }
+      puts "results: #{run.join("results.json")}"
+    end
   end
 end
 

@@ -1,0 +1,120 @@
+<%#
+  Activity inbox: mentions, assignments and status changes in one stream,
+  filterable by type, each row markable read/unread and openable.
+%>
+<% activities = [
+     { type: :mention, unread: true,
+       headline: "Jamie Kim mentioned you in Website redesign",
+       detail: "“Can you confirm the hero copy before Friday?”",
+       time: "2m ago" },
+     { type: :assignment, unread: true,
+       headline: "Morgan Tate assigned you Vendor contract review",
+       detail: "Flagged as overdue risk, due Nov 28.",
+       time: "25m ago" },
+     { type: :mention, unread: true,
+       headline: "Priya Nair mentioned you in Onboarding flow",
+       detail: "Looping you in on the welcome screen copy.",
+       time: "1h ago" },
+     { type: :status_change, unread: true,
+       headline: "Customer portal moved to Off track",
+       detail: "Status changed by Sam Okafor.",
+       time: "5h ago" },
+     { type: :mention, unread: false,
+       headline: "Alex Lee mentioned you in Mobile app v2",
+       detail: "“This one's blocked on the payment gateway fix.”",
+       time: "Yesterday" },
+     { type: :assignment, unread: false,
+       headline: "Dana Park assigned you Invoice reconciliation",
+       detail: "Part of the billing overhaul rollout.",
+       time: "3h ago" },
+     { type: :status_change, unread: false,
+       headline: "ORD-1042 moved to Fulfilled",
+       detail: "Status changed by Riley Santos.",
+       time: "40m ago" },
+     { type: :status_change, unread: false,
+       headline: "API migration moved to On track",
+       detail: "Status changed automatically after CI passed.",
+       time: "Yesterday" },
+   ] %>
+<% type_icon = { mention: :"at-sign", assignment: :"user-plus", status_change: :"refresh-cw" } %>
+<% type_label = { mention: "Mention", assignment: "Assignment", status_change: "Status change" } %>
+<% unread_count = activities.count { |a| a[:unread] } %>
+<% tab_defs = [
+     ["All", "all", activities],
+     ["Mentions", "mentions", activities.select { |a| a[:type] == :mention }],
+     ["Assignments", "assignments", activities.select { |a| a[:type] == :assignment }],
+     ["Status changes", "status_changes", activities.select { |a| a[:type] == :status_change }],
+   ] %>
+
+<div class="mx-auto max-w-3xl space-y-6 p-6">
+  <header class="flex flex-wrap items-end justify-between gap-4">
+    <div class="space-y-1">
+      <h1 class="text-2xl font-semibold tracking-tight">Activity</h1>
+      <p class="text-sm text-muted-foreground">Mentions, assignments, and status changes across your work.</p>
+    </div>
+    <%= poetry_badge(variant: :secondary) { "#{unread_count} unread" } %>
+  </header>
+
+  <%= poetry_tabs(default: "all", label: "Filter activity by type", variant: :line) do |tabs| %>
+    <% tab_defs.each do |tab_title, tab_value, items| %>
+      <% tabs.with_tab(tab_title, value: tab_value) do %>
+        <div class="mt-4 space-y-4">
+          <% if items.empty? %>
+            <%= poetry_empty(media_variant: :icon, title_tag: :h2) do |empty| %>
+              <% empty.with_media { poetry_icon(name: :"circle-check") } %>
+              <% empty.with_title { "All caught up" } %>
+              <% empty.with_description { "No #{tab_title.downcase} right now." } %>
+            <% end %>
+          <% else %>
+            <%= poetry_item_group(label: "#{tab_title} activity", key: tab_value) do %>
+              <% items.each do |item| %>
+                <%= poetry_item(key: item[:headline], role: "listitem", size: :default,
+                                variant: item[:unread] ? :default : :muted,
+                                media_variant: :icon) do |row| %>
+                  <% row.with_media { poetry_icon(name: type_icon[item[:type]], label: type_label[item[:type]]) } %>
+                  <% row.with_title do %>
+                    <div class="flex items-center justify-between gap-3">
+                      <span class="flex min-w-0 items-center gap-2 <%= item[:unread] ? "font-semibold" : "font-medium" %>">
+                        <% if item[:unread] %>
+                          <span class="size-2 shrink-0 rounded-full bg-primary" aria-hidden="true"></span>
+                          <span class="sr-only">Unread:</span>
+                        <% end %>
+                        <span class="truncate"><%= item[:headline] %></span>
+                      </span>
+                      <span class="shrink-0 text-xs text-muted-foreground tabular-nums"><%= item[:time] %></span>
+                    </div>
+                  <% end %>
+                  <% row.with_description { item[:detail] } %>
+                  <% row.with_actions do %>
+                    <div class="flex items-center gap-1">
+                      <% if item[:unread] %>
+                        <%= poetry_button(variant: :ghost, size: :"icon-sm", label: "Mark as read") do %>
+                          <%= poetry_icon(name: :check) %>
+                        <% end %>
+                      <% else %>
+                        <%= poetry_button(variant: :ghost, size: :"icon-sm", label: "Mark as unread") do %>
+                          <%= poetry_icon(name: :"rotate-ccw") %>
+                        <% end %>
+                      <% end %>
+                      <%= poetry_button(tag: :a, href: "#", variant: :ghost, size: :"icon-sm", label: "Open") do %>
+                        <%= poetry_icon(name: :"arrow-right") %>
+                      <% end %>
+                    </div>
+                  <% end %>
+                <% end %>
+                <% unless item.equal?(items.last) %>
+                  <%= poetry_item_separator(key: "#{item[:headline]}-separator") %>
+                <% end %>
+              <% end %>
+            <% end %>
+            <div class="flex flex-col items-center gap-1 border-t px-4 py-8 text-center">
+              <%= poetry_icon(name: :"circle-check", class: "size-5 text-muted-foreground") %>
+              <p class="text-sm font-medium">You're all caught up</p>
+              <p class="text-xs text-muted-foreground">No more activity to show.</p>
+            </div>
+          <% end %>
+        </div>
+      <% end %>
+    <% end %>
+  <% end %>
+</div>

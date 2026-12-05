@@ -19,8 +19,8 @@ module Poetry
       #
       # @example A text-alignment switcher
       #   render Poetry::Ui::ToggleGroup::Component.new(value: "left", label: "Text alignment") do |group|
-      #     group.with_item(value: "left", label: "Align left") { icon(:"align-left") }
-      #     group.with_item(value: "center", label: "Align center") { icon(:"align-center") }
+      #     group.with_item(value: "left", label: "Align left") { icon(:"text-align-start") }
+      #     group.with_item(value: "center", label: "Align center") { icon(:"text-align-center") }
       #   end
       class Component < Poetry::Core::Component
         # The closed vocabulary for the type axis.
@@ -91,14 +91,9 @@ module Poetry
               register
               value :type
             end
-            controller :roving_focus do
-              register
-              # DEFAULT tabindex-managing mode (contrast Accordion's
-              # manage_tabindex: false).
-              value :orientation
-              value :loop, true
-              action :keydown, on: :keydown
-            end
+            # DEFAULT tabindex-managing mode (contrast Accordion's
+            # manage_tabindex: false).
+            behavior :roving_focus, orientation: :option, loop: true
           end
           on :item do
             controller(:toggle_group) { action :toggle, on: :click }
@@ -194,7 +189,7 @@ module Poetry
         # The pressed values as text, from value or values by type.
         # @api private
         def pressed_values
-          @pressed_values ||= (single? ? Array(value) : Array(values)).compact.map(&:to_s)
+          @pressed_values ||= single? ? Array(value) : values
         end
 
         # The root's attributes: this component's markup over the core default.
@@ -224,7 +219,7 @@ module Poetry
 
         # Raises for an icon-only item without a label.
         def ensure_item_name!(content, label, item_value)
-          return if label.present? || content.to_s.gsub(/<[^>]+>/, " ").strip.present?
+          return if label.present? || content.to_s.gsub(/<[^>]+>/, " ").present?
 
           raise ArgumentError,
                 "icon-only ToggleGroup item #{item_value.inspect} requires label: (the accessible name, " \

@@ -1,0 +1,61 @@
+<div class="mx-auto max-w-3xl space-y-8 p-6">
+  <header class="flex flex-wrap items-start justify-between gap-4">
+    <div class="space-y-1.5">
+      <h1 class="text-2xl font-semibold tracking-tight">Welcome to your workspace</h1>
+      <p class="text-muted-foreground">Your workspace is ready. Finish these steps to get your team up and running.</p>
+    </div>
+    <%= poetry_link(href: "#", underline: :hover, class: "shrink-0 text-sm text-muted-foreground") { "Skip for now" } %>
+  </header>
+
+  <%= poetry_card(title_tag: :h2) do |card| %>
+    <% card.with_title { "Setup checklist" } %>
+    <% card.with_description { "0 of 3 steps complete" } %>
+    <% card.with_action do %>
+      <%= poetry_progress(value: 0, max: 3, label: "Setup progress", show_label: false, show_value: false, class: "w-28") %>
+    <% end %>
+
+    <ul class="divide-y divide-border">
+      <li class="flex flex-wrap items-center gap-4 py-4 first:pt-0 last:pb-0">
+        <span class="flex size-10 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">
+          <%= poetry_icon(name: :"git-branch", class: "size-5") %>
+        </span>
+        <div class="min-w-0 flex-1 space-y-0.5">
+          <p class="font-medium">Connect a repository</p>
+          <p class="text-sm text-muted-foreground">Link your Git repository so commits and pull requests show up in this workspace.</p>
+        </div>
+        <div class="flex shrink-0 items-center gap-3">
+          <%= poetry_badge(variant: :outline) { "Not started" } %>
+          <%= poetry_button(href: "#") { "Connect repository" } %>
+        </div>
+      </li>
+
+      <li class="flex flex-wrap items-center gap-4 py-4 first:pt-0 last:pb-0">
+        <span class="flex size-10 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">
+          <%= poetry_icon(name: :users, class: "size-5") %>
+        </span>
+        <div class="min-w-0 flex-1 space-y-0.5">
+          <p class="font-medium">Invite your team</p>
+          <p class="text-sm text-muted-foreground">Add teammates so they can start collaborating in this workspace.</p>
+        </div>
+        <div class="flex shrink-0 items-center gap-3">
+          <%= poetry_badge(variant: :outline) { "Not started" } %>
+          <%= poetry_button(variant: :outline, href: "#") { "Invite teammates" } %>
+        </div>
+      </li>
+
+      <li class="flex flex-wrap items-center gap-4 py-4 first:pt-0 last:pb-0">
+        <span class="flex size-10 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">
+          <%= poetry_icon(name: :"folder-plus", class: "size-5") %>
+        </span>
+        <div class="min-w-0 flex-1 space-y-0.5">
+          <p class="font-medium">Create your first project</p>
+          <p class="text-sm text-muted-foreground">Set up a project to start organizing your team's work.</p>
+        </div>
+        <div class="flex shrink-0 items-center gap-3">
+          <%= poetry_badge(variant: :outline) { "Not started" } %>
+          <%= poetry_button(variant: :outline, href: "#") { "Create project" } %>
+        </div>
+      </li>
+    </ul>
+  <% end %>
+</div>

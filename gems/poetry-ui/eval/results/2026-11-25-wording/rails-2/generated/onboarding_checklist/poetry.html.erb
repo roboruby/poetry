@@ -1,0 +1,72 @@
+<div class="mx-auto max-w-2xl px-6 py-12">
+  <div class="mb-10 flex items-start justify-between gap-6">
+    <div>
+      <h1 class="text-2xl font-semibold tracking-tight">Welcome to your workspace</h1>
+      <p class="mt-2 text-muted-foreground">You're all set up. Finish a few quick steps to get your team moving.</p>
+    </div>
+    <%= poetry_link(href: "#", underline: :hover, class: "shrink-0 text-sm text-muted-foreground") { "Skip for now" } %>
+  </div>
+
+  <div class="mb-8">
+    <%= poetry_progress(label: "Setup progress", value: 1, max: 3, show_label: false, show_value: false) %>
+    <p class="mt-2 text-sm text-muted-foreground">1 of 3 steps complete</p>
+  </div>
+
+  <div class="space-y-4">
+    <%= poetry_card do |card| %>
+      <% card.with_title do %>
+        <span class="inline-flex items-center gap-3">
+          <span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
+            <%= poetry_icon(name: :check, class: "size-4", label: "Complete") %>
+          </span>
+          Connect a repository
+        </span>
+      <% end %>
+      <% card.with_description { "Connected to github.com/acme/web — pull requests and deploys will show up here automatically." } %>
+      <% card.with_action do %>
+        <%= poetry_badge(variant: :success) { "Complete" } %>
+      <% end %>
+      <% card.with_footer do %>
+        <%= poetry_button(tag: :a, href: "#", variant: :outline, size: :sm) { "Manage repository" } %>
+      <% end %>
+    <% end %>
+
+    <%= poetry_card do |card| %>
+      <% card.with_title do %>
+        <span class="inline-flex items-center gap-3">
+          <span class="flex size-8 shrink-0 items-center justify-center rounded-full border border-border text-sm font-semibold text-muted-foreground">2</span>
+          Invite the team
+        </span>
+      <% end %>
+      <% card.with_description { "Invite teammates by email so they can start collaborating right away." } %>
+      <% card.with_action do %>
+        <%= poetry_badge(variant: :secondary) { "Not started" } %>
+      <% end %>
+      <% card.with_footer do %>
+        <%= poetry_button(tag: :a, href: "#", size: :sm) do |button| %>
+          <% button.with_leading { poetry_icon(name: :users) } %>
+          Invite teammates
+        <% end %>
+      <% end %>
+    <% end %>
+
+    <%= poetry_card do |card| %>
+      <% card.with_title do %>
+        <span class="inline-flex items-center gap-3">
+          <span class="flex size-8 shrink-0 items-center justify-center rounded-full border border-border text-sm font-semibold text-muted-foreground">3</span>
+          Create your first project
+        </span>
+      <% end %>
+      <% card.with_description { "Create a project to start organizing tasks and tracking progress." } %>
+      <% card.with_action do %>
+        <%= poetry_badge(variant: :secondary) { "Not started" } %>
+      <% end %>
+      <% card.with_footer do %>
+        <%= poetry_button(tag: :a, href: "#", size: :sm) do |button| %>
+          <% button.with_leading { poetry_icon(name: :plus) } %>
+          Create a project
+        <% end %>
+      <% end %>
+    <% end %>
+  </div>
+</div>

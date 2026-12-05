@@ -1,0 +1,499 @@
+{
+  "textStyles": [
+    {
+      "family": "Inter",
+      "weight": 400,
+      "size": 16.0,
+      "lineHeight": 24.0,
+      "letterSpacing": 0.0,
+      "id": "text/text-base/regular",
+      "name": "text-base/regular"
+    },
+    {
+      "family": "Inter",
+      "weight": 600,
+      "size": 16.0,
+      "lineHeight": 16.0,
+      "letterSpacing": 0.0,
+      "id": "text/text-base/semibold",
+      "name": "text-base/semibold"
+    },
+    {
+      "family": "Inter",
+      "weight": 500,
+      "size": 14.0,
+      "lineHeight": 20.0,
+      "letterSpacing": 0.0,
+      "id": "text/text-sm/medium",
+      "name": "text-sm/medium"
+    },
+    {
+      "family": "Inter",
+      "weight": 400,
+      "size": 14.0,
+      "lineHeight": 20.0,
+      "letterSpacing": 0.0,
+      "id": "text/text-sm/regular",
+      "name": "text-sm/regular"
+    },
+    {
+      "family": "Inter",
+      "weight": 500,
+      "size": 12.0,
+      "lineHeight": 16.0,
+      "letterSpacing": 0.0,
+      "id": "text/text-xs/medium",
+      "name": "text-xs/medium"
+    }
+  ],
+  "components": [
+    {
+      "id": "poetry/ui/button",
+      "code": {
+        "helper": "poetry_button",
+        "axes": {
+          "variant": {
+            "to": "style",
+            "default": "default"
+          },
+          "size": {
+            "to": "style",
+            "default": "default"
+          }
+        },
+        "texts": {
+          "Label": {
+            "to": "content"
+          }
+        }
+      },
+      "variants": [
+        {
+          "tree": {
+            "type": "FRAME"
+          }
+        }
+      ]
+    },
+    {
+      "id": "poetry/ui/badge",
+      "code": {
+        "helper": "poetry_badge",
+        "axes": {
+          "variant": {
+            "to": "style",
+            "default": "default"
+          }
+        },
+        "texts": {
+          "Label": {
+            "to": "content"
+          }
+        }
+      },
+      "variants": [
+        {
+          "tree": {
+            "type": "FRAME"
+          }
+        }
+      ]
+    },
+    {
+      "id": "poetry/ui/input",
+      "code": {
+        "helper": "poetry_input",
+        "axes": {
+          "state": {
+            "values": {
+              "disabled": {
+                "disabled": true
+              },
+              "invalid": {
+                "invalid": true
+              }
+            }
+          }
+        },
+        "texts": {
+          "Placeholder": {
+            "to": "option",
+            "name": "placeholder"
+          }
+        }
+      },
+      "variants": [
+        {
+          "tree": {
+            "type": "FRAME"
+          }
+        }
+      ]
+    },
+    {
+      "id": "poetry/ui/alert",
+      "code": {
+        "helper": "poetry_alert",
+        "block": "alert",
+        "axes": {
+          "variant": {
+            "to": "style",
+            "default": "default"
+          }
+        },
+        "texts": {
+          "Title": {
+            "to": "slot",
+            "name": "title"
+          },
+          "Description": {
+            "to": "content"
+          }
+        },
+        "swaps": {
+          "Icon": {
+            "name": "icon",
+            "argument": "name"
+          }
+        }
+      },
+      "variants": [
+        {
+          "tree": {
+            "type": "FRAME"
+          }
+        }
+      ]
+    },
+    {
+      "id": "poetry/ui/card",
+      "code": {
+        "helper": "poetry_card",
+        "block": "card",
+        "texts": {
+          "Title": {
+            "to": "slot",
+            "name": "title"
+          },
+          "Description": {
+            "to": "slot",
+            "name": "description"
+          }
+        },
+        "slots": {
+          "Content": {
+            "to": "content"
+          },
+          "Footer": {
+            "to": "slot",
+            "name": "footer"
+          }
+        }
+      },
+      "variants": [
+        {
+          "tree": {
+            "type": "FRAME",
+            "name": "card",
+            "x": 0,
+            "y": 0,
+            "w": 380,
+            "h": 196,
+            "sizing": {
+              "h": "FIXED",
+              "v": "HUG"
+            },
+            "fills": [
+              {
+                "r": 1.0,
+                "g": 1.0,
+                "b": 1.0,
+                "opacity": 1.0,
+                "var": "card"
+              }
+            ],
+            "strokes": [
+              {
+                "r": 0.898161,
+                "g": 0.898161,
+                "b": 0.898161,
+                "opacity": 1.0,
+                "var": "border"
+              }
+            ],
+            "strokeWeights": {
+              "t": 1.0,
+              "r": 1.0,
+              "b": 1.0,
+              "l": 1.0
+            },
+            "radius": {
+              "tl": 14.0,
+              "tr": 14.0,
+              "br": 14.0,
+              "bl": 14.0
+            },
+            "radiusVars": {
+              "tl": "radius-xl",
+              "tr": "radius-xl",
+              "br": "radius-xl",
+              "bl": "radius-xl"
+            },
+            "effects": [
+              {
+                "type": "DROP_SHADOW",
+                "color": {
+                  "r": 0.0,
+                  "g": 0.0,
+                  "b": 0.0,
+                  "a": 0.1
+                },
+                "x": 0.0,
+                "y": 1.0,
+                "blur": 3.0,
+                "spread": 0.0
+              },
+              {
+                "type": "DROP_SHADOW",
+                "color": {
+                  "r": 0.0,
+                  "g": 0.0,
+                  "b": 0.0,
+                  "a": 0.1
+                },
+                "x": 0.0,
+                "y": 1.0,
+                "blur": 2.0,
+                "spread": -1.0
+              }
+            ],
+            "clips": false,
+            "layout": {
+              "mode": "VERTICAL",
+              "primary": "MIN",
+              "counter": "MIN",
+              "gap": {
+                "value": 24.0,
+                "var": "spacing/6"
+              },
+              "padding": {
+                "t": 24.0,
+                "r": 0.0,
+                "b": 24.0,
+                "l": 0.0,
+                "vars": {
+                  "t": "spacing/6",
+                  "b": "spacing/6"
+                }
+              }
+            },
+            "children": [
+              {
+                "type": "FRAME",
+                "name": "card-header",
+                "x": 1,
+                "y": 25,
+                "w": 378,
+                "h": 42,
+                "sizing": {
+                  "h": "FILL",
+                  "v": "HUG"
+                },
+                "fills": [],
+                "clips": false,
+                "layout": {
+                  "mode": "VERTICAL",
+                  "primary": "MIN",
+                  "counter": "MIN",
+                  "gap": {
+                    "value": 6.0,
+                    "var": "spacing/1_5"
+                  },
+                  "padding": {
+                    "t": 0.0,
+                    "r": 24.0,
+                    "b": 0.0,
+                    "l": 24.0,
+                    "vars": {
+                      "r": "spacing/6",
+                      "l": "spacing/6"
+                    }
+                  }
+                },
+                "children": [
+                  {
+                    "type": "TEXT",
+                    "name": "card-title",
+                    "characters": "Notifications",
+                    "x": 25,
+                    "y": 23,
+                    "w": 98.31,
+                    "h": 20,
+                    "style": "text-base/semibold",
+                    "align": "LEFT",
+                    "fills": [
+                      {
+                        "r": 0.039388,
+                        "g": 0.039388,
+                        "b": 0.039388,
+                        "opacity": 1.0,
+                        "var": "card-foreground"
+                      }
+                    ],
+                    "sizing": {
+                      "h": "FILL",
+                      "v": "HUG",
+                      "wrap": true
+                    },
+                    "property": "Title"
+                  },
+                  {
+                    "type": "TEXT",
+                    "name": "card-description",
+                    "characters": "You have 3 unread messages.",
+                    "x": 25,
+                    "y": 48,
+                    "w": 198.75,
+                    "h": 17,
+                    "style": "text-sm/regular",
+                    "align": "LEFT",
+                    "fills": [
+                      {
+                        "r": 0.439024,
+                        "g": 0.439024,
+                        "b": 0.439024,
+                        "opacity": 1.0,
+                        "var": "muted-foreground"
+                      }
+                    ],
+                    "sizing": {
+                      "h": "FILL",
+                      "v": "HUG",
+                      "wrap": true
+                    },
+                    "property": "Description"
+                  }
+                ]
+              },
+              {
+                "type": "FRAME",
+                "name": "card-content",
+                "x": 1,
+                "y": 91,
+                "w": 378,
+                "h": 24,
+                "sizing": {
+                  "h": "FILL",
+                  "v": "HUG"
+                },
+                "fills": [],
+                "clips": false,
+                "layout": {
+                  "mode": "VERTICAL",
+                  "primary": "MIN",
+                  "counter": "MIN",
+                  "padding": {
+                    "t": 0.0,
+                    "r": 24.0,
+                    "b": 0.0,
+                    "l": 24.0,
+                    "vars": {
+                      "r": "spacing/6",
+                      "l": "spacing/6"
+                    }
+                  },
+                  "gap": {
+                    "value": 0
+                  }
+                },
+                "children": [
+                  {
+                    "type": "TEXT",
+                    "name": "text",
+                    "characters": "Choose what you want to hear about.",
+                    "x": 25,
+                    "y": 93,
+                    "w": 280.09,
+                    "h": 20,
+                    "style": "text-base/regular",
+                    "align": "LEFT",
+                    "fills": [
+                      {
+                        "r": 0.039388,
+                        "g": 0.039388,
+                        "b": 0.039388,
+                        "opacity": 1.0,
+                        "var": "card-foreground"
+                      }
+                    ],
+                    "sizing": {
+                      "h": "FILL",
+                      "v": "HUG",
+                      "wrap": true
+                    }
+                  }
+                ],
+                "slot": "Content"
+              },
+              {
+                "type": "FRAME",
+                "name": "card-footer",
+                "x": 1,
+                "y": 139,
+                "w": 378,
+                "h": 32,
+                "sizing": {
+                  "h": "FILL",
+                  "v": "HUG"
+                },
+                "fills": [],
+                "clips": false,
+                "layout": {
+                  "mode": "HORIZONTAL",
+                  "primary": "MIN",
+                  "counter": "CENTER",
+                  "gap": {
+                    "value": 0.0
+                  },
+                  "padding": {
+                    "t": 0.0,
+                    "r": 24.0,
+                    "b": 0.0,
+                    "l": 24.0,
+                    "vars": {
+                      "r": "spacing/6",
+                      "l": "spacing/6"
+                    }
+                  }
+                },
+                "children": [
+                  {
+                    "type": "INSTANCE",
+                    "name": "button",
+                    "component": "poetry/ui/button",
+                    "props": {
+                      "variant": "outline",
+                      "size": "sm"
+                    },
+                    "x": 25,
+                    "y": 139,
+                    "w": 72.47,
+                    "h": 32,
+                    "sizing": {
+                      "h": "HUG",
+                      "v": "FIXED"
+                    },
+                    "texts": {
+                      "Label": "Cancel"
+                    }
+                  }
+                ],
+                "slot": "Footer"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

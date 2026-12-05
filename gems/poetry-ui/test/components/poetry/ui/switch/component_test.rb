@@ -119,6 +119,16 @@ module Poetry
 
           assert_equal "Airplane mode", control["aria-label"]
         end
+
+        def test_a_switch_says_whether_it_is_on_and_a_blank_label_names_nothing
+          on = doc(render_switch(name: "alerts", checked: true)).css('[data-slot="switch"]').first
+          off = doc(render_switch(name: "alerts", label: " ")).css('[data-slot="switch"]').first
+
+          assert_equal [true, false, "true"], [on.key?("data-checked"), on.key?("data-unchecked"), on["aria-checked"]]
+          assert_equal [false, true, "false"],
+                       [off.key?("data-checked"), off.key?("data-unchecked"), off["aria-checked"]]
+          assert_equal [false, false], [off.key?("aria-label"), off.key?("aria-required")]
+        end
       end
     end
   end

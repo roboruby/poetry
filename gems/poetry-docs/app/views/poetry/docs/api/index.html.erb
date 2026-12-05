@@ -19,7 +19,7 @@
 
   <div class="grid gap-4 sm:grid-cols-2">
     <% @pages.each do |entry| %>
-      <%= poetry_card do |card| %>
+      <%= poetry_card(title_tag: :h2) do |card| %>
         <% card.with_title do %>
           <%= poetry_link(href: entry.path) { entry.title } %>
         <% end %>

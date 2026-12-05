@@ -1,0 +1,104 @@
+<%
+  # Status vocabulary shared by the service rows' badges and their 90-day bars.
+  status_meta = {
+    operational: { badge: :success, label: "Operational", bar: "bg-success" },
+    degraded: { badge: :warning, label: "Degraded performance", bar: "bg-warning" },
+    outage: { badge: :destructive, label: "Major outage", bar: "bg-destructive" },
+    maintenance: { badge: :info, label: "Under maintenance", bar: "bg-info" },
+  }.freeze
+
+  services = [
+    { name: "Payments API", uptime: "99.92%",
+      history: Array.new(59, :operational) + [:outage] + Array.new(28, :operational) + [:degraded, :degraded] },
+    { name: "Checkout", uptime: "99.95%",
+      history: Array.new(89, :operational) + [:degraded] },
+    { name: "Web Dashboard", uptime: "100.00%",
+      history: Array.new(90, :operational) },
+    { name: "Authentication", uptime: "99.97%",
+      history: Array.new(44, :operational) + [:outage] + Array.new(45, :operational) },
+    { name: "Webhooks", uptime: "99.99%",
+      history: Array.new(79, :operational) + [:maintenance] + Array.new(10, :operational) },
+  ]
+%>
+<div class="mx-auto max-w-4xl space-y-8 p-6">
+  <header class="flex flex-wrap items-end justify-between gap-4">
+    <div class="space-y-1">
+      <h1 class="text-2xl font-semibold tracking-tight">Meridian Status</h1>
+      <p class="text-sm text-muted-foreground">Live status and incident history for the Meridian platform.</p>
+    </div>
+    <%= poetry_button(tag: :a, href: "#subscribe", variant: :outline) { "Subscribe to updates" } %>
+  </header>
+
+  <%# Overall status banner: color-coded to the worst active state (two
+      services degraded by the incident below), never a bare neutral strip. %>
+  <section class="flex flex-wrap items-start gap-3 rounded-xl border border-warning/50 bg-warning/10 p-4" aria-labelledby="overall-status-title">
+    <%= poetry_icon(name: :"triangle-alert", class: "mt-0.5 size-5 shrink-0 text-warning") %>
+    <div class="min-w-0 flex-1 space-y-1">
+      <h2 id="overall-status-title" class="font-medium text-warning">Degraded performance</h2>
+      <p class="text-sm text-muted-foreground">Payments API and Checkout are experiencing degraded performance. A fix has been deployed and we're monitoring the results.</p>
+    </div>
+    <p class="shrink-0 text-xs text-muted-foreground tabular-nums">Updated 3 minutes ago</p>
+  </section>
+
+  <section class="space-y-4" aria-labelledby="services-title">
+    <div class="flex items-baseline justify-between gap-4">
+      <h2 id="services-title" class="text-lg font-semibold tracking-tight">Services</h2>
+      <p class="text-xs text-muted-foreground">90-day uptime</p>
+    </div>
+    <div class="divide-y rounded-xl border bg-card">
+      <% services.each do |service| %>
+        <% current = status_meta.fetch(service[:history].last) %>
+        <div class="flex flex-col gap-3 p-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <span class="text-sm font-medium"><%= service[:name] %></span>
+            <div class="flex items-center gap-3">
+              <span class="text-xs text-muted-foreground tabular-nums"><%= service[:uptime] %> uptime</span>
+              <%= poetry_badge(variant: current[:badge]) { current[:label] } %>
+            </div>
+          </div>
+          <div role="img" aria-label="<%= service[:name] %> uptime over the last 90 days, <%= service[:uptime] %>" class="flex items-stretch gap-0.5">
+            <% service[:history].each_with_index do |day, index| %>
+              <% days_ago = service[:history].length - 1 - index %>
+              <span aria-hidden="true" title="<%= days_ago.zero? ? "Today" : "#{days_ago} days ago" %>: <%= status_meta.fetch(day)[:label] %>" class="h-6 flex-1 rounded-sm <%= status_meta.fetch(day)[:bar] %>"></span>
+            <% end %>
+          </div>
+          <div class="flex items-center justify-between text-xs text-muted-foreground">
+            <span>90 days ago</span>
+            <span>Today</span>
+          </div>
+        </div>
+      <% end %>
+    </div>
+  </section>
+
+  <section class="space-y-4" aria-labelledby="incident-title">
+    <h2 id="incident-title" class="text-lg font-semibold tracking-tight">Active incident</h2>
+    <%= poetry_card(title_tag: :h3) do |card| %>
+      <% card.with_title { "Elevated error rates on the Payments API" } %>
+      <% card.with_description { "Affects Payments API, Checkout" } %>
+      <% card.with_action { poetry_badge(variant: :warning) { "Monitoring" } } %>
+      <%= poetry_timeline do |timeline| %>
+        <% timeline.with_item(title: "Detected", time: "10:02 UTC", completed: true) { "Automated monitoring detected an increase in Payments API error rates." } %>
+        <% timeline.with_item(title: "Investigating", time: "10:15 UTC", completed: true) { "We're investigating reports of failed payment confirmations during checkout." } %>
+        <% timeline.with_item(title: "Identified", time: "10:40 UTC", completed: true) { "The elevated errors were traced to a timeout in our payment processor integration. A fix is being deployed." } %>
+        <% timeline.with_item(title: "Monitoring", time: "11:05 UTC") { "A fix has been deployed. We're monitoring the Payments API error rate before marking this incident resolved." } %>
+      <% end %>
+    <% end %>
+  </section>
+
+  <section id="subscribe" class="space-y-4 rounded-xl border bg-muted/50 p-6" aria-labelledby="subscribe-title">
+    <div class="space-y-1">
+      <h2 id="subscribe-title" class="font-medium">Subscribe to updates</h2>
+      <p class="text-sm text-muted-foreground">Get an email the moment we post a new incident or maintenance window.</p>
+    </div>
+    <%= form_with(url: "#", method: :post, class: "flex flex-wrap items-end gap-3") do %>
+      <div class="space-y-1.5">
+        <%= poetry_label(for_id: "subscribe-email") { "Email address" } %>
+        <%= poetry_input_group(class: "w-64") do %>
+          <%= poetry_input_group_input(id: "subscribe-email", name: "email", type: "email", placeholder: "you@example.com") %>
+        <% end %>
+      </div>
+      <%= poetry_button(type: :submit) { "Subscribe" } %>
+    <% end %>
+  </section>
+</div>

@@ -202,6 +202,49 @@ module Poetry
           assert_includes bem, "poetry-ui-button--variant-destructive"
           assert_includes bem, "poetry-ui-button--size-icon-sm"
         end
+
+        def test_a_button_must_show_something_and_any_one_thing_is_enough
+          error = assert_raises(ArgumentError) { render_inline(Component.new(label: "Save")) }
+          shown = %i[with_leading with_trailing].map do |slot|
+            button = Component.new
+            button.public_send(slot) { slot.to_s }
+            render_inline(button).at_css("button").text.strip
+          end
+
+          assert_match(/\AButton renders nothing visible/, error.message)
+          assert_equal %w[with_leading with_trailing], shown
+          assert render_inline(Component.new(loading: true)).at_css('button[data-loading="true"]')
+        end
+
+        def test_a_link_is_asked_for_by_its_tag_or_by_an_href_and_a_blank_href_is_no_attribute
+          links = [{ tag: :a }, { href: "/docs" }, { tag: :a, href: " " }].map do |given|
+            Nokogiri::HTML5.fragment(render_button(**given)).at_css("a")
+          end
+
+          assert_equal([nil, "/docs", nil], links.map { |link| link["href"] })
+          assert_nil Nokogiri::HTML5.fragment(render_button).at_css("a")
+        end
+
+        def test_a_disabled_or_loading_link_says_so_and_goes_nowhere
+          links = [{ disabled: true }, { loading: true }].map do |given|
+            Nokogiri::HTML5.fragment(render_button(href: "/docs", **given)).at_css("a")
+          end
+
+          assert_equal([["true", nil], ["true", nil]], links.map { |link| [link["aria-disabled"], link["href"]] })
+        end
+
+        def test_a_blank_label_names_nothing
+          refute Nokogiri::HTML5.fragment(render_button(label: " ")).at_css("button").key?("aria-label")
+        end
+
+        def test_a_button_is_disabled_by_disabled_or_by_loading_and_says_it_is_busy_only_while_loading
+          states = [{}, { disabled: true }, { loading: true }].map do |given|
+            button = Nokogiri::HTML5.fragment(render_button(**given)).at_css("button")
+            [button.key?("disabled"), button.key?("data-loading"), button.key?("aria-busy")]
+          end
+
+          assert_equal [[false, false, false], [true, false, false], [true, true, true]], states
+        end
       end
     end
   end

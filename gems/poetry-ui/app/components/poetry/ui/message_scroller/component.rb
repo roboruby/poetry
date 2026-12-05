@@ -36,7 +36,13 @@ module Poetry
 
         # Projected into the registry, llms.txt, and the agent surface.
         AGENT_RULES = [
-          "Stream by UPDATING a row's text (morph/replace) - appending nodes per token re-announces the row to AT.",
+          "Stream by drawing the reply's ROW again with more of its text (a replace or a morph of the row), " \
+          "never by appending a node per token.",
+          "While a reply is being written, render its row with streaming: true " \
+          "(poetry_message_scroller_item(id:, streaming: true)), and render it once more without it when the " \
+          "reply ends or is stopped. A row drawn many times without it is read to a screen reader on every " \
+          "drawing; with it the transcript says once that a reply is being written and says the reply once, " \
+          "whole, when it is finished.",
           "Rows are poetry_message_scroller_item(id: message.id) - the id is how anchoring and Streams find " \
           "them; dom_id: gives the row a DOM id (dom_id(message)) for replace/morph streams.",
           "Append new turns with a Turbo Stream targeting the content element's dom id - content_id:, " \
@@ -58,8 +64,14 @@ module Poetry
           on :viewport do
             controller(:message_scroller) { target :viewport }
           end
+          # The log speaks for a reply being written through a
+          # controller of its own (see the row's streaming: mark).
           on :content do
             controller(:message_scroller) { target :content }
+            controller :reply_announcer do
+              register
+              value :replying, from: :replying_label
+            end
           end
           on :spacer do
             controller(:message_scroller) { target :spacer }
@@ -82,7 +94,10 @@ module Poetry
                                           "defaults to \"<id>-messages\"."
         option :auto_scroll, :boolean, default: true,
                                        doc: "Follows the newest message while the reader sits at the bottom; " \
-                                            "scrolling up releases the follow."
+                                            "scrolling up releases the follow. Composes with anchor: true " \
+                                            "turns - a new anchored turn holds at the reading line while its " \
+                                            "reply streams, and following takes over once the reply fills " \
+                                            "the viewport."
         option :default_scroll_position, :symbol, default: :end,
                                                   doc: "Where the viewport lands on connect: the newest message " \
                                                        "(:end), the oldest (:start), or the last anchor: true row " \
@@ -106,7 +121,9 @@ module Poetry
                                 values: %w[following-bottom free-scrolling
                                            anchored-to-message settling-jump] },
                "data-scrollable" => "overflow exists - carries which edges have room " \
-                                    "(start, end, or both as a space-separated pair)",
+                                    "(start, end, or both as a space-separated pair); end " \
+                                    "stays off while following the bottom, which is already " \
+                                    "closing the gap",
                "data-autoscrolling" => "a programmatic scroll is settling - the " \
                                        "follow-bottom release is suppressed while set",
                "data-pending-scroll" => "the opening-position hold - rendered for " \
@@ -130,6 +147,8 @@ module Poetry
                                       "the id is how anchoring and Streams find it",
              states: {
                "data-message-id" => "always - the row's message id",
+               "data-streaming" => "streaming: true - the row is a reply still being written; it is " \
+                                   "rendered aria-live=off, so no drawing of it is read out",
                "data-scroll-anchor" => "anchor: true - the turn the controller holds at " \
                                        "the reading line"
              }
@@ -155,6 +174,12 @@ module Poetry
         # the first paint never shows the top of the thread.
         def pending_scroll_attributes
           %i[end last-anchor].include?(default_scroll_position) ? { "data-pending-scroll" => "" } : {}
+        end
+
+        # What the transcript says when a reply starts being written.
+        # @api private
+        def replying_label
+          t("poetry.message_scroller.replying")
         end
 
         # The log's attributes with its wiring.

@@ -1,0 +1,20 @@
+<%# The /deferred guide, after its examples: what a morphing refresh
+    does to a region. %>
+<section class="flex flex-col gap-3">
+  <h2 class="text-lg font-medium" id="morphing-refreshes">Under a morphing refresh</h2>
+  <p class="max-w-2xl text-muted-foreground">
+    A page that refreshes by morphing (the setting
+    <%= poetry_link(href: optimistic_forms_path) { "optimistic forms" } %>
+    ask for) keeps a region as the reader left it. What the region loaded
+    stays on screen through the refresh, never the placeholder again, and
+    the region is then loaded once more and morphed in place: the server's
+    changes arrive, and an open disclosure or a half-typed value inside it
+    is still there. Nothing to set.
+  </p>
+  <ul class="max-w-2xl list-disc pl-5 text-muted-foreground">
+    <li>A region the reader has not reached yet loads when they reach it, as before the refresh.</li>
+    <li>A region the server stops rendering leaves the page.</li>
+    <li>A region whose <code class="text-foreground">src:</code> changed starts over from its placeholder.</li>
+    <li>A region showing its error card tries again.</li>
+  </ul>
+</section>

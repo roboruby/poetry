@@ -130,21 +130,24 @@ module Poetry
         attr_reader :option_set, :selected_value
 
         # An item with its value, disabled state, text value and keywords.
-        def initialize(option_set:, selected_value:, value:, **options)
+        # Its own options are named here, so only what is left reaches the
+        # element as attributes.
+        def initialize(option_set:, selected_value:, value:, disabled: false, text_value: nil, keywords: nil,
+                       filter_value: nil, always_render: false, **options)
           super(options)
           @option_set = option_set
           @selected_value = selected_value
           @value = value.to_s
-          @disabled = options.delete(:disabled) || false
-          @text_value = options.delete(:text_value)
-          @keywords = Array(options.delete(:keywords)).map(&:to_s)
-          @filter_value = options.delete(:filter_value)
-          @always_render = options.delete(:always_render) || false
+          @disabled = disabled
+          @text_value = text_value
+          @keywords = Array(keywords)
+          @filter_value = filter_value
+          @always_render = always_render
         end
 
         # Renders the option, registered in the set, marked selected when it matches the selection.
         def call
-          label_html = content || "".html_safe
+          label_html = content
           plain_label = (@text_value.presence || ActionView::Base.full_sanitizer.sanitize(label_html.to_s)).squish
           item_id, highlighted = option_set.register(value: @value, label: plain_label, disabled: @disabled)
 
@@ -153,14 +156,14 @@ module Poetry
           selected = if selected_value.is_a?(Array)
                        selected_value.include?(@value)
                      else
-                       selected_value.present? && @value == selected_value
+                       @value == selected_value
                      end
+          given = html_attributes
           attrs = {
             "id" => item_id, "data-slot" => "combobox-item", "role" => "option",
             "data-poetry-collection-item" => "", "data-value" => @value,
             "aria-selected" => selected.to_s,
-            "class" => Command::Style.css(:item, class: [Style.css(:item_fill),
-                                                         html_attributes.delete(:class)].compact.join(" "))
+            "class" => Command::Style.css(:item, class: [Style.css(:item_fill), given.delete(:class)])
           }.merge(stimulus_attributes(:command) do |command|
             command.with_action(:activate, on: :click)
             command.with_action(:pointer_highlight, on: :pointermove)
@@ -173,11 +176,11 @@ module Poetry
             attrs["aria-disabled"] = "true"
             attrs["data-disabled"] = ""
           end
-          attrs["data-text-value"] = @text_value if @text_value
+          attrs["data-text-value"] = @text_value
           attrs["data-keywords"] = @keywords.join(" ") if @keywords.any?
-          attrs["data-filter-value"] = @filter_value if @filter_value
+          attrs["data-filter-value"] = @filter_value
           attrs["data-always-render"] = "" if @always_render
-          content_tag(:div, Poetry::Core::HTML::Attributes.merged(attrs, html_attributes)) do
+          content_tag(:div, Poetry::Core::HTML::Attributes.merged(attrs, given)) do
             safe_join([content_tag(:span, label_html, "data-slot" => "combobox-item-text",
                                                       "class" => Style.css(:item_text)),
                        item_indicator])
@@ -226,13 +229,13 @@ module Poetry
 
         # Renders the group with its heading and items.
         def call
-          attrs = { "data-slot" => "combobox-group", "role" => "group", "aria-labelledby" => heading_id }
+          given = html_attributes
           # The group is unpadded and hookless (the list carries the
           # inset) - a class attribute only when the caller passes one.
-          classes = Style.css(:group, class: html_attributes.delete(:class))
-          attrs["class"] = classes if classes.present?
+          attrs = { "data-slot" => "combobox-group", "role" => "group", "aria-labelledby" => heading_id,
+                    "class" => Style.css(:group, class: given.delete(:class)) }
           attrs["data-always-render"] = "" if @always_render
-          content_tag(:div, Poetry::Core::HTML::Attributes.merged(attrs, html_attributes)) do
+          content_tag(:div, Poetry::Core::HTML::Attributes.merged(attrs, given)) do
             safe_join([heading_part, *items])
           end
         end
@@ -282,6 +285,11 @@ module Poetry
       #   end
       class Component < Poetry::Core::Component
         include Helpers
+
+        # The layers the JS activates on open: focus held inside, and
+        # Escape or an outside press to close.
+        use_behavior :focus_scope
+        use_behavior :dismissable
 
         # The trigger-bound ARIA surface: Field's control_attributes (and
         # bare aria-label usage) land on the TRIGGER - the combobox is the
@@ -355,14 +363,8 @@ module Poetry
               value :filter
               value :loop
             end
-            controller :popper do
-              register
-              value :side
-              value :align
-              value :side_offset
-              value :align_offset
-              value :avoid_collisions
-            end
+            behavior :popper, side: :option, align: :option, side_offset: :option, align_offset: :option,
+                              avoid_collisions: :option
           end
           on :trigger do
             controller :combobox do
@@ -536,8 +538,9 @@ module Poetry
                "data-empty" => "the filter pass left no visible item (engine-written; the empty " \
                                "part shows and the theme drops the list padding)"
              }
-        part "combobox-empty", "Zero-matches message - rendered hidden; the engine unhides it " \
-                               "when the filter pass leaves no visible items"
+        part "combobox-empty", "Zero-matches message (a disabled role=option, the one child a " \
+                               "listbox may hold besides a group) - rendered hidden; the engine " \
+                               "unhides it when the filter pass leaves no visible items"
         part "combobox-group", "role=group labelled by its heading - hidden by the engine when " \
                                "every member item is filtered out"
         part "combobox-label", "The group heading - styled, no ARIA role (the group " \
@@ -560,8 +563,9 @@ module Poetry
                                         "demo) - the parent item's data-selected absence hides it"
         part "combobox-separator", "Decorative divider (aria-hidden) - hidden by the engine " \
                                    "whenever the query is non-empty"
-        part "combobox-loading", "Pending affordance (role=status) - rendered hidden; the HOST " \
-                                 "unhides it around async refills"
+        part "combobox-loading", "Pending affordance (a disabled role=option, as the empty " \
+                                 "message is) - rendered hidden; the HOST unhides it around " \
+                                 "async refills"
         part "combobox-status", "The engine's sr-only polite result-count live region",
              states: {
                "data-zero" => "always - the localized zero-results template",
@@ -693,19 +697,21 @@ module Poetry
         # native options, chips).
         # @api private
         def selected_value
-          @selected_value ||= multiple ? selected_values : value.presence.to_s
+          @selected_value ||= multiple ? selected_values : value.to_s
         end
 
-        # The committed list (multiple mode; empty otherwise).
+        # The committed list (multiple mode; nil otherwise, where nothing reads it).
         # @api private
         def selected_values
-          @list_value || []
+          @list_value
         end
 
         # The committed option's label for the value display (single mode).
+        # No option carries a blank value or a list, so nothing chosen and a
+        # multiple combobox both find none.
         # @api private
         def selected_label
-          option_set.label_for(selected_value) if !multiple && selected_value.present?
+          option_set.label_for(selected_value)
         end
 
         # The serialization truth: a real <select> carrying
@@ -807,6 +813,7 @@ module Poetry
             "data-side" => side, "data-align" => align
           }
           attrs = element_attributes(:content, attrs)
+          attrs["data-chips"] = "true" if multiple
           attrs["hidden"] = true unless open
           attrs
         end
@@ -842,10 +849,9 @@ module Poetry
           }
           attrs = element_attributes(:input, attrs)
           # The source stamps chips mode on the popup (its min-width follows the field).
-          attrs["data-chips"] = "true" if multiple
           attrs["placeholder"] = search_placeholder if search_placeholder.present?
           attrs["disabled"] = true if disabled
-          attrs["aria-activedescendant"] = option_set.highlighted_id if option_set.highlighted_id
+          attrs["aria-activedescendant"] = option_set.highlighted_id
           attrs
         end
 
@@ -866,18 +872,24 @@ module Poetry
         end
 
         # Zero-matches message - rendered hidden; the engine unhides it
-        # when the filter pass leaves no visible items.
+        # when the filter pass leaves no visible items. A disabled option,
+        # as Command's is: a listbox may hold options and groups only. It
+        # carries an id, as every option does.
         # @api private
         def empty_part
           content_tag(:div, empty? ? empty : t("poetry.combobox.empty"),
-                      "data-slot" => "combobox-empty", "hidden" => true, "class" => Command::Style.css(:empty))
+                      "id" => "#{trigger_id}-empty", "data-slot" => "combobox-empty",
+                      "role" => "option", "aria-disabled" => "true",
+                      "hidden" => true, "class" => Command::Style.css(:empty))
         end
 
-        # Pending affordance (role=status) - rendered hidden; the HOST
-        # unhides it around async refills (Command's part, shared keys).
+        # Pending affordance - rendered hidden; the HOST unhides it around
+        # async refills (Command's part, shared keys). A disabled option
+        # for the reason the empty message is one.
         # @api private
         def loading_part
-          content_tag(:div, "data-slot" => "combobox-loading", "role" => "status",
+          content_tag(:div, "id" => "#{trigger_id}-loading", "data-slot" => "combobox-loading",
+                            "role" => "option", "aria-disabled" => "true",
                             "hidden" => true, "class" => Command::Style.css(:loading)) do
             safe_join([content_tag(:span, t("poetry.command.loading"), class: Command::Style.css(:sr_only)),
                        loading].compact)
@@ -925,9 +937,7 @@ module Poetry
 
         # The aria attributes pulled off the root for the trigger.
         def trigger_aria_attributes
-          TRIGGER_ARIA_KEYS.each_with_object({}) do |key, attrs|
-            attrs["aria-#{key}"] = @trigger_aria[key] unless @trigger_aria[key].nil?
-          end
+          TRIGGER_ARIA_KEYS.to_h { |key| ["aria-#{key}", @trigger_aria[key]] }
         end
 
         # The value DISPLAY: server-rendered selected-option label (no
@@ -969,12 +979,11 @@ module Poetry
         # text, holding the native remove button. nil value = the blank
         # skeleton the <template> ships for the controller.
         def chip_part(chip_value = nil)
-          label = chip_value && (option_set.label_for(chip_value) || chip_value)
+          label = option_set.label_for(chip_value) || chip_value
           attrs = {
-            "data-slot" => "combobox-chip", "tabindex" => "-1", "class" => css(:chip)
+            "data-slot" => "combobox-chip", "tabindex" => "-1", "class" => css(:chip),
+            "data-value" => chip_value, "aria-label" => label
           }
-          attrs["data-value"] = chip_value if chip_value
-          attrs["aria-label"] = label if label
           # aria-disabled is the truth AND the axe contrast exemption - a
           # div can't carry native disabled, so without it the dimmed chip
           # reads as failing text.
@@ -1031,7 +1040,7 @@ module Poetry
           attrs["data-popup-open"] = "" if open
           attrs["placeholder"] = placeholder if placeholder.present?
           attrs["disabled"] = true if disabled
-          attrs["aria-activedescendant"] = option_set.highlighted_id if open && option_set.highlighted_id
+          attrs["aria-activedescendant"] = option_set.highlighted_id if open
           attrs.merge!(inline_input_stimulus_attributes)
           attrs.merge!(trigger_aria_attributes)
           attrs
@@ -1062,12 +1071,12 @@ module Poetry
           # committed - the cleared state must serialize as "" (a native
           # select with no blank option cannot rest on nothing).
           if !multiple && (placeholder.present? || selected_label.nil? || show_clear)
-            rendered << tag.option(placeholder.to_s, value: "", selected: selected_label.nil? || nil)
+            rendered << tag.option(placeholder.to_s, value: "", selected: selected_label.nil?)
           end
           option_set.entries.each do |entry|
             rendered << tag.option(entry.label, value: entry.value,
-                                                selected: native_selected?(entry.value) || nil,
-                                                disabled: entry.disabled || nil)
+                                                selected: native_selected?(entry.value),
+                                                disabled: entry.disabled)
           end
           safe_join(rendered)
         end
@@ -1082,16 +1091,6 @@ module Poetry
         # Whether a value is selected in the native select.
         def native_selected?(entry_value)
           multiple ? selected_values.include?(entry_value) : entry_value == selected_value
-        end
-
-        # BOTH controllers build into ONE Attributes instance - a plain
-        # Hash#merge of two would overwrite data-controller instead of
-        # token-concatenating it (the Accordion lesson, via Select).
-        # multiple adds a THIRD: the command engine mounts on the ROOT (the
-        # inline input sits outside the popup, so the engine must scope
-        # over both) - single keeps it on the popup's command part.
-        def root_stimulus_attributes
-          stimulus_attributes_for(:root)
         end
 
         # The trigger's wiring.

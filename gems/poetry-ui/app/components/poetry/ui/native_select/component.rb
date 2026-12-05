@@ -105,7 +105,7 @@ module Poetry
           @selected = selected
           @select_aria = @html_attributes.keys.grep(/\Aaria-/).to_h { |key| [key, @html_attributes.delete(key)] }
           nested = @html_attributes.delete("aria")
-          nested.each { |key, value| @select_aria["aria-#{key}"] = value } if nested.is_a?(Hash)
+          @select_aria.merge!(nested.transform_keys { |key| "aria-#{key}" }) if nested.is_a?(Hash)
         end
 
         # The select element with its content.
@@ -119,7 +119,7 @@ module Poetry
 
           safe_join(Array(@options).map do |entry|
             label, value = entry.is_a?(Array) ? entry : [entry, entry]
-            tag.option(label, value: value, selected: value.to_s == @selected.to_s || nil,
+            tag.option(label, value: value, selected: value.to_s == @selected.to_s,
                               "data-slot": "native-select-option", class: css(:option))
           end)
         end

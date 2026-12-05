@@ -1,0 +1,46 @@
+<div class="flex min-h-dvh items-center justify-center bg-muted/30 p-6">
+  <div class="w-full max-w-sm space-y-6">
+    <div class="flex flex-col items-center gap-2 text-center">
+      <div class="flex size-10 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+        <%= poetry_icon(name: :"audio-waveform", class: "size-5") %>
+      </div>
+      <span class="text-sm font-medium text-muted-foreground">Meridian</span>
+    </div>
+
+    <%= poetry_card(title_tag: :h1) do |card| %>
+      <% card.with_title { "Sign in" } %>
+      <% card.with_description { "Enter your email and password to access your workspace." } %>
+      <% card.with_footer(class: "justify-center border-t") do %>
+        <p class="text-sm text-muted-foreground">
+          New here?
+          <%= poetry_link(href: "#", underline: :always) { "Request access" } %>
+        </p>
+      <% end %>
+
+      <%= form_with(url: "#", method: :post, class: "space-y-5") do %>
+        <div class="space-y-5">
+          <div class="space-y-2">
+            <%= poetry_label(for_id: "login-email") { "Email" } %>
+            <%= poetry_input(type: "email", id: "login-email", name: "email",
+                             placeholder: "you@company.com", required: true,
+                             autocomplete: "email") %>
+          </div>
+          <div class="space-y-2">
+            <div class="flex items-center justify-between gap-4">
+              <%= poetry_label(for_id: "login-password") { "Password" } %>
+              <%= poetry_link(href: "#", underline: :hover, class: "text-sm") { "Forgot password?" } %>
+            </div>
+            <%= poetry_input(type: "password", id: "login-password", name: "password",
+                             placeholder: "••••••••", required: true,
+                             autocomplete: "current-password") %>
+          </div>
+        </div>
+        <%= poetry_button(type: "submit", class: "w-full") { "Sign in" } %>
+      <% end %>
+
+      <%= poetry_field_separator do %>Or continue with<% end %>
+
+      <%= poetry_button(variant: :outline, href: "#", class: "w-full") { "Continue with SSO" } %>
+    <% end %>
+  </div>
+</div>

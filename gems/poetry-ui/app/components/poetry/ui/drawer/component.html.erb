@@ -1,7 +1,9 @@
 <%= element_tag(:div, **root_attributes) do %>
   <%= trigger %>
   <%= element_tag(:dialog, **dialog_attributes) do %>
-    <% if show_swipe_handle %>
+    <% if snap_points.present? %>
+      <%= element_tag(:button, nil, **handle_attributes) %>
+    <% elsif show_swipe_handle %>
       <div data-slot="drawer-swipe-handle" aria-hidden="true" class="<%= css(:handle) %>"></div>
     <% end %>
     <div data-slot="drawer-header" class="<%= css(:header) %>">

@@ -123,6 +123,16 @@ module Poetry
         end
       end
 
+      # The handle is grabbed through the DOM, and its grab area reaches
+      # into both panels: it lies over what they hold, or a positioned
+      # element in the panel after it takes that side of the grab area.
+      def test_the_handle_lies_over_what_the_panels_hold
+        handle = render_group.css('[data-slot="resizable-handle"]').first
+
+        assert_includes handle["class"].split, "z-10"
+        assert_includes handle["class"].split, "relative"
+      end
+
       def test_vertical_direction_flips_the_axis_tokens
         html = render_group(direction: :vertical, grip: true)
 

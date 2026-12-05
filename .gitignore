@@ -9,3 +9,10 @@
 .env
 .DS_Store
 /Gemfile.lock
+/gems/*/dist/
+# A mutation run in place (bin/mutation --here): mutineer cache, its hidden
+# mutant files, and the copy of a gem settings it reads
+# (tools/mutation/gems).
+.mutineer/
+.mutineer_mutant*
+.mutineer.yml

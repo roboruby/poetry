@@ -36,6 +36,15 @@ module Poetry
         assert_includes html, "Profile updated."
       end
 
+      def test_a_toast_with_no_description_has_no_description_part
+        builder = BuilderDouble.new
+        builder.poetry_toast(title: "Saved")
+        doc = render_inline(builder.appended)
+
+        assert_equal(["Saved"], doc.css('[data-slot="toast-title"]').map { |title| title.text.strip })
+        assert_empty doc.css('[data-slot="toast-description"]')
+      end
+
       def test_the_block_configures_slots_before_the_append
         builder = BuilderDouble.new
         builder.poetry_toast(title: "Message deleted") { |toast| toast.with_action { "Undo" } }

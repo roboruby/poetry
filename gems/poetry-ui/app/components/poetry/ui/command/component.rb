@@ -102,25 +102,29 @@ module Poetry
         attr_reader :item_set, :item_wiring
 
         # An item with its value, disabled state, keywords and filter value.
-        def initialize(item_set:, value:, item_wiring: {}, **options)
+        # Its own options are named here, so only what is left reaches the
+        # element as attributes.
+        def initialize(item_set:, value:, item_wiring: {}, disabled: false, keywords: nil, filter_value: nil,
+                       always_render: false, shortcut: nil, **options)
           super(options)
           @item_set = item_set
           @item_wiring = item_wiring
           @value = value.to_s
-          @disabled = options.delete(:disabled) || false
-          @keywords = Array(options.delete(:keywords)).map(&:to_s)
-          @filter_value = options.delete(:filter_value)
-          @always_render = options.delete(:always_render) || false
-          @shortcut = options.delete(:shortcut)
+          @disabled = disabled
+          @keywords = Array(keywords)
+          @filter_value = filter_value
+          @always_render = always_render
+          @shortcut = shortcut
         end
 
         # Renders the option, registered in the set, with its wiring and highlighted state.
         def call
           item_id, highlighted = item_set.register(value: @value, disabled: @disabled)
+          given = html_attributes
           attrs = {
             "id" => item_id, "data-slot" => "command-item", "role" => "option",
             "data-poetry-collection-item" => "", "data-value" => @value,
-            "class" => Style.css(:item, class: html_attributes.delete(:class))
+            "class" => Style.css(:item, class: given.delete(:class))
           }.merge(@item_wiring)
           attrs["data-highlighted"] = "" if highlighted
           if @disabled
@@ -128,9 +132,9 @@ module Poetry
             attrs["data-disabled"] = ""
           end
           attrs["data-keywords"] = @keywords.join(" ") if @keywords.any?
-          attrs["data-filter-value"] = @filter_value if @filter_value
+          attrs["data-filter-value"] = @filter_value
           attrs["data-always-render"] = "" if @always_render
-          content_tag(:div, Poetry::Core::HTML::Attributes.merged(attrs, html_attributes)) do
+          content_tag(:div, Poetry::Core::HTML::Attributes.merged(attrs, given)) do
             safe_join([label_part, shortcut_part].compact)
           end
         end
@@ -195,12 +199,13 @@ module Poetry
 
         # Renders the group with its heading and items.
         def call
+          given = html_attributes
           attrs = {
             "data-slot" => "command-group", "role" => "group", "aria-labelledby" => heading_id,
-            "class" => Style.css(:group, class: html_attributes.delete(:class))
+            "class" => Style.css(:group, class: given.delete(:class))
           }
           attrs["data-always-render"] = "" if @always_render
-          content_tag(:div, Poetry::Core::HTML::Attributes.merged(attrs, html_attributes)) do
+          content_tag(:div, Poetry::Core::HTML::Attributes.merged(attrs, given)) do
             safe_join([heading_part, *items])
           end
         end
@@ -338,10 +343,12 @@ module Poetry
                "data-empty" => "the filter pass left no visible item (controller-written; the empty " \
                                "part shows at the same moment)"
              }
-        part "command-empty", "Zero-matches message - rendered hidden; the controller unhides " \
-                              "it when the filter pass leaves no visible items"
-        part "command-loading", "Pending affordance (role=status) - rendered hidden; the HOST " \
-                                "toggles it (Turbo frame events), Command never does"
+        part "command-empty", "Zero-matches message (a disabled role=option, the one child a " \
+                              "listbox may hold besides a group) - rendered hidden; the controller " \
+                              "unhides it when the filter pass leaves no visible items"
+        part "command-loading", "Pending affordance (a disabled role=option, as the empty " \
+                                "message is) - rendered hidden; the HOST toggles it (Turbo frame " \
+                                "events), Command never does"
         part "command-group", "role=group labelled by its heading - hidden by the controller " \
                               "when every member item is filtered out",
              states: {
@@ -446,7 +453,7 @@ module Poetry
           attrs = element_attributes(:input, attrs)
           attrs["placeholder"] = placeholder if placeholder.present?
           attrs["disabled"] = true if disabled
-          attrs["aria-activedescendant"] = item_set.highlighted_id if item_set.highlighted_id
+          attrs["aria-activedescendant"] = item_set.highlighted_id
           attrs.merge!(input_aria_attributes)
           attrs
         end
@@ -462,19 +469,27 @@ module Poetry
         end
 
         # Zero-matches message - rendered hidden; the controller unhides it
-        # when the filter pass leaves no visible items. No role: the sr
-        # story rides the status live region.
+        # when the filter pass leaves no visible items. It is a disabled
+        # option: a listbox may hold options and groups and nothing else,
+        # and while nothing matches this is all the list shows. It is not
+        # an item (the controller finds those by slot), so no key lands on
+        # it; the count is still announced by the status live region. It
+        # carries an id, as every option does.
         # @api private
         def empty_part
           content_tag(:div, empty? ? empty : t("poetry.command.empty"),
-                      "data-slot" => "command-empty", "hidden" => true, "class" => css(:empty))
+                      "id" => "#{base_id}-empty", "data-slot" => "command-empty",
+                      "role" => "option", "aria-disabled" => "true",
+                      "hidden" => true, "class" => css(:empty))
         end
 
-        # Pending affordance (role=status) - rendered hidden; the HOST
-        # toggles it.
+        # Pending affordance - rendered hidden; the HOST toggles it. A
+        # disabled option for the reason the empty message is one: shown,
+        # it is a child of the listbox.
         # @api private
         def loading_part
-          content_tag(:div, "data-slot" => "command-loading", "role" => "status",
+          content_tag(:div, "id" => "#{base_id}-loading", "data-slot" => "command-loading",
+                            "role" => "option", "aria-disabled" => "true",
                             "hidden" => true, "class" => css(:loading)) do
             safe_join([content_tag(:span, t("poetry.command.loading"), class: css(:sr_only)),
                        loading].compact)
@@ -522,9 +537,7 @@ module Poetry
 
         # The aria attributes pulled off the root for the input.
         def input_aria_attributes
-          INPUT_ARIA_KEYS.each_with_object({}) do |key, attrs|
-            attrs["aria-#{key}"] = @input_aria[key] unless @input_aria[key].nil?
-          end
+          INPUT_ARIA_KEYS.to_h { |key| ["aria-#{key}", @input_aria[key]] }
         end
 
         # The wiring every item carries, memoized.

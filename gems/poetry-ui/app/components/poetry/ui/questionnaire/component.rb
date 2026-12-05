@@ -191,13 +191,17 @@ module Poetry
           __vc_with_progress(&)
         end
 
-        # Evaluates the composition block, then raises without items.
+        # Evaluates the composition block, then raises without an item to show.
         # @api private
         def before_render
           # Evaluate the composition block first - with_item is hand-rolled
           # (not a VC slot), so nothing else forces the block this early.
           content
           raise ArgumentError, "Questionnaire needs at least one with_item" if item_models.empty?
+          # One question always shows, and the buttons are chosen for it.
+          return unless enabled_items.empty?
+
+          raise ArgumentError, "Questionnaire needs at least one with_item that is not disabled"
         end
 
         # Adds one question. name: is the param key, title: the visible
@@ -229,15 +233,16 @@ module Poetry
         # The items that are not disabled, in document order.
         def enabled_items = item_models.reject(&:disabled)
 
-        # The item open first: the default item when it names an enabled one, else the first enabled item.
+        # The item open first: the default item when it names an enabled one
+        # (a name given as a Symbol is the same name), else the first enabled item.
         def active_item
-          @active_item ||= enabled_items.find { |item| item.name == default_item } ||
+          @active_item ||= enabled_items.find { |item| item.name.to_s == default_item } ||
                            enabled_items.first
         end
 
         # The active item's position among the enabled ones.
         # @api private
-        def active_index = enabled_items.index(active_item) || 0
+        def active_index = enabled_items.index(active_item)
 
         # Whether the active item is the first.
         # @api private
@@ -335,9 +340,7 @@ module Poetry
           }
           attrs[choice.checked ? "data-checked" : "data-unchecked"] = ""
           attrs["data-disabled"] = "" if choice.disabled || item.disabled
-          if (key = shortcut_for(item, index))
-            attrs["data-shortcut"] = key
-          end
+          attrs["data-shortcut"] = shortcut_for(item, index)
           attrs
         end
 

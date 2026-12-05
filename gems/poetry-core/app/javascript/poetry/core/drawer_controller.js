@@ -1,11 +1,16 @@
 import DialogController from "@poetry/controllers/dialog_controller"
+import { announce } from "@poetry/controllers/helpers/announce"
 import { isImeKeydown } from "@poetry/controllers/helpers/escape"
 import { enterPresence, exitPresence } from "@poetry/controllers/helpers/presence"
 
 const SWIPE_SLOP = 4 // px before a drag counts (clicks stay clicks)
 const DISMISS_PROGRESS = 0.5 // released past halfway -> dismiss
 const DISMISS_VELOCITY = 0.5 // px/ms toward dismissal -> flick-dismiss
+const STATIONARY_PX = 1 // a move shorter than this is a stationary sample
+const MIN_SAMPLE_MS = 4 // near-simultaneous samples cannot spike the velocity
+const MAX_VELOCITY_AGE_MS = 80 // a release after a hold carries no flick
 const MIN_STRENGTH = 0.25 // even a full swipe animates the remainder briefly
+const PRESS_CLICK_MS = 500 // a click this soon after a press on the handle is that press's own
 
 const INTERACTIVE = "button, a[href], input, select, textarea, [contenteditable], [role=button]"
 const HANDLE = '[data-slot="drawer-swipe-handle"]'
@@ -30,8 +35,15 @@ const HANDLE = '[data-slot="drawer-swipe-handle"]'
  *     a snap-back or a dismissal whose exit duration scales with
  *     --drawer-swipe-strength (mostly-swiped closes fast).
  *
+ * A sheet with snap points rests at preset heights, and a drag is never
+ * the only way between them: its handle is a button. A press, Enter or
+ * Space moves the sheet to the next point and from the highest back to
+ * the first, the arrows, Home and End move it a point at a time, each
+ * move is said to a screen reader, and a control that takes focus below
+ * the window raises the sheet to its highest point.
+ *
  * Deferred with the rest of the stack machinery (see the Drawer style):
- * snap points, nested-drawer stacking, and bleed.
+ * nested-drawer stacking, and bleed.
  */
 export default class DrawerController extends DialogController {
   static values = {
@@ -47,10 +59,16 @@ export default class DrawerController extends DialogController {
     // full-height (the dictionary's data-snap-points sizing) and
     // --drawer-snap-point-offset hides the rest; opens at the first
     // point, drags move between points, below the first dismisses.
-    snapPoints: { type: Array, default: [] }
+    snapPoints: { type: Array, default: [] },
+    // What a screen reader hears when the sheet moves to another snap
+    // point; {point} and {count} are filled in ("Height 2 of 3").
+    snapAnnouncement: { type: String, default: "" }
   }
 
   #swipe = null
+  // When a press on the handle last moved the sheet: the click the browser
+  // fires after that press is the same act, and is not counted twice.
+  #pressStepAt = -Infinity
   // Where the last press landed (inside the panel or on the backdrop) -
   // the click that follows a press is never a backdrop dismissal when the
   // press started inside, however far the pointer travelled since.
@@ -162,16 +180,18 @@ export default class DrawerController extends DialogController {
 
     // A drag may start on the handle ALWAYS; elsewhere it must not steal
     // from controls or from content that still scrolls toward the gesture.
-    if (!target.closest(HANDLE)) {
+    const onHandle = Boolean(target.closest(HANDLE))
+    if (!onHandle) {
       if (target.closest(INTERACTIVE)) return
       if (this.#scrollBlocks(target)) return
     }
 
     this.#swipe = {
+      onHandle,
       pointerId: event.pointerId,
       startX: event.clientX, startY: event.clientY,
       lastPosition: this.#along(event), lastTime: event.timeStamp,
-      velocity: 0, movement: 0, dragging: false
+      velocity: 0, movement: 0, dragging: false, stationary: false
     }
     this.dialogTarget.setPointerCapture(event.pointerId)
   }
@@ -201,11 +221,21 @@ export default class DrawerController extends DialogController {
       this.dialogTarget.setAttribute("data-swiping", "")
     }
 
+    const position = this.#along(event)
     const elapsed = event.timeStamp - swipe.lastTime
     if (elapsed > 0) {
-      swipe.velocity = (this.#sign() * (this.#along(event) - swipe.lastPosition)) / elapsed
-      swipe.lastPosition = this.#along(event)
-      swipe.lastTime = event.timeStamp
+      // Some Android devices send one stationary move just before the
+      // release: skip a single one so it cannot zero a real flick (a
+      // second in a row is a hold and does zero it - Base UI #5658).
+      const stationary = Math.abs(position - swipe.lastPosition) < STATIONARY_PX
+      const skip = stationary && !swipe.stationary
+      swipe.stationary = stationary
+
+      if (!skip) {
+        swipe.velocity = (this.#sign() * (position - swipe.lastPosition)) / Math.max(elapsed, MIN_SAMPLE_MS)
+        swipe.lastPosition = position
+        swipe.lastTime = event.timeStamp
+      }
     }
 
     swipe.movement = movement
@@ -225,7 +255,18 @@ export default class DrawerController extends DialogController {
     if (!swipe || event.pointerId !== swipe.pointerId) return
 
     this.#swipe = null
-    if (!swipe.dragging) return
+    if (!swipe.dragging) {
+      // A press on the handle that never became a drag is a click on it.
+      // The dialog holds the pointer, so the browser's own click may not
+      // reach the handle: the press is answered here.
+      if (swipe.onHandle && this.#snapping() && !this.#closing) {
+        this.#pressStepAt = performance.now()
+        this.#moveToSnap(this.#nextSnap())
+      }
+      return
+    }
+    // The last moving sample is stale after a hold: no flick.
+    if (event.timeStamp - swipe.lastTime > MAX_VELOCITY_AGE_MS) swipe.velocity = 0
     if (this.#snapping()) return this.#settleSnap(swipe)
 
     const progress = swipe.movement / this.#size()
@@ -260,6 +301,58 @@ export default class DrawerController extends DialogController {
 
   // --- snap points -----------------------------------------------------------
 
+  /**
+   * The handle's click action: moves the sheet to its next snap point, and
+   * from the highest back to the first. Enter and Space on the handle
+   * arrive here as a click, and so does an assistive technology's press. A
+   * pointer's press was answered when it was released, so the click that
+   * follows it is let go.
+   *
+   * @param {Event} [event] - the click
+   */
+  stepSnap(event) {
+    if (!this.#snapping() || this.#closing) return
+    if (event && performance.now() - this.#pressStepAt < PRESS_CLICK_MS) return
+
+    this.#moveToSnap(this.#nextSnap())
+  }
+
+  /**
+   * The handle's keydown action: the up arrow raises the sheet a point and
+   * the down arrow lowers it, Home rests it at the first point and End at
+   * the highest. No key takes it past either end, so none dismisses it.
+   *
+   * @param {KeyboardEvent} event
+   */
+  snapKeydown(event) {
+    if (!this.#snapping() || this.#closing) return
+
+    const last = this.snapPointsValue.length - 1
+    const target = { ArrowUp: this.#snapIndex + 1, ArrowDown: this.#snapIndex - 1, Home: 0, End: last }[event.key]
+    if (target === undefined) return
+
+    event.preventDefault()
+    this.#moveToSnap(Math.min(last, Math.max(0, target)))
+  }
+
+  /**
+   * The dialog's focusin action on a sheet with snap points: a control
+   * that takes focus below the window is brought into view by raising the
+   * sheet to its highest point. The part of a sheet under the window
+   * cannot be scrolled to, so focus there would go unseen.
+   *
+   * @param {FocusEvent} event
+   */
+  revealFocused(event) {
+    if (!this.#snapping() || this.#closing) return
+
+    const target = event.target instanceof Element ? event.target : null
+    if (!target || target.closest(HANDLE)) return
+    if (target.getBoundingClientRect().bottom <= window.innerHeight) return
+
+    this.#moveToSnap(this.snapPointsValue.length - 1)
+  }
+
   #snapping() {
     return this.directionValue === "down" && this.snapPointsValue.length > 0
   }
@@ -293,6 +386,34 @@ export default class DrawerController extends DialogController {
   #applySnap(index) {
     this.#snapIndex = index
     this.dialogTarget.style.setProperty("--drawer-snap-point-offset", `${this.#snapOffsets()[index]}px`)
+    this.dialogTarget.setAttribute("data-snap-index", String(index))
+  }
+
+  /**
+   * The point after the current one; after the highest, the first.
+   *
+   * @returns {number} a snap point's index
+   */
+  #nextSnap() {
+    return (this.#snapIndex + 1) % this.snapPointsValue.length
+  }
+
+  /**
+   * Rests the sheet at a point without a drag and says so. The
+   * transition is the one a released drag settles with.
+   *
+   * @param {number} index - the snap point to rest at
+   */
+  #moveToSnap(index) {
+    if (index === this.#snapIndex) return
+
+    this.#applySnap(index)
+    this.#writeSwipeVars(0)
+
+    const words = this.snapAnnouncementValue
+    if (words === "") return
+
+    announce(words.replace("{point}", String(index + 1)).replace("{count}", String(this.snapPointsValue.length)))
   }
 
   // Release physics between points: a flick moves one point in its
@@ -371,6 +492,7 @@ export default class DrawerController extends DialogController {
     dialog.style.removeProperty("--drawer-swipe-progress")
     dialog.style.removeProperty("--drawer-swipe-strength")
     dialog.style.removeProperty("--drawer-snap-point-offset")
+    dialog.removeAttribute("data-snap-index")
     dialog.removeAttribute("data-swiping")
   }
 

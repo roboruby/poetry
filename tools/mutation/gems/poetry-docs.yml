@@ -1,0 +1,22 @@
+# poetry-docs's own settings for bin/mutation (tools/mutation/settings.rb).
+#
+# Which tests may judge each source. Only the library files (app/lib) are
+# mapped; a run of anything else in this gem says it was left out.
+tests:
+  # Every test but one. test/controllers/docs_controller_test.rb renders the
+  # whole site and takes two minutes and more alone, longer than the limit of
+  # one mutant: every mutant it reached and did not kill would read as timed
+  # out. It is the only controller test whose name begins with d, which is
+  # how the last line leaves it out. Measured 2026-12-02 on eval_ledger.rb
+  # and plugin_bundle.rb (165 mutants): the same verdict on every mutant
+  # with these 35 test files as with all 36, in five minutes.
+  - sources: "app/lib/**/*.rb"
+    tests:
+      - "test/*_test.rb"
+      - "test/assets/**/*_test.rb"
+      - "test/lib/**/*_test.rb"
+      - "test/controllers/[!d]*_test.rb"
+
+# Not mapped: the controllers, their concerns and the helpers. The whole-site
+# test is what judges them (measured 2026-12-02 on 37 controller mutants: 23
+# killed with it, 8 without, at three to seven minutes a mutant).

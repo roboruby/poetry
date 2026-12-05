@@ -74,6 +74,116 @@ module Poetry
           assert_equal({ color: %i[red gray], size: %i[sm lg] }, build_resolver.variant_options)
         end
 
+        def test_a_copy_carries_the_whole_dictionary
+          copy = build_resolver.dup
+
+          assert_equal build_resolver.render(color: :red, size: :lg), copy.render(color: :red, size: :lg)
+          assert_equal build_resolver.render(:icon), copy.render(:icon)
+          assert_equal build_resolver.digest, copy.digest
+        end
+
+        def test_what_a_copy_gains_never_reaches_the_original
+          original = build_resolver
+          copy = original.dup
+          copy.base("rounded").element(:icon, "text-red-600")
+
+          assert_equal build_resolver.render, original.render
+          assert_equal build_resolver.render(:icon), original.render(:icon)
+          assert_includes copy.render, "rounded"
+          assert_includes copy.render(:icon), "text-red-600"
+        end
+
+        # A render keeps its root classes for the next one; a declaration
+        # made since has to show in it.
+        def test_a_declaration_made_after_a_render_shows_in_the_next
+          resolver = Resolver.new.base("p-4").variant(:size, sm: "text-sm")
+
+          assert_equal "p-4", resolver.render(size: :lg, tone: :loud)
+
+          resolver.base("rounded")
+
+          assert_equal "p-4 rounded", resolver.render(size: :lg, tone: :loud)
+
+          resolver.variant(:size, lg: "text-lg")
+
+          assert_equal "p-4 rounded text-lg", resolver.render(size: :lg, tone: :loud)
+
+          resolver.compound({ size: :lg, tone: :loud }, "font-bold")
+
+          assert_equal "p-4 rounded text-lg font-bold", resolver.render(size: :lg, tone: :loud)
+        end
+
+        # A variant keyed on nil is the one for a value given as nothing; a
+        # variant not asked about at all adds nothing.
+        def test_a_variant_not_asked_about_adds_nothing_where_one_asked_with_nil_does
+          resolver = Resolver.new.base("p-4").variant(:size, nil => "text-base", sm: "text-sm")
+
+          assert_equal "p-4", resolver.render
+          assert_equal "p-4 text-base", resolver.render(size: nil)
+        end
+
+        def test_the_merger_is_handed_the_classes_that_apply_and_nothing_else
+          resolver, merged = resolver_with_a_recording_merger
+
+          resolver.render(color: :blue, size: :sm)
+          resolver.render(:icon)
+          resolver.render(:icon, extra: "size-6")
+
+          assert_equal [["inline-flex items-center", "text-sm"], ["size-4 shrink-0"], ["size-4 shrink-0", "size-6"]],
+                       merged
+        end
+
+        # The digest is of the dictionary, not of the order it was declared in.
+        def test_the_digest_is_the_same_whatever_order_the_dictionary_was_declared_in
+          forwards = Resolver.new.base("p-4")
+                             .element(:icon, "size-4").element(:label, "truncate")
+                             .variant(:color, red: "text-red-600", gray: "text-gray-600")
+                             .variant(:size, sm: "text-sm", lg: "text-lg")
+                             .compound({ color: :red, size: :lg }, "font-bold")
+          backwards = Resolver.new.base("p-4")
+                              .element(:label, "truncate").element(:icon, "size-4")
+                              .variant(:size, lg: "text-lg", sm: "text-sm")
+                              .variant(:color, gray: "text-gray-600", red: "text-red-600")
+                              .compound({ size: :lg, color: :red }, "font-bold")
+
+          assert_equal forwards.digest, backwards.digest
+          refute_equal forwards.digest, backwards.variant(:size, xl: "text-xl").digest
+        end
+
+        def test_names_are_read_as_symbols_and_classes_as_strings_however_they_are_given
+          given = Resolver.new.base(:block).element("icon", :truncate).variant("size", sm: :italic)
+                          .variant(:color, red: "uppercase").compound({ "size" => :sm, "color" => :red }, :underline)
+          plain = Resolver.new.base("block").element(:icon, "truncate").variant(:size, sm: "italic")
+                          .variant(:color, red: "uppercase").compound({ size: :sm, color: :red }, "underline")
+
+          assert_equal "block italic uppercase underline", given.render(size: :sm, color: :red)
+          assert_equal %w[truncate truncate], [given.render("icon"), given.render(:icon)]
+          assert_equal %w[block truncate italic uppercase underline], given.all_classes
+          assert_equal plain.digest, given.digest
+        end
+
+        def test_a_class_named_twice_is_listed_once
+          assert_equal %w[p-4 flex], Resolver.new.base("p-4 flex").element(:icon, "flex").all_classes
+        end
+
+        def test_the_digest_is_twelve_characters_and_follows_a_compound_s_criteria_and_classes
+          dictionary = lambda do |criteria, classes|
+            Resolver.new.base("p-4").variant(:color, red: "a", gray: "b").variant(:size, lg: "c")
+                    .compound(criteria, classes)
+          end
+          digest = dictionary.call({ color: :red, size: :lg }, "font-bold").digest
+
+          assert_match(/\A\h{12}\z/, digest)
+          refute_equal digest, dictionary.call({ color: :red, size: :lg }, "font-black").digest
+          refute_equal digest, dictionary.call({ color: :gray, size: :lg }, "font-bold").digest
+        end
+
+        def test_a_compound_of_one_key_is_refused_in_words
+          error = assert_raises(ArgumentError) { Resolver.new.compound({ color: :red }, "x") }
+
+          assert_equal "compound criteria must name at least two variant keys", error.message
+        end
+
         def test_dup_isolates_the_copy_from_the_original
           original = build_resolver
           copy = original.dup
@@ -83,6 +193,19 @@ module Poetry
           assert_nil original.variants[:color][:blue]
           refute_includes original.bases, "rounded"
           assert_equal "text-blue-600", copy.variants[:color][:blue]
+        end
+
+        private
+
+        # The usual resolver, owned by something whose merger records what
+        # it is handed: the resolver, and each call's classes.
+        def resolver_with_a_recording_merger
+          merged = []
+          merger = Object.new
+          merger.define_singleton_method(:merge) { |*classes| (merged << classes) && classes.join(" ") }
+          resolver = build_resolver
+          resolver.owner = Struct.new(:merger).new(merger)
+          [resolver, merged]
         end
       end
     end

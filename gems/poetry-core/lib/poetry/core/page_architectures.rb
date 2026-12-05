@@ -15,7 +15,7 @@ module Poetry
     # building the page - it is the answer to "what does a real <kind of>
     # screen need", stated once, correctly.
     #
-    # SEED: this ships the archetypes anchored to poetry's eight blocks plus
+    # SEED: this ships the archetypes anchored to poetry's nine blocks plus
     # the universal page types every app needs. It is deliberately a seed
     # (the target is ~50); it grows as blocks and evidence
     # accrue. A brief that matches nothing is told so and routed to compose
@@ -76,8 +76,9 @@ module Poetry
                            chrome home analytics metrics],
           "sections" => ["Sidebar (primary nav, current section marked)",
                          "Top bar (breadcrumb + user menu + global actions)",
-                         "A KPI row (Stat cards, one number each)",
-                         "Content panels (charts, recent activity, tables) on a grid"],
+                         "A KPI band (one bordered row of Stats, a divider between them)",
+                         "Content panels (charts, recent activity, tables) on a grid - the `dashboard` " \
+                         "block is this content, composed into the shell"],
           "states" => ["First run: zero data - each panel shows its own empty state, not a blank grid",
                        "Loading: skeleton the panels independently so the shell stays put",
                        "Collapsed sidebar on narrow viewports (the shell owns the breakpoint)"],
@@ -86,6 +87,30 @@ module Poetry
                            "Deep nav: mark the active trail, do not just highlight the leaf"],
           "components" => %w[sidebar breadcrumb avatar card separator button icon stat],
           "block" => "app-shell"
+        },
+        {
+          "name" => "analytics-overview",
+          "title" => "Overview / analytics page",
+          "purpose" => "The numbers a team checks first, then the records and the events behind them.",
+          "keywords" => %w[overview analytics metrics numbers headline kpi stats summary progress activity
+                           velocity recent report reporting insights trends],
+          "sections" => ["Page header (what period, when it was updated, a range control, export)",
+                         "A KPI band: the headline numbers in one bordered row, each with its change " \
+                         "and a Sparkline of its trend",
+                         "The records behind the numbers as a Table (owner, status, progress, due)",
+                         "A recent-activity feed that names who did what, and when"],
+          "states" => ["Each number says which way it moved and against what (delta + the comparison)",
+                       "A row's status and its progress bar are one state: the bar takes the badge's variant",
+                       "First run: no data yet - each panel shows its own empty state",
+                       "Stale data: say when the numbers were last updated"],
+          "edge_cases" => ["Down can be the good direction (overdue items, churn): sentiment follows " \
+                           "meaning, not the arrow",
+                           "Records that share fields are a Table - a stack of cards hides the comparison",
+                           "Four identical stat cards read as a wall; one bordered band reads as one region",
+                           "A reader judges this screen by how much it shows at once: prefer real columns " \
+                           "(tasks 36 / 50, due Dec 5) to a sentence per record"],
+          "components" => %w[stat sparkline card table badge progress avatar button icon link],
+          "block" => "dashboard"
         },
         {
           "name" => "settings",
@@ -195,9 +220,10 @@ module Poetry
                        "The current plan is marked when signed in ('Your plan'), its CTA disabled"],
           "edge_cases" => ["Exactly one card is emphasized - two 'most popular' badges is a hierarchy bug",
                            "Equal-height cards regardless of feature-list length",
-                           "The recommended card's button is the only filled primary in the row"],
-          "components" => %w[card badge button separator icon link toggle_group],
-          "block" => "top-nav"
+                           "The recommended card sits on the inverted primary surface, so its own button " \
+                           "is :secondary - a default button there is the surface's color"],
+          "components" => %w[card badge button separator icon link accordion],
+          "block" => "pricing"
         },
         {
           "name" => "auth",
@@ -268,6 +294,28 @@ module Poetry
                            "Editing routes to the settings archetype, it does not inline every field"],
           "components" => %w[avatar metadata_list badge card button separator icon link],
           "block" => "section-card"
+        },
+        {
+          "name" => "assistant-chat",
+          "title" => "Assistant chat",
+          "purpose" => "A conversation with an assistant or agent: the person writes, the reply arrives " \
+                       "as it is written, and the transcript is the page.",
+          "keywords" => %w[chat assistant conversation messages message ai agent copilot llm prompt
+                           composer thread ask support bot chatbot],
+          "sections" => ["A panel header (who the person is talking to, a way to start over)",
+                         "The transcript (the person at the end, the assistant at the start: steps, then words)",
+                         "A welcome with suggested prompts, in place of an empty transcript",
+                         "The composer (a growing field, and a Send that turns into Stop while a reply runs)"],
+          "states" => ["Empty: the welcome and its prompts, not a blank panel",
+                       "Running: Stop in place of Send, and the reply shown as begun (a running step, a spinner)",
+                       "Streaming: the reply's row replaced as its text grows, the newest line kept in view",
+                       "Stopped or failed: the partial reply kept, a line saying what happened, Send back"],
+          "edge_cases" => ["A draft typed during a reply survives it: redraw the action slot, never the form",
+                           "A reload in the middle of a reply still shows Stop: the server holds the state",
+                           "A message sent while a reply runs is refused by the server, not only by the button",
+                           "A wide table or a long line of code scrolls in its own box, not the transcript"],
+          "components" => %w[message_scroller message bubble trace markdown composer button icon],
+          "block" => "chat"
         }
       ].freeze
 

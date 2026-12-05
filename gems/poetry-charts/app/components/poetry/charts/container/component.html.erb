@@ -1,4 +1,4 @@
 <%= element_tag(:div, **root_attributes) do %>
-  <% if (css_text = theme_css) %><style><%= css_text.html_safe %></style><% end %>
+  <% if (css_text = theme_css) %><%= element_tag(:style, css_text.html_safe, nonce: style_nonce) %><% end %>
   <%= content %>
 <% end %>

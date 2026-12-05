@@ -34,7 +34,11 @@ directly for a quick route or a lone component.
 2. **Status color-coding.** Encode state with the status vocabulary
    (Badge `success` / `warning` / `info` / `destructive`), consistently:
    the same state always gets the same variant, and one treatment family
-   per surface - solid and soft pills never mix in one table.
+   per surface - solid and soft pills never mix in one table. Carry the
+   state past the badge: a Progress bar beside a status badge takes that
+   badge's `variant:`, and a status dot or icon takes the same token
+   (`bg-warning`, `text-success`). A row whose pill is green and whose
+   bar is the default color reads as two states.
 3. **Contextual framing.** A section that IS the page's subject keeps its
    container and breathing room (`mx-auto max-w-* p-6`); a bare component
    at the viewport origin reads cramped. Drop the wrapper only when
@@ -54,8 +58,33 @@ directly for a quick route or a lone component.
   link. Two filled primary buttons side-by-side is a hierarchy bug.
 - Secondary copy goes `text-muted-foreground` at `text-sm` - contrast
   carries hierarchy more cheaply than size.
-- Respect the heading ladder (h1 -> h2 -> h3, no skips) - note Card titles
-  default to h3; pass `title_tag:` when the card sits higher in the page.
+- Respect the heading ladder (h1 -> h2 -> h3, no skips) - note Card and
+  Empty titles default to h3, and so do an Accordion's items; pass
+  `title_tag:` (`heading_level:` on the Accordion) when one sits right
+  under the page's h1. `check` reports the skip.
+- When one of several siblings is the one to choose (the recommended
+  plan, the current step), give it a surface the others lack. A badge on
+  an otherwise identical card is a label, not emphasis. The library's
+  answer is the inverted primary surface: `class: "bg-primary
+  text-primary-foreground"` on the card, with `:secondary` for the button
+  and badge inside it - the pricing block (`bin/rails g poetry:block
+  pricing`) shows it whole, muted text included.
+- A list of questions shows its first answer: pass `open:` to the
+  Accordion. All closed, the rows read as links to somewhere else.
+- Show each state the screen has: a checklist with one step done, an
+  inbox with one unread row. Sample data all in one state hides the
+  design for the others.
+- A data-heavy screen (an overview, a dashboard, a log) is judged on how
+  much it shows at once. Give the headline numbers one bordered band of
+  Stats, each with its change (`delta:`, `trend:`) and the shape of
+  its trend (a Sparkline in the Stat's media slot); put records that
+  share fields in a Table with real columns (owner, status, progress,
+  due), not a card or a sentence per record; and name who did what with
+  an Avatar. The dashboard block (`bin/rails g poetry:block dashboard`)
+  is the whole pattern.
+- A Progress bar under text that already names it takes
+  `show_label: false`: the name stays for assistive technology and is not
+  printed twice.
 - Space on the built-in scale, consistently: one gap rhythm per region
   (`space-y-4` / `gap-4` family), padding steps from the same scale.
 - Destructive flows: tinted boundary + plain-language consequences in
@@ -67,7 +96,9 @@ directly for a quick route or a lone component.
 
 ## Iterate against the render
 
-Screenshot or render what you built and look at it before calling it done
-- then run the audit pass (`references/audit.md`). The linters read both
+Look at what you built before calling it done: the MCP `screenshot` tool (or
+`bin/rails poetry:screenshot[/orders]`) takes a picture of a page of the
+running app, and a taller `height` shows further down. A render that
+passes `check` can still read badly - then run the audit pass (`references/audit.md`). The linters read both
 ERB source and rendered HTML; what they can't see, the critique checklist
 covers.

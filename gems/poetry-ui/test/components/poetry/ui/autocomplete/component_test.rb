@@ -50,6 +50,51 @@ module Poetry
           assert_match(/\Apoetry-autocomplete-/, input["id"])
           assert_equal "#{input["id"]}-list", input["aria-controls"]
         end
+
+        def test_the_input_is_named_by_a_label_or_by_aria_attributes_that_land_on_it_and_nowhere_else
+          html = render_inline(Component.new(name: "tag", "aria-labelledby": "tag-label",
+                                             aria: { describedby: "tag-hint" }, "data-kind": "tags")) do |auto|
+            auto.with_item(label: "fix")
+          end
+          input = html.at_css('[data-slot="autocomplete-input"]')
+          root = html.at_css('[data-slot="autocomplete"]')
+          labelled = render_inline(Component.new(name: "tag", label: "Tags")).at_css('[data-slot="autocomplete-input"]')
+
+          assert_equal ["tag-label", "tag-hint", nil],
+                       input.to_h.values_at("aria-labelledby", "aria-describedby", "aria-label")
+          assert_equal ["tags", nil, nil], [root["data-kind"], root["aria-labelledby"], input["data-kind"]]
+          assert_equal "Tags", labelled["aria-label"]
+        end
+
+        def test_the_list_is_closed_and_hidden_until_it_is_open
+          closed = render_inline(Component.new(name: "tag", label: "Tags")).at_css('[data-slot="autocomplete-content"]')
+          open = render_inline(Component.new(name: "tag", label: "Tags", open: true))
+                 .at_css('[data-slot="autocomplete-content"]')
+
+          assert_equal [true, false, true],
+                       [closed.key?("data-closed"), closed.key?("data-open"), closed.key?("hidden")]
+          assert_equal [false, true, false], [open.key?("data-closed"), open.key?("data-open"), open.key?("hidden")]
+        end
+
+        def test_an_item_says_what_it_commits_and_whether_it_is_highlighted_or_disabled
+          html = render_inline(Component.new(name: "tag", label: "Tags")) do |auto|
+            auto.with_item(label: "feature").with_item(label: "Fix", value: "fix", highlighted: true, disabled: true)
+          end
+          plain, full = html.css('[data-slot="autocomplete-item"]')
+          states = %w[data-value data-highlighted data-disabled aria-disabled]
+
+          assert_equal ["feature", []], [plain["data-label"], states.select { |name| plain.key?(name) }]
+          assert_equal ["Fix", "fix", "", "", "true"], full.to_h.values_at("data-label", *states)
+        end
+
+        def test_a_blank_label_or_item_value_is_no_attribute
+          html = render_inline(Component.new(name: "tag", label: " ", "aria-labelledby": "tag-label")) do |auto|
+            auto.with_item(label: "fix", value: "")
+          end
+
+          refute html.at_css('[data-slot="autocomplete-input"]').key?("aria-label")
+          refute html.at_css('[data-slot="autocomplete-item"]').key?("data-value")
+        end
       end
     end
   end

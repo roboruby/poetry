@@ -1,0 +1,64 @@
+<div class="mx-auto max-w-3xl space-y-8 p-6">
+  <div class="flex flex-wrap items-start justify-between gap-4">
+    <div class="space-y-2">
+      <h1 class="text-2xl font-semibold tracking-tight">Welcome to Nova Robotics</h1>
+      <p class="max-w-xl text-sm text-muted-foreground">Your workspace is ready. Finish these three steps to get your team shipping together.</p>
+    </div>
+    <%= poetry_button(href: "#", variant: :ghost, size: :sm) { "Skip for now" } %>
+  </div>
+
+  <div class="space-y-2">
+    <div class="flex items-baseline justify-between text-sm">
+      <span class="font-medium">Setup progress</span>
+      <span class="text-muted-foreground">1 of 3 complete</span>
+    </div>
+    <%= poetry_progress(value: 1, max: 3, label: "Setup progress", show_label: false, show_value: false) %>
+  </div>
+
+  <%= poetry_item_group(label: "Setup steps", class: "divide-y rounded-xl border") do %>
+    <%= poetry_item(role: "listitem", size: :default, variant: :default, class: "p-4") do |item| %>
+      <% item.with_media do %>
+        <span class="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
+          <%= poetry_icon(name: :check, class: "size-4", label: "Completed") %>
+        </span>
+      <% end %>
+      <% item.with_title { "Invite the team" } %>
+      <% item.with_description { "Jordan Kim and 3 others have joined the workspace." } %>
+      <% item.with_actions do %>
+        <%= poetry_button(href: "#", variant: :outline, size: :sm) { "Invite more" } %>
+      <% end %>
+    <% end %>
+
+    <%= poetry_item(role: "listitem", size: :default, variant: :default, class: "p-4") do |item| %>
+      <% item.with_media do %>
+        <span class="flex size-9 shrink-0 items-center justify-center rounded-full border border-border text-muted-foreground">
+          <%= poetry_icon(name: :"git-branch", class: "size-4") %>
+        </span>
+      <% end %>
+      <% item.with_title { "Connect a repository" } %>
+      <% item.with_description { "Link GitHub or GitLab so pull requests and deploys show up here automatically." } %>
+      <% item.with_actions do %>
+        <%= poetry_button(href: "#") do |button| %>
+          <% button.with_leading { poetry_icon(name: :plus) } %>
+          Connect repository
+        <% end %>
+      <% end %>
+    <% end %>
+
+    <%= poetry_item(role: "listitem", size: :default, variant: :default, class: "p-4") do |item| %>
+      <% item.with_media do %>
+        <span class="flex size-9 shrink-0 items-center justify-center rounded-full border border-border text-muted-foreground">
+          <%= poetry_icon(name: :"folder-plus", class: "size-4") %>
+        </span>
+      <% end %>
+      <% item.with_title { "Create your first project" } %>
+      <% item.with_description { "Projects group issues, repositories, and deploys for one piece of work." } %>
+      <% item.with_actions do %>
+        <%= poetry_button(href: "#") do |button| %>
+          <% button.with_leading { poetry_icon(name: :plus) } %>
+          Create project
+        <% end %>
+      <% end %>
+    <% end %>
+  <% end %>
+</div>

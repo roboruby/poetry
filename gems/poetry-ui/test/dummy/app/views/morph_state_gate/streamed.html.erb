@@ -1,0 +1,7 @@
+<%# A dialog that arrives in a Turbo Stream already open. %>
+<turbo-stream action="append" target="gate-streams"><template>
+  <%= poetry_dialog(id: "gate-streamed", open: true) do |dialog| %>
+    <% dialog.with_title { "Streamed dialog" } %>
+    Streamed body
+  <% end %>
+</template></turbo-stream>

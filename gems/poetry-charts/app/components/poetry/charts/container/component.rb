@@ -61,6 +61,24 @@ module Poetry
           Poetry::Charts::ThemeStyle.new(id: chart_id, config: chart_config).css
         end
 
+        # The nonce of the page's Content Security Policy, for the frame's
+        # <style> block. A policy with a nonce in its style-src refuses a
+        # style block that does not carry it, and the chart then draws with
+        # no series colors. Rails' own helper gives the value: nil where
+        # the app sets no policy, and where the render has no controller
+        # that knows of one.
+        #
+        # A render with no session has no nonce to be given either (a
+        # broadcast rendered in a job, under a generator that keeps the
+        # nonce in the session): the block goes out without one, as it
+        # always did, and the render does not fail for it.
+        # @api private
+        def style_nonce
+          helpers.content_security_policy_nonce if helpers.respond_to?(:content_security_policy_nonce)
+        rescue ActionDispatch::Request::Session::DisabledSessionError
+          nil
+        end
+
         # The frame div's attributes: part self-identification plus the
         # data-chart scope.
         def root_attributes
@@ -72,7 +90,7 @@ module Poetry
           )
         end
 
-        private :chart_config, :chart_id, :theme_css
+        private :chart_config, :chart_id, :theme_css, :style_nonce
       end
     end
   end

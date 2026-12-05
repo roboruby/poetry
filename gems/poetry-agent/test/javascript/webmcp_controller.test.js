@@ -34,6 +34,7 @@ const TOOLS = [
   { name: "set_value", description: "Select.", inputSchema: { type: "object", properties: { value: { type: "string", enum: ["a", "b"] } }, required: ["value"], additionalProperties: false },
     annotations: { readOnlyHint: false, untrustedContentHint: false }, executes: "poetry--core--fake#setValue" },
   { name: "set_count", description: "Count.", inputSchema: { type: "object", properties: { count: { type: "integer" } }, additionalProperties: false },
+    outputSchema: { type: "integer" },
     annotations: { readOnlyHint: false, untrustedContentHint: false }, executes: "poetry--core--fake#setCount" },
   { name: "clear", description: "Clear.", annotations: { readOnlyHint: false, untrustedContentHint: false }, executes: "poetry--core--fake#clear" },
   { name: "open", description: "Open.", annotations: { readOnlyHint: false, untrustedContentHint: false }, executes: "poetry--core--fake#open" },
@@ -81,10 +82,44 @@ describe("poetry--agent--webmcp", () => {
     const tool = context.tools.get("poetry.country.set_value")
     expect(tool.description).toBe("Select.")
     expect(tool.inputSchema.required).toEqual(["value"])
+    expect("outputSchema" in tool, "a tool that declares no output schema registers none").toBe(false)
+    expect(context.tools.get("poetry.country.set_count").outputSchema).toEqual({ type: "integer" })
     expect(tool.annotations).toEqual({ readOnlyHint: false, untrustedContentHint: false })
   })
 
-  it("dispatches positionally to the component's own controller and returns the result", async () => {
+  it("tells the browser to wait for an instance's tools until its registrations have settled", async () => {
+  let accepted = 0
+  let acceptedWhenWaited = null
+  context.registerTool = vi.fn(async () => {
+    await flush()
+    accepted += 1
+  })
+  context.waitForToolsUntil = vi.fn((promise) => promise.then(() => { acceptedWhenWaited = accepted }))
+
+  mount("country")
+  await flush()
+
+  expect(context.waitForToolsUntil).toHaveBeenCalledTimes(1)
+  expect(acceptedWhenWaited, "the wait is still on while the browser is accepting tools").toBeNull()
+  await flush()
+  await flush()
+  expect(acceptedWhenWaited, "it ends once every registration has settled").toBe(TOOLS.length)
+})
+
+it("asks for no wait when it registers nothing", async () => {
+  context.waitForToolsUntil = vi.fn()
+  document.documentElement.setAttribute("data-turbo-preview", "")
+  mount("country")
+  await flush()
+  expect(context.waitForToolsUntil, "a cache preview registers nothing").not.toHaveBeenCalled()
+
+  document.documentElement.removeAttribute("data-turbo-preview")
+  mount("country", [])
+  await flush()
+  expect(context.waitForToolsUntil, "an instance with no tools").not.toHaveBeenCalled()
+})
+
+it("dispatches positionally to the component's own controller and returns the result", async () => {
     const root = mount("country")
     await flush()
     const executed = vi.fn()

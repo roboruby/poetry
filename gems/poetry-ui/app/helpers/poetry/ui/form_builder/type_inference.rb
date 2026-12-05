@@ -71,34 +71,41 @@ module Poetry
           object.class.validators_on(method)
         end
 
-        # Length validation -> maxlength/minlength attributes.
+        # Length validation -> maxlength/minlength attributes. A bound the
+        # model works out for each record (a Symbol or a Proc) is no
+        # attribute: only a number is written.
         def length_attributes(method)
           validator = validators_for(method).find { |v| v.kind == :length }
           return {} unless validator
 
-          attrs = {}
-          max = validator.options[:maximum] || validator.options[:is]
-          min = validator.options[:minimum] || validator.options[:is]
-          attrs[:maxlength] = max if max
-          attrs[:minlength] = min if min
-          attrs
+          bounds = validator.options
+          { maxlength: bounds[:maximum] || bounds[:is], minlength: bounds[:minimum] || bounds[:is] }
+            .select { |_name, bound| bound.is_a?(Integer) }
         end
 
-        # Numericality -> min/max (greater_than folds to the next step).
+        # A decimal or float column takes fractions, which a number field's
+        # own step of 1 would refuse: the step that lets any through. An
+        # integers-only validator's step of 1 takes its place.
+        def fraction_step(method)
+          %i[decimal float].include?(column_type(method)) ? { step: :any } : {}
+        end
+
+        # Numericality -> min/max/step. Where only integers pass,
+        # greater_than and less_than fold to the next integer. A bound the
+        # model works out for each record (a Symbol or a Proc) is no
+        # attribute: only a number is written, and only_integer counts
+        # only when it is true.
         def numeric_attributes(method)
           validator = validators_for(method).find { |v| v.kind == :numericality }
           return {} unless validator
 
-          options = validator.options
-          step = options[:only_integer] ? 1 : nil
-          gt = options[:greater_than]
-          lt = options[:less_than]
-          attrs = {
-            min: options[:greater_than_or_equal_to] || (gt && step ? gt + step : gt),
-            max: options[:less_than_or_equal_to] || (lt && step ? lt - step : lt)
-          }
-          attrs[:step] = step if step
-          attrs.compact
+          bounds = validator.options.select { |_name, bound| bound.is_a?(Numeric) }
+          step = validator.options[:only_integer] == true ? 1 : nil
+          gt = bounds[:greater_than]
+          lt = bounds[:less_than]
+          min = bounds[:greater_than_or_equal_to] || (gt && (gt + step.to_i))
+          max = bounds[:less_than_or_equal_to] || (lt && (lt - step.to_i))
+          { min: min, max: max, step: step }.compact
         end
 
         # -- i18n (Rails' helpers keys, then the poetry_form chain, reading simple_form keys too) ----
@@ -122,9 +129,9 @@ module Poetry
         # poetry_form.{kind}.{model}.{attribute} -> simple_form.* fallback
         # (free migration win: existing simple_form locales keep working).
         def form_i18n(kind, method)
-          model_key = object.class.respond_to?(:model_name) ? object.class.model_name.i18n_key : nil
-          return nil unless model_key
+          return nil unless object.class.respond_to?(:model_name)
 
+          model_key = object.class.model_name.i18n_key
           %i[poetry_form simple_form].each do |namespace|
             value = I18n.t("#{namespace}.#{kind}.#{model_key}.#{method}", default: nil)
             value ||= I18n.t("#{namespace}.#{kind}.defaults.#{method}", default: nil)

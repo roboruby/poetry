@@ -216,6 +216,73 @@ module Poetry
           # The Radix Toolbar.ToggleGroup escape: role passthrough wins.
           assert_equal "group", root["role"]
         end
+
+        # --- the type, the name and the pressed values, at their edges ---
+
+        def test_the_type_is_read_from_a_string_key_too
+          html = render_inline(Component.new("type" => "multiple", "values" => %w[a], "label" => "Marks")) do |group|
+            group.with_item(value: "a") { "A" }
+          end.to_html
+
+          assert_includes html, 'role="toolbar"'
+        end
+
+        def test_values_given_as_symbols_press_their_items
+          html = render_group(type: :multiple, values: %i[bold underline])
+
+          assert_equal(%w[true false true], Nokogiri::HTML5.fragment(html).css("button").map do |item|
+            item["aria-pressed"]
+          end)
+        end
+
+        def test_a_multiple_groups_warning_names_the_toolbar
+          warnings = capture_rails_warnings do
+            render_inline(Component.new(type: :multiple)) { |group| group.with_item(value: "a") { "A" } }
+          end
+
+          assert_includes warnings.first, "nameless toolbar"
+        end
+
+        def test_a_nameless_group_still_renders_where_rails_has_no_logger
+          previous = Rails.logger
+          Rails.logger = nil
+          html = render_inline(Component.new) { |group| group.with_item(value: "a") { "A" } }.to_html
+
+          assert_includes html, 'role="radiogroup"'
+        ensure
+          Rails.logger = previous
+        end
+
+        def test_any_of_five_spellings_of_a_name_keeps_the_warning_away
+          names = [{ label: "Marks" }, { "aria-label": "Marks" }, { "aria-labelledby": "marks" },
+                   { aria: { label: "Marks" } }, { aria: { labelledby: "marks" } }]
+
+          names.each do |name|
+            warnings = capture_rails_warnings do
+              render_inline(Component.new(**name)) { |group| group.with_item(value: "a") { "A" } }
+            end
+
+            assert_empty warnings, name.inspect
+          end
+        end
+
+        def test_a_blank_label_is_no_attribute_and_a_plain_root_is_not_disabled
+          html = render_inline(Component.new(label: "", "aria-labelledby": "marks")) do |group|
+            group.with_item(value: "a") { "A" }
+          end
+          root = html.at_css('[role="radiogroup"]')
+
+          assert_equal [false, false, "marks"],
+                       [root.key?("aria-label"), root.key?("data-disabled"), root["aria-labelledby"]]
+        end
+
+        def test_an_item_that_is_only_an_icon_renders_once_it_has_a_label
+          html = render_group do |group|
+            group.with_item(value: "bold", label: "Toggle bold") { '<svg aria-hidden="true"></svg>'.html_safe }
+          end
+
+          assert_includes html, 'aria-label="Toggle bold"'
+        end
       end
     end
   end

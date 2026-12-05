@@ -37,7 +37,7 @@ Gem::Specification.new do |spec|
                      config/theme_fidelity/ config/dictionary_fidelity/ config/upstream_
                      config/hook_coverage config/theme_states]
   dev_only_files = %w[Gemfile Gemfile.lock Rakefile AGENTS.md .gitignore .rubocop.yml .yardopts .yard_coverage
-                      .herb.yml package.json package-lock.json vitest.config.js]
+                      .herb.yml package.json package-lock.json vitest.config.js canon.json]
   tracked = begin
     IO.popen(%w[git ls-files -z], chdir: __dir__, err: IO::NULL) { |ls| ls.readlines("\x0", chomp: true) }
   rescue SystemCallError
@@ -52,9 +52,15 @@ Gem::Specification.new do |spec|
   spec.files = tracked.reject do |f|
     (f == gemspec) || f.start_with?(*dev_only_dirs) || dev_only_files.include?(File.basename(f))
   end
+  # The minified JavaScript the release writes into dist/ beside the source.
+  # git does not track it, so it joins the list here; the engine serves it.
+  spec.files |= Dir.glob("dist/**/*", base: __dir__).select { |f| File.file?(File.join(__dir__, f)) }
   spec.bindir = "exe"
   spec.executables = spec.files.grep(%r{\Aexe/}) { |f| File.basename(f) }
   spec.require_paths = ["lib"]
 
+  spec.add_dependency "event_stream_parser", "~> 1.0" # the mcp gem's HTTP client reads event-stream answers with it
+  spec.add_dependency "faraday", "~> 2.0" # the mcp gem's clients (a host's calls to its servers, its OAuth) run on it
+  spec.add_dependency "mcp", "~> 1.9"
   spec.add_dependency "poetry-core", "= #{Poetry::Agent::VERSION}"
 end

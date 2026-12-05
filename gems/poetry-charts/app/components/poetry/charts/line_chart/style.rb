@@ -19,8 +19,21 @@ module Poetry
         element :reference_dot, "cn-chart-reference-dot"
         element :error_bar, "cn-chart-error-bar"
         element :brush_track, "cn-chart-brush-track"
-        element :brush_window, "cn-chart-brush-window"
-        element :brush_handle, "cn-chart-brush-handle"
+        # The window and its two handles are sliders: a ring says which
+        # one a keyboard is on.
+        element :brush_window, "cn-chart-brush-window focus-visible:outline-2 " \
+                               "focus-visible:outline-ring"
+        element :brush_handle, "cn-chart-brush-handle focus-visible:outline-2 " \
+                               "focus-visible:outline-ring"
+        # The zoom buttons, drawn in the SVG. The button itself is only
+        # structure; its square and its drawing take their colours from
+        # the theme.
+        element :zoom_button, "cursor-pointer focus-visible:outline-2 focus-visible:outline-ring " \
+                              "data-disabled:cursor-default data-disabled:opacity-40"
+        element :zoom_button_box, "cn-chart-zoom-button-box"
+        element :zoom_button_icon, "cn-chart-zoom-button-icon fill-none"
+        # What a screen reader is told of the range: never drawn.
+        element :window_status, "sr-only"
         element :label, "cn-chart-label"
       end
     end

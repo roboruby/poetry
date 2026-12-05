@@ -1,0 +1,161 @@
+<div class="mx-auto max-w-5xl space-y-8 p-6">
+  <header class="flex flex-col gap-4">
+    <%= poetry_breadcrumb do |crumb| %>
+      <% crumb.with_item("Settings", href: "/settings") %>
+      <% crumb.with_item("Billing") %>
+    <% end %>
+    <div class="flex flex-wrap items-end justify-between gap-4">
+      <div class="space-y-1">
+        <h1 class="text-2xl font-semibold tracking-tight">Billing</h1>
+        <p class="text-sm text-muted-foreground">Plan, payment method and usage for the Acme workspace.</p>
+      </div>
+      <%= poetry_button(tag: :a, href: "/billing/plan") { "Upgrade plan" } %>
+    </div>
+    <%= poetry_separator %>
+  </header>
+
+  <section class="grid gap-6 lg:grid-cols-2" aria-label="Plan and payment method">
+    <%= poetry_card(title_tag: :h2) do |card| %>
+      <% card.with_title { "Team plan" } %>
+      <% card.with_description { "$49 per month, billed monthly" } %>
+      <% card.with_action { poetry_badge(variant: :success) { "Active" } } %>
+      <% card.with_footer(class: "justify-between") do %>
+        <%= poetry_button(variant: :ghost, tag: :a, href: "/billing/plan/cancel") { "Cancel plan" } %>
+        <%= poetry_button(variant: :outline, tag: :a, href: "/billing/plan") { "Change plan" } %>
+      <% end %>
+      <div class="space-y-2 text-sm">
+        <p class="flex items-center gap-2">
+          <%= poetry_icon(name: :calendar, class: "size-4 text-muted-foreground") %>
+          Renews <span class="font-medium">December 25, 2026</span>
+        </p>
+        <p class="text-muted-foreground">10 seats included · billed monthly in USD.</p>
+      </div>
+    <% end %>
+
+    <%= poetry_card(title_tag: :h2) do |card| %>
+      <% card.with_title { "Payment method" } %>
+      <% card.with_description { "Default method for this workspace" } %>
+      <% card.with_footer do %>
+        <%= poetry_button(variant: :outline, tag: :a, href: "/billing/payment_method/edit") { "Update payment method" } %>
+      <% end %>
+      <div class="flex items-center gap-3">
+        <div class="flex size-10 shrink-0 items-center justify-center rounded-lg border bg-muted">
+          <%= poetry_icon(name: :"credit-card", class: "size-5 text-muted-foreground") %>
+        </div>
+        <div class="text-sm">
+          <p class="font-medium">Visa ending in 4242</p>
+          <p class="text-muted-foreground">Expires 08/2027</p>
+        </div>
+      </div>
+    <% end %>
+  </section>
+
+  <%= poetry_card(title_tag: :h2) do |card| %>
+    <% card.with_title { "Usage this period" } %>
+    <% card.with_description { "Nov 1 – Nov 30, 2026 · usage resets Dec 1" } %>
+    <div class="grid gap-6 md:grid-cols-3">
+      <div>
+        <%= poetry_meter(label: "Seats", value: 9, max: 10, value_text: "9 of 10 seats used") %>
+        <p class="mt-1 text-xs text-muted-foreground">1 seat remaining on this plan.</p>
+      </div>
+      <div>
+        <%= poetry_meter(label: "API requests", value: 82400, max: 100000, value_text: "82,400 of 100,000 requests") %>
+        <p class="mt-1 text-xs text-muted-foreground">Resets at the start of next period.</p>
+      </div>
+      <div>
+        <%= poetry_meter(label: "Storage", value: 18, max: 50, value_text: "18 GB of 50 GB") %>
+        <p class="mt-1 text-xs text-muted-foreground">32 GB remaining.</p>
+      </div>
+    </div>
+  <% end %>
+
+  <%= poetry_card(title_tag: :h2) do |card| %>
+    <% card.with_title { "Invoices" } %>
+    <% card.with_description { "Billing history for the last six months" } %>
+    <div class="overflow-hidden rounded-lg border">
+      <%= poetry_table do %>
+        <%= poetry_table_caption(class: "sr-only") { "Invoice history with date, amount, payment status and receipt." } %>
+        <%= poetry_table_header do %>
+          <%= poetry_table_row do %>
+            <%= poetry_table_head { "Invoice" } %>
+            <%= poetry_table_head { "Date" } %>
+            <%= poetry_table_head(class: "text-right") { "Amount" } %>
+            <%= poetry_table_head { "Status" } %>
+            <%= poetry_table_head(class: "text-right") { "Receipt" } %>
+          <% end %>
+        <% end %>
+        <%= poetry_table_body do %>
+          <%= poetry_table_row do %>
+            <%= poetry_table_cell(class: "font-medium") { "INV-1042" } %>
+            <%= poetry_table_cell { "Nov 1, 2026" } %>
+            <%= poetry_table_cell(class: "text-right tabular-nums") { "$49.00" } %>
+            <%= poetry_table_cell { poetry_badge(variant: :success) { "Paid" } } %>
+            <%= poetry_table_cell(class: "text-right") do %>
+              <%= poetry_button(variant: :ghost, size: :sm, tag: :a, href: "/billing/invoices/1042/receipt.pdf") do |button| %>
+                <% button.with_leading { poetry_icon(name: :download) } %>
+                Download
+              <% end %>
+            <% end %>
+          <% end %>
+          <%= poetry_table_row do %>
+            <%= poetry_table_cell(class: "font-medium") { "INV-1041" } %>
+            <%= poetry_table_cell { "Oct 1, 2026" } %>
+            <%= poetry_table_cell(class: "text-right tabular-nums") { "$49.00" } %>
+            <%= poetry_table_cell { poetry_badge(variant: :success) { "Paid" } } %>
+            <%= poetry_table_cell(class: "text-right") do %>
+              <%= poetry_button(variant: :ghost, size: :sm, tag: :a, href: "/billing/invoices/1041/receipt.pdf") do |button| %>
+                <% button.with_leading { poetry_icon(name: :download) } %>
+                Download
+              <% end %>
+            <% end %>
+          <% end %>
+          <%= poetry_table_row do %>
+            <%= poetry_table_cell(class: "font-medium") { "INV-1040" } %>
+            <%= poetry_table_cell { "Sep 1, 2026" } %>
+            <%= poetry_table_cell(class: "text-right tabular-nums") { "$49.00" } %>
+            <%= poetry_table_cell { poetry_badge(variant: :success) { "Paid" } } %>
+            <%= poetry_table_cell(class: "text-right") do %>
+              <%= poetry_button(variant: :ghost, size: :sm, tag: :a, href: "/billing/invoices/1040/receipt.pdf") do |button| %>
+                <% button.with_leading { poetry_icon(name: :download) } %>
+                Download
+              <% end %>
+            <% end %>
+          <% end %>
+          <%= poetry_table_row do %>
+            <%= poetry_table_cell(class: "font-medium") { "INV-1039" } %>
+            <%= poetry_table_cell { "Aug 1, 2026" } %>
+            <%= poetry_table_cell(class: "text-right tabular-nums") { "$49.00" } %>
+            <%= poetry_table_cell { poetry_badge(variant: :destructive) { "Failed" } } %>
+            <%= poetry_table_cell(class: "text-right") do %>
+              <%= poetry_link(href: "/billing/invoices/1039/retry", underline: :always) { "Retry payment" } %>
+            <% end %>
+          <% end %>
+          <%= poetry_table_row do %>
+            <%= poetry_table_cell(class: "font-medium") { "INV-1038" } %>
+            <%= poetry_table_cell { "Jul 1, 2026" } %>
+            <%= poetry_table_cell(class: "text-right tabular-nums") { "$49.00" } %>
+            <%= poetry_table_cell { poetry_badge(variant: :success) { "Paid" } } %>
+            <%= poetry_table_cell(class: "text-right") do %>
+              <%= poetry_button(variant: :ghost, size: :sm, tag: :a, href: "/billing/invoices/1038/receipt.pdf") do |button| %>
+                <% button.with_leading { poetry_icon(name: :download) } %>
+                Download
+              <% end %>
+            <% end %>
+          <% end %>
+          <%= poetry_table_row do %>
+            <%= poetry_table_cell(class: "font-medium") { "INV-1037" } %>
+            <%= poetry_table_cell { "Jun 1, 2026" } %>
+            <%= poetry_table_cell(class: "text-right tabular-nums") { "$49.00" } %>
+            <%= poetry_table_cell { poetry_badge(variant: :success) { "Paid" } } %>
+            <%= poetry_table_cell(class: "text-right") do %>
+              <%= poetry_button(variant: :ghost, size: :sm, tag: :a, href: "/billing/invoices/1037/receipt.pdf") do |button| %>
+                <% button.with_leading { poetry_icon(name: :download) } %>
+                Download
+              <% end %>
+            <% end %>
+          <% end %>
+        <% end %>
+      <% end %>
+    </div>
+  <% end %>
+</div>

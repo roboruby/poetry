@@ -75,7 +75,6 @@ module Poetry
 
         # Adds classes for a named element.
         def element(name, classes)
-          @root_cache.clear
           (@elements[name.to_sym] ||= []) << classes.to_s
           self
         end

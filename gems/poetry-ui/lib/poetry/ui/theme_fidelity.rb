@@ -48,10 +48,7 @@ module Poetry
         stack = []
         buffer = +""
         text.each_line do |line|
-          stripped = line.strip
-          next if stripped.empty?
-
-          buffer << " " << stripped
+          buffer << " " << line.strip
           while (idx = buffer.index(/[{};]/))
             char = buffer[idx]
             stmt = buffer[0...idx].strip

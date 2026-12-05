@@ -43,7 +43,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/charts.rb",
-          "line": 109
+          "line": 111
         },
         {
           "name": "registry",
@@ -55,7 +55,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/charts.rb",
-          "line": 59
+          "line": 61
         },
         {
           "name": "registry_descriptions",
@@ -67,7 +67,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/charts.rb",
-          "line": 74
+          "line": 76
         },
         {
           "name": "registry_items",
@@ -79,7 +79,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/charts.rb",
-          "line": 82
+          "line": 84
         },
         {
           "name": "root",
@@ -91,7 +91,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/charts.rb",
-          "line": 49
+          "line": 51
         }
       ],
       "constants": [
@@ -514,6 +514,21 @@
           "name": "WINDOW_CONTROLLER",
           "value": "\"poetry--charts--window\"",
           "docstring": "The window controller's full-string identifier."
+        },
+        {
+          "name": "ZOOM_BUTTON",
+          "value": "24.0",
+          "docstring": "A zoom button's side, in viewBox units."
+        },
+        {
+          "name": "ZOOM_BUTTONS",
+          "value": "{\n  \"in\" => \"M7 12h10M12 7v10\",\n  \"out\" => \"M7 12h10\",\n  \"reset\" => \"M6 12h12M9 9l-3 3 3 3M15 9l3 3-3 3\"\n}.freeze",
+          "docstring": "The buttons in the order drawn, each with its drawing inside a\n24-unit square: a plus, a minus, and an arrow to both ends."
+        },
+        {
+          "name": "ZOOM_BUTTON_GAP",
+          "value": "6.0",
+          "docstring": "The gap between two zoom buttons, and between the row and the\nplot's top edge, in viewBox units."
         }
       ]
     },
@@ -663,7 +678,7 @@
           },
           "examples": [],
           "file": "lib/poetry/charts.rb",
-          "line": 42
+          "line": 44
         },
         {
           "name": "tick_count",
@@ -680,7 +695,7 @@
           },
           "examples": [],
           "file": "lib/poetry/charts.rb",
-          "line": 42
+          "line": 44
         },
         {
           "name": "tick_formatter",
@@ -697,7 +712,7 @@
           },
           "examples": [],
           "file": "lib/poetry/charts.rb",
-          "line": 42
+          "line": 44
         },
         {
           "name": "tick_margin",
@@ -714,7 +729,7 @@
           },
           "examples": [],
           "file": "lib/poetry/charts.rb",
-          "line": 42
+          "line": 44
         }
       ],
       "constants": []
@@ -1016,6 +1031,21 @@
           "name": "WINDOW_CONTROLLER",
           "value": "\"poetry--charts--window\"",
           "docstring": "The window controller's full-string identifier."
+        },
+        {
+          "name": "ZOOM_BUTTON",
+          "value": "24.0",
+          "docstring": "A zoom button's side, in viewBox units."
+        },
+        {
+          "name": "ZOOM_BUTTONS",
+          "value": "{\n  \"in\" => \"M7 12h10M12 7v10\",\n  \"out\" => \"M7 12h10\",\n  \"reset\" => \"M6 12h12M9 9l-3 3 3 3M15 9l3 3-3 3\"\n}.freeze",
+          "docstring": "The buttons in the order drawn, each with its drawing inside a\n24-unit square: a plus, a minus, and an arrow to both ends."
+        },
+        {
+          "name": "ZOOM_BUTTON_GAP",
+          "value": "6.0",
+          "docstring": "The gap between two zoom buttons, and between the row and the\nplot's top edge, in viewBox units."
         }
       ]
     },
@@ -1236,6 +1266,26 @@
       "docstring": "The cartesian chrome on the shared cn-chart-* theme rules\n+ the bar label look.",
       "examples": [],
       "file": "app/components/poetry/charts/bar_chart/style.rb",
+      "methods": [],
+      "constants": []
+    },
+    {
+      "path": "Poetry::Charts::Behaviors",
+      "type": "module",
+      "superclass": null,
+      "docstring": "The behaviors poetry-charts ships ({Poetry::Core::Behavior}).",
+      "examples": [],
+      "file": "app/components/poetry/charts/behaviors/entrance_animation.rb",
+      "methods": [],
+      "constants": []
+    },
+    {
+      "path": "Poetry::Charts::Behaviors::EntranceAnimation",
+      "type": "module",
+      "superclass": null,
+      "docstring": "A chart's entrance animation (the charts motion controller): the\nclient interpolates toward the server-computed geometry, and\nreduced motion shows the finished chart. Wired only when the\nchart's animate: option holds; the motion options come from\n{Poetry::Charts::Motion}.",
+      "examples": [],
+      "file": "app/components/poetry/charts/behaviors/entrance_animation.rb",
       "methods": [],
       "constants": []
     },
@@ -3029,7 +3079,7 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/charts/container/component.rb",
-          "line": 66
+          "line": 84
         }
       ],
       "constants": [
@@ -5056,7 +5106,7 @@
           },
           "examples": [],
           "file": "lib/poetry/charts.rb",
-          "line": 45
+          "line": 47
         },
         {
           "name": "vertical",
@@ -5073,7 +5123,7 @@
           },
           "examples": [],
           "file": "lib/poetry/charts.rb",
-          "line": 45
+          "line": 47
         }
       ],
       "constants": []
@@ -5424,6 +5474,21 @@
           "name": "WINDOW_CONTROLLER",
           "value": "\"poetry--charts--window\"",
           "docstring": "The window controller's full-string identifier."
+        },
+        {
+          "name": "ZOOM_BUTTON",
+          "value": "24.0",
+          "docstring": "A zoom button's side, in viewBox units."
+        },
+        {
+          "name": "ZOOM_BUTTONS",
+          "value": "{\n  \"in\" => \"M7 12h10M12 7v10\",\n  \"out\" => \"M7 12h10\",\n  \"reset\" => \"M6 12h12M9 9l-3 3 3 3M15 9l3 3-3 3\"\n}.freeze",
+          "docstring": "The buttons in the order drawn, each with its drawing inside a\n24-unit square: a plus, a minus, and an arrow to both ends."
+        },
+        {
+          "name": "ZOOM_BUTTON_GAP",
+          "value": "6.0",
+          "docstring": "The gap between two zoom buttons, and between the row and the\nplot's top edge, in viewBox units."
         }
       ]
     },
@@ -5649,6 +5714,21 @@
           "name": "WINDOW_CONTROLLER",
           "value": "\"poetry--charts--window\"",
           "docstring": "The window controller's full-string identifier."
+        },
+        {
+          "name": "ZOOM_BUTTON",
+          "value": "24.0",
+          "docstring": "A zoom button's side, in viewBox units."
+        },
+        {
+          "name": "ZOOM_BUTTONS",
+          "value": "{\n  \"in\" => \"M7 12h10M12 7v10\",\n  \"out\" => \"M7 12h10\",\n  \"reset\" => \"M6 12h12M9 9l-3 3 3 3M15 9l3 3-3 3\"\n}.freeze",
+          "docstring": "The buttons in the order drawn, each with its drawing inside a\n24-unit square: a plus, a minus, and an arrow to both ends."
+        },
+        {
+          "name": "ZOOM_BUTTON_GAP",
+          "value": "6.0",
+          "docstring": "The gap between two zoom buttons, and between the row and the\nplot's top edge, in viewBox units."
         }
       ]
     },
@@ -5670,7 +5750,7 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/charts/live.rb",
-          "line": 83
+          "line": 107
         }
       ],
       "constants": []
@@ -5711,7 +5791,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/motion.rb",
-          "line": 82
+          "line": 80
         }
       ],
       "constants": [
@@ -5745,7 +5825,7 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/charts/motion.rb",
-          "line": 38
+          "line": 36
         }
       ],
       "constants": []

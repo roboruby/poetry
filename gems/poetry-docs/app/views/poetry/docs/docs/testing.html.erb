@@ -12,6 +12,8 @@
     bundle exec rake "poetry:check[app/views/checkout/**/*.html.erb]" # scope with a glob
     POETRY_CHECK_JSON=1 bin/rails poetry:check                        # JSON for editors / CI
     POETRY_CHECK_DESIGN=1 bin/rails poetry:check                      # add the design-slop warnings
+    bin/poetry check --changed                                        # the same run without booting the app
+    bin/rails poetry:audit                                            # the whole app: axes used, paint, partials, flows -> .poetry/audit/
   CODE
   wiring_source = <<~CODE
     class Settings::NotificationsViewTest < ActionView::TestCase
@@ -254,7 +256,7 @@
     <% end %>
     <%= poetry_code_block(code: system_source, language: "ruby", label: "System test") %>
     <%= poetry_typeset(preset: "docs", class: "max-w-3xl") do %>
-      <table>
+      <div class="overflow-x-auto"><table class="min-w-[36rem]">
         <thead>
           <tr><th>Entry point</th><th>Drives</th><th>Key methods</th></tr>
         </thead>
@@ -284,8 +286,38 @@
             <td>Checkbox, Switch</td>
             <td><code>check(via:)</code>, <code>uncheck(via:)</code>, <code>toggle(via:)</code>, <code>checked?</code>, <code>mixed?</code>, <code>value</code> (what the form submits)</td>
           </tr>
+          <tr>
+            <td><code>poetry_composer(root)</code></td>
+            <td>Composer</td>
+            <td><code>write(text)</code>, <code>send_message(via:)</code>, <code>stop(via:)</code>, <code>status</code>, <code>running?(wait:)</code>, <code>idle?(wait:)</code>, <code>attach(*paths)</code>, <code>attachments</code>, <code>choose(typed, option, via:)</code>, <code>references</code></td>
+          </tr>
+          <tr>
+            <td><code>poetry_radio_group(root)</code></td>
+            <td>RadioGroup</td>
+            <td><code>choose(value, via:)</code> (the arrow keys choose as they move), <code>value</code>, <code>values</code>, <code>submitted</code> (what the form submits), <code>disabled?(value)</code></td>
+          </tr>
+          <tr>
+            <td><code>poetry_tabs(root)</code></td>
+            <td>Tabs</td>
+            <td><code>activate(tab, via:)</code> (a value or a label), <code>active</code>, <code>labels</code>, <code>values</code>, <code>panel_text</code>, <code>disabled?(tab)</code></td>
+          </tr>
+          <tr>
+            <td><code>poetry_tree(root)</code></td>
+            <td>Tree</td>
+            <td><code>expand(row, via:)</code>, <code>collapse(row, via:)</code>, <code>rows</code> (the labels showing), <code>expanded?(row)</code>, <code>showing?(row)</code>, <code>level(row)</code></td>
+          </tr>
+          <tr>
+            <td><code>poetry_accordion(root)</code></td>
+            <td>Accordion</td>
+            <td><code>expand(item, via:)</code>, <code>collapse(item, via:)</code>, <code>open</code> (the open values), <code>open?(item)</code>, <code>panel_text(item)</code></td>
+          </tr>
+          <tr>
+            <td><code>poetry_data_table(root)</code></td>
+            <td>DataTable</td>
+            <td><code>select(*ids, via:)</code>, <code>select_range(from, to)</code> (a Shift press), <code>select_all</code>, <code>deselect_all</code>, <code>selected</code>, <code>all_state</code>, <code>sort_by(heading)</code>, <code>filter(text)</code>, <code>sorted</code>, <code>rows</code></td>
+          </tr>
         </tbody>
-      </table>
+      </table></div>
       <p>
         Two controls need a word of their own. A Poetry checkbox is a
         <code>button[role=checkbox]</code> mirroring a native input that

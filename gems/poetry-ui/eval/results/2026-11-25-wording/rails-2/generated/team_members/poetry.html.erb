@@ -1,0 +1,115 @@
+<%# Team members: invite by email with a role, a searchable roster, and pending
+    invites that can be resent or revoked. No real backend here, so every
+    form posts to "#" - the markup and wiring are what this view is judged on. %>
+<% member = Struct.new(:name, :email, :role, :last_active, :initials) %>
+<% members = [
+     member.new("Priya Nair", "priya@acmeworks.com", "Owner", "Active now", "PN"),
+     member.new("Jamie Kim", "jamie@acmeworks.com", "Admin", "12 minutes ago", "JK"),
+     member.new("Alex Lee", "alex@acmeworks.com", "Member", "1 hour ago", "AL"),
+     member.new("Morgan Tate", "morgan@acmeworks.com", "Member", "Yesterday", "MT"),
+     member.new("Sam Okafor", "sam@acmeworks.com", "Member", "3 days ago", "SO"),
+     member.new("Dana Park", "dana@acmeworks.com", "Admin", "2 weeks ago", "DP")
+   ] %>
+<% invite = Struct.new(:email, :role, :invited_at) %>
+<% pending_invitations = [
+     invite.new("riley.santos@acmeworks.com", "Member", "2 days ago"),
+     invite.new("casey.nguyen@acmeworks.com", "Admin", "5 days ago")
+   ] %>
+<% state = Poetry::Ui::DataTable::State.from_params(params, sortable: []) %>
+
+<div class="mx-auto max-w-5xl space-y-6 p-6">
+  <header class="space-y-1">
+    <h1 class="text-2xl font-semibold tracking-tight">Team members</h1>
+    <p class="text-sm text-muted-foreground">Invite teammates, review roles, and manage pending invitations for this workspace.</p>
+  </header>
+
+  <%= poetry_card(title_tag: :h2) do |card| %>
+    <% card.with_title { "Invite a teammate" } %>
+    <% card.with_description { "Send an invite by email and choose what they can do here." } %>
+    <%= form_with(url: "#", method: :post, class: "flex flex-wrap items-end gap-4") do %>
+      <div class="min-w-64 flex-1 space-y-1.5">
+        <%= poetry_label(for_id: "invite-email") { "Email address" } %>
+        <%= poetry_input(id: "invite-email", name: "email", type: "email",
+                         placeholder: "teammate@company.com", required: true) %>
+      </div>
+      <div class="w-44 space-y-1.5">
+        <%= poetry_label(for_id: "invite-role") { "Role" } %>
+        <%= poetry_native_select(id: "invite-role", name: "role",
+                                 options: [["Member", "member"], ["Admin", "admin"], ["Owner", "owner"]]) %>
+      </div>
+      <%= poetry_button(type: :submit) { "Send invite" } %>
+    <% end %>
+  <% end %>
+
+  <section class="space-y-4">
+    <div class="space-y-1">
+      <h2 class="text-lg font-semibold tracking-tight">Members</h2>
+      <p class="text-sm text-muted-foreground">Everyone with access to this workspace.</p>
+    </div>
+    <%= poetry_data_table(rows: members, state: state, path: ->(p) { "?#{p.to_query}" },
+                          caption: "Workspace members with role and last-active time.",
+                          filter_name: "q", filter_label: "Search members",
+                          filter_placeholder: "Search by name or email…") do |table| %>
+      <% table.with_column("Member") do |row| %>
+        <% safe_join([
+             poetry_avatar(size: :sm) { row.initials },
+             tag.div(safe_join([
+               tag.p(row.name, class: "font-medium truncate"),
+               tag.p(row.email, class: "text-xs text-muted-foreground truncate")
+             ]), class: "min-w-0")
+           ], " ") %>
+      <% end %>
+      <% table.with_column("Role", classes: "w-32") do |row| %>
+        <% poetry_badge(variant: :secondary) { row.role } %>
+      <% end %>
+      <% table.with_column("Last active", classes: "text-right text-muted-foreground") do |row| %>
+        <% row.last_active %>
+      <% end %>
+    <% end %>
+  </section>
+
+  <%= poetry_card(title_tag: :h2) do |card| %>
+    <% card.with_title { "Pending invitations" } %>
+    <% card.with_description { "Invites that haven't been accepted yet." } %>
+    <% pending_invitations.each do |pending| %>
+      <%= form_with(url: "#", method: :delete, id: "revoke-invite-#{pending.email.parameterize}", class: "hidden") {} %>
+    <% end %>
+    <div class="overflow-hidden rounded-lg border">
+      <%= poetry_table do %>
+        <%= poetry_table_caption(class: "sr-only") { "Pending invitations with email, role, and invited date." } %>
+        <%= poetry_table_header do %>
+          <%= poetry_table_row do %>
+            <%= poetry_table_head { "Email" } %>
+            <%= poetry_table_head { "Role" } %>
+            <%= poetry_table_head { "Invited" } %>
+            <%= poetry_table_head(class: "text-right") { "Actions" } %>
+          <% end %>
+        <% end %>
+        <%= poetry_table_body do %>
+          <% pending_invitations.each do |pending| %>
+            <% revoke_form_id = "revoke-invite-#{pending.email.parameterize}" %>
+            <%= poetry_table_row do %>
+              <%= poetry_table_cell(class: "font-medium") { pending.email } %>
+              <%= poetry_table_cell { poetry_badge(variant: :secondary) { pending.role } } %>
+              <%= poetry_table_cell(class: "text-muted-foreground") { pending.invited_at } %>
+              <%= poetry_table_cell(class: "text-right") do %>
+                <div class="flex items-center justify-end gap-2">
+                  <%= form_with(url: "#", method: :post, class: "inline-flex") do %>
+                    <%= poetry_button(type: :submit, variant: :outline, size: :sm) { "Resend" } %>
+                  <% end %>
+                  <%= poetry_alert_dialog do |dialog| %>
+                    <% dialog.with_trigger(variant: :ghost, size: :sm) { "Revoke" } %>
+                    <% dialog.with_title { "Revoke this invitation?" } %>
+                    <% dialog.with_description { "#{pending.email} won't be able to use this invite link anymore." } %>
+                    <% dialog.with_cancel { "Keep invite" } %>
+                    <% dialog.with_action(variant: :destructive, submit: revoke_form_id) { "Revoke invite" } %>
+                  <% end %>
+                </div>
+              <% end %>
+            <% end %>
+          <% end %>
+        <% end %>
+      <% end %>
+    </div>
+  <% end %>
+</div>

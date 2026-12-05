@@ -194,12 +194,60 @@ module Poetry
           assert_match(/fractions in \(0, 1\]/, error.message)
         end
 
+        # A drag is never the only way between snap points: the handle is a
+        # button there, whether or not the grab pill was asked for.
+        def test_a_sheet_with_snap_points_has_a_button_for_its_handle
+          html = render_drawer(snap_points: ["31rem", 1])
+          handle = html.css('[data-slot="drawer-swipe-handle"]').first
+
+          assert_equal %w[button button], [handle.name, handle["type"]]
+          assert_equal "Change the drawer's height", handle["aria-label"]
+          assert_nil handle["aria-hidden"], "a control is never hidden from assistive technology"
+          assert_includes handle["data-action"], "click->poetry--core--drawer#stepSnap"
+          assert_includes handle["data-action"], "keydown->poetry--core--drawer#snapKeydown"
+          assert_includes handle["class"], "cn-drawer-swipe-handle"
+          assert_includes handle["class"], "focus-visible:ring-1"
+        end
+
+        def test_a_sheet_with_snap_points_says_its_moves_and_follows_focus
+          html = render_drawer(snap_points: ["31rem", 1])
+
+          assert_equal "Height {point} of {count}",
+                       html.css('[data-slot="drawer"]').first["data-poetry--core--drawer-snap-announcement-value"]
+          assert_includes html.css("dialog").first["data-action"], "focusin->poetry--core--drawer#revealFocused"
+        end
+
+        def test_asking_for_the_grab_pill_on_a_snapped_sheet_renders_one_handle
+          html = render_drawer(snap_points: [0.5, 1], show_swipe_handle: true)
+
+          assert_equal ["button"], html.css('[data-slot="drawer-swipe-handle"]').map(&:name)
+        end
+
         def test_plain_drawers_carry_no_snap_surface
           html = render_drawer
           dialog = html.css("dialog").first
+          root = html.css('[data-slot="drawer"]').first
 
           refute dialog.key?("data-snap-points")
-          assert_nil html.css('[data-slot="drawer"]').first["data-poetry--core--drawer-snap-points-value"]
+          assert_nil root["data-poetry--core--drawer-snap-points-value"]
+          assert_nil root["data-poetry--core--drawer-snap-announcement-value"]
+          refute_includes dialog["data-action"], "revealFocused"
+          assert_equal ["div"],
+                       render_drawer(show_swipe_handle: true).css('[data-slot="drawer-swipe-handle"]').map(&:name)
+        end
+
+        # The inherited option reaches the drawer's OWN controller, modal
+        # or not, and the popup is still rendered closed.
+        def test_open_hands_the_drawer_controller_its_value
+          html = render_drawer(open: true)
+          root = html.css('[data-slot="drawer"]').first
+
+          assert_equal "true", root["data-poetry--core--drawer-server-open-value"]
+          assert_nil root["data-poetry--core--dialog-server-open-value"]
+          refute html.css("dialog").first.key?("open")
+          assert_nil render_drawer.css('[data-slot="drawer"]').first["data-poetry--core--drawer-server-open-value"]
+          assert_equal "true", render_drawer(open: true, modal: false)
+            .css('[data-slot="drawer"]').first["data-poetry--core--drawer-server-open-value"]
         end
 
         def test_the_parents_show_close_button_is_hidden_from_the_contract
@@ -208,6 +256,39 @@ module Poetry
           # ignores would be a contract lie.
           refute_includes Component.option_attributes, :show_close_button
           assert_includes Poetry::Ui::Sheet::Component.option_attributes, :show_close_button
+        end
+
+        # -- the edges -------------------------------------------------------------------
+
+        def test_the_panel_names_its_description_only_when_it_has_one
+          described = render_drawer do |drawer|
+            drawer.with_title { "Move goal" }
+            drawer.with_description { "Set your daily activity goal." }
+            "body"
+          end
+
+          assert_equal described.at_css('[data-slot="drawer-description"]')["id"],
+                       described.at_css("dialog")["aria-describedby"]
+          refute render_drawer.at_css("dialog").key?("aria-describedby")
+        end
+
+        def test_a_modal_panels_class_is_the_content_and_its_direction_with_nothing_between
+          names = render_drawer.at_css("dialog")["class"]
+
+          assert_equal names.split.join(" "), names
+          assert_includes names.split, "cn-drawer-direction-down"
+        end
+
+        def test_snap_points_are_a_list_of_fractions_up_to_one_and_lengths_in_px_or_rem
+          accepted = [[0.4, 1], ["31rem", "400px"], [0.5, "12.5rem"]]
+          refused = ["31rem", [0], [-0.5], [1.5], ["31vh"], [0.4, "31vh"], [nil]]
+
+          accepted.each { |points| assert render_drawer(snap_points: points).at_css("dialog[data-snap-points]") }
+          refused.each do |points|
+            error = assert_raises(ArgumentError, points.inspect) { render_drawer(snap_points: points) }
+
+            assert_match(/fractions in \(0, 1\]/, error.message)
+          end
         end
       end
     end

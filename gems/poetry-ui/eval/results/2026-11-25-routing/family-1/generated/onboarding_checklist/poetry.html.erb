@@ -1,0 +1,53 @@
+<div class="mx-auto max-w-2xl space-y-8 p-6">
+  <header class="space-y-4 text-center">
+    <div class="flex justify-center">
+      <%= poetry_badge(variant: :success) { "Workspace created" } %>
+    </div>
+    <div class="mx-auto flex size-12 items-center justify-center rounded-full bg-primary/10 text-primary">
+      <%= poetry_icon(name: :rocket, class: "size-6") %>
+    </div>
+    <div class="space-y-1">
+      <h1 class="text-2xl font-semibold tracking-tight">Welcome to Nimbus</h1>
+      <p class="mx-auto max-w-sm text-sm text-muted-foreground">Your workspace is ready. Finish these three steps to help your team get started.</p>
+    </div>
+  </header>
+
+  <section aria-label="Setup progress" class="space-y-2">
+    <%= poetry_progress(label: "1 of 3 steps complete", value: 1, max: 3, show_value: false) %>
+  </section>
+
+  <%= poetry_card(title_tag: :h2) do |card| %>
+    <% card.with_title { "Setup checklist" } %>
+    <% card.with_description { "A few quick things to unlock the rest of the workspace." } %>
+    <%= poetry_item_group do %>
+      <%= poetry_item(media_variant: :icon, "role": "listitem") do |item| %>
+        <% item.with_media { poetry_icon(name: :check, label: "Completed") } %>
+        <% item.with_title { "Connect a repository" } %>
+        <% item.with_description { "Connected to acme-inc/web on GitHub." } %>
+        <% item.with_actions { poetry_badge(variant: :success) { "Connected" } } %>
+      <% end %>
+      <%= poetry_item_separator %>
+      <%= poetry_item(media_variant: :icon, "role": "listitem") do |item| %>
+        <% item.with_media { poetry_icon(name: :users) } %>
+        <% item.with_title { "Invite your team" } %>
+        <% item.with_description { "Add teammates by email so they can start collaborating." } %>
+        <% item.with_actions do %>
+          <%= poetry_button(size: :sm) { "Invite teammates" } %>
+        <% end %>
+      <% end %>
+      <%= poetry_item_separator %>
+      <%= poetry_item(media_variant: :icon, "role": "listitem") do |item| %>
+        <% item.with_media { poetry_icon(name: :"folder-plus") } %>
+        <% item.with_title { "Create your first project" } %>
+        <% item.with_description { "Set up a project to start tracking issues and work." } %>
+        <% item.with_actions do %>
+          <%= poetry_button(size: :sm, variant: :outline) { "Create project" } %>
+        <% end %>
+      <% end %>
+    <% end %>
+  <% end %>
+
+  <div class="flex justify-center">
+    <%= poetry_button(tag: :a, href: "/", variant: :ghost) { "Skip for now" } %>
+  </div>
+</div>

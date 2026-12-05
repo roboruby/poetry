@@ -1,0 +1,19 @@
+{
+  "name": "poetry-figma-plugin",
+  "private": true,
+  "version": "0.1.13",
+  "description": "The Poetry plugin for Figma: applies a Poetry build plan to a file, and reads a file back.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@figma/plugin-typings": "1.143.0",
+    "esbuild": "0.28.2",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  }
+}

@@ -8,9 +8,15 @@ tests and gates; read the gem's file before working in it.
 ## Layout
 
 - `gems/poetry-core`, `poetry-lucide`, `poetry-charts`, `poetry-extract`,
-  `poetry-ui`, `poetry-agent`, `poetry-simple_form`, `poetry-jumpstart_pro`
+  `poetry-ui`, `poetry-agent`, `poetry-simple_form`, `poetry-jumpstart_pro`,
+  and the icon sets `poetry-tabler`, `poetry-hugeicons`, `poetry-phosphor`,
+  `poetry-heroicons`, `poetry-simple_icons`, `poetry-solar`, `poetry-blode`
   — one directory per gem;
   siblings resolve by relative path (`../poetry-core`) inside the tree.
+- `gems/poetry-solar` — the one CC BY 4.0 member: 480 Design's icons, credited
+  in every rendered svg (`Poetry::Solar::ATTRIBUTION`), `NOTICE` and
+  `LICENSE-SOLAR.txt`; the gem's AGENTS.md has the rules. CC BY 4.0 has no
+  ShareAlike term, so nothing else in the family changes license.
 - `gems/poetry-docs` — the poetryui.com documentation as a mountable engine
   on the family from the tree, with its dummy host under `test/dummy`
   (`bin/dev` serves it on 4110). Versioned with the family, never published:
@@ -20,10 +26,23 @@ tests and gates; read the gem's file before working in it.
   private Jumpstart Pro checkout from `JUMPSTART_PRO_PATH` and skip without
   one. Jumpstart Pro is commercial: never copy its markup, view code or
   comments into the tree (the gem's AGENTS.md has the rule).
+- `gems/poetry-figma` — the Figma integration's S0 spike: the compiler from
+  rendered components to a Figma build plan, the TypeScript plugin that
+  applies it, and the local bridge. Outside the family release and its
+  `rake family` run until it is added; its gem's AGENTS.md has the rules.
 - `tools/releaser/` — versions, changelog dates, notes, build, sign, verify,
   push; its own small bundle and tests.
+- `tools/minifier/` — the release's JavaScript minifier (esbuild, pinned).
+  The build turns each published gem's `app/javascript` into
+  `dist/javascript`, one minified file and source map per source file, packs
+  it, then deletes `dist/` (gitignored). `Poetry::Core.javascript_path`
+  serves `dist/javascript` when a gem carries it, so released gems serve
+  minified files and a checkout serves source. `rake minify:write` and
+  `minify:clean` in `tools/releaser` produce and remove the trees locally.
+- `tools/mutation/` — mutation testing for any gem, run by `bin/mutation`
+  (see Gates). No gem's bundle names the tool.
 - The root: the umbrella gem (`poetry.gemspec`, `lib/`, `test/`) plus
-  `VERSION`, the single source of truth for all nine gems. One
+  `VERSION`, the single source of truth for every gem in the family. One
   `gem "poetry"` installs core, ui and lucide as hard runtime dependencies,
   required outright in `lib/poetry.rb`; charts, agent, extract,
   simple_form and jumpstart_pro are opt-in gems a host adds itself.
@@ -48,6 +67,64 @@ tests and gates; read the gem's file before working in it.
   merges a higher-level config's `Exclude` into every subproject, so a root
   exclusion silently empties the gems' lints. The umbrella lints from
   `.rubocop-umbrella.yml` by explicit paths.
+- Mutation testing: `bin/mutation <gem>` runs mutineer on a gem. It makes
+  one small change inside one method (a mutant) and runs the tests that
+  reach it; a mutant every test passes on has survived, which marks a gap
+  in the tests. A whole gem is a report and never fails. `bin/mutation
+  <gem> <file>` runs one file, `bin/mutation <gem> --since <ref>` judges
+  only the lines changed since the ref and fails on a survivor, and
+  `bin/mutation <gem> --guarded` runs the files the gem holds at no
+  survivors.
+  `bin/mutation --since <ref>`, with no gem, runs what a change owes in
+  every gem: the changed lines of each gem whose Ruby sources changed,
+  and the guarded files of each gem that holds some when one of them, a
+  test of the gem or its settings changed (a test that changed may have
+  stopped killing what it killed). It ends with one line for each run,
+  held or not, and exits with the worst status. Run it on your own
+  commits before you report work on a gem's Ruby code or its tests as
+  done, with the commit your work started from as the ref. It reads
+  commits, not the working tree, and a guard takes minutes (poetry-ui's
+  about half an hour), so run it once, at the end.
+  The moves of poetry-ui's testers (`Poetry::Ui::Testing`) are judged on
+  live pages by a run of its own, never by the guard: `bin/mutation
+  poetry-ui lib/poetry/ui/testing.rb lib/poetry/ui/testing/*.rb -- --jobs
+  1 --test test/poetry/ui/testing_readers_test.rb --test
+  test/poetry/ui/testing_driver_test.rb --test test/browser/testers`. It
+  needs Chrome and `bundle exec rake browser:assets` once in the tree
+  that runs it, takes about 25 minutes, and is given one job: a proof
+  that times out on a loaded machine reads as a kill. Run it when a
+  tester or its proofs change.
+  Settle a survivor with a test that asserts behaviour through the public
+  surface, never by reading an instance variable, and never edit the
+  source only to make a mutant go away. A run happens in a clone of its
+  own under the system's temporary folder, at HEAD: mutineer writes a
+  hidden file beside each source while a mutant runs, and the linters of
+  another session at work in this tree would read it. `--here` runs in
+  place. It needs `gem install mutineer -v 1.10.0` once (run it without
+  `bundle exec`), and it is not part of any gem's chain or of CI. It
+  mutates only code inside methods: a component's declarations, its
+  templates and the JavaScript are outside it. A gem whose test files do
+  not each pass when run alone is stopped before its first mutant, and a
+  run is stopped when a test file took too long alone and was dropped
+  from it (what only that file would kill would read as survived). A run
+  is stopped too when it wrote the gem's `Gemfile.lock` again without
+  some of its gems: a test started Bundler under the run's bundle, and
+  a mutant judged after that may read as killed because nothing loaded.
+  The lock is put back; make that test start no Bundler. A
+  mutant is judged by the tests that run its line, and Ruby counts a line
+  in the middle of a longer expression as run only when a new expression
+  starts on it: a mutant there can stand though a test would fail on it.
+  Give that value a statement of its own. A
+  gem's own settings are in `tools/mutation/gems/<gem>.yml`: which tests
+  may judge which sources, the mutants ignored (each with a reason a
+  reviewer can check), the guarded files, and the files its generators
+  copy into an app, which a run of the whole gem leaves out. mutineer
+  joins the tests of every entry of the map a source matches, so an entry
+  marked `rest: true` judges only what no other entry names.
+  `tools/mutation/runner.rb`
+  has the shared settings and why; the runner's own decisions are tested
+  in `test/mutation_test.rb`, `test/mutation_settings_test.rb`,
+  `test/mutation_reading_test.rb` and `test/mutation_owed_test.rb`.
 
 ## Releases
 
@@ -59,8 +136,8 @@ tests and gates; read the gem's file before working in it.
 - The train tags `vX` (annotated) and opens a draft GitHub release with
   notes assembled from the ten changelogs; the docs engine is in the
   family for versions and notes and out of the publish list. Publishing that release is the
-  word: `release.yml` builds all nine reproducibly from the tag's commit
-  time, signs each with sigstore, verifies, then exchanges one trusted
+  word: `release.yml` builds every published gem reproducibly from the tag's commit
+  time with their JavaScript minified, signs each with sigstore, verifies, then exchanges one trusted
   publishing credential and pushes in order, idempotently (a version already
   on RubyGems with the same checksum is skipped, a different checksum stops
   the run). A manual dispatch of `release.yml` is always a dry run.

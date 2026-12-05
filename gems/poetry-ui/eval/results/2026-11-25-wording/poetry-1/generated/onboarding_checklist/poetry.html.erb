@@ -1,0 +1,38 @@
+<%# locals: () %>
+<div class="mx-auto max-w-2xl space-y-8 p-6">
+  <div class="flex justify-end">
+    <%= poetry_link(href: "#", underline: :hover, class: "text-sm text-muted-foreground") { "Skip for now" } %>
+  </div>
+
+  <div class="space-y-2 text-center">
+    <h1 class="text-2xl font-semibold tracking-tight">Welcome to Meridian</h1>
+    <p class="text-sm text-pretty text-muted-foreground">Your workspace is ready. Finish a few steps to get your team moving.</p>
+  </div>
+
+  <%= poetry_card(title_tag: :h2) do |card| %>
+    <% card.with_title { "Setup checklist" } %>
+    <% card.with_description { "1 of 3 steps complete" } %>
+    <%= poetry_item_group do %>
+      <%= poetry_item(media_variant: :icon, role: "listitem") do |item| %>
+        <% item.with_media { poetry_icon(name: :"circle-check", class: "text-success") } %>
+        <% item.with_title { "Connect a repository" } %>
+        <% item.with_description { "Connected to github.com/meridian-labs/core. Deploys trigger from every push to main." } %>
+        <% item.with_actions { poetry_badge(variant: :success) { "Connected" } } %>
+      <% end %>
+      <%= poetry_item_separator %>
+      <%= poetry_item(media_variant: :icon, role: "listitem") do |item| %>
+        <% item.with_media { poetry_icon(name: :users) } %>
+        <% item.with_title { "Invite your team" } %>
+        <% item.with_description { "Add teammates so they can see projects and start collaborating." } %>
+        <% item.with_actions { poetry_button(size: :sm) { "Invite teammates" } } %>
+      <% end %>
+      <%= poetry_item_separator %>
+      <%= poetry_item(media_variant: :icon, role: "listitem") do |item| %>
+        <% item.with_media { poetry_icon(name: :"folder-plus") } %>
+        <% item.with_title { "Create your first project" } %>
+        <% item.with_description { "Set up a project to start tracking work and shipping changes." } %>
+        <% item.with_actions { poetry_button(size: :sm) { "Create project" } } %>
+      <% end %>
+    <% end %>
+  <% end %>
+</div>

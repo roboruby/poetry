@@ -1,0 +1,231 @@
+<%# Integrations: currently connected services with health status and a manage
+    action, plus a catalog of available integrations grouped by category. %>
+<div class="mx-auto max-w-6xl space-y-8 p-6">
+  <header class="space-y-1">
+    <h1 class="text-2xl font-semibold tracking-tight">Integrations</h1>
+    <p class="text-sm text-muted-foreground">Connect the tools your team already uses and keep an eye on the ones you rely on.</p>
+  </header>
+
+  <section>
+    <%= poetry_card(title_tag: :h2) do |card| %>
+      <% card.with_title { "Connected" } %>
+      <% card.with_description { "4 services linked to this workspace." } %>
+      <%= poetry_table do %>
+        <%= poetry_table_caption(class: "sr-only") { "Connected integrations with health status and date added." } %>
+        <%= poetry_table_header do %>
+          <%= poetry_table_row do %>
+            <%= poetry_table_head { "Service" } %>
+            <%= poetry_table_head { "Status" } %>
+            <%= poetry_table_head { "Added" } %>
+            <%= poetry_table_head(class: "text-right") { "Manage" } %>
+          <% end %>
+        <% end %>
+        <%= poetry_table_body do %>
+          <%= poetry_table_row do %>
+            <%= poetry_table_cell(class: "font-medium") do %>
+              <span class="flex items-center gap-2">
+                <%= poetry_avatar(size: :sm) { "SL" } %>
+                Slack
+              </span>
+            <% end %>
+            <%= poetry_table_cell { poetry_badge(variant: :success) { "Healthy" } } %>
+            <%= poetry_table_cell(class: "text-muted-foreground") { "Oct 2, 2025" } %>
+            <%= poetry_table_cell(class: "text-right") do %>
+              <%= poetry_button(tag: :a, href: "#", variant: :outline, size: :sm) { "Manage" } %>
+            <% end %>
+          <% end %>
+          <%= poetry_table_row do %>
+            <%= poetry_table_cell(class: "font-medium") do %>
+              <span class="flex items-center gap-2">
+                <%= poetry_avatar(size: :sm) { "ST" } %>
+                Stripe
+              </span>
+            <% end %>
+            <%= poetry_table_cell { poetry_badge(variant: :warning) { "Needs attention" } } %>
+            <%= poetry_table_cell(class: "text-muted-foreground") { "Aug 14, 2025" } %>
+            <%= poetry_table_cell(class: "text-right") do %>
+              <%= poetry_button(tag: :a, href: "#", variant: :outline, size: :sm) { "Manage" } %>
+            <% end %>
+          <% end %>
+          <%= poetry_table_row do %>
+            <%= poetry_table_cell(class: "font-medium") do %>
+              <span class="flex items-center gap-2">
+                <%= poetry_avatar(size: :sm) { "GH" } %>
+                GitHub
+              </span>
+            <% end %>
+            <%= poetry_table_cell { poetry_badge(variant: :success) { "Healthy" } } %>
+            <%= poetry_table_cell(class: "text-muted-foreground") { "Jun 30, 2025" } %>
+            <%= poetry_table_cell(class: "text-right") do %>
+              <%= poetry_button(tag: :a, href: "#", variant: :outline, size: :sm) { "Manage" } %>
+            <% end %>
+          <% end %>
+          <%= poetry_table_row do %>
+            <%= poetry_table_cell(class: "font-medium") do %>
+              <span class="flex items-center gap-2">
+                <%= poetry_avatar(size: :sm) { "GA" } %>
+                Google Analytics
+              </span>
+            <% end %>
+            <%= poetry_table_cell { poetry_badge(variant: :success) { "Healthy" } } %>
+            <%= poetry_table_cell(class: "text-muted-foreground") { "Mar 11, 2025" } %>
+            <%= poetry_table_cell(class: "text-right") do %>
+              <%= poetry_button(tag: :a, href: "#", variant: :outline, size: :sm) { "Manage" } %>
+            <% end %>
+          <% end %>
+        <% end %>
+      <% end %>
+    <% end %>
+  </section>
+
+  <section class="space-y-6" aria-labelledby="catalog-heading">
+    <div class="space-y-1">
+      <h2 id="catalog-heading" class="text-lg font-semibold tracking-tight">Browse integrations</h2>
+      <p class="text-sm text-muted-foreground">Connect a new service to extend your workspace.</p>
+    </div>
+
+    <div class="space-y-4">
+      <h3 class="text-sm font-medium text-muted-foreground">Communication</h3>
+      <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <%= poetry_card(title_tag: :h4, content_class: "grow") do |card| %>
+          <% card.with_title do %>
+            <div class="flex items-center gap-2">
+              <%= poetry_avatar(size: :sm) { "ZM" } %>
+              <span>Zoom</span>
+            </div>
+          <% end %>
+          <% card.with_description { "Host video meetings directly from scheduled events." } %>
+          <% card.with_footer do %>
+            <%= poetry_button(variant: :outline, size: :sm) do |button| %>
+              <% button.with_leading { poetry_icon(name: :plus) } %>
+              Connect
+            <% end %>
+          <% end %>
+        <% end %>
+        <%= poetry_card(title_tag: :h4, content_class: "grow") do |card| %>
+          <% card.with_title do %>
+            <div class="flex items-center gap-2">
+              <%= poetry_avatar(size: :sm) { "TW" } %>
+              <span>Twilio</span>
+            </div>
+          <% end %>
+          <% card.with_description { "Send SMS and voice notifications to customers." } %>
+          <% card.with_footer do %>
+            <%= poetry_button(variant: :outline, size: :sm) do |button| %>
+              <% button.with_leading { poetry_icon(name: :plus) } %>
+              Connect
+            <% end %>
+          <% end %>
+        <% end %>
+      </div>
+    </div>
+
+    <div class="space-y-4">
+      <h3 class="text-sm font-medium text-muted-foreground">Productivity</h3>
+      <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <%= poetry_card(title_tag: :h4, content_class: "grow") do |card| %>
+          <% card.with_title do %>
+            <div class="flex items-center gap-2">
+              <%= poetry_avatar(size: :sm) { "NO" } %>
+              <span>Notion</span>
+            </div>
+          <% end %>
+          <% card.with_description { "Sync docs and pages into your knowledge base." } %>
+          <% card.with_footer do %>
+            <%= poetry_button(variant: :outline, size: :sm) do |button| %>
+              <% button.with_leading { poetry_icon(name: :plus) } %>
+              Connect
+            <% end %>
+          <% end %>
+        <% end %>
+        <%= poetry_card(title_tag: :h4, content_class: "grow") do |card| %>
+          <% card.with_title do %>
+            <div class="flex items-center gap-2">
+              <%= poetry_avatar(size: :sm) { "AS" } %>
+              <span>Asana</span>
+            </div>
+          <% end %>
+          <% card.with_description { "Turn tasks into tracked work items automatically." } %>
+          <% card.with_footer do %>
+            <%= poetry_button(variant: :outline, size: :sm) do |button| %>
+              <% button.with_leading { poetry_icon(name: :plus) } %>
+              Connect
+            <% end %>
+          <% end %>
+        <% end %>
+      </div>
+    </div>
+
+    <div class="space-y-4">
+      <h3 class="text-sm font-medium text-muted-foreground">Developer tools</h3>
+      <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <%= poetry_card(title_tag: :h4, content_class: "grow") do |card| %>
+          <% card.with_title do %>
+            <div class="flex items-center gap-2">
+              <%= poetry_avatar(size: :sm) { "DD" } %>
+              <span>Datadog</span>
+            </div>
+          <% end %>
+          <% card.with_description { "Stream logs and metrics from this workspace." } %>
+          <% card.with_footer do %>
+            <%= poetry_button(variant: :outline, size: :sm) do |button| %>
+              <% button.with_leading { poetry_icon(name: :plus) } %>
+              Connect
+            <% end %>
+          <% end %>
+        <% end %>
+        <%= poetry_card(title_tag: :h4, content_class: "grow") do |card| %>
+          <% card.with_title do %>
+            <div class="flex items-center gap-2">
+              <%= poetry_avatar(size: :sm) { "PD" } %>
+              <span>PagerDuty</span>
+            </div>
+          <% end %>
+          <% card.with_description { "Route incidents to the right on-call engineer." } %>
+          <% card.with_footer do %>
+            <%= poetry_button(variant: :outline, size: :sm) do |button| %>
+              <% button.with_leading { poetry_icon(name: :plus) } %>
+              Connect
+            <% end %>
+          <% end %>
+        <% end %>
+      </div>
+    </div>
+
+    <div class="space-y-4">
+      <h3 class="text-sm font-medium text-muted-foreground">Analytics</h3>
+      <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <%= poetry_card(title_tag: :h4, content_class: "grow") do |card| %>
+          <% card.with_title do %>
+            <div class="flex items-center gap-2">
+              <%= poetry_avatar(size: :sm) { "MP" } %>
+              <span>Mixpanel</span>
+            </div>
+          <% end %>
+          <% card.with_description { "Track product usage events in real time." } %>
+          <% card.with_footer do %>
+            <%= poetry_button(variant: :outline, size: :sm) do |button| %>
+              <% button.with_leading { poetry_icon(name: :plus) } %>
+              Connect
+            <% end %>
+          <% end %>
+        <% end %>
+        <%= poetry_card(title_tag: :h4, content_class: "grow") do |card| %>
+          <% card.with_title do %>
+            <div class="flex items-center gap-2">
+              <%= poetry_avatar(size: :sm) { "SG" } %>
+              <span>Segment</span>
+            </div>
+          <% end %>
+          <% card.with_description { "Pipe customer data into every connected tool." } %>
+          <% card.with_footer do %>
+            <%= poetry_button(variant: :outline, size: :sm) do |button| %>
+              <% button.with_leading { poetry_icon(name: :plus) } %>
+              Connect
+            <% end %>
+          <% end %>
+        <% end %>
+      </div>
+    </div>
+  </section>
+</div>

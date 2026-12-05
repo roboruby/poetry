@@ -1,6 +1,6 @@
 # AGENTS.md — poetry-ui
 
-The component gem: the 88-component shadcn-parity catalog on ViewComponent +
+The component gem: the 94-component shadcn-parity catalog on ViewComponent +
 Stimulus (machinery from poetry-core), themed by the cn-* layer — nine complete
 visual fragments under `themes/`.
 
@@ -28,7 +28,20 @@ visual fragments under `themes/`.
   an app on the next framework defaults does. It needs the network. CI
   runs it as a job that reports and never blocks. A test here never reads
   the Rails it happens to be loaded on: it runs on both.
-- `bundle exec rake test:accessibility` — axe over every preview page.
+- `bundle exec rake test:accessibility` — axe over every preview page,
+  light then dark (Chrome). It and `test:testers` stay out of the default
+  chain; CI runs both in its `browser` job, which counts toward All green.
+- `bundle exec rake test:content_security_policy` — every preview page
+  and block again (Chrome), in a host that sends the Content Security
+  Policy the docs tell an app to set (`test/dummy/config/content_security_policy.rb`:
+  Rails' stock policy and `style_src_attr :unsafe_inline`). Anything the
+  browser refuses fails it. A component may write a `style` attribute; a
+  `<style>` or `<script>` block has to carry the request's nonce. Run it
+  on its own: the host reads the switch as it boots. CI runs it in the
+  `browser` job.
+  The known-violation list in `rakelib/browser.rake` is empty: a contrast
+  finding is closed in the component, as a recorded deviation, and a hold
+  within a few hundredths of 4.5:1 is not a hold.
 - `bundle exec rake test:visual` — screenshot goldens for the default
   theme; `POETRY_THEME=<t>` walks a ported theme; `test:visual:all` walks
   all nine (Chrome, ~5 minutes per theme, one at a time). The differ passes
@@ -42,8 +55,17 @@ visual fragments under `themes/`.
   is more than 2px larger than its box (an unsized icon falls back to
   24px). The dialog family is shot opened as well as closed.
 - `bundle exec rake poetry:check[<glob>]` — the consumer-markup linter
-  (`POETRY_CHECK_DESIGN=1` adds the 23 design-slop rules); `design:lint`
+  (`POETRY_CHECK_DESIGN=1` adds the 28 design-slop rules); `design:lint`
   runs design-slop over the gem's own templates and previews.
+- `bin/rails poetry:audit` (in a host) — the consumer-app audit
+  (`Poetry::Ui::Audit` over `Poetry::Core::Audit`'s analyzers): components
+  and declared axes used, raw colors, off-scale lengths, font sizes, icons,
+  the check's and the design tier's findings, partials nothing renders
+  (Herb's render analyzer), routes, pages and flow edges with unresolved
+  targets recorded by kind. Writes `.poetry/audit/{summary,inventory,health,
+  flows}.json` and `report.html` (Poetry components rendered through the
+  app's own controller, the compiled stylesheet inlined); the report
+  template under `app/views/poetry/ui/` is in the safelist scan.
 - `bundle exec rake eval:verify` — the eval regression net (poetry arms fully
   green, every raw arm keeps its planted tell); `eval:scorecard` prints the
   card. The judged half (`eval:capture` + `eval:judge`) and the generated-arm
@@ -55,6 +77,29 @@ visual fragments under `themes/`.
   fails on drift side by side and skips against the released gem.
 - CI (`.github/workflows/main.yml`) adds `bundle-audit` and the Herb
   linter (`rake herb:lint`, rules pinned in `.herb.yml`).
+
+## The health check
+
+`bin/poetry doctor` (`lib/poetry/ui/doctor.rb`, registered in
+`lib/poetry/ui/cli.rb`) reads an install back against what this version
+writes. It lives here because the generators do. A new file a generator
+writes for agents or editors gets a check there, with an app that fails
+it and an app that passes it in `test/poetry/ui/doctor_test.rb`. It never
+writes and never boots the app: what needs the classes loaded is named as
+left to `bin/rails poetry:verify`. The hook's names are shared with the
+editor generator through `Poetry::Generators::CheckHook`.
+
+## The writing commands
+
+`bin/poetry add`, `install`, `editor` and the rest (`lib/poetry/ui/cli.rb`)
+run this gem's generators and rake tasks through the app's `bin/rails`;
+`Poetry::Ui::Jobs` is the one runner. It holds every job to a dry run, a
+receipt read from the tree, and never a question. So: a generator that
+writes a file says so with a status line, in a pretend run too (a write
+with `verbose: false` is a file the dry run cannot name); a task that
+writes a file honours `DRY_RUN=1` through `Poetry::Ui::DryRun`; and a
+test that runs a stand-in `bin/rails` clears `RUBYOPT` and
+`BUNDLE_LOCKFILE` first, or the child rewrites this gem's lockfile.
 
 ## The two fidelity ledgers
 
@@ -94,7 +139,7 @@ all nine themes).
   + committed results (judged); `eval/README.md` is the doctrine.
 - `lib/generators/poetry/` — the install surface (installer, per-adapter
   generators, the AGENTS/skills sections) and `block/templates/*.html.erb`,
-  the canonical source of the eight blocks (docs previews render these
+  the canonical source of the nine blocks (docs previews render these
   files per request).
 - `lib/poetry/ui/recipes.rb` — the recipes channel roster: registry
   items projected LIVE from gem-shipped sources
@@ -106,10 +151,13 @@ all nine themes).
   `require "poetry/ui/testing"`, include `Poetry::Ui::Testing` in a Capybara
   system test, then drive components through their REAL keyboard/pointer
   contracts (`poetry_select("#plan").select_option("Pro", via: :keyboard)`;
-  also `poetry_combobox`, `poetry_dropdown_menu`, `poetry_dialog`). Write consumer
+  also `poetry_combobox`, `poetry_dropdown_menu`, `poetry_dialog`, `poetry_checkbox`,
+  `poetry_composer`, `poetry_radio_group`, `poetry_tabs`, `poetry_tree`,
+  `poetry_accordion`, `poetry_data_table`). Write consumer
   tests THROUGH the testers, never with hand-rolled click sequences — they
   assert on the data-open/aria contract, and `bundle exec rake test:testers`
-  proves them against the live preview pages (browser-gated, like visual/axe).
+  proves them against the live preview pages (it needs Chrome, like the
+  axe walk and the goldens; CI's `browser` job runs it).
 
 ## Component conventions
 

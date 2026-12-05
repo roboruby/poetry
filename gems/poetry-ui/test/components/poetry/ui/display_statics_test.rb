@@ -145,6 +145,63 @@ module Poetry
         assert_empty html.css('[data-slot="progress-value"]')
       end
 
+      def test_progress_keeps_its_name_when_the_caption_is_left_out
+        html = render_inline(Progress::Component.new(value: 86, label: "Aurora progress", show_label: false))
+        root = html.css('[data-slot="progress"]').first
+
+        assert_equal "Aurora progress", root["aria-label"]
+        assert_empty html.css('[data-slot="progress-label"]')
+        assert_equal "86%", root.css('[data-slot="progress-value"]').first.text
+      end
+
+      def test_progress_colors_the_bar_by_state_and_takes_no_other_word
+        default = render_inline(Progress::Component.new(value: 10, label: "Sync")).css('[data-slot="progress"]').first
+        warning = render_inline(Progress::Component.new(value: 10, label: "Sync", variant: :warning))
+
+        assert_equal "default", default["data-variant"]
+        assert_equal "warning", warning.css('[data-slot="progress"]').first["data-variant"]
+        assert_includes warning.css('[data-slot="progress-indicator"]').first["class"],
+                        "group-data-[variant=warning]/progress:bg-warning"
+        assert_raises(ArgumentError) { render_inline(Progress::Component.new(value: 10, label: "Sync", variant: :purple)) }
+      end
+
+      # -- Sparkline ------------------------------------------------------------
+
+      def test_sparkline_draws_one_point_per_value_scaled_to_the_series_own_range
+        html = render_inline(Sparkline::Component.new(values: [12, 14, 13, 18], label: "Velocity over four sprints"))
+        root = html.css('[data-slot="sparkline"]').first
+        points = root.css('[data-slot="sparkline-line"]').first["points"].split.map do |pair|
+          pair.split(",").map(&:to_f)
+        end
+
+        assert_equal %w[svg img], [root.name, root["role"]]
+        assert_equal "Velocity over four sprints", root["aria-label"]
+        assert_nil root["aria-hidden"]
+        assert_equal "0 0 100 32", root["viewBox"]
+        assert_equal [[2.0, 30.0], [34.0, 20.67], [66.0, 25.33], [98.0, 2.0]], points,
+                     "lowest at the floor, highest at the top"
+        assert_empty root.css('[data-slot="sparkline-area"]')
+      end
+
+      def test_sparkline_without_a_name_is_decorative_and_takes_a_state_and_an_area
+        html = render_inline(Sparkline::Component.new(values: [10, 9, 7], variant: :success, area: true))
+        root = html.css('[data-slot="sparkline"]').first
+
+        assert_equal "true", root["aria-hidden"]
+        assert_nil root["role"]
+        assert_equal "success", root["data-variant"]
+        assert_includes root.css('[data-slot="sparkline-area"]').first["points"], "98.0,32 2.0,32", "down to the floor"
+      end
+
+      def test_sparkline_draws_a_level_line_for_a_series_that_never_moves_and_refuses_what_is_not_a_series
+        html = render_inline(Sparkline::Component.new(values: [3, 3, 3]))
+
+        assert_equal "2.0,16.0 50.0,16.0 98.0,16.0", html.css('[data-slot="sparkline-line"]').first["points"]
+        assert_raises(ArgumentError) { render_inline(Sparkline::Component.new(values: [3])) }
+        assert_raises(ArgumentError) { render_inline(Sparkline::Component.new(values: [3, "many"])) }
+        assert_raises(ArgumentError) { render_inline(Sparkline::Component.new(values: [3, 4], variant: :purple)) }
+      end
+
       def test_progress_requires_a_label
         assert_raises(ArgumentError) { render_inline(Progress::Component.new(value: 10)) }
       end

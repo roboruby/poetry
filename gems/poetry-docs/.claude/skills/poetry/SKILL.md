@@ -9,7 +9,7 @@ description: >-
 
 # poetry - component usage
 
-Generated from the poetry registry (88 components + 13 chart components + 8 blocks). After updating
+Generated from the poetry registry (94 components + 13 chart components + 21 motion effects + 1 island components + 11 blocks). After updating
 poetry gems, regenerate with `bin/rails g poetry:skill`.
 
 ## Guardrails
@@ -18,9 +18,12 @@ poetry gems, regenerate with `bin/rails g poetry:skill`.
   with the task text, before writing any ERB. It routes you to the
   matching vetted block (source included, adapt in place - the
   known winning path for screens) or to the right components for
-  single-component work. No MCP? Open `references/blocks.md` and
-  `bin/rails g poetry:block --list`. Composing a screen from
-  scratch when a block matched is the known losing path.
+  single-component work. No MCP? `bin/poetry start <the task>`
+  gives the same answer from a shell, and `bin/poetry` lists what
+  else it has; with no `bin/poetry` in the app, open
+  `references/blocks.md` and `bin/rails g poetry:block --list`.
+  Composing a screen from scratch when a block matched is the
+  known losing path.
 - Compose with the `poetry_<name>` helpers; never hand-write `cn-*`
   classes, raw hex/oklch colors, or off-scale arbitrary values -
   tokens and variants carry the design.
@@ -45,10 +48,11 @@ poetry gems, regenerate with `bin/rails g poetry:skill`.
   at `full` lists them); a form becomes a tool with
   `poetry_webmcp_form(tool: { name:, description: })` (autosubmit is
   GET-only). Needs the poetry-agent gem; check gates the opt-ins.
-- Check comes LAST: run `bin/rails poetry:check` (or the poetry MCP
-  `check` tool - instant, no app boot) as the FINAL action, after
-  your last edit. An edit made after your last check is unverified
-  markup - re-run check before finishing, every time.
+- Check comes LAST: run `bin/poetry check <the files you wrote>` (or
+  the poetry MCP `check` tool; neither boots the app) as the FINAL action, after
+  your last edit. No `bin/poetry` in the app yet:
+  `bin/rails poetry:check`. An edit made after your last check is
+  unverified markup - re-run check before finishing, every time.
 
 ## Find your component
 
@@ -62,14 +66,16 @@ lines) for its components:
 
 - **forms** (`references/forms.md`): autocomplete, button, button_group, calendar, checkbox, combobox, date_field, date_picker, date_time_field, field, field_group, field_separator, fieldset, file_input, input, input_group, input_otp, label, native_select, number_field, questionnaire, radio_group, search_field, select, sensitive_input, slider, switch, textarea, time_field, toggle, toggle_group
 - **overlays** (`references/overlays.md`): alert_dialog, command, command_dialog, context_menu, dialog, drawer, dropdown_menu, hover_card, menubar, popover, sheet, tooltip
-- **data** (`references/data.md`): accordion, avatar, badge, card, carousel, clipboard_text, code_block, collapsible, data_table, empty, item, metadata_list, meter, stat, table, tag_group, timeline, toolbar, tree, typeset
+- **data** (`references/data.md`): accordion, avatar, badge, card, carousel, clipboard_text, code_block, collapsible, data_table, empty, item, metadata_list, meter, sparkline, stat, table, tag_group, timeline, toolbar, tree, typeset
 - **feedback** (`references/feedback.md`): alert, deferred, progress, skeleton, spinner, toast, toast_trigger, toaster
 - **navigation** (`references/navigation.md`): breadcrumb, navigation_menu, pagination, sidebar, tabs
 - **foundations** (`references/foundations.md`): icon, kbd, link, marker, separator
-- **chat** (`references/chat.md`): attachment, bubble, message, message_scroller
+- **chat** (`references/chat.md`): attachment, bubble, citation, composer, markdown, message, message_scroller, sources, trace
 - **layout** (`references/layout.md`): aspect_ratio, resizable, scroll_area
-- **blocks** (`references/blocks.md`): action-bar, app-shell, data-index, destructive-panel, page-header, section-card, stepper, top-nav
+- **blocks** (`references/blocks.md`): action-bar, app-shell, chat, dashboard, data-index, destructive-panel, page-header, pricing, section-card, stepper, top-nav
 - **charts** (`references/charts.md`): adapter_chart, area_chart, bar_chart, composed_chart, container, legend_content, line_chart, pie_chart, radar_chart, radial_bar_chart, scatter_chart, tooltip_content, tooltip_layer
+- **motion** (`references/motion.md`): animated_list, background, confetti, dock, draggable, globe, layout_group, magnetic, marquee, number_ticker, parallax, particles, scramble, scroll_progress, shared_element, spotlight_card, swipe_cards, text_reveal, tilt_card, typewriter, word_rotate
+- **islands** (`references/islands.md`): island
 
 ## Composing a page? Load poetry-design
 

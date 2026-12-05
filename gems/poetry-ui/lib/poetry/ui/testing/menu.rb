@@ -4,9 +4,9 @@ module Poetry
   module Ui
     module Testing
       # The DropdownMenu interaction contract: trigger toggles, open lands
-      # focus in the menu, arrows move data-highlighted, Enter activates
-      # the highlighted item, Escape closes with focus returned to the
-      # trigger.
+      # focus in the menu, arrows move focus from row to row, Enter
+      # activates the item in focus, Escape closes with focus returned to
+      # the trigger.
       #
       # CONTENT RESOLVES THROUGH THE ID PAIR, document-wide: portal-on-open
       # moves the open menu to body (docs/portal-on-open.md), so root
@@ -79,26 +79,19 @@ module Poetry
         #
         # @return [Array<String>]
         def items
-          open unless open?
+          open
           content.all("[data-slot='dropdown-menu-item']").map(&:text)
         end
 
         private
 
-        # Bounded highlight walk: at most one pass over the items - a
-        # missing/mistyped label raises instead of arrowing forever.
+        # Bounded walk of the focus to the first item whose text holds the
+        # one given, as the pointer finds it (an item with a shortcut reads
+        # "Archive" and the shortcut): a missing/mistyped label, or an item
+        # the arrows pass over, raises instead of arrowing forever.
         def walk_highlight_to(text)
-          list = content.all("[data-slot='dropdown-menu-item']")
-
-          (list.size + 1).times do
-            return if highlighted_text == text
-
-            keys(:down)
-          end
-
-          raise Capybara::ElementNotFound,
-                "no option #{text.inspect} reached by ArrowDown - " \
-                "options: #{list.map(&:text).inspect}"
+          texts = content.all("[data-slot='dropdown-menu-item']").map(&:text)
+          walk_highlight(texts, texts.index { |item| item.include?(text) }, text) { highlighted_text }
         end
 
         # The trigger button.
@@ -122,9 +115,10 @@ module Poetry
           content.find("[data-slot='dropdown-menu-item']", text: text, match: :first)
         end
 
-        # The highlighted item's text, or nil.
+        # The text of the item in focus, or nil while a row of another
+        # kind has it: a menu moves focus, it marks no item highlighted.
         def highlighted_text
-          content.find("[data-slot='dropdown-menu-item'][data-highlighted]", wait: 1).text
+          content.find("[data-slot='dropdown-menu-item']:focus", wait: 1).text
         rescue Capybara::ElementNotFound
           nil
         end

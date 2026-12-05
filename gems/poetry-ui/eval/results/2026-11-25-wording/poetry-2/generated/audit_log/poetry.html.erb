@@ -1,0 +1,115 @@
+<%# Audit log: security-relevant activity across the workspace, grouped by day.
+    Sample data below stands in for the real query - replace the day_groups
+    array with events loaded from the controller, already ordered newest first. %>
+<% today = Date.current %>
+<% event = Struct.new(:actor, :action, :ip, :location, :severity, :severity_label, :icon, :time) %>
+<% day_groups = [
+     { date: today, events: [
+         event.new("Jordan Lee", "signed in", "154.21.8.90", "San Francisco, CA, US", :info, "Info", :"log-in", today.to_time + 9.hours + 42.minutes),
+         event.new("Priya Nair", "changed Sam Okafor's role to Admin", "204.15.33.9", "Austin, TX, US", :warning, "Warning", :shield, today.to_time + 9.hours + 15.minutes),
+         event.new("Unknown", "failed to sign in (3 attempts)", "45.33.12.201", "Bucharest, RO", :destructive, "Critical", :"shield-alert", today.to_time + 8.hours + 50.minutes),
+         event.new("Alex Kim", "exported the workspace audit log", "98.14.201.3", "Seattle, WA, US", :info, "Info", :download, today.to_time + 7.hours + 30.minutes),
+         event.new("Dana Park", "revoked the API key “ci-deploy”", "70.112.4.8", "Denver, CO, US", :warning, "Warning", :"key-round", today.to_time + 6.hours + 5.minutes),
+       ] },
+     { date: today - 1, events: [
+         event.new("Riley Santos", "removed Jamie Kim from the workspace", "12.4.88.201", "Portland, OR, US", :destructive, "Critical", :"user-x", (today - 1).to_time + 21.hours + 12.minutes),
+         event.new("Morgan Tate", "enabled SSO enforcement", "88.212.4.17", "Chicago, IL, US", :warning, "Warning", :settings, (today - 1).to_time + 16.hours + 40.minutes),
+         event.new("Sam Okafor", "signed in", "154.21.8.91", "San Francisco, CA, US", :info, "Info", :"log-in", (today - 1).to_time + 13.hours + 2.minutes),
+         event.new("Priya Nair", "invited matt@newvendor.com to the workspace", "204.15.33.9", "Austin, TX, US", :info, "Info", :"user-plus", (today - 1).to_time + 11.hours + 18.minutes),
+       ] },
+     { date: today - 8, events: [
+         event.new("Dana Park", "changed the billing plan to Business", "70.112.4.8", "Denver, CO, US", :info, "Info", :"credit-card", (today - 8).to_time + 17.hours + 55.minutes),
+         event.new("Alex Kim", "connected the Slack integration", "98.14.201.3", "Seattle, WA, US", :info, "Info", :globe, (today - 8).to_time + 14.hours + 20.minutes),
+         event.new("Jordan Lee", "added 203.0.113.44 to the IP allowlist", "154.21.8.90", "San Francisco, CA, US", :warning, "Warning", :globe, (today - 8).to_time + 10.hours + 5.minutes),
+         event.new("Riley Santos", "signed out", "12.4.88.201", "Portland, OR, US", :info, "Info", :"log-out", (today - 8).to_time + 9.hours),
+       ] },
+   ] %>
+<div class="mx-auto max-w-5xl space-y-6 p-6">
+  <header class="flex flex-col gap-4">
+    <%= poetry_breadcrumb do |crumb| %>
+      <% crumb.with_item("Acme", href: "#") %>
+      <% crumb.with_item("Settings", href: "#") %>
+      <% crumb.with_item("Audit log") %>
+    <% end %>
+    <div class="flex flex-wrap items-end justify-between gap-4">
+      <div class="space-y-1">
+        <h1 class="text-2xl font-semibold tracking-tight">Audit log</h1>
+        <p class="text-sm text-muted-foreground">Security-relevant activity across the Acme workspace — who did what, when, and from where.</p>
+      </div>
+      <%= poetry_button(tag: :a, href: "#", variant: :outline) do |button| %>
+        <% button.with_leading { poetry_icon(name: :download) } %>
+        Export
+      <% end %>
+    </div>
+    <%= poetry_separator %>
+  </header>
+
+  <form method="get" role="search" aria-label="Filter audit log events" class="flex flex-wrap items-center gap-3 rounded-lg border bg-card p-4">
+    <%= poetry_label(for_id: "audit-search", class: "sr-only") { "Search events" } %>
+    <%= poetry_input_group(class: "w-full max-w-xs") do %>
+      <%= poetry_input_group_addon do %>
+        <%= poetry_icon(name: :search) %>
+      <% end %>
+      <%= poetry_input_group_input(id: "audit-search", name: "q", placeholder: "Search by actor, action, or IP…") %>
+    <% end %>
+    <%= poetry_label(for_id: "audit-severity", class: "sr-only") { "Severity" } %>
+    <%= poetry_native_select(id: "audit-severity", name: "severity",
+                             options: [["All severities", "all"], ["Critical", "critical"],
+                                       ["Warning", "warning"], ["Info", "info"]]) %>
+    <%= poetry_label(for_id: "audit-category", class: "sr-only") { "Event type" } %>
+    <%= poetry_native_select(id: "audit-category", name: "category",
+                             options: [["All event types", "all"], ["Authentication", "authentication"],
+                                       ["Permissions", "permissions"], ["Data export", "data_export"],
+                                       ["API keys", "api_keys"], ["Workspace settings", "settings"],
+                                       ["Billing", "billing"], ["Integrations", "integrations"]]) %>
+    <%= poetry_label(for_id: "audit-range", class: "sr-only") { "Time range" } %>
+    <%= poetry_native_select(id: "audit-range", name: "range",
+                             options: [["Last 24 hours", "24h"], ["Last 7 days", "7d"],
+                                       ["Last 30 days", "30d"], ["Custom range", "custom"]]) %>
+    <div class="ms-auto flex items-center gap-2">
+      <%= poetry_button(tag: :a, href: "?", variant: :ghost, size: :sm) { "Reset" } %>
+      <%= poetry_button(type: :submit, size: :sm) do |button| %>
+        <% button.with_leading { poetry_icon(name: :filter) } %>
+        Filter
+      <% end %>
+    </div>
+  </form>
+
+  <div class="space-y-6">
+    <% day_groups.each do |group| %>
+      <% date = group[:date] %>
+      <% day_label = date == today ? "Today" : date == today - 1 ? "Yesterday" : date.strftime("%A") %>
+      <section class="overflow-hidden rounded-lg border bg-card" aria-label="Events on <%= date.strftime("%B %-d, %Y") %>">
+        <div class="flex items-center justify-between gap-4 border-b bg-muted/40 px-4 py-2">
+          <h2 class="text-sm font-semibold">
+            <%= day_label %> <span class="font-normal text-muted-foreground">· <%= date.strftime("%B %-d, %Y") %></span>
+          </h2>
+          <span class="text-xs text-muted-foreground"><%= pluralize(group[:events].size, "event") %></span>
+        </div>
+        <%= poetry_item_group do %>
+          <% group[:events].each_with_index do |e, index| %>
+            <%= poetry_item_separator unless index.zero? %>
+            <%= poetry_item(role: "listitem", size: :sm, media_variant: :icon, class: "px-4") do |item| %>
+              <% item.with_media { poetry_icon(name: e.icon, class: "size-4 text-muted-foreground") } %>
+              <% item.with_title do %>
+                <span class="font-medium"><%= e.actor %></span> <%= e.action %>
+              <% end %>
+              <% item.with_description { "#{e.ip} · #{e.location}" } %>
+              <% item.with_actions do %>
+                <div class="flex flex-col items-end gap-1">
+                  <%= poetry_badge(variant: e.severity) { e.severity_label } %>
+                  <span class="text-xs text-muted-foreground tabular-nums"><%= e.time.strftime("%-I:%M %p") %></span>
+                </div>
+              <% end %>
+            <% end %>
+          <% end %>
+        <% end %>
+      </section>
+    <% end %>
+  </div>
+
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    <p class="text-sm text-muted-foreground">Showing 13 of 248 events from the last 7 days</p>
+    <%= poetry_pagination(current: 1, total: 12, current_variant: :filled, path: ->(page) { "?page=#{page}" }) %>
+  </div>
+</div>

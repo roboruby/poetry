@@ -113,9 +113,7 @@ vega:
     - ".cn-calendar-caption"
     - ".cn-calendar-day-button"
     - ".cn-calendar-weekday"
-    - ".cn-code-block"
-    - ".cn-code-block .hll"
-    - ".cn-code-block[data-line-numbers] .line::before"
+    - ".cn-code-block-code"
     - ".cn-combobox-chip-input"
     - ".cn-command-group-heading"
     - ".cn-data-table-container"
@@ -236,6 +234,15 @@ vega:
       - group-has-[>svg]/alert:col-start-2
       added:
       - col-start-2
+    ".cn-alert-variant-destructive":
+      reason: 'Description AA hold: the source''s text-destructive/90 on the card measures
+        4.49:1 in light mode, under the 4.5 floor, so light mode takes the token whole
+        (4.76:1) and dark mode keeps the source''s /90.'
+      dropped:
+      - "*:data-[slot=alert-description]:text-destructive/90"
+      added:
+      - "*:data-[slot=alert-description]:text-destructive"
+      - dark:*:data-[slot=alert-description]:text-destructive/90
     ".cn-attachment-media":
       reason: 'Reviewed against the source at the pin: doctrine translation (state
         pairs, selector shapes, mechanism renames) or relocation into the component
@@ -288,6 +295,15 @@ vega:
         dictionary/template.'
       dropped:
       - shrink-0
+    ".cn-bubble-variant-destructive":
+      reason: 'Words AA hold: the source sets the destructive token on its own 10% tint,
+        4.0:1 in light mode, so the words ride the AA-held oklch darkening there (5.14:1)
+        with the token restored in dark (5.3:1).'
+      dropped:
+      - "*:data-[slot=bubble-content]:text-destructive"
+      added:
+      - "*:data-[slot=bubble-content]:text-[oklch(from_var(--destructive)_calc(l*0.85)_c_h)]"
+      - dark:*:data-[slot=bubble-content]:text-destructive
     ".cn-button-group-orientation-horizontal":
       reason: Trailing caps sit at the theme's control radius (fidelity fix); remaining
         members are the kept-default cluster.
@@ -663,6 +679,15 @@ vega:
       dropped:
       - animate-caret-blink
       - duration-1000
+    ".cn-menu-translucent":
+      reason: A destructive item keeps its red on poetry's menus. Every poetry menu wears
+        the translucent panel, where the source turns a destructive item's text and icon
+        back to the accent foreground; the source's default menus, the look poetry's
+        destructive variant is documented by, show them red. The neutral focus background
+        stays.
+      dropped:
+      - "**:data-[variant=destructive]:**:text-accent-foreground!"
+      - "**:data-[variant=destructive]:text-accent-foreground!"
     ".cn-menubar-separator":
       reason: 'Reviewed against the source at the pin: doctrine translation (state
         pairs, selector shapes, mechanism renames) or relocation into the component
@@ -1012,9 +1037,7 @@ nova:
     - ".cn-calendar-caption"
     - ".cn-calendar-day-button"
     - ".cn-calendar-weekday"
-    - ".cn-code-block"
-    - ".cn-code-block .hll"
-    - ".cn-code-block[data-line-numbers] .line::before"
+    - ".cn-code-block-code"
     - ".cn-combobox-chip-input"
     - ".cn-command-group-heading"
     - ".cn-data-table-container"
@@ -1146,6 +1169,15 @@ nova:
       - group-has-[>svg]/alert:col-start-2
       added:
       - col-start-2
+    ".cn-alert-variant-destructive":
+      reason: 'Description AA hold: the source''s text-destructive/90 on the card measures
+        4.49:1 in light mode, under the 4.5 floor, so light mode takes the token whole
+        (4.76:1) and dark mode keeps the source''s /90.'
+      dropped:
+      - "*:data-[slot=alert-description]:text-destructive/90"
+      added:
+      - "*:data-[slot=alert-description]:text-destructive"
+      - dark:*:data-[slot=alert-description]:text-destructive/90
     ".cn-attachment-media":
       reason: 'Reviewed against the source at the pin: doctrine translation (state
         pairs, selector shapes, mechanism renames) or relocation into the component
@@ -1198,6 +1230,15 @@ nova:
         dictionary/template.'
       dropped:
       - shrink-0
+    ".cn-bubble-variant-destructive":
+      reason: 'Words AA hold: the source sets the destructive token on its own 10% tint,
+        4.0:1 in light mode, so the words ride the AA-held oklch darkening there (5.14:1)
+        with the token restored in dark (5.3:1).'
+      dropped:
+      - "*:data-[slot=bubble-content]:text-destructive"
+      added:
+      - "*:data-[slot=bubble-content]:text-[oklch(from_var(--destructive)_calc(l*0.85)_c_h)]"
+      - dark:*:data-[slot=bubble-content]:text-destructive
     ".cn-button-group-orientation-horizontal":
       reason: Trailing caps sit at the theme's control radius (fidelity fix); remaining
         members are the kept-default cluster.
@@ -1565,6 +1606,15 @@ nova:
       dropped:
       - animate-caret-blink
       - duration-1000
+    ".cn-menu-translucent":
+      reason: A destructive item keeps its red on poetry's menus. Every poetry menu wears
+        the translucent panel, where the source turns a destructive item's text and icon
+        back to the accent foreground; the source's default menus, the look poetry's
+        destructive variant is documented by, show them red. The neutral focus background
+        stays.
+      dropped:
+      - "**:data-[variant=destructive]:**:text-accent-foreground!"
+      - "**:data-[variant=destructive]:text-accent-foreground!"
     ".cn-menubar-separator":
       reason: 'Reviewed against the source at the pin: doctrine translation (state
         pairs, selector shapes, mechanism renames) or relocation into the component
@@ -1918,9 +1968,7 @@ mira:
     - ".cn-calendar-caption"
     - ".cn-calendar-day-button"
     - ".cn-calendar-weekday"
-    - ".cn-code-block"
-    - ".cn-code-block .hll"
-    - ".cn-code-block[data-line-numbers] .line::before"
+    - ".cn-code-block-code"
     - ".cn-combobox-chip-input"
     - ".cn-command-group-heading"
     - ".cn-data-table-container"
@@ -2055,6 +2103,15 @@ mira:
       - group-has-[>svg]/alert:col-start-2
       added:
       - col-start-2
+    ".cn-alert-variant-destructive":
+      reason: 'Description AA hold: the source''s text-destructive/90 on the card measures
+        4.49:1 in light mode, under the 4.5 floor, so light mode takes the token whole
+        (4.76:1) and dark mode keeps the source''s /90.'
+      dropped:
+      - "*:data-[slot=alert-description]:text-destructive/90"
+      added:
+      - "*:data-[slot=alert-description]:text-destructive"
+      - dark:*:data-[slot=alert-description]:text-destructive/90
     ".cn-attachment-media":
       reason: 'Reviewed against the source at the pin: doctrine translation (state
         pairs, selector shapes, mechanism renames) or relocation into the component
@@ -2107,6 +2164,15 @@ mira:
         dictionary/template.'
       dropped:
       - shrink-0
+    ".cn-bubble-variant-destructive":
+      reason: 'Words AA hold: the source sets the destructive token on its own 10% tint,
+        4.0:1 in light mode, so the words ride the AA-held oklch darkening there (5.14:1)
+        with the token restored in dark (5.3:1).'
+      dropped:
+      - "*:data-[slot=bubble-content]:text-destructive"
+      added:
+      - "*:data-[slot=bubble-content]:text-[oklch(from_var(--destructive)_calc(l*0.85)_c_h)]"
+      - dark:*:data-[slot=bubble-content]:text-destructive
     ".cn-button-group-orientation-horizontal":
       reason: Trailing caps sit at the theme's control radius (fidelity fix); remaining
         members are the kept-default cluster.
@@ -2487,6 +2553,15 @@ mira:
       dropped:
       - animate-caret-blink
       - duration-1000
+    ".cn-menu-translucent":
+      reason: A destructive item keeps its red on poetry's menus. Every poetry menu wears
+        the translucent panel, where the source turns a destructive item's text and icon
+        back to the accent foreground; the source's default menus, the look poetry's
+        destructive variant is documented by, show them red. The neutral focus background
+        stays.
+      dropped:
+      - "**:data-[variant=destructive]:**:text-accent-foreground!"
+      - "**:data-[variant=destructive]:text-accent-foreground!"
     ".cn-menubar-sub-trigger":
       reason: 'Reviewed against the source at the pin: doctrine translation (state
         pairs, selector shapes, mechanism renames) or relocation into the component
@@ -2845,9 +2920,7 @@ rhea:
     - ".cn-calendar-caption"
     - ".cn-calendar-day-button"
     - ".cn-calendar-weekday"
-    - ".cn-code-block"
-    - ".cn-code-block .hll"
-    - ".cn-code-block[data-line-numbers] .line::before"
+    - ".cn-code-block-code"
     - ".cn-combobox-chip-input"
     - ".cn-command-group-heading"
     - ".cn-data-table-container"
@@ -2981,6 +3054,15 @@ rhea:
       - group-has-[>svg]/alert:col-start-2
       added:
       - col-start-2
+    ".cn-alert-variant-destructive":
+      reason: 'Description AA hold: the source''s text-destructive/90 on the card measures
+        4.49:1 in light mode, under the 4.5 floor, so light mode takes the token whole
+        (4.76:1) and dark mode keeps the source''s /90.'
+      dropped:
+      - "*:data-[slot=alert-description]:text-destructive/90"
+      added:
+      - "*:data-[slot=alert-description]:text-destructive"
+      - dark:*:data-[slot=alert-description]:text-destructive/90
     ".cn-attachment-media":
       reason: 'Reviewed against the source at the pin: doctrine translation (state
         pairs, selector shapes, mechanism renames) or relocation into the component
@@ -3033,6 +3115,15 @@ rhea:
         dictionary/template.'
       dropped:
       - shrink-0
+    ".cn-bubble-variant-destructive":
+      reason: 'Words AA hold: the source sets the destructive token on its own 10% tint,
+        4.0:1 in light mode, so the words ride the AA-held oklch darkening there (5.14:1)
+        with the token restored in dark (5.3:1).'
+      dropped:
+      - "*:data-[slot=bubble-content]:text-destructive"
+      added:
+      - "*:data-[slot=bubble-content]:text-[oklch(from_var(--destructive)_calc(l*0.85)_c_h)]"
+      - dark:*:data-[slot=bubble-content]:text-destructive
     ".cn-button-group-orientation-horizontal":
       reason: Trailing caps sit at the theme's control radius (fidelity fix); remaining
         members are the kept-default cluster.
@@ -3432,6 +3523,15 @@ rhea:
       dropped:
       - animate-caret-blink
       - duration-1000
+    ".cn-menu-translucent":
+      reason: A destructive item keeps its red on poetry's menus. Every poetry menu wears
+        the translucent panel, where the source turns a destructive item's text and icon
+        back to the accent foreground; the source's default menus, the look poetry's
+        destructive variant is documented by, show them red. The neutral focus background
+        stays.
+      dropped:
+      - "**:data-[variant=destructive]:**:text-accent-foreground!"
+      - "**:data-[variant=destructive]:text-accent-foreground!"
     ".cn-menubar-separator":
       reason: 'Reviewed against the source at the pin: doctrine translation (state
         pairs, selector shapes, mechanism renames) or relocation into the component
@@ -3809,9 +3909,7 @@ maia:
     - ".cn-calendar-caption"
     - ".cn-calendar-day-button"
     - ".cn-calendar-weekday"
-    - ".cn-code-block"
-    - ".cn-code-block .hll"
-    - ".cn-code-block[data-line-numbers] .line::before"
+    - ".cn-code-block-code"
     - ".cn-combobox-chip-input"
     - ".cn-command-group-heading"
     - ".cn-data-table-container"
@@ -3945,6 +4043,15 @@ maia:
       - group-has-[>svg]/alert:col-start-2
       added:
       - col-start-2
+    ".cn-alert-variant-destructive":
+      reason: 'Description AA hold: the source''s text-destructive/90 on the card measures
+        4.49:1 in light mode, under the 4.5 floor, so light mode takes the token whole
+        (4.76:1) and dark mode keeps the source''s /90.'
+      dropped:
+      - "*:data-[slot=alert-description]:text-destructive/90"
+      added:
+      - "*:data-[slot=alert-description]:text-destructive"
+      - dark:*:data-[slot=alert-description]:text-destructive/90
     ".cn-attachment-media":
       reason: 'Reviewed against the source at the pin: doctrine translation (state
         pairs, selector shapes, mechanism renames) or relocation into the component
@@ -3997,6 +4104,15 @@ maia:
         dictionary/template.'
       dropped:
       - shrink-0
+    ".cn-bubble-variant-destructive":
+      reason: 'Words AA hold: the source sets the destructive token on its own 10% tint,
+        4.0:1 in light mode, so the words ride the AA-held oklch darkening there (5.14:1)
+        with the token restored in dark (5.3:1).'
+      dropped:
+      - "*:data-[slot=bubble-content]:text-destructive"
+      added:
+      - "*:data-[slot=bubble-content]:text-[oklch(from_var(--destructive)_calc(l*0.85)_c_h)]"
+      - dark:*:data-[slot=bubble-content]:text-destructive
     ".cn-button-group-orientation-horizontal":
       reason: Trailing caps sit at the theme's control radius (fidelity fix); remaining
         members are the kept-default cluster.
@@ -4368,6 +4484,15 @@ maia:
       dropped:
       - animate-caret-blink
       - duration-1000
+    ".cn-menu-translucent":
+      reason: A destructive item keeps its red on poetry's menus. Every poetry menu wears
+        the translucent panel, where the source turns a destructive item's text and icon
+        back to the accent foreground; the source's default menus, the look poetry's
+        destructive variant is documented by, show them red. The neutral focus background
+        stays.
+      dropped:
+      - "**:data-[variant=destructive]:**:text-accent-foreground!"
+      - "**:data-[variant=destructive]:text-accent-foreground!"
     ".cn-menubar-separator":
       reason: 'Reviewed against the source at the pin: doctrine translation (state
         pairs, selector shapes, mechanism renames) or relocation into the component
@@ -4716,9 +4841,7 @@ luma:
     - ".cn-calendar-caption"
     - ".cn-calendar-day-button"
     - ".cn-calendar-weekday"
-    - ".cn-code-block"
-    - ".cn-code-block .hll"
-    - ".cn-code-block[data-line-numbers] .line::before"
+    - ".cn-code-block-code"
     - ".cn-combobox-chip-input"
     - ".cn-command-group-heading"
     - ".cn-data-table-container"
@@ -4852,6 +4975,15 @@ luma:
       - group-has-[>svg]/alert:col-start-2
       added:
       - col-start-2
+    ".cn-alert-variant-destructive":
+      reason: 'Description AA hold: the source''s text-destructive/90 on the card measures
+        4.49:1 in light mode, under the 4.5 floor, so light mode takes the token whole
+        (4.76:1) and dark mode keeps the source''s /90.'
+      dropped:
+      - "*:data-[slot=alert-description]:text-destructive/90"
+      added:
+      - "*:data-[slot=alert-description]:text-destructive"
+      - dark:*:data-[slot=alert-description]:text-destructive/90
     ".cn-attachment-media":
       reason: 'Reviewed against the source at the pin: doctrine translation (state
         pairs, selector shapes, mechanism renames) or relocation into the component
@@ -4904,6 +5036,15 @@ luma:
         dictionary/template.'
       dropped:
       - shrink-0
+    ".cn-bubble-variant-destructive":
+      reason: 'Words AA hold: the source sets the destructive token on its own 10% tint,
+        4.0:1 in light mode, so the words ride the AA-held oklch darkening there (5.14:1)
+        with the token restored in dark (5.3:1).'
+      dropped:
+      - "*:data-[slot=bubble-content]:text-destructive"
+      added:
+      - "*:data-[slot=bubble-content]:text-[oklch(from_var(--destructive)_calc(l*0.85)_c_h)]"
+      - dark:*:data-[slot=bubble-content]:text-destructive
     ".cn-button-group-orientation-horizontal":
       reason: Trailing caps sit at the theme's control radius (fidelity fix); remaining
         members are the kept-default cluster.
@@ -5293,6 +5434,15 @@ luma:
       dropped:
       - animate-caret-blink
       - duration-1000
+    ".cn-menu-translucent":
+      reason: A destructive item keeps its red on poetry's menus. Every poetry menu wears
+        the translucent panel, where the source turns a destructive item's text and icon
+        back to the accent foreground; the source's default menus, the look poetry's
+        destructive variant is documented by, show them red. The neutral focus background
+        stays.
+      dropped:
+      - "**:data-[variant=destructive]:**:text-accent-foreground!"
+      - "**:data-[variant=destructive]:text-accent-foreground!"
     ".cn-menubar-separator":
       reason: 'Reviewed against the source at the pin: doctrine translation (state
         pairs, selector shapes, mechanism renames) or relocation into the component
@@ -5663,9 +5813,7 @@ lyra:
     - ".cn-calendar-caption"
     - ".cn-calendar-day-button"
     - ".cn-calendar-weekday"
-    - ".cn-code-block"
-    - ".cn-code-block .hll"
-    - ".cn-code-block[data-line-numbers] .line::before"
+    - ".cn-code-block-code"
     - ".cn-combobox-chip-input"
     - ".cn-command-group-heading"
     - ".cn-data-table-container"
@@ -5792,6 +5940,15 @@ lyra:
       - group-has-[>svg]/alert:col-start-2
       added:
       - col-start-2
+    ".cn-alert-variant-destructive":
+      reason: 'Description AA hold: the source''s text-destructive/90 on the card measures
+        4.49:1 in light mode, under the 4.5 floor, so light mode takes the token whole
+        (4.76:1) and dark mode keeps the source''s /90.'
+      dropped:
+      - "*:data-[slot=alert-description]:text-destructive/90"
+      added:
+      - "*:data-[slot=alert-description]:text-destructive"
+      - dark:*:data-[slot=alert-description]:text-destructive/90
     ".cn-attachment-media":
       reason: 'Reviewed against the source at the pin: doctrine translation (state
         pairs, selector shapes, mechanism renames) or relocation into the component
@@ -5844,6 +6001,15 @@ lyra:
         dictionary/template.'
       dropped:
       - shrink-0
+    ".cn-bubble-variant-destructive":
+      reason: 'Words AA hold: the source sets the destructive token on its own 10% tint,
+        4.0:1 in light mode, so the words ride the AA-held oklch darkening there (5.14:1)
+        with the token restored in dark (5.3:1).'
+      dropped:
+      - "*:data-[slot=bubble-content]:text-destructive"
+      added:
+      - "*:data-[slot=bubble-content]:text-[oklch(from_var(--destructive)_calc(l*0.85)_c_h)]"
+      - dark:*:data-[slot=bubble-content]:text-destructive
     ".cn-button-group-separator":
       reason: Trailing caps sit at the theme's control radius (fidelity fix); remaining
         members are the kept-default cluster.
@@ -6505,9 +6671,7 @@ sera:
     - ".cn-badge-variant-warning"
     - ".cn-calendar-day-button"
     - ".cn-calendar-weekday"
-    - ".cn-code-block"
-    - ".cn-code-block .hll"
-    - ".cn-code-block[data-line-numbers] .line::before"
+    - ".cn-code-block-code"
     - ".cn-combobox-chip-input"
     - ".cn-command-group-heading"
     - ".cn-data-table-container"
@@ -6630,6 +6794,15 @@ sera:
       - group-has-[>svg]/alert:col-start-2
       added:
       - col-start-2
+    ".cn-alert-variant-destructive":
+      reason: 'Description AA hold: the source''s text-destructive/90 on the card measures
+        4.49:1 in light mode, under the 4.5 floor, so light mode takes the token whole
+        (4.76:1) and dark mode keeps the source''s /90.'
+      dropped:
+      - "*:data-[slot=alert-description]:text-destructive/90"
+      added:
+      - "*:data-[slot=alert-description]:text-destructive"
+      - dark:*:data-[slot=alert-description]:text-destructive/90
     ".cn-attachment-media":
       reason: 'Reviewed against the source at the pin: doctrine translation (state
         pairs, selector shapes, mechanism renames) or relocation into the component
@@ -6682,6 +6855,15 @@ sera:
         dictionary/template.'
       dropped:
       - shrink-0
+    ".cn-bubble-variant-destructive":
+      reason: 'Words AA hold: the source sets the destructive token on its own 10% tint,
+        4.0:1 in light mode, so the words ride the AA-held oklch darkening there (5.14:1)
+        with the token restored in dark (5.3:1).'
+      dropped:
+      - "*:data-[slot=bubble-content]:text-destructive"
+      added:
+      - "*:data-[slot=bubble-content]:text-[oklch(from_var(--destructive)_calc(l*0.85)_c_h)]"
+      - dark:*:data-[slot=bubble-content]:text-destructive
     ".cn-button-group-orientation-horizontal":
       reason: Trailing caps sit at the theme's control radius (fidelity fix); remaining
         members are the kept-default cluster.
@@ -7036,6 +7218,15 @@ sera:
         members ride the dictionary.
       added:
       - not-first:ml-1
+    ".cn-menu-translucent":
+      reason: A destructive item keeps its red on poetry's menus. Every poetry menu wears
+        the translucent panel, where the source turns a destructive item's text and icon
+        back to the accent foreground; the source's default menus, the look poetry's
+        destructive variant is documented by, show them red. The neutral focus background
+        stays.
+      dropped:
+      - "**:data-[variant=destructive]:**:text-accent-foreground!"
+      - "**:data-[variant=destructive]:text-accent-foreground!"
     ".cn-menubar-sub-trigger":
       reason: 'Reviewed against the source at the pin: doctrine translation (state
         pairs, selector shapes, mechanism renames) or relocation into the component

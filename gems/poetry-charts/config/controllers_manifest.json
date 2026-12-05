@@ -111,7 +111,7 @@
     }
   },
   "poetry--charts--window": {
-    "doc": "The window controller: brush + zoom over the live renderer. One concept drives both - frame.window = [start, end] (inclusive indices into the FULL data) slices the data before the kernel computes. The brush drags the window (handles resize it, the body shifts it); zoom drag-selects a range on the plot; double-click resets. Window changes go through the live controller's setWindow (instant renders - no tween mid-drag), and this controller repaints the strip visuals from index fractions of the server-computed rects (its Stimulus values) - no chart math.",
+    "doc": "The window controller: brush + zoom over the live renderer. One concept drives both - frame.window = [start, end] (inclusive indices into the FULL data) slices the data before the kernel computes. The brush drags the window (handles resize it, the body shifts it); zoom drag-selects a range on the plot; double-click resets. Window changes go through the live controller's setWindow (instant renders - no tween mid-drag), and this controller repaints the strip visuals from index fractions of the server-computed rects (its Stimulus values) - no chart math.\n\nA drag is never the only way to move the window. The two brush handles and the window between them are sliders: the arrows move one data point, Page Up and Page Down a tenth of the data, Home and End the ends. A press on the track outside the window brings the window there. A chart that zooms carries three buttons, zoom in, zoom out and show everything, which a click, Enter or Space presses. Each move made without a drag is said to a screen reader.",
     "targets": [],
     "values": {
       "zoom": {
@@ -125,22 +125,38 @@
       "brush": {
         "type": "Array",
         "doc": "[left, right, top, bottom] in viewBox units"
+      },
+      "rangeText": {
+        "type": "String",
+        "default": "{from} to {to}",
+        "doc": "[x, y, width, height] in viewBox units How a range is worded for a slider; {from} and {to} are filled in."
+      },
+      "showingText": {
+        "type": "String",
+        "default": "",
+        "doc": "What a screen reader hears after a move made without a drag."
       }
     },
     "methods": [
+      "brushKey",
       "connect",
       "disconnect",
       "reset",
       "startBrush",
-      "startZoom"
+      "startZoom",
+      "zoom",
+      "zoomKey"
     ],
     "events": [],
     "method_docs": {
+      "brushKey": "The strip's keydown action: a handle's keys move its edge, the window's keys move the whole window (the keys of a slider).",
       "connect": "Resolves the SVG/selection nodes and paints the initial brush.",
       "disconnect": "Unbinds any in-flight drag listeners.",
       "reset": "The SVG's dblclick action: restores the full window.",
-      "startBrush": "The strip's pointerdown action: begins a brush drag - a handle resizes its edge, the body shifts the whole window.",
-      "startZoom": "The SVG's pointerdown action (skips brush drags): begins a drag-select zoom on the plot."
+      "startBrush": "The strip's pointerdown action: begins a brush drag - a handle resizes its edge, the body shifts the whole window. A press on the track outside the window brings the window there first, centred on the press, and a drag from it then shifts the window.",
+      "startZoom": "The SVG's pointerdown action (skips brush drags): begins a drag-select zoom on the plot.",
+      "zoom": "A zoom button's click action: data-zoom on the button says which - in narrows the window by a quarter from each end, out widens it the same way, reset shows everything. A button marked aria-disabled does nothing.",
+      "zoomKey": "A zoom button's keydown action: Enter and Space press it, as they press any button (the buttons are drawn in the SVG, where nothing does it for them)."
     }
   }
 }

@@ -1,5 +1,8 @@
 # frozen_string_literal: true
 
+require "active_support/ordered_options"
+require "active_support/core_ext/module/delegation"
+
 module Poetry
   module Core
     # Manages configuration settings for the Poetry::Core module.
@@ -99,7 +102,7 @@ module Poetry
                                                      css_mode: :tailwind,
                                                      # The active icon set (Lucide default; sets
                                                      # register via Poetry::Core::Icons.register).
-                                                     icon_library: :lucide,
+                                                     icon_library: DEFAULT_ICON_LIBRARY,
                                                      # The missing-icon policy. Static literals
                                                      # are caught by poetry check; a DYNAMIC name (a DB
                                                      # value, a user setting) surfaces at render. nil =
@@ -254,6 +257,9 @@ module Poetry
       #   Sets the seed callable.
       #   @param callable [#call] receives the request, returns the seed
       #   @return [#call]
+
+      # The key of the icon set a host is on until it chooses another.
+      DEFAULT_ICON_LIBRARY = :lucide
 
       # The declared configuration surface: every key {.defaults} ships.
       # Each is a real reader/writer pair (delegated just below); unknown

@@ -1,0 +1,125 @@
+<%# locals: () %>
+<% invite_roles = [["Member", "member"], ["Admin", "admin"], ["Owner", "owner"]] %>
+
+<% member = Struct.new(:id, :name, :email, :initials, :role, :last_active) %>
+<% members = [
+     member.new(1, "Priya Nair", "priya@northwind.com", "PN", "Owner", "2 minutes ago"),
+     member.new(2, "Jamie Kim", "jamie@northwind.com", "JK", "Admin", "18 minutes ago"),
+     member.new(3, "Alex Lee", "alex@northwind.com", "AL", "Member", "1 hour ago"),
+     member.new(4, "Morgan Tate", "morgan@northwind.com", "MT", "Member", "3 hours ago"),
+     member.new(5, "Riley Santos", "riley@northwind.com", "RS", "Admin", "Yesterday"),
+     member.new(6, "Sam Okafor", "sam@northwind.com", "SO", "Member", "3 days ago"),
+     member.new(7, "Dana Park", "dana@northwind.com", "DP", "Member", "2 weeks ago")
+   ] %>
+<% member_state = Poetry::Ui::DataTable::State.from_params(params, sortable: %w[name last_active]) %>
+
+<% invite = Struct.new(:id, :email, :role, :invited_at) %>
+<% pending_invites = [
+     invite.new(1, "morgan.ellis@northwind.com", "Member", "2 days ago"),
+     invite.new(2, "jordan.blake@northwind.com", "Admin", "5 hours ago")
+   ] %>
+
+<div class="mx-auto max-w-5xl space-y-8 p-6">
+  <header class="flex flex-col gap-4">
+    <div class="flex flex-wrap items-end justify-between gap-4">
+      <div class="space-y-1">
+        <h1 class="text-2xl font-semibold tracking-tight">Team members</h1>
+        <p class="text-sm text-muted-foreground">Everyone with access to the Northwind workspace, plus anyone still waiting on an invite.</p>
+      </div>
+      <%# The invite flow is a Dialog, not a bare button: it needs the email + role
+          fields filled in before anything is sent, which a trigger-only action
+          can't collect. Cancel is a plain button wired to the shared dialog
+          controller's close action - no separate form id to cross-reference. %>
+      <%= poetry_dialog do |dialog| %>
+        <% dialog.with_trigger do %>
+          <%= poetry_icon(name: :"user-plus") %>
+          Invite member
+        <% end %>
+        <% dialog.with_title { "Invite a teammate" } %>
+        <% dialog.with_description { "They'll get an email with a link to join this workspace." } %>
+        <%= form_with(url: "#", method: :post, class: "space-y-4") do %>
+          <%= poetry_field(id: "invite-email", label_text: "Email address", hint: "An invite link is sent to this address.") do |field| %>
+            <%= poetry_input(**field.control_attributes, type: "email", name: "email", placeholder: "name@company.com") %>
+          <% end %>
+          <%= poetry_field(id: "invite-role", label_text: "Role") do |field| %>
+            <%= poetry_native_select(**field.control_attributes, name: "role", options: invite_roles, selected: "member") %>
+          <% end %>
+          <div class="flex items-center justify-end gap-2 pt-2">
+            <%= poetry_button(variant: :outline, type: :button, data: { action: "click->poetry--core--dialog#close" }) { "Cancel" } %>
+            <%= poetry_button(type: :submit) { "Send invite" } %>
+          </div>
+        <% end %>
+      <% end %>
+    </div>
+    <%= poetry_separator %>
+  </header>
+
+  <%= poetry_card(title_tag: :h2) do |card| %>
+    <% card.with_title { "Members" } %>
+    <% card.with_description { "#{members.length} people have access to this workspace." } %>
+    <%= poetry_data_table(rows: members, state: member_state, path: ->(p) { "?#{p.to_query}" },
+                          caption: "Workspace members with role and last-active time.",
+                          filter_label: "Search members", filter_placeholder: "Search by name or email…") do |table| %>
+      <% table.with_column("Name", key: :name, sortable: true) do |row| %>
+        <div class="flex items-center gap-3">
+          <%= poetry_avatar(size: :sm) { row.initials } %>
+          <div class="min-w-0">
+            <div class="truncate font-medium"><%= row.name %></div>
+            <div class="truncate text-xs text-muted-foreground"><%= row.email %></div>
+          </div>
+        </div>
+      <% end %>
+      <% table.with_column("Role", key: :role) { |row| poetry_badge(variant: :outline) { row.role } } %>
+      <% table.with_column("Last active", key: :last_active, sortable: true, classes: "text-right text-muted-foreground") { |row| row.last_active } %>
+    <% end %>
+  <% end %>
+
+  <%= poetry_card(title_tag: :h2) do |card| %>
+    <% card.with_title { "Pending invitations" } %>
+    <% card.with_description { "Sent, not yet accepted." } %>
+    <% card.with_action { poetry_badge(variant: :secondary) { "#{pending_invites.length} pending" } } %>
+    <div class="overflow-hidden rounded-lg border">
+      <%= poetry_table do %>
+        <%= poetry_table_caption(class: "sr-only") { "Pending invitations with role, invited date, and actions." } %>
+        <%= poetry_table_header do %>
+          <%= poetry_table_row do %>
+            <%= poetry_table_head { "Email" } %>
+            <%= poetry_table_head { "Role" } %>
+            <%= poetry_table_head { "Invited" } %>
+            <%= poetry_table_head(class: "text-right") { "Actions" } %>
+          <% end %>
+        <% end %>
+        <%= poetry_table_body do %>
+          <% pending_invites.each do |pending| %>
+            <%# The hidden form is the real DELETE action; AlertDialog's action button
+                submits it by id (the destructive-panel pattern) - no form nests inside
+                the dialog, and the activation stays the user's. %>
+            <%= form_with(url: "#", method: :delete, id: "revoke-invite-form-#{pending.id}", class: "hidden") { } %>
+            <%= poetry_table_row do %>
+              <%= poetry_table_cell(class: "font-medium") { pending.email } %>
+              <%= poetry_table_cell { poetry_badge(variant: :outline) { pending.role } } %>
+              <%= poetry_table_cell(class: "text-muted-foreground") { pending.invited_at } %>
+              <%= poetry_table_cell(class: "text-right") do %>
+                <div class="flex items-center justify-end gap-2">
+                  <%= form_with(url: "#", method: :post, class: "inline-flex") do %>
+                    <%= poetry_button(type: :submit, variant: :outline, size: :sm) do |button| %>
+                      <% button.with_leading { poetry_icon(name: :send) } %>
+                      Resend
+                    <% end %>
+                  <% end %>
+                  <%= poetry_alert_dialog(key: pending.id) do |alert_dialog| %>
+                    <% alert_dialog.with_trigger(variant: :ghost, size: :sm) { "Revoke" } %>
+                    <% alert_dialog.with_title { "Revoke this invitation?" } %>
+                    <% alert_dialog.with_description { "#{pending.email} won't be able to use this invite link anymore." } %>
+                    <% alert_dialog.with_cancel { "Keep invitation" } %>
+                    <% alert_dialog.with_action(variant: :destructive, submit: "revoke-invite-form-#{pending.id}") { "Revoke invitation" } %>
+                  <% end %>
+                </div>
+              <% end %>
+            <% end %>
+          <% end %>
+        <% end %>
+      <% end %>
+    </div>
+  <% end %>
+</div>

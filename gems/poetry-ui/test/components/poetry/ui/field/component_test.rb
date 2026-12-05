@@ -180,6 +180,29 @@ module Poetry
           assert_equal "field-probe-error field-probe-hint", field.control_attributes["aria-describedby"]
           assert doc(html).at_css("label[for=field-probe]"), "label keeps its for= target"
         end
+
+        # What the control inside a field must carry, for each kind of field.
+        def test_a_group_is_named_by_its_label_and_a_plain_control_is_not
+          attributes = ->(**options) { Component.new(id: "f", **options).control_attributes }
+
+          assert_equal "f-label", attributes.call(group: true, label_text: "Plan")["aria-labelledby"]
+          assert_equal [false, false], [attributes.call(group: true).key?("aria-labelledby"),
+                                        attributes.call(label_text: "Plan").key?("aria-labelledby")]
+        end
+
+        def test_a_field_with_no_hint_and_no_error_describes_its_control_by_nothing
+          bare = Component.new(id: "f", label_text: "Plan").control_attributes
+          full = Component.new(id: "f", label_text: "Plan", hint: "h", error: "e").control_attributes
+
+          assert_equal({ "id" => "f" }, bare)
+          assert_equal "f-error f-hint", full["aria-describedby"]
+        end
+
+        def test_with_hint_answers_with_the_field_so_a_call_can_go_on
+          field = Component.new(id: "f", label_text: "Plan")
+
+          assert_same(field, field.with_hint { "h" })
+        end
       end
     end
   end

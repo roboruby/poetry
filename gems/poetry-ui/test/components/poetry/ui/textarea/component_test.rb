@@ -86,6 +86,23 @@ module Poetry
           assert_includes textarea["class"], "resize-none"
           refute_includes textarea["class"], "min-h-16"
         end
+
+        def test_a_bare_textarea_says_nothing_it_was_not_given
+          bare = render_textarea.css("textarea").first
+          blank = render_textarea(name: "", placeholder: " ", rows: nil).css("textarea").first
+          optional = %w[name placeholder rows disabled aria-invalid]
+
+          assert_empty(optional.select { |name| bare.key?(name) || blank.key?(name) })
+        end
+
+        def test_what_a_textarea_is_given_is_on_it
+          textarea = render_textarea(name: "bio", placeholder: "About you", rows: 4, disabled: true, invalid: true)
+                     .css("textarea").first
+
+          assert_equal ["bio", "About you", "4", "true"],
+                       textarea.to_h.values_at("name", "placeholder", "rows", "aria-invalid")
+          assert textarea.key?("disabled")
+        end
       end
     end
   end

@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 require "test_helper"
+require "rails/generators"
+require "generators/poetry/agents/agents_generator"
 
 module Poetry
   module Ui
@@ -36,6 +38,7 @@ module Poetry
         assert component.key?("references/anatomy.md")
         assert component.key?("references/documentation.md")
         assert component.key?("references/checklist.md")
+        assert component.key?("references/behaviors.md")
       end
 
       # The authoring skill's anatomy is the canonical section order -

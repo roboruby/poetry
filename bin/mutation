@@ -1,0 +1,9 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Mutation testing for one gem of the family: tools/mutation/runner.rb says
+# what it does and why it runs in a tree of its own.
+#   bin/mutation <gem> [source...] [--since REF] [--here] [-- flags for mutineer]
+require_relative "../tools/mutation/runner"
+
+exit Mutation.run(ARGV)

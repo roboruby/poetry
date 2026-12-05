@@ -55,6 +55,16 @@ module Poetry
             e.message
           end
 
+          # The tier for a caller that has no use for the reason it cannot
+          # run: nil where it cannot ({.unavailable}).
+          #
+          # @param rendering [Boolean] whether the app renders its HTML
+          #   templates through Herb (see {#initialize})
+          # @return [Compile, nil]
+          def tier(rendering: false)
+            unavailable ? nil : new(rendering: rendering)
+          end
+
           # Whether the booted app compiles its HTML templates with Herb:
           # the handler registered for ERB hands them to the engine, or
           # Rails' own implementation switch names it.

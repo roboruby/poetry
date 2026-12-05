@@ -1,0 +1,131 @@
+<% api_uptime = Array.new(90, 100.0) %>
+<% api_uptime[52] = 98.4 %>
+<% api_uptime[53] = 99.1 %>
+
+<% web_uptime = Array.new(90, 100.0) %>
+
+<% database_uptime = Array.new(90, 100.0) %>
+<% database_uptime[86] = 96.2 %>
+<% database_uptime[87] = 94.8 %>
+<% database_uptime[88] = 95.5 %>
+<% database_uptime[89] = 97.9 %>
+
+<% cdn_uptime = Array.new(90, 100.0) %>
+<% cdn_uptime[20] = 99.2 %>
+
+<div class="mx-auto max-w-5xl space-y-8 p-6">
+  <header class="flex flex-wrap items-end justify-between gap-4">
+    <div class="space-y-1">
+      <h1 class="text-2xl font-semibold tracking-tight">Nimbus Status</h1>
+      <p class="text-sm text-muted-foreground">Live status and incident history for Nimbus services.</p>
+    </div>
+    <%= poetry_button(tag: :a, href: "#subscribe", variant: :outline) do |button| %>
+      <% button.with_leading { poetry_icon(name: :bell) } %>
+      Subscribe to updates
+    <% end %>
+  </header>
+
+  <%= poetry_alert(variant: :default) do |alert| %>
+    <% alert.with_icon(name: :"triangle-alert") %>
+    <% alert.with_title { "Degraded performance" } %>
+    <% alert.with_action do %>
+      <%= poetry_badge(variant: :warning) { "Degraded" } %>
+    <% end %>
+    <p>Database queries are running slower than normal for a subset of requests. All other systems are operating normally.</p>
+    <p class="mt-1 text-xs">Last checked 3 minutes ago.</p>
+  <% end %>
+
+  <%= poetry_card(title_tag: :h2) do |card| %>
+    <% card.with_title { "Services" } %>
+    <% card.with_description { "Current state and uptime over the last 90 days." } %>
+    <%= poetry_item_group do %>
+      <%= poetry_item(variant: :outline, role: "listitem") do |item| %>
+        <% item.with_title { "API" } %>
+        <% item.with_description { "Core REST and GraphQL endpoints" } %>
+        <% item.with_actions do %>
+          <%= poetry_badge(variant: :success) { "Operational" } %>
+        <% end %>
+        <% item.with_footer do %>
+          <div class="flex items-center gap-4">
+            <%= poetry_sparkline(values: api_uptime, label: "API uptime over the last 90 days", variant: :success, area: true, class: "h-8 w-full max-w-xs") %>
+            <span class="shrink-0 text-xs text-muted-foreground tabular-nums">99.97% uptime</span>
+          </div>
+        <% end %>
+      <% end %>
+      <%= poetry_item_separator %>
+      <%= poetry_item(variant: :outline, role: "listitem") do |item| %>
+        <% item.with_title { "Web application" } %>
+        <% item.with_description { "The dashboard and account pages" } %>
+        <% item.with_actions do %>
+          <%= poetry_badge(variant: :success) { "Operational" } %>
+        <% end %>
+        <% item.with_footer do %>
+          <div class="flex items-center gap-4">
+            <%= poetry_sparkline(values: web_uptime, label: "Web application uptime over the last 90 days", variant: :success, area: true, class: "h-8 w-full max-w-xs") %>
+            <span class="shrink-0 text-xs text-muted-foreground tabular-nums">100.00% uptime</span>
+          </div>
+        <% end %>
+      <% end %>
+      <%= poetry_item_separator %>
+      <%= poetry_item(variant: :outline, role: "listitem") do |item| %>
+        <% item.with_title { "Database" } %>
+        <% item.with_description { "Primary read/write cluster" } %>
+        <% item.with_actions do %>
+          <%= poetry_badge(variant: :warning) { "Degraded" } %>
+        <% end %>
+        <% item.with_footer do %>
+          <div class="flex items-center gap-4">
+            <%= poetry_sparkline(values: database_uptime, label: "Database uptime over the last 90 days", variant: :warning, area: true, class: "h-8 w-full max-w-xs") %>
+            <span class="shrink-0 text-xs text-muted-foreground tabular-nums">97.80% uptime</span>
+          </div>
+        <% end %>
+      <% end %>
+      <%= poetry_item_separator %>
+      <%= poetry_item(variant: :outline, role: "listitem") do |item| %>
+        <% item.with_title { "CDN & edge network" } %>
+        <% item.with_description { "Static assets and edge caching" } %>
+        <% item.with_actions do %>
+          <%= poetry_badge(variant: :success) { "Operational" } %>
+        <% end %>
+        <% item.with_footer do %>
+          <div class="flex items-center gap-4">
+            <%= poetry_sparkline(values: cdn_uptime, label: "CDN uptime over the last 90 days", variant: :success, area: true, class: "h-8 w-full max-w-xs") %>
+            <span class="shrink-0 text-xs text-muted-foreground tabular-nums">99.99% uptime</span>
+          </div>
+        <% end %>
+      <% end %>
+    <% end %>
+  <% end %>
+
+  <%= poetry_card(title_tag: :h2) do |card| %>
+    <% card.with_title { "Database connection latency" } %>
+    <% card.with_description { "Elevated query latency across the primary database cluster." } %>
+    <% card.with_action do %>
+      <%= poetry_badge(variant: :warning) { "Monitoring" } %>
+    <% end %>
+    <%= poetry_timeline do |timeline| %>
+      <% timeline.with_item(title: "Monitoring", time: "Nov 25, 2026 · 12:03 PM UTC", completed: true) do %>
+        A replacement replica is live and error rates have returned to baseline. We'll continue monitoring before marking this resolved.
+      <% end %>
+      <% timeline.with_item(title: "Identified", time: "Nov 25, 2026 · 11:15 AM UTC", completed: true) do %>
+        The issue was traced to a degraded database replica in the us-east-1 region.
+      <% end %>
+      <% timeline.with_item(title: "Investigating", time: "Nov 25, 2026 · 10:42 AM UTC", completed: true) do %>
+        We're investigating reports of elevated latency on API and dashboard requests.
+      <% end %>
+    <% end %>
+  <% end %>
+
+  <%= form_with(url: "#", method: :post) do %>
+    <%= poetry_card(id: "subscribe", title_tag: :h2) do |card| %>
+      <% card.with_title { "Subscribe to updates" } %>
+      <% card.with_description { "Get an email the moment we post a new incident or maintenance update." } %>
+      <%= poetry_field(id: "subscribe-email", label_text: "Email address", required: true, hint: "We'll only send incident and maintenance updates.") do |field| %>
+        <%= poetry_input(type: "email", name: "email", placeholder: "you@example.com", **field.control_attributes) %>
+      <% end %>
+      <% card.with_footer do %>
+        <%= poetry_button(type: :submit) { "Subscribe" } %>
+      <% end %>
+    <% end %>
+  <% end %>
+</div>

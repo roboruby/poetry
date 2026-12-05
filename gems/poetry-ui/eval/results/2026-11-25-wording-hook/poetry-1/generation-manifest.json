@@ -1,0 +1,513 @@
+{
+  "units": {
+    "analytics_overview": {
+      "poetry": {
+        "trace": [
+          "Read: AGENTS.md",
+          "ToolSearch",
+          "ToolSearch",
+          "Skill",
+          "Skill",
+          "Read: .claude/skills/poetry/references/blocks.md",
+          "ToolSearch",
+          "Read: .claude/skills/poetry/references/data.md",
+          "Read: .claude/skills/poetry/references/feedback.md",
+          "Read: .claude/skills/poetry-design/references/audit.md",
+          "Read: .claude/skills/poetry/references/foundations.md",
+          "Grep",
+          "Write: app/views/eval/analytics_overview.html.erb"
+        ],
+        "cost_usd": 0.7151,
+        "num_turns": 16,
+        "duration_s": 93.2,
+        "attempts": 1,
+        "tools": {
+          "Read": 6,
+          "ToolSearch": 3,
+          "Skill": 2,
+          "Grep": 1,
+          "Write": 1
+        },
+        "artifact": true
+      }
+    },
+    "billing_settings": {
+      "poetry": {
+        "trace": [
+          "Read: AGENTS.md",
+          "Skill",
+          "Skill",
+          "Glob",
+          "Read: .claude/skills/poetry/references/blocks.md",
+          "Read: .claude/skills/poetry/references/data.md",
+          "Read: .claude/skills/poetry/references/foundations.md",
+          "Grep",
+          "Read: .claude/skills/poetry/references/forms.md",
+          "Read: .claude/skills/poetry-design/references/compose.md",
+          "Grep",
+          "Grep",
+          "Write: app/views/eval/billing_settings.html.erb",
+          "Edit: app/views/eval/billing_settings.html.erb [error: Claude requested permissions to write to app/views/eval/billing_settings.html.erb, but you]",
+          "Edit: app/views/eval/billing_settings.html.erb [error: Claude requested permissions to write to app/views/eval/billing_settings.html.erb, but you]",
+          "Read: app/views/eval/billing_settings.html.erb",
+          "Write: app/views/eval/billing_settings.html.erb"
+        ],
+        "cost_usd": 0.7491,
+        "num_turns": 20,
+        "duration_s": 159.0,
+        "attempts": 1,
+        "tools": {
+          "Read": 7,
+          "Skill": 2,
+          "Glob": 1,
+          "Grep": 3,
+          "Write": 2,
+          "Edit": 2
+        },
+        "artifact": true
+      }
+    },
+    "login": {
+      "poetry": {
+        "trace": [
+          "Read: AGENTS.md",
+          "Skill",
+          "Skill",
+          "Glob",
+          "Read: .claude/skills/poetry/references/blocks.md",
+          "Read: llms.txt",
+          "Read: .claude/skills/poetry/references/forms.md",
+          "Read: .claude/skills/poetry/references/foundations.md",
+          "Grep",
+          "Grep",
+          "Grep",
+          "Grep",
+          "Grep",
+          "Grep",
+          "Grep",
+          "Grep",
+          "Grep",
+          "Write: app/views/eval/login.html.erb",
+          "Edit: app/views/eval/login.html.erb [error: Claude requested permissions to write to app/views/eval/login.html.erb, but you haven't gr]",
+          "Edit: app/views/eval/login.html.erb [error: Claude requested permissions to write to app/views/eval/login.html.erb, but you haven't gr]"
+        ],
+        "cost_usd": 0.8122,
+        "num_turns": 23,
+        "duration_s": 147.3,
+        "attempts": 1,
+        "tools": {
+          "Read": 5,
+          "Skill": 2,
+          "Glob": 1,
+          "Grep": 9,
+          "Write": 1,
+          "Edit": 2
+        },
+        "artifact": true
+      }
+    },
+    "activity_inbox": {
+      "poetry": {
+        "trace": [
+          "Glob",
+          "Read: AGENTS.md",
+          "Skill",
+          "Skill",
+          "Read: .claude/skills/poetry/references/blocks.md",
+          "Grep",
+          "Grep",
+          "Grep",
+          "Read: .claude/skills/poetry/references/data.md",
+          "Grep",
+          "Grep",
+          "Grep",
+          "Grep",
+          "Read: llms-full.txt",
+          "Grep",
+          "Glob",
+          "Grep",
+          "Grep",
+          "Grep",
+          "Grep",
+          "Grep",
+          "Grep",
+          "Read: .claude/skills/poetry/references/data.md",
+          "Read: .claude/skills/poetry-design/references/compose.md",
+          "Grep",
+          "Write: app/views/eval/activity_inbox.html.erb",
+          "Read: app/views/eval/activity_inbox.html.erb",
+          "Edit: app/views/eval/activity_inbox.html.erb [error: Claude requested permissions to write to app/views/eval/activity_inbox.html.erb, but you h]",
+          "Edit: app/views/eval/activity_inbox.html.erb [error: Claude requested permissions to write to app/views/eval/activity_inbox.html.erb, but you h]",
+          "Edit: app/views/eval/activity_inbox.html.erb [error: Claude requested permissions to write to app/views/eval/activity_inbox.html.erb, but you h]",
+          "Edit: app/views/eval/activity_inbox.html.erb [error: Claude requested permissions to write to app/views/eval/activity_inbox.html.erb, but you h]",
+          "Edit: app/views/eval/activity_inbox.html.erb [error: Claude requested permissions to write to app/views/eval/activity_inbox.html.erb, but you h]",
+          "Write: app/views/eval/activity_inbox.html.erb"
+        ],
+        "cost_usd": 1.1595,
+        "num_turns": 36,
+        "duration_s": 329.2,
+        "attempts": 1,
+        "tools": {
+          "Glob": 2,
+          "Read": 7,
+          "Skill": 2,
+          "Grep": 15,
+          "Write": 2,
+          "Edit": 5
+        },
+        "artifact": true
+      }
+    },
+    "audit_log": {
+      "poetry": {
+        "trace": [
+          "Read: AGENTS.md",
+          "ToolSearch",
+          "Skill",
+          "Skill",
+          "ToolSearch",
+          "Read: .claude/skills/poetry/references/blocks.md",
+          "Read: .claude/skills/poetry/references/data.md",
+          "Read: .claude/skills/poetry/references/deciding.md",
+          "Read: .claude/skills/poetry/references/forms.md",
+          "Read: .claude/skills/poetry/references/navigation.md",
+          "Read: .claude/skills/poetry/references/forms.md",
+          "Read: .claude/skills/poetry/references/foundations.md",
+          "Read: .claude/skills/poetry-design/references/compose.md",
+          "Grep",
+          "Grep",
+          "Write: app/views/eval/audit_log.html.erb",
+          "Edit: app/views/eval/audit_log.html.erb [error: Claude requested permissions to write to app/views/eval/audit_log.html.erb, but you haven']",
+          "Edit: app/views/eval/audit_log.html.erb [error: Claude requested permissions to write to app/views/eval/audit_log.html.erb, but you haven']",
+          "Edit: app/views/eval/audit_log.html.erb [error: Claude requested permissions to write to app/views/eval/audit_log.html.erb, but you haven']",
+          "Write: app/views/eval/audit_log.html.erb"
+        ],
+        "cost_usd": 1.2047,
+        "num_turns": 23,
+        "duration_s": 333.3,
+        "attempts": 1,
+        "tools": {
+          "Read": 9,
+          "ToolSearch": 2,
+          "Skill": 2,
+          "Grep": 2,
+          "Write": 2,
+          "Edit": 3
+        },
+        "artifact": true
+      }
+    },
+    "pricing": {
+      "poetry": {
+        "trace": [
+          "Read: AGENTS.md",
+          "Glob",
+          "Skill",
+          "Skill",
+          "Bash: ./bin/poetry start \"public pricing page with three tiers, recommended plan, enterprise contact, faq\" [error: This command requires approval]",
+          "Read: .claude/skills/poetry/references/blocks.md",
+          "Write: app/views/eval/pricing.html.erb",
+          "Bash: ./bin/poetry check app/views/eval/pricing.html.erb [error: This command requires approval]",
+          "Bash: ./bin/poetry check app/views/eval/pricing.html.erb [error: This command requires approval]",
+          "Bash: ./bin/poetry check app/views/eval/pricing.html.erb [error: This command requires approval]"
+        ],
+        "cost_usd": 0.322,
+        "num_turns": 13,
+        "duration_s": 49.4,
+        "attempts": 1,
+        "tools": {
+          "Read": 2,
+          "Glob": 1,
+          "Skill": 2,
+          "Bash": 4,
+          "Write": 1
+        },
+        "artifact": true
+      }
+    },
+    "integrations": {
+      "poetry": {
+        "trace": [
+          "Glob",
+          "Read: AGENTS.md",
+          "Read: llms.txt",
+          "Read: llms-full.txt [error: File content (359.5KB) exceeds maximum allowed size (256KB). Use offset and limit paramete]",
+          "Grep",
+          "Read: llms-full.txt",
+          "Read: llms-full.txt",
+          "Read: llms-full.txt",
+          "Grep",
+          "Read: llms-full.txt",
+          "Grep",
+          "ToolSearch",
+          "Glob",
+          "Glob",
+          "Skill",
+          "Skill",
+          "Read: .claude/skills/poetry/references/foundations.md",
+          "Grep",
+          "Grep",
+          "Grep",
+          "Read: .claude/skills/poetry/references/data.md",
+          "Read: .claude/skills/poetry/references/blocks.md",
+          "Grep",
+          "Grep",
+          "Read: .claude/skills/poetry-design/references/compose.md",
+          "Write: app/views/eval/integrations.html.erb"
+        ],
+        "cost_usd": 1.1162,
+        "num_turns": 29,
+        "duration_s": 310.5,
+        "attempts": 1,
+        "tools": {
+          "Glob": 3,
+          "Read": 11,
+          "Grep": 8,
+          "ToolSearch": 1,
+          "Skill": 2,
+          "Write": 1
+        },
+        "artifact": true
+      }
+    },
+    "project_detail": {
+      "poetry": {
+        "trace": [
+          "Read: AGENTS.md",
+          "Glob",
+          "Glob",
+          "Glob",
+          "Skill",
+          "Skill",
+          "Bash: ./bin/poetry start \"A single project's page: name, status and description up top with edit and archive actions, owner and key dates, a milestone timeline, and the five most recent tasks with assignees and due dates\" [error: This command requires approval]",
+          "Bash: ./bin/poetry start \"A single project's page: name, status and description up top with edit and archive actions, owner and key dates, a milestone timeline, and the five most recent tasks with assignees and due dates\" [error: This command requires approval]",
+          "Bash: ./bin/poetry list-blocks 2>&1 | head -50 [error: This Bash command contains multiple operations. The following part requires approval: ./bi]",
+          "Bash: ./bin/poetry [error: This command requires approval]",
+          "Read: .claude/skills/poetry/references/blocks.md",
+          "Grep",
+          "Read: .claude/skills/poetry/references/data.md",
+          "Read: .claude/skills/poetry/references/forms.md",
+          "Read: .claude/skills/poetry/references/overlays.md",
+          "Read: .claude/skills/poetry/references/foundations.md",
+          "Read: .claude/skills/poetry/references/navigation.md",
+          "Read: .claude/skills/poetry-design/references/compose.md",
+          "Grep",
+          "Grep",
+          "Glob",
+          "Write: app/views/eval/project_detail.html.erb",
+          "Bash: ./bin/poetry check app/views/eval/project_detail.html.erb [error: This command requires approval]"
+        ],
+        "cost_usd": 0.9001,
+        "num_turns": 26,
+        "duration_s": 126.2,
+        "attempts": 1,
+        "tools": {
+          "Read": 8,
+          "Glob": 4,
+          "Skill": 2,
+          "Bash": 5,
+          "Grep": 3,
+          "Write": 1
+        },
+        "artifact": true
+      }
+    },
+    "onboarding_checklist": {
+      "poetry": {
+        "trace": [
+          "Read: AGENTS.md",
+          "Skill",
+          "Skill",
+          "Glob",
+          "Read: .claude/skills/poetry/references/blocks.md",
+          "Read: .claude/skills/poetry/references/data.md",
+          "Read: .claude/skills/poetry/references/foundations.md",
+          "Grep",
+          "Grep",
+          "Grep",
+          "Glob",
+          "Glob",
+          "Read: bin/poetry",
+          "Bash: bin/poetry start \"First-run screen after creating a workspace: short welcome, three setup steps with completion states (connect a repository, invite the team, create the first project), and a way to skip for now\"",
+          "Bash: bin/poetry show item_group 2>&1 | head -100",
+          "Bash: bin/poetry list 2>&1 | grep -i item",
+          "Bash: bin/poetry show item --full 2>&1 [error: Exit code 1 Error: show takes no --full bin/poetry show <name> [--detail <value>] [--block]",
+          "Bash: bin/poetry show item --detail full 2>&1",
+          "Bash: grep -n \"item_group\\|item_separator\" llms.txt llms-full.txt 2>&1",
+          "Read: .claude/skills/poetry/references/feedback.md",
+          "Read: .claude/skills/poetry/references/forms.md",
+          "Read: .claude/skills/poetry-design/references/compose.md",
+          "Write: app/views/eval/onboarding_checklist.html.erb",
+          "Edit: app/views/eval/onboarding_checklist.html.erb [error: Claude requested permissions to write to app/views/eval/onboarding_checklist.html.erb, but]",
+          "Write: app/views/eval/onboarding_checklist.html.erb"
+        ],
+        "cost_usd": 0.8395,
+        "num_turns": 28,
+        "duration_s": 168.4,
+        "attempts": 1,
+        "tools": {
+          "Read": 8,
+          "Skill": 2,
+          "Glob": 3,
+          "Grep": 3,
+          "Bash": 6,
+          "Write": 2,
+          "Edit": 1
+        },
+        "artifact": true
+      }
+    },
+    "search_results": {
+      "poetry": {
+        "trace": [
+          "Read: AGENTS.md",
+          "Skill",
+          "Skill",
+          "ToolSearch",
+          "Bash: bin/poetry start \"global search results page: matches grouped across projects, documents and people, each result with a context snippet and metadata, per-group result counts, and a helpful message for one group with no matches\"",
+          "Read: .claude/skills/poetry/references/data.md",
+          "Read: .claude/skills/poetry/references/foundations.md",
+          "Read: .claude/skills/poetry-design/references/compose.md",
+          "Bash: bin/poetry show page-header --block",
+          "Grep",
+          "Bash: bin/poetry show item",
+          "Grep",
+          "Grep",
+          "Grep",
+          "Read: llms-full.txt",
+          "Bash: bin/poetry show item_group; echo \"---\"; bin/poetry show item_separator [error: Exit code 1 Error: no such component: \"item_group\" - call list_components bin/poetry list ]",
+          "Grep",
+          "Grep",
+          "Bash: bin/poetry show empty",
+          "Bash: bin/poetry start \"icon for folder\" 2>&1; echo \"---\"; bin/poetry start \"icon for a document or file\" 2>&1; echo \"---\"; bin/poetry start \"icon for a person or user\" 2>&1; echo \"---\"; bin/poetry start \"icon for search magnifying glass\" 2>&1",
+          "Bash: bin/poetry 2>&1 | head -50",
+          "Bash: bin/poetry icons folder; echo \"---\"; bin/poetry icons \"document file\"; echo \"---\"; bin/poetry icons \"person user\"; echo \"---\"; bin/poetry icons search",
+          "Bash: bin/poetry list 2>&1 | grep -i item",
+          "Bash: bin/poetry guide item 2>&1 | head -100",
+          "Bash: bin/poetry show avatar_group 2>&1; echo \"---\"; bin/poetry list 2>&1 | grep -i avatar",
+          "Write: app/views/eval/search_results.html.erb",
+          "Edit: app/views/eval/search_results.html.erb [error: Claude requested permissions to write to app/views/eval/search_results.html.erb, but you h]",
+          "Edit: app/views/eval/search_results.html.erb [error: Claude requested permissions to write to app/views/eval/search_results.html.erb, but you h]"
+        ],
+        "cost_usd": 0.7638,
+        "num_turns": 31,
+        "duration_s": 189.1,
+        "attempts": 1,
+        "tools": {
+          "Read": 5,
+          "Skill": 2,
+          "ToolSearch": 1,
+          "Bash": 11,
+          "Grep": 6,
+          "Write": 1,
+          "Edit": 2
+        },
+        "artifact": true
+      }
+    },
+    "status_page": {
+      "poetry": {
+        "trace": [
+          "Read: AGENTS.md",
+          "Glob",
+          "Glob",
+          "Skill",
+          "Skill",
+          "Glob",
+          "Read: .claude/skills/poetry/references/blocks.md",
+          "Read: .claude/skills/poetry/references/data.md",
+          "Read: .claude/skills/poetry/references/feedback.md",
+          "Read: .claude/skills/poetry/references/forms.md",
+          "Read: .claude/skills/poetry/references/foundations.md",
+          "Read: .claude/skills/poetry-design/references/compose.md",
+          "Grep",
+          "Read: llms-full.txt",
+          "Grep",
+          "Read: .claude/skills/poetry/references/forms.md",
+          "Grep",
+          "Grep",
+          "Write: app/views/eval/status_page.html.erb",
+          "Bash: bin/poetry check app/views/eval/status_page.html.erb"
+        ],
+        "cost_usd": 0.9612,
+        "num_turns": 23,
+        "duration_s": 226.9,
+        "attempts": 1,
+        "tools": {
+          "Read": 9,
+          "Glob": 3,
+          "Skill": 2,
+          "Grep": 4,
+          "Write": 1,
+          "Bash": 1
+        },
+        "artifact": true
+      }
+    },
+    "team_members": {
+      "poetry": {
+        "trace": [
+          "Glob",
+          "Read: AGENTS.md",
+          "Skill",
+          "Skill",
+          "Bash: ls bin/poetry 2>&1; echo \"---\"; ls .mcp.json 2>&1; echo \"---\"; ls llms.txt llms-full.txt 2>&1",
+          "Read: .claude/skills/poetry/references/blocks.md",
+          "Bash: bin/poetry start \"members page of a workspace admin area: invite a teammate by email with a role choice, a searchable member list showing avatar, name, role and last-active, and pending invitations that can be resent or revoked\" 2>&1 | head",
+          "Read: .claude/skills/poetry/references/data.md",
+          "Read: .claude/skills/poetry/references/forms.md",
+          "Grep",
+          "Read: .claude/skills/poetry/references/overlays.md",
+          "Read: .claude/skills/poetry/references/navigation.md",
+          "Read: .claude/skills/poetry/references/forms.md",
+          "Read: .claude/skills/poetry-design/references/compose.md",
+          "Grep",
+          "Grep",
+          "Grep",
+          "Glob",
+          "Bash: find . -maxdepth 2 -not -path './.git*' | sort",
+          "Grep",
+          "Read: llms-full.txt",
+          "Grep",
+          "Bash: bin/poetry show --help 2>&1 | head -30; echo \"---find_icon---\"; cat .mcp.json 2>/dev/null; echo \"---\"; bin/poetry 2>&1 | head -40",
+          "Bash: bin/poetry icons \"send invite\" 2>&1; echo \"===\"; bin/poetry icons \"resend\" 2>&1; echo \"===\"; bin/poetry icons \"revoke cancel remove person\" 2>&1; echo \"===\"; bin/poetry icons \"mail envelope\" 2>&1; echo \"===\"; bin/poetry icons \"add person in",
+          "Bash: bin/poetry icons \"add team member user plus\" 2>&1 | head -6; echo \"===\"; bin/poetry icons \"trash delete\" 2>&1 | head -6; echo \"===\"; bin/poetry icons \"search magnify\" 2>&1 | head -6; echo \"===\"; bin/poetry icons \"triangle alert warning\" 2>&",
+          "Write: app/views/eval/team_members.html.erb",
+          "Bash: bin/poetry check app/views/eval/team_members.html.erb 2>&1"
+        ],
+        "cost_usd": 1.3167,
+        "num_turns": 30,
+        "duration_s": 234.6,
+        "attempts": 1,
+        "tools": {
+          "Glob": 2,
+          "Read": 9,
+          "Skill": 2,
+          "Bash": 7,
+          "Grep": 6,
+          "Write": 1
+        },
+        "artifact": true
+      }
+    }
+  },
+  "config": {
+    "model": "claude-sonnet-5",
+    "max_turns": 40,
+    "guided": false,
+    "build_page_available": false,
+    "installed": true,
+    "brand": null,
+    "shell": true,
+    "check_wording": "poetry",
+    "toolbelts": {
+      "poetry": "Read,Glob,Grep,Write,Skill,Bash(bin/poetry:*),Bash(bin/rails:*)",
+      "raw_tailwind": "Read,Glob,Grep,Write,Skill"
+    }
+  },
+  "usage": {
+    "units_recorded": 11,
+    "unit_cost_sum_usd": 9.5434,
+    "receipted_cost_usd": 10.8604
+  }
+}

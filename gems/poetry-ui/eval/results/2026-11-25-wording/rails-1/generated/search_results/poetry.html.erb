@@ -1,0 +1,136 @@
+<%# Global search results for the query "deployment": matches grouped by
+    projects, documents and people, each with a context snippet and
+    metadata, a per-group count, and an empty state for the group with no
+    matches (people). Page framing: this IS the page's subject, so it
+    keeps its own container and breathing room. %>
+<div class="mx-auto max-w-4xl space-y-8 p-6">
+  <header class="space-y-4">
+    <div class="space-y-1">
+      <h1 class="text-2xl font-semibold tracking-tight">Search results</h1>
+      <p class="text-sm text-muted-foreground">
+        10 results for <span class="font-medium text-foreground">&ldquo;deployment&rdquo;</span>, across 2 of 3 categories.
+      </p>
+    </div>
+    <%= form_with(url: "#", method: :get, role: "search", class: "max-w-md") do %>
+      <%= poetry_search_field(id: "global-search", name: "q", value: "deployment",
+                              label: "Search projects, documents and people",
+                              placeholder: "Search projects, documents and people…") %>
+    <% end %>
+  </header>
+
+  <%# Projects: 4 matches. %>
+  <section class="space-y-4" aria-labelledby="results-projects-heading">
+    <div class="flex items-center gap-2">
+      <%= poetry_icon(name: :folder, class: "size-4 text-muted-foreground") %>
+      <h2 id="results-projects-heading" class="text-lg font-semibold tracking-tight">Projects</h2>
+      <%= poetry_badge(variant: :secondary) { "4" } %>
+    </div>
+    <%= poetry_item_group("aria-label": "Matching projects", class: "space-y-2") do %>
+      <%= poetry_item(role: "listitem", tag: :a, href: "#", variant: :outline, media_variant: :icon) do |item| %>
+        <% item.with_media { poetry_icon(name: :folder) } %>
+        <% item.with_title { "Deployment Pipeline Revamp" } %>
+        <% item.with_description do %>
+          Migrating the <mark class="rounded bg-yellow-200 px-0.5 text-yellow-950 dark:bg-yellow-200/80">deployment</mark> pipeline to the new build system, cutting release time roughly in half.
+        <% end %>
+        <p class="text-xs text-muted-foreground">Project &middot; Updated 2 days ago &middot; Jamie Kim</p>
+      <% end %>
+      <%= poetry_item(role: "listitem", tag: :a, href: "#", variant: :outline, media_variant: :icon) do |item| %>
+        <% item.with_media { poetry_icon(name: :folder) } %>
+        <% item.with_title { "Q4 Deployment Readiness" } %>
+        <% item.with_description do %>
+          Checklist and owners for every service's production <mark class="rounded bg-yellow-200 px-0.5 text-yellow-950 dark:bg-yellow-200/80">deployment</mark> ahead of the Q4 freeze.
+        <% end %>
+        <p class="text-xs text-muted-foreground">Project &middot; Updated 5 days ago &middot; Alex Lee</p>
+      <% end %>
+      <%= poetry_item(role: "listitem", tag: :a, href: "#", variant: :outline, media_variant: :icon) do |item| %>
+        <% item.with_media { poetry_icon(name: :folder) } %>
+        <% item.with_title { "Blue-Green Deployment Strategy" } %>
+        <% item.with_description do %>
+          Evaluating a blue-green <mark class="rounded bg-yellow-200 px-0.5 text-yellow-950 dark:bg-yellow-200/80">deployment</mark> model to remove the current maintenance-window downtime.
+        <% end %>
+        <p class="text-xs text-muted-foreground">Project &middot; Updated 1 week ago &middot; Riley Santos</p>
+      <% end %>
+      <%= poetry_item(role: "listitem", tag: :a, href: "#", variant: :outline, media_variant: :icon) do |item| %>
+        <% item.with_media { poetry_icon(name: :folder) } %>
+        <% item.with_title { "Staging Deployment Checklist" } %>
+        <% item.with_description do %>
+          The sign-offs required before a staging <mark class="rounded bg-yellow-200 px-0.5 text-yellow-950 dark:bg-yellow-200/80">deployment</mark> can promote to production.
+        <% end %>
+        <p class="text-xs text-muted-foreground">Project &middot; Updated 3 weeks ago &middot; Priya Nair</p>
+      <% end %>
+    <% end %>
+  </section>
+
+  <%# Documents: 6 matches. %>
+  <section class="space-y-4" aria-labelledby="results-documents-heading">
+    <div class="flex items-center gap-2">
+      <%= poetry_icon(name: :"file-text", class: "size-4 text-muted-foreground") %>
+      <h2 id="results-documents-heading" class="text-lg font-semibold tracking-tight">Documents</h2>
+      <%= poetry_badge(variant: :secondary) { "6" } %>
+    </div>
+    <%= poetry_item_group("aria-label": "Matching documents", class: "space-y-2") do %>
+      <%= poetry_item(role: "listitem", tag: :a, href: "#", variant: :outline, media_variant: :icon) do |item| %>
+        <% item.with_media { poetry_icon(name: :"file-text") } %>
+        <% item.with_title { "Deployment Runbook" } %>
+        <% item.with_description do %>
+          Run through this <mark class="rounded bg-yellow-200 px-0.5 text-yellow-950 dark:bg-yellow-200/80">deployment</mark> runbook before every release to confirm the rollback steps are current.
+        <% end %>
+        <p class="text-xs text-muted-foreground">Document &middot; Docs / Operations &middot; Updated yesterday</p>
+      <% end %>
+      <%= poetry_item(role: "listitem", tag: :a, href: "#", variant: :outline, media_variant: :icon) do |item| %>
+        <% item.with_media { poetry_icon(name: :"file-text") } %>
+        <% item.with_title { "Incident Postmortem: Deployment Outage" } %>
+        <% item.with_description do %>
+          A failed <mark class="rounded bg-yellow-200 px-0.5 text-yellow-950 dark:bg-yellow-200/80">deployment</mark> left checkout degraded for 40 minutes; this covers the root cause and the follow-ups.
+        <% end %>
+        <p class="text-xs text-muted-foreground">Document &middot; Docs / Incidents &middot; Updated 4 days ago</p>
+      <% end %>
+      <%= poetry_item(role: "listitem", tag: :a, href: "#", variant: :outline, media_variant: :icon) do |item| %>
+        <% item.with_media { poetry_icon(name: :"file-text") } %>
+        <% item.with_title { "CI/CD Deployment Architecture" } %>
+        <% item.with_description do %>
+          How a merge to main moves through build, test and <mark class="rounded bg-yellow-200 px-0.5 text-yellow-950 dark:bg-yellow-200/80">deployment</mark> stages across every environment.
+        <% end %>
+        <p class="text-xs text-muted-foreground">Document &middot; Docs / Engineering &middot; Updated 1 week ago</p>
+      <% end %>
+      <%= poetry_item(role: "listitem", tag: :a, href: "#", variant: :outline, media_variant: :icon) do |item| %>
+        <% item.with_media { poetry_icon(name: :"file-text") } %>
+        <% item.with_title { "Deployment Approval Policy" } %>
+        <% item.with_description do %>
+          Who must sign off on a production <mark class="rounded bg-yellow-200 px-0.5 text-yellow-950 dark:bg-yellow-200/80">deployment</mark>, and when a change qualifies for the fast lane.
+        <% end %>
+        <p class="text-xs text-muted-foreground">Document &middot; Docs / Compliance &middot; Updated 2 weeks ago</p>
+      <% end %>
+      <%= poetry_item(role: "listitem", tag: :a, href: "#", variant: :outline, media_variant: :icon) do |item| %>
+        <% item.with_media { poetry_icon(name: :"file-text") } %>
+        <% item.with_title { "Release Notes: November Deployment" } %>
+        <% item.with_description do %>
+          What shipped in November's <mark class="rounded bg-yellow-200 px-0.5 text-yellow-950 dark:bg-yellow-200/80">deployment</mark> window, including two migrations that need manual follow-up.
+        <% end %>
+        <p class="text-xs text-muted-foreground">Document &middot; Docs / Releases &middot; Updated 3 weeks ago</p>
+      <% end %>
+      <%= poetry_item(role: "listitem", tag: :a, href: "#", variant: :outline, media_variant: :icon) do |item| %>
+        <% item.with_media { poetry_icon(name: :"file-text") } %>
+        <% item.with_title { "Rollback Procedure for Failed Deployments" } %>
+        <% item.with_description do %>
+          The steps to revert a bad <mark class="rounded bg-yellow-200 px-0.5 text-yellow-950 dark:bg-yellow-200/80">deployment</mark> within minutes, and who to notify once it's reverted.
+        <% end %>
+        <p class="text-xs text-muted-foreground">Document &middot; Docs / Operations &middot; Updated 1 month ago</p>
+      <% end %>
+    <% end %>
+  </section>
+
+  <%# People: no matches. %>
+  <section class="space-y-4" aria-labelledby="results-people-heading">
+    <div class="flex items-center gap-2">
+      <%= poetry_icon(name: :user, class: "size-4 text-muted-foreground") %>
+      <h2 id="results-people-heading" class="text-lg font-semibold tracking-tight">People</h2>
+      <%= poetry_badge(variant: :secondary) { "0" } %>
+    </div>
+    <%= poetry_empty(media_variant: :icon) do |empty| %>
+      <% empty.with_media { poetry_icon(name: :user, class: "size-5") } %>
+      <% empty.with_title { "No people matched &ldquo;deployment&rdquo;".html_safe } %>
+      <% empty.with_description { "Try a teammate's name instead, or check the Projects and Documents results above." } %>
+    <% end %>
+  </section>
+</div>

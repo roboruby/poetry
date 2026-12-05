@@ -66,12 +66,7 @@ module Poetry
           # the list - its focus_activate action routes up to the root
           # instance.
           on :list do
-            controller :roving_focus do
-              register
-              value :orientation
-              value :loop, true
-              action :keydown, on: :keydown
-            end
+            behavior :roving_focus, orientation: :option, loop: true
             controller :tabs do
               action :focus_activate, on: event(:roving_focus, :entry)
             end
@@ -184,7 +179,7 @@ module Poetry
         def panel_body(tab)
           return capture(&tab.panel) unless tab.defer
 
-          render(Poetry::Ui::Deferred::Component.new(src: tab.defer)) { tab.panel ? capture(&tab.panel) : nil }
+          render(Poetry::Ui::Deferred::Component.new(src: tab.defer)) { capture(&tab.panel) if tab.panel }
         end
 
         # The root's attributes: this component's markup over the core default.

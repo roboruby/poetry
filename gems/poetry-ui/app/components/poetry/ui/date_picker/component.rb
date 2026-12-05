@@ -137,10 +137,10 @@ module Poetry
         # Options forwarded to the wrapped Calendar.
         # @api private
         def calendar_options
-          selected = range? ? [@range_start, @range_end].compact.presence : @value
+          selected = range? ? [@range_start, @range_end] : @value
           { name: name, mode: (:range if range?), selected: selected,
-            caption_layout: (caption_layout unless caption_layout == :label),
-            min: @min, max: @max, month: @month || @value || @range_start }.compact
+            caption_layout: caption_layout,
+            min: @min, max: @max, month: @month }.compact
         end
 
         # Attributes for the root wrapper.
@@ -155,8 +155,7 @@ module Poetry
             variant: :outline,
             label: label.presence,
             class: css(range? ? :trigger_range : :trigger_single,
-                       class: [css(:trigger_chrome),
-                               (css(:trigger_placeholder) unless value)].compact.join(" ")),
+                       class: [css(:trigger_chrome), (css(:trigger_placeholder) unless value || range_start)]),
             data: { slot: "date-picker-trigger" }
           }.compact
         end

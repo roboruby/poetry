@@ -1,0 +1,44 @@
+<div class="flex min-h-screen flex-col items-center justify-center gap-8 bg-muted/30 px-6 py-12">
+  <div class="flex flex-col items-center gap-3 text-center">
+    <div class="flex size-10 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+      <%= poetry_icon(name: :"audio-waveform", class: "size-5") %>
+    </div>
+    <div class="space-y-1">
+      <h1 class="text-xl font-semibold tracking-tight">Sign in to Meridian</h1>
+      <p class="text-sm text-muted-foreground">Welcome back. Enter your details to continue.</p>
+    </div>
+  </div>
+
+  <%= poetry_card(class: "w-full max-w-sm") do |card| %>
+    <%= form_with(url: "#", method: :post, class: "flex flex-col gap-5") do %>
+      <%= poetry_field_group do %>
+        <%= poetry_field(id: "login-email", label_text: "Email", required: true) do |field| %>
+          <%= poetry_input(**field.control_attributes, type: "email", name: "email",
+                           placeholder: "you@company.com", autocomplete: "email") %>
+        <% end %>
+        <%= poetry_field(id: "login-password", label_text: "Password", required: true,
+                         hint_position: :above) do |field| %>
+          <% field.with_hint do %>
+            <%= poetry_link(href: "#", underline: :hover, class: "block text-right text-xs") { "Forgot your password?" } %>
+          <% end %>
+          <%= poetry_input(**field.control_attributes, type: "password", name: "password",
+                           autocomplete: "current-password") %>
+        <% end %>
+      <% end %>
+      <%= poetry_button(type: :submit, class: "w-full") { "Sign in" } %>
+    <% end %>
+
+    <%= poetry_field_separator(class: "my-5") { "Or continue with" } %>
+
+    <%= poetry_button(variant: :outline, href: "#", class: "w-full") do |button| %>
+      <% button.with_leading { poetry_icon(name: :key) } %>
+      Single sign-on
+    <% end %>
+
+    <% card.with_footer(class: "justify-center") do %>
+      <p class="text-sm text-muted-foreground">
+        New here? <%= poetry_link(href: "#", underline: :always) { "Request access" } %>
+      </p>
+    <% end %>
+  <% end %>
+</div>

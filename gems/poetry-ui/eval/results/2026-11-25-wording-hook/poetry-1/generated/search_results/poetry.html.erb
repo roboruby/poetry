@@ -1,0 +1,149 @@
+<div class="mx-auto max-w-4xl space-y-8 p-6">
+  <header class="space-y-4">
+    <%= poetry_breadcrumb do |crumb| %>
+      <% crumb.with_item("Home", href: "/") %>
+      <% crumb.with_item("Search results") %>
+    <% end %>
+    <div class="space-y-1">
+      <h1 class="text-2xl font-semibold tracking-tight">Search results</h1>
+      <p class="text-sm text-muted-foreground">
+        8 results for &ldquo;deployment&rdquo; across projects, documents and people.
+      </p>
+    </div>
+    <%= poetry_separator %>
+  </header>
+
+  <section class="space-y-4" aria-labelledby="group-projects-heading">
+    <%= poetry_card do |card| %>
+      <% card.with_title(title_tag: :h2) { "Projects" } %>
+      <% card.with_description { "Matches in project names and descriptions." } %>
+      <% card.with_action { poetry_badge(variant: :secondary) { "3 results" } } %>
+
+      <%= poetry_item_group do %>
+        <%= poetry_item(tag: :a, href: "#", media_variant: :icon, role: "listitem") do |item| %>
+          <% item.with_media { poetry_icon(name: :folder) } %>
+          <% item.with_title { "Atlas Platform Deployment" } %>
+          <% item.with_description do %>
+            &hellip;the <mark class="rounded bg-warning/20 px-0.5 font-medium text-foreground">deployment</mark> pipeline now runs blue-green rollouts with automatic rollback on failed health checks&hellip;
+          <% end %>
+          <% item.with_footer do %>
+            <p class="text-xs text-muted-foreground">Project &middot; 12 members &middot; Updated 2 days ago</p>
+          <% end %>
+        <% end %>
+
+        <%= poetry_item_separator %>
+
+        <%= poetry_item(tag: :a, href: "#", media_variant: :icon, role: "listitem") do |item| %>
+          <% item.with_media { poetry_icon(name: :folder) } %>
+          <% item.with_title { "Q3 Infrastructure Migration" } %>
+          <% item.with_description do %>
+            &hellip;coordinates the <mark class="rounded bg-warning/20 px-0.5 font-medium text-foreground">deployment</mark> schedule across staging and production environments for the migration&hellip;
+          <% end %>
+          <% item.with_footer do %>
+            <p class="text-xs text-muted-foreground">Project &middot; 5 members &middot; Updated 1 week ago</p>
+          <% end %>
+        <% end %>
+
+        <%= poetry_item_separator %>
+
+        <%= poetry_item(tag: :a, href: "#", media_variant: :icon, role: "listitem") do |item| %>
+          <% item.with_media { poetry_icon(name: :folder) } %>
+          <% item.with_title { "Customer Portal Revamp" } %>
+          <% item.with_description do %>
+            &hellip;final <mark class="rounded bg-warning/20 px-0.5 font-medium text-foreground">deployment</mark> checklist before the public launch, including CDN cache warms and feature flags&hellip;
+          <% end %>
+          <% item.with_footer do %>
+            <p class="text-xs text-muted-foreground">Project &middot; 8 members &middot; Updated 3 days ago</p>
+          <% end %>
+        <% end %>
+      <% end %>
+    <% end %>
+  </section>
+
+  <section class="space-y-4" aria-labelledby="group-documents-heading">
+    <%= poetry_card do |card| %>
+      <% card.with_title(title_tag: :h2) { "Documents" } %>
+      <% card.with_description { "Matches in document titles and body text." } %>
+      <% card.with_action { poetry_badge(variant: :secondary) { "5 results" } } %>
+
+      <%= poetry_item_group do %>
+        <%= poetry_item(tag: :a, href: "#", media_variant: :icon, role: "listitem") do |item| %>
+          <% item.with_media { poetry_icon(name: :file) } %>
+          <% item.with_title { "Deployment Runbook v4" } %>
+          <% item.with_description do %>
+            &hellip;step-by-step <mark class="rounded bg-warning/20 px-0.5 font-medium text-foreground">deployment</mark> runbook covering pre-flight checks, canary rollout, and rollback procedures&hellip;
+          <% end %>
+          <% item.with_footer do %>
+            <p class="text-xs text-muted-foreground">Document &middot; Atlas Platform Deployment &middot; Edited yesterday</p>
+          <% end %>
+        <% end %>
+
+        <%= poetry_item_separator %>
+
+        <%= poetry_item(tag: :a, href: "#", media_variant: :icon, role: "listitem") do |item| %>
+          <% item.with_media { poetry_icon(name: :file) } %>
+          <% item.with_title { "Zero-Downtime Deployment Guide" } %>
+          <% item.with_description do %>
+            &hellip;this guide documents the blue-green <mark class="rounded bg-warning/20 px-0.5 font-medium text-foreground">deployment</mark> strategy adopted for all production services&hellip;
+          <% end %>
+          <% item.with_footer do %>
+            <p class="text-xs text-muted-foreground">Document &middot; Engineering Handbook &middot; Edited 4 days ago</p>
+          <% end %>
+        <% end %>
+
+        <%= poetry_item_separator %>
+
+        <%= poetry_item(tag: :a, href: "#", media_variant: :icon, role: "listitem") do |item| %>
+          <% item.with_media { poetry_icon(name: :file) } %>
+          <% item.with_title { "Incident Report: Failed Deployment 2024-10-02" } %>
+          <% item.with_description do %>
+            &hellip;root cause of the failed <mark class="rounded bg-warning/20 px-0.5 font-medium text-foreground">deployment</mark> was a missing environment variable in the canary stage&hellip;
+          <% end %>
+          <% item.with_footer do %>
+            <p class="text-xs text-muted-foreground">Document &middot; Q3 Infrastructure Migration &middot; Edited 2 weeks ago</p>
+          <% end %>
+        <% end %>
+
+        <%= poetry_item_separator %>
+
+        <%= poetry_item(tag: :a, href: "#", media_variant: :icon, role: "listitem") do |item| %>
+          <% item.with_media { poetry_icon(name: :file) } %>
+          <% item.with_title { "CI/CD Pipeline Overview" } %>
+          <% item.with_description do %>
+            &hellip;the pipeline triggers a staging <mark class="rounded bg-warning/20 px-0.5 font-medium text-foreground">deployment</mark> on every merge to main before promoting to production&hellip;
+          <% end %>
+          <% item.with_footer do %>
+            <p class="text-xs text-muted-foreground">Document &middot; Engineering Handbook &middot; Edited 1 month ago</p>
+          <% end %>
+        <% end %>
+
+        <%= poetry_item_separator %>
+
+        <%= poetry_item(tag: :a, href: "#", media_variant: :icon, role: "listitem") do |item| %>
+          <% item.with_media { poetry_icon(name: :file) } %>
+          <% item.with_title { "Deployment Checklist — Customer Portal" } %>
+          <% item.with_description do %>
+            &hellip;pre-launch <mark class="rounded bg-warning/20 px-0.5 font-medium text-foreground">deployment</mark> checklist covering DNS cutover, cache warms, and feature-flag rollout order&hellip;
+          <% end %>
+          <% item.with_footer do %>
+            <p class="text-xs text-muted-foreground">Document &middot; Customer Portal Revamp &middot; Edited 3 days ago</p>
+          <% end %>
+        <% end %>
+      <% end %>
+    <% end %>
+  </section>
+
+  <section class="space-y-4" aria-labelledby="group-people-heading">
+    <%= poetry_card do |card| %>
+      <% card.with_title(title_tag: :h2) { "People" } %>
+      <% card.with_description { "Matches in names and titles." } %>
+      <% card.with_action { poetry_badge(variant: :secondary) { "0 results" } } %>
+
+      <%= poetry_empty(media_variant: :icon) do |empty| %>
+        <% empty.with_media { poetry_icon(name: :user) } %>
+        <% empty.with_title(title_tag: :h3) { "No people found" } %>
+        <% empty.with_description { "No one matching “deployment” was found. Try searching a name, title, or team instead." } %>
+      <% end %>
+    <% end %>
+  </section>
+</div>

@@ -60,7 +60,7 @@ files against the manifest stamped at last bless.
   warning until then. The gems' own gate stays the strict posture.
 - No component declares an option, a style or a slot named `format`:
   Rails reads that name off what it renders as the template's format,
-  and from 8.2 every render in a view asks. `poetry check` flags it
+  and a render from a controller raises on it. `poetry check` flags it
   (`renderable-reader`, `Check::RenderableReaders`); a class that defines
   `format` itself and reads the value under another name is the shape to
   copy (NumberField's `number_format`).
@@ -79,10 +79,43 @@ files against the manifest stamped at last bless.
   tolerant section walker). `DesignMd::Import` plans token overrides with
   WCAG AA enforced on the merged set (nearest-AA = a deterministic OKLCH
   L-walk, chroma held) and DROP-not-fabricate for the rest.
-- `Poetry::Core::DesignLint` — twenty-three deterministic design-slop
-  rules: nineteen on the Herb AST (ERB or plain HTML, the motion floor
-  among them), four on computed styles. Warnings name the fix; provenance
-  cited per rule.
+- `Poetry::Core::DesignLint` — twenty-eight deterministic design-slop
+  rules: twenty-four on the Herb AST (ERB or plain HTML, the motion floor
+  and the craft floor among them), four on computed styles. Warnings name
+  the fix; provenance cited per rule.
+- `Poetry::Core::CLI` (`lib/poetry/core/cli.rb`, `exe/poetry`) — the
+  command line's door: the registry of commands, how a line is read, the
+  JSON envelope, the error codes, help and the manifest. It holds no
+  command of its own beyond those; a gem adds its commands from
+  `lib/poetry/<gem>/cli.rb` (listed in `CLI::EXTENSIONS`). The file is
+  outside Zeitwerk and requires the standard library alone: keep it so,
+  a test counts what the door loads. An error code that has shipped is
+  never removed (the `SHIPPED` list in its test). A command never asks a
+  question and never reads standard input. A new command states the
+  question no existing command answers; a job that needs new logic gets
+  it in the library, where the MCP tool gets it too.
+- **The entry files** — `lib/poetry/core.rb` is `core/loader` (the
+  Zeitwerk loader, the version, the errors) then `core/framework` (the
+  option types, ViewComponent, the class merger, the engine).
+  `core/standalone` is the loader alone, for a process that reads and
+  never renders: required first, it keeps the framework out of every
+  later `require "poetry/core"`. So a file under `lib/` that is
+  reachable without the framework (the registries, the check, the
+  icons, the manifests, the token and design readers) requires the
+  piece of ActiveSupport or Action View it uses itself, and never
+  names a component class at load. A test loads the gem that way.
+- `Poetry::Core::Check::Sweep` (`lib/poetry/core/check/sweep.rb`) — one
+  run of the check over an app. The rake task, `bin/poetry check` and
+  the MCP check tool all make it; a finding added for one is added
+  here. A whole-app finding a gem above core owns is handed in as a
+  tier by the caller (poetry-ui's reset floor), never named here.
+- `Poetry::Core::Audit` — the consumer-app audit's Rails-free analyzers:
+  `Inventory` (components by call sites, every declared axis against the
+  literal values passed, icons) over the check linter's call sink
+  (`Check::Call`, `Linter#lint(calls:)`, `Runner#run(calls:)`), `Tokens`
+  (raw colors, off-scale lengths, font sizes per template), `Edges` (link,
+  form and redirect targets by kind, never inferred), `Health` (findings by
+  severity and rule). poetry-ui's `poetry:audit` runs them.
 
 ## Contracts
 
@@ -100,6 +133,20 @@ files against the manifest stamped at last bless.
   the manifest at CLASS LOAD, so declare `use_stimulus` before `tool`. The
   registry and llms-full list declared tools; `poetry check` carries the
   WebMCP rules; poetry-agent registers them at runtime.
+- A behavior (`Poetry::Core::Behavior`) is a named piece of client behavior
+  several components share, declared once: a module declares `behavior
+  :name, "description"`, `agent_rule`, `wiring` (a block run in the element
+  DSL with the caller's options) and `contributes`. A component uses it
+  with `behavior :name, **options` inside a `use_stimulus` element, where it
+  lands in declaration order beside the element's own controllers, or at
+  class level with `use_behavior :name` (a runtime behavior the JS activates
+  when a layer opens; `on:` for a wired one). Its rules lead the component's
+  agent rules; the registry, llms.txt, the skills and `describe_component`
+  list it. Core ships `roving_focus`, `popper`, `checked`, `file_drop`,
+  `focus_scope` and `dismissable`; another gem adds its namespace to
+  `Behavior.namespaces`, and a name two namespaces define raises. Poetry
+  behaviors are not Herb's client behaviors, which follow elements the
+  client adds and removes.
 
 ## Controller conventions
 
@@ -140,6 +187,16 @@ files against the manifest stamped at last bless.
   subclass override without the super call. Page-lifetime nets (the
   presence and portal cache nets, id_integrity, registration_guard,
   dismissable's static heal) stay outside the scope on purpose.
+- State a controller writes lives on the element, through `setState` and
+  the mirrors beside it (`aria-selected`, `aria-expanded`, `tabindex`,
+  `hidden`, a dialog's `open`), and the morph guard
+  (`helpers/morph_guard.js`, installed once by `registerPoetryControllers`)
+  keeps what the client changed across a Turbo morph: per element and
+  attribute, by observation, with form controls judged against their
+  defaults. A change the server made on purpose still lands on anything
+  the client never touched; a controller never patches a morph itself.
+  Overlays still close before Turbo caches a restoration snapshot, and a
+  dialog closes on its own form's successful submission.
 - A layered popup (a trigger, portaled content, focus-scope and
   dismissable tokens while open) composes `behaviors/overlay.js`
   (`useOverlay(this, { content, trigger, layers, eventPrefix, ... })`)

@@ -100,25 +100,17 @@ module Poetry
         #
         # @return [Array<String>]
         def options
-          open unless open?
+          open
           content.all("[data-slot='select-item']").map(&:text)
         end
 
         private
 
-        # Bounded highlight walk: at most one pass over the items - a
-        # missing/mistyped label raises instead of arrowing forever.
+        # Bounded highlight walk: a missing/mistyped label, or an option the
+        # arrows pass over, raises instead of arrowing forever.
         def walk_highlight_to(text)
-          items = content.all("[data-slot='select-item']")
-
-          (items.size + 1).times do
-            return if highlighted_text == text
-
-            keys(:down)
-          end
-
-          raise Capybara::ElementNotFound,
-                "no option #{text.inspect} reached by ArrowDown - options: #{items.map(&:text).inspect}"
+          texts = content.all("[data-slot='select-item']").map(&:text)
+          walk_highlight(texts, texts.index(text), text) { highlighted_text }
         end
 
         # The trigger button.

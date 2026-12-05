@@ -155,6 +155,24 @@ module Poetry
           assert_includes control["class"], "size-5"
           refute_includes control["class"], "size-4"
         end
+
+        def test_a_checkbox_that_is_neither_required_nor_labelled_says_neither
+          bare = doc(render_checkbox(name: "terms")).css('[data-slot="checkbox"]').first
+          blank = doc(render_checkbox(name: "terms", label: " ")).css('[data-slot="checkbox"]').first
+
+          assert_equal [false, false, false],
+                       [bare.key?("aria-required"), bare.key?("aria-label"), blank.key?("aria-label")]
+        end
+
+        # The option's type, which the registry names and the agent catalog reads as a boolean.
+        def test_checked_is_one_of_three_states_and_nothing_given_is_unchecked
+          type = Component::CheckedState.new
+
+          assert_equal :checked_state, type.type
+          assert_equal [true, false, false, :indeterminate, :indeterminate],
+                       [type.cast("1"), type.cast("0"), type.cast(nil), type.cast("indeterminate"),
+                        type.cast(:indeterminate)]
+        end
       end
     end
   end

@@ -1,0 +1,11 @@
+<%# The buttons do with a click what a swipe does; the component requires them. %>
+<%= poetry_swipe_cards(label: "Candidates", class: "w-64") do |stack| %>
+  <% %w[Ada Grace Edsger].each do |name| %>
+    <% stack.with_card { tag.div(name, class: "rounded-xl border bg-card p-10 text-center text-lg shadow-sm") } %>
+  <% end %>
+  <% stack.with_empty { "That's everyone." } %>
+  <% stack.with_actions do %>
+    <%= poetry_button(variant: :outline, data: { action: "poetry--motion--swipe-cards#swipeLeft" }) { "Skip" } %>
+    <%= poetry_button(data: { action: "poetry--motion--swipe-cards#swipeRight" }) { "Keep" } %>
+  <% end %>
+<% end %>

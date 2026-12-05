@@ -21,7 +21,7 @@
   </header>
 
   <div class="grid gap-4 sm:grid-cols-2">
-    <%= poetry_card do |card| %>
+    <%= poetry_card(title_tag: :h2) do |card| %>
       <% card.with_title { "Server-rendered" } %>
       <% card.with_description { "Valid without JavaScript" } %>
       <p class="text-sm text-muted-foreground">
@@ -30,7 +30,7 @@
         by rendering.
       </p>
     <% end %>
-    <%= poetry_card do |card| %>
+    <%= poetry_card(title_tag: :h2) do |card| %>
       <% card.with_title { "Agent-native" } %>
       <% card.with_description { "llms.txt built in" } %>
       <p class="text-sm text-muted-foreground">

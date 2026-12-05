@@ -67,7 +67,7 @@ const markup = ({ value = "", open = false, modal = false, showClear = false } =
                    data-action="input->poetry--core--command#filterInput keydown->poetry--core--command#keydown">
           </div>
           <div id="list" data-slot="combobox-list" role="listbox" tabindex="-1" aria-label="Frameworks">
-            <div id="empty" data-slot="combobox-empty" hidden>No results found.</div>
+            <div id="empty" data-slot="combobox-empty" role="option" aria-disabled="true" hidden>No results found.</div>
             ${FRAMEWORKS.map(([v, label]) => `
               <div id="item-${v}" data-slot="combobox-item" role="option"
                    data-poetry-collection-item data-value="${v}"
@@ -559,7 +559,7 @@ const multipleMarkup = ({ values = [], open = false } = {}) => `
     <div id="content" data-slot="combobox-content" tabindex="-1" data-closed ${open ? "" : "hidden"}>
       <div id="list" data-slot="combobox-list" role="listbox" tabindex="-1" aria-label="Frameworks"
            aria-multiselectable="true">
-        <div id="empty" data-slot="combobox-empty" hidden>No results found.</div>
+        <div id="empty" data-slot="combobox-empty" role="option" aria-disabled="true" hidden>No results found.</div>
         ${FRAMEWORKS.map(([v, label]) => `
           <div id="item-${v}" data-slot="combobox-item" role="option"
                data-poetry-collection-item data-value="${v}"

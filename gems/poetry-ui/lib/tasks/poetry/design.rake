@@ -7,7 +7,8 @@
 namespace :poetry do
   namespace :design do
     desc "Export this app's poetry design to DESIGN.md " \
-         "(POETRY_DESIGN_PATH overrides the target; POETRY_DESIGN_FORCE=1 overwrites a non-poetry file)"
+         "(POETRY_DESIGN_PATH overrides the target; POETRY_DESIGN_FORCE=1 overwrites a non-poetry file; " \
+         "DRY_RUN=1 only says what it would do)"
     task export: :environment do
       path = Pathname.new(ENV["POETRY_DESIGN_PATH"] || Rails.root.join("DESIGN.md"))
       if path.exist? && Poetry::Core::DesignMd.parse(path.read)["theme"].nil? && ENV["POETRY_DESIGN_FORCE"] != "1"
@@ -24,6 +25,11 @@ namespace :poetry do
       doc = Poetry::Core::DesignMd.build(tokens: Poetry::Core::Tokens.load, theme: theme, details: details,
                                          deviations: poetry_design_declared_overrides)
       poetry_design_apply_overrides(doc)
+      if Poetry::Ui::DryRun.on?
+        puts "poetry:design:export: #{Poetry::Ui::DryRun.line(path, Poetry::Core::DesignMd.serialize(doc),
+                                                              root: Rails.root)}"
+        next
+      end
       path.write(Poetry::Core::DesignMd.serialize(doc))
 
       poetry_design_warn_on_token_drift
