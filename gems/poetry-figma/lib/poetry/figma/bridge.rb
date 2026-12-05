@@ -16,14 +16,22 @@ module Poetry
     # for its result. Nothing here needs a Figma plan: the plugin does the
     # work through the Plugin API, which every plan has.
     #
+    # The plugin can be open in several files at once (one Figma tab each),
+    # each polling with the library its file is marked with. A command that
+    # names a file (`"file": "vega·dark"`) waits for that file's plugin, so
+    # Figma never has to come to the front to change tabs. A command that
+    # names none goes to whichever plugin polls first, and is refused while
+    # the plugin is open in more than one file.
+    #
     # Plain HTTP on the standard library, one thread per connection, bound
     # to the loopback addresses and nothing else.
     #
     # Routes:
-    #   GET  /health          the bridge is up, and when the plugin last polled
-    #   GET  /poll            (plugin) the next command, or 204 after a wait
+    #   GET  /health          the bridge is up, when a plugin last polled, and the files the plugin is open in
+    #   GET  /poll            (plugin) ?file=<library>&plugin=<id>: the next command, 204 after a wait,
+    #                         or {wait: seconds} while another file has work
     #   POST /result/:id      (plugin) a command's result
-    #   POST /command         (caller) {op, payload}; answers with the result
+    #   POST /command         (caller) {op, payload, file?}; answers with the result
     #   GET  /files/:name     a file from the bridge's directory (a large plan)
     #   POST /review          (plugin) a designer's review, saved in the bridge's directory
     #                         as figma-review-<time>.json for `poetry-figma review`
@@ -37,6 +45,19 @@ module Poetry
       POLL_WAIT = 15
       # How long a command waits for the plugin's result.
       COMMAND_WAIT = 600
+      # How recently a plugin must have polled to count as open (it polls
+      # again at once after each answer, so a gap this long means it closed).
+      OPEN = 30
+      # How long a plugin no longer polling stays in /health's list.
+      LISTED = 600
+      # Figma holds six connections to the bridge at most (Chromium's limit for
+      # one host), shared by the plugin in every file, and a waiting poll holds
+      # one: with nineteen files open, a command and its result queued behind
+      # the others' polls for minutes. So while a file has work (a command in
+      # the last ACTIVE seconds), every other file's poll is answered at once
+      # with a wait of BACK_OFF seconds before the next.
+      ACTIVE = 30
+      BACK_OFF = 10
       # Response headers every answer carries: the plugin's iframe has a
       # null origin, so the bridge answers any origin on the loopback.
       CORS = { "Access-Control-Allow-Origin" => "*", "Access-Control-Allow-Methods" => "GET, POST, OPTIONS",
@@ -51,7 +72,14 @@ module Poetry
         @dir = File.expand_path(dir)
         @log = log
         @poll_wait = poll_wait
-        @commands = Queue.new
+        # One queue a file ("" for a file with no library), and the nil queue
+        # for commands that name none.
+        @queues = {}
+        # Every plugin seen: its id => the file it polls for, when it last
+        # polled, and the command it is working on.
+        @plugins = {}
+        # Each file named by a command => when it last had one or answered one.
+        @active = {}
         @results = {}
         # Commands whose caller stopped waiting (answered 504): never handed to
         # a plugin later, and a late result is dropped.
@@ -89,10 +117,11 @@ module Poetry
       # @param body [String]
       # @return [Array(Integer, Hash, String)] status, headers, body
       def respond(method, path, body)
-        route = URI(path).path
+        uri = URI(path)
+        route = uri.path
         return [204, {}, ""] if method == "OPTIONS"
-        return json(200, "ok" => true, "plugin" => @last_poll&.utc&.iso8601) if method == "GET" && route == "/health"
-        return poll if method == "GET" && route == "/poll"
+        return health if method == "GET" && route == "/health"
+        return poll(URI.decode_www_form(uri.query.to_s).to_h) if method == "GET" && route == "/poll"
         return result(route.delete_prefix("/result/"), body) if method == "POST" && route.start_with?("/result/")
         return command(body) if method == "POST" && route == "/command"
         return file(route.delete_prefix("/files/")) if method == "GET" && route.start_with?("/files/")
@@ -145,46 +174,127 @@ module Poetry
       end
 
       def status_text(status)
-        { 200 => "OK", 204 => "No Content", 404 => "Not Found", 500 => "Internal Server Error",
+        { 200 => "OK", 204 => "No Content", 404 => "Not Found", 409 => "Conflict", 500 => "Internal Server Error",
           504 => "Gateway Timeout" }.fetch(status, "OK")
       end
 
-      def poll
-        idle = @last_poll ? (Time.now - @last_poll).round : nil
-        say(idle ? "poll after #{idle}s idle" : "first poll") if idle.nil? || idle > 30
-        @last_poll = Time.now
+      def health
+        listed = @lock.synchronize do
+          # One opened again is kept until its last poll has surely ended.
+          @plugins.delete_if do |_, plugin|
+            !plugin["busy"] && Time.now - plugin["polled"] > (plugin["superseded"] ? @poll_wait + OPEN : LISTED)
+          end
+          @plugins.values.reject { it["superseded"] }.map do |plugin|
+            { "file" => plugin["file"], "polled" => plugin["polled"].utc.iso8601, "open" => open?(plugin),
+              "busy" => !plugin["busy"].nil?, "visible" => plugin["visible"] }
+          end
+        end
+        json(200, "ok" => true, "plugin" => @last_poll&.utc&.iso8601, "files" => listed.sort_by { it["file"] })
+      end
+
+      # A plugin polls with the library its file is marked with ("" for a
+      # file with none) and an id of its own; one without an id is the same
+      # plugin each time.
+      def poll(params = {})
+        file = params["file"].to_s
+        id = params["plugin"].to_s
+        seen(id, file, visible: params["visible"] == "1")
         deadline = Time.now + @poll_wait
         loop do
-          begin
-            command = @commands.pop(true)
-            # Queued while no plugin was polling and given up on since: the next
-            # plugin to open would run it in whatever file that is (setup slices
-            # of a robosite apply landed in another file that way).
-            if @lock.synchronize { @abandoned.delete(command["id"]) }
-              say "dropped #{command["id"]}: its caller stopped waiting"
-              next
-            end
+          # Its file's plugin was opened again: this poll belongs to the closed
+          # one, and whatever it took would be lost.
+          return [204, {}, ""] if @lock.synchronize { @plugins.dig(id, "superseded") }
+
+          command = take(file)
+          if command
+            @lock.synchronize { @plugins[id]["busy"] = command["id"] if @plugins[id] }
+            say "handed #{command["id"]} to #{file.empty? ? "the file with no library" : file}"
             return json(200, command)
-          rescue ThreadError
-            nil
           end
+          return json(200, "wait" => BACK_OFF) if elsewhere?(file)
           return [204, {}, ""] if Time.now > deadline
 
           sleep 0.1
         end
       end
 
+      def seen(id, file, visible: false)
+        idle = @last_poll ? (Time.now - @last_poll).round : nil
+        say(idle ? "poll after #{idle}s idle" : "first poll") if idle.nil? || idle > OPEN
+        @lock.synchronize do
+          @last_poll = Time.now
+          unless @plugins.key?(id) || file.empty?
+            say "plugin open in #{file}"
+            @plugins.each_value { |plugin| plugin["superseded"] = true if plugin["file"] == file }
+          end
+          plugin = (@plugins[id] ||= { "busy" => nil })
+          plugin.merge!("file" => file, "polled" => Time.now, "superseded" => false, "visible" => visible)
+        end
+      end
+
+      # The next command for a file, then the next that names none.
+      def take(file)
+        [file, nil].each do |name|
+          queue = @lock.synchronize { @queues[name] ||= Queue.new }
+          until queue.empty?
+            command = begin
+              queue.pop(true)
+            rescue ThreadError
+              break
+            end
+            # Queued while no plugin was polling and given up on since: the next
+            # plugin to open would run it in whatever file that is (setup slices
+            # of a robosite apply landed in another file that way).
+            return command unless @lock.synchronize { @abandoned.delete(command["id"]) }
+
+            say "dropped #{command["id"]}: its caller stopped waiting"
+          end
+        end
+        nil
+      end
+
+      # Whether another file has work and this one has none: its poll gives
+      # up its connection.
+      def elsewhere?(file)
+        @lock.synchronize do
+          busy = @active.select { |_, last| Time.now - last < ACTIVE }.keys
+          !busy.empty? && !busy.include?(file)
+        end
+      end
+
+      # Whether a plugin is still there: not opened again since, and working
+      # on a command or polled lately.
+      def open?(plugin)
+        !plugin["superseded"] && (!plugin["busy"].nil? || Time.now - plugin["polled"] < OPEN)
+      end
+
       def command(body)
         request = JSON.parse(body)
+        # "file": "" is the file with no library (a new one); no "file" at all is any.
+        file = request.key?("file") ? request["file"].to_s : nil
+        if file.nil?
+          files = @lock.synchronize { @plugins.values.select { open?(it) }.map { it["file"] }.uniq }
+          if files.length > 1
+            names = files.map { it.empty? ? "a file with no library" : it }.sort.join(", ")
+            return json(409, "error" => "the plugin is open in #{files.length} files (#{names}): name one " \
+                                        "(poetry-figma send --file NAME)")
+          end
+        end
         id = @lock.synchronize { @sequence += 1 }.to_s
-        say "command #{id}: #{request["op"]}"
-        @commands << { "id" => id, "op" => request.fetch("op"), "payload" => request["payload"] }
+        say "command #{id}: #{request["op"]}#{" for #{file.empty? ? "the file with no library" : file}" if file}"
+        queue = @lock.synchronize do
+          @active[file] = Time.now if file
+          @queues[file] ||= Queue.new
+        end
+        queue << { "id" => id, "op" => request.fetch("op"), "payload" => request["payload"] }
         deadline = Time.now + (request["wait"] || COMMAND_WAIT).to_f
         @lock.synchronize do
           until @results.key?(id)
             remaining = deadline - Time.now
             if remaining <= 0
               @abandoned[id] = true
+              # A plugin closed while working on it is not still busy.
+              @plugins.each_value { |plugin| plugin["busy"] = nil if plugin["busy"] == id }
               return json(504, "error" => "the plugin did not answer #{request["op"]} in time (is it running?)")
             end
 
@@ -196,6 +306,12 @@ module Poetry
 
       def result(id, body)
         @lock.synchronize do
+          @plugins.each_value do |plugin|
+            next unless plugin["busy"] == id
+
+            plugin["busy"] = nil
+            @active[plugin["file"]] = Time.now if @active.key?(plugin["file"])
+          end
           # A result its caller stopped waiting for has no one to read it.
           @results[id] = body unless @abandoned.delete(id)
           @arrived.broadcast

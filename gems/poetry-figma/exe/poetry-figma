@@ -5,6 +5,8 @@
 # commands that drive it.
 #
 #   poetry-figma bridge [--port 4141] [--dir tmp]     serve the bridge (foreground)
+#   poetry-figma send --file vega·dark <command>      any send to the file marked with that library, when the
+#                                                     plugin is open in several (or POETRY_FIGMA_FILE=vega·dark)
 #   poetry-figma send status                          what the plugin sees in its file
 #   poetry-figma send apply <plan.json> [--code] [--force] [--fresh] [--adopt]  apply a plan (served from the
 #                                                     bridge's --dir, or sent as code; --force rebuilds every
@@ -46,24 +48,54 @@ def option(args, flag, default)
   index ? args.delete_at(index + 1).tap { args.delete_at(index) } : default
 end
 
-def send_command(port, operation, payload = {}, wait: 600, retries: 0)
+# An export that waits for Figma's link to its servers rather than failing (see send_command).
+RECONNECT = <<~JS
+  const box = figma.createRectangle()
+  try { await box.exportAsync({ format: "SVG" }) } finally { box.remove() }
+  return "connected"
+JS
+
+# Whether the bridge has the plugin open in a file (it polled lately, or is working).
+def open_in?(port, file)
+  health = JSON.parse(Net::HTTP.get(URI("http://127.0.0.1:#{port}/health")))
+  Array(health["files"]).any? { |entry| entry["file"] == file && entry["open"] }
+end
+
+def send_command(port, operation, payload = {}, wait: 600, retries: 0, reconnects: 3)
   http = Net::HTTP.new("127.0.0.1", port)
   http.read_timeout = wait + 10
-  response = http.post("/command", JSON.generate("op" => operation, "payload" => payload, "wait" => wait),
-                       "Content-Type" => "application/json")
+  request = { "op" => operation, "payload" => payload, "wait" => wait }
+  request["file"] = TARGET if TARGET
+  response = http.post("/command", JSON.generate(request), "Content-Type" => "application/json")
   # A command can be lost to a poll the plugin had already given up on; every command
   # here is safe to send again (applying is idempotent), so a timeout is retried.
   if response.code == "504" && retries.positive?
+    # Unless the plugin in the file named has closed: no answer will come then.
+    abort "poetry-figma: the plugin is not open in #{TARGET.empty? ? "the file with no library" : TARGET}" \
+      if TARGET && !open_in?(port, TARGET)
     warn "poetry-figma: no answer to #{operation}, sending it again"
-    return send_command(port, operation, payload, wait: wait, retries: retries - 1)
+    return send_command(port, operation, payload, wait:, retries: retries - 1, reconnects:)
   end
   abort "poetry-figma: #{response.code} #{response.body}" unless response.code == "200"
-  JSON.parse(response.body)
+  reply = JSON.parse(response.body)
+  # A file in a tab behind the others loses Figma's link to its servers, and a PNG export there
+  # gives up after 10 seconds. An SVG export waits for the link instead (once 101 seconds), so
+  # one is made to wait it out before the command is sent again.
+  if reply["ok"] == false && reply["error"].to_s.include?("Unable to establish connection to Figma") &&
+     reconnects.positive?
+    warn "poetry-figma: Figma lost its connection during #{operation}; waiting for it, then sending it again"
+    send_command(port, "eval", { "code" => RECONNECT }, wait: 300, reconnects: 0)
+    return send_command(port, operation, payload, wait:, retries:, reconnects: reconnects - 1)
+  end
+  reply
 rescue Errno::ECONNREFUSED
   abort "poetry-figma: no bridge on port #{port} - start it with: poetry-figma bridge"
 end
 
 args = ARGV.dup
+# The file a send goes to, by the library it is marked with: needed once the
+# plugin is open in more than one file.
+TARGET = option(args, "--file", ENV.fetch("POETRY_FIGMA_FILE", nil))
 case args.shift
 when "bridge"
   port = Integer(option(args, "--port", port.to_s))

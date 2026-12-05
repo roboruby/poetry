@@ -27,6 +27,13 @@ let reviewed: { library: string; file: unknown } | null = null
 let attempts = 0
 let connected = false
 let current: AbortController | null = null
+// This window's own id, and the library its file is marked with (the main
+// thread tells it): the bridge hands a command that names a file to that
+// file's plugin, so the plugin can be open in many files at once.
+const plugin = Math.random().toString(36).slice(2, 10)
+let library = ""
+let told: () => void = () => {}
+const toldOnce = new Promise<void>((resolve) => { told = resolve })
 
 function say(line: string) {
   log.textContent = `${new Date().toLocaleTimeString()} ${line}\n${log.textContent || ""}`.slice(0, 6000)
@@ -53,6 +60,11 @@ async function request(url: string, init: RequestInit = {}, seconds = 30): Promi
 
 window.onmessage = (event: MessageEvent) => {
   const msg = event.data && event.data.pluginMessage
+  if (msg && msg.type === "file") {
+    library = msg.library || ""
+    told()
+    return
+  }
   if (msg && msg.type === "reviewed") return showReview(msg.result)
   if (!msg || msg.type !== "result") return
   const resolve = waiting.get(msg.id)
@@ -83,14 +95,25 @@ async function handle(command: { id: string; op: string; payload: any }) {
 }
 
 async function loop() {
+  // The first poll waits to know its file, so a command meant for another file never reaches it.
+  parent.postMessage({ pluginMessage: { type: "hello" } }, "*")
+  await Promise.race([toldOnce, new Promise((resolve) => setTimeout(resolve, 3000))])
   for (;;) {
     attempts++
     // A poll in progress changes nothing: only an answer or a failure says whether the bridge is there.
     if (!connected) show(`Polling the Poetry bridge at ${BRIDGE} (attempt ${attempts})...`, false)
     try {
-      const response = await request(`${BRIDGE}/poll`, {}, 25)
-      show(`Connected to the Poetry bridge at ${BRIDGE}`, true)
-      if (response.status === 200) await handle(await response.json())
+      // Whether this file is the tab in front: Figma keeps only that one surely connected to its servers.
+      const visible = document.visibilityState === "visible" ? 1 : 0
+      const query = `file=${encodeURIComponent(library)}&plugin=${plugin}&visible=${visible}`
+      const response = await request(`${BRIDGE}/poll?${query}`, {}, 25)
+      show(`Connected to the Poetry bridge at ${BRIDGE}${library ? ` for ${library}` : ""}`, true)
+      if (response.status === 200) {
+        const answer = await response.json()
+        // Another file has work: Figma's few connections to the bridge are left to it for a while.
+        if (answer.wait) await new Promise((resolve) => setTimeout(resolve, answer.wait * 1000))
+        else await handle(answer)
+      }
     } catch (error) {
       const why = error instanceof Error ? `${error.name}: ${error.message}` : String(error)
       show(`No bridge at ${BRIDGE} (run: poetry-figma bridge)`, false)

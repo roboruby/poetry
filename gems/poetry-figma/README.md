@@ -36,7 +36,9 @@ It is not in the family's release yet.
    export, read, and `eval` (Plugin API code sent through the bridge, which is
    the agent-built route on a Starter plan). The same applier also ships as a
    bundle that runs through `eval`, which is the shape Figma's own `use_figma`
-   takes on paid plans.
+   takes on paid plans. The plugin can stay open in several files at once,
+   each in its own tab, with Figma in the background: a send names the file
+   by its library (`send --file vega·dark status`, or `POETRY_FIGMA_FILE`).
 
 ## Running the spike
 

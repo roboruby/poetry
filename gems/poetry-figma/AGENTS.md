@@ -340,6 +340,28 @@ Poetry notes (Components Library - Figma Integration Plan).
   shrank Select's. A screen instance is resized from the library's drawing.
 - Figma reloads a development plugin's code only when the plugin is launched;
   send the applier with `--code` to iterate without a relaunch.
+- The plugin runs in every tab it is launched in, at once, and keeps working
+  with Figma hidden or behind other windows (2026-12-05): Sera light applied
+  in 145 s and exported 494 pictures in 21 s that way, every one the same as
+  in front. So the plugin stays open in every file and each send names its
+  file (`send --file vega·dark`, or `POETRY_FIGMA_FILE`): changing tabs means
+  bringing Figma to the front to click its menus, which a round of 19 files
+  did 19 times. A send that names no file is refused while the plugin is open
+  in more than one; `--file ""` is the file with no library.
+  - Figma holds six connections to the bridge at most (Chromium's limit for
+    one host), shared by every plugin; with 19 files each holding a poll, ten
+    one-line commands took over ten minutes. While a file has work, the bridge
+    answers the others' polls at once with a wait (`BACK_OFF`).
+  - A tab behind the others loses Figma's link to its servers after a while:
+    a PNG export there fails after 10 s ("Unable to establish connection to
+    Figma"), unhidden or not, and the link came back within minutes. An SVG
+    export waits for it instead, so `send` makes one wait, then sends again.
+  - A plugin can stop by itself in a tab behind the others (two of 19 in an
+    hour, one during an apply). `send` stops at once when the file it names
+    is no longer open; opening the plugin there again means Figma in front.
+  - A plugin's window reports `document.visibilityState` "hidden" in every
+    tab while Figma is behind another app's window, so which tab is in front
+    cannot be told from it.
 - `figma.root.name` is read-only to a plugin; assigning it is silently
   ignored. The applier marks the file's root instead (`library`, e.g.
   `vega·dark`, in the `poetry` shared plugin data) and names the page.

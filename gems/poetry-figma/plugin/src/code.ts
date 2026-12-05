@@ -19,7 +19,16 @@ const NS = "poetry"
 
 figma.showUI(__html__, { width: 400, height: 560, title: "Poetry" })
 
+// The library this file is marked with, which the window polls the bridge
+// with: the plugin can be open in many files at once, and a command that
+// names a file goes to that file's plugin. Sent again after every command,
+// since applying a plan marks a new file.
+function announce() {
+  figma.ui.postMessage({ type: "file", library: figma.root.getSharedPluginData(NS, "library") })
+}
+
 figma.ui.onmessage = async (msg: { type: string; id: string; op: string; payload: any }) => {
+  if (msg.type === "hello") return announce()
   if (msg.type === "review") {
     try {
       figma.ui.postMessage({ type: "reviewed", id: msg.id, result: { ok: true, ...(await review()) } })
@@ -31,9 +40,11 @@ figma.ui.onmessage = async (msg: { type: string; id: string; op: string; payload
   if (msg.type !== "command") return
   try {
     const result = await run(msg.op, msg.payload || {})
+    announce()
     figma.ui.postMessage({ type: "result", id: msg.id, result: { ok: true, ...result } })
   } catch (error) {
     const stack = error instanceof Error && error.stack ? error.stack : ""
+    announce()
     figma.ui.postMessage({ type: "result", id: msg.id, result: { ok: false, error: message(error), stack } })
   }
 }
