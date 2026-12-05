@@ -32,9 +32,8 @@ module Poetry
             attrs["aria-disabled"] = "true"
             attrs["data-disabled"] = ""
           end
-          attrs["data-text-value"] = text_value if text_value
+          attrs["data-text-value"] = text_value
           attrs["data-close-on-select"] = close_on_select.to_s unless close_on_select.nil?
-          attrs
         end
 
         # Every menu item's activation, via the public escape hatch (each
@@ -233,7 +232,7 @@ module Poetry
         def call
           attrs = { "data-slot" => "#{family_slot_prefix}-group", "role" => "group" }
           attrs["aria-labelledby"] = label_id if @labelled
-          content_tag(:div, Poetry::Core::HTML::Attributes.merged(attrs, html_attributes)) { safe_join(items.map(&:to_s)) }
+          content_tag(:div, Poetry::Core::HTML::Attributes.merged(attrs, html_attributes)) { safe_join(items) }
         end
 
         private
@@ -311,9 +310,8 @@ module Poetry
 
         # Renders the radio group with its items and value.
         def call
-          attrs = { "data-slot" => "#{family_slot_prefix}-radio-group", "role" => "group" }
-          attrs["data-value"] = group_value if group_value
-          content_tag(:div, Poetry::Core::HTML::Attributes.merged(attrs, html_attributes)) { safe_join(radio_items.map(&:to_s)) }
+          attrs = { "data-slot" => "#{family_slot_prefix}-radio-group", "role" => "group", "data-value" => group_value }
+          content_tag(:div, Poetry::Core::HTML::Attributes.merged(attrs, html_attributes)) { safe_join(radio_items) }
         end
 
         private :group_value
@@ -408,7 +406,7 @@ module Poetry
             "data-slot" => "#{family_slot_prefix}-sub-content", "data-closed" => "", "hidden" => true,
             "class" => family_style.css(:sub_content, class: @content_class)
           }.merge(stimulus_attributes(:popper) { |popper| popper.with_target(:content) })
-          content_tag(:div, attrs) { safe_join(items.map(&:to_s)) }
+          content_tag(:div, attrs) { safe_join(items) }
         end
 
         # The sub-menu trigger's wiring: hover enter and leave, click open, and the popper anchor.
