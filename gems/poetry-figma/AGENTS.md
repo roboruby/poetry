@@ -485,6 +485,20 @@ all, as its page position is not the whole pixel its top is measured
 from; a panel laid over the rest keeps its height; a text box the pass
 aims at nothing (a label in a fixed row, a grid cell) keeps the box it
 had. Over four files 12 images came out better and one 0.08 worse.
+Inside a row, a grid or a fixed frame, an end the pass moved goes back to
+its container's place. A wrapping row hands no end up: Chrome rounds a
+box's edge either way at a half device pixel (a robosite Item 55.25 px
+tall is drawn 55, a Bubble 40.75 px tall 41), so it keeps its measured
+height.
+
+An instance takes a bound paint at its variable's alpha, not its main's
+opacity, and Figma puts it back there on its own: after Figma restarted
+(2026-12-04) the outline buttons inside five dark files' Button Groups,
+Tooltips and Paginations were at 15% where their main is at 4.5%, 80%
+of those pictures off, though nothing of theirs was rebuilt. Every apply
+gives every instance its main's opacity again (`rematchInstances`), for
+paints bound to the same variable only, so a look a page gives an
+instance stays its own.
 Exact geometry can still draw unlike Chrome, which snaps box edges to the
 device pixel and text to the CSS pixel (a 40.75 px Bubble's last row, an
 Attachment's column centred at 11.25): in Vega light 16 images came out

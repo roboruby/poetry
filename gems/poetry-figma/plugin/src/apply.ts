@@ -93,7 +93,7 @@ export async function apply(plan: Plan, options: Options = {}): Promise<Report> 
       node.y = Math.max(200, ...others.map((n) => n.y + n.height)) + 120
     }
   }
-  await rematchInstances(page, ctx)
+  await rematchInstances(page)
   for (const screen of plan.screens || []) await applyScreen(screen, ctx)
   report.ms = Date.now() - started
   return report
@@ -101,13 +101,14 @@ export async function apply(plan: Plan, options: Options = {}): Promise<Report> 
 
 // A layer a rebuilt main gains (a button's inset background) reaches its instances elsewhere
 // (a tooltip's trigger) at its variable's alpha, not the main's opacity: a white at 4.5% came out
-// solid. Every instance of a component rebuilt here takes its main's opacity again.
-async function rematchInstances(page: PageNode, ctx: Context) {
-  if (!ctx.rebuilt || ctx.rebuilt.length === 0) return
-  const rebuilt = new Set(ctx.rebuilt)
+// solid. Figma also puts an instance back at its variable's alpha on its own: after it restarted
+// (2026-12-04) the outline buttons in five dark files' Button Groups, Tooltips and Paginations were
+// at 15% while their main stayed at 4.5%, though nothing of theirs was rebuilt. So every instance
+// takes its main's opacity again on each apply, not only those of a component rebuilt here.
+async function rematchInstances(page: PageNode) {
   for (const instance of page.findAllWithCriteria({ types: ["INSTANCE"] })) {
     const main = await instance.getMainComponentAsync()
-    if (main && rebuilt.has(main.id)) matchMainOpacity(instance, main)
+    if (main) matchMainOpacity(instance, main)
   }
 }
 
@@ -1811,8 +1812,12 @@ function matchMainOpacity(node: SceneNode, main: SceneNode) {
     if (!Array.isArray(mine) || !Array.isArray(theirs) || mine.length !== theirs.length) continue
     const paints = mine as FigmaPaint[]
     const wanted = theirs as FigmaPaint[]
-    if (paints.every((paint, i) => (paint.opacity ?? 1) === (wanted[i].opacity ?? 1))) continue
-    const next = paints.map((paint, i) => ({ ...paint, opacity: wanted[i].opacity ?? 1 }))
+    // Only a paint bound to its main's variable: a look a page gives the instance (a card on the
+    // primary surface) is its own.
+    const off = (paint: FigmaPaint, i: number) =>
+      sameVariable(paint, wanted[i]) && (paint.opacity ?? 1) !== (wanted[i].opacity ?? 1)
+    if (!paints.some(off)) continue
+    const next = paints.map((paint, i) => (off(paint, i) ? { ...paint, opacity: wanted[i].opacity ?? 1 } : paint))
     ;(node as GeometryMixin)[field] = next
     ;(node as GeometryMixin)[field] = next
   }
@@ -1821,6 +1826,13 @@ function matchMainOpacity(node: SceneNode, main: SceneNode) {
   ;(node as FrameNode).children.forEach((child, i) => {
     if (kids[i] && kids[i].type === child.type) matchMainOpacity(child, kids[i])
   })
+}
+
+// Whether two paints are the same variable's solid color.
+function sameVariable(paint: FigmaPaint, wanted: FigmaPaint | undefined): boolean {
+  if (!wanted || paint.type !== "SOLID" || wanted.type !== "SOLID") return false
+  const id = paint.boundVariables?.color?.id
+  return !!id && id === wanted.boundVariables?.color?.id
 }
 
 // A component an earlier slice built, found on the Poetry page by its plan

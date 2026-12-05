@@ -315,6 +315,27 @@ class RealLayoutTest < Minitest::Test
     assert_equal([{}, {}], kids.first(2).map { |text| text.slice("maxHeight", "minHeight") })
   end
 
+  # A robosite Item: a wrapping row with a border, 55.25 px tall, which Chrome draws 55 where it
+  # draws a Bubble 40.75 px tall 41. Its description puts the end back where Chrome measured it
+  # (18 + 0.25, after a title held to 19), not on the device pixel.
+  def test_a_wrapping_row_keeps_its_measured_height
+    title = el("div", { "y" => 9, "w" => 70, "h" => 19.25 },
+               style: { "display" => "flex", "flexDirection" => "row", "lineHeight" => "19.25px" },
+               children: [line("Basic Item", 10, 17)])
+    description = el("p", { "y" => 28.25, "w" => 200, "h" => 18 }, style: { "lineHeight" => "18px" },
+                                                                   children: [line("A simple item", 29.25, 15)])
+    content = el("div", { "y" => 9, "w" => 200, "h" => 37.25 },
+                 style: { "display" => "flex", "flexDirection" => "column" }, children: [title, description])
+    item = el("div", { "w" => 220, "h" => 55.25 },
+              style: { "display" => "flex", "flexDirection" => "row", "flexWrap" => "wrap", "alignItems" => "center",
+                       "paddingTop" => "9px", "paddingBottom" => "9px" },
+              children: [content], colors: filled)
+    texts = compile(item).dig("children", 0, "children")
+
+    assert_equal([{ "maxHeight" => 19.0 }, { "minHeight" => 18.25 }],
+                 [texts.dig(0, "children", 0), texts[1]].map { |text| text.slice("maxHeight", "minHeight") })
+  end
+
   # A button's label, centred in a row of fixed height: its height moves nothing, so no cap.
   def test_a_label_centred_in_a_fixed_row_is_not_held
     run = { "kind" => "text", "text" => "Save changes", "lines" => 1,

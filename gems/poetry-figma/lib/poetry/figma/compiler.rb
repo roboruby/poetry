@@ -1021,7 +1021,7 @@ module Poetry
           elsif layout["mode"] == "HORIZONTAL"
             settle_row(node, flow, offset, hugs, quiet)
           else
-            flow.each { |kid| close_end(settle(kid, offset, quiet: false)) }
+            flow.each { |kid| close_end(settle(kid, offset, quiet: false), offset, snap: false, keep: true) }
             nil
           end
         # A panel laid over the rest (a Popover's, a Dialog's) keeps its height: one pinned to the
@@ -1030,7 +1030,7 @@ module Poetry
           close_end(settle(kid, offset), offset, snap: false) if kid["absolute"] && kid["visible"] != false
         end
         return [nil, offset, nil] unless ending
-        return close_end(ending) && [nil, offset, nil] unless hugs
+        return close_end(ending, offset, snap: false, keep: true) && [nil, offset, nil] unless hugs
         return ending if ending[2] || !ending[0] || !drawn?(node)
 
         [ending[0], ending[1], (node["y"].to_f + node["h"].to_f - @top).round(3)]
@@ -1062,7 +1062,9 @@ module Poetry
         tallest = setter(flow)
         ending = nil
         flow.each do |kid|
-          if hugs && kid.equal?(tallest)
+          # A wrapping row hands no end up: Chrome rounds its edge either way (a robosite Item 55.25 px
+          # tall is drawn 55, a Bubble 40.75 px tall 41), so it keeps its measured height.
+          if hugs && !node.dig("layout", "wrap") && kid.equal?(tallest)
             ending = settle(kid, offset, quiet: quiet)
           elsif node.dig("layout",
                          "counter") == "CENTER" && (tallest || !hugs) && kid.dig("layout", "mode") == "VERTICAL" &&
@@ -1071,18 +1073,20 @@ module Poetry
             centred = settle(kid, at)
             hold(centred[0], centred[1], (2 * offset) - at) if centred[0]
           elsif kid["type"] != "TEXT"
-            close_end(settle(kid, offset))
+            close_end(settle(kid, offset), offset, snap: false, keep: true)
           end
         end
         ending || [nil, offset, nil]
       end
 
       # An end nothing follows. The component's own ends where Chrome's does, a drawn box's edge
-      # on the device pixel; a panel laid over the rest keeps its height. Any other (a label in a
-      # fixed row, a cell in a grid) keeps the box it has: changing it would only move it.
-      def close_end(ending, home = nil, snap: true)
+      # on the device pixel; a panel laid over the rest keeps its height; inside a row, a grid or a
+      # fixed frame, an end the pass moved goes back to its container's place, and one it did not
+      # (a label in a fixed row) keeps the box it has: changing it would only move the label.
+      def close_end(ending, home, snap: true, keep: false)
         text, at, edge = ending
-        return ending unless text && home
+        return ending unless text
+        return ending if keep && (at - home).abs < 0.001
 
         hold(text, at, edge && snap ? device_offset(edge) : home)
         ending
