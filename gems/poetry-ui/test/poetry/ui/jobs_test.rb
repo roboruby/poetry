@@ -219,6 +219,62 @@ module Poetry
         assert_includes outcome.output, "2 classes missing"
       end
 
+      # --- the edges ---
+
+      # A bin/rails that prints six lines, then does what the block's text says, and stops with the code given.
+      def stand_in(code, work = "")
+        script = "#!/usr/bin/env ruby\n6.times { |n| puts \"line \#{n + 1}\" }\n#{work}\nexit #{code}\n"
+        write("bin/rails", script, mode: 0o755)
+      end
+
+      def test_a_run_that_stops_says_its_last_four_lines_and_keeps_all_of_its_output
+        stand_in(2)
+        failure = assert_raises(Jobs::Failed) { Jobs.rake(@root, ["poetry:registry"], dry: true) }
+
+        assert_equal "bin/rails poetry:registry stopped (exit 2): line 3\nline 4\nline 5\nline 6", failure.message
+        assert_equal "line 1\nline 2\nline 3\nline 4\nline 5\nline 6\n", failure.output
+      end
+
+      # The dry pass comes first, as in a job: on a machine whose ruby loads
+      # Bundler by itself, the first run writes the stand-in app's lockfile.
+      def test_a_run_that_stops_part_way_names_what_it_had_written_and_removed
+        Jobs.rake(@root, ["poetry:registry"], dry: true)
+        stand_in(4, 'File.write("config.yml", "half"); File.delete("app/views/orders/index.html.erb")')
+        failure = assert_raises(Jobs::Failed) { Jobs.rake(@root, ["poetry:registry"]) }
+
+        assert_equal [{ "action" => "remove", "path" => "app/views/orders/index.html.erb" },
+                      { "action" => "create", "path" => "config.yml" }], failure.files
+        assert_includes failure.message, "stopped (exit 4): line 3"
+        assert_includes failure.output, "line 1\n"
+      end
+
+      def test_a_refusal_counts_the_files_it_names
+        ending = "from what the command would write; nothing was written"
+
+        assert_equal "a.rb differs #{ending}", Jobs::Conflict.new(%w[a.rb]).message
+        assert_equal "a.rb, b.rb differ #{ending}", Jobs::Conflict.new(%w[a.rb b.rb]).message
+      end
+
+      def test_a_run_is_forced_only_when_asked
+        Jobs.generate(@root, %w[poetry:add pill])
+
+        assert_equal "g poetry:add pill force= dry=", calls.last
+      end
+
+      def test_a_dry_task_with_no_way_of_its_own_to_name_changes_names_only_what_it_would_write
+        outcome = Jobs.rake(@root, ["poetry:rename"], dry: true)
+
+        assert_equal [true, []], [outcome.dry, outcome.files]
+        assert_includes outcome.output, "1 rename to make"
+      end
+
+      def test_a_link_in_the_app_is_not_followed_for_the_receipt
+        File.symlink("nowhere", @root.join("dangling"))
+        File.symlink(Dir.tmpdir, @root.join("outside"))
+
+        assert_equal created, Jobs.generate(@root, %w[poetry:add pill]).files
+      end
+
       # --- the commands ---
 
       def run_line(*words)

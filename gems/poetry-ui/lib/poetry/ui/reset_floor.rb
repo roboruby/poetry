@@ -95,7 +95,7 @@ module Poetry
         while i < css.length
           char = css[i]
           if char == "/" && css[i + 1] == "*"
-            close = css.index("*/", i + 2) || (css.length - 2)
+            close = css.index("*/", i + 2) || css.length
             i = close + 2
             next
           end

@@ -165,8 +165,7 @@ module Poetry
 
       # The tasks in order, their output joined. A task that stops ends the run.
       def run_tasks(root, tasks, env, typed)
-        outputs = tasks.map { |task| rails(root, [task], typed, env: env, stdin: "").first }
-        [outputs.join, nil]
+        tasks.map { |task| rails(root, [task], typed, env: env, stdin: "").first }.join
       end
 
       # One run of the app's `bin/rails`: its output and how it ended.
