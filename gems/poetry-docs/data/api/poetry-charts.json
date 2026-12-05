@@ -3191,7 +3191,7 @@
           },
           "examples": [],
           "file": "lib/poetry/charts/geometry.rb",
-          "line": 54
+          "line": 52
         }
       ],
       "constants": []
@@ -3258,7 +3258,7 @@
                 "Numeric",
                 "nil"
               ],
-              "text": "the accessor:\na (d, i) lambda, a hash key, or a constant for the topline"
+              "text": "the accessor:\na (d, i) lambda, a hash key, or a constant for the topline;\ndefaults to d[1]"
             },
             {
               "name": "curve",
@@ -3291,7 +3291,7 @@
           },
           "examples": [],
           "file": "lib/poetry/charts/geometry/area.rb",
-          "line": 28
+          "line": 29
         },
         {
           "name": "path",
@@ -3317,7 +3317,7 @@
           },
           "examples": [],
           "file": "lib/poetry/charts/geometry/area.rb",
-          "line": 42
+          "line": 43
         }
       ],
       "constants": []
@@ -3923,7 +3923,7 @@
       "path": "Poetry::Charts::Geometry::Path",
       "type": "class",
       "superclass": "Object",
-      "docstring": "The path buffer the shape generators write into: move_to /\nline_to / bezier_curve_to / quadratic_curve_to / close_path.\nNumbers are rounded to `digits` decimals with JS Math.round\nsemantics and stringified as JS does (digits defaults to 3) - the\ncontract that keeps poetry's path strings byte-equal to the\ngeometry fixtures. Internal cursor state keeps FULL precision\n(rounding is output-formatting only).\n\nThe arc/sector verbs are deliberately absent - polar sector paths\nare built by Polar, not through this class.",
+      "docstring": "The path buffer the shape generators write into: move_to /\nline_to / bezier_curve_to / quadratic_curve_to / close_path.\nNumbers are rounded to `digits` decimals with JS Math.round\nsemantics and stringified as JS does (digits defaults to 3) - the\ncontract that keeps poetry's path strings byte-equal to the\ngeometry fixtures. The cursor (where the subpath began, and the\ncurrent point) keeps FULL precision: rounding is output-formatting\nonly.\n\nThe arc/sector verbs are deliberately absent - polar sector paths\nare built by Polar, not through this class.",
       "examples": [
         {
           "title": "",
@@ -3985,7 +3985,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/charts/geometry/path.rb",
-          "line": 79
+          "line": 77
         },
         {
           "name": "close_path",
@@ -3997,7 +3997,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/charts/geometry/path.rb",
-          "line": 89
+          "line": 86
         },
         {
           "name": "empty?",
@@ -4014,7 +4014,7 @@
           },
           "examples": [],
           "file": "lib/poetry/charts/geometry/path.rb",
-          "line": 103
+          "line": 99
         },
         {
           "name": "initialize",
@@ -4040,7 +4040,7 @@
           },
           "examples": [],
           "file": "lib/poetry/charts/geometry/path.rb",
-          "line": 27
+          "line": 28
         },
         {
           "name": "line_to",
@@ -4094,7 +4094,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/charts/geometry/path.rb",
-          "line": 37
+          "line": 38
         },
         {
           "name": "quadratic_curve_to",
@@ -4135,7 +4135,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/charts/geometry/path.rb",
-          "line": 63
+          "line": 62
         },
         {
           "name": "to_s",
@@ -4147,7 +4147,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/charts/geometry/path.rb",
-          "line": 98
+          "line": 94
         }
       ],
       "constants": []
@@ -4458,7 +4458,7 @@
           },
           "examples": [],
           "file": "lib/poetry/charts/geometry/scale/linear.rb",
-          "line": 45
+          "line": 34
         },
         {
           "name": "call",
@@ -4552,7 +4552,7 @@
           },
           "examples": [],
           "file": "lib/poetry/charts/geometry/scale/linear.rb",
-          "line": 51
+          "line": 40
         },
         {
           "name": "nice",
@@ -4577,7 +4577,7 @@
           },
           "examples": [],
           "file": "lib/poetry/charts/geometry/scale/linear.rb",
-          "line": 79
+          "line": 58
         },
         {
           "name": "range",
@@ -4608,13 +4608,13 @@
           ],
           "return": {
             "types": [
-              "Array<Numeric>"
+              "Array<Float>"
             ],
             "text": ""
           },
           "examples": [],
           "file": "lib/poetry/charts/geometry/scale/linear.rb",
-          "line": 69
+          "line": 48
         }
       ],
       "constants": []
@@ -4989,7 +4989,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/charts/geometry/ticks.rb",
-          "line": 92
+          "line": 101
         },
         {
           "name": "tick_step",
@@ -5023,7 +5023,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/charts/geometry/ticks.rb",
-          "line": 102
+          "line": 111
         },
         {
           "name": "ticks",
@@ -5056,13 +5056,13 @@
           ],
           "return": {
             "types": [
-              "Array<Numeric>"
+              "Array<Float>"
             ],
             "text": ""
           },
           "examples": [],
           "file": "lib/poetry/charts/geometry/ticks.rb",
-          "line": 69
+          "line": 77
         }
       ],
       "constants": [
