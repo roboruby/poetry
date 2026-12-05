@@ -117,33 +117,27 @@ module Poetry
 
         private
 
-        # Bounded highlight walk: at most one pass over the items - a
-        # missing/mistyped label raises instead of arrowing forever.
+        # Bounded highlight walk over the options the filter shows: a
+        # missing/mistyped label, or an option the arrows pass over, raises
+        # instead of arrowing forever.
         def walk_highlight_to(text)
-          items = content.all("[data-slot='combobox-item']", visible: :all)
-
-          (items.size + 1).times do
-            return if highlighted_text == text
-
-            keys(:down)
-          end
-
-          raise Capybara::ElementNotFound,
-                "no option #{text.inspect} reached by ArrowDown - options: #{items.map(&:text).inspect}"
+          texts = content.all("[data-slot='combobox-item']").map(&:text)
+          walk_highlight(texts, texts.index(text), text) { highlighted_text }
         end
 
-        # The trigger button.
+        # What opens the popup and names its list, at HOME in both modes:
+        # the trigger button (single) or the chips frame's inline input
+        # (multiple).
         def trigger
-          part("combobox-trigger")
-        end
-
-        # The aria-controls anchor stays HOME in both modes: the trigger
-        # button (single) or the chips frame's inline input (multiple).
-        def list_id
-          @list_id ||= root.first(
+          root.first(
             "[data-slot='combobox-trigger'], [data-slot='combobox-chips'] [data-slot='combobox-chip-input']",
             minimum: 1, visible: :all
-          )["aria-controls"]
+          )
+        end
+
+        # The id of the list the opener controls.
+        def list_id
+          @list_id ||= trigger["aria-controls"]
         end
 
         # The popup's id, found through the list.
@@ -157,9 +151,9 @@ module Poetry
           session.find("##{content_id}", visible: :all)
         end
 
-        # The filter input, inside the popup or at the root.
+        # The filter input: inside the popup (single), or the chips' inline input (multiple).
         def filter_input
-          content.first("[data-slot='combobox-input']", minimum: 0, visible: :all) || part("combobox-input")
+          content.first("[data-slot='combobox-input']", minimum: 0, visible: :all) || part("combobox-chip-input")
         end
 
         # An option by its exact text.

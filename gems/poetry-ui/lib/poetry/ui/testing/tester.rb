@@ -107,6 +107,30 @@ module Poetry
           end
         end
 
+        # Walks a list's highlight to one of its options with the arrow
+        # keys: down from where it stands, and up when the option stands
+        # before it (an open list starts on the chosen option, and does not
+        # wrap). At most one press for each option and one more: an option
+        # the arrows pass over is not arrowed to forever.
+        #
+        # @param texts [Array<String>] the options' texts, in order
+        # @param wanted [Integer, nil] the place of the option wanted
+        # @param text [String] the option as it was asked for
+        # @yieldreturn [String, nil] the text of the option highlighted now
+        # @raise [Capybara::ElementNotFound] when the list has no such option, or the arrows never reach it
+        def walk_highlight(texts, wanted, text)
+          presses = wanted ? texts.size + 1 : 0
+          presses.times do
+            at = texts.index(yield)
+            return if at == wanted
+
+            keys(at && at > wanted ? :up : :down)
+          end
+
+          raise Capybara::ElementNotFound,
+                "no option #{text.inspect} reached by the arrow keys - options: #{texts.inspect}"
+        end
+
         # Keys go to whatever HAS focus (the keyboard reality). Under
         # Cuprite the raw Ferrum keyboard types - pure key events with
         # Ferrum's own simple names (:down, :enter, :escape); a Capybara
