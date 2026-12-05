@@ -1,10 +1,10 @@
 # poetry-charts' own settings for bin/mutation (tools/mutation/settings.rb).
 
-# The files held at no survivors: the maths every chart is drawn from, the
-# scales, the ticks, the curves, the stack and the two layouts. They are
-# plain functions of numbers, and a wrong one draws a wrong chart for
-# everyone: bin/mutation poetry-charts --guarded.
+# The files held at no survivors: bin/mutation poetry-charts --guarded.
 guarded:
+  # The maths every chart is drawn from: the scales, the ticks, the
+  # curves, the stack and the two layouts. They are plain functions of
+  # numbers, and a wrong one draws a wrong chart for everyone.
   - lib/poetry/charts/cartesian.rb
   - lib/poetry/charts/geometry.rb
   - lib/poetry/charts/geometry/area.rb
@@ -17,6 +17,19 @@ guarded:
   - lib/poetry/charts/geometry/stack.rb
   - lib/poetry/charts/geometry/ticks.rb
   - lib/poetry/charts/polar.rb
+  # The parts the chart components share: the bars' geometry, the axes and
+  # the grid, the tooltip's wiring and cursor, the reference marks, the
+  # whiskers, the motion values and the live window. Every family draws
+  # through them.
+  - app/components/poetry/charts/bar_math.rb
+  - app/components/poetry/charts/cartesian_family.rb
+  - app/components/poetry/charts/chart_family.rb
+  - app/components/poetry/charts/error_bars.rb
+  - app/components/poetry/charts/live.rb
+  - app/components/poetry/charts/motion.rb
+  - app/components/poetry/charts/polar_family.rb
+  - app/components/poetry/charts/reference_marks.rb
+  - app/components/poetry/charts/tooltip_wiring.rb
 
 # Mutants no test can tell from the original, each with the reason.
 ignore:
@@ -68,7 +81,7 @@ ignore:
       middle is a whole number of steps from every other: the counts below and
       above shift by the same number, so the bounds and their count are the
       same.
-  - id: 053957017629
+  - id: "053957017629"
     reason: >-
       geometry/nice_ticks.rb, calculate_step always starts from zero: the same
       ticks, counted from another multiple of the step (see 3fafb556cf48).
@@ -253,3 +266,157 @@ ignore:
       cartesian.rb, raw_domain: map in place of each over a stack's bands. The
       answer of the walk is not used: map goes the same way and builds an
       array nobody reads.
+  - id: 512f2239e1e5
+    reason: >-
+      bar_math.rb, bar_slots_for: >= in place of > where a bar's width is
+      rounded once it is over 1. A width of exactly 1 rounds to itself.
+  - id: e5f7398a1ea9
+    reason: >-
+      cartesian_family.rb, the x axis slot: a tick count of true in place of
+      none. Nothing reads a category axis's tick count: the families that take
+      this slot count ticks on the value axis alone.
+  - id: b1668dc2a495
+    reason: >-
+      cartesian_family.rb, the value axis slot: a data key of true in place of
+      none. The families that take this slot (area, line, composed) never read
+      the value axis's data key; the bar chart, which does, declares a slot of
+      its own.
+  - id: 051a6fe26933
+    reason: >-
+      cartesian_family.rb, the x axis slot's lambda answering true in place of
+      nil. A slot here is only asked whether it is there; no template writes
+      one out, so what its lambda answers is never read.
+  - id: 5669058069fe
+    reason: >-
+      cartesian_family.rb, the grid slot's lambda answering true in place of
+      nil. A slot here is only asked whether it is there; no template writes
+      one out, so what its lambda answers is never read.
+  - id: ea0eacc34933
+    reason: >-
+      cartesian_family.rb, the legend slot's lambda answering true in place of
+      nil. A slot here is only asked whether it is there; no template writes
+      one out, so what its lambda answers is never read.
+  - id: 59fe9d31d7e8
+    reason: >-
+      cartesian_family.rb, the tooltip slot's lambda answering true in place
+      of nil. A slot here is only asked whether it is there; no template
+      writes one out, so what its lambda answers is never read.
+  - id: a13082c96fe8
+    reason: >-
+      cartesian_family.rb, the value axis slot's lambda answering true in
+      place of nil. A slot here is only asked whether it is there; no template
+      writes one out, so what its lambda answers is never read.
+  - id: 47e93c2e5f7c
+    reason: >-
+      cartesian_family.rb, x_axis_config without the slot read before its
+      answer. Reading one slot evaluates them all, and every path to this
+      reader has read one: a layout reads its series first, and the frame's
+      wiring asks tooltip? before anything is drawn. The read is a guard for a
+      caller that comes first.
+  - id: b4217d19717a
+    reason: >-
+      cartesian_family.rb, y_axis_config without the slot read before its
+      answer. Reading one slot evaluates them all, and every path to this
+      reader has read one: a layout reads its series first, and the frame's
+      wiring asks tooltip? before anything is drawn. The read is a guard for a
+      caller that comes first.
+  - id: 1803874612a6
+    reason: >-
+      cartesian_family.rb, grid_config without the slot read before its
+      answer. Its one caller, grid_svg, has asked grid? on the line before.
+  - id: 94cc9e5bc24c
+    reason: >-
+      live.rb, the brush slot's lambda answering true in place of nil. The
+      slot is only asked whether it is there; no template writes it out, so
+      what its lambda answers is never read.
+  - id: "557691967788"
+    reason: >-
+      live.rb, brush_config without the slot read before its answer. Reading
+      one slot evaluates them all, and the frame's wiring, which asks for the
+      brush first, has asked tooltip? before it. The read is a guard for a
+      caller that comes first.
+  - id: fdd8b1086371
+    reason: >-
+      live.rb, ensure_live_compatible!: the reference marks read without first
+      asking whether the family has any. Every family that can be live (area,
+      line, bar) has them; the question is for a family outside the gem.
+  - id: 06d7b32d9dc7
+    reason: >-
+      polar_family.rb, SingleSeriesTooltip: the label shown by default in
+      place of hidden. Both families that take this tooltip (pie, radial bar)
+      put hide_label into the tooltip's options themselves, so the default is
+      never read.
+  - id: 47ff2e9b4cd4
+    reason: >-
+      reference_marks.rb, the reference line slot's lambda answering true in
+      place of nil. The slot is only asked whether it is there; no template
+      writes it out, so what its lambda answers is never read.
+  - id: 83df9b890cf3
+    reason: >-
+      reference_marks.rb, the reference area slot's lambda answering true in
+      place of nil. The slot is only asked whether it is there; no template
+      writes it out, so what its lambda answers is never read.
+  - id: 2f16cdd170d9
+    reason: >-
+      reference_marks.rb, the reference dot slot's lambda answering true in
+      place of nil. The slot is only asked whether it is there; no template
+      writes it out, so what its lambda answers is never read.
+  - id: 532914a58f1d
+    reason: >-
+      reference_marks.rb, reference_marks without the slot read before its
+      answer. Reading one slot evaluates them all, and both callers come after
+      one: the templates draw the marks over the series, and the live check
+      has read the series. The read is a guard for a caller that comes first.
+  - id: a7d11ad9cfd7
+    reason: >-
+      reference_marks.rb, reference_marks_svg: the refusal of sideways bars
+      taken out whole. The same change as its condition made false, which a
+      test kills (bars that run sideways refuse reference marks). The run
+      takes this one for unreached because Ruby counts no line for a raise
+      written on the line before its own `if`.
+  - id: 6ae8a7360d5b
+    reason: >-
+      tooltip_wiring.rb, tooltip_config without the slot read before its
+      answer. Every caller has asked tooltip? itself: cursor_svg on the same
+      line, and the templates before they render the layer.
+  - id: 868c927426a6
+    reason: >-
+      tooltip_wiring.rb, tooltip_config without its empty default. It is read
+      only where a tooltip is (cursor_svg asks tooltip? first, the templates
+      render the layer under it), and the tooltip's slot has then set it.
+  - id: 48066ccf4d15
+    reason: >-
+      tooltip_wiring.rb, legend_config without the slot read before its
+      answer. It is read to render the legend, which every template does under
+      legend?.
+  - id: 3be2a19464e6
+    reason: >-
+      tooltip_wiring.rb, legend_config without its empty default. It is read
+      to render the legend, which every template does under legend?, and the
+      legend's slot has then set it.
+  - id: 4aab487245ed
+    reason: >-
+      tooltip_wiring.rb, cursor_svg: horizontal? asked without first asking
+      whether the family answers it. Only the bar chart asks for a band, and
+      it does; the question is for a family outside the gem.
+  - id: fa76866cd225
+    reason: >-
+      tooltip_wiring.rb, svg_interaction_attributes: the motion attributes
+      merged without first asking whether the family has them. Every family
+      with the tooltip wiring has the motion options too; the question is for
+      a family outside the gem.
+  - id: 5ded44d25990
+    reason: >-
+      polar_family.rb, plot: the margin read without its fallback to none. The
+      two differ only for a margin of false, which no caller passes and which
+      then raises; nil and a hash read the same either way.
+  - id: 5bda9d20b574
+    reason: >-
+      live.rb, axis_margin: the margin read without its fallback to none. The
+      two differ only for a margin of false, which no caller passes and which
+      then raises; nil and a hash read the same either way.
+  - id: 50d2c0138693
+    reason: >-
+      live.rb, brush_top: the margin read without its fallback to none. The
+      two differ only for a margin of false, which no caller passes and which
+      then raises; nil and a hash read the same either way.
