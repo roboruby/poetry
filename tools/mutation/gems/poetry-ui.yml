@@ -56,6 +56,16 @@ guarded:
   - lib/poetry/ui/jobs.rb
   - lib/poetry/ui/markdown_tail.rb
   - lib/poetry/ui/reset_floor.rb
+  - lib/poetry/ui/testing.rb
+  - lib/poetry/ui/testing/accordion.rb
+  - lib/poetry/ui/testing/checkbox.rb
+  - lib/poetry/ui/testing/data_table.rb
+  - lib/poetry/ui/testing/dialog.rb
+  - lib/poetry/ui/testing/radio_group.rb
+  - lib/poetry/ui/testing/registration.rb
+  - lib/poetry/ui/testing/tabs.rb
+  - lib/poetry/ui/testing/tester.rb
+  - lib/poetry/ui/testing/tree.rb
   - lib/poetry/ui/theme_fidelity.rb
   - lib/poetry/ui/upstream_watch.rb
 
@@ -345,6 +355,10 @@ ignore:
       brace in place of at a top-level one: only a top-level opening brace
       reads where the last writing stopped, and none stands between a rule's
       opening brace and its close, so the same text is written in more pieces.
+  - id: 4e14bbdd4f3f
+    reason: >-
+      testing/tester.rb, keys types each key on the driver's keyboard with map
+      in place of each: nothing reads what the walk hands back.
 
 # Which tests may judge each source. The gem's 144 test files take about
 # twelve minutes to map before the first mutant; a source runs with the
@@ -433,6 +447,17 @@ tests:
   # The reset floor's scan and its file, judged by their own tests.
   - sources: lib/poetry/ui/reset_floor.rb
     tests: test/poetry/ui/reset_floor_test.rb
+  # The testers an app's system tests drive a component with, judged by
+  # the tests that need no browser: what a tester reads, what it says when
+  # it pressed and nothing answered, and which door its press and its
+  # keys take into a driver. Their moves on a live page are proven in
+  # Chrome (rake test:testers), which a mutation run does not see.
+  - sources:
+      - lib/poetry/ui/testing.rb
+      - "lib/poetry/ui/testing/*.rb"
+    tests:
+      - test/poetry/ui/testing_readers_test.rb
+      - test/poetry/ui/testing_driver_test.rb
   # Not measured: everything but the generator tests. This entry judges
   # only what no entry above names (`rest`, see tools/mutation/settings.rb):
   # mutineer would otherwise add these tests to the ones named there.
