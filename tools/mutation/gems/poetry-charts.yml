@@ -1,0 +1,255 @@
+# poetry-charts' own settings for bin/mutation (tools/mutation/settings.rb).
+
+# The files held at no survivors: the maths every chart is drawn from, the
+# scales, the ticks, the curves, the stack and the two layouts. They are
+# plain functions of numbers, and a wrong one draws a wrong chart for
+# everyone: bin/mutation poetry-charts --guarded.
+guarded:
+  - lib/poetry/charts/cartesian.rb
+  - lib/poetry/charts/geometry.rb
+  - lib/poetry/charts/geometry/area.rb
+  - lib/poetry/charts/geometry/curve.rb
+  - lib/poetry/charts/geometry/line.rb
+  - lib/poetry/charts/geometry/nice_ticks.rb
+  - lib/poetry/charts/geometry/path.rb
+  - lib/poetry/charts/geometry/scale/band.rb
+  - lib/poetry/charts/geometry/scale/linear.rb
+  - lib/poetry/charts/geometry/stack.rb
+  - lib/poetry/charts/geometry/ticks.rb
+  - lib/poetry/charts/polar.rb
+
+# Mutants no test can tell from the original, each with the reason.
+ignore:
+  - id: f966b5f1d18b
+    reason: >-
+      polar.rb, tangent_circle: the corner's radius divided by 1 or -1 in
+      place of multiplied by it. The two are the same number.
+  - id: 2b63e3074b42
+    reason: >-
+      geometry/nice_ticks.rb, valid_interval: >= in place of >. Two equal ends
+      are the same pair in either order.
+  - id: 17f48c8f394f
+    reason: >-
+      geometry/nice_ticks.rb, snap125_step without abs: a step of zero or
+      below was answered on the line before, so the step is its own absolute
+      value.
+  - id: 5da2a45baf03
+    reason: >-
+      geometry/nice_ticks.rb, snap125_step wraps the index whether or not it
+      is past the list: below the list's length the wrap divides to no extra
+      magnitude, leaves the index as it is and multiplies by one.
+  - id: a86fa335747e
+    reason: >-
+      geometry/nice_ticks.rb, ticks_of_single_value asks whether the value is
+      not zero in place of whether it has a fraction: a whole number that
+      enters the branch is floored to itself, and one that stays out of it is
+      left as it is.
+  - id: e706c7e91750
+    reason: >-
+      geometry/nice_ticks.rb, ticks_of_single_value: <= 1 in place of < 1. The
+      branch holds values with a fraction only, and none of those is 1.
+  - id: 0849ab7dc0dd
+    reason: >-
+      geometry/nice_ticks.rb, ticks_of_single_value: >= 1 in place of > 1, for
+      the same reason: no value with a fraction is 1.
+  - id: 1d08ab27ec5a
+    reason: >-
+      geometry/nice_ticks.rb, ticks_of_single_value: the second arm taken
+      always. What reaches it is not under 1 and is not 1, so it is over 1.
+  - id: ac7106f7e8f7
+    reason: >-
+      geometry/nice_ticks.rb, ticks_of_single_value floors the value whether
+      or not decimals are allowed: with decimals allowed only a whole number
+      reaches this arm, and it floors to itself.
+  - id: 3fafb556cf48
+    reason: >-
+      geometry/nice_ticks.rb, calculate_step never starts from zero. This and
+      the two after it move the middle the ticks are counted from, and every
+      middle is a whole number of steps from every other: the counts below and
+      above shift by the same number, so the bounds and their count are the
+      same.
+  - id: 053957017629
+    reason: >-
+      geometry/nice_ticks.rb, calculate_step always starts from zero: the same
+      ticks, counted from another multiple of the step (see 3fafb556cf48).
+  - id: 559236697fd0
+    reason: >-
+      geometry/nice_ticks.rb, calculate_step takes half the difference of the
+      ends for its middle in place of half their sum: it is rounded down to a
+      multiple of the step either way (see 3fafb556cf48).
+  - id: 82cbff8674ff
+    reason: >-
+      geometry/nice_ticks.rb, calculate_step: <= in place of <. With as many
+      ticks as asked for, the padding it adds is none.
+  - id: 63fd28024432
+    reason: >-
+      geometry/nice_ticks.rb, calculate_step pads whatever the count: more
+      ticks than asked for were sent back for a wider step on the line before,
+      so the padding is none or more.
+  - id: 1115d972baa0
+    reason: >-
+      geometry/nice_ticks.rb, nice_ticks with a bound that has no end: >= in
+      place of >. Two equal ends there are the same infinity, and a list of
+      one value reads the same backwards.
+  - id: 5352d4052425
+    reason: >-
+      geometry/nice_ticks.rb, nice_ticks: >= in place of >. Two equal ends
+      were answered as one value before this line.
+  - id: cb3f2f542705
+    reason: >-
+      geometry/nice_ticks.rb, fixed_domain_ticks drops a repeated last tick
+      without asking whether the list has a tick before it: the list holds
+      both ends by then, so it always has.
+  - id: 03451ac0a0e0
+    reason: >-
+      geometry/nice_ticks.rb, fixed_domain_ticks: >= in place of >. Two equal
+      ends were answered as one value before this line.
+  - id: c8d2fd235c47
+    reason: >-
+      geometry/path.rb, initialize without setting the cursor to nothing: an
+      instance variable never set reads as nil.
+  - id: 33d1526693d6
+    reason: >-
+      geometry/curve.rb, Linear#initialize without setting the line state to
+      nil: an instance variable never set reads as nil. So for the three after
+      it.
+  - id: 17675563089c
+    reason: >-
+      geometry/curve.rb, Step#initialize without setting the line state to nil
+      (see 33d1526693d6).
+  - id: 8ef5bb9a2f7f
+    reason: >-
+      geometry/curve.rb, Natural#initialize without setting the line state to
+      nil (see 33d1526693d6).
+  - id: 4a72fa3f1498
+    reason: >-
+      geometry/curve.rb, MonotoneX#initialize without setting the line state
+      to nil (see 33d1526693d6).
+  - id: ed5f7bb548ed
+    reason: >-
+      geometry/curve.rb, Linear#point without turning x into a float: the path
+      buffer turns every coordinate it is given into one itself. So for y on
+      the next line, and for the step curve's two.
+  - id: 6034b50ae109
+    reason: >-
+      geometry/curve.rb, Linear#point without turning y into a float (see
+      ed5f7bb548ed).
+  - id: 54c2a27081af
+    reason: >-
+      geometry/curve.rb, Step#point without turning x into a float: it is
+      multiplied by the step's fraction, a float, and handed to the path
+      buffer (see ed5f7bb548ed).
+  - id: 8cd0940a52bc
+    reason: >-
+      geometry/curve.rb, Step#point without turning y into a float (see
+      ed5f7bb548ed).
+  - id: b7cf0ba8dd9a
+    reason: >-
+      geometry/curve.rb, MonotoneX#point without turning y into a float: a y
+      is only ever divided by a difference of x, which is a float, or added to
+      a float.
+  - id: c21ee93f241c
+    reason: >-
+      geometry/curve.rb, Step#line_start without marking the pending point as
+      not a number: the first point sets it before anything reads it.
+  - id: 60518b171159
+    reason: >-
+      geometry/curve.rb, Natural#line_end: >= 2 in place of > 2. Two points
+      were drawn as a straight line on the arm before.
+  - id: 01b5f7c80b58
+    reason: >-
+      geometry/curve.rb, Natural.control_points without its first sub-diagonal
+      entry: the solve never reads it before the back-substitution writes it.
+  - id: 022225dc798e
+    reason: >-
+      geometry/scale/band.rb, rescale: <= in place of < for a range that runs
+      backwards. With equal ends the step is 0 and every band stands on the
+      one position, in either order.
+  - id: e9fdf3fd277a
+    reason: >-
+      geometry/scale/linear.rb, nice: the step before the first set to true in
+      place of nil. It is only ever compared with an increment, and no
+      increment is either.
+  - id: 843b677a11c2
+    reason: >-
+      geometry/scale/linear.rb, nice: <= in place of < for a domain that runs
+      backwards. With equal ends the increment is no finite number and the
+      loop leaves before either end is written back.
+  - id: 10b965984a55
+    reason: >-
+      geometry/scale/linear.rb, bimap: <= in place of < for a source that runs
+      backwards. With equal ends the share is a half, and a half of each
+      target end adds to the same in either order.
+  - id: 46365fa472ad
+    reason: >-
+      geometry/stack.rb, series: a series made with an index of true in place
+      of nil. Every index is written, eight lines below, before anything reads
+      one.
+  - id: b2d38a14a0ea
+    reason: >-
+      geometry/stack.rb, series: map in place of each over the series. The
+      answer of the walk is not used: map goes the same way and builds an
+      array nobody reads. So for the five after it.
+  - id: b387f57e16b3
+    reason: >-
+      geometry/stack.rb, offset_none: map in place of each over the series
+      (see b2d38a14a0ea).
+  - id: 4753a0bf4cb4
+    reason: >-
+      geometry/stack.rb, offset_none: map in place of each over the rows (see
+      b2d38a14a0ea).
+  - id: ff1c589f17aa
+    reason: >-
+      geometry/stack.rb, offset_expand: map in place of each over the series
+      (see b2d38a14a0ea).
+  - id: 951343e8070c
+    reason: >-
+      geometry/stack.rb, offset_diverging: map in place of each over the rows
+      (see b2d38a14a0ea).
+  - id: b3a226ae814f
+    reason: >-
+      geometry/stack.rb, offset_diverging: map in place of each over the order
+      (see b2d38a14a0ea).
+  - id: 65aeac2d395d
+    reason: >-
+      geometry/stack.rb, offset_none: >= 1 in place of > 1. With one series
+      the loop over the others runs no round.
+  - id: 4f5ce17399ff
+    reason: >-
+      geometry/stack.rb, offset_diverging: the base added to the top in place
+      of taken from it. This runs on series as they were made, where every
+      base is still 0.0.
+  - id: 7ed0a6386162
+    reason: >-
+      geometry/stack.rb, offset_diverging: a value of nothing without its base
+      set to 0.0. The base is still the 0.0 it was made with (see
+      4f5ce17399ff).
+  - id: 25e38358f5da
+    reason: >-
+      geometry/ticks.rb, tick_spec: <= 2 in place of < 2 on the count that is
+      tried again doubled. With two ticks or more asked for the step is at
+      most 0.79 of the span (1.58 times the span over the count), so a
+      multiple of it lies inside and i2 < i1 does not hold.
+  - id: 9c07b675568e
+    reason: >-
+      geometry/ticks.rb, tick_spec: the doubling without its upper bound on
+      the count (see 25e38358f5da: past it, i2 < i1 does not hold).
+  - id: fe3dd7446d75
+    reason: >-
+      geometry/ticks.rb, ticks: <= in place of < for a run that goes
+      backwards. Equal ends have answered on the line above.
+  - id: f4f6479526d1
+    reason: >-
+      geometry/ticks.rb, tick_step: <= in place of < for a run that goes
+      backwards. With equal ends it is the same call either way, and its
+      answer of 0 gains a sign that == does not see.
+  - id: 34e7be32ca21
+    reason: >-
+      cartesian.rb, x_centers: every scale taken as a band scale. A point
+      scale's bands are 0 wide, and a position with half of nothing added is
+      the position.
+  - id: 3bcfc8f969b9
+    reason: >-
+      cartesian.rb, raw_domain: map in place of each over a stack's bands. The
+      answer of the walk is not used: map goes the same way and builds an
+      array nobody reads.
