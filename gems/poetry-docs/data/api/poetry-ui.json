@@ -25487,7 +25487,7 @@
       "path": "Poetry::Ui::Testing::Menu",
       "type": "class",
       "superclass": "Poetry::Ui::Testing::Tester",
-      "docstring": "The DropdownMenu interaction contract: trigger toggles, open lands\nfocus in the menu, arrows move data-highlighted, Enter activates\nthe highlighted item, Escape closes with focus returned to the\ntrigger.\n\nCONTENT RESOLVES THROUGH THE ID PAIR, document-wide: portal-on-open\nmoves the open menu to body (docs/portal-on-open.md), so root\nscoping stops holding for the content and its items - the trigger's\naria-controls id is the production controllers' own resolution\nrule, and id-anchored selectors keep Capybara's waiting semantics.",
+      "docstring": "The DropdownMenu interaction contract: trigger toggles, open lands\nfocus in the menu, arrows move focus from row to row, Enter\nactivates the item in focus, Escape closes with focus returned to\nthe trigger.\n\nCONTENT RESOLVES THROUGH THE ID PAIR, document-wide: portal-on-open\nmoves the open menu to body (docs/portal-on-open.md), so root\nscoping stops holding for the content and its items - the trigger's\naria-controls id is the production controllers' own resolution\nrule, and id-anchored selectors keep Capybara's waiting semantics.",
       "examples": [
         {
           "title": "Activating a menu item",
