@@ -41,12 +41,10 @@ module Poetry
       end
 
       # Every declared mark in declaration order, forcing lazy slot
-      # evaluation.
+      # evaluation: reading one slot evaluates them all.
       # @api private
       def reference_marks
         reference_lines?
-        reference_areas?
-        reference_dots?
         @reference_marks ||= []
       end
 
@@ -117,9 +115,29 @@ module Poetry
                         **points.transform_values { |v| fnum(v) })
         return line unless mark[:label]
 
-        label = tag.text(mark[:label], class: css(:tick), x: fnum(points[:x2] - 4),
-                                       y: fnum(points[:y1] - 6), "text-anchor": mark[:y] ? "end" : "start")
-        safe_join([line, label])
+        safe_join([line, reference_line_label(mark, points, plot)])
+      end
+
+      # A rule's name. At a value it stands over the rule's right end, or
+      # under it where the rule runs too near the plot's top. At a
+      # category it stands beside the rule under the plot's top, on the
+      # side with more room.
+      def reference_line_label(mark, points, plot)
+        if mark[:y]
+          return tag.text(mark[:label], class: css(:tick), x: fnum(points[:x2] - 4),
+                                        y: fnum(label_y(points[:y1], points[:y1], plot)), "text-anchor": "end")
+        end
+
+        right = points[:x1] <= (plot[:left] + plot[:right]) / 2.0
+        tag.text(mark[:label], class: css(:tick), x: fnum(right ? points[:x1] + 4 : points[:x1] - 4),
+                               y: fnum(plot[:top] + 14), "text-anchor": right ? "start" : "end")
+      end
+
+      # Where a label over a mark stands: its baseline 6 above the mark's
+      # top, or 14 under the mark's bottom when a label 12 high would rise
+      # above the plot there, where the chart's picture cuts it off.
+      def label_y(top, bottom, plot)
+        top - 18 < plot[:top] ? bottom + 14 : top - 6
       end
 
       # Any subset of x1/x2/y1/y2; missing edges default to the plot
@@ -141,15 +159,16 @@ module Poetry
         safe_join([rect, label])
       end
 
-      # A reference dot's SVG: the circle, and its label above it when given.
+      # A reference dot's SVG: the circle, and its label above it when given
+      # (under it when the dot stands too near the plot's top).
       def reference_dot_svg(mark)
         cx = ref_x_pixel(mark[:x])
         cy = ref_y_pixel(mark[:y])
         dot = tag.circle(class: css(:reference_dot), cx: fnum(cx), cy: fnum(cy), r: fnum(mark[:r]))
         return dot unless mark[:label]
 
-        label = tag.text(mark[:label], class: css(:tick), x: fnum(cx),
-                                       y: fnum(cy - mark[:r] - 6), "text-anchor": "middle")
+        label_top = label_y(cy - mark[:r], cy + mark[:r], ref_plot)
+        label = tag.text(mark[:label], class: css(:tick), x: fnum(cx), y: fnum(label_top), "text-anchor": "middle")
         safe_join([dot, label])
       end
 

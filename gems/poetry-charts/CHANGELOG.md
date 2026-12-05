@@ -22,6 +22,7 @@
 - A `:monotone_x` line or area through three points that share one x is drawn; it raised `ArgumentError`. A chart met this on a box no wider than its margins, where every point stands on one x.
 - `Poetry::Charts::Geometry::Ticks.ticks` (and a linear scale's `ticks`) answers no ticks for an end that is infinite or not a number; it raised `RangeError`. `tick_increment` and `tick_step` answer what d3 answers when no ticks are asked for and when a run goes backwards: `Infinity` and `NaN`, where they answered `-Infinity` and `0`.
 - `Poetry::Charts::Polar.tangent_circle` and `Poetry::Charts::Geometry::NiceTicks.calculate_step` divide whole numbers as decimals. Given whole numbers, the first answered a corner of no angle and the second, asked for one tick, raised `ZeroDivisionError`. The charts hand both floats and draw as before.
+- A reference mark's label stays inside the plot, where the chart can show it. A reference line at a category (`with_reference_line(x:, label:)`) put its label 6 above the plot's top, and a reference line or dot near the top did the same: the chart's picture cuts off whatever lies outside its box, so the label was not seen. A category's rule is now named beside it, under the plot's top, on the side with more room; a rule or a dot with no room above it is named under it.
 
 ## [0.1.13] - 2026-10-13
 

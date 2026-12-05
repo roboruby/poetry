@@ -187,6 +187,28 @@ module Poetry
         assert_in_delta 360, params.last[5], 0.001
       end
 
+      def test_the_three_knobs_are_the_whole_of_the_style
+        html = render_inline(AreaChart::Component.new(data: DATA, config: CONFIG, id: "m")) do |chart|
+          chart.with_area(data_key: :desktop)
+        end
+
+        assert_equal "--poetry-motion-duration: 1500ms; --poetry-motion-easing: ease; --poetry-motion-delay: 0ms",
+                     svg(html)["style"]
+      end
+
+      # A box of 310 by 210 is centered on 155, 105 and holds a pie of
+      # radius 80; 1 of 7 sweeps 51.4286 degrees, written to four places.
+      def test_a_sector_carries_its_sweep_to_four_places
+        rows = [{ browser: "chrome", visitors: 1 }, { browser: "safari", visitors: 6 }]
+        html = render_inline(PieChart::Component.new(data: rows, config: PIE_CONFIG, id: "m", width: 310,
+                                                     height: 210)) do |chart|
+          chart.with_pie(data_key: :visitors, name_key: :browser)
+        end
+
+        assert_equal ["155 105 0 80 0 51.4286", "155 105 0 80 51.4286 360"],
+                     html.css('[data-slot="chart-pie-sector"]').pluck("data-motion-sector")
+      end
+
       def test_radial_segments_embed_their_sweep_params_grouped_by_ring
         html = render_inline(RadialBarChart::Component.new(
                                data: PIE_DATA, config: PIE_CONFIG, id: "m", name_key: :browser
