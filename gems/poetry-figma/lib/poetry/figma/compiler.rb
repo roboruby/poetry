@@ -128,7 +128,9 @@ module Poetry
         @lines = {}.compare_by_identity
         tree = element(root, nil)
         release_caps(tree, [])
-        place_texts(tree, tree["y"].to_f, [])
+        # A panel the viewport places (a Dialog centred, a Sheet pinned to an edge) sits wherever
+        # the page puts it, not on the whole pixel its own top is measured from: no places to aim at.
+        place_texts(tree, tree["y"].to_f) unless root.dig("style", "position") == "fixed"
         relativize(tree, tree["x"].to_f, tree["y"].to_f)
         @origins = {}
         trace(tree, "")
@@ -985,91 +987,181 @@ module Poetry
       end
 
       # Chrome draws a text at its box's position rounded half up to a whole CSS pixel (a line
-      # at 33.5 is drawn at 34, one at 36.25 at 36); Figma draws it where its box is. In a column
-      # each one-line text's box is made as much taller or shorter than its line as puts the next
-      # text where Chrome draws it, and the last one's gives the column back its own height:
-      # the texts land on Chrome's pixels and the column ends where Chrome's does. A layer that is
-      # not such a text (a paragraph, an icon) is left where it is, the text before it closing up.
-      # A column centred in a row moves by half what its height does, so there the last box also
-      # places the first text (an Attachment's title at 11.25, drawn at 11); a column ending a
-      # drawn box with nothing after it ends where Chrome snaps that edge, on the device pixel
-      # (a Bubble 40.75 px tall is drawn 41).
-      def place_texts(node, top, ancestors)
-        Array(node["children"]).each { |child| place_texts(child, top, ancestors + [node]) }
-        layout = node["layout"] || {}
-        return unless layout["mode"] == "VERTICAL" && ["MIN", nil].include?(layout["primary"]) && !layout["wrap"]
-
-        flow = Array(node["children"]).reject { |kid| kid["absolute"] || kid["visible"] == false || spacer?(kid) }
-        first = flow.first && carried_text(flow.first)
-        last = flow.last && carried_text(flow.last)
-        shift = first && last && centred?(node, ancestors.last) ? chrome_offset(first, top) : 0
-        finish = if shift.nonzero? then -2 * shift
-                 elsif last then edge_offset(node, ancestors, top)
-                 else 0
-                 end
-        before = nil # [text, its offset] for the text whose box sets where the next layer sits
-        flow.each do |kid|
-          text = carried_text(kid)
-          offset = text && before ? chrome_offset(text, top) - shift : 0
-          hold(*before, offset) if before
-          before = text && [text, offset]
-        end
-        hold(*before, finish) if before
+      # at 33.5 is drawn at 34, one at 36.25 at 36) and a box's edges on the device pixel (a
+      # Bubble 40.75 px tall is drawn 41); Figma draws both where their boxes are. A one-line
+      # text's box is the free choice: as much taller or shorter than its line as puts the layer
+      # after it where Chrome draws that layer (its first text, or its top edge when it holds
+      # none). Going down from the root each layer learns how far from its measured place it
+      # sits; a text's box stays open until what follows it is known, and a column hands its
+      # last one up, so a section's last line places the section after it (a Fieldset's hint
+      # places its fields, an Empty's description its button). A column centred in a row moves
+      # by half what its height does, so its last box also places its first text (an
+      # Attachment's name at 11.25, drawn at 11). An end nothing follows makes a drawn box's
+      # edge land on the device pixel, and the component itself ends where Chrome's does. A
+      # label alone in a row keeps its box (see #release_caps): centred, it moves nothing else.
+      def place_texts(tree, top)
+        @top = top
+        @first_texts = {}.compare_by_identity
+        close_end(settle(tree, 0), 0)
       end
 
-      # Whether a column sits centred in a row whose height it does not set: a fixed row that
-      # does not wrap, or a taller layer beside it spanning it (on its line, when the row wraps).
-      def centred?(column, row)
-        return false unless row && row.dig("layout", "mode") == "HORIZONTAL" && row.dig("layout", "counter") == "CENTER"
-        return true unless row.dig("layout", "wrap") || row.dig("sizing", "v") == "HUG"
+      # A layer placed at an offset (Figma's position less Chrome's measured one): its end, as
+      # [the text whose box is still open, that text's offset, a drawn box's bottom it makes]
+      # or, when its end is fixed, [nil, the end's offset, nil].
+      def settle(node, offset, quiet: true)
+        return [node, offset, nil] if node["type"] == "TEXT" && carries?(node)
+        return [nil, offset, nil] unless node["type"] == "FRAME" && node["layout"]
 
-        top = column["y"].to_f
-        bottom = top + column["h"].to_f
-        Array(row["children"]).any? do |kid|
-          next false if kid.equal?(column) || kid["absolute"] || kid["visible"] == false
-
-          spans = kid["y"].to_f <= top + 0.01 && kid["y"].to_f + kid["h"].to_f >= bottom - 0.01
-          spans && kid["h"].to_f > column["h"].to_f + 0.01
-        end
-      end
-
-      # How far below its end Chrome draws the bottom edge of the box a column ends, when that
-      # edge moves nothing but its ancestors' ends: Chrome snaps it to the device pixel.
-      def edge_offset(column, ancestors, top)
-        chain = [column]
-        ancestors.reverse_each do |parent|
-          case ends_in(parent, chain.last)
-          when :follows then return 0
-          when :stops then break
+        flow = in_flow(node)
+        hugs = node.dig("sizing", "v") == "HUG"
+        layout = node["layout"]
+        ending =
+          if layout["mode"] == "VERTICAL" && (hugs || ["MIN", nil].include?(layout["primary"])) && !layout["wrap"]
+            settle_column(flow, offset, quiet)
+          elsif layout["mode"] == "HORIZONTAL"
+            settle_row(node, flow, offset, hugs, quiet)
+          else
+            flow.each { |kid| close_end(settle(kid, offset, quiet: false)) }
+            nil
           end
-          chain << parent
+        # A panel laid over the rest (a Popover's, a Dialog's) keeps its height: one pinned to the
+        # bottom or centred would move its top with it.
+        Array(node["children"]).each do |kid|
+          close_end(settle(kid, offset), offset, snap: false) if kid["absolute"] && kid["visible"] != false
         end
-        box = chain.find { |node| drawn?(node) }
-        return 0 unless box
+        return [nil, offset, nil] unless ending
+        return close_end(ending) && [nil, offset, nil] unless hugs
+        return ending if ending[2] || !ending[0] || !drawn?(node)
 
-        bottom = (box["y"].to_f + box["h"].to_f - top).round(3)
-        ((((bottom * 2) + 0.5).floor / 2.0) - bottom).round(3)
+        [ending[0], ending[1], (node["y"].to_f + node["h"].to_f - @top).round(3)]
       end
 
-      # What a child's height does to its parent: makes its bottom (:carries), moves a layer
-      # after it or beside it (:follows), or nothing (:stops).
-      def ends_in(parent, child)
-        layout = parent["layout"] || {}
-        flow = Array(parent["children"]).reject { |kid| kid["absolute"] || kid["visible"] == false }
-        hugs = parent.dig("sizing", "v") == "HUG"
-        case layout["mode"]
-        when "VERTICAL"
-          return :follows unless flow.last.equal?(child) && ["MIN", nil].include?(layout["primary"])
+      # A column's layers in turn: each one after an open text box is placed where Chrome draws
+      # it, the others where the layer before them ends. Only texts after a layer (here and in
+      # the columns it sits in) leave it quiet: then a layer that is not a text may sit where its
+      # first text is drawn, as what it moves are texts too.
+      def settle_column(flow, offset, quiet)
+        open = nil
+        at = offset
+        flow.each_with_index do |kid, index|
+          calm = quiet && flow.drop(index + 1).all? { |after| after["type"] == "TEXT" }
+          if open
+            at = wanted(kid, quiet: calm)
+            hold(open[0], open[1], at)
+          end
+          ending = settle(kid, at, quiet: calm)
+          open = ending[0] && ending
+          at = ending[1] unless open
+        end
+        open || [nil, at, nil]
+      end
 
-          hugs ? :carries : :stops
-        when "HORIZONTAL"
-          return :follows if layout["wrap"]
-          return (["MIN", nil].include?(layout["counter"]) ? :stops : :follows) unless hugs
+      # A row's layers: the one that sets a hugging row's height ends it; a column centred
+      # beside it is placed through its own height; a lone label keeps its box.
+      def settle_row(node, flow, offset, hugs, quiet)
+        tallest = setter(flow)
+        ending = nil
+        flow.each do |kid|
+          if hugs && kid.equal?(tallest)
+            ending = settle(kid, offset, quiet: quiet)
+          elsif node.dig("layout",
+                         "counter") == "CENTER" && (tallest || !hugs) && kid.dig("layout", "mode") == "VERTICAL" &&
+                open_end?(kid)
+            at = wanted(kid)
+            centred = settle(kid, at)
+            hold(centred[0], centred[1], (2 * offset) - at) if centred[0]
+          elsif kid["type"] != "TEXT"
+            close_end(settle(kid, offset))
+          end
+        end
+        ending || [nil, offset, nil]
+      end
 
-          alone = flow.all? { |kid| kid.equal?(child) || kid["h"].to_f < child["h"].to_f - 0.01 }
-          alone && (flow.one? || ["MIN", nil].include?(layout["counter"])) ? :carries : :follows
-        else
-          :stops
+      # An end nothing follows. The component's own ends where Chrome's does, a drawn box's edge
+      # on the device pixel; a panel laid over the rest keeps its height. Any other (a label in a
+      # fixed row, a cell in a grid) keeps the box it has: changing it would only move it.
+      def close_end(ending, home = nil, snap: true)
+        text, at, edge = ending
+        return ending unless text && home
+
+        hold(text, at, edge && snap ? device_offset(edge) : home)
+        ending
+      end
+
+      # Where a layer goes against where Chrome measured it: where Chrome draws its first text
+      # when only texts come after it (or its top edge, holding none); with boxes after it, its
+      # measured place, as any move would carry them off theirs.
+      def wanted(kid, quiet: true)
+        text = carried_text(kid)
+        return css_offset(text["y"].to_f) if text
+        return 0 unless quiet
+
+        y = first_text_of(kid)
+        y ? css_offset(y) : device_offset(kid["y"].to_f)
+      end
+
+      # A layer's first text: from the element it was built from, or, for a frame the compiler
+      # made (a slot's), from its layers.
+      def first_text_of(node)
+        return first_text(@built[node]) if @built[node]
+        return node["y"].to_f if node["type"] == "TEXT"
+
+        Array(node["children"]).each do |kid|
+          next if kid["visible"] == false
+
+          found = first_text_of(kid)
+          return found if found
+        end
+        nil
+      end
+
+      def css_offset(y)
+        at = (y - @top).round(3)
+        ((at + 0.5).floor - at).round(3)
+      end
+
+      def device_offset(y)
+        at = (y - @top).round(3)
+        ((((at * 2) + 0.5).floor / 2.0) - at).round(3)
+      end
+
+      # The position of the first text an element draws, from the walker's facts.
+      def first_text(el)
+        return nil unless el
+        return @first_texts[el] if @first_texts.key?(el)
+
+        @first_texts[el] = Array(el["children"]).each do |kid|
+          if kid["kind"] == "text"
+            break kid.dig("rect", "y") if kid["rect"] && !kid["text"].to_s.strip.empty?
+          elsif kid["kind"] == "element" && !kid["hidden"] && !kid["invisible"]
+            found = first_text(kid)
+            break found if found
+          end
+        end
+        @first_texts[el] = nil if @first_texts[el].is_a?(Array)
+        @first_texts[el]
+      end
+
+      def in_flow(node)
+        Array(node["children"]).reject { |kid| kid["absolute"] || kid["visible"] == false || spacer?(kid) }
+      end
+
+      # The layer taller than every other, which sets a hugging row's height.
+      def setter(flow)
+        tallest = flow.max_by { |kid| kid["h"].to_f }
+        tallest if tallest && flow.all? { |kid| kid.equal?(tallest) || kid["h"].to_f < tallest["h"].to_f - 0.01 }
+      end
+
+      # Whether a layer ends in a text box still open: its last line, or its tallest's.
+      def open_end?(node)
+        return carries?(node) if node["type"] == "TEXT"
+        return false unless node["type"] == "FRAME" && node.dig("sizing", "v") == "HUG"
+
+        flow = in_flow(node)
+        case node.dig("layout", "mode")
+        when "VERTICAL" then !flow.empty? && open_end?(flow.last)
+        when "HORIZONTAL" then (tallest = setter(flow)) && open_end?(tallest)
+        else false
         end
       end
 
@@ -1101,12 +1193,6 @@ module Poetry
       # An empty frame that only spaces its neighbours (see the spacer layers of #block).
       def spacer?(kid)
         kid["type"] == "FRAME" && [kid["children"], kid["fills"], kid["strokes"]].all? { |list| Array(list).empty? }
-      end
-
-      # How far below its measured position Chrome draws a text, in CSS pixels.
-      def chrome_offset(text, top)
-        y = (text["y"].to_f - top).round(3)
-        ((y + 0.5).floor - y).round(3)
       end
 
       # A text's box: its line, plus how far the layer after it moves against where it sits

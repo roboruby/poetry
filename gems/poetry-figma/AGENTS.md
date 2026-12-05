@@ -473,6 +473,18 @@ text (an Attachment's name at 11.25, drawn at 11: its column takes
 18 + 2 + 16 and centres at 11). A column ending a drawn box with nothing
 after it ends where Chrome snaps that edge, on the device pixel (a
 Bubble 40.75 px tall is drawn 41, its border on whole rows).
+The pass runs down from the root, so a section's last line places the
+section after it (a Fieldset's hint its fields, a Popover's description
+its form, an Empty's description its button). A layer that is not a
+one-line text sits where Chrome draws its first text only when nothing
+but texts comes after it: with boxes after it any move carries them off
+their pixels (an open Drawer's body took its footer's button down half a
+pixel), so it stays where Chrome measured it. A panel the viewport places
+(`position: fixed`: a Dialog centred, a Sheet pinned) is not placed at
+all, as its page position is not the whole pixel its top is measured
+from; a panel laid over the rest keeps its height; a text box the pass
+aims at nothing (a label in a fixed row, a grid cell) keeps the box it
+had. Over four files 12 images came out better and one 0.08 worse.
 Exact geometry can still draw unlike Chrome, which snaps box edges to the
 device pixel and text to the CSS pixel (a 40.75 px Bubble's last row, an
 Attachment's column centred at 11.25): in Vega light 16 images came out

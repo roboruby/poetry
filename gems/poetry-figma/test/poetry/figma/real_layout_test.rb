@@ -293,6 +293,28 @@ class RealLayoutTest < Minitest::Test
     assert_equal([{}, {}], texts.map { |text| text.slice("maxHeight", "minHeight") })
   end
 
+  # A Fieldset's legend and hint, then its fields: the first field's label is measured at 55.5
+  # and drawn at 56, so the hint keeps Figma's rounded box (20 px, not 19.5) and puts the
+  # fields where their labels are drawn.
+  def test_a_text_places_the_section_after_it_by_its_first_text
+    legend = el("p", { "y" => 0, "w" => 200, "h" => 20 }, style: { "lineHeight" => "20px" },
+                                                          children: [line("Address information", 1, 17)])
+    hint = el("p", { "y" => 22, "w" => 200, "h" => 19.5 }, style: { "lineHeight" => "19.5px" },
+                                                           children: [line("We need your address", 24, 15)])
+    label = el("label", { "y" => 57.5, "w" => 200, "h" => 12 }, style: { "lineHeight" => "12px" },
+                                                                children: [line("Street address", 55.5, 15)])
+    input = el("div", { "y" => 75.5, "w" => 200, "h" => 32 }, declared: { "height" => "32px" }, colors: filled)
+    fields = el("div", { "y" => 57.5, "w" => 200, "h" => 50 },
+                style: { "display" => "flex", "flexDirection" => "column", "rowGap" => "6px" },
+                children: [label, input])
+    set = el("fieldset", { "w" => 200, "h" => 107.5 },
+             style: { "display" => "flex", "flexDirection" => "column", "rowGap" => "2px" },
+             children: [legend, hint, fields])
+    kids = compile(set)["children"]
+
+    assert_equal([{}, {}], kids.first(2).map { |text| text.slice("maxHeight", "minHeight") })
+  end
+
   # A button's label, centred in a row of fixed height: its height moves nothing, so no cap.
   def test_a_label_centred_in_a_fixed_row_is_not_held
     run = { "kind" => "text", "text" => "Save changes", "lines" => 1,
