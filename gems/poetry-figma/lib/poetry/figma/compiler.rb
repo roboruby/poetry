@@ -1020,6 +1020,8 @@ module Poetry
             settle_column(flow, offset, quiet)
           elsif layout["mode"] == "HORIZONTAL"
             settle_row(node, flow, offset, hugs, quiet)
+          elsif layout["mode"] == "GRID" && hugs && hugging_rows?(layout["grid"])
+            settle_grid(layout["grid"], flow, offset)
           else
             flow.each { |kid| close_end(settle(kid, offset, quiet: false), offset, snap: false, keep: true) }
             nil
@@ -1077,6 +1079,45 @@ module Poetry
           end
         end
         ending || [nil, offset, nil]
+      end
+
+      # Rows that each hug what they hold, more than one of them.
+      def hugging_rows?(grid)
+        grid && Array(grid["rowSizes"]).length > 1 && grid["rows"].all? { it["type"] == "HUG" }
+      end
+
+      # A grid's rows hug what they hold, so a row starts where the rows above end, and the
+      # text at its top sits there; Chrome draws that text at its position rounded half up (a
+      # Field's description under its label row of 19.5 starts at 31.5 and is drawn at 32).
+      # The row above is fixed as much taller (or shorter) as lands the row's first text where
+      # Chrome draws it, and the last row gives back what the others took, so the grid keeps
+      # its height and a cell spanning its rows (a Field's input) stays where it was.
+      def settle_grid(grid, flow, offset)
+        sizes = grid["rowSizes"]
+        shifts = [0.0]
+        (1...sizes.length).each do |row|
+          tops = flow.select { |kid| top_of_row?(kid, row) }.filter_map { |kid| first_text_of(kid) }
+          shift = tops.empty? ? shifts.last : (css_offset(tops.min) - offset).round(3)
+          change = (shift - shifts.last).round(3)
+          if change.abs > 0.001
+            grid["rows"][row - 1] = { "type" => "FIXED", "value" => (sizes[row - 1] + change).round(3) }
+          end
+          shifts << shift
+        end
+        if shifts.last.abs > 0.001
+          grid["rows"][-1] = { "type" => "FIXED", "value" => (sizes.last - shifts.last).round(3) }
+        end
+        flow.each do |kid|
+          at = offset + (top_of_row?(kid, kid.dig("grid", "row")) ? shifts[kid.dig("grid", "row")] : 0)
+          close_end(settle(kid, at, quiet: false), at, snap: false, keep: true)
+        end
+        nil
+      end
+
+      # Whether a grid's child sits at the top of one row, which it moves with.
+      def top_of_row?(kid, row)
+        place = kid["grid"] || {}
+        !row.nil? && place["row"] == row && place.fetch("rowSpan", 1) == 1 && place["vAlign"].nil?
       end
 
       # An end nothing follows. The component's own ends where Chrome's does, a drawn box's edge

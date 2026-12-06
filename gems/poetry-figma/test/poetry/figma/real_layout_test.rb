@@ -315,6 +315,30 @@ class RealLayoutTest < Minitest::Test
     assert_equal([{}, {}], kids.first(2).map { |text| text.slice("maxHeight", "minHeight") })
   end
 
+  # A Field set horizontally: its label's row is 19.5 px, so the description's row starts at
+  # 31.5 and Chrome draws it at 32. The label's row is fixed half a pixel taller and the last
+  # row half a pixel shorter: the description lands where Chrome draws it, the Field keeps its
+  # 52.5 px. With a label row of whole pixels the rows still hug.
+  def test_a_grid_row_starts_where_chrome_draws_its_first_text
+    rows = lambda do |label_row|
+      tracks = { "display" => "grid", "gridTemplateColumns" => "18px 418px",
+                 "gridTemplateRows" => "#{label_row}px 21px", "columnGap" => "12px", "rowGap" => "12px" }
+      start = label_row + 12
+      label = el("label", { "x" => 30, "w" => 120, "h" => label_row }, style: { "lineHeight" => "#{label_row}px" },
+                                                                       children: [line("Email newsletter", 1, 17)])
+      box = el("div", { "y" => (label_row - 18) / 2.0, "w" => 18, "h" => 18 }, declared: { "height" => "18px" },
+                                                                               colors: filled)
+      sent = line("Sent weekly", start + 2, 17)
+      description = el("p", { "x" => 30, "y" => start, "w" => 418, "h" => 21 }, style: { "lineHeight" => "21px" },
+                                                                                children: [sent])
+      field = el("div", { "w" => 448, "h" => start + 21 }, style: tracks, children: [label, box, description])
+      compile(field).dig("layout", "grid", "rows")
+    end
+
+    assert_equal [{ "type" => "FIXED", "value" => 20.0 }, { "type" => "FIXED", "value" => 20.5 }], rows.call(19.5)
+    assert_equal [{ "type" => "HUG" }, { "type" => "HUG" }], rows.call(20)
+  end
+
   # A robosite Item: a wrapping row with a border, 55.25 px tall, which Chrome draws 55 where it
   # draws a Bubble 40.75 px tall 41. Its description puts the end back where Chrome measured it
   # (18 + 0.25, after a title held to 19), not on the device pixel.
