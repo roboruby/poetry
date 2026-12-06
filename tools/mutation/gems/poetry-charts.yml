@@ -58,6 +58,11 @@ guarded:
   - lib/poetry/charts/spec.rb
   - lib/poetry/charts/theme_style.rb
   - app/helpers/poetry/charts/components_helper.rb
+  # The previews are left out on purpose: they are the docs' examples. A
+  # test asks that every example renders its component
+  # (test/poetry/charts/preview_examples_test.rb); what an example shows is
+  # for the pictures to judge (rake test:visual, one baseline per example),
+  # which run by hand.
 
 # Mutants no test can tell from the original, each with the reason.
 ignore:
