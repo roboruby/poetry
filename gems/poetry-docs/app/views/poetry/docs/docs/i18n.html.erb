@@ -168,12 +168,16 @@
         <code>AM/PM</code>) live under <code>poetry.date_field.*</code>,
         so a locale file retitles every segment. Calendar follows your
         locale files end to end: the weekday header derives its
-        two-letter labels from Rails' <code>date.abbr_day_names</code>,
-        the caption and the month dropdown read
-        <code>date.month_names</code> - the localized names also ride a
-        Stimulus value, so client-side month navigation stays localized
-        with no extra wiring - and the dropdown's screen-reader labels
-        live at <code>poetry.calendar.*</code>.
+        two-letter labels (one letter with <code>weekday_format: :narrow</code>)
+        from Rails' <code>date.abbr_day_names</code> and names each column
+        by its full <code>date.day_names</code> entry, the caption and the
+        month dropdown read <code>date.month_names</code> - the localized
+        names also ride a Stimulus value, so client-side month navigation
+        stays localized with no extra wiring - and the screen-reader text
+        lives at <code>poetry.calendar.*</code>: the dropdown labels, each
+        day's full name (<code>day_label</code>, a strftime-style format,
+        <code>"%A, %B %-d, %Y"</code> in English) and range mode's
+        description of the chosen range (<code>selected_range</code>).
       </p>
       <p>
         The accessible names this page's catalogue ships are part of the

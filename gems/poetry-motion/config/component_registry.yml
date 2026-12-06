@@ -264,13 +264,15 @@ components:
       default: horizontal
       description: Which way the dock runs.
     - name: spring
-      type: symbol
+      type:
       variants:
       - gentle
       - snappy
       - bouncy
       default: snappy
-      description: 'The spring token: gentle, snappy, bouncy.'
+      description: 'The spring: a token (gentle, snappy, bouncy), or its own numbers
+        as { stiffness:, damping:, mass: } (stiffness and mass above 0, damping 0
+        or more, mass 1 when left out).'
     slots: []
     helper: poetry_dock
     description: A row of links or buttons that swell toward the pointer, the nearest
@@ -352,13 +354,15 @@ components:
       default: true
       description: Springs home on release; false leaves it where it was dropped.
     - name: spring
-      type: symbol
+      type:
       variants:
       - gentle
       - snappy
       - bouncy
       default: snappy
-      description: 'The spring token: gentle, snappy, bouncy.'
+      description: 'The spring: a token (gentle, snappy, bouncy), or its own numbers
+        as { stiffness:, damping:, mass: } (stiffness and mass above 0, damping 0
+        or more, mass 1 when left out).'
     slots: []
     helper: poetry_draggable
     description: Content you can pick up and move, springing home on release or staying
@@ -556,13 +560,15 @@ components:
       description: Turns the motion off; the effect renders its finished state either
         way.
     - name: spring
-      type: symbol
+      type:
       variants:
       - gentle
       - snappy
       - bouncy
       default: snappy
-      description: 'The spring token: gentle, snappy, bouncy.'
+      description: 'The spring: a token (gentle, snappy, bouncy), or its own numbers
+        as { stiffness:, damping:, mass: } (stiffness and mass above 0, damping 0
+        or more, mass 1 when left out).'
     - name: strength
       type: integer
       default: 8
@@ -759,13 +765,15 @@ components:
       type: string
       description: The locale the number is formatted for; the request's when blank.
     - name: spring
-      type: symbol
+      type:
       variants:
       - gentle
       - snappy
       - bouncy
       default: gentle
-      description: 'The spring token: gentle, snappy, bouncy.'
+      description: 'The spring: a token (gentle, snappy, bouncy), or its own numbers
+        as { stiffness:, damping:, mass: } (stiffness and mass above 0, damping 0
+        or more, mass 1 when left out).'
     - name: trigger
       type: symbol
       variants:
@@ -1411,13 +1419,15 @@ components:
       default: 8
       description: The largest lean, in degrees.
     - name: spring
-      type: symbol
+      type:
       variants:
       - gentle
       - snappy
       - bouncy
       default: snappy
-      description: 'The spring token: gentle, snappy, bouncy.'
+      description: 'The spring: a token (gentle, snappy, bouncy), or its own numbers
+        as { stiffness:, damping:, mass: } (stiffness and mass above 0, damping 0
+        or more, mass 1 when left out).'
     slots: []
     helper: poetry_tilt_card
     description: A surface that leans toward a fine pointer and springs back flat.
@@ -1573,6 +1583,14 @@ components:
       default: true
       description: Turns the motion off; the effect renders its finished state either
         way.
+    - name: direction
+      type: symbol
+      variants:
+      - up
+      - down
+      default: up
+      description: 'Which way the next word travels: up, rising from below, or down,
+        dropping in from above while the last one drops out below.'
     - name: interval
       type: integer
       default: 2500
@@ -1615,11 +1633,19 @@ components:
     parts:
     - name: word-rotate
       description: The cell the words share, sized to the longest
+      states:
+      - attr: data-direction
+        condition: always - the way the next word travels
+        values:
+        - up
+        - down
     - name: word-rotate-word
       description: One word; the active one shows
       states:
       - attr: data-active
         condition: the word showing
+      - attr: data-ending-style
+        condition: the word leaving, from its turn until its transition ends
     stimulus:
     - element: root
       controllers:

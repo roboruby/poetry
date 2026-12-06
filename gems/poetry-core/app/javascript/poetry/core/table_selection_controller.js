@@ -3,15 +3,29 @@ import { announce } from "@poetry/controllers/helpers/announce"
 
 const EVENT_PREFIX = "poetry:data-table"
 
+// The checked family's controller: every box write goes through it.
+const CHECKED = "poetry--core--checked"
+
+// What in a row keeps a click to itself: links, buttons, fields, labels
+// and anything else a person operates, native or by role.
+const ROW_CONTROLS = [
+  "a[href]", "area[href]", "button", "input", "select", "textarea", "label", "summary",
+  "audio[controls]", "video[controls]", "[contenteditable]:not([contenteditable='false'])",
+  "[role='button']", "[role='link']", "[role='checkbox']", "[role='radio']", "[role='switch']",
+  "[role='menuitem']", "[role='option']", "[role='tab']", "[role='slider']", "[role='combobox']",
+  "[role='textbox']", "[tabindex]:not([tabindex='-1'])"
+].join(", ")
+
 /**
  * The table row-selection engine (the SelectionManager
- * contract, checkbox-flavored): per-row checkboxes are the form value
- * (selected_ids[] - no JS means plain checkboxes in a form, the honest
- * fallback), this controller adds what HTML cannot:
+ * contract, checkbox-flavored) over Poetry Checkboxes: each box is a
+ * button[role=checkbox] run by its own checked controller, whose native
+ * input is the form value (selected_ids[]). This controller adds what a
+ * lone checkbox cannot:
  *
- * - select-all with a real INDETERMINATE middle state (a JS property,
- *   never an attribute), computed over ENABLED rows only (disabled rows
- *   are skipped by select-all and ranges - disabledBehavior 'selection').
+ * - select-all with a real INDETERMINATE middle state, computed over
+ *   ENABLED rows only (disabled rows are skipped by select-all and
+ *   ranges - disabledBehavior 'selection').
  * - Shift-click range selection off the ANCHOR model: the
  *   anchor is the last plainly-toggled row; Shift sets every row in
  *   anchor..target to the ANCHOR row's state (the checkbox idiom).
@@ -20,6 +34,17 @@ const EVENT_PREFIX = "poetry:data-table"
  *   the ActionBar block feeds on.
  * - poetry:data-table:clear-selection (dispatched by the ActionBar's
  *   Escape) clears everything from anywhere inside the wrapper.
+ * - A click on a row (rowClick, wired on the body rows when a host opts
+ *   in) toggles that row's box as a press on it would, Shift ranges
+ *   included; a click on a link, button, field or other control in the
+ *   row keeps its own job, as does a click that ends a text selection.
+ *   The box stays the row's keyboard and assistive-technology path.
+ *
+ * It hears a box through the poetry:checkbox:change its checked
+ * controller dispatches, and every state it writes goes back THROUGH that
+ * controller (input first, a real change event, aria-checked and the
+ * checked triple together - the checkbox_group recipe); the echoes of its
+ * own writes are muted while it applies them.
  */
 export default class TableSelectionController extends Controller {
   // The events this controller dispatches (manifest surface;
@@ -34,6 +59,8 @@ export default class TableSelectionController extends Controller {
   }
 
   #anchor = null
+  #shiftRange = false
+  #applying = false
   #onClear = () => this.#clearAll()
 
   /** Wires the ActionBar's clear-selection listener and reflects silently. */
@@ -48,20 +75,22 @@ export default class TableSelectionController extends Controller {
   }
 
   /**
-   * Each row checkbox's change action. Shift ranges ride the click that
-   * produced the change (change events carry no modifiers - press
-   * captures the gesture): a shift-toggle sets anchor..target to the
-   * ANCHOR row's state; a plain toggle re-anchors.
+   * Each row box's poetry:checkbox:change action. Shift ranges ride the
+   * press that produced the change (the change carries no modifiers -
+   * press captures the gesture): a shift-toggle sets anchor..target to
+   * the ANCHOR row's state; a plain toggle re-anchors.
    *
-   * @param {Event} event
+   * @param {CustomEvent} event
    */
   toggled(event) {
-    const checkbox = event.target
+    if (this.#applying) return
 
-    if (this.#shiftRange && this.#anchor && this.#anchor !== checkbox) {
-      this.#applyRange(this.#anchor, checkbox)
+    const box = event.currentTarget
+
+    if (this.#shiftRange && this.#anchor && this.#anchor !== box) {
+      this.#applyRange(this.#anchor, box)
     } else {
-      this.#anchor = checkbox
+      this.#anchor = box
     }
 
     this.#shiftRange = false
@@ -70,7 +99,7 @@ export default class TableSelectionController extends Controller {
 
   /**
    * The pointerdown/keydown seam: remembers whether the NEXT change was
-   * a shift-gesture (change events themselves carry no modifiers).
+   * a shift-gesture (the change itself carries no modifiers).
    *
    * @param {PointerEvent | KeyboardEvent} event
    */
@@ -79,66 +108,100 @@ export default class TableSelectionController extends Controller {
   }
 
   /**
-   * The select-all checkbox's change action: fans its new state out to
-   * every ENABLED row and clears the anchor.
+   * A body row's click action (wired when the host opts in): toggles the
+   * row's box by pressing it, so its change runs the same path a press on
+   * the box does (Shift ranges off the anchor) and the form hears a native
+   * change. A click on a control in the row, on a row whose box is
+   * disabled, or one that ends a text selection in the row does nothing
+   * here.
    *
-   * @param {Event} event
+   * @param {MouseEvent} event
+   */
+  rowClick(event) {
+    const row = event.currentTarget
+    const box = row.querySelector("[data-slot='data-table-select-row']")
+
+    if (!box || this.#disabled(box) || event.defaultPrevented) return
+    if (this.#onRowControl(event.target, row) || this.#endsTextSelection(row)) return
+
+    this.#shiftRange = event.shiftKey === true
+    box.click()
+  }
+
+  /**
+   * The select-all box's poetry:checkbox:change action: fans its new
+   * state out to every ENABLED row and clears the anchor.
+   *
+   * @param {CustomEvent} event
    */
   toggleAll(event) {
-    const target = event.target.checked
+    if (this.#applying) return
 
-    for (const checkbox of this.#rowCheckboxes()) {
-      if (checkbox.disabled) continue
+    const checked = event.detail?.checked === true
 
-      checkbox.checked = target
+    for (const box of this.#rowBoxes()) {
+      if (!this.#disabled(box)) this.#write(box, checked)
     }
 
     this.#anchor = null
     this.#reflect()
   }
 
-  #shiftRange = false
-
+  /**
+   * Sets every enabled box from the anchor to the target (either way
+   * round) to the anchor's state.
+   *
+   * @param {Element} anchor - the box the range starts from
+   * @param {Element} target - the box Shift was held on
+   */
   #applyRange(anchor, target) {
-    const boxes = this.#rowCheckboxes()
+    const boxes = this.#rowBoxes()
     const from = boxes.indexOf(anchor)
     const to = boxes.indexOf(target)
 
     if (from === -1 || to === -1) return
 
-    const state = anchor.checked
+    const checked = this.#isChecked(anchor)
 
-    for (const checkbox of boxes.slice(Math.min(from, to), Math.max(from, to) + 1)) {
-      if (checkbox.disabled) continue
-
-      checkbox.checked = state
+    for (const box of boxes.slice(Math.min(from, to), Math.max(from, to) + 1)) {
+      if (!this.#disabled(box)) this.#write(box, checked)
     }
   }
 
+  /** Unchecks every box and forgets the anchor (the ActionBar's Escape). */
   #clearAll() {
-    for (const checkbox of this.#rowCheckboxes()) checkbox.checked = false
+    for (const box of this.#rowBoxes()) this.#write(box, false)
 
     this.#anchor = null
     this.#reflect()
   }
 
+  /**
+   * Mirrors each box onto its row, derives the select-all box (checked
+   * over every enabled row, indeterminate over some), announces the count
+   * and dispatches selection-change with the selected rows' values.
+   *
+   * @param {{announceCount?: boolean}} [options]
+   */
   #reflect({ announceCount = true } = {}) {
-    const boxes = this.#rowCheckboxes()
-    const enabled = boxes.filter((checkbox) => !checkbox.disabled)
-    const selected = boxes.filter((checkbox) => checkbox.checked)
+    const boxes = this.#rowBoxes()
+    const enabled = boxes.filter((box) => !this.#disabled(box))
+    const selected = boxes.filter((box) => this.#isChecked(box))
 
-    for (const checkbox of boxes) {
-      const row = checkbox.closest("tr")
+    for (const box of boxes) {
+      const row = box.closest("tr")
 
       if (!row) continue
 
-      row.toggleAttribute("data-selected", checkbox.checked)
-      row.setAttribute("aria-selected", String(checkbox.checked))
+      row.toggleAttribute("data-selected", this.#isChecked(box))
+      row.setAttribute("aria-selected", String(this.#isChecked(box)))
     }
 
     if (this.hasAllTarget) {
-      this.allTarget.checked = enabled.length > 0 && selected.length === enabled.length
-      this.allTarget.indeterminate = selected.length > 0 && selected.length < enabled.length
+      const all = enabled.length > 0 && selected.length === enabled.length
+      const some = selected.length > 0 && !all
+
+      this.#write(this.allTarget, some ? "indeterminate" : all)
     }
 
     const count = selected.length
@@ -147,11 +210,103 @@ export default class TableSelectionController extends Controller {
 
     this.dispatch("selection-change", {
       prefix: EVENT_PREFIX,
-      detail: { count, values: selected.map((checkbox) => checkbox.value) }
+      detail: { count, values: selected.map((box) => this.#inputOf(box)?.value ?? "") }
     })
   }
 
-  #rowCheckboxes() {
+  /**
+   * Writes a box's state through its checked controller, muting the
+   * change it echoes back; a box already in that state is left alone, and
+   * one whose controller has not connected yet keeps its server state.
+   *
+   * @param {Element} box - a button[role=checkbox]
+   * @param {boolean | "indeterminate"} state
+   */
+  #write(box, state) {
+    const now = box.getAttribute("aria-checked")
+    const wanted = state === "indeterminate" ? "mixed" : String(state)
+
+    if (now === wanted) return
+
+    const controller = this.application.getControllerForElementAndIdentifier(box, CHECKED)
+
+    if (!controller) return
+
+    this.#applying = true
+    try {
+      controller.set(state)
+    } finally {
+      this.#applying = false
+    }
+  }
+
+  /**
+   * The rows' boxes, top to bottom.
+   *
+   * @returns {Element[]}
+   */
+  #rowBoxes() {
     return Array.from(this.element.querySelectorAll("[data-slot='data-table-select-row']"))
+  }
+
+  /**
+   * Whether a box is checked (aria-checked, which its controller keeps in
+   * step with the input).
+   *
+   * @param {Element} box
+   * @returns {boolean}
+   */
+  #isChecked(box) {
+    return box.getAttribute("aria-checked") === "true"
+  }
+
+  /**
+   * Whether a box refuses toggles.
+   *
+   * @param {Element} box
+   * @returns {boolean}
+   */
+  #disabled(box) {
+    return box.hasAttribute("disabled") || box.getAttribute("aria-disabled") === "true"
+  }
+
+  /**
+   * The native input a box writes, which carries the row's value to the
+   * form (named by the box's checked controller value).
+   *
+   * @param {Element} box
+   * @returns {HTMLInputElement | null}
+   */
+  #inputOf(box) {
+    const id = box.getAttribute(`data-${CHECKED}-input-id-value`)
+
+    return id ? document.getElementById(id) : null
+  }
+
+  /**
+   * Whether a click landed on a control inside the row (the row's own
+   * box among them, so the press it makes comes back here and stops).
+   *
+   * @param {EventTarget} target - where the click landed
+   * @param {Element} row - the row that heard it
+   * @returns {boolean}
+   */
+  #onRowControl(target, row) {
+    const control = target instanceof Element ? target.closest(ROW_CONTROLS) : null
+
+    return control !== null && control !== row && row.contains(control)
+  }
+
+  /**
+   * Whether the click ends a drag that selected text in the row: the
+   * person was selecting words to copy, not the row.
+   *
+   * @param {Element} row
+   * @returns {boolean}
+   */
+  #endsTextSelection(row) {
+    const selection = window.getSelection?.()
+
+    return Boolean(selection && !selection.isCollapsed && row.contains(selection.anchorNode))
   }
 }

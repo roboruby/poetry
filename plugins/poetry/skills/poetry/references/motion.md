@@ -63,7 +63,7 @@ Content block REQUIRED (the items, each a direct child) - a blockless call raise
 - `label:` (string) - The navigation's accessible name.
 - `magnification:` (float) - default 1.5 - The scale of the item right under the pointer.
 - `orientation:` (symbol) - one of horizontal|vertical, default "horizontal" - Which way the dock runs.
-- `spring:` (symbol) - one of gentle|snappy|bouncy, default "snappy" - The spring token: gentle, snappy, bouncy.
+- `spring:` () - one of gentle|snappy|bouncy, default "snappy" - The spring: a token (gentle, snappy, bouncy), or its own numbers as { stiffness:, damping:, mass: } (stiffness and mass above 0, damping 0 or more, mass 1 when left out).
 - PART `dock` - The row of items; the swell reaches across it | states: data-orientation=horizontal|vertical (always - which way the dock runs)
 - WIRING root: `poetry--motion--dock` (if animate) registers; values magnification, distance, spring
 - BEHAVIOR pointer (activated by its JS) - The pointer's position over the element, once a frame; fine pointers only, inert under reduced motion.
@@ -82,7 +82,7 @@ Content block REQUIRED (the content that drags) - a blockless call raises.
 - `axis:` (symbol) - one of both|x|y, default "both" - both drags freely; x or y locks it to one axis.
 - `bounded:` (boolean) - default false - Keeps the drag inside the parent's box.
 - `snap_back:` (boolean) - default true - Springs home on release; false leaves it where it was dropped.
-- `spring:` (symbol) - one of gentle|snappy|bouncy, default "snappy" - The spring token: gentle, snappy, bouncy.
+- `spring:` () - one of gentle|snappy|bouncy, default "snappy" - The spring: a token (gentle, snappy, bouncy), or its own numbers as { stiffness:, damping:, mass: } (stiffness and mass above 0, damping 0 or more, mass 1 when left out).
 - PART `draggable` - The content that drags | states: data-dragging (a drag is under way) | vars: --motion-drag-x (the drag's x offset, in pixels); --motion-drag-y (the drag's y offset, in pixels)
 - WIRING root: `poetry--motion--draggable` (if animate) registers; values axis (unless), bounded (if bounded), snap_back (unless snap_back), spring
 - BEHAVIOR drag (activated by its JS) - Free dragging with an axis lock and bounds, springing back unless the effect keeps the position.
@@ -128,7 +128,7 @@ A wrapper that pulls its control a few pixels toward the pointer and springs it 
 Class: Poetry::Motion::Magnetic::Component - BEM block `poetry-motion-magnetic`.
 Content block REQUIRED (the control the pointer pulls) - a blockless call raises.
 - `animate:` (boolean) - default true - Turns the motion off; the effect renders its finished state either way.
-- `spring:` (symbol) - one of gentle|snappy|bouncy, default "snappy" - The spring token: gentle, snappy, bouncy.
+- `spring:` () - one of gentle|snappy|bouncy, default "snappy" - The spring: a token (gentle, snappy, bouncy), or its own numbers as { stiffness:, damping:, mass: } (stiffness and mass above 0, damping 0 or more, mass 1 when left out).
 - `strength:` (integer) - default 8 - The farthest the content moves, in pixels.
 - PART `magnetic` - The wrapper that catches the pointer; never moves itself
 - PART `magnetic-layer` - The layer that moves | vars: --magnet-x (the pull along x, in pixels); --magnet-y (the pull along y, in pixels)
@@ -171,7 +171,7 @@ Class: Poetry::Motion::NumberTicker::Component - BEM block `poetry-motion-number
 - `format:` () - Intl.NumberFormat options, camelCase keys (style, currency, minimumFractionDigits, maximumFractionDigits, notation).
 - `from:` (float) - default 0 - Where the count starts.
 - `locale:` (string) - The locale the number is formatted for; the request's when blank.
-- `spring:` (symbol) - one of gentle|snappy|bouncy, default "gentle" - The spring token: gentle, snappy, bouncy.
+- `spring:` () - one of gentle|snappy|bouncy, default "gentle" - The spring: a token (gentle, snappy, bouncy), or its own numbers as { stiffness:, damping:, mass: } (stiffness and mass above 0, damping 0 or more, mass 1 when left out).
 - `trigger:` (symbol) - one of load|in_view, default "in_view" - When the motion starts: load, in_view.
 - `value:` (float) - required - The final number.
 - PART `number-ticker` - The number; the count runs in the aria-hidden display
@@ -317,7 +317,7 @@ Class: Poetry::Motion::TiltCard::Component - BEM block `poetry-motion-tilt_card`
 Content block REQUIRED (the surface that tilts, a card most often) - a blockless call raises.
 - `animate:` (boolean) - default true - Turns the motion off; the effect renders its finished state either way.
 - `max:` (integer) - default 8 - The largest lean, in degrees.
-- `spring:` (symbol) - one of gentle|snappy|bouncy, default "snappy" - The spring token: gentle, snappy, bouncy.
+- `spring:` () - one of gentle|snappy|bouncy, default "snappy" - The spring: a token (gentle, snappy, bouncy), or its own numbers as { stiffness:, damping:, mass: } (stiffness and mass above 0, damping 0 or more, mass 1 when left out).
 - PART `tilt-card` - The perspective wrapper; never transformed itself
 - PART `tilt-card-layer` - The layer that leans | vars: --tilt-x (the lean around the vertical axis, in degrees); --tilt-y (the lean around the horizontal axis, in degrees)
 - WIRING root: `poetry--motion--tilt-card` registers; values max, spring, animate (unless animate)
@@ -351,11 +351,12 @@ A word that turns over into the next in place, then settles on the first.
 
 Class: Poetry::Motion::WordRotate::Component - BEM block `poetry-motion-word_rotate`.
 - `animate:` (boolean) - default true - Turns the motion off; the effect renders its finished state either way.
+- `direction:` (symbol) - one of up|down, default "up" - Which way the next word travels: up, rising from below, or down, dropping in from above while the last one drops out below.
 - `interval:` (integer) - default 2500 - Milliseconds each word shows.
 - `rounds:` (integer) - default 1 - How many times it goes through the words; 0 keeps going.
 - `words:` (list) - required - The words, the first one first.
-- PART `word-rotate` - The cell the words share, sized to the longest
-- PART `word-rotate-word` - One word; the active one shows | states: data-active (the word showing)
+- PART `word-rotate` - The cell the words share, sized to the longest | states: data-direction=up|down (always - the way the next word travels)
+- PART `word-rotate-word` - One word; the active one shows | states: data-active (the word showing); data-ending-style (the word leaving, from its turn until its transition ends)
 - WIRING root: `poetry--motion--word-rotate` (if animate) registers; values interval, rounds
 - WIRING word: `poetry--motion--word-rotate` (if animate) targets word
 - RULE: The first word is the one that counts: it is what renders, what a screen reader hears and where the rotation stops. Order the words so the sentence reads right with only it.

@@ -53,14 +53,31 @@ module Poetry
           nil
         }
 
-        # The hover tooltip: indicator:, hide_label:, hide_indicator:, and
-        # cursor: (the hover rule/band, on by default). The slot captures
-        # options only; the tooltip layer itself (controller + chrome
-        # wiring) is declared by TooltipWiring.
-        base.renders_one :tooltip, lambda { |**options|
-          @tooltip_config = options
-          nil
-        }
+        # The hover tooltip: indicator:, hide_label:, hide_indicator:,
+        # cursor: (the hover rule/band, on by default) and follow_pointer:
+        # (the box rides beside the pointer; off by default, when it sits
+        # beside the active category). The slot captures options only; the
+        # tooltip layer itself (controller + chrome wiring) is declared by
+        # TooltipWiring.
+        base.renders_one :tooltip,
+                         doc: "The hover tooltip: indicator: (dot, line or dashed), hide_label:, hide_indicator:, " \
+                              "cursor: (the hover rule or band, on by default) and follow_pointer: (true places " \
+                              "the box beside the pointer as it moves; by default it sits beside the active " \
+                              "category).",
+                         renders: lambda { |**options|
+                           @tooltip_config = options
+                           nil
+                         }
+
+        # The tooltip controller TooltipWiring registers on the frame is
+        # told to follow the pointer when the slot asks.
+        base.use_stimulus do
+          on :frame do
+            controller TooltipWiring::CONTROLLER, if: :tooltip? do
+              value :follow_pointer, from: :tooltip_follows_pointer?, if: :tooltip_follows_pointer?
+            end
+          end
+        end
       end
 
       # The class-level hooks the include site drives.
@@ -123,7 +140,15 @@ module Poetry
         tag.line(class: css(:grid_line), x1: fnum(from_x), x2: fnum(to_x), y1: fnum(from_y), y2: fnum(to_y))
       end
 
-      private :x_axis_config, :y_axis_config, :grid_config, :grid_svg, :grid_line
+      # Whether the tooltip rides beside the pointer (with_tooltip
+      # follow_pointer: true) rather than beside the active category. Left
+      # out, the option is off.
+      # @api private
+      def tooltip_follows_pointer?
+        tooltip_config[:follow_pointer] == true
+      end
+
+      private :x_axis_config, :y_axis_config, :grid_config, :grid_svg, :grid_line, :tooltip_follows_pointer?
     end
   end
 end

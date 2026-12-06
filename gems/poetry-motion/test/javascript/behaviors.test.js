@@ -260,6 +260,21 @@ describe("the behaviors with the engine", () => {
     expect(Number(element.style.getPropertyValue("--swell"))).toBeCloseTo(1.5, 2)
   })
 
+  // A controller can turn a spring with its own numbers, as an effect's
+  // spring: option takes them; the policy reads both shapes.
+  it("useSpring takes a spring's own numbers as well as a token's name", async () => {
+    for (const given of [{ stiffness: 300, damping: 60, mass: 1 }, { stiffness: 300, damping: 60 }, "300 60 1"]) {
+      const element = box()
+      const value = useSpring(controller(), element, "--swell", { from: 1, spring: given })
+      const settled = value.set(1.5)
+      const seen = await readings(element, "--swell", 2)
+      expect(seen.at(-1)).toBeGreaterThanOrEqual(1)
+      expect(seen.at(-1)).toBeLessThan(1.5)
+      await settled
+      expect(Number(element.style.getPropertyValue("--swell"))).toBeCloseTo(1.5, 2)
+    }
+  })
+
   it("useSpring starts from the value the element already carries, whatever from: says", async () => {
     const element = box()
     element.style.setProperty("--swell", "2")

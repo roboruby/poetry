@@ -131,6 +131,17 @@ module Poetry
                         rendered.at_css('[data-slot="combobox-item"]')["id"]]
         end
 
+        # The list takes the combobox's own name, never the trigger's text.
+        # Named by a label[for], it keeps the generic list label until the
+        # controller points it at that label.
+        def test_the_list_is_named_as_the_combobox_is
+          names = [{ "aria-labelledby": "lbl" }, { "aria-label": "Framework" }, { id: "framework" }].map do |given|
+            named(**given).at_css('[role="listbox"]').to_h.values_at("aria-labelledby", "aria-label")
+          end
+
+          assert_equal [["lbl", nil], [nil, "Framework"], [nil, I18n.t("poetry.command.list_label")]], names
+        end
+
         def test_any_spelling_of_an_aria_name_names_it_and_lands_on_the_trigger
           names = { { "aria-labelledby": "lbl" } => %w[aria-labelledby lbl],
                     { aria: { labelledby: "lbl" } } => %w[aria-labelledby lbl],

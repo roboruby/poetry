@@ -33,7 +33,7 @@ module Poetry
             controller :tilt_card do
               register
               value :max
-              value :spring
+              value :spring, from: :spring_value
               value :animate, false, unless: :animate
             end
           end

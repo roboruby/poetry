@@ -1,4 +1,8 @@
 <%= element_tag(:div, **root_attributes) do %>
-  <%= trigger %>
+  <% if heading_level %>
+    <%= element_tag(heading_level, trigger, **header_attributes) %>
+  <% else %>
+    <%= trigger %>
+  <% end %>
   <%= element_tag(:div, content, **content_attributes) %>
 <% end %>

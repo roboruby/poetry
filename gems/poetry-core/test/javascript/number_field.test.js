@@ -4,24 +4,27 @@ import { registerPoetryControllers } from "@poetry/controllers"
 
 const nextFrame = () => new Promise((resolve) => setTimeout(resolve, 0))
 
-function mount({ value = "", min, max, step, snap, format, wheel } = {}) {
+const STEPPER_LABELS = { increment: "Increase %{label}", decrement: "Decrease %{label}" }
+
+function mount({ value = "", min, max, step, snap, format, wheel, labels, before = "", input = "" } = {}) {
   const values = [
     min !== undefined && `data-poetry--core--number-field-min-value="${min}"`,
     max !== undefined && `data-poetry--core--number-field-max-value="${max}"`,
     step !== undefined && `data-poetry--core--number-field-step-value="${step}"`,
     snap ? 'data-poetry--core--number-field-snap-value="true"' : null,
     wheel ? 'data-poetry--core--number-field-wheel-value="true"' : null,
-    format && `data-poetry--core--number-field-format-value='${JSON.stringify(format)}'`
+    format && `data-poetry--core--number-field-format-value='${JSON.stringify(format)}'`,
+    labels && `data-poetry--core--number-field-stepper-labels-value='${JSON.stringify(labels)}'`
   ].filter(Boolean).join(" ")
 
-  document.body.innerHTML = `
+  document.body.innerHTML = `${before}
     <div id="root" data-controller="poetry--core--number-field" ${values}
          data-poetry--core--number-field-locale-value="en-US">
-      <button id="dec" data-poetry--core--number-field-target="decrement"
+      <button id="dec" aria-label="Decrease" data-poetry--core--number-field-target="decrement"
               data-action="pointerdown->poetry--core--number-field#press click->poetry--core--number-field#tap pointerleave->poetry--core--number-field#leave">-</button>
-      <input id="input" type="text" data-poetry--core--number-field-target="input"
+      <input id="input" type="text" data-poetry--core--number-field-target="input" ${input}
              data-action="keydown->poetry--core--number-field#keydown input->poetry--core--number-field#input blur->poetry--core--number-field#blur">
-      <button id="inc" data-poetry--core--number-field-target="increment"
+      <button id="inc" aria-label="Increase" data-poetry--core--number-field-target="increment"
               data-action="pointerdown->poetry--core--number-field#press click->poetry--core--number-field#tap pointerleave->poetry--core--number-field#leave">+</button>
       <input id="hidden" type="number" hidden value="${value}"
              data-poetry--core--number-field-target="hidden"
@@ -46,9 +49,14 @@ describe("poetry--core--number-field", () => {
     registerPoetryControllers(application)
   })
 
-  afterEach(() => {
-    application.stop()
+  // stop() alone never disconnects a controller: the field is removed
+  // first, so its disconnect runs and nothing it scheduled (a waiting
+  // announcement) outlives its test.
+  afterEach(async () => {
     vi.useRealTimers()
+    document.body.innerHTML = ""
+    await nextFrame()
+    application.stop()
   })
 
   it("formats the server value on connect and syncs the two-input pair", async () => {
@@ -312,5 +320,110 @@ describe("poetry--core--number-field", () => {
 
     expect(el("input").value).toBe("50")
     expect(el("hidden").value).toBe("50")
+  })
+
+  describe("the steppers' names", () => {
+    const names = () => [el("dec"), el("inc")].map((button) => button.getAttribute("aria-label"))
+
+    it("each stepper is named after its field, from the field's <label>", async () => {
+      mount({ labels: STEPPER_LABELS, before: `<label for="input">Quantity</label>` })
+      await nextFrame()
+
+      expect(names()).toEqual(["Decrease Quantity", "Increase Quantity"])
+    })
+
+    it("the field's name is read as a reader reads it: aria-labelledby, then aria-label, then the label", async () => {
+      mount({
+        labels: STEPPER_LABELS,
+        before: `<label for="input">Visible</label><span id="a">Guests</span><span id="b">per table</span>`,
+        input: `aria-labelledby="a b" aria-label="Named"`
+      })
+      await nextFrame()
+      expect(names()).toEqual(["Decrease Guests per table", "Increase Guests per table"])
+
+      mount({ labels: STEPPER_LABELS, before: `<label for="input">Visible</label>`, input: `aria-label="Seats"` })
+      await nextFrame()
+      expect(names()).toEqual(["Decrease Seats", "Increase Seats"])
+    })
+
+    it("a field with no name, or no templates, keeps the plain names", async () => {
+      mount({ labels: STEPPER_LABELS })
+      await nextFrame()
+      expect(names()).toEqual(["Decrease", "Increase"])
+
+      mount({ before: `<label for="input">Quantity</label>` })
+      await nextFrame()
+      expect(names()).toEqual(["Decrease", "Increase"])
+    })
+  })
+
+  // The visible input is a textbox, which a reader does not re-read when
+  // a key or a stepper changes it, so the new value is said through the
+  // shared polite live region, once a burst of steps has settled.
+  describe("saying the new value", () => {
+    const polite = () => document.querySelector('[data-poetry-announce-region="polite"]')?.textContent ?? ""
+    const heard = (text) => vi.waitFor(() => expect(polite()).toBe(text))
+    const listen = () => {
+      const said = []
+      const observer = new MutationObserver(() => {
+        const text = polite()
+        if (text !== "" && said.at(-1) !== text) said.push(text)
+      })
+      observer.observe(document.body, { childList: true, characterData: true, subtree: true })
+      return { said, stop: () => observer.disconnect() }
+    }
+
+    it("an arrow key's value is said politely, once for a burst of presses", async () => {
+      mount({ value: "4", format: { style: "currency", currency: "USD" } })
+      await nextFrame()
+      const { said, stop } = listen()
+
+      key({ key: "ArrowUp" })
+      key({ key: "ArrowUp" })
+      key({ key: "ArrowUp" })
+      await heard("$7.00")
+      await new Promise((resolve) => setTimeout(resolve, 250))
+      stop()
+
+      expect(said).toEqual(["$7.00"])
+      expect(document.querySelector('[data-poetry-announce-region="polite"]').getAttribute("aria-live")).toBe("polite")
+    })
+
+    it("a stepper press and Home/End are said too", async () => {
+      mount({ value: "4", min: 0, max: 10 })
+      await nextFrame()
+
+      el("inc").dispatchEvent(new MouseEvent("pointerdown", { bubbles: true, button: 0 }))
+      window.dispatchEvent(new MouseEvent("pointerup", { bubbles: true }))
+      await heard("5")
+
+      key({ key: "End" })
+      await heard("10")
+    })
+
+    it("a negative value is said with a minus sign a reader speaks", async () => {
+      mount({ value: "-2" })
+      await nextFrame()
+
+      key({ key: "ArrowDown" })
+
+      await heard("−3")
+    })
+
+    it("typing, leaving the field, and a press at the bound say nothing", async () => {
+      mount({ value: "10", max: 10 })
+      await nextFrame()
+      const { said, stop } = listen()
+
+      type("8")
+      el("input").dispatchEvent(new Event("blur"))
+      type("10")
+      el("input").dispatchEvent(new Event("blur"))
+      key({ key: "ArrowUp" }) // already at max: nothing changes
+      await new Promise((resolve) => setTimeout(resolve, 400))
+      stop()
+
+      expect(said).toEqual([])
+    })
   })
 })

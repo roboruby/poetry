@@ -1,7 +1,13 @@
 import { Controller } from "@hotwired/stimulus"
+import { useAnnounce } from "@poetry/controllers/behaviors/announce"
+import { useTimeout } from "@poetry/controllers/behaviors/interval"
+import { teardown } from "@poetry/controllers/helpers/scope"
 
 const START_AUTO_CHANGE_DELAY = 400
 const CHANGE_VALUE_TICK_DELAY = 60
+// A stepped value is said once a burst of steps has settled (a held key or
+// a held stepper steps every 60ms or faster), never once per step.
+const ANNOUNCE_DEBOUNCE = 100
 
 /**
  * NumberField: a formatted
@@ -9,7 +15,10 @@ const CHANGE_VALUE_TICK_DELAY = 60
  * form/validation truth - the spinbutton ARIA pattern is deliberately
  * not used. The controller owns stepping (arrows, steppers with
  * press-and-hold, opt-in wheel), parse/clamp/format, and the two-input
- * sync. Number | null value model: empty is null, never NaN.
+ * sync. Number | null value model: empty is null, never NaN. A textbox's
+ * value is not re-read when a key or a stepper changes it, so a stepped
+ * value is said through the shared polite live region, and each stepper
+ * is named after the field ("Increase Quantity").
  *
  * Deliberate v1 boundaries (documented in the component):
  * no scrub area, Latin-digit parsing only (locale separators and
@@ -38,7 +47,10 @@ export default class extends Controller {
     // currency, the digits).
     format: Object,
     // The locale the visible value is formatted in; empty follows the browser.
-    locale: String
+    locale: String,
+    // The steppers' localized names around the field's name, keyed
+    // increment and decrement, each holding %{label} ("Increase %{label}").
+    stepperLabels: Object
   }
 
   static events = ["poetry:number-field:change", "poetry:number-field:commit"]
@@ -50,16 +62,21 @@ export default class extends Controller {
   #pressTicked = false
   #onWheel = null
   #onRelease = null
+  #announce = null
+  #pendingAnnouncement = null
 
   /**
    * Adopts the hidden value, paints the formatted display, reflects the
-   * boundaries, and wires the opt-in wheel plus the window-level release
+   * boundaries, names the steppers after the field, takes the shared live
+   * region, and wires the opt-in wheel plus the window-level release
    * listeners.
    */
   connect() {
     this.#value = this.#fromHidden()
     if (this.#value !== null) this.inputTarget.value = this.#format(this.#value)
     this.#reflect()
+    this.#nameSteppers()
+    this.#announce = useAnnounce(this)
     if (this.wheelValue) {
       this.#onWheel = (event) => this.#wheel(event)
       this.inputTarget.addEventListener("wheel", this.#onWheel, { passive: false })
@@ -71,12 +88,18 @@ export default class extends Controller {
     window.addEventListener("pointercancel", this.#onRelease)
   }
 
-  /** Unwires the wheel/release listeners and stops any repeat. */
+  /**
+   * Unwires the wheel/release listeners, stops any repeat, and releases the
+   * live region with any announcement still waiting.
+   */
   disconnect() {
     if (this.#onWheel) this.inputTarget.removeEventListener("wheel", this.#onWheel)
     window.removeEventListener("pointerup", this.#onRelease)
     window.removeEventListener("pointercancel", this.#onRelease)
     this.#stopRepeat()
+    teardown(this)
+    this.#announce = null
+    this.#pendingAnnouncement = null
   }
 
   // --- input events -------------------------------------------------------
@@ -101,13 +124,13 @@ export default class extends Controller {
       case "Home":
         if (!this.hasMinValue) return
         event.preventDefault()
-        this.#apply(this.minValue, { display: true })
+        this.#apply(this.minValue, { display: true, say: true })
         this.#commit()
         return
       case "End":
         if (!this.hasMaxValue) return
         event.preventDefault()
-        this.#apply(this.maxValue, { display: true })
+        this.#apply(this.maxValue, { display: true, say: true })
         this.#commit()
         return
       default:
@@ -250,7 +273,7 @@ export default class extends Controller {
     const candidate = base === null
       ? this.#clamp(0)
       : this.#clamp(this.#maybeSnap(this.#clean(base + direction * amount), direction, event))
-    this.#apply(candidate, { display: true })
+    this.#apply(candidate, { display: true, say: true })
   }
 
   // The dominant axis decides (a precision touchpad emits sub-pixel
@@ -300,7 +323,7 @@ export default class extends Controller {
     return Math.abs(cleaned - value) < 1e-10 ? cleaned : value
   }
 
-  #apply(value, { display }) {
+  #apply(value, { display, say = false }) {
     const changed = value !== this.#value
     this.#value = value
     if (display) this.inputTarget.value = value === null ? "" : this.#format(value)
@@ -308,11 +331,93 @@ export default class extends Controller {
     this.#reflect()
     if (changed) {
       this.dispatch("change", { prefix: "poetry:number-field", detail: { value } })
+      if (say) this.#say(value)
     }
   }
 
   #commit() {
     this.dispatch("commit", { prefix: "poetry:number-field", detail: { value: this.#value } })
+  }
+
+  // --- what a reader hears --------------------------------------------------
+
+  /**
+   * Says a stepped value politely once the burst has settled: a newer step
+   * replaces the one still waiting, so a held key or stepper is said once,
+   * at the value it stopped on.
+   *
+   * @param {number | null} value - the value the step set
+   */
+  #say(value) {
+    if (value === null || !this.#announce) return
+
+    this.#pendingAnnouncement?.()
+    this.#pendingAnnouncement = useTimeout(this, () => {
+      this.#pendingAnnouncement = null
+      this.#announce?.(this.#spoken(value))
+    }, ANNOUNCE_DEBOUNCE)
+  }
+
+  /**
+   * The value as the field shows it, with a true minus sign where the
+   * format writes a hyphen-minus: some readers say nothing for a hyphen,
+   * so -5 would be heard as 5.
+   *
+   * @param {number} value
+   * @returns {string} the text to say
+   */
+  #spoken(value) {
+    const formatter = this.#formatter()
+    if (!formatter) return String(value).replace("-", "−")
+
+    return formatter.formatToParts(value)
+      .map((part) => (part.type === "minusSign" ? "−" : part.value))
+      .join("")
+  }
+
+  /**
+   * Names each stepper after its field ("Increase Quantity"): the server's
+   * localized templates carry a %{label} the field's name fills. A field
+   * with no name, or no templates, keeps the plain names.
+   */
+  #nameSteppers() {
+    const name = this.#fieldName()
+    if (!name) return
+
+    const steppers = {
+      increment: this.hasIncrementTarget && this.incrementTarget,
+      decrement: this.hasDecrementTarget && this.decrementTarget
+    }
+
+    for (const [direction, button] of Object.entries(steppers)) {
+      const template = this.stepperLabelsValue[direction]
+
+      if (button && typeof template === "string" && template.includes("%{label}")) {
+        button.setAttribute("aria-label", template.replace("%{label}", name))
+      }
+    }
+  }
+
+  /**
+   * The visible input's name, read in a reader's order: aria-labelledby,
+   * then aria-label, then its <label> elements.
+   *
+   * @returns {string | null} the name, or null when the field has none
+   */
+  #fieldName() {
+    const input = this.inputTarget
+    const labelledBy = (input.getAttribute("aria-labelledby") ?? "").split(/\s+/).filter(Boolean)
+      .map((id) => document.getElementById(id)?.textContent?.trim() ?? "")
+      .filter(Boolean).join(" ")
+    if (labelledBy) return labelledBy
+
+    const label = input.getAttribute("aria-label")?.trim()
+    if (label) return label
+
+    const escaped = typeof CSS !== "undefined" && CSS.escape ? CSS.escape(input.id) : input.id
+    const labels = input.labels ?? (input.id ? document.querySelectorAll(`label[for="${escaped}"]`) : [])
+
+    return Array.from(labels).map((element) => element.textContent.trim()).filter(Boolean).join(" ") || null
   }
 
   // Boundary + filled reflection: steppers disable at their bound (native

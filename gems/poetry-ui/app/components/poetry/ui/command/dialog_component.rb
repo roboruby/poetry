@@ -88,6 +88,9 @@ module Poetry
         option :placeholder, :string, doc: "Passed through: the filter input's placeholder text."
         option :list_label, :string, doc: "Passed through: the listbox's accessible name."
         option :value, :string, doc: "Passed through: seats the initial highlight on this item value."
+        option :show_clear, :boolean, default: false,
+                                      doc: "Passed through: a clear button in the input row, shown once text " \
+                                           "is typed."
         option :id, :string, doc: "Passed through: the embedded palette's base DOM id."
 
         part "command-dialog", "Root wrapper around the trigger and the <dialog> - the " \
@@ -122,7 +125,7 @@ module Poetry
         def command
           @command ||= begin
             options = {
-              filter: filter, loop: loop, value: value,
+              filter: filter, loop: loop, value: value, show_clear: show_clear,
               "aria-label" => I18n.t("poetry.command.input_label")
             }
             options[:placeholder] = placeholder if placeholder.present?

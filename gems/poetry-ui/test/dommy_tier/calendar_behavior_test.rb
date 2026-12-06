@@ -75,6 +75,15 @@ module DommyTier
       )
 
       assert_equal %w[2026-06-09 2026-06-13], inputs, "the two nested form values"
+      described = harness.evaluate(<<~JS)
+        (() => {
+          const id = document.querySelector('[role="grid"]').getAttribute("aria-describedby");
+          return document.getElementById(id).textContent;
+        })()
+      JS
+
+      assert_equal "Selected range: Tuesday, June 9, 2026 to Saturday, June 13, 2026", described,
+                   "the grid's description follows the range"
     end
 
     def test_next_month_regenerates_the_grid_in_place
@@ -99,6 +108,42 @@ module DommyTier
       JS
 
       refute july, "July 4 is in-month after navigating forward"
+    end
+
+    # What assistive technology reads after a month change, on the real
+    # markup and in an engine with no Intl: the days a turn re-dates are
+    # renamed with their weekday, the grid takes the new month's name, the
+    # arrow that can reach nothing more turns aria-disabled, and the fitted
+    # grid shows only the weeks the month needs with its neighbours disabled.
+    def test_a_month_change_renames_the_days_and_the_grid_and_keeps_the_arrows_honest
+      harness = render_in_dommy(Poetry::Ui::Calendar::Component.new(
+                                  month: "2026-06-01", today: "2026-06-15", max: "2026-07-20",
+                                  fixed_weeks: false, outside_days: :disabled
+                                ))
+
+      harness.execute(<<~JS)
+        document.querySelector('[data-slot="calendar-nav"] button:last-of-type')
+          .dispatchEvent(new MouseEvent("click", { bubbles: true }));
+      JS
+      harness.pump(rounds: 5)
+
+      assert_no_js_errors harness
+      read = harness.evaluate(<<~JS)
+        (() => {
+          const day = (iso) => document.querySelector('[data-slot="calendar-day"][data-date="' + iso + '"]');
+          const arrows = document.querySelectorAll('[data-slot="calendar-nav"] button');
+          const rows = [...document.querySelectorAll('[data-slot="calendar-week"]')];
+          return [
+            day("2026-07-16").getAttribute("aria-label"),
+            document.querySelector('[role="grid"]').getAttribute("aria-label"),
+            arrows[0].getAttribute("aria-disabled"), arrows[1].getAttribute("aria-disabled"),
+            rows.filter((row) => !row.hidden).length,
+            day("2026-06-30").disabled, day("2026-08-01").getAttribute("aria-disabled"), day("2026-07-25").disabled
+          ];
+        })()
+      JS
+
+      assert_equal ["Thursday, July 16, 2026", "July 2026", nil, "true", 5, true, "true", true], read
     end
   end
 end

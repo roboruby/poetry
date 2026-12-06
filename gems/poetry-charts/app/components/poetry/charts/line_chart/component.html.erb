@@ -12,7 +12,11 @@
         <% if entry.dots %>
           <g data-slot="chart-dots" data-key="<%= entry.key %>">
             <% markers(entry).each do |marker| %>
-              <circle data-slot="chart-dot" cx="<%= fnum(marker[:x]) %>" cy="<%= fnum(marker[:y]) %>" r="<%= entry.dot_radius %>" fill="<%= dot_fill(entry, marker) %>" />
+              <% if entry.dot_style == :hollow %>
+                <circle data-slot="chart-dot" cx="<%= fnum(marker[:x]) %>" cy="<%= fnum(marker[:y]) %>" r="<%= entry.dot_radius %>" fill="var(--background)" stroke="<%= dot_fill(entry, marker) %>" stroke-width="<%= entry.stroke_width %>" />
+              <% else %>
+                <circle data-slot="chart-dot" cx="<%= fnum(marker[:x]) %>" cy="<%= fnum(marker[:y]) %>" r="<%= entry.dot_radius %>" fill="<%= dot_fill(entry, marker) %>" />
+              <% end %>
             <% end %>
           </g>
         <% end %>

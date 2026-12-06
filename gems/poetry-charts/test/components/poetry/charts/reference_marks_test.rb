@@ -19,8 +19,11 @@ module Poetry
 
       CONFIG = { desktop: { label: "Desktop", color: "var(--chart-1)" } }.freeze
 
+      # Both sides are set to the oracle's default 5 (the room the end
+      # labels get when a side is left out would move the plot).
       def test_reference_lines_speak_categories_and_values
-        html = render_inline(LineChart::Component.new(data: DATA, config: CONFIG, id: "r")) do |chart|
+        html = render_inline(LineChart::Component.new(data: DATA, config: CONFIG, id: "r",
+                                                      margin: { left: 5, right: 5 })) do |chart|
           chart.with_x_axis(data_key: :month)
           chart.with_line(data_key: :desktop)
           chart.with_reference_line(y: 242.6, label: "avg")
@@ -58,7 +61,8 @@ module Poetry
       end
 
       def test_reference_area_defaults_missing_edges_to_the_plot
-        html = render_inline(AreaChart::Component.new(data: DATA, config: CONFIG, id: "r")) do |chart|
+        html = render_inline(AreaChart::Component.new(data: DATA, config: CONFIG, id: "r",
+                                                      margin: { left: 5, right: 5 })) do |chart|
           chart.with_x_axis(data_key: :month)
           chart.with_area(data_key: :desktop)
           chart.with_reference_area(y1: 200, y2: 300, label: "target")

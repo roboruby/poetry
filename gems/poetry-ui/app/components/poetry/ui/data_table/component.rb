@@ -71,17 +71,23 @@ module Poetry
               value :label, from: :selected_count_label
             end
           end
+          # The boxes are Poetry Checkboxes: each answers a toggle with
+          # poetry:checkbox:change on its button, which is what selection hears.
           on :select_all do
             controller :table_selection do
               target :all
-              action :toggleAll, on: :change
+              action :toggleAll, on: "poetry:checkbox:change"
             end
           end
           on :row_checkbox do
             controller :table_selection do
               action :press, on: %i[pointerdown keydown]
-              action :toggled, on: :change
+              action :toggled, on: "poetry:checkbox:change"
             end
+          end
+          # select_on_row_click: a click on the row's own text toggles its box.
+          on :body_row, if: :select_on_row_click do
+            controller(:table_selection) { action :rowClick, on: :click }
           end
         end
 
@@ -105,12 +111,18 @@ module Poetry
                     "nothing to stick inside."
         option :scroll_label, :string, doc: "Accessible name for the sticky scroll region; falls back to caption:."
         option :selectable, ActiveModel::Type::Value.new,
-               doc: "Row selection: a lambda mapping each row to its id turns the feature ON - a leading checkbox " \
-                    "column (select-all with a real indeterminate middle state, shift ranges, count announcements) " \
-                    "whose checkboxes ARE the form value (selection_name[], plain checkboxes with no JS). Pair with " \
-                    "the action-bar block for bulk actions."
+               doc: "Row selection: a lambda mapping each row to its id turns the feature ON - a leading column " \
+                    "of Poetry Checkboxes (select-all with a real indeterminate middle state, shift ranges, count " \
+                    "announcements) whose native inputs ARE the form value (selection_name[], the row's id when " \
+                    "checked). Pair with the action-bar block for bulk actions."
         option :selection_name, :string, default: "selected_ids",
                                          doc: "The checkbox field name; selected row ids post as selection_name[]."
+        option :select_on_row_click, :boolean, default: false,
+                                               doc: "With selectable:, a click anywhere on a row toggles its " \
+                                                    "checkbox (Shift ranges as a Shift click on the box does); a " \
+                                                    "click on a link, button, field or other control in the row " \
+                                                    "keeps its own job, and the checkbox stays the row's keyboard " \
+                                                    "and screen-reader path. ArgumentError without selectable:."
 
         part "data-table", "Root surface - toolbar, table, and pagination footer stack here"
         part "data-table-toolbar", "The row above the table holding the filter form - " \
@@ -122,21 +134,28 @@ module Poetry
         part "data-table-footer", "The Pagination row - renders when total: is more than one page"
         # The selection checkboxes (selectable: only) render INSIDE the
         # composed Table's root, so ownership attributes them to Table
-        # (the NumberField-stepper precedent) - prose, not parts:
-        # data-slot="data-table-select-all" is the header checkbox (the
-        # controller drives its INDETERMINATE middle state as a property);
-        # data-slot="data-table-select-row" is one row's checkbox - THE
-        # form value (selection_name[], value from the selectable: lambda);
-        # the controller mirrors aria-selected/data-selected onto rows.
+        # (the NumberField-stepper precedent) - prose, not parts. Each is
+        # Poetry's Checkbox (button[role=checkbox] + its native input, the
+        # theme's cn-checkbox look) with its slot renamed:
+        # data-slot="data-table-select-all" is the header box (visual-only;
+        # the controller sets it checked, unchecked or indeterminate
+        # through the box's own controller); data-slot="data-table-select-row"
+        # is one row's box, whose native input is THE form value
+        # (selection_name[], value from the selectable: lambda); the
+        # controller mirrors aria-selected/data-selected onto rows.
 
         # The structural collaborators handed in at construction.
         # @api private
         attr_reader :rows, :state, :total
 
-        # Enforces at least one declared column.
+        # Enforces at least one declared column, and row-click selection only
+        # where there is a selection.
         # @api private
         def before_render
           raise ArgumentError, "DataTable requires at least one with_column" unless columns?
+          return unless select_on_row_click && !selectable?
+
+          raise ArgumentError, "DataTable select_on_row_click: needs selectable: - there is no selection to toggle"
         end
 
         # The declared columns in order.
@@ -153,30 +172,37 @@ module Poetry
           selectable.present?
         end
 
-        # Attributes for the select-all header checkbox.
+        # The select-all header box: Poetry's Checkbox, visual-only (it
+        # submits nothing), wearing the data-table-select-all slot and the
+        # controller's all target.
         # @api private
-        def select_all_attributes
-          attrs = {
-            "type" => "checkbox", "class" => css(:checkbox),
-            "aria-label" => t("poetry.data_table.select_all")
-          }
-          element_attributes(:select_all, attrs)
+        def select_all_options
+          { label: t("poetry.data_table.select_all"), **element_attributes(:select_all, { "class" => nil }) }
         end
 
-        # Attributes for one row's selection checkbox - the form value.
+        # One row's box: Poetry's Checkbox, whose native input carries THE
+        # form value (selection_name[], the selectable: id, nothing when
+        # unchecked), wearing the data-table-select-row slot and the row
+        # wiring.
         # @api private
-        def select_row_attributes(row)
-          attrs = {
-            "type" => "checkbox", "name" => "#{selection_name}[]", "value" => selectable.call(row),
-            "class" => css(:checkbox),
-            "aria-label" => t("poetry.data_table.select_row")
+        def select_row_options(row)
+          {
+            name: "#{selection_name}[]", value: selectable.call(row).to_s, unchecked_value: nil,
+            label: t("poetry.data_table.select_row"),
+            **element_attributes(:select_row, { "class" => nil }, stimulus: :row_checkbox)
           }
-          element_attributes(:select_row, attrs, stimulus: :row_checkbox)
         end
 
         # The localized count-announcement template.
         # @api private
         def selected_count_label = t("poetry.data_table.selected_count")
+
+        # Attributes for one body row: the Table's row, with the row-click
+        # wiring when select_on_row_click: is on.
+        # @api private
+        def body_row_attributes
+          element_attributes({ "data-slot" => "table-row", "class" => Table::Style.css(:row) }, stimulus: :body_row)
+        end
 
         # Builds a URL for the given state params via the path: lambda.
         # @api private
@@ -263,7 +289,7 @@ module Poetry
           values.compact.join(" ")
         end
 
-        private :column_defs, :selectable?, :select_all_attributes, :select_row_attributes
+        private :column_defs, :selectable?, :select_all_options, :select_row_options, :body_row_attributes
         private :selected_count_label, :path_for, :head_attributes, :cell_attributes, :sort_link_options, :sort_icon
         private :filter_id, :filter_form_action, :pagination?
       end

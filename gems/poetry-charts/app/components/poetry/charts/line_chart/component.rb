@@ -6,8 +6,9 @@ module Poetry
     module LineChart
       # Renders a line chart - one stroked curve per series, no fills -
       # through the cartesian pipeline. Adds dot variants (solid
-      # series-colored dots, or per-point colors read from a data key),
-      # value labels stamped above the points, and error whiskers.
+      # series-colored dots, hollow ones, or per-point colors read from a
+      # data key), value labels stamped above the points, and error
+      # whiskers.
       #
       # @example Two series over a formatted month axis
       #   <%= poetry_chart :line, data:, config:, margin: { left: 12, right: 12 } do |c| %>
@@ -21,6 +22,7 @@ module Poetry
         include Poetry::Charts::TooltipWiring
         include Poetry::Charts::Motion
         include Poetry::Charts::Live
+        include Poetry::Charts::EdgeTickRoom
         include Poetry::Charts::ReferenceMarks
         include Poetry::Charts::ErrorBars
 
@@ -29,15 +31,25 @@ module Poetry
           "Compose from slots: with_grid / with_x_axis(data_key:) / with_line(data_key:) / with_legend.",
           "Lines default to stroke-width 2 and NO dots (the ported block look); dots: true adds them.",
           "dot_color_key: reads a per-row data key for per-point dot colors (the dots-colors block).",
+          "dot_style: :hollow draws each dot as a ring of its color around the background, as wide as the line; " \
+          "the default :filled is solid.",
           "labels: true stamps each value above its point; give the chart margin top when using it.",
           "Colors come from the config - never set stroke on a line directly.",
           "Entrance animation is on by default (source parity); animate: false for a static chart. " \
           "Reduced-motion users always get the finished chart."
         ].freeze
 
+        # How a dot is drawn: solid in its color, or a ring of it around
+        # the background.
+        DOT_STYLES = %i[filled hollow].freeze
+
         # One with_line call's captured series config.
         Series = Data.define(:key, :curve, :stroke_width, :dots, :dot_radius, :dot_color_key, :labels,
-                             :error_key, :error_width) do
+                             :error_key, :error_width, :dot_style) do
+          # dot_style: is :filled unless given.
+          # @param dot_style [Symbol] :filled or :hollow
+          def initialize(dot_style: :filled, **) = super
+
           # The cartesian pipeline contract (lines never stack).
           def stack = nil
         end
@@ -86,7 +98,8 @@ module Poetry
              states: { "data-key" => "the series key" }
         part "chart-dots", "One series' point-dot group (dots: true)",
              states: { "data-key" => "the series key" }
-        part "chart-dot", "One point dot (<circle>)"
+        part "chart-dot", "One point dot (<circle>) - solid in its color, or with dot_style: :hollow " \
+                          "a ring of it, as wide as the line, around the background"
         part "chart-error-bars", "One series' error-whisker group (error_key:) - cap-stem-cap " \
                                  "paths in the foreground color",
              states: { "data-key" => "the series key" }
@@ -109,16 +122,22 @@ module Poetry
                                   "reads - zero chart math in the browser"
 
         renders_many :lines,
-                     doc: "A line series bound to data_key:. dots: marks each point; dot_color_key: reads per-point " \
-                          "dot colors from the row; labels: stamps each value above its point; error_key: adds " \
-                          "error whiskers.",
-                     renders: lambda { |data_key:, curve: :natural, stroke_width: 2, dots: false,
-                                       dot_radius: 3, dot_color_key: nil, labels: false, error_key: nil, error_width: 5|
+                     doc: "A line series bound to data_key:. dots: marks each point; dot_style: :hollow draws each " \
+                          "dot as a ring of its color around the background (:filled, solid, by default); " \
+                          "dot_color_key: reads per-point dot colors from the row; labels: stamps each value above " \
+                          "its point; error_key: adds error whiskers.",
+                     renders: lambda { |data_key:, curve: :natural, stroke_width: 2, dots: false, dot_radius: 3,
+                                       dot_color_key: nil, labels: false, error_key: nil, error_width: 5,
+                                       dot_style: :filled|
                        raise ArgumentError, "unknown curve #{curve.inspect}" unless CURVES.include?(curve.to_sym)
+                       unless DOT_STYLES.map(&:to_s).include?(dot_style.to_s)
+                         raise ArgumentError, "unknown dot_style #{dot_style.inspect} (filled or hollow)"
+                       end
 
                        (@series_entries ||= []) << Series.new(key: data_key.to_s, curve: curve.to_sym, stroke_width:,
                                                               dots:, dot_radius:, dot_color_key: dot_color_key&.to_s,
-                                                              labels:, error_key: error_key&.to_s, error_width:)
+                                                              labels:, error_key: error_key&.to_s, error_width:,
+                                                              dot_style: dot_style.to_sym)
                        nil
                      }
 
@@ -170,7 +189,8 @@ module Poetry
         end
 
         # Per-point dot color: the dot_color_key row value (CSS-validated),
-        # else the series color.
+        # else the series color. A solid dot is filled with it; a hollow
+        # dot's ring is drawn in it.
         # @api private
         def dot_fill(entry, marker)
           if entry.dot_color_key

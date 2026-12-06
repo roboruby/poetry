@@ -28,12 +28,19 @@ module Poetry
           "For URL-controlled disclosure without JS, render open: from params - the same markup serves both.",
           "To animate the panel's height, pass content_class: \"h-(--collapsible-panel-height) overflow-hidden " \
           "transition-[height] data-starting-style:h-0 data-ending-style:h-0\" - the controller measures the panel " \
-          "into --collapsible-panel-height while it opens or closes and sets it back to auto at rest."
+          "into --collapsible-panel-height while it opens or closes and sets it back to auto at rest.",
+          "heading_level: wraps the trigger in a heading (:h2 to :h6) where the disclosure opens a section of " \
+          "the page; the open panel is a group named by its trigger.",
+          "disabled: true locks the disclosure (a natively disabled trigger) - never disable the trigger " \
+          "alone or put disabled on the root by hand."
         ].freeze
 
         # The required slots, stated statically so static checks can flag
         # a missing trigger without rendering.
         REQUIRED_SLOTS = { trigger: "the disclosure control" }.freeze
+
+        # The closed vocabulary for the heading_level axis (the accordion's).
+        HEADINGS = %i[h2 h3 h4 h5 h6].freeze
 
         # The class the trigger slot renders - with_trigger composes a
         # Button, so callers get Button's full option contract.
@@ -43,11 +50,17 @@ module Poetry
                     doc: "The disclosure control - a composed Button (keywords are Button props), wired for you " \
                          "(aria-expanded, aria-controls).",
                     renders: lambda { |**options, &block|
+                      @trigger_id = (options.delete(:id) || options.delete("id")).presence
                       wiring = {
-                        "data-slot" => "collapsible-trigger",
+                        "id" => trigger_id, "data-slot" => "collapsible-trigger",
                         "aria-expanded" => open.to_s, "aria-controls" => content_id
-                      }.merge(stimulus_attributes_for(:trigger))
-                      composed_trigger(wiring, options, &block) ||
+                      }
+                      wiring["data-disabled"] = "" if disabled
+                      wiring.merge!(stimulus_attributes_for(:trigger))
+                      # Locked: Button's own disabled: (native on a button) on the
+                      # classic path; a composed control receives disabled in its wiring.
+                      options[:disabled] = true if disabled && !options.key?(:compose)
+                      composed_trigger(disabled ? wiring.merge("disabled" => true) : wiring, options, &block) ||
                         Button::Component.new(**wiring, **options, &block)
                     }
 
@@ -71,21 +84,36 @@ module Poetry
         option :content_class, :string,
                doc: "Class merge seam for the panel - e.g. the height animation over " \
                     "--collapsible-panel-height. Root-level class: styles the root, not the panel."
+        option :disabled, :boolean, default: false,
+                                    doc: "Locks the disclosure: the trigger is natively disabled, so the panel " \
+                                         "neither opens nor closes; data-disabled on the root and the trigger " \
+                                         "is the styling hook."
+        option :heading_level, :symbol,
+               doc: "Wraps the trigger in a heading of this level (:h2 to :h6) so the disclosure joins the " \
+                    "page outline, as an accordion's triggers do; no heading by default."
+
+        validates :heading_level, inclusion: { in: HEADINGS }, allow_nil: true
 
         part "collapsible", "The disclosure root - the state controller flips the pair here",
              states: {
                "data-open" => "expanded (server-rendered from open:; the controller flips the pair at runtime)",
-               "data-closed" => "collapsed (the server-rendered default)"
+               "data-closed" => "collapsed (the server-rendered default)",
+               "data-disabled" => "disabled: true - the disclosure is locked (styling hook; the trigger " \
+                                  "carries the native disabled attribute)"
              }
+        part "collapsible-header", "The heading heading_level: wraps the trigger in (rendered only " \
+                                   "with heading_level:)"
         part "collapsible-trigger", "The disclosure button - a composed Button - mirrors aria-expanded",
              states: {
                "data-panel-open" => "its content is open (controller-written; " \
                                     "absent while closed)",
                "data-variant" => "always - the composed Button's variant axis",
-               "data-size" => "always - the composed Button's size axis"
+               "data-size" => "always - the composed Button's size axis",
+               "data-disabled" => "disabled: true - stamped beside the native disabled attribute"
              }
-        part "collapsible-content", "The disclosure panel - stays in the DOM when closed (hidden) " \
-                                    "and rides the presence helper on entry and exit",
+        part "collapsible-content", "The disclosure panel - a role=group named by its trigger; stays " \
+                                    "in the DOM when closed (hidden) and rides the presence helper on " \
+                                    "entry and exit",
              states: {
                "data-open" => "content is open or entering",
                "data-closed" => "content is closed or animating out (hidden lands after the exit finishes)",
@@ -116,22 +144,43 @@ module Poetry
           open ? "open" : "closed"
         end
 
+        # The trigger's id - the panel's aria-labelledby target: the
+        # caller's id: on with_trigger, else one derived from the instance.
+        # @api private
+        def trigger_id
+          @trigger_id ||= "#{instance_id}-trigger"
+        end
+
         # The panel's id - the trigger's aria-controls target.
         # @api private
         def content_id
           @content_id ||= "#{instance_id}-content"
         end
 
-        # Attributes for the disclosure root.
+        # Attributes for the disclosure root: its state, and data-disabled
+        # while it is locked.
         def root_attributes
-          super({ "data-#{state}" => "" })
+          attrs = { "data-#{state}" => "" }
+          attrs["data-disabled"] = "" if disabled
+          super(attrs)
         end
 
-        # Attributes for the content panel.
+        # Attributes for the heading heading_level: wraps the trigger in.
+        # @api private
+        def header_attributes
+          { "data-slot" => "collapsible-header" }
+        end
+
+        # Attributes for the content panel: a group named by its trigger,
+        # so a screen reader entering it hears what it discloses. A group,
+        # not a region: collapsibles stack and nest (a sidebar's sections,
+        # a file tree's folders), and a region each would crowd the page's
+        # landmarks.
         # @api private
         def content_attributes
           attrs = {
-            "id" => content_id, "data-slot" => "collapsible-content", "data-#{state}" => ""
+            "id" => content_id, "role" => "group", "aria-labelledby" => trigger_id,
+            "data-slot" => "collapsible-content", "data-#{state}" => ""
           }
           attrs["class"] = content_class if content_class.present?
           attrs = element_attributes(attrs, stimulus: :content)
@@ -146,7 +195,7 @@ module Poetry
           @instance_id ||= poetry_instance_id("poetry-collapsible")
         end
 
-        private :state, :content_id, :content_attributes
+        private :state, :trigger_id, :content_id, :header_attributes, :content_attributes
       end
     end
   end

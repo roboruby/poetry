@@ -244,6 +244,58 @@ describe("poetry--core--tree", () => {
     expect(document.activeElement).toBe(el("docs"))
   })
 
+  // The server's naming: the row is named by its label alone, the chevron
+  // by its own word and that label. A toggle flips only the word, so the
+  // chevron reads "Expand Documents" after a collapse and the row's name
+  // never takes the chevron in.
+  const namedRows = `
+    <div id="tree" role="treegrid" aria-label="Files"
+         data-controller="${IDENTIFIER}"
+         data-action="keydown->${IDENTIFIER}#keydown click->${IDENTIFIER}#press">
+      <div id="documents" role="row" data-slot="tree-item" aria-labelledby="documents-label" aria-level="1"
+           aria-expanded="true" data-expanded="" tabindex="0" data-value="documents">
+        <span role="gridcell">
+          <button id="documents-toggle" type="button" tabindex="-1" data-slot="tree-item-toggle"
+                  aria-label="Collapse" aria-labelledby="documents-toggle documents-label"
+                  data-expand-label="Expand" data-collapse-label="Collapse"
+                  data-action="pointerdown->${IDENTIFIER}#pressStart click->${IDENTIFIER}#toggle"></button>
+          <span id="documents-label" data-slot="tree-item-label">Documents</span>
+        </span>
+      </div>
+      <div id="notes" role="row" data-slot="tree-item" aria-labelledby="notes-label" aria-level="2"
+           tabindex="-1" data-value="notes">
+        <span role="gridcell"><span id="notes-label" data-slot="tree-item-label">notes.txt</span></span>
+      </div>
+    </div>`
+
+  // The name aria-labelledby gives: each referenced element's aria-label
+  // when it names itself, else its text.
+  const labelledName = (element) =>
+    element.getAttribute("aria-labelledby").split(" ").map((id) => {
+      const target = el(id)
+
+      return target === element ? target.getAttribute("aria-label") : target.textContent.trim()
+    }).join(" ")
+
+  it("a toggle flips the chevron's word and leaves both names pointing at the row's label", async () => {
+    el("host").innerHTML = namedRows
+    await nextFrame()
+
+    expect([labelledName(el("documents-toggle")), labelledName(el("documents"))])
+      .toEqual(["Collapse Documents", "Documents"])
+
+    el("documents-toggle").dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }))
+
+    expect(el("documents").getAttribute("aria-expanded")).toBe("false")
+    expect([labelledName(el("documents-toggle")), labelledName(el("documents"))])
+      .toEqual(["Expand Documents", "Documents"])
+
+    el("documents").focus()
+    press(el("documents"), "ArrowRight")
+
+    expect(labelledName(el("documents-toggle"))).toBe("Collapse Documents")
+  })
+
   it("clicking an expandable row toggles it (the no-action press default)", async () => {
     await mount()
 

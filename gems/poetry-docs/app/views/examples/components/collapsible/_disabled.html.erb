@@ -1,0 +1,10 @@
+<%# disabled: true locks the disclosure: the trigger is a natively disabled
+    button, so the panel neither opens nor closes and the trigger leaves
+    the tab order. The root and the trigger carry data-disabled for your
+    own styling. %>
+<div class="w-full max-w-md">
+  <%= poetry_collapsible(disabled: true) do |collapsible| %>
+    <% collapsible.with_trigger(variant: :ghost, size: :sm) { "Gift cards" } %>
+    <div class="px-3 pt-2 text-sm text-muted-foreground">Gift cards are not available yet.</div>
+  <% end %>
+</div>

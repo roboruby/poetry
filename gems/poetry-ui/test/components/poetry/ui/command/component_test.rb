@@ -447,6 +447,16 @@ module Poetry
                        "an explicit false wins over the derived default"
         end
 
+        def test_dialog_variant_passes_show_clear_to_the_palette_before_the_close_button
+          plain = doc(render_dialog)
+          fragment = doc(render_dialog(show_clear: true, show_close_button: true))
+          row = fragment.css('[data-slot="command-input-wrapper"]').first
+
+          assert_empty plain.css('[data-slot="command-clear"]')
+          assert_equal(%w[command-search-icon command-input command-clear button],
+                       row.element_children.map { |child| child["data-slot"] })
+        end
+
         def test_dialog_variant_close_button_seats_in_the_input_row
           fragment = doc(render_dialog(show_close_button: true))
           wrapper = fragment.css('[data-slot="command-input-wrapper"]').first

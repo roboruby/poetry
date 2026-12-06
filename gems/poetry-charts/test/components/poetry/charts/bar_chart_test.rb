@@ -270,6 +270,20 @@ module Poetry
         assert_equal(%w[var(--color-chrome) var(--color-safari)],
                      html.css('[data-slot="chart-bar"]').map { |bar| bar["fill"] })
       end
+
+      # The follow-pointer example draws its bars under a grid and the
+      # months, and tells its tooltip, which names no month, to ride beside
+      # the pointer.
+      def test_the_follow_pointer_example_draws_the_bars_and_a_following_tooltip
+        html = render_preview(:tooltip_follows_pointer, from: BarChart::Preview)
+        follow = "data-poetry--charts--tooltip-follow-pointer-value"
+
+        refute_empty html.css('[data-slot="chart-grid"] line')
+        assert_equal %w[Jan Feb Mar Apr May Jun], html.css('[data-slot="chart-x-axis"] text').map(&:text)
+        assert_equal 6, html.css('[data-slot="chart-bar"][data-key="desktop"]').length
+        assert_equal ["true"], html.css("[#{follow}]").pluck(follow)
+        assert_empty html.css('[data-slot="chart-tooltip-label"]'), "hide_label: true"
+      end
     end
   end
 end

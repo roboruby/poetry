@@ -86,6 +86,23 @@ describe("tokens", () => {
     expect(spring("snappy")).toEqual({ type: "spring", stiffness: 400, damping: 40, mass: 1 })
   })
 
+  it("a spring's own numbers, as an object or in the token's shape the server writes", () => {
+    expect(spring({ stiffness: 300, damping: 60, mass: 1 })).toEqual({ type: "spring", stiffness: 300, damping: 60, mass: 1 })
+    expect(spring({ stiffness: 100, damping: 10 })).toEqual({ type: "spring", stiffness: 100, damping: 10, mass: 1 })
+    expect(spring("100 60 1")).toEqual({ type: "spring", stiffness: 100, damping: 60, mass: 1 })
+    expect(spring("100 10.5 2")).toEqual({ type: "spring", stiffness: 100, damping: 10.5, mass: 2 })
+    expect(spring({ stiffness: 100, damping: 0 })).toEqual({ type: "spring", stiffness: 100, damping: 0, mass: 1 })
+  })
+
+  it("numbers a spring cannot take raise", () => {
+    expect(() => spring({ stiffness: 0, damping: 10 })).toThrow(/unknown spring/)
+    expect(() => spring({ stiffness: 100, damping: -1 })).toThrow(/unknown spring/)
+    expect(() => spring({ stiffness: 100, damping: 10, mass: 0 })).toThrow(/unknown spring/)
+    expect(() => spring({ stiffness: "100", damping: 10 })).toThrow(/unknown spring/)
+    expect(() => spring({ stiffness: 100 })).toThrow(/unknown spring/)
+    expect(() => spring("0 10 1")).toThrow(/unknown spring/)
+  })
+
   it("an unknown token raises with its name", () => {
     expect(() => duration("glacial")).toThrow(/glacial/)
     expect(() => easing("wobbly")).toThrow(/wobbly/)

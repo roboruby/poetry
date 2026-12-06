@@ -78,6 +78,19 @@ module Poetry
           assert buttons.first.at_css("svg")
         end
 
+        # A disabled tag's row is announced disabled, not only drawn so; an
+        # enabled one says nothing of it.
+        def test_a_disabled_tags_row_says_disabled_to_assistive_technology
+          root = group(label: "Recipients", id: "to") do |tags|
+            tags.with_tag(value: "ada")
+            tags.with_tag(value: "joan", disabled: true)
+          end
+
+          assert_equal([[nil, false], ["true", true]], root.css('[data-slot="tag-group-tag"]').map do |row|
+            [row["aria-disabled"], row.key?("data-disabled")]
+          end)
+        end
+
         def test_a_named_group_posts_each_tag_and_an_unnamed_one_posts_nothing
           named = group(label: "Recipients", name: "to") do |tags|
             %w[ada grace].each { |value| tags.with_tag(value: value) }

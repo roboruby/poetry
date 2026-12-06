@@ -3,45 +3,67 @@ import { Application } from "@hotwired/stimulus"
 import { registerPoetryControllers } from "@poetry/controllers"
 
 // The table row-selection engine (the selection-manager contract,
-// checkbox-flavored): select-all with a REAL indeterminate middle state
-// over enabled rows, shift ranges off the anchor model, aria/data-selected
-// mirroring, selection-change events, and the clear-selection listener.
+// checkbox-flavored) over Poetry Checkboxes - each box a
+// button[role=checkbox] run by its own poetry--core--checked controller,
+// its native input the form value: select-all with a REAL indeterminate
+// middle state over enabled rows, shift ranges off the anchor model,
+// aria/data-selected mirroring, selection-change events, the
+// clear-selection listener, and the opt-in row click.
 
 const nextFrame = () => new Promise((resolve) => setTimeout(resolve, 0))
 
 const IDENTIFIER = "poetry--core--table-selection"
+const CHECKED = "poetry--core--checked"
 
 const el = (id) => document.getElementById(id)
 
-const row = (id, { checked = false, disabled = false } = {}) => `
+// A Poetry Checkbox as the DataTable renders it: the button wearing the
+// data-table slot and the selection wiring, its native input beside it.
+const box = (id, { slot, checked = false, disabled = false, name = null, value = null, wiring = "" }) => `
+  <button type="button" role="checkbox" id="${id}" aria-checked="${checked}" ${checked ? "data-checked" : "data-unchecked"}
+          data-component="checkbox" data-slot="${slot}" data-controller="${CHECKED}"
+          ${name ? `data-${CHECKED}-input-id-value="${id}-input"` : ""}
+          data-action="${wiring} click->${CHECKED}#toggle" ${disabled ? "disabled" : ""}>
+    <span data-slot="checkbox-indicator" ${checked ? "data-checked" : "data-unchecked"} aria-hidden="true"></span>
+  </button>
+  ${name ? `<input type="checkbox" id="${id}-input" name="${name}" value="${value}" data-slot="checkbox-input"
+                 aria-hidden="true" tabindex="-1" ${checked ? "checked" : ""} ${disabled ? "disabled" : ""}>` : ""}`
+
+const rowBox = (id, options = {}) => box(id, {
+  slot: "data-table-select-row", name: "selected_ids[]", value: id, ...options,
+  wiring: `pointerdown->${IDENTIFIER}#press keydown->${IDENTIFIER}#press poetry:checkbox:change->${IDENTIFIER}#toggled`
+})
+
+const row = (id, options = {}) => `
   <tr id="${id}-row">
-    <td>
-      <input type="checkbox" id="${id}" value="${id}" name="selected_ids[]"
-             data-slot="data-table-select-row" ${checked ? "checked" : ""} ${disabled ? "disabled" : ""}
-             data-action="pointerdown->${IDENTIFIER}#press keydown->${IDENTIFIER}#press change->${IDENTIFIER}#toggled">
-    </td>
+    <td>${rowBox(id, options)}</td>
     <td>${id}</td>
   </tr>`
 
 const tableMarkup = (rows) => `
   <div id="wrapper">
-    <div id="table" data-controller="${IDENTIFIER}">
-      <table>
-        <thead><tr><th>
-          <input type="checkbox" id="all" data-${IDENTIFIER}-target="all"
-                 data-action="change->${IDENTIFIER}#toggleAll">
-        </th><th>Name</th></tr></thead>
-        <tbody>${rows.join("\n")}</tbody>
-      </table>
-    </div>
+    <form id="form">
+      <div id="table" data-controller="${IDENTIFIER}">
+        <table>
+          <thead><tr><th>
+            ${box("all", { slot: "data-table-select-all", wiring: `poetry:checkbox:change->${IDENTIFIER}#toggleAll` })
+              .replace("data-controller", `data-${IDENTIFIER}-target="all" data-controller`)}
+          </th><th>Name</th></tr></thead>
+          <tbody>${rows.join("\n")}</tbody>
+        </table>
+      </div>
+    </form>
   </div>`
 
-const toggle = (id, { shift = false } = {}) => {
-  const box = el(id)
+// What a box says: aria-checked ("true", "false" or "mixed").
+const said = (id) => el(id).getAttribute("aria-checked")
+const isChecked = (id) => said(id) === "true"
 
-  box.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true, shiftKey: shift }))
-  box.checked = !box.checked
-  box.dispatchEvent(new Event("change", { bubbles: true }))
+// One press on a box, as a person makes it: the pointerdown the
+// selection reads Shift from, then the click the box toggles on.
+const toggle = (id, { shift = false } = {}) => {
+  el(id).dispatchEvent(new MouseEvent("pointerdown", { bubbles: true, shiftKey: shift }))
+  el(id).click()
 }
 
 describe("poetry--core--table-selection", () => {
@@ -64,7 +86,7 @@ describe("poetry--core--table-selection", () => {
     await nextFrame()
   }
 
-  it("toggling a row mirrors aria-selected/data-selected and fires selection-change", async () => {
+  it("toggling a row's box mirrors aria-selected/data-selected, fires selection-change and checks the form value", async () => {
     await mount()
 
     const changes = []
@@ -74,26 +96,51 @@ describe("poetry--core--table-selection", () => {
 
     toggle("b")
 
+    expect(isChecked("b")).toBe(true)
+    expect(el("b-input").checked).toBe(true) // the native input is the form value
+    expect(new FormData(el("form")).getAll("selected_ids[]")).toEqual(["b"])
     expect(el("b-row").hasAttribute("data-selected")).toBe(true)
     expect(el("b-row").getAttribute("aria-selected")).toBe("true")
     expect(changes.at(-1)).toEqual({ count: 1, values: ["b"] })
   })
 
-  it("select-all checks every ENABLED row; the middle state is indeterminate (a property)", async () => {
+  it("select-all checks every ENABLED row; over some rows it says mixed, and a press resolves it to all", async () => {
     await mount([row("a"), row("b", { disabled: true }), row("c")])
 
-    el("all").checked = true
-    el("all").dispatchEvent(new Event("change", { bubbles: true }))
+    toggle("all")
 
-    expect(el("a").checked).toBe(true)
-    expect(el("b").checked).toBe(false) // disabled: skipped
-    expect(el("c").checked).toBe(true)
-    expect(el("all").indeterminate).toBe(false)
+    expect(isChecked("a")).toBe(true)
+    expect(isChecked("b")).toBe(false) // disabled: skipped
+    expect(isChecked("c")).toBe(true)
+    expect(said("all")).toBe("true")
 
     toggle("c") // down to a partial selection
 
-    expect(el("all").checked).toBe(false)
-    expect(el("all").indeterminate).toBe(true)
+    expect(said("all")).toBe("mixed")
+    expect(el("all").hasAttribute("data-indeterminate")).toBe(true)
+
+    toggle("all") // mixed resolves to checked: every enabled row again
+
+    expect([isChecked("a"), isChecked("c"), said("all")]).toEqual([true, true, "true"])
+
+    toggle("all")
+
+    expect([isChecked("a"), isChecked("c"), said("all")]).toEqual([false, false, "false"])
+    expect(new FormData(el("form")).getAll("selected_ids[]")).toEqual([])
+  })
+
+  it("the header box answers a row toggle once, without fanning back out", async () => {
+    await mount([row("a"), row("b")])
+
+    const changes = []
+
+    el("wrapper").addEventListener("poetry:data-table:selection-change", (event) => changes.push(event.detail.count))
+
+    toggle("a")
+    toggle("b")
+
+    expect(said("all")).toBe("true")
+    expect(changes).toEqual([1, 2]) // one report per press, the header's echo muted
   })
 
   it("shift-click sets the whole anchor..target span to the anchor's state, skipping disabled", async () => {
@@ -102,10 +149,112 @@ describe("poetry--core--table-selection", () => {
     toggle("a") // anchor, now checked
     toggle("d", { shift: true })
 
-    expect(el("a").checked).toBe(true)
-    expect(el("b").checked).toBe(true)
-    expect(el("c").checked).toBe(false) // disabled: never ranged
-    expect(el("d").checked).toBe(true)
+    expect(isChecked("a")).toBe(true)
+    expect(isChecked("b")).toBe(true)
+    expect(isChecked("c")).toBe(false) // disabled: never ranged
+    expect(isChecked("d")).toBe(true)
+    expect(new FormData(el("form")).getAll("selected_ids[]")).toEqual(["a", "b", "d"])
+  })
+
+  describe("a row click (rowClick, wired when the host opts in)", () => {
+    // A row the click selects, with a link, a button, a field and a label
+    // of its own beside the plain text cell.
+    const clickRow = (id, options = {}) => `
+      <tr id="${id}-row" data-action="click->${IDENTIFIER}#rowClick">
+        <td>${rowBox(id, options)}</td>
+        <td id="${id}-text"><span id="${id}-words">${id} words</span></td>
+        <td>
+          <a id="${id}-link" href="#${id}"><span id="${id}-link-text">open</span></a>
+          <button type="button" id="${id}-button">edit</button>
+          <input type="text" id="${id}-field">
+          <label id="${id}-label">note</label>
+          <span id="${id}-menu" role="button" tabindex="0">more</span>
+        </td>
+      </tr>`
+
+    const click = (id, options = {}) =>
+      el(id).dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, ...options }))
+
+    it("toggles the row's box, mirrors the row and announces through the same change path", async () => {
+      await mount([clickRow("a"), clickRow("b")])
+
+      const changes = []
+      const nativeChanges = []
+
+      el("wrapper").addEventListener("poetry:data-table:selection-change", (event) => changes.push(event.detail))
+      el("wrapper").addEventListener("change", (event) => nativeChanges.push(event.target.id))
+
+      click("b-words")
+
+      expect(isChecked("b")).toBe(true)
+      expect(el("b-row").getAttribute("aria-selected")).toBe("true")
+      expect(changes.at(-1)).toEqual({ count: 1, values: ["b"] })
+      expect(nativeChanges).toEqual(["b-input"]) // the form hears a real change, once
+
+      click("b-text")
+
+      expect(isChecked("b")).toBe(false)
+      expect(el("b-row").hasAttribute("data-selected")).toBe(false)
+    })
+
+    it("a click on a link, button, field, label or other control in the row keeps its own job", async () => {
+      await mount([clickRow("a")])
+
+      for (const id of ["a-link-text", "a-link", "a-button", "a-field", "a-label", "a-menu"]) {
+        click(id)
+        expect(isChecked("a"), id).toBe(false)
+      }
+    })
+
+    it("a click on the box itself toggles it once, not twice", async () => {
+      await mount([clickRow("a")])
+
+      el("a").click()
+
+      expect(isChecked("a")).toBe(true)
+      expect(el("a-row").hasAttribute("data-selected")).toBe(true)
+    })
+
+    it("Shift ranges from the anchor, as a Shift press on the box does, and disabled rows stay out", async () => {
+      await mount([clickRow("a"), clickRow("b"), clickRow("c", { disabled: true }), clickRow("d")])
+
+      click("a-words")
+      click("d-words", { shiftKey: true })
+
+      expect(["a", "b", "c", "d"].map(isChecked)).toEqual([true, true, false, true])
+
+      click("c-words") // a disabled row's click selects nothing
+      expect(isChecked("c")).toBe(false)
+    })
+
+    it("a click another handler already claimed, or one that ends a text selection, selects nothing", async () => {
+      await mount([clickRow("a")])
+
+      el("a-words").addEventListener("click", (event) => event.preventDefault(), { once: true })
+      click("a-words")
+      expect(isChecked("a")).toBe(false)
+
+      const range = document.createRange()
+      range.selectNodeContents(el("a-words"))
+      window.getSelection().removeAllRanges()
+      window.getSelection().addRange(range)
+
+      click("a-words")
+      expect(isChecked("a")).toBe(false)
+
+      window.getSelection().removeAllRanges()
+      click("a-words")
+      expect(isChecked("a")).toBe(true)
+    })
+
+    it("rows without the wiring keep selecting by their box alone", async () => {
+      await mount()
+
+      el("b").closest("tr").querySelector("td:last-child")
+        .dispatchEvent(new MouseEvent("click", { bubbles: true }))
+
+      expect(isChecked("b")).toBe(false)
+    })
   })
 
   it("clear-selection bubbling from anywhere in the wrapper empties everything", async () => {
@@ -118,9 +267,10 @@ describe("poetry--core--table-selection", () => {
       new CustomEvent("poetry:data-table:clear-selection", { bubbles: true })
     )
 
-    expect(el("a").checked).toBe(false)
-    expect(el("b").checked).toBe(false)
+    expect(isChecked("a")).toBe(false)
+    expect(isChecked("b")).toBe(false)
+    expect(el("a-input").checked).toBe(false)
     expect(el("a-row").hasAttribute("data-selected")).toBe(false)
-    expect(el("all").indeterminate).toBe(false)
+    expect(said("all")).toBe("false")
   })
 })

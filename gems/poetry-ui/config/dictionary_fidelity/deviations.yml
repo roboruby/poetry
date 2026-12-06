@@ -302,7 +302,7 @@ button-group:
 calendar:
   poetry_slots:
     reason: 'Poetry''s calendar anatomy (no react-day-picker): every part is poetry''s
-      own.'
+      own, the range description (calendar-selection) among them.'
     list:
     - calendar-caption
     - calendar-caption-label
@@ -313,6 +313,7 @@ calendar:
     - calendar-dropdown-value
     - calendar-grid
     - calendar-nav
+    - calendar-selection
     - calendar-week
     - calendar-week-number
     - calendar-weekday
@@ -523,8 +524,9 @@ combobox:
 command:
   poetry_slots:
     reason: 'Poetry''s engine parts: the group heading, item text wrapper, search
-      glyph, loading and status regions.'
+      glyph, loading and status regions, and the show_clear: button.'
     list:
+    - command-clear
     - command-group-heading
     - command-item-text
     - command-loading
@@ -1293,9 +1295,11 @@ sidebar:
       - transition-[width,height,padding]
 slider:
   poetry_slots:
-    reason: The tooltip anchor poetry stamps on the thumb.
+    reason: The tooltip anchor poetry stamps on the thumb, and the value readout (show_value:),
+      which the source slider does not draw.
     list:
     - slider-anchor
+    - slider-value
   slots:
     slider:
       reason: Poetry's slider emits data-orientation (the classic vocabulary); the

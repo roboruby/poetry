@@ -3,6 +3,7 @@ import { useListen } from "@poetry/controllers/behaviors/listen"
 import { useOverlay } from "@poetry/controllers/behaviors/overlay"
 import { useTypeahead } from "@poetry/controllers/behaviors/typeahead"
 import { collectionItems } from "@poetry/controllers/helpers/collection"
+import { nameListboxByLabels } from "@poetry/controllers/helpers/listbox_name"
 import { teardown } from "@poetry/controllers/helpers/scope"
 import { setState } from "@poetry/controllers/helpers/state"
 import { typeaheadLabel } from "@poetry/controllers/helpers/typeahead"
@@ -111,6 +112,8 @@ export default class SelectController extends Controller {
     const content = this.#content()
 
     if (content) this.#wireContent(content)
+
+    this.#nameListbox()
 
     // The placeholder: the value display's data-placeholder attribute when
     // given (survives a valued server render), else the empty-value display
@@ -381,7 +384,21 @@ export default class SelectController extends Controller {
   // --- open / close ---
 
   #show(reason, { seed = null } = {}) {
+    // Named before it shows: a morph since the last open puts the server's
+    // naming back.
+    this.#nameListbox()
     this.#overlay.show(reason, { seed })
+  }
+
+  /**
+   * Names the listbox by the field's label, as the trigger is named (the
+   * select-only combobox pattern), never by the trigger's text, which is
+   * the value or the placeholder. A caller's aria-label or aria-labelledby
+   * reaches the listbox from the server; a label[for] naming the trigger
+   * is referenced here (helpers/listbox_name).
+   */
+  #nameListbox() {
+    nameListboxByLabels(this.#trigger(), this.#content()?.querySelector(VIEWPORT_SELECTOR))
   }
 
   // The open microtask: drop a closed-trigger search (its live buffer

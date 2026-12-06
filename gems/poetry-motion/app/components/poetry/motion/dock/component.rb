@@ -36,7 +36,7 @@ module Poetry
               register
               value :magnification
               value :distance
-              value :spring
+              value :spring, from: :spring_value
             end
           end
         end

@@ -112,6 +112,33 @@ module Poetry
           assert_empty disabled.call
         end
 
+        def test_the_calendars_heading_weeks_weekdays_outside_days_and_today_reach_it_each_alone
+          calendar = lambda do |**given|
+            render_inline(Component.new(name: "d", month: "2026-02-01", **given)).at_css('[data-slot="calendar"]')
+          end
+          plain = calendar.call
+
+          assert_equal "div", plain.at_css('[data-slot="calendar-caption"]').name, "the calendar's own defaults"
+          assert_empty plain.css('[data-slot="calendar-week"][hidden]')
+          assert_equal "Su", plain.at_css('[data-slot="calendar-weekday"]').text.strip
+          assert_empty plain.css('[data-slot="calendar-day"][data-outside][disabled]')
+          assert_nil plain["data-poetry--core--calendar-today-value"]
+
+          assert_equal "h3", calendar.call(heading_level: :h3).at_css('[data-slot="calendar-caption"]').name
+          assert_equal 2, calendar.call(fixed_weeks: false).css('[data-slot="calendar-week"][hidden]').size,
+                       "February 2026 needs four weeks"
+          assert_equal "S", calendar.call(weekday_format: :narrow).at_css('[data-slot="calendar-weekday"]').text.strip
+          outside = calendar.call(outside_days: :disabled).css('[data-slot="calendar-day"][data-outside]')
+
+          assert(outside.any? && outside.all? { |day| day.key?("disabled") })
+          pinned = calendar.call(mode: :range, today: Date.new(2026, 2, 10))
+
+          assert_equal "2026-02-10", pinned["data-poetry--core--calendar-today-value"]
+          assert_equal(%w[2026-02-10], pinned.css("[data-today]").map { |day| day["data-date"] })
+          assert_raises(ArgumentError) { calendar.call(weekday_format: :long) }
+          assert_raises(ArgumentError) { calendar.call(heading_level: :h1) }
+        end
+
         def test_a_range_with_one_end_selects_that_day_and_posts_it_as_the_start
           html = render_inline(Component.new(name: "stay", mode: :range, value: ["2026-06-09"]))
 

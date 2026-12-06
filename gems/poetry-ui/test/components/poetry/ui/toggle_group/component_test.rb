@@ -144,6 +144,20 @@ module Poetry
           end
         end
 
+        # The group says disabled to assistive technology, not only its
+        # items: the radiogroup of a single group and the toolbar of a
+        # multiple one alike.
+        def test_a_disabled_group_is_announced_disabled_whatever_its_role
+          said = %i[single multiple].map do |type|
+            root = doc(render_group(type: type, disabled: true)).at_css('[data-slot="toggle-group"]')
+            root.to_h.values_at("role", "aria-disabled")
+          end
+          plain = doc(render_group).at_css('[data-slot="toggle-group"]')
+
+          assert_equal [%w[radiogroup true], %w[toolbar true]], said
+          refute plain.key?("aria-disabled")
+        end
+
         def test_a_disabled_item_is_marked_for_the_roving_filter
           html = render_group(type: :single) do |group|
             group.with_item(value: "a") { "A" }

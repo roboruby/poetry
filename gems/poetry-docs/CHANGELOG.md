@@ -61,6 +61,8 @@
 - Pages for poetry-solar and poetry-blode under /icons; an icon set with an attribution gets an Attribution section with its visible credit line.
 - The AG-UI Relay demo page has a States example: the relay's own rows for a turn with image and document attachments, a tool result made of content parts, a call the person declined, a subagent that failed, a run the agent cancelled, and a stream the page stopped reading, each built from real AG-UI 1.0 events.
 - The AG-UI Relay guide covers what a message carries (metadata, subagent attribution, encrypted reasoning, a run's usage and unanswered calls), a frontend tool that asks first (`confirm: true`, the approval prompt, `decline_client_tool`), and stopping a run (`transcript.truncate` against a cancelled outcome); the recipe passes `approval:` and truncates a stream that broke off. The llms mirror says the same.
+- Four examples: Command `show_clear:` (`with_clear`), Popover `title_tag: :h2` (`heading_title`), Collapsible `heading_level: :h3` (`heading`) and `disabled: true` (`disabled`).
+- The Slider page's With value and Thumb alignment examples (`show_value:`, `thumb_alignment: :edge`), and the Data Table page's Select on row click example.
 
 ### Changed
 
@@ -92,6 +94,9 @@
 - Agent activity rows show a user's images and documents as Attachment chips, a tool result's images beside its text output instead of base64 in a code block, a declined call as denied rather than failed, a subagent's work nested under a step naming it, and a waiting step in a cancelled or broken-off run as stopped, with a Marker saying so, instead of running forever.
 - The AG-UI Relay guide and its llms mirror speak AG-UI 1.0: the resume sample answers an interrupt with `status: "resolved"` and the decision in the payload (`cancelled` abandons it), user and tool messages take content parts, a reasoning message renders as its own row and travels back in `messages_for_input`, and `Transcript#runs` keeps every run. The recipe records the user's turn with `transcript.add_message` before each run (it used to send only the new message, so later runs lost the conversation), the relay removes a row a snapshot drops (`remove_targets:`), and the Interrupts section says real interrupts often carry no `message`.
 - The CodeBlock wrap example logs a redirect to a signed URL, a token with no break point, so it shows `wrap: true` breaking one.
+- The accessibility page says what an invalid checkbox or radio group and a disabled radio or toggle group announce, how a tree's rows and their toggles are named, and that a toolbar's separators are announced.
+- The Slider page's Range and Vertical examples word their thumbs with a format string (`"$%{value}"`, `"%{value}%"`), which follows the thumb as it moves.
+- The Data Table guide's Row selection section covers `select_on_row_click:` and says the boxes are Poetry's Checkbox.
 
 ### Fixed
 

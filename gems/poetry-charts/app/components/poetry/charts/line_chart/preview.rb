@@ -62,6 +62,16 @@ module Poetry
           end
         end
 
+        # Hollow dots (dot_style: :hollow): a ring of the series color,
+        # as wide as the line, around the background.
+        def dots_hollow
+          render_component(data: DATA, config: ONE, id: "line-dots-hollow", margin: MARGIN) do |chart|
+            chart.with_grid
+            chart.with_x_axis(data_key: :month, tick_formatter: ->(v) { v[0, 3] })
+            chart.with_line(data_key: :desktop, dots: true, dot_radius: 4, dot_style: :hollow)
+          end
+        end
+
         def label
           render_component(data: DATA, config: ONE, id: "line-label",
                            margin: { top: 20, left: 12, right: 12 }) do |chart|
@@ -83,6 +93,18 @@ module Poetry
             chart.with_reference_line(y: 204, label: "avg")
             chart.with_reference_area(y1: 280, y2: 320, label: "goal")
             chart.with_tooltip
+          end
+        end
+
+        # The tooltip rides beside the pointer as it moves (follow_pointer:)
+        # instead of sitting beside the hovered month.
+        def tooltip_follows_pointer
+          render_component(data: DATA, config: TWO, id: "line-follow", margin: MARGIN) do |chart|
+            chart.with_grid
+            chart.with_x_axis(data_key: :month, tick_formatter: ->(v) { v[0, 3] })
+            chart.with_line(data_key: :desktop)
+            chart.with_line(data_key: :mobile)
+            chart.with_tooltip(follow_pointer: true)
           end
         end
 

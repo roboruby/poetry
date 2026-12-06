@@ -180,6 +180,17 @@ module Poetry
           assert(items.all? { |item| item["aria-invalid"] == "true" })
         end
 
+        # The radiogroup itself says invalid and disabled, not only its
+        # radios, so the group is announced with its state on entry.
+        def test_an_invalid_or_disabled_group_says_so_on_the_radiogroup_too
+          said = [{ invalid: true }, { disabled: true }, { invalid: true, disabled: true }].map do |given|
+            root = doc(render_group(**given)).at_css('[role="radiogroup"]')
+            root.to_h.values_at("aria-invalid", "aria-disabled")
+          end
+
+          assert_equal [["true", nil], [nil, "true"], %w[true true]], said
+        end
+
         def test_source_exact_classes_land_on_root_item_indicator_and_dot
           fragment = doc(render_group(value: "monthly"))
 
@@ -277,7 +288,9 @@ module Poetry
             group.with_item(value: "monthly", label: "Monthly")
           end.to_html).css('[data-slot="radio-group"]').first
 
-          assert_empty(%w[aria-required aria-label data-disabled].select { |name| root.key?(name) })
+          assert_empty(%w[aria-required aria-label aria-invalid aria-disabled data-disabled].select do |name|
+            root.key?(name)
+          end)
           item = root.at_css('[data-slot="radio-group-item"]')
 
           assert_empty(%w[aria-invalid disabled data-disabled].select { |name| item.key?(name) })

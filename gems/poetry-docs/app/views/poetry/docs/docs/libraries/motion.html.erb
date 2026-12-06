@@ -133,6 +133,9 @@
       <p>
         Durations, easings and springs are theme tokens. Effects take their names
         (<code>spring: :snappy</code>), and you override them like any other token.
+        When an effect has to match one exact spring, give it the numbers instead:
+        <code>spring: { stiffness: 100, damping: 60 }</code>, with a mass of 1 when you
+        leave it out. The spring behavior in your own controller takes the same numbers.
       </p>
     <% end %>
     <%= poetry_code_block(code: tokens_source, language: "css", label: "Tokens") %>

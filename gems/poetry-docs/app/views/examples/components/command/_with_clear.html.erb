@@ -1,0 +1,11 @@
+<%# show_clear: true puts a clear button in the input row. It shows once
+    text is typed; pressing it empties the input, brings every item back
+    and leaves focus in the input. It is off by default, and it works the
+    same inside poetry_command_dialog. %>
+<%= poetry_command(placeholder: "Type a command or search...",
+                   "aria-label": "Command palette", show_clear: true,
+                   class: "w-full max-w-md rounded-lg border shadow-md") do |command| %>
+  <% command.with_item(value: "calendar") { "Calendar" } %>
+  <% command.with_item(value: "emoji") { "Search Emoji" } %>
+  <% command.with_item(value: "settings") { "Settings" } %>
+<% end %>

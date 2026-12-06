@@ -1,0 +1,11 @@
+<%# show_value: draws the value above the track's end: an <output> for the
+    thumbs that the slider rewrites on every move, a range as "low–high".
+    value_text: as a format string ("$%{value}") words the readout and
+    each thumb's aria-valuetext alike, and keeps wording them as they move. %>
+<div class="mx-auto grid w-full max-w-xs gap-10 pt-6">
+  <%= poetry_slider(name: "opacity", value: 40, label: "Opacity", value_text: "%{value}%",
+                    show_value: true) %>
+  <%= poetry_slider(name: "price_range", values: [200, 800], min: 0, max: 1000, step: 10,
+                    label: ["Minimum price", "Maximum price"], value_text: "$%{value}",
+                    show_value: true) %>
+</div>

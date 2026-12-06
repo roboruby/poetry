@@ -115,6 +115,21 @@ module Poetry
         assert_equal(%w[0 1 2], html.css('[data-slot="chart-bar"]').map { |bar| bar["data-index"] })
       end
 
+      # The follow-pointer example draws the visitors' bars and the trend's
+      # dotted line under a grid and the months, and tells its tooltip to
+      # ride beside the pointer.
+      def test_the_follow_pointer_example_draws_bars_a_dotted_trend_and_a_following_tooltip
+        html = render_preview(:tooltip_follows_pointer, from: ComposedChart::Preview)
+        follow = "data-poetry--charts--tooltip-follow-pointer-value"
+
+        refute_empty html.css('[data-slot="chart-grid"] line')
+        assert_equal %w[Jan Feb Mar Apr May Jun], html.css('[data-slot="chart-x-axis"] text').map(&:text)
+        assert_equal 6, html.css('[data-slot="chart-bar"][data-key="visitors"]').length
+        assert_equal %w[trend], html.css('[data-slot="chart-line"]').pluck("data-key")
+        assert_equal 6, html.css('[data-slot="chart-dots"][data-key="trend"] [data-slot="chart-dot"]').length
+        assert_equal ["true"], html.css("[#{follow}]").pluck(follow)
+      end
+
       def test_the_helper_dispatches_composed
         html = vc_test_controller.view_context.poetry_chart(
           :composed, data: DATA, config: CONFIG, id: "c"

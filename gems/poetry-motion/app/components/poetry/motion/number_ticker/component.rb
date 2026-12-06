@@ -35,7 +35,7 @@ module Poetry
               value :from, from: :from_number
               value :locale, from: :locale_string, if: -> { locale.present? }
               value :format, from: :format_json, if: -> { number_format.present? }
-              value :spring
+              value :spring, from: :spring_value
               value :trigger
               value :delay, if: -> { delay.positive? }
               value :animate, false, unless: :animate

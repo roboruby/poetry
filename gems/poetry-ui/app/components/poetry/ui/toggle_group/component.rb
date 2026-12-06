@@ -115,7 +115,8 @@ module Poetry
                                         "borders); >0 = free-standing items separated by that gap step."
         option :orientation, :symbol, default: :horizontal,
                                       doc: "The roving axis; :vertical stacks the items and flips the arrow keys."
-        option :disabled, :boolean, default: false, doc: "Disables every item in the group."
+        option :disabled, :boolean, default: false,
+                                    doc: "Disables every item in the group and marks the group itself aria-disabled."
         option :label, :string,
                doc: "The group's accessible name (aria-label) - a nameless radiogroup/toolbar logs a lint warning."
 
@@ -200,7 +201,12 @@ module Poetry
             "data-orientation" => orientation, "style" => "--gap: #{spacing}"
           }
           attrs["aria-label"] = label if label.present?
-          attrs["data-disabled"] = "" if disabled
+          # The group says it is disabled as well as each item, so a screen
+          # reader entering it hears the state once for the whole set.
+          if disabled
+            attrs["aria-disabled"] = "true"
+            attrs["data-disabled"] = ""
+          end
           super(attrs)
         end
 

@@ -65,6 +65,10 @@
 - `poetry check` gains two upload rules: `upload-immediate-without-direct-upload` (an error: a FileInput with `upload: :immediate` and no `direct_upload: true` or `direct_upload_url:`) and `direct-upload-unpinned` (a warning: direct uploads in a host whose `config/importmap.rb` does not pin `@rails/activestorage`); the runner reads the host's pins once per root.
 - A tool may declare what it answers: `output_schema:` takes a complete JSON Schema for the action's return value and projects as the tool's `outputSchema` (WebMCP's member of 2026-11-02), beside `inputSchema`, only when declared.
 - A tool declares the specification's other two hints: `consequential: true` (`annotations.consequentialHint`, an effect that is significant, real-world or hard to undo, which an agent confirms before calling) and `debugging: true` (`annotations.debugging`, a developer tool kept out of end-user agents). Every projection carries all four hints, and llms.txt, the MCP server and the docs name the ones a tool sets.
+- The calendar controller's `today`, `fixedWeeks`, `outsideDays`, `dayNames`, `dayLabelFormat` and `rangeDescription` values, and its `previousButton`, `nextButton` and `selection` targets: the server's today, the weeks and outside days of Calendar's options, the locale's day names and name format, and range mode's description.
+- `clear` and `holdFocus` on the command controller, the actions of Command's `show_clear:` button. The controller shows the button while the input holds text and hides it while the input is empty.
+- The slider controller's `valueText` value (a format holding `%{value}`) words each thumb's `aria-valuetext` and the new `output` target on every move, and `thumbAlignment: "edge"` reads the pointer over the track less one thumb, measured once per press.
+- The table-selection controller's `rowClick` action, for a body row: it presses the row's box, Shift included, unless the click lands on a control in the row, the box is disabled, the click was already handled, or it ends a text selection.
 
 
 ### Changed
@@ -75,6 +79,7 @@
 - A dialog closes when a form inside it submits successfully (`turbo:submit-end` with `success`): the redirect back is a morph refresh, and the morph guard would otherwise keep open the dialog the client opened. A failed submission re-renders inside it, so it stays; a form outside the panel does not close it. Sheet and Drawer inherit it.
 - `tokens/aliases.css` drops its two CodeBlock rules (the zero line-height that hid rouge's newline boxes and the copy button's painted surface): the new code-block anatomy needs neither.
 - The released gem serves its JavaScript minified. The release writes a minified copy of `app/javascript` into `dist/javascript`, file for file with a source map beside each, and the engine serves that tree through Propshaft and the importmap whenever the gem carries it; a checkout or a path gem serves source. The pins, the specifiers and the npm package are unchanged. On the docs site a cold page fetches about 105 KB of poetry-core JavaScript gzipped instead of 258 KB, and first paint on a throttled mobile profile comes about 0.8 s sooner.
+- The table-selection controller runs over Poetry Checkboxes. It hears `poetry:checkbox:change` and writes every box through the box's own checked controller (the input first, a real change event, `aria-checked` with the checked attributes), the checkbox group's recipe with Shift ranges, the row click and the announcements on top.
 
 ### Fixed
 
@@ -96,6 +101,21 @@
 - `poetry:rename` did not rename an icon declared in Ruby or in a template's data: that warning carried no subject for the rename to act on. It does now.
 - Enter on a Tree row whose label is a link follows the link. The link rides `tabindex="-1"`, since the row is the tab stop, so a keyboard had no way to it: Enter toggled a parent and did nothing on a leaf. A parent that is a link follows it too, and still folds with the arrow keys.
 - `renderable-reader` says what is true of Rails now. It read that from Rails 8.2 every render in a view goes through the renderer, which Rails main did for a time and stopped doing on 2026-10-30 (rails/rails#59447). A render from a controller goes through it, on every Rails, and the finding says so.
+- The calendar controller's today is the browser's local date. It took the UTC date, so in the evening west of Greenwich it marked tomorrow. A page that gave no `today` has the server's mark moved to the local date on connect.
+- After a month change the calendar controller renames the days it re-dates, and the grid. The day buttons kept the old month's names.
+- The calendar controller refuses a turn past `min` or `max`: the arrow goes `aria-disabled`, and PageUp and PageDown stop at the edge.
+- PageUp and PageDown move focus to the same day a month away, clamped to the month's length and to `min`/`max`. Focus stayed on the button, re-dated under it.
+- After a turn by the arrows, Tab lands on the chosen day, else today, else the month's first day in reach. Before, the tab stop stayed where the old month had it.
+- A day's `aria-disabled` follows `disabled` as the calendar controller re-renders.
+- The date field controller marks each segment `aria-invalid="true"` while the field's input is invalid (the form builder's error or an explicit `invalid:`), so the segment a reader is on says invalid. Only the hidden input said so before.
+- Typing an hour into an empty twelve-hour time or date-time field fills AM/PM with the AM the segment shows, so 9, 30 and Tab gives 9:30 AM. The field used to be left with no value until AM/PM was set by hand. An arrow that lands an empty hour on the placeholder takes the placeholder's half of the day with it (12 PM for the noon default).
+- The AM/PM segment's `aria-valuetext` is its name, "AM" or "PM", where it was 0 or 1.
+- The number field controller says a value an arrow key, Home, End, the wheel or a stepper sets through the shared polite live region, once a burst of steps has settled, with a true minus sign. The visible input is a textbox, which a reader does not read again when a key changes it. Typing and leaving the field say nothing.
+- The number field controller names each stepper after its field from the input's own name (`aria-labelledby`, then `aria-label`, then its label), filling the `stepperLabels` templates the component sends.
+- The select controller names the open listbox by the `label[for]` that names its trigger, giving the label an id when it has none, on connect and again before each open. The list used to take the trigger's text, the placeholder or the value, as its name.
+- The search field controller keeps the clear button for a disabled field with a value; it hid it.
+- The combobox and autocomplete controllers name their listbox by the `label[for]` naming the field, as the select controller does, through one helper (`helpers/listbox_name.js`). The combobox's list was named "Commands"; the autocomplete's had no name.
+- The slider controller rewrites `aria-valuetext` as a thumb moves; it rewrote only `aria-valuenow`. With no `valueText` the server's words stay while the thumb stands at the value they were written for and are removed once it moves.
 
 ## [0.1.13] - 2026-10-13
 

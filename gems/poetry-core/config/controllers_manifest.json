@@ -81,6 +81,7 @@
     "classes": [],
     "methods": [
       "blurred",
+      "connect",
       "disconnect",
       "focus",
       "input",
@@ -95,6 +96,7 @@
     ],
     "method_docs": {
       "blurred": "The focusout action: closes, unless focus moved into the popup (an item click commits first - the body comment).",
+      "connect": "Names the listbox by the field's label when a label[for] names the input (helpers/listbox_name); a label: or aria name given to the component reaches the listbox from the server.",
       "disconnect": "Closes an open popup so its state never outlives the controller.",
       "focus": "The focus action: opens pre-typing when openOnFocus allows.",
       "input": "The input action: re-filters the list and opens.",
@@ -104,13 +106,16 @@
     }
   },
   "poetry--core--calendar": {
-    "doc": "The Calendar engine, decided OWN-THE-ENGINE: no date-picker library (a heavy JS dep). The month grid is SERVER-RENDERED (Ruby Date math) so a no-JS page shows a valid calendar; this controller adds month navigation (regenerating the 42-cell grid from plain Date math - reusing the day button DOM, no innerHTML churn), single-date selection (writing the hidden input + the data-selected/aria vocabulary), and roving arrow-key focus over the days. Selection is a real form value; the DatePicker composes this inside a Popover.\n\nRange mode: mode=\"range\" swaps the click path for a transcription of an MIT-licensed range-selection algorithm (source and license in THIRD_PARTY_NOTICES.md) and the reflection for the range vocabulary (data-range-start/middle/end - dictionary classes that shipped inert until range mode). The form value is TWO hidden inputs (name[start]/name[end] - the wire shape is poetry's). The transcribed semantics hold exactly: an incomplete start-only pick renders as a plain selected single day; the range vocabulary appears only once the range completes.\n\nDropdown caption (caption_layout: :dropdown), the invisible-select overlay pattern: each [data-calendar-unit=month|year] wrapper holds a visible text label (calendar-dropdown-value) with the real select stretched invisibly over it - #jump reads the selects, #render reflects navigation back into both select values AND label text (no caption target in that mode). Week numbers: one role=rowheader per week; each row's Thursday decides the ISO number (matches Ruby Date#cweek under any week_start).\n\nStill deferred: multiple months.",
+    "doc": "The Calendar engine, decided OWN-THE-ENGINE: no date-picker library (a heavy JS dep). The month grid is SERVER-RENDERED (Ruby Date math) so a no-JS page shows a valid calendar; this controller adds month navigation (regenerating the 42-cell grid from plain Date math - reusing the day button DOM, no innerHTML churn), single-date selection (writing the hidden input + the data-selected/aria vocabulary), and roving arrow-key focus over the days. Selection is a real form value; the DatePicker composes this inside a Popover.\n\nRange mode: mode=\"range\" swaps the click path for a transcription of an MIT-licensed range-selection algorithm (source and license in THIRD_PARTY_NOTICES.md) and the reflection for the range vocabulary (data-range-start/middle/end - dictionary classes that shipped inert until range mode). The form value is TWO hidden inputs (name[start]/name[end] - the wire shape is poetry's). The transcribed semantics hold exactly: an incomplete start-only pick renders as a plain selected single day; the range vocabulary appears only once the range completes.\n\nDropdown caption (caption_layout: :dropdown), the invisible-select overlay pattern: each [data-calendar-unit=month|year] wrapper holds a visible text label (calendar-dropdown-value) with the real select stretched invisibly over it - #jump reads the selects, #render reflects navigation back into both select values AND label text (no caption target in that mode). Week numbers: one role=rowheader per week; each row's Thursday decides the ISO number (matches Ruby Date#cweek under any week_start).\n\nWhat it keeps true as the month changes: each day's accessible name (its full date with the weekday, from the server's strftime format and localized names), the grid's name (the month shown), the arrows' aria-disabled (a turn that can reach no day between min and max is refused), the rows the month needs (fixedWeeks false hides the others) and the neighbouring months' days disabled (outsideDays \"disabled\"). Today is the browser's local date unless the server gave one. In range mode the selection target (the grid's aria-describedby) says the chosen range as it changes.\n\nStill deferred: multiple months.",
     "targets": [
       "caption",
       "day",
       "endInput",
       "grid",
       "input",
+      "nextButton",
+      "previousButton",
+      "selection",
       "startInput"
     ],
     "values": {
@@ -148,6 +153,20 @@
         "type": "String",
         "doc": "The latest selectable date as ISO; later days are disabled."
       },
+      "today": {
+        "type": "String",
+        "doc": "The server's today as ISO, only when the page pinned one; empty, today is the browser's local date."
+      },
+      "fixedWeeks": {
+        "type": "Boolean",
+        "default": true,
+        "doc": "Six week rows in every month (true), or only the rows the month needs."
+      },
+      "outsideDays": {
+        "type": "String",
+        "default": "selectable",
+        "doc": "\"selectable\" keeps the neighbouring months' days live; \"disabled\" disables them."
+      },
       "monthNames": {
         "type": "Array",
         "default": [
@@ -165,6 +184,29 @@
           "December"
         ],
         "doc": "The localized month names, handed down by the SERVER (Ruby I18n) so the JS caption needs no Intl - correct under app locale AND in the Intl-less dommy engine. English is the fallback."
+      },
+      "dayNames": {
+        "type": "Array",
+        "default": [
+          "Sunday",
+          "Monday",
+          "Tuesday",
+          "Wednesday",
+          "Thursday",
+          "Friday",
+          "Saturday"
+        ],
+        "doc": "The localized day names, Sunday first, from the server like the month names."
+      },
+      "dayLabelFormat": {
+        "type": "String",
+        "default": "%A, %B %-d, %Y",
+        "doc": "A day's accessible name as strftime (the server's locale format): %A, %B, %d, %-d, %e, %m, %-m, %Y and %% are read, anything else is kept."
+      },
+      "rangeDescription": {
+        "type": "String",
+        "default": "Selected range: {start} to {end}",
+        "doc": "Range mode's description of a complete range, {start} and {end} the two days' names (the server's locale text)."
       }
     },
     "classes": [],
@@ -182,12 +224,12 @@
       "poetry:calendar:change"
     ],
     "method_docs": {
-      "connect": "Syncs the selected/today vocabulary over the server-rendered grid.",
+      "connect": "Syncs the selected/today vocabulary over the server-rendered grid (today moves to the browser's local date when the server gave none and its own date differs).",
       "jump": "The dropdown caption's change action (the month/year select wrappers): navigates to the selects' month.",
-      "keydown": "The grid's keydown action: arrows move focus by day/week, PageUp/Down by month, Home/End to the week edges.",
+      "keydown": "The grid's keydown action: arrows move focus by day/week, PageUp/Down to the same day a month away, Home/End to the week edges.",
       "monthValueChanged": "Stimulus value callback: re-renders on external month writes (see above).",
-      "nextMonth": "The next-month button's click action.",
-      "previousMonth": "The previous-month button's click action.",
+      "nextMonth": "The next-month button's click action: refused while it is aria-disabled.",
+      "previousMonth": "The previous-month button's click action: refused while it is aria-disabled.",
       "select": "Each day button's click action: single mode writes the selection; range mode runs the addToRange transcription. The change event carries value (single) or start/end (range) as ISO strings.",
       "selectedValueChanged": "Stimulus value callback. The DOM is the store (the anchor-point precedent): external writes to selected/month - the DatePicker input variant syncs typed dates this way - re-render on change. The booted gate skips the init echo (the server's own paint - Stimulus fires initial value callbacks BEFORE connect, and a connect-era render would restamp data-today with the client clock over the server's pinned one). Internal writes re-render once more; the in-place cell diff makes that free."
     }
@@ -230,7 +272,7 @@
     }
   },
   "poetry--core--checkbox-group": {
-    "doc": "The select-all recipe (a parent checkbox running the APG mixed-state pattern) over the checked family. Wrap the parent and its rows, route the bubbling per-checkbox observe event at #changed, and mark the parent (target: all) plus each row (target: item):\n\n<div data-controller=\"poetry--core--checkbox-group\" data-action=\"poetry:checkbox:change->poetry--core--checkbox-group#changed\">\n\nA parent toggle fans its new state out to every enabled row; a row toggle re-derives the parent (all -> checked, none -> unchecked, some -> indeterminate, re-entered via the checked controller's set() - the only path back to mixed). Every state write goes THROUGH each box's checked controller (input first, real change event, aria-checked + the checked triple together) - this controller never touches attributes itself. Disabled rows are skipped by fan-out and excluded from the derivation (the DataTable disabledBehavior 'selection' doctrine; table_selection_controller is this same recipe for NATIVE checkboxes).",
+    "doc": "The select-all recipe (a parent checkbox running the APG mixed-state pattern) over the checked family. Wrap the parent and its rows, route the bubbling per-checkbox observe event at #changed, and mark the parent (target: all) plus each row (target: item):\n\n<div data-controller=\"poetry--core--checkbox-group\" data-action=\"poetry:checkbox:change->poetry--core--checkbox-group#changed\">\n\nA parent toggle fans its new state out to every enabled row; a row toggle re-derives the parent (all -> checked, none -> unchecked, some -> indeterminate, re-entered via the checked controller's set() - the only path back to mixed). Every state write goes THROUGH each box's checked controller (input first, real change event, aria-checked + the checked triple together) - this controller never touches attributes itself. Disabled rows are skipped by fan-out and excluded from the derivation (the DataTable disabledBehavior 'selection' doctrine; table_selection_controller runs this same recipe over the DataTable's row boxes, adding Shift ranges, the row click and the announcements).",
     "targets": [
       "all",
       "item"
@@ -399,10 +441,12 @@
     "classes": [],
     "methods": [
       "activate",
+      "clear",
       "connect",
       "disconnect",
       "filterInput",
       "highlightItem",
+      "holdFocus",
       "keydown",
       "pointerHighlight",
       "reset"
@@ -414,10 +458,12 @@
     ],
     "method_docs": {
       "activate": "Each in-scope item's click action: dispatches the cancelable select event - and nothing further (the engine-purity contract).",
+      "clear": "The clear button's click action: empties the input with a real input event, so the filter pass and any live-search listener run as they do for typing, and puts focus back in it. A no-op while the input is disabled.",
       "connect": "Reconciles (a non-empty input re-derives visibility + highlight silently; an empty one just seats the highlight) and wires the portal delegation on the list node (the body comments hold the rules).",
       "disconnect": "Clears the timers and unwires the list delegation.",
       "filterInput": "The input's input action: runs the filter pass (debounced when configured).",
       "highlightItem": "The composition surface (Combobox calls it): moves the highlight to a given option (visible + enabled required).",
+      "holdFocus": "The clear button's pointerdown action: keeps focus in the input (on a phone, the keyboard stays up); the click that follows clears.",
       "keydown": "The input's keydown action: ArrowUp/Down move the highlight (Meta/Ctrl jumps first/last), Enter activates it. Home/End/ArrowLeft/ArrowRight fall through to the input (CARET movement - APG-correct for an editable field; a Home/End list-jump is deliberately not offered). Space TYPES a space, never activates (a text field - the family delta vs Select/menus). Esc/Tab are NOT handled - the hosting layer owns them (Dialog dismiss / Combobox close / natural tab-out).",
       "pointerHighlight": "Each in-scope item's pointermove action: hovering highlights (no scroll chasing); pointerleave does NOT clear - the keyboard position survives mouse exit (contractual).",
       "reset": "Clears the query and silently re-derives visibility + highlight (the clean-reopen reset an overlay host runs on close)."
@@ -1415,7 +1461,7 @@
     }
   },
   "poetry--core--number-field": {
-    "doc": "NumberField: a formatted visible <input type=text> over a hidden <input type=number> that is the form/validation truth - the spinbutton ARIA pattern is deliberately not used. The controller owns stepping (arrows, steppers with press-and-hold, opt-in wheel), parse/clamp/format, and the two-input sync. Number | null value model: empty is null, never NaN.\n\nDeliberate v1 boundaries (documented in the component): no scrub area, Latin-digit parsing only (locale separators and currency/percent symbols ARE handled via Intl.formatToParts), and the server renders the raw number - the display formats on connect.",
+    "doc": "NumberField: a formatted visible <input type=text> over a hidden <input type=number> that is the form/validation truth - the spinbutton ARIA pattern is deliberately not used. The controller owns stepping (arrows, steppers with press-and-hold, opt-in wheel), parse/clamp/format, and the two-input sync. Number | null value model: empty is null, never NaN. A textbox's value is not re-read when a key or a stepper changes it, so a stepped value is said through the shared polite live region, and each stepper is named after the field (\"Increase Quantity\").\n\nDeliberate v1 boundaries (documented in the component): no scrub area, Latin-digit parsing only (locale separators and currency/percent symbols ARE handled via Intl.formatToParts), and the server renders the raw number - the display formats on connect.",
     "targets": [
       "decrement",
       "hidden",
@@ -1461,6 +1507,10 @@
       "locale": {
         "type": "String",
         "doc": "The locale the visible value is formatted in; empty follows the browser."
+      },
+      "stepperLabels": {
+        "type": "Object",
+        "doc": "The steppers' localized names around the field's name, keyed increment and decrement, each holding %{label} (\"Increase %{label}\")."
       }
     },
     "classes": [],
@@ -1481,8 +1531,8 @@
     ],
     "method_docs": {
       "blur": "The blur action - the text commit point: empty clears, unparseable text is left as typed with no commit, parseable text clamps and normalizes to the canonical formatted display (never snapped to step - blur is not a correction gesture).",
-      "connect": "Adopts the hidden value, paints the formatted display, reflects the boundaries, and wires the opt-in wheel plus the window-level release listeners.",
-      "disconnect": "Unwires the wheel/release listeners and stops any repeat.",
+      "connect": "Adopts the hidden value, paints the formatted display, reflects the boundaries, names the steppers after the field, takes the shared live region, and wires the opt-in wheel plus the window-level release listeners.",
+      "disconnect": "Unwires the wheel/release listeners, stops any repeat, and releases the live region with any announcement still waiting.",
       "hiddenChanged": "The hidden input's change action: browser autofill lands there - adopt, clamp, commit.",
       "input": "The input action: text updates freely; the value goes live only while parseable. The display is NEVER rewritten mid-typing (dirty-text authority).",
       "keydown": "The visible input's keydown action: ArrowUp/Down step (Shift = large step, Alt = small), Home/End jump to the bounds, and printable keys pass the character gate.",
@@ -2089,9 +2139,10 @@
     }
   },
   "poetry--core--slider": {
-    "doc": "The Slider machine - the only form control with real math. Three concerns, nothing else:\n\n1. THE VALUE MATH (the pure core, unit-tested exhaustively): snap to the step grid with decimal-precision rounding (a 0.1 grid lands on 0.3, never 0.30000000000000004), clamp to [min, max], and clamp against neighbor thumbs +- the min gap (minStepsBetweenThumbs * step) so range thumbs can never cross.\n\n2. TWO INPUT PATHS feeding it: the APG keyboard map per thumb (arrows +-step, Shift+Arrow / PageUp / PageDown +-step*10, Home/End to the thumb's EFFECTIVE min/max) with the orientation x RTL x inverted resolution - horizontal RTL swaps Left/Right only, inverted flips the whole axis, both compose (rtl + inverted = ltr math); and pointer capture on the root - pointerdown jumps the NEAREST thumb (ties to the later index, so stacked thumbs stay separable), the track box is read ONCE at pointerdown (no per-frame layout), pointermove projects the value ABSOLUTELY from the pointer position (overshoot past a neighbor clamps, never swaps), pointerup or pointercancel commits.\n\n3. THE DOM PROJECTION: aria-valuemin/max/now per role=slider thumb - the range bounds are DYNAMIC (neighbor-clamped, rewritten on every neighbor move: APG multithumb), the --slider-start/--slider-end geometry vars consumed by the calc() rules, and one hidden native input per thumb. poetry:slider:change fires per mutation; commit (pointerup / each keydown) syncs the hidden inputs + dispatches native input/change so Rails listeners get one event per gesture, not per frame.",
+    "doc": "The Slider machine - the only form control with real math. Three concerns, nothing else:\n\n1. THE VALUE MATH (the pure core, unit-tested exhaustively): snap to the step grid with decimal-precision rounding (a 0.1 grid lands on 0.3, never 0.30000000000000004), clamp to [min, max], and clamp against neighbor thumbs +- the min gap (minStepsBetweenThumbs * step) so range thumbs can never cross.\n\n2. TWO INPUT PATHS feeding it: the APG keyboard map per thumb (arrows +-step, Shift+Arrow / PageUp / PageDown +-step*10, Home/End to the thumb's EFFECTIVE min/max) with the orientation x RTL x inverted resolution - horizontal RTL swaps Left/Right only, inverted flips the whole axis, both compose (rtl + inverted = ltr math); and pointer capture on the root - pointerdown jumps the NEAREST thumb (ties to the later index, so stacked thumbs stay separable), the track box is read ONCE at pointerdown (no per-frame layout), pointermove projects the value ABSOLUTELY from the pointer position (overshoot past a neighbor clamps, never swaps), pointerup or pointercancel commits.\n\n3. THE DOM PROJECTION: aria-valuemin/max/now per role=slider thumb - the range bounds are DYNAMIC (neighbor-clamped, rewritten on every neighbor move: APG multithumb), the --slider-start/--slider-end geometry vars consumed by the calc() rules, and one hidden native input per thumb. poetry:slider:change fires per mutation; commit (pointerup / each keydown) syncs the hidden inputs + dispatches native input/change so Rails listeners get one event per gesture, not per frame. Each thumb's aria-valuetext is rewritten with its value from the valueText format; with no format (none given, or a server-side formatter that cannot travel) the server's words stay while the thumb stands where they were written for, and once it moves the thumb says its bare number. The readout (the output target) carries the same words, a range as low-high with an en dash.\n\nA thumb kept inside the track (thumbAlignment edge) has its centre travel the track less one thumb, so the pointer is read over that span: the thumb stays under the pointer at the ends as in the middle.",
     "targets": [
       "input",
+      "output",
       "range",
       "thumb",
       "track"
@@ -2131,6 +2182,16 @@
         "type": "Boolean",
         "default": false,
         "doc": "Whether the track runs in the opposite direction."
+      },
+      "thumbAlignment": {
+        "type": "String",
+        "default": "center",
+        "doc": "center seats a thumb's centre on its value; edge keeps the thumb inside the track, its centre travelling the track less one thumb."
+      },
+      "valueText": {
+        "type": "String",
+        "default": "",
+        "doc": "The words a thumb's value is put in, %{value} standing for the number (aria-valuetext and the readout); empty keeps the server's words only while the thumb stands where they were written for."
       }
     },
     "classes": [],
@@ -2147,7 +2208,7 @@
       "poetry:slider:commit"
     ],
     "method_docs": {
-      "connect": "Adopts the value (the Value, else the server-rendered aria-valuenow), projects, and primes the hidden inputs silently.",
+      "connect": "Adopts the value (the Value, else the server-rendered aria-valuenow), keeps the server's words for each thumb, projects, and primes the hidden inputs silently.",
       "disconnect": "Ends any in-flight gesture without committing.",
       "keydown": "Each thumb's keydown action: the APG map (arrows step, Shift/Page = large step, Home/End to the thumb's EFFECTIVE bounds) under the orientation x RTL x inverted resolution; every keyboard change commits.",
       "pointerdown": "The root's pointerdown action: jumps the NEAREST thumb to the pointer (ties to the later index), reads the track box once, and starts the window-level drag; pointerup or pointercancel commits.",
@@ -2186,7 +2247,7 @@
     }
   },
   "poetry--core--table-selection": {
-    "doc": "The table row-selection engine (the SelectionManager contract, checkbox-flavored): per-row checkboxes are the form value (selected_ids[] - no JS means plain checkboxes in a form, the honest fallback), this controller adds what HTML cannot:\n\n- select-all with a real INDETERMINATE middle state (a JS property, never an attribute), computed over ENABLED rows only (disabled rows are skipped by select-all and ranges - disabledBehavior 'selection'). - Shift-click range selection off the ANCHOR model: the anchor is the last plainly-toggled row; Shift sets every row in anchor..target to the ANCHOR row's state (the checkbox idiom). - aria-selected + data-selected mirrored onto rows, count announcements through the announce singleton, and a bubbling selection-change event the ActionBar block feeds on. - poetry:data-table:clear-selection (dispatched by the ActionBar's Escape) clears everything from anywhere inside the wrapper.",
+    "doc": "The table row-selection engine (the SelectionManager contract, checkbox-flavored) over Poetry Checkboxes: each box is a button[role=checkbox] run by its own checked controller, whose native input is the form value (selected_ids[]). This controller adds what a lone checkbox cannot:\n\n- select-all with a real INDETERMINATE middle state, computed over ENABLED rows only (disabled rows are skipped by select-all and ranges - disabledBehavior 'selection'). - Shift-click range selection off the ANCHOR model: the anchor is the last plainly-toggled row; Shift sets every row in anchor..target to the ANCHOR row's state (the checkbox idiom). - aria-selected + data-selected mirrored onto rows, count announcements through the announce singleton, and a bubbling selection-change event the ActionBar block feeds on. - poetry:data-table:clear-selection (dispatched by the ActionBar's Escape) clears everything from anywhere inside the wrapper. - A click on a row (rowClick, wired on the body rows when a host opts in) toggles that row's box as a press on it would, Shift ranges included; a click on a link, button, field or other control in the row keeps its own job, as does a click that ends a text selection. The box stays the row's keyboard and assistive-technology path.\n\nIt hears a box through the poetry:checkbox:change its checked controller dispatches, and every state it writes goes back THROUGH that controller (input first, a real change event, aria-checked and the checked triple together - the checkbox_group recipe); the echoes of its own writes are muted while it applies them.",
     "targets": [
       "all"
     ],
@@ -2202,6 +2263,7 @@
       "connect",
       "disconnect",
       "press",
+      "rowClick",
       "toggleAll",
       "toggled"
     ],
@@ -2211,9 +2273,10 @@
     "method_docs": {
       "connect": "Wires the ActionBar's clear-selection listener and reflects silently.",
       "disconnect": "Unwires the clear-selection listener.",
-      "press": "The pointerdown/keydown seam: remembers whether the NEXT change was a shift-gesture (change events themselves carry no modifiers).",
-      "toggleAll": "The select-all checkbox's change action: fans its new state out to every ENABLED row and clears the anchor.",
-      "toggled": "Each row checkbox's change action. Shift ranges ride the click that produced the change (change events carry no modifiers - press captures the gesture): a shift-toggle sets anchor..target to the ANCHOR row's state; a plain toggle re-anchors."
+      "press": "The pointerdown/keydown seam: remembers whether the NEXT change was a shift-gesture (the change itself carries no modifiers).",
+      "rowClick": "A body row's click action (wired when the host opts in): toggles the row's box by pressing it, so its change runs the same path a press on the box does (Shift ranges off the anchor) and the form hears a native change. A click on a control in the row, on a row whose box is disabled, or one that ends a text selection in the row does nothing here.",
+      "toggleAll": "The select-all box's poetry:checkbox:change action: fans its new state out to every ENABLED row and clears the anchor.",
+      "toggled": "Each row box's poetry:checkbox:change action. Shift ranges ride the press that produced the change (the change carries no modifiers - press captures the gesture): a shift-toggle sets anchor..target to the ANCHOR row's state; a plain toggle re-anchors."
     }
   },
   "poetry--core--tabs": {

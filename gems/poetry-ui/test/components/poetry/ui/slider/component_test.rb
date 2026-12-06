@@ -116,6 +116,7 @@ module Poetry
 
           assert_equal "-1", thumb["tabindex"]
           assert thumb.key?("data-disabled")
+          assert_equal "true", thumb["aria-disabled"], "assistive technology hears the thumb is disabled"
           input = fragment.css("input").first
 
           refute input.key?("disabled"), "the server value still submits (the control is inert, the datum is not)"
@@ -268,7 +269,7 @@ module Poetry
           plain = doc(render_inline(Component.new(name: "v", id: "vol", label: " ", labelled_by: "v-label",
                                                   described_by: " ")).to_html)
           thumb = plain.css('[data-slot="slider-thumb"]').first
-          optional = %w[aria-valuetext aria-label aria-describedby data-disabled]
+          optional = %w[aria-valuetext aria-label aria-describedby aria-disabled data-disabled]
 
           assert_equal ["v-label", []], [thumb["aria-labelledby"], optional.select { |name| thumb.key?(name) }]
           assert_equal %w[vol vol-thumb-0], [plain.css('[data-slot="slider"]').first["id"], thumb["id"]]
@@ -305,6 +306,125 @@ module Poetry
           end
 
           assert_equal [%w[volume], %w[volume[] volume[]]], names
+        end
+
+        # thumb_alignment: :edge keeps the thumb inside the track: each anchor is
+        # seated by the edge rules, and the controller is told so it reads the
+        # pointer the same way.
+        def test_edge_alignment_seats_every_anchor_inside_the_track_and_tells_the_controller
+          kinds = %i[anchor_start_edge anchor_mid_edge anchor_end_edge]
+          fragment = render_slider(values: [20, 50, 80], label: %w[A B C], thumb_alignment: :edge)
+          seats = fragment.css('[data-slot="slider-anchor"]').map do |anchor|
+            kinds.find { |name| (Style.css(name).split - anchor["class"].split).empty? }
+          end
+
+          assert_equal kinds.values_at(0, 1, 2), seats
+          assert_equal "edge",
+                       fragment.at_css('[data-slot="slider"]')["data-poetry--core--slider-thumb-alignment-value"]
+          assert_includes Style.css(:anchor_end_edge), "data-[orientation=horizontal]:-translate-x-(--slider-end)"
+        end
+
+        def test_a_centred_thumb_is_the_default_and_the_controller_is_told_nothing
+          fragment = render_slider(value: 30)
+          anchor = fragment.at_css('[data-slot="slider-anchor"]')
+
+          assert_empty(Style.css(:anchor_end).split - anchor["class"].split)
+          refute_includes anchor["class"], "-translate-x-(--slider-end)"
+          refute fragment.at_css('[data-slot="slider"]').key?("data-poetry--core--slider-thumb-alignment-value")
+          assert_equal :center, Component.new(name: "v", label: "V").thumb_alignment
+        end
+
+        def test_a_thumb_alignment_outside_the_vocabulary_is_refused
+          error = assert_raises(ArgumentError) { Component.new(name: "v", label: "V", thumb_alignment: :inside) }
+
+          assert_includes error.message, "thumb_alignment: :inside is not one of :center, :edge"
+        end
+
+        # -- the words a thumb says, as it moves ------------------------------------------------
+
+        def test_a_format_string_words_each_thumb_and_travels_to_the_controller
+          fragment = render_slider(values: [200, 800], max: 1000, label: %w[Low High],
+                                   value_text: "$%{value}") # rubocop:disable Style/FormatStringToken
+
+          assert_equal(%w[$200 $800], fragment.css('[data-slot="slider-thumb"]').map do |thumb|
+            thumb["aria-valuetext"]
+          end)
+          assert_equal "$%{value}", # rubocop:disable Style/FormatStringToken
+                       fragment.at_css('[data-slot="slider"]')["data-poetry--core--slider-value-text-value"]
+        end
+
+        def test_an_i18n_key_travels_as_its_translation_with_the_number_left_open
+          I18n.backend.store_translations(:en, units: { gigabytes: "%{value} GB", percent: "%<value>s percent", # rubocop:disable Style/FormatStringToken
+                                                        whole: "%<value>d of 100" })
+          sent = %w[units.gigabytes units.percent].map do |key|
+            render_slider(value: 30,
+                          value_text: key).at_css('[data-slot="slider"]')["data-poetry--core--slider-value-text-value"]
+          end
+
+          assert_equal ["%{value} GB", "%{value} percent"], sent # rubocop:disable Style/FormatStringToken
+          whole = render_slider(value: 30, value_text: "units.whole")
+
+          assert_equal "30 of 100", whole.at_css('[data-slot="slider-thumb"]')["aria-valuetext"]
+          refute whole.at_css('[data-slot="slider"]').key?("data-poetry--core--slider-value-text-value"),
+                 "a translation that takes only a number cannot be sent as a format"
+        ensure
+          I18n.reload!
+        end
+
+        # A key given as a Symbol, as Rails' own keys often are, reads as the
+        # same key written as text does.
+        def test_an_i18n_key_given_as_a_symbol_words_the_thumb_and_travels
+          I18n.backend.store_translations(:en, units: { gigabytes: "%{value} GB" }) # rubocop:disable Style/FormatStringToken
+          fragment = render_slider(value: 30, value_text: :"units.gigabytes")
+
+          assert_equal "30 GB", fragment.at_css('[data-slot="slider-thumb"]')["aria-valuetext"]
+          assert_equal "%{value} GB", # rubocop:disable Style/FormatStringToken
+                       fragment.at_css('[data-slot="slider"]')["data-poetry--core--slider-value-text-value"]
+        ensure
+          I18n.reload!
+        end
+
+        def test_a_proc_words_the_render_but_cannot_travel_and_no_value_text_sends_nothing
+          worded = render_slider(value: 30, value_text: ->(value) { "#{value} of 100" })
+
+          assert_equal "30 of 100", worded.at_css('[data-slot="slider-thumb"]')["aria-valuetext"]
+          [worded, render_slider(value: 30), render_slider(value: 30, value_text: " ")].each do |fragment|
+            refute fragment.at_css('[data-slot="slider"]').key?("data-poetry--core--slider-value-text-value")
+          end
+        end
+
+        # -- the readout (show_value:) ----------------------------------------------------------
+
+        def test_no_readout_unless_asked_for
+          assert_nil render_slider(value: 30).at_css("output")
+          assert_nil render_slider(value: 30, show_value: false).at_css('[data-slot="slider-value"]')
+        end
+
+        def test_the_readout_is_an_output_for_the_thumbs_that_does_not_announce
+          fragment = render_slider(values: [20, 70], label: %w[Low High], show_value: true, id: "price")
+          output = fragment.at_css('[data-slot="slider-value"]')
+
+          assert_equal "output", output.name
+          assert_equal "20–70", output.text, "a range reads low–high, an en dash and no spaces"
+          assert_equal "price-thumb-0 price-thumb-1", output["for"]
+          assert_equal "off", output["aria-live"], "each thumb already speaks its value"
+          assert_equal "output", output["data-poetry--core--slider-target"]
+          assert_equal "horizontal", output["data-orientation"]
+          assert_includes output["class"], "cn-slider-value"
+          assert_equal output, fragment.at_css('[data-slot="slider"]').element_children.first,
+                       "the readout leads the root, ahead of the track"
+        end
+
+        def test_the_readout_is_worded_as_the_thumbs_are
+          readouts = [
+            { value: 40 },
+            { value: 0.5, min: 0, max: 1, step: 0.1 },
+            { values: [200, 800], max: 1000, label: %w[Low High], value_text: "$%{value}" }, # rubocop:disable Style/FormatStringToken
+            { value: 65, value_text: ->(value) { "#{value}%" }, orientation: :vertical },
+            { values: [10, 50, 90], label: %w[A B C] }
+          ].map { |given| render_slider(show_value: true, **given).at_css("output").text }
+
+          assert_equal ["40", "0.5", "$200–$800", "65%", "10, 50, 90"], readouts
         end
       end
     end

@@ -85,13 +85,17 @@ export default class SearchFieldController extends Controller {
     this.dispatch("clear", { prefix: EVENT_PREFIX })
   }
 
+  // The clear button shows while the field holds text. A disabled field
+  // keeps it, disabled beside the input (assistive technology meets a
+  // dimmed "Clear search"); a read-only field hides it, since nothing
+  // there can be cleared.
   #reflect() {
     const empty = this.inputTarget.value === ""
 
     this.element.toggleAttribute("data-empty", empty)
 
     if (this.hasClearTarget) {
-      this.clearTarget.hidden = empty || this.inputTarget.readOnly || this.inputTarget.disabled
+      this.clearTarget.hidden = empty || this.inputTarget.readOnly
     }
   }
 }

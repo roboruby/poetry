@@ -35,6 +35,16 @@ const EVENT_PREFIX = "poetry:calendar"
  * row's Thursday decides the ISO number (matches Ruby Date#cweek under
  * any week_start).
  *
+ * What it keeps true as the month changes: each day's accessible name (its
+ * full date with the weekday, from the server's strftime format and
+ * localized names), the grid's name (the month shown), the arrows'
+ * aria-disabled (a turn that can reach no day between min and max is
+ * refused), the rows the month needs (fixedWeeks false hides the others)
+ * and the neighbouring months' days disabled (outsideDays "disabled").
+ * Today is the browser's local date unless the server gave one. In range
+ * mode the selection target (the grid's aria-describedby) says the chosen
+ * range as it changes.
+ *
  * Still deferred: multiple months.
  */
 export default class CalendarController extends Controller {
@@ -42,7 +52,8 @@ export default class CalendarController extends Controller {
   // events_declaration.test.js enforces the list stays honest).
   static events = ["poetry:calendar:change"]
 
-  static targets = ["grid", "caption", "input", "startInput", "endInput", "day"]
+  static targets = ["grid", "caption", "input", "startInput", "endInput", "day", "previousButton", "nextButton",
+                    "selection"]
   static values = {
     // The displayed month as YYYY-MM; navigation moves it, and a selection outside
     // it follows.
@@ -56,6 +67,14 @@ export default class CalendarController extends Controller {
     min: String,
     // The latest selectable date as ISO; later days are disabled.
     max: String,
+    // The server's today as ISO, only when the page pinned one; empty, today
+    // is the browser's local date.
+    today: String,
+    // Six week rows in every month (true), or only the rows the month needs.
+    fixedWeeks: { type: Boolean, default: true },
+    // "selectable" keeps the neighbouring months' days live; "disabled"
+    // disables them.
+    outsideDays: { type: String, default: "selectable" },
     // The localized month names, handed down by the SERVER (Ruby I18n) so
     // the JS caption needs no Intl - correct under app locale AND in the
     // Intl-less dommy engine. English is the fallback.
@@ -63,13 +82,29 @@ export default class CalendarController extends Controller {
       type: Array,
       default: ["January", "February", "March", "April", "May", "June",
                 "July", "August", "September", "October", "November", "December"]
-    }
+    },
+    // The localized day names, Sunday first, from the server like the month
+    // names.
+    dayNames: {
+      type: Array,
+      default: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
+    },
+    // A day's accessible name as strftime (the server's locale format): %A,
+    // %B, %d, %-d, %e, %m, %-m, %Y and %% are read, anything else is kept.
+    dayLabelFormat: { type: String, default: "%A, %B %-d, %Y" },
+    // Range mode's description of a complete range, {start} and {end} the
+    // two days' names (the server's locale text).
+    rangeDescription: { type: String, default: "Selected range: {start} to {end}" }
   }
 
   #today = null
   #booted = false
 
-  /** Syncs the selected/today vocabulary over the server-rendered grid. */
+  /**
+   * Syncs the selected/today vocabulary over the server-rendered grid
+   * (today moves to the browser's local date when the server gave none
+   * and its own date differs).
+   */
   connect() {
     // The server rendered the initial month correctly; just sync the
     // selected/today vocabulary in case selected was set programmatically.
@@ -77,14 +112,41 @@ export default class CalendarController extends Controller {
     this.#booted = true
   }
 
-  /** The previous-month button's click action. */
+  /** The previous-month button's click action: refused while it is aria-disabled. */
   previousMonth() {
-    this.#goTo(this.#shiftMonth(-1))
+    this.#turn(-1)
   }
 
-  /** The next-month button's click action. */
+  /** The next-month button's click action: refused while it is aria-disabled. */
   nextMonth() {
-    this.#goTo(this.#shiftMonth(1))
+    this.#turn(1)
+  }
+
+  /**
+   * Turns the month by one, unless no day between min and max lies that way.
+   *
+   * @param {number} by -1 for the previous month, 1 for the next
+   */
+  #turn(by) {
+    if (!this.#canTurn(by)) return
+
+    this.#goTo(this.#shiftMonth(by))
+  }
+
+  /**
+   * Whether a day can be picked before (by -1) or after (by 1) the month
+   * shown: the previous arrow has nowhere to go once min falls in or after
+   * this month, the next once max falls in or before it.
+   *
+   * @param {number} by -1 or 1
+   * @returns {boolean}
+   */
+  #canTurn(by) {
+    const [year, month] = this.monthValue.split("-").map(Number)
+
+    if (by < 0) return !(this.minValue && this.#iso(new Date(Date.UTC(year, month - 1, 1))) <= this.minValue)
+
+    return !(this.maxValue && this.#iso(new Date(Date.UTC(year, month, 0))) >= this.maxValue)
   }
 
   /**
@@ -161,7 +223,7 @@ export default class CalendarController extends Controller {
 
   /**
    * The grid's keydown action: arrows move focus by day/week, PageUp/Down
-   * by month, Home/End to the week edges.
+   * to the same day a month away, Home/End to the week edges.
    *
    * @param {KeyboardEvent} event
    * @returns {void} early exits hand a helper's (undefined) result back
@@ -175,12 +237,13 @@ export default class CalendarController extends Controller {
       Home: "week-start", End: "week-end"
     }[event.key]
 
-    if (event.key === "PageUp") { event.preventDefault(); return this.previousMonth() }
-    if (event.key === "PageDown") { event.preventDefault(); return this.nextMonth() }
+    const date = this.#parse(current.dataset.date)
+
+    if (event.key === "PageUp") { event.preventDefault(); return this.#page(date, -1) }
+    if (event.key === "PageDown") { event.preventDefault(); return this.#page(date, 1) }
     if (delta === undefined) return
 
     event.preventDefault()
-    const date = this.#parse(current.dataset.date)
 
     let target
     if (delta === "week-start") target = this.#addDays(date, -this.#weekdayIndex(date))
@@ -190,11 +253,33 @@ export default class CalendarController extends Controller {
     this.#focusDate(target)
   }
 
+  /**
+   * PageUp/PageDown: turns the month and moves focus to the same day in it
+   * (the month's last day when it is shorter), kept between min and max -
+   * so focus never stays on a button the new month disabled.
+   *
+   * @param {Date} date the focused day
+   * @param {number} by -1 or 1
+   */
+  #page(date, by) {
+    if (!this.#canTurn(by)) return
+
+    const [year, month] = this.#shiftMonth(by).split("-").map(Number)
+    const last = new Date(Date.UTC(year, month, 0)).getUTCDate()
+    let iso = this.#iso(new Date(Date.UTC(year, month - 1, Math.min(date.getUTCDate(), last))))
+
+    if (this.minValue && iso < this.minValue) iso = this.minValue
+    if (this.maxValue && iso > this.maxValue) iso = this.maxValue
+    this.#focusDate(this.#parse(iso))
+  }
+
   // Move focus to a date, crossing a month boundary by re-rendering first.
   // A disabled (out-of-range) target is a WALL, not a landing spot: min/max
-  // is the only disabled source and it is contiguous, so navigation simply
-  // refuses - focus() on a disabled button is a silent no-op, and stamping
-  // it as the roving stop would leave the grid with no working Tab entry.
+  // is contiguous, so navigation simply refuses - focus() on a disabled
+  // button is a silent no-op, and stamping it as the roving stop would leave
+  // the grid with no working Tab entry. The other disabled days, a
+  // neighbouring month's under outsideDays "disabled", are never landed on:
+  // a date of another month turns the grid to that month first.
   #focusDate(date) {
     const iso = this.#iso(date)
 
@@ -234,7 +319,7 @@ export default class CalendarController extends Controller {
   }
 
   // Rewrite the day buttons for the visible month IN PLACE (42 cells,
-  // stable layout) - date/label/outside/today/disabled/selected. Reuses
+  // stable layout) - date/label/name/outside/today/disabled/selected. Reuses
   // the existing button DOM; only cells that changed are touched.
   #render() {
     const cells = this.#buildMonth()
@@ -245,15 +330,62 @@ export default class CalendarController extends Controller {
 
       button.dataset.date = iso
       button.querySelector("[data-slot=calendar-day-label]").textContent = String(cell.date.getUTCDate())
+      button.setAttribute("aria-label", this.#dayLabel(cell.date))
       this.#toggle(button, "data-outside", cell.outside)
-      this.#toggle(button, "data-today", iso === this.#todayIso())
-      button.disabled = this.#outOfRange(iso)
+      this.#disable(button, this.#outOfRange(iso) || (cell.outside && this.outsideDaysValue === "disabled"))
     })
 
-    if (this.hasCaptionTarget) this.captionTarget.textContent = this.#captionText()
+    const caption = this.#captionText()
+    if (this.hasCaptionTarget) this.captionTarget.textContent = caption
+    if (this.hasGridTarget) this.gridTarget.setAttribute("aria-label", caption)
+    this.#reflectRows(cells)
+    this.#reflectNavigation()
     this.#reflectDropdowns()
     this.#reflectWeekNumbers(cells)
     this.#reflectSelection()
+    this.#rovingStop()
+  }
+
+  /**
+   * Disables a day button natively and for assistive technology alike (the
+   * server writes both), or enables it.
+   *
+   * @param {HTMLButtonElement} button
+   * @param {boolean} disabled
+   */
+  #disable(button, disabled) {
+    button.disabled = disabled
+    if (disabled) button.setAttribute("aria-disabled", "true")
+    else button.removeAttribute("aria-disabled")
+  }
+
+  /**
+   * With fixedWeeks false, hides the week rows the month does not reach (an
+   * in-month day is never in a hidden row, so focus never lands there).
+   *
+   * @param {Array<{date: Date, outside: boolean}>} cells the 42 cells
+   */
+  #reflectRows(cells) {
+    if (this.fixedWeeksValue) return
+
+    const weeks = this.element.querySelectorAll('[data-slot="calendar-week"]')
+
+    weeks.forEach((week, row) => {
+      const needed = row === 0 || !cells[row * 7].outside
+      week.hidden = !needed
+    })
+  }
+
+  /** Marks each arrow aria-disabled while its turn can reach no day. */
+  #reflectNavigation() {
+    const pairs = [[this.hasPreviousButtonTarget && this.previousButtonTarget, -1],
+                   [this.hasNextButtonTarget && this.nextButtonTarget, 1]]
+
+    for (const [button, by] of pairs) {
+      if (!button) continue
+      if (this.#canTurn(by)) button.removeAttribute("aria-disabled")
+      else button.setAttribute("aria-disabled", "true")
+    }
   }
 
   // The dropdown caption follows navigation (prev/next must move the
@@ -330,20 +462,44 @@ export default class CalendarController extends Controller {
     }
     if (this.hasStartInputTarget) this.startInputTarget.value = start
     if (this.hasEndInputTarget) this.endInputTarget.value = end
+    if (this.hasSelectionTarget) this.selectionTarget.textContent = complete ? this.#rangeText(start, end) : ""
   }
 
+  /**
+   * The description of a complete range, its ends named as the days are.
+   *
+   * @param {string} start the first day as ISO
+   * @param {string} end the last day as ISO
+   * @returns {string} for example "Selected range: Friday, June 5, 2026 to Thursday, June 18, 2026"
+   */
+  #rangeText(start, end) {
+    return this.rangeDescriptionValue
+      .replace("{start}", () => this.#dayLabel(this.#parse(start)))
+      .replace("{end}", () => this.#dayLabel(this.#parse(end)))
+  }
+
+  // Today wears data-today and aria-current=date together.
   #reflectToday(button) {
-    if (button.dataset.date === this.#todayIso()) button.setAttribute("aria-current", "date")
+    const today = button.dataset.date === this.#todayIso()
+
+    this.#toggle(button, "data-today", today)
+    if (today) button.setAttribute("aria-current", "date")
     else button.removeAttribute("aria-current")
   }
 
-  // Exactly one day is the tab stop (the roving contract): the selected
-  // day, else today in view, else the first enabled day.
+  // Exactly one day is the tab stop (the roving contract): the day given
+  // (the one focus moved to), else the focused day, else the selected day,
+  // else today, else the first enabled day - never a disabled day, and the
+  // selected day and today only in the month shown (as the server picks).
   #rovingStop(preferred) {
+    const enabled = (day) => (day && !day.disabled ? day : null)
+    const shown = (iso) => enabled(this.dayTargets.find((d) => d.dataset.date === iso && !d.hasAttribute("data-outside")))
     const anchor = this.modeValue === "range" ? this.rangeStartValue : this.selectedValue
-    const stop = preferred
-      || this.dayTargets.find((d) => d.dataset.date === anchor)
-      || this.dayTargets.find((d) => d.dataset.date === this.#todayIso())
+    const stop = enabled(preferred)
+      || enabled(this.dayTargets.find((d) => d === document.activeElement))
+      || (anchor && shown(anchor))
+      || shown(this.#todayIso())
+      || this.dayTargets.find((d) => !d.disabled && !d.hasAttribute("data-outside"))
       || this.dayTargets.find((d) => !d.disabled)
 
     for (const day of this.dayTargets) day.setAttribute("tabindex", day === stop ? "0" : "-1")
@@ -366,6 +522,25 @@ export default class CalendarController extends Controller {
   #captionText() {
     const [year, month] = this.monthValue.split("-").map(Number)
     return `${this.monthNamesValue[month - 1]} ${year}`
+  }
+
+  /**
+   * A day's accessible name from the server's format and names - the
+   * directives the server's day_label reads, so both write the same name.
+   *
+   * @param {Date} date a UTC-midnight date
+   * @returns {string} for example "Friday, June 12, 2026"
+   */
+  #dayLabel(date) {
+    const day = date.getUTCDate()
+    const month = date.getUTCMonth() + 1
+    const values = {
+      "%A": this.dayNamesValue[date.getUTCDay()], "%B": this.monthNamesValue[month - 1],
+      "%d": String(day).padStart(2, "0"), "%-d": String(day), "%e": String(day).padStart(2, " "),
+      "%m": String(month).padStart(2, "0"), "%-m": String(month), "%Y": String(date.getUTCFullYear()), "%%": "%"
+    }
+
+    return this.dayLabelFormatValue.replace(/%-?[A-Za-z%]/g, (directive) => values[directive] ?? directive)
   }
 
   #shiftMonth(by) {
@@ -401,8 +576,17 @@ export default class CalendarController extends Controller {
     return this.#iso(date).slice(0, 7)
   }
 
+  // The server's today when the page gave one, else the browser's LOCAL
+  // date (the grid's own math is UTC so DST never shifts a day, but today
+  // is the day on the person's wall calendar, never the UTC one).
   #todayIso() {
-    this.#today ??= this.#iso(new Date())
+    if (this.todayValue) return this.todayValue
+
+    if (this.#today === null) {
+      const now = new Date()
+      const pad = (number) => String(number).padStart(2, "0")
+      this.#today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
+    }
     return this.#today
   }
 

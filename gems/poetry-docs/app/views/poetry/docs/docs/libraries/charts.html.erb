@@ -159,6 +159,34 @@
       </p>
     <% end %>
     <%= poetry_code_block(code: dispatch_source, language: "erb", label: "The dispatcher") %>
+    <%= poetry_typeset(preset: "docs", class: "max-w-3xl") do %>
+      <p>
+        A chart draws in its own units, 640 by 360 unless you pass
+        <code>width:</code> and <code>height:</code>, and scales them to fit
+        its container, text and lines with them, as a picture scales: labels
+        never crowd each other on a narrow screen, and they shrink there
+        instead. Tick labels are 12 of those units, so they draw at
+        12 pixels when the chart is drawn as wide as its <code>width:</code>;
+        give a chart the size it is drawn at to keep them there. A
+        stylesheet resizes them through the <code>cn-chart-tick</code> class
+        every tick label carries. On the line and area charts the first and
+        last categories sit on the plot's edges, so a side you leave out of
+        <code>margin:</code> grows to hold half its end label, and the
+        scatter chart does the same for its last tick on the right.
+      </p>
+      <p>
+        The tooltip sits beside the hovered category.
+        <code>with_tooltip(follow_pointer: true)</code> on an area, bar,
+        line, or composed chart lets it ride beside the pointer instead;
+        the keyboard still places it beside the category it walks to.
+      </p>
+      <p>
+        A line's dots are solid in its color.
+        <code>with_line(dots: true, dot_style: :hollow)</code> draws each
+        one as a ring of that color, as wide as the line, around the page
+        background.
+      </p>
+    <% end %>
   </section>
 
   <section class="flex flex-col gap-4">

@@ -49,12 +49,14 @@ REQUIRED - one of id: / aria-label: / aria-labelledby: / aria: (the input's acce
 - `list_label:` (string) - default "dynamic" - The listbox's accessible name.
 - `loop:` (boolean) - default false - Wraps arrow-key highlight movement past either end of the list.
 - `placeholder:` (string) - The filter input's placeholder text.
+- `show_clear:` (boolean) - default false - Adds a clear button to the input row: it shows once text is typed, empties the input and puts focus back in it.
 - `value:` (string) - Seats the initial highlight on the item with this value.
 Slots: empty (Custom zero-results content (defaults to t('poetry.command.empty')).), loading (Custom pending content (a spinner); the HOST toggles visibility (Turbo frame events) - Command renders the part, never sets it.), items (The item UNION: item | group (heading + items) | separator - one ordered collection (interleaving preserved; items and groups are part COMPONENTS so id assignment follows render/DOM order).; many; types item|group|separator - one with_<type> setter each, options as keywords).
 - PART `command` - Root of the palette - the input row over the listbox, carrying the engine controller
 - PART `command-input-wrapper` - The input row - search icon + filter input above the list
 - PART `command-search-icon` - Decorative search glyph beside the input
 - PART `command-input` - The role=combobox filter input - real focus stays pinned here for the whole session; the highlight rides aria-activedescendant
+- PART `command-clear` - The show_clear: button after the input - hidden while the input is empty, never a tab stop (select-all and delete is the keyboard path)
 - PART `command-list` - The role=listbox holding empty/loading/items - the input's aria-controls target | states: data-empty (the filter pass left no visible item (controller-written; the empty part shows at the same moment))
 - PART `command-empty` - Zero-matches message (a disabled role=option, the one child a listbox may hold besides a group) - rendered hidden; the controller unhides it when the filter pass leaves no visible items
 - PART `command-loading` - Pending affordance (a disabled role=option, as the empty message is) - rendered hidden; the HOST toggles it (Turbo frame events), Command never does
@@ -67,6 +69,7 @@ Slots: empty (Custom zero-results content (defaults to t('poetry.command.empty')
 - PART `command-status` - The sr-only polite result-count live region - the controller writes the debounced count from the localized templates | states: data-zero (always - the localized zero-results template); data-one (always - the localized one-result template); data-other (always - the localized many-results template (a literal count placeholder the controller interpolates))
 - WIRING root: `poetry--core--command` registers; values filter, loop
 - WIRING input: `poetry--core--command` actions filterInput on input, keydown on keydown
+- WIRING clear: `poetry--core--command` actions holdFocus on pointerdown, clear on click
 - WIRING item: `poetry--core--command` actions activate on click, pointerHighlight on pointermove
 - RULE: Use poetry_command - never hand-roll a filterable listbox with an input + a list and ad-hoc JS.
 - RULE: Command items DO things; they carry no form value. Picking a value for a form is Combobox (which wraps this) - never bind a hidden input to a bare Command.
@@ -90,6 +93,7 @@ Class: Poetry::Ui::Command::DialogComponent - BEM block `poetry-ui-command-dialo
 - `list_label:` (string) - Passed through: the listbox's accessible name.
 - `loop:` (boolean) - default false - Passed through: wraps arrow-key highlight movement at the ends.
 - `placeholder:` (string) - Passed through: the filter input's placeholder text.
+- `show_clear:` (boolean) - default false - Passed through: a clear button in the input row, shown once text is typed.
 - `show_close_button:` (boolean) - default "dynamic" - The close X, seated in the input row. Off by default while backdrop clicks close the palette (Esc, the backdrop, or picking an item all close it); on when dismissible: false so a pointer has a way out. Pass true to always show it.
 - `title:` (string) - default "dynamic" - The dialog's sr-only accessible name (localized default) - override rather than remove.
 - `value:` (string) - Passed through: seats the initial highlight on this item value.
@@ -378,12 +382,13 @@ Slot REQUIRED: with_trigger (the panel's control) - a call without it raises.
 - `open:` (boolean) - default false - Server-renders the panel open.
 - `side:` (symbol) - one of top|right|bottom|left, default "bottom" - Which side of the anchor the panel opens on.
 - `side_offset:` (integer) - default 4 - Gap in pixels between the anchor and the panel.
+- `title_tag:` (symbol) - one of div|h1|h2|h3|h4|h5|h6, default "div" - The title's element: a plain div by default; a heading level (:h2 for a panel that opens a section of its own) puts it in the page outline. Either way the title names the panel.
 Slots: trigger (The control that opens the panel - a composed Button. The slot owns the aria-haspopup/expanded/controls wiring regardless of the composed content, so composition cannot drop the aria; aria-controls renders even while closed (the stable id is the wiring's resolution seam).; takes poetry_button props, not a block; with_trigger yields NOTHING to the block - no |param|, write content directly), anchor (Optional alternate anchor: when present, the panel positions against IT instead of the trigger (targets beat selectors in the positioning fallback chain).; with_anchor yields NOTHING to the block - no |param|, write content directly), title (Panel heading - presence wires the content's aria-labelledby, so the title names the dialog.), description (Supporting text - presence wires the content's aria-describedby.).
 - PART `popover` - Root wrapper around the trigger, the optional anchor, and the panel
 - PART `popover-anchor` - Optional alternate popper anchor - when present the panel positions against it instead of the trigger
 - PART `popover-content` - The role=dialog panel - positioning, animation, and the open state ride here | states: data-open (panel is open (the controller flips the pair at runtime)); data-closed (panel is closed (the server-rendered state; hidden rides along)); data-side=top|right|bottom|left (always - the side (initial placement, re-resolved live by popper after flip)); data-align=start|center|end (always - the alignment (re-resolved live by popper)) | vars: --transform-origin (the anchor-facing origin popper writes for scale-in animation); --available-width (viewport space left for the panel (popper, post-flip)); --available-height (viewport space left for the panel (popper, post-flip)); --anchor-width (the anchor's measured width (popper)); --anchor-height (the anchor's measured height (popper))
 - PART `popover-header` - Title block wrapping the title and description (renders only when either is present)
-- PART `popover-title` - The heading - the panel's accessible name via aria-labelledby
+- PART `popover-title` - The title (a div, or the heading title_tag: picks) - the panel's accessible name via aria-labelledby
 - PART `popover-description` - Muted copy under the title, wired to aria-describedby
 - WIRING root: `poetry--core--popover` registers; values open, modal | `poetry--core--popper` registers; values anchor (unless anchor?), side, align, side_offset, align_offset, avoid_collisions
 - WIRING trigger: `poetry--core--popover` actions toggle on click

@@ -32,6 +32,17 @@ module Poetry
           end
         end
 
+        # select_on_row_click: a click anywhere on a row toggles its
+        # checkbox; links and buttons in the row keep their own jobs.
+        def select_on_row_click
+          render_component(rows: ROWS, state: state(sort: "number", dir: "asc"),
+                           path: path, caption: "A list of recent invoices.",
+                           selectable: ->(invoice) { invoice.number }, # rubocop:disable Style/SymbolProc
+                           select_on_row_click: true) do |table|
+            columns(table)
+          end
+        end
+
         def filtered_and_paginated
           render_component(rows: ROWS.first(2), total: 3,
                            state: state(q: "inv", sort: "customer", dir: "desc", page: 2),

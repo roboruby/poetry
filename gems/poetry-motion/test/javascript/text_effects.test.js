@@ -102,6 +102,11 @@ describe("word rotate", () => {
     </span>
   </span>`
   const active = (root) => root.querySelector("[data-slot=word-rotate-word][data-active]").textContent
+  // The words with a transition from the start, as a stylesheet gives
+  // them. Longhands: jsdom reads no duration from the shorthand (0s).
+  const rotateWith = (duration) =>
+    rotate.replaceAll('data-poetry--motion--word-rotate-target="word"',
+                      `data-poetry--motion--word-rotate-target="word" style="transition-property: opacity; transition-duration: ${duration}"`)
 
   it("turns through the words once and settles on the first", async () => {
     const root = await mount(rotate, "poetry--motion--word-rotate")
@@ -118,6 +123,38 @@ describe("word rotate", () => {
     const root = await mount(rotate, "poetry--motion--word-rotate")
     root.dispatchEvent(new Event("pointerenter"))
     await wait(150)
+    expect(active(root)).toBe("faster")
+  })
+
+  // The word leaving carries data-ending-style while its transition runs,
+  // and never two words at once; the turn's end and a reset clear it.
+  it("marks the word leaving until its transition has run", async () => {
+    const leaving = () => [...document.querySelectorAll("[data-slot=word-rotate-word][data-ending-style]")]
+      .map((word) => word.textContent)
+    const shown = () => document.querySelector("[data-slot=word-rotate-word][data-active]")?.textContent
+    // Each change is read as it happens, from before the controller
+    // connects: the whole rotation can be over before mount() returns.
+    const seen = []
+    const observer = new MutationObserver(() => {
+      if (leaving().length > 0) seen.push({ leaving: leaving(), active: shown() })
+    })
+    observer.observe(document.body, { subtree: true, attributes: true, attributeFilter: ["data-ending-style", "data-active"] })
+    await mount(rotateWith("30ms"), "poetry--motion--word-rotate")
+    await vi.waitFor(() => expect(seen.length).toBeGreaterThan(0), { timeout: 2000, interval: 5 })
+    expect(seen[0]).toEqual({ leaving: ["faster"], active: "safer" })
+    expect(seen.every((each) => each.leaving.length === 1)).toBe(true)
+    await vi.waitFor(() => {
+      expect(shown()).toBe("faster")
+      expect(leaving()).toEqual([])
+    }, { timeout: 2000, interval: 5 })
+    observer.disconnect()
+  })
+
+  it("leaves no word leaving when it is torn down mid-turn", async () => {
+    const root = await mount(rotateWith("5s"), "poetry--motion--word-rotate")
+    await vi.waitFor(() => expect(root.querySelector("[data-ending-style]")).not.toBeNull(), { timeout: 2000, interval: 5 })
+    root.removeAttribute("data-controller")
+    await vi.waitFor(() => expect(root.querySelector("[data-ending-style]")).toBeNull(), { timeout: 2000, interval: 5 })
     expect(active(root)).toBe("faster")
   })
 })

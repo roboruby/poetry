@@ -36,6 +36,16 @@ module Poetry
                            week_numbers: true, class: "rounded-md border")
         end
 
+        # The look options together: June 2026 in the five weeks it needs
+        # (fixed_weeks: false), one-letter weekdays (weekday_format:
+        # :narrow), the neighbouring months' days disabled (outside_days:
+        # :disabled) and the caption an h2 (heading_level:).
+        def fitted_month
+          render_component(month: "2026-06-01", selected: "2026-06-12", today: "2026-06-15",
+                           fixed_weeks: false, weekday_format: :narrow, outside_days: :disabled,
+                           heading_level: :h2, class: "rounded-md border")
+        end
+
         # name: makes the calendar a form participant - the hidden input
         # the controller keeps in sync submits the ISO date.
         def form_participant

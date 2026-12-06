@@ -15,7 +15,7 @@ export default class TiltCardController extends Controller {
   static values = {
     // The largest lean, in degrees.
     max: { type: Number, default: 8 },
-    // The spring token the lean follows.
+    // The spring the lean follows: a token, or "stiffness damping mass".
     spring: { type: String, default: "snappy" },
     // false leaves the card flat.
     animate: { type: Boolean, default: true }

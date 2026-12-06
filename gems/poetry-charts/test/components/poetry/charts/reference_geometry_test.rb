@@ -7,7 +7,9 @@ module Poetry
     # The reference marks by their numbers. Worked out by hand on a box of
     # 610 by 300 with an x axis: the plot runs from 5 to 605 and from 5 to
     # 265, a line's three categories stand at 5, 305 and 605, and a domain
-    # of 0 to 400 puts 100 at y 200, 200 at 135 and 300 at 70.
+    # of 0 to 400 puts 100 at y 200, 200 at 135 and 300 at 70. Both sides
+    # are set to the default 5, so the room the end labels get when a side
+    # is left out does not move the plot.
     class ReferenceGeometryTest < ViewComponent::TestCase
       ROWS = [{ month: "Jan", a: 100 }, { month: "Feb", a: 400 }, { month: "Mar", a: 200 }].freeze
       CONFIG = { a: { label: "A", color: "var(--chart-1)" } }.freeze
@@ -149,7 +151,8 @@ module Poetry
       private
 
       def marks(family = LineChart::Component, series = :with_line, rows: ROWS, &block)
-        html = render_inline(family.new(data: rows, config: CONFIG, id: "marks", width: 610, height: 300)) do |chart|
+        html = render_inline(family.new(data: rows, config: CONFIG, id: "marks", width: 610, height: 300,
+                                        margin: { left: 5, right: 5 })) do |chart|
           chart.with_x_axis(data_key: :month)
           chart.public_send(series, data_key: :a)
           yield(chart)

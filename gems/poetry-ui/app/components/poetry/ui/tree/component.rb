@@ -76,14 +76,16 @@ module Poetry
                                         "calc((level - 1) * step) in the dictionary"
              }
         part "tree-item-toggle", "The chevron (parents only): tabindex -1, never steals " \
-                                 "focus, aria-label flips Expand/Collapse",
+                                 "focus, named by its aria-label (flips Expand/Collapse) and " \
+                                 "the row's label - \"Collapse Documents\"",
              states: {
                "data-expand-label" => "always - the localized Expand string the controller " \
                                       "swaps in on collapse",
                "data-collapse-label" => "always - the localized Collapse string the " \
                                         "controller swaps in on expand"
              }
-        part "tree-item-label", "The row's text - a link when href: is given"
+        part "tree-item-label", "The row's text - a link when href: is given; it names the row " \
+                                "(aria-labelledby) and, after its word, the row's toggle"
 
         # Raises without a label, then consumes the builder block.
         # @api private
@@ -134,8 +136,11 @@ module Poetry
         # One row's attributes: its level, position, tab stop and expanded state.
         # @api private
         def row_attributes(row, index)
+          # The row is named by its label alone: left to its content, its
+          # name would take in the chevron's name too.
           attrs = {
             "id" => row_id(index), "role" => "row", "data-value" => row.value, "data-level" => row.level,
+            "aria-labelledby" => label_id(index),
             "aria-level" => row.level, "aria-posinset" => row.posinset,
             "aria-setsize" => row.setsize,
             "tabindex" => index.zero? ? "0" : "-1",
@@ -152,14 +157,16 @@ module Poetry
           attrs
         end
 
-        # One row's expand toggle attributes with its labels and wiring.
+        # One row's expand toggle attributes with its labels and wiring. The
+        # toggle is named by its own word (Expand or Collapse, flipped by the
+        # controller) and the row's label: "Collapse Documents".
         # @api private
         def toggle_attributes(row, index)
           attrs = {
             "type" => "button", "tabindex" => "-1",
             "data-slot" => "tree-item-toggle",
             "aria-label" => row.expanded ? t("poetry.tree.collapse") : t("poetry.tree.expand"),
-            "aria-labelledby" => "#{row_id(index)}-toggle #{row_id(index)}",
+            "aria-labelledby" => "#{row_id(index)}-toggle #{label_id(index)}",
             "id" => "#{row_id(index)}-toggle",
             "data-expand-label" => t("poetry.tree.expand"),
             "data-collapse-label" => t("poetry.tree.collapse")
@@ -171,6 +178,12 @@ module Poetry
         # @api private
         def row_id(index)
           "#{tree_id}-item-#{index}"
+        end
+
+        # One row's label id by index: the row's and its toggle's name.
+        # @api private
+        def label_id(index)
+          "#{row_id(index)}-label"
         end
 
         # The server-stable id the row ids derive from.
@@ -230,7 +243,7 @@ module Poetry
           end
         end
 
-        private :root_items, :rows, :row_attributes, :toggle_attributes, :row_id, :tree_id
+        private :root_items, :rows, :row_attributes, :toggle_attributes, :row_id, :label_id, :tree_id
       end
     end
   end

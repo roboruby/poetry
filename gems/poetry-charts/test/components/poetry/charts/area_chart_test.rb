@@ -90,6 +90,18 @@ module Poetry
         assert_equal "628", texts.last["x"], "last category sits AT the right plot edge"
       end
 
+      # Left out of margin:, each end holds half its label: "Jan" and
+      # "Jun" at 9 units a character, halved and rounded up, 14.
+      def test_the_end_labels_have_room_when_the_sides_are_left_out
+        html = render_inline(AreaChart::Component.new(data: DATA, config: CONFIG, id: "edges")) do |chart|
+          chart.with_x_axis(data_key: :month, tick_formatter: ->(v) { v[0, 3] })
+          chart.with_area(data_key: :desktop)
+        end
+        texts = html.css('[data-slot="chart-x-axis"] text')
+
+        assert_equal %w[14 626], [texts.first["x"], texts.last["x"]]
+      end
+
       def test_stacked_areas_accumulate
         html = render_chart do |chart|
           chart.with_area(data_key: :mobile, stack: :a)
@@ -184,6 +196,18 @@ module Poetry
         assert_predicate html.css('[data-slot="chart-tooltip-content"]'), :any?,
                          "the chrome pre-renders (full contracts in TooltipEngineTest)"
         assert html.css('[data-slot="chart-tooltip"]').first["hidden"]
+      end
+
+      # The follow-pointer example draws its area under a grid and the
+      # months, and tells its tooltip to ride beside the pointer.
+      def test_the_follow_pointer_example_draws_the_area_and_a_following_tooltip
+        html = render_preview(:tooltip_follows_pointer, from: AreaChart::Preview)
+        follow = "data-poetry--charts--tooltip-follow-pointer-value"
+
+        refute_empty html.css('[data-slot="chart-grid"] line')
+        assert_equal %w[Jan Feb Mar Apr May Jun], html.css('[data-slot="chart-x-axis"] text').map(&:text)
+        assert_equal %w[desktop], html.css('[data-slot="chart-area"]').pluck("data-key")
+        assert_equal ["true"], html.css("[#{follow}]").pluck(follow)
       end
 
       def test_the_helper_dispatcher_routes_area

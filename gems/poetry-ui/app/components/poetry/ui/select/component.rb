@@ -361,7 +361,7 @@ module Poetry
         part "select-scroll-down-button", "Hover-scroll affordance below the viewport (the same " \
                                           "contract as the up button)"
         part "select-viewport", "The role=listbox scroll container - the options' actual parent, " \
-                                "labelled from the trigger"
+                                "named by the field's label as the trigger is (never by the value)"
         part "select-group", "role=group wrapper labelled by its select-label heading"
         part "select-label", "The group heading - styled, no ARIA role (the group points at it " \
                              "via aria-labelledby)"
@@ -493,7 +493,10 @@ module Poetry
           attrs
         end
 
-        # The viewport's attributes: the listbox labelled by the trigger.
+        # The viewport's attributes: the listbox, labelled by the caller's
+        # aria-labelledby or by the trigger (whose aria-label then names it).
+        # A trigger named by a label[for] is the controller's: it points the
+        # listbox at the label once it connects, never at the trigger's text.
         # @api private
         def viewport_attributes
           {

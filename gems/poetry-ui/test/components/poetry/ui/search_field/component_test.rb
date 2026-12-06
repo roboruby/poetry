@@ -45,6 +45,8 @@ module Poetry
           assert_equal ["true", nil, nil, nil], said
         end
 
+        # A disabled field keeps its clear button (disabled, see below); a
+        # read-only one has nothing to clear.
         def test_the_field_is_marked_empty_and_the_clear_button_hidden_until_there_is_a_query
           shown = [{}, { value: "ruby" }, { value: "ruby", readonly: true },
                    { value: "ruby", disabled: true }].map do |given|
@@ -52,7 +54,18 @@ module Poetry
             [root.key?("data-empty"), root.at_css('[data-slot="search-field-clear"]').key?("hidden")]
           end
 
-          assert_equal [[true, true], [false, false], [false, true], [false, true]], shown
+          assert_equal [[true, true], [false, false], [false, true], [false, false]], shown
+        end
+
+        # The group a reader enters says the field is unavailable.
+        def test_a_disabled_field_disables_its_group
+          groups = [{ disabled: true }, { readonly: true }, {}].map do |states|
+            group = field(name: "q", **states).at_css('[role="group"]')
+            [group["data-slot"], group["aria-disabled"]]
+          end
+
+          assert_equal [%w[search-field-group true], ["search-field-group", nil], ["search-field-group", nil]],
+                       groups
         end
 
         def test_the_clear_button_names_itself_controls_the_input_and_is_off_the_tab_order

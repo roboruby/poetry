@@ -204,18 +204,41 @@ export function easing(name) {
 }
 
 /**
- * A spring token as the engine's spring options.
+ * A spring as the engine's spring options: a token's name, or the spring's
+ * own numbers, either in the token's shape ("100 60 1", stiffness, damping
+ * and mass, as the server writes a spring given as numbers) or as an
+ * object ({ stiffness: 100, damping: 60 }, mass 1 when left out).
+ * Stiffness and mass are above 0 and damping 0 or more, as in a token.
  *
- * @param {string} name "gentle", "snappy" or "bouncy"
+ * @param {string|{stiffness: number, damping: number, mass?: number}} value
+ *   "gentle", "snappy", "bouncy", "100 60 1" or the numbers
  * @returns {{type: string, stiffness: number, damping: number, mass: number}}
  */
-export function spring(name) {
-  const parts = token(`spring-${name}`).split(/\s+/).map(Number)
-  if (parts.length !== 3 || parts.some(Number.isNaN)) {
-    throw new Error(`poetry-motion: unknown spring ${JSON.stringify(name)}`)
-  }
+export function spring(value) {
+  const given = springNumbers(value)
+  const parts = given ?? token(`spring-${value}`).split(/\s+/).map(Number)
   const [stiffness, damping, mass] = parts
+  if (parts.length !== 3 || !(stiffness > 0 && damping >= 0 && mass > 0)) {
+    throw new Error(`poetry-motion: unknown spring ${JSON.stringify(value)}`)
+  }
   return { type: "spring", stiffness, damping, mass }
+}
+
+/**
+ * A spring's own numbers, [stiffness, damping, mass], from an object or
+ * from three numbers in a string; null for a token's name.
+ *
+ * @param {*} value what spring() was given
+ * @returns {number[]|null}
+ */
+function springNumbers(value) {
+  if (value !== null && typeof value === "object") {
+    const { stiffness, damping, mass = 1 } = value
+    return [stiffness, damping, mass].map((number) => (typeof number === "number" ? number : NaN))
+  }
+  const parts = String(value).trim().split(/\s+/)
+  if (parts.length !== 3 || parts.some((part) => !/^-?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(part))) return null
+  return parts.map(Number)
 }
 
 /**

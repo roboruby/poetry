@@ -66,6 +66,22 @@ module Poetry
           assert_equal "Tags", labelled["aria-label"]
         end
 
+        # The listbox takes the input's name; an input named by a label[for]
+        # leaves the list to the controller, which points it at that label.
+        # A blank aria-label is no name: it leaves the list to the controller
+        # too.
+        def test_the_list_is_named_as_the_input_is
+          names = [{ label: "Tags" }, { "aria-label": "Tags" }, { "aria-labelledby": "tag-label" },
+                   { "aria-labelledby": "tag-label", label: "Tags" }, { id: "tag" },
+                   { "aria-label": "" }].map do |given|
+            render_inline(Component.new(name: "tag", **given)).at_css('[data-slot="autocomplete-list"]')
+                                                              .to_h.values_at("aria-labelledby", "aria-label")
+          end
+
+          assert_equal [[nil, "Tags"], [nil, "Tags"], ["tag-label", nil], ["tag-label", nil], [nil, nil], [nil, nil]],
+                       names
+        end
+
         def test_the_list_is_closed_and_hidden_until_it_is_open
           closed = render_inline(Component.new(name: "tag", label: "Tags")).at_css('[data-slot="autocomplete-content"]')
           open = render_inline(Component.new(name: "tag", label: "Tags", open: true))

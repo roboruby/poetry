@@ -88,12 +88,14 @@ module Poetry
         # segment is span[data-slot=date-field-segment] with data-type=
         # year|month|day|hour|minute|second|dayPeriod, role=spinbutton
         # (role=textbox on iOS, where VoiceOver cannot focus spinbuttons),
-        # and data-placeholder while unfilled; locale separators are
+        # aria-invalid while the field is invalid, and data-placeholder
+        # while unfilled; locale separators are
         # span[data-slot=date-field-literal] aria-hidden. Those data-slot
         # names are the restyle seam.
         part "date-field-group", "The bordered segment row (cn-input chrome, focus-within " \
                                  "ring) - hidden until enhancement, then the editing surface " \
-                                 "the controller fills with segments",
+                                 "the controller fills with segments; a role=group named by " \
+                                 "the field's label",
              states: {
                "data-disabled" => "disabled: is set (chrome dims, pointer events off)",
                "data-invalid" => "invalid: is set (destructive border + ring)"
@@ -112,15 +114,19 @@ module Poetry
           super(attrs)
         end
 
-        # Attributes for the segment row the controller fills.
+        # Attributes for the segment row the controller fills: a group
+        # named by the field's label (label: here, a Field's label from the
+        # controller), so a reader hears "Event date, group" before the
+        # segments, and disabled with the field.
         # @api private
         def group_attributes
           attrs = {
-            "role" => "presentation",
+            "role" => "group",
             "data-slot" => "#{slot_prefix}-group",
             "class" => group_classes
           }
           attrs["aria-label"] = label if label.present?
+          attrs["aria-disabled"] = "true" if disabled
           attrs["data-invalid"] = "" if invalid
           attrs["data-disabled"] = "" if disabled
           element_attributes(:group, attrs)

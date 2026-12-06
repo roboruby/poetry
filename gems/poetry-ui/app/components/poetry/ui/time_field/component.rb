@@ -10,7 +10,8 @@ module Poetry
       # without JS that native input simply renders, so the field always
       # works. The user's locale decides 12- vs 24-hour editing (an
       # AM/PM segment appears exactly when the locale is twelve-hour);
-      # hour_cycle: pins it explicitly.
+      # hour_cycle: pins it explicitly. A typed hour fills an empty AM/PM
+      # with the AM it shows, so typing 9 then 30 gives 9:30 AM.
       #
       # A TimeField is a DateField specialized to time-of-day - segments
       # share the date-field-* part vocabulary.
@@ -54,7 +55,8 @@ module Poetry
                "data-invalid" => "invalid: is set (the group wears the destructive ring)"
              }
         part "time-field-group", "The bordered segment row - hidden until enhancement, then " \
-                                 "the editing surface (cn-input chrome, focus-within ring)",
+                                 "the editing surface (cn-input chrome, focus-within ring); " \
+                                 "a role=group named by the field's label",
              states: {
                "data-disabled" => "disabled: is set (chrome dims, pointer events off)",
                "data-invalid" => "invalid: is set (destructive border + ring)"

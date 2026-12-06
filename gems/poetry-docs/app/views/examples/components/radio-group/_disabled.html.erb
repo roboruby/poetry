@@ -6,8 +6,9 @@
     <% group.with_item(value: "pro", label: "Pro (unavailable)", disabled: true) %>
     <% group.with_item(value: "enterprise", label: "Enterprise") %>
   <% end %>
-  <%# Root-level disabled: the locked-in choice still renders its dot,
-      but disabled hidden radios submit nothing. %>
+  <%# Root-level disabled: the group is announced disabled, the locked-in
+      choice still renders its dot, and disabled hidden radios submit
+      nothing. %>
   <%= poetry_radio_group(name: "billing", value: "yearly", disabled: true, label: "Billing") do |group| %>
     <% group.with_item(value: "monthly", label: "Monthly") %>
     <% group.with_item(value: "yearly", label: "Yearly") %>

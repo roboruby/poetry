@@ -874,7 +874,7 @@
       "path": "poetry--charts--tooltip",
       "type": "controller",
       "superclass": null,
-      "docstring": "The chart tooltip engine: ZERO chart math in the\nbrowser. The server embeds per-category pixel centers, per-series pixel\nextents, and PRE-FORMATTED value strings in a JSON script; this\ncontroller bisects the pointer against those numbers, swaps text into\nthe server-rendered TooltipContent chrome, positions the box, and\nreflects data-active onto the marked cells/dots. Keyboard access is\nthe accessibility-layer floor: the SVG is focusable, arrows walk the\ncategories, Escape dismisses.\n\n**Targets**: `data`, `svg`, `tooltip`\n\n**Values**:\n- `sync` (String): The sync group id; charts sharing one follow each other's active index.\n\n**Events**: `poetry--charts--tooltip:hide`, `poetry--charts--tooltip:show`",
+      "docstring": "The chart tooltip engine: ZERO chart math in the\nbrowser. The server embeds per-category pixel centers, per-series pixel\nextents, and PRE-FORMATTED value strings in a JSON script; this\ncontroller bisects the pointer against those numbers, swaps text into\nthe server-rendered TooltipContent chrome, positions the box, and\nreflects data-active onto the marked cells/dots. Keyboard access is\nthe accessibility-layer floor: the SVG is focusable, arrows walk the\ncategories, Escape dismisses.\n\nWith followPointer the box rides beside the pointer while one moves\nover the chart, flipping to the pointer's other side at the\ncontainer's edge; the keyboard, focus and a synced chart still place\nit beside the active category.\n\n**Targets**: `data`, `svg`, `tooltip`\n\n**Values**:\n- `sync` (String): The sync group id; charts sharing one follow each other's active index.\n- `followPointer` (Boolean): Places the box beside the pointer instead of beside the active category.\n\n**Events**: `poetry--charts--tooltip:hide`, `poetry--charts--tooltip:show`",
       "examples": [],
       "file": "app/javascript/poetry/charts/tooltip_controller.js",
       "methods": [
@@ -888,7 +888,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/charts/tooltip_controller.js",
-          "line": 29
+          "line": 39
         },
         {
           "name": "disconnect",
@@ -900,7 +900,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/charts/tooltip_controller.js",
-          "line": 54
+          "line": 64
         },
         {
           "name": "count",
@@ -917,7 +917,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/charts/tooltip_controller.js",
-          "line": 66
+          "line": 76
         },
         {
           "name": "move",
@@ -937,7 +937,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/charts/tooltip_controller.js",
-          "line": 76
+          "line": 86
         },
         {
           "name": "enter",
@@ -957,7 +957,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/charts/tooltip_controller.js",
-          "line": 94
+          "line": 105
         },
         {
           "name": "keydown",
@@ -977,7 +977,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/charts/tooltip_controller.js",
-          "line": 105
+          "line": 116
         },
         {
           "name": "refresh",
@@ -989,7 +989,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/charts/tooltip_controller.js",
-          "line": 140
+          "line": 152
         },
         {
           "name": "focus",
@@ -1001,7 +1001,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/charts/tooltip_controller.js",
-          "line": 148
+          "line": 160
         },
         {
           "name": "blur",
@@ -1013,7 +1013,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/charts/tooltip_controller.js",
-          "line": 153
+          "line": 167
         },
         {
           "name": "leave",
@@ -1025,7 +1025,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/charts/tooltip_controller.js",
-          "line": 161
+          "line": 175
         },
         {
           "name": "show",
@@ -1045,7 +1045,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/charts/tooltip_controller.js",
-          "line": 177
+          "line": 192
         }
       ],
       "constants": []

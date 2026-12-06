@@ -206,3 +206,78 @@ describe("poetry--charts--tooltip (polar)", () => {
     expect(document.querySelector('[data-slot="chart-tooltip-name"]').textContent).toBe("Safari")
   })
 })
+
+// followPointer: the box rides beside the pointer while it moves over the
+// chart, flipping to the pointer's other side at the container's edges;
+// the keyboard still places it beside the active category. jsdom lays
+// nothing out, so the boxes are given: the chart fills a container of
+// 640 by 360 at the page's origin, and the tooltip is 120 by 60.
+describe("poetry--charts--tooltip (followPointer)", () => {
+  let application
+  let controller
+
+  const mount = async (follow) => {
+    document.body.innerHTML = markup()
+    const frame = document.querySelector("[data-controller]")
+    if (follow) frame.setAttribute("data-poetry--charts--tooltip-follow-pointer-value", "true")
+    const box = () => ({ left: 0, top: 0, width: 640, height: 360, right: 640, bottom: 360 })
+    document.querySelector("[data-chart]").getBoundingClientRect = box
+    document.querySelector("svg").getBoundingClientRect = box
+    const tip = document.querySelector('[data-poetry--charts--tooltip-target="tooltip"]')
+    Object.defineProperty(tip, "offsetWidth", { value: 120 })
+    Object.defineProperty(tip, "offsetHeight", { value: 60 })
+    application = Application.start()
+    registerPoetryChartsControllers(application)
+    await nextFrame()
+    controller = application.getControllerForElementAndIdentifier(frame, "poetry--charts--tooltip")
+  }
+
+  const hover = (clientX, clientY) =>
+    document.querySelector("svg").dispatchEvent(new MouseEvent("pointermove", { bubbles: true, clientX, clientY }))
+  const place = () => {
+    const tip = document.querySelector('[data-poetry--charts--tooltip-target="tooltip"]')
+    return [tip.style.left, tip.style.top]
+  }
+
+  beforeEach(() => async () => {
+    application?.stop()
+    document.body.replaceChildren()
+    await nextFrame()
+  })
+
+  it("rides 10 below and right of the pointer", async () => {
+    await mount(true)
+    hover(300, 200)
+
+    expect(controller.activeIndex).toBe(1)
+    expect(place()).toEqual(["310px", "210px"])
+    hover(320, 120)
+    expect(place()).toEqual(["330px", "130px"])
+  })
+
+  it("flips to the pointer's left and above it at the container's edges", async () => {
+    await mount(true)
+    hover(600, 330)
+
+    expect(place()).toEqual(["470px", "260px"])
+  })
+
+  it("the keyboard places it beside the category again", async () => {
+    await mount(true)
+    hover(300, 200)
+    document.querySelector("svg").dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight" }))
+
+    // Beside the March column (628 + 12 overflows: flipped to 628 - 120 - 12),
+    // centred on the highest extent (80 - 30).
+    expect(controller.activeIndex).toBe(2)
+    expect(place()).toEqual(["496px", "50px"])
+  })
+
+  it("by default the box sits beside the category, wherever the pointer is", async () => {
+    await mount(false)
+    hover(300, 200)
+
+    // February's column at 320 + 12; centred on its highest extent (40 - 30).
+    expect(place()).toEqual(["332px", "10px"])
+  })
+})

@@ -87,6 +87,19 @@ module Poetry
           end
         end
 
+        # show_clear: - a clear button joins the input row once text is
+        # typed; pressing it empties the input, runs the filter again and
+        # leaves focus in the input.
+        def with_clear
+          render_component(show_clear: true, "aria-label": "Command palette",
+                           placeholder: "Type a command or search...",
+                           class: "rounded-lg border shadow-md") do |command|
+            command.with_item(value: "calendar") { "Calendar" }
+            command.with_item(value: "emoji") { "Search Emoji" }
+            command.with_item(value: "settings") { "Settings" }
+          end
+        end
+
         # filter: false - the SERVER-DRIVEN mode (the source's shouldFilter=false):
         # typing never hides items client-side; the host re-renders the
         # list (Turbo frame ?q=) and Command keeps highlight + activation +

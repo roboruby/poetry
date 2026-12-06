@@ -29,12 +29,9 @@ module Poetry
         # text-align has any layout effect, so one class serves left- and
         # right-aligned columns alike.
         element :sort_link, "-mx-3"
-        # Selection: native checkboxes on the token accent; the
-        # selected-row wash rides the container (rows are controller-
-        # marked data-selected).
-        element :checkbox, "size-4 shrink-0 translate-y-px rounded-sm border-input " \
-                           "accent-primary outline-none " \
-                           "focus-visible:ring-[3px] focus-visible:ring-ring/50"
+        # Selection: the boxes are Poetry Checkboxes (their look is the
+        # theme's cn-checkbox); the selected-row wash rides the container
+        # (rows are controller-marked data-selected).
         element :select_cell, "w-10"
       end
     end

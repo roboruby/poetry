@@ -62,6 +62,29 @@ module DommyTier
       assert_equal [11], harness.evaluate("window.commits")
     end
 
+    # A Label pointing at the input names the field: the controller puts
+    # that name in each stepper's, and an arrow's new value is said in the
+    # shared polite region (a textbox is not re-read when a key changes it).
+    def test_the_steppers_take_the_label_and_a_stepped_value_is_said
+      html = render_inline(Poetry::Ui::NumberField::Component.new(name: "guests", id: "guests", value: 4)).to_html
+      harness = render_in_dommy(%(<label for="guests">Guests</label>#{html}))
+      harness.execute(<<~JS)
+        document.querySelector('[data-slot="input-group-control"]')
+          .dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true, cancelable: true }));
+      JS
+      harness.pump(rounds: 30)
+
+      names = harness.evaluate(<<~JS)
+        Array.from(document.querySelectorAll('button[data-slot^="number-field-"]')).map((b) => b.getAttribute("aria-label"))
+      JS
+
+      said = harness.evaluate(%(document.querySelector('[data-poetry-announce-region="polite"]')?.textContent))
+
+      assert_equal ["Decrease Guests", "Increase Guests"], names
+      assert_equal "5", said
+      assert_no_js_errors(harness)
+    end
+
     def test_currency_format_displays_formatted_but_submits_raw
       harness = render_number_field(value: 1234.5, format: { style: "currency", currency: "USD" },
                                     locale: "en-US")

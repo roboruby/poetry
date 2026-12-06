@@ -2139,6 +2139,49 @@
       ]
     },
     {
+      "path": "@poetry/controllers/helpers/listbox_name",
+      "type": "module",
+      "superclass": null,
+      "docstring": "A popup listbox's name, taken from the field's label. The combobox\npatterns name the listbox as the combobox itself is named, never by the\ncombobox's text, which is its value or a placeholder. A control named\nby aria-label or aria-labelledby passes that name to its listbox from\nthe server; a control named by a label[for] is the case this helper\nserves, since the server does not know the label's id.",
+      "examples": [],
+      "file": "app/javascript/poetry/core/helpers/listbox_name.js",
+      "methods": [
+        {
+          "name": "nameListboxByLabels",
+          "scope": "class",
+          "group": null,
+          "signature": "nameListboxByLabels(control, listbox)",
+          "docstring": "Points a listbox's aria-labelledby at the label elements naming its\ncombobox control and drops any aria-label the server gave it. A label\nwith no id takes one derived from the control's (\"<id>-label\", then\n\"<id>-label-1\" and on), never one another element already holds. Does\nnothing for a control without an id, for one named by aria-label or\naria-labelledby, or for one with no label.",
+          "params": [
+            {
+              "name": "control",
+              "types": [
+                "HTMLElement | null | undefined"
+              ],
+              "text": "the role=combobox element"
+            },
+            {
+              "name": "listbox",
+              "types": [
+                "HTMLElement | null | undefined"
+              ],
+              "text": "its role=listbox popup"
+            }
+          ],
+          "return": {
+            "types": [
+              "boolean"
+            ],
+            "text": "whether the listbox was named"
+          },
+          "examples": [],
+          "file": "app/javascript/poetry/core/helpers/listbox_name.js",
+          "line": 20
+        }
+      ],
+      "constants": []
+    },
+    {
       "path": "@poetry/controllers/helpers/mask",
       "type": "module",
       "superclass": null,
@@ -4718,6 +4761,18 @@
       "file": "app/javascript/poetry/core/autocomplete_controller.js",
       "methods": [
         {
+          "name": "connect",
+          "scope": "instance",
+          "group": null,
+          "signature": "connect()",
+          "docstring": "Names the listbox by the field's label when a label[for] names the\ninput (helpers/listbox_name); a label: or aria name given to the\ncomponent reaches the listbox from the server.",
+          "params": [],
+          "return": null,
+          "examples": [],
+          "file": "app/javascript/poetry/core/autocomplete_controller.js",
+          "line": 37
+        },
+        {
           "name": "disconnect",
           "scope": "instance",
           "group": null,
@@ -4727,7 +4782,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/autocomplete_controller.js",
-          "line": 32
+          "line": 42
         },
         {
           "name": "input",
@@ -4739,7 +4794,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/autocomplete_controller.js",
-          "line": 39
+          "line": 49
         },
         {
           "name": "focus",
@@ -4751,7 +4806,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/autocomplete_controller.js",
-          "line": 45
+          "line": 55
         },
         {
           "name": "blurred",
@@ -4771,7 +4826,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/autocomplete_controller.js",
-          "line": 58
+          "line": 68
         },
         {
           "name": "keydown",
@@ -4796,7 +4851,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/autocomplete_controller.js",
-          "line": 75
+          "line": 85
         },
         {
           "name": "itemPress",
@@ -4816,7 +4871,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/autocomplete_controller.js",
-          "line": 116
+          "line": 126
         },
         {
           "name": "itemEnter",
@@ -4836,7 +4891,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/autocomplete_controller.js",
-          "line": 130
+          "line": 140
         }
       ],
       "constants": []
@@ -4845,7 +4900,7 @@
       "path": "poetry--core--calendar",
       "type": "controller",
       "superclass": null,
-      "docstring": "The Calendar engine, decided OWN-THE-ENGINE: no date-picker library\n(a heavy JS dep). The month grid is SERVER-RENDERED (Ruby Date math) so a\nno-JS page shows a valid calendar; this controller adds month navigation\n(regenerating the 42-cell grid from plain Date math - reusing the day\nbutton DOM, no innerHTML churn), single-date selection (writing the\nhidden input + the data-selected/aria vocabulary), and roving arrow-key\nfocus over the days. Selection is a real form value; the DatePicker\ncomposes this inside a Popover.\n\nRange mode: mode=\"range\" swaps the click path for a\ntranscription of an MIT-licensed range-selection algorithm (source and\nlicense in THIRD_PARTY_NOTICES.md) and the reflection\nfor the range vocabulary (data-range-start/middle/end - dictionary\nclasses that shipped inert until range mode). The form value is TWO\nhidden inputs (name[start]/name[end] - the wire shape is poetry's).\nThe transcribed semantics hold exactly: an incomplete\nstart-only pick renders as a plain selected single day; the range\nvocabulary appears only once the range completes.\n\nDropdown caption (caption_layout: :dropdown), the invisible-select overlay\npattern: each [data-calendar-unit=month|year] wrapper holds a visible\ntext label (calendar-dropdown-value) with the real select stretched\ninvisibly over it - #jump reads the selects, #render reflects\nnavigation back into both select values AND label text (no caption\ntarget in that mode). Week numbers: one role=rowheader per week; each\nrow's Thursday decides the ISO number (matches Ruby Date#cweek under\nany week_start).\n\nStill deferred: multiple months.\n\n**Targets**: `caption`, `day`, `endInput`, `grid`, `input`, `startInput`\n\n**Values**:\n- `month` (String): The displayed month as YYYY-MM; navigation moves it, and a selection outside it follows.\n- `selected` (String): the visible month, \"YYYY-MM\"\n- `mode` (String, default: \"single\"): the chosen date, \"YYYY-MM-DD\" (or \"\")\n- `rangeStart` (String): \"single\" | \"range\"\n- `rangeEnd` (String): \"YYYY-MM-DD\" (or \"\")\n- `weekStart` (Number, default: 0): The first day of the week, 0 for Sunday through 6 for Saturday.\n- `min` (String): 0 = Sunday\n- `max` (String): The latest selectable date as ISO; later days are disabled.\n- `monthNames` (Array, default: [\"January\", \"February\", \"March\", \"April\", \"May\", \"June\", \"July\", \"August\", \"September\", \"October\", \"November\", \"December\"]): The localized month names, handed down by the SERVER (Ruby I18n) so the JS caption needs no Intl - correct under app locale AND in the Intl-less dommy engine. English is the fallback.\n\n**Events**: `poetry:calendar:change`",
+      "docstring": "The Calendar engine, decided OWN-THE-ENGINE: no date-picker library\n(a heavy JS dep). The month grid is SERVER-RENDERED (Ruby Date math) so a\nno-JS page shows a valid calendar; this controller adds month navigation\n(regenerating the 42-cell grid from plain Date math - reusing the day\nbutton DOM, no innerHTML churn), single-date selection (writing the\nhidden input + the data-selected/aria vocabulary), and roving arrow-key\nfocus over the days. Selection is a real form value; the DatePicker\ncomposes this inside a Popover.\n\nRange mode: mode=\"range\" swaps the click path for a\ntranscription of an MIT-licensed range-selection algorithm (source and\nlicense in THIRD_PARTY_NOTICES.md) and the reflection\nfor the range vocabulary (data-range-start/middle/end - dictionary\nclasses that shipped inert until range mode). The form value is TWO\nhidden inputs (name[start]/name[end] - the wire shape is poetry's).\nThe transcribed semantics hold exactly: an incomplete\nstart-only pick renders as a plain selected single day; the range\nvocabulary appears only once the range completes.\n\nDropdown caption (caption_layout: :dropdown), the invisible-select overlay\npattern: each [data-calendar-unit=month|year] wrapper holds a visible\ntext label (calendar-dropdown-value) with the real select stretched\ninvisibly over it - #jump reads the selects, #render reflects\nnavigation back into both select values AND label text (no caption\ntarget in that mode). Week numbers: one role=rowheader per week; each\nrow's Thursday decides the ISO number (matches Ruby Date#cweek under\nany week_start).\n\nWhat it keeps true as the month changes: each day's accessible name (its\nfull date with the weekday, from the server's strftime format and\nlocalized names), the grid's name (the month shown), the arrows'\naria-disabled (a turn that can reach no day between min and max is\nrefused), the rows the month needs (fixedWeeks false hides the others)\nand the neighbouring months' days disabled (outsideDays \"disabled\").\nToday is the browser's local date unless the server gave one. In range\nmode the selection target (the grid's aria-describedby) says the chosen\nrange as it changes.\n\nStill deferred: multiple months.\n\n**Targets**: `caption`, `day`, `endInput`, `grid`, `input`, `nextButton`, `previousButton`, `selection`, `startInput`\n\n**Values**:\n- `month` (String): The displayed month as YYYY-MM; navigation moves it, and a selection outside it follows.\n- `selected` (String): the visible month, \"YYYY-MM\"\n- `mode` (String, default: \"single\"): the chosen date, \"YYYY-MM-DD\" (or \"\")\n- `rangeStart` (String): \"single\" | \"range\"\n- `rangeEnd` (String): \"YYYY-MM-DD\" (or \"\")\n- `weekStart` (Number, default: 0): The first day of the week, 0 for Sunday through 6 for Saturday.\n- `min` (String): 0 = Sunday\n- `max` (String): The latest selectable date as ISO; later days are disabled.\n- `today` (String): The server's today as ISO, only when the page pinned one; empty, today is the browser's local date.\n- `fixedWeeks` (Boolean, default: true): Six week rows in every month (true), or only the rows the month needs.\n- `outsideDays` (String, default: \"selectable\"): \"selectable\" keeps the neighbouring months' days live; \"disabled\" disables them.\n- `monthNames` (Array, default: [\"January\", \"February\", \"March\", \"April\", \"May\", \"June\", \"July\", \"August\", \"September\", \"October\", \"November\", \"December\"]): The localized month names, handed down by the SERVER (Ruby I18n) so the JS caption needs no Intl - correct under app locale AND in the Intl-less dommy engine. English is the fallback.\n- `dayNames` (Array, default: [\"Sunday\", \"Monday\", \"Tuesday\", \"Wednesday\", \"Thursday\", \"Friday\", \"Saturday\"]): The localized day names, Sunday first, from the server like the month names.\n- `dayLabelFormat` (String, default: \"%A, %B %-d, %Y\"): A day's accessible name as strftime (the server's locale format): %A, %B, %d, %-d, %e, %m, %-m, %Y and %% are read, anything else is kept.\n- `rangeDescription` (String, default: \"Selected range: {start} to {end}\"): Range mode's description of a complete range, {start} and {end} the two days' names (the server's locale text).\n\n**Events**: `poetry:calendar:change`",
       "examples": [],
       "file": "app/javascript/poetry/core/calendar_controller.js",
       "methods": [
@@ -4854,36 +4909,36 @@
           "scope": "instance",
           "group": null,
           "signature": "connect()",
-          "docstring": "Syncs the selected/today vocabulary over the server-rendered grid.",
+          "docstring": "Syncs the selected/today vocabulary over the server-rendered grid\n(today moves to the browser's local date when the server gave none\nand its own date differs).",
           "params": [],
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/calendar_controller.js",
-          "line": 73
+          "line": 108
         },
         {
           "name": "previousMonth",
           "scope": "instance",
           "group": null,
           "signature": "previousMonth()",
-          "docstring": "The previous-month button's click action.",
+          "docstring": "The previous-month button's click action: refused while it is aria-disabled.",
           "params": [],
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/calendar_controller.js",
-          "line": 81
+          "line": 116
         },
         {
           "name": "nextMonth",
           "scope": "instance",
           "group": null,
           "signature": "nextMonth()",
-          "docstring": "The next-month button's click action.",
+          "docstring": "The next-month button's click action: refused while it is aria-disabled.",
           "params": [],
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/calendar_controller.js",
-          "line": 86
+          "line": 121
         },
         {
           "name": "jump",
@@ -4895,7 +4950,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/calendar_controller.js",
-          "line": 94
+          "line": 156
         },
         {
           "name": "select",
@@ -4915,14 +4970,14 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/calendar_controller.js",
-          "line": 111
+          "line": 173
         },
         {
           "name": "keydown",
           "scope": "instance",
           "group": null,
           "signature": "keydown(event)",
-          "docstring": "The grid's keydown action: arrows move focus by day/week, PageUp/Down\nby month, Home/End to the week edges.",
+          "docstring": "The grid's keydown action: arrows move focus by day/week, PageUp/Down\nto the same day a month away, Home/End to the week edges.",
           "params": [
             {
               "name": "event",
@@ -4940,7 +4995,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/calendar_controller.js",
-          "line": 169
+          "line": 231
         },
         {
           "name": "selectedValueChanged",
@@ -4952,7 +5007,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/calendar_controller.js",
-          "line": 227
+          "line": 312
         },
         {
           "name": "monthValueChanged",
@@ -4964,7 +5019,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/calendar_controller.js",
-          "line": 232
+          "line": 317
         }
       ],
       "constants": []
@@ -5084,7 +5139,7 @@
       "path": "poetry--core--checkbox-group",
       "type": "controller",
       "superclass": null,
-      "docstring": "The select-all recipe (a parent checkbox running the APG\nmixed-state pattern) over the checked family. Wrap the parent and its\nrows, route the bubbling per-checkbox observe event at #changed, and\nmark the parent (target: all) plus each row (target: item):\n\n  <div data-controller=\"poetry--core--checkbox-group\"\n       data-action=\"poetry:checkbox:change->poetry--core--checkbox-group#changed\">\n\nA parent toggle fans its new state out to every enabled row; a row\ntoggle re-derives the parent (all -> checked, none -> unchecked, some ->\nindeterminate, re-entered via the checked controller's set() - the only\npath back to mixed). Every state write goes THROUGH each box's checked\ncontroller (input first, real change event, aria-checked + the checked\ntriple together) - this controller never touches attributes itself.\nDisabled rows are skipped by fan-out and excluded from the derivation\n(the DataTable disabledBehavior 'selection' doctrine;\ntable_selection_controller is this same recipe for NATIVE checkboxes).\n\n**Targets**: `all`, `item`\n\n**Events**: `poetry:checkbox-group:change`",
+      "docstring": "The select-all recipe (a parent checkbox running the APG\nmixed-state pattern) over the checked family. Wrap the parent and its\nrows, route the bubbling per-checkbox observe event at #changed, and\nmark the parent (target: all) plus each row (target: item):\n\n  <div data-controller=\"poetry--core--checkbox-group\"\n       data-action=\"poetry:checkbox:change->poetry--core--checkbox-group#changed\">\n\nA parent toggle fans its new state out to every enabled row; a row\ntoggle re-derives the parent (all -> checked, none -> unchecked, some ->\nindeterminate, re-entered via the checked controller's set() - the only\npath back to mixed). Every state write goes THROUGH each box's checked\ncontroller (input first, real change event, aria-checked + the checked\ntriple together) - this controller never touches attributes itself.\nDisabled rows are skipped by fan-out and excluded from the derivation\n(the DataTable disabledBehavior 'selection' doctrine;\ntable_selection_controller runs this same recipe over the DataTable's\nrow boxes, adding Shift ranges, the row click and the announcements).\n\n**Targets**: `all`, `item`\n\n**Events**: `poetry:checkbox-group:change`",
       "examples": [],
       "file": "app/javascript/poetry/core/checkbox_group_controller.js",
       "methods": [
@@ -5106,7 +5161,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/checkbox_group_controller.js",
-          "line": 44
+          "line": 45
         }
       ],
       "constants": []
@@ -5260,7 +5315,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/combobox_controller.js",
-          "line": 115
+          "line": 116
         },
         {
           "name": "disconnect",
@@ -5272,7 +5327,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/combobox_controller.js",
-          "line": 165
+          "line": 168
         },
         {
           "name": "openValueChanged",
@@ -5292,7 +5347,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/combobox_controller.js",
-          "line": 177
+          "line": 180
         },
         {
           "name": "valueValueChanged",
@@ -5312,7 +5367,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/combobox_controller.js",
-          "line": 190
+          "line": 193
         },
         {
           "name": "toggle",
@@ -5324,7 +5379,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/combobox_controller.js",
-          "line": 210
+          "line": 213
         },
         {
           "name": "triggerKeydown",
@@ -5344,7 +5399,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/combobox_controller.js",
-          "line": 225
+          "line": 228
         },
         {
           "name": "chipsPointerdown",
@@ -5364,7 +5419,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/combobox_controller.js",
-          "line": 250
+          "line": 253
         },
         {
           "name": "inputKeydown",
@@ -5384,7 +5439,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/combobox_controller.js",
-          "line": 275
+          "line": 278
         },
         {
           "name": "chipKeydown",
@@ -5404,7 +5459,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/combobox_controller.js",
-          "line": 331
+          "line": 334
         },
         {
           "name": "removeChip",
@@ -5424,7 +5479,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/combobox_controller.js",
-          "line": 384
+          "line": 387
         },
         {
           "name": "clear",
@@ -5441,7 +5496,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/combobox_controller.js",
-          "line": 413
+          "line": 416
         },
         {
           "name": "open",
@@ -5475,7 +5530,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/combobox_controller.js",
-          "line": 435
+          "line": 438
         },
         {
           "name": "close",
@@ -5495,7 +5550,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/combobox_controller.js",
-          "line": 445
+          "line": 448
         },
         {
           "name": "setValue",
@@ -5520,7 +5575,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/combobox_controller.js",
-          "line": 457
+          "line": 460
         },
         {
           "name": "nativeChanged",
@@ -5532,7 +5587,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/combobox_controller.js",
-          "line": 487
+          "line": 490
         }
       ],
       "constants": []
@@ -5555,7 +5610,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/command_controller.js",
-          "line": 85
+          "line": 86
         },
         {
           "name": "disconnect",
@@ -5567,7 +5622,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/command_controller.js",
-          "line": 120
+          "line": 123
         },
         {
           "name": "filterInput",
@@ -5579,7 +5634,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/command_controller.js",
-          "line": 182
+          "line": 185
         },
         {
           "name": "keydown",
@@ -5599,7 +5654,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/command_controller.js",
-          "line": 210
+          "line": 215
         },
         {
           "name": "activate",
@@ -5619,7 +5674,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/command_controller.js",
-          "line": 266
+          "line": 271
         },
         {
           "name": "pointerHighlight",
@@ -5639,7 +5694,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/command_controller.js",
-          "line": 284
+          "line": 289
         },
         {
           "name": "highlightItem",
@@ -5673,7 +5728,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/command_controller.js",
-          "line": 303
+          "line": 308
         },
         {
           "name": "reset",
@@ -5685,7 +5740,47 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/command_controller.js",
-          "line": 313
+          "line": 318
+        },
+        {
+          "name": "holdFocus",
+          "scope": "instance",
+          "group": null,
+          "signature": "holdFocus(event)",
+          "docstring": "The clear button's pointerdown action: keeps focus in the input (on\na phone, the keyboard stays up); the click that follows clears.",
+          "params": [
+            {
+              "name": "event",
+              "types": [
+                "PointerEvent"
+              ],
+              "text": ""
+            }
+          ],
+          "return": null,
+          "examples": [],
+          "file": "app/javascript/poetry/core/command_controller.js",
+          "line": 336
+        },
+        {
+          "name": "clear",
+          "scope": "instance",
+          "group": null,
+          "signature": "clear(event)",
+          "docstring": "The clear button's click action: empties the input with a real input\nevent, so the filter pass and any live-search listener run as they do\nfor typing, and puts focus back in it. A no-op while the input is\ndisabled.",
+          "params": [
+            {
+              "name": "event",
+              "types": [
+                "MouseEvent"
+              ],
+              "text": ""
+            }
+          ],
+          "return": null,
+          "examples": [],
+          "file": "app/javascript/poetry/core/command_controller.js",
+          "line": 349
         }
       ],
       "constants": []
@@ -6383,7 +6478,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/date_field_controller.js",
-          "line": 554
+          "line": 586
         }
       ],
       "constants": []
@@ -8291,7 +8386,7 @@
       "path": "poetry--core--number-field",
       "type": "controller",
       "superclass": null,
-      "docstring": "NumberField: a formatted\nvisible <input type=text> over a hidden <input type=number> that is the\nform/validation truth - the spinbutton ARIA pattern is deliberately\nnot used. The controller owns stepping (arrows, steppers with\npress-and-hold, opt-in wheel), parse/clamp/format, and the two-input\nsync. Number | null value model: empty is null, never NaN.\n\nDeliberate v1 boundaries (documented in the component):\nno scrub area, Latin-digit parsing only (locale separators and\ncurrency/percent symbols ARE handled via Intl.formatToParts), and the\nserver renders the raw number - the display formats on connect.\n\n**Targets**: `decrement`, `hidden`, `increment`, `input`\n\n**Values**:\n- `min` (Number): The lowest value accepted; typing or stepping below it clamps.\n- `max` (Number): The highest value accepted; typing or stepping above it clamps.\n- `step` (Number, default: 1): The amount an arrow key or a stepper changes the value by.\n- `largeStep` (Number, default: 10): The step with Shift held.\n- `smallStep` (Number, default: 0.1): The step with Alt held.\n- `snap` (Boolean): Whether a typed value snaps to the nearest step.\n- `wheel` (Boolean): Whether the mouse wheel changes the value while the input is focused.\n- `format` (Object): Intl.NumberFormat options the visible value is formatted with (a style, a currency, the digits).\n- `locale` (String): The locale the visible value is formatted in; empty follows the browser.\n\n**Events**: `poetry:number-field:change`, `poetry:number-field:commit`",
+      "docstring": "NumberField: a formatted\nvisible <input type=text> over a hidden <input type=number> that is the\nform/validation truth - the spinbutton ARIA pattern is deliberately\nnot used. The controller owns stepping (arrows, steppers with\npress-and-hold, opt-in wheel), parse/clamp/format, and the two-input\nsync. Number | null value model: empty is null, never NaN. A textbox's\nvalue is not re-read when a key or a stepper changes it, so a stepped\nvalue is said through the shared polite live region, and each stepper\nis named after the field (\"Increase Quantity\").\n\nDeliberate v1 boundaries (documented in the component):\nno scrub area, Latin-digit parsing only (locale separators and\ncurrency/percent symbols ARE handled via Intl.formatToParts), and the\nserver renders the raw number - the display formats on connect.\n\n**Targets**: `decrement`, `hidden`, `increment`, `input`\n\n**Values**:\n- `min` (Number): The lowest value accepted; typing or stepping below it clamps.\n- `max` (Number): The highest value accepted; typing or stepping above it clamps.\n- `step` (Number, default: 1): The amount an arrow key or a stepper changes the value by.\n- `largeStep` (Number, default: 10): The step with Shift held.\n- `smallStep` (Number, default: 0.1): The step with Alt held.\n- `snap` (Boolean): Whether a typed value snaps to the nearest step.\n- `wheel` (Boolean): Whether the mouse wheel changes the value while the input is focused.\n- `format` (Object): Intl.NumberFormat options the visible value is formatted with (a style, a currency, the digits).\n- `locale` (String): The locale the visible value is formatted in; empty follows the browser.\n- `stepperLabels` (Object): The steppers' localized names around the field's name, keyed increment and decrement, each holding %{label} (\"Increase %{label}\").\n\n**Events**: `poetry:number-field:change`, `poetry:number-field:commit`",
       "examples": [],
       "file": "app/javascript/poetry/core/number_field_controller.js",
       "methods": [
@@ -8300,24 +8395,24 @@
           "scope": "instance",
           "group": null,
           "signature": "connect()",
-          "docstring": "Adopts the hidden value, paints the formatted display, reflects the\nboundaries, and wires the opt-in wheel plus the window-level release\nlisteners.",
+          "docstring": "Adopts the hidden value, paints the formatted display, reflects the\nboundaries, names the steppers after the field, takes the shared live\nregion, and wires the opt-in wheel plus the window-level release\nlisteners.",
           "params": [],
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/number_field_controller.js",
-          "line": 59
+          "line": 74
         },
         {
           "name": "disconnect",
           "scope": "instance",
           "group": null,
           "signature": "disconnect()",
-          "docstring": "Unwires the wheel/release listeners and stops any repeat.",
+          "docstring": "Unwires the wheel/release listeners, stops any repeat, and releases the\nlive region with any announcement still waiting.",
           "params": [],
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/number_field_controller.js",
-          "line": 75
+          "line": 95
         },
         {
           "name": "keydown",
@@ -8337,7 +8432,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/number_field_controller.js",
-          "line": 91
+          "line": 114
         },
         {
           "name": "input",
@@ -8349,7 +8444,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/number_field_controller.js",
-          "line": 123
+          "line": 146
         },
         {
           "name": "blur",
@@ -8361,7 +8456,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/number_field_controller.js",
-          "line": 139
+          "line": 162
         },
         {
           "name": "press",
@@ -8381,7 +8476,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/number_field_controller.js",
-          "line": 162
+          "line": 185
         },
         {
           "name": "tap",
@@ -8401,7 +8496,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/number_field_controller.js",
-          "line": 186
+          "line": 209
         },
         {
           "name": "leave",
@@ -8413,7 +8508,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/number_field_controller.js",
-          "line": 198
+          "line": 221
         },
         {
           "name": "hiddenChanged",
@@ -8425,7 +8520,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/number_field_controller.js",
-          "line": 421
+          "line": 526
         }
       ],
       "constants": []
@@ -9483,7 +9578,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/select_controller.js",
-          "line": 91
+          "line": 92
         },
         {
           "name": "disconnect",
@@ -9495,7 +9590,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/select_controller.js",
-          "line": 141
+          "line": 144
         },
         {
           "name": "openValueChanged",
@@ -9515,7 +9610,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/select_controller.js",
-          "line": 154
+          "line": 157
         },
         {
           "name": "valueValueChanged",
@@ -9535,7 +9630,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/select_controller.js",
-          "line": 167
+          "line": 170
         },
         {
           "name": "toggle",
@@ -9547,7 +9642,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/select_controller.js",
-          "line": 176
+          "line": 179
         },
         {
           "name": "triggerKeydown",
@@ -9567,7 +9662,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/select_controller.js",
-          "line": 190
+          "line": 193
         },
         {
           "name": "open",
@@ -9601,7 +9696,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/select_controller.js",
-          "line": 219
+          "line": 222
         },
         {
           "name": "close",
@@ -9621,7 +9716,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/select_controller.js",
-          "line": 230
+          "line": 233
         },
         {
           "name": "setValue",
@@ -9641,7 +9736,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/select_controller.js",
-          "line": 240
+          "line": 243
         },
         {
           "name": "commit",
@@ -9661,7 +9756,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/select_controller.js",
-          "line": 254
+          "line": 257
         },
         {
           "name": "keydown",
@@ -9681,7 +9776,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/select_controller.js",
-          "line": 276
+          "line": 279
         },
         {
           "name": "nativeChanged",
@@ -9693,7 +9788,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/select_controller.js",
-          "line": 322
+          "line": 325
         },
         {
           "name": "syncScrollButtons",
@@ -9705,7 +9800,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/select_controller.js",
-          "line": 336
+          "line": 339
         },
         {
           "name": "scrollHoldStart",
@@ -9725,7 +9820,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/select_controller.js",
-          "line": 355
+          "line": 358
         },
         {
           "name": "scrollHoldStop",
@@ -9737,7 +9832,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/select_controller.js",
-          "line": 374
+          "line": 377
         }
       ],
       "constants": []
@@ -10015,7 +10110,7 @@
       "path": "poetry--core--slider",
       "type": "controller",
       "superclass": null,
-      "docstring": "The Slider machine - the only form control with real math. Three concerns,\nnothing else:\n\n1. THE VALUE MATH (the pure core, unit-tested exhaustively): snap to the\n   step grid with decimal-precision rounding (a 0.1 grid lands on\n   0.3, never 0.30000000000000004), clamp to\n   [min, max], and clamp against neighbor thumbs +- the min gap\n   (minStepsBetweenThumbs * step) so range thumbs can never cross.\n\n2. TWO INPUT PATHS feeding it: the APG keyboard map per thumb (arrows\n   +-step, Shift+Arrow / PageUp / PageDown +-step*10, Home/End to the\n   thumb's EFFECTIVE min/max) with the orientation x RTL x inverted\n   resolution - horizontal RTL swaps Left/Right only, inverted flips the\n   whole axis, both compose (rtl + inverted = ltr math); and pointer\n   capture on the root - pointerdown jumps the NEAREST thumb (ties to\n   the later index, so stacked thumbs stay separable), the track\n   box is read ONCE at pointerdown (no per-frame layout), pointermove\n   projects the value ABSOLUTELY from the pointer position (overshoot\n   past a neighbor clamps, never swaps), pointerup or pointercancel commits.\n\n3. THE DOM PROJECTION: aria-valuemin/max/now per role=slider thumb - the\n   range bounds are DYNAMIC (neighbor-clamped, rewritten on every\n   neighbor move: APG multithumb), the --slider-start/--slider-end\n   geometry vars consumed by the calc() rules, and one hidden native\n   input per thumb. poetry:slider:change fires per mutation; commit\n   (pointerup / each keydown) syncs the\n   hidden inputs + dispatches native input/change so Rails listeners get\n   one event per gesture, not per frame.\n\n**Targets**: `input`, `range`, `thumb`, `track`\n\n**Values**:\n- `min` (Number, default: 0): The lowest value of the track.\n- `max` (Number, default: 100): The highest value of the track.\n- `step` (Number, default: 1): The amount an arrow key changes a thumb by.\n- `value` (Array, default: []): The thumb values, one per thumb, in order.\n- `minStepsBetweenThumbs` (Number, default: 0): The least number of steps two thumbs keep between them.\n- `orientation` (String, default: \"horizontal\"): horizontal runs the track left to right; vertical runs it bottom to top.\n- `inverted` (Boolean, default: false): Whether the track runs in the opposite direction.\n\n**Events**: `poetry:slider:change`, `poetry:slider:commit`",
+      "docstring": "The Slider machine - the only form control with real math. Three concerns,\nnothing else:\n\n1. THE VALUE MATH (the pure core, unit-tested exhaustively): snap to the\n   step grid with decimal-precision rounding (a 0.1 grid lands on\n   0.3, never 0.30000000000000004), clamp to\n   [min, max], and clamp against neighbor thumbs +- the min gap\n   (minStepsBetweenThumbs * step) so range thumbs can never cross.\n\n2. TWO INPUT PATHS feeding it: the APG keyboard map per thumb (arrows\n   +-step, Shift+Arrow / PageUp / PageDown +-step*10, Home/End to the\n   thumb's EFFECTIVE min/max) with the orientation x RTL x inverted\n   resolution - horizontal RTL swaps Left/Right only, inverted flips the\n   whole axis, both compose (rtl + inverted = ltr math); and pointer\n   capture on the root - pointerdown jumps the NEAREST thumb (ties to\n   the later index, so stacked thumbs stay separable), the track\n   box is read ONCE at pointerdown (no per-frame layout), pointermove\n   projects the value ABSOLUTELY from the pointer position (overshoot\n   past a neighbor clamps, never swaps), pointerup or pointercancel commits.\n\n3. THE DOM PROJECTION: aria-valuemin/max/now per role=slider thumb - the\n   range bounds are DYNAMIC (neighbor-clamped, rewritten on every\n   neighbor move: APG multithumb), the --slider-start/--slider-end\n   geometry vars consumed by the calc() rules, and one hidden native\n   input per thumb. poetry:slider:change fires per mutation; commit\n   (pointerup / each keydown) syncs the\n   hidden inputs + dispatches native input/change so Rails listeners get\n   one event per gesture, not per frame. Each thumb's aria-valuetext is\n   rewritten with its value from the valueText format; with no format\n   (none given, or a server-side formatter that cannot travel) the\n   server's words stay while the thumb stands where they were written\n   for, and once it moves the thumb says its bare number. The readout\n   (the output target) carries the same words, a range as low-high\n   with an en dash.\n\nA thumb kept inside the track (thumbAlignment edge) has its centre\ntravel the track less one thumb, so the pointer is read over that span:\nthe thumb stays under the pointer at the ends as in the middle.\n\n**Targets**: `input`, `output`, `range`, `thumb`, `track`\n\n**Values**:\n- `min` (Number, default: 0): The lowest value of the track.\n- `max` (Number, default: 100): The highest value of the track.\n- `step` (Number, default: 1): The amount an arrow key changes a thumb by.\n- `value` (Array, default: []): The thumb values, one per thumb, in order.\n- `minStepsBetweenThumbs` (Number, default: 0): The least number of steps two thumbs keep between them.\n- `orientation` (String, default: \"horizontal\"): horizontal runs the track left to right; vertical runs it bottom to top.\n- `inverted` (Boolean, default: false): Whether the track runs in the opposite direction.\n- `thumbAlignment` (String, default: \"center\"): center seats a thumb's centre on its value; edge keeps the thumb inside the track, its centre travelling the track less one thumb.\n- `valueText` (String, default: \"\"): The words a thumb's value is put in, %{value} standing for the number (aria-valuetext and the readout); empty keeps the server's words only while the thumb stands where they were written for.\n\n**Events**: `poetry:slider:change`, `poetry:slider:commit`",
       "examples": [],
       "file": "app/javascript/poetry/core/slider_controller.js",
       "methods": [
@@ -10024,12 +10119,12 @@
           "scope": "instance",
           "group": null,
           "signature": "connect()",
-          "docstring": "Adopts the value (the Value, else the server-rendered aria-valuenow),\nprojects, and primes the hidden inputs silently.",
+          "docstring": "Adopts the value (the Value, else the server-rendered aria-valuenow),\nkeeps the server's words for each thumb, projects, and primes the\nhidden inputs silently.",
           "params": [],
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/slider_controller.js",
-          "line": 70
+          "line": 90
         },
         {
           "name": "disconnect",
@@ -10041,7 +10136,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/slider_controller.js",
-          "line": 81
+          "line": 102
         },
         {
           "name": "valueValueChanged",
@@ -10061,7 +10156,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/slider_controller.js",
-          "line": 92
+          "line": 113
         },
         {
           "name": "keydown",
@@ -10081,7 +10176,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/slider_controller.js",
-          "line": 110
+          "line": 131
         },
         {
           "name": "pointerdown",
@@ -10101,7 +10196,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/slider_controller.js",
-          "line": 173
+          "line": 194
         },
         {
           "name": "setValue",
@@ -10121,7 +10216,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/slider_controller.js",
-          "line": 278
+          "line": 306
         }
       ],
       "constants": []
@@ -10201,7 +10296,7 @@
       "path": "poetry--core--table-selection",
       "type": "controller",
       "superclass": null,
-      "docstring": "The table row-selection engine (the SelectionManager\ncontract, checkbox-flavored): per-row checkboxes are the form value\n(selected_ids[] - no JS means plain checkboxes in a form, the honest\nfallback), this controller adds what HTML cannot:\n\n- select-all with a real INDETERMINATE middle state (a JS property,\n  never an attribute), computed over ENABLED rows only (disabled rows\n  are skipped by select-all and ranges - disabledBehavior 'selection').\n- Shift-click range selection off the ANCHOR model: the\n  anchor is the last plainly-toggled row; Shift sets every row in\n  anchor..target to the ANCHOR row's state (the checkbox idiom).\n- aria-selected + data-selected mirrored onto rows, count announcements\n  through the announce singleton, and a bubbling selection-change event\n  the ActionBar block feeds on.\n- poetry:data-table:clear-selection (dispatched by the ActionBar's\n  Escape) clears everything from anywhere inside the wrapper.\n\n**Targets**: `all`\n\n**Values**:\n- `label` (String, default: \"%{count} selected\"): The selection announcement, with %{count} replaced by the number of selected rows.\n\n**Events**: `poetry:data-table:selection-change`",
+      "docstring": "The table row-selection engine (the SelectionManager\ncontract, checkbox-flavored) over Poetry Checkboxes: each box is a\nbutton[role=checkbox] run by its own checked controller, whose native\ninput is the form value (selected_ids[]). This controller adds what a\nlone checkbox cannot:\n\n- select-all with a real INDETERMINATE middle state, computed over\n  ENABLED rows only (disabled rows are skipped by select-all and\n  ranges - disabledBehavior 'selection').\n- Shift-click range selection off the ANCHOR model: the\n  anchor is the last plainly-toggled row; Shift sets every row in\n  anchor..target to the ANCHOR row's state (the checkbox idiom).\n- aria-selected + data-selected mirrored onto rows, count announcements\n  through the announce singleton, and a bubbling selection-change event\n  the ActionBar block feeds on.\n- poetry:data-table:clear-selection (dispatched by the ActionBar's\n  Escape) clears everything from anywhere inside the wrapper.\n- A click on a row (rowClick, wired on the body rows when a host opts\n  in) toggles that row's box as a press on it would, Shift ranges\n  included; a click on a link, button, field or other control in the\n  row keeps its own job, as does a click that ends a text selection.\n  The box stays the row's keyboard and assistive-technology path.\n\nIt hears a box through the poetry:checkbox:change its checked\ncontroller dispatches, and every state it writes goes back THROUGH that\ncontroller (input first, a real change event, aria-checked and the\nchecked triple together - the checkbox_group recipe); the echoes of its\nown writes are muted while it applies them.\n\n**Targets**: `all`\n\n**Values**:\n- `label` (String, default: \"%{count} selected\"): The selection announcement, with %{count} replaced by the number of selected rows.\n\n**Events**: `poetry:data-table:selection-change`",
       "examples": [],
       "file": "app/javascript/poetry/core/table_selection_controller.js",
       "methods": [
@@ -10215,7 +10310,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/table_selection_controller.js",
-          "line": 40
+          "line": 67
         },
         {
           "name": "disconnect",
@@ -10227,19 +10322,19 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/table_selection_controller.js",
-          "line": 46
+          "line": 73
         },
         {
           "name": "toggled",
           "scope": "instance",
           "group": null,
           "signature": "toggled(event)",
-          "docstring": "Each row checkbox's change action. Shift ranges ride the click that\nproduced the change (change events carry no modifiers - press\ncaptures the gesture): a shift-toggle sets anchor..target to the\nANCHOR row's state; a plain toggle re-anchors.",
+          "docstring": "Each row box's poetry:checkbox:change action. Shift ranges ride the\npress that produced the change (the change carries no modifiers -\npress captures the gesture): a shift-toggle sets anchor..target to\nthe ANCHOR row's state; a plain toggle re-anchors.",
           "params": [
             {
               "name": "event",
               "types": [
-                "Event"
+                "CustomEvent"
               ],
               "text": ""
             }
@@ -10247,14 +10342,14 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/table_selection_controller.js",
-          "line": 58
+          "line": 85
         },
         {
           "name": "press",
           "scope": "instance",
           "group": null,
           "signature": "press(event)",
-          "docstring": "The pointerdown/keydown seam: remembers whether the NEXT change was\na shift-gesture (change events themselves carry no modifiers).",
+          "docstring": "The pointerdown/keydown seam: remembers whether the NEXT change was\na shift-gesture (the change itself carries no modifiers).",
           "params": [
             {
               "name": "event",
@@ -10267,19 +10362,19 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/table_selection_controller.js",
-          "line": 77
+          "line": 106
         },
         {
-          "name": "toggleAll",
+          "name": "rowClick",
           "scope": "instance",
           "group": null,
-          "signature": "toggleAll(event)",
-          "docstring": "The select-all checkbox's change action: fans its new state out to\nevery ENABLED row and clears the anchor.",
+          "signature": "rowClick(event)",
+          "docstring": "A body row's click action (wired when the host opts in): toggles the\nrow's box by pressing it, so its change runs the same path a press on\nthe box does (Shift ranges off the anchor) and the form hears a native\nchange. A click on a control in the row, on a row whose box is\ndisabled, or one that ends a text selection in the row does nothing\nhere.",
           "params": [
             {
               "name": "event",
               "types": [
-                "Event"
+                "MouseEvent"
               ],
               "text": ""
             }
@@ -10287,7 +10382,27 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/table_selection_controller.js",
-          "line": 87
+          "line": 120
+        },
+        {
+          "name": "toggleAll",
+          "scope": "instance",
+          "group": null,
+          "signature": "toggleAll(event)",
+          "docstring": "The select-all box's poetry:checkbox:change action: fans its new\nstate out to every ENABLED row and clears the anchor.",
+          "params": [
+            {
+              "name": "event",
+              "types": [
+                "CustomEvent"
+              ],
+              "text": ""
+            }
+          ],
+          "return": null,
+          "examples": [],
+          "file": "app/javascript/poetry/core/table_selection_controller.js",
+          "line": 137
         }
       ],
       "constants": []

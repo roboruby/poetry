@@ -234,25 +234,45 @@ module Poetry
         assert_empty clicks
       end
 
-      test "a data table selects and deselects rows by their boxes, once each, however the ids are given" do
+      # The boxes are Poetry Checkboxes, which only a script toggles: a
+      # browser proves the selection itself (rake test:testers).
+      test "a data table presses each row's box once however the ids are given, and says so when none answers" do
         table = poetry_data_table(visit("data_table", "selectable"))
 
-        assert_same table, table.select(:"INV-001", "INV-002")
-        assert_equal %w[INV-001 INV-002], table.selected
-        assert_same table, table.select("INV-001").deselect(:"INV-001")
-        assert_equal %w[INV-002], table.selected
-        assert_equal %w[data-table-select-row] * 3, clicks
+        assert_equal 'the rows ["INV-001", "INV-002"] are not selected',
+                     unanswered { table.select(:"INV-001", "INV-002") }.message
+        assert_equal %w[data-table-select-row] * 2, clicks
+        assert_empty table.selected
       end
 
-      test "a data table says which rows did not change when a box does not answer" do
-        box = '<input type="checkbox" data-slot="data-table-select-row" disabled'
+      test "a data table reads a box's state from aria-checked and its id from the input beside it" do
+        box = lambda do |value, checked|
+          %(<button type="button" role="checkbox" aria-checked="#{checked}" data-slot="data-table-select-row">) +
+            %(</button><input type="checkbox" class="sr-only" value="#{value}"#{" checked" if checked}>)
+        end
         html = '<div data-component="data_table"><table><tbody>' \
-               "<tr><td>#{box} value=\"1\"></td><td>One</td></tr>" \
-               "<tr><td>#{box} value=\"2\" checked></td><td>Two</td></tr></tbody></table></div>"
+               "<tr><td>#{box.call(1, false)}</td><td>One</td></tr>" \
+               "<tr><td>#{box.call(2, true)}</td><td>Two</td></tr></tbody></table></div>"
         table = poetry_data_table("[data-component='data_table']", session: written(html))
 
+        assert_equal %w[2], table.selected
         assert_equal 'the rows ["1"] are not selected', unanswered { table.select(1) }.message
         assert_equal 'the rows ["2"] are not deselected', unanswered { table.deselect(2) }.message
+      end
+
+      # A box with no input beside it submits nothing, and a row is not
+      # found by it.
+      test "a data table presses no box already selected, and names a box that submits nothing" do
+        button = '<button type="button" role="checkbox" data-slot="data-table-select-row" aria-checked='
+        html = '<div data-component="data_table"><table><tbody>' \
+               "<tr><td>#{button}\"true\"></button><input type=\"checkbox\" value=\"1\" checked></td></tr>" \
+               "<tr><td>#{button}\"false\"></button></td></tr></tbody></table></div>"
+        table = poetry_data_table("[data-component='data_table']", session: written(html))
+
+        assert_same table, table.select(1), "a selected row is left alone"
+        assert_empty clicks
+        assert_equal 'no selectable row "2" - rows: ["1", ""]',
+                     assert_raises(Capybara::ElementNotFound) { table.select(2) }.message
       end
 
       test "a data table with no sorted column reads none, and sorting waits for the address" do

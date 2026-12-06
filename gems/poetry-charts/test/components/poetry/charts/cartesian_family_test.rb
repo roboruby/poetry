@@ -8,7 +8,9 @@ module Poetry
     # rules and the two axes' ticks. Worked out by hand on a box of 610 by
     # 300 with an x axis, where the plot runs from 5 to 605 and from 5 to
     # 265, the three categories stand at 5, 305 and 605, and the five ticks
-    # of a domain of 0 to 400 lie at 265, 200, 135, 70 and 5.
+    # of a domain of 0 to 400 lie at 265, 200, 135, 70 and 5. Both sides
+    # are set to the default 5, so the room the end labels get when a side
+    # is left out does not move the plot.
     class CartesianFamilyTest < ViewComponent::TestCase
       ROWS = [{ month: "Jan", a: 100 }, { month: "Feb", a: 400 }, { month: "Mar", a: 200 }].freeze
       CONFIG = { a: { label: "A", color: "var(--chart-1)" } }.freeze
@@ -53,7 +55,7 @@ module Poetry
 
       def chart(&block)
         render_inline(LineChart::Component.new(data: ROWS, config: CONFIG, id: "family", width: 610,
-                                               height: 300)) do |line|
+                                               height: 300, margin: { left: 5, right: 5 })) do |line|
           line.with_x_axis(data_key: :month)
           block&.call(line)
           line.with_line(data_key: :a)

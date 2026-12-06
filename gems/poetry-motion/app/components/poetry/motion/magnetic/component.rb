@@ -30,7 +30,7 @@ module Poetry
             controller :magnetic, if: :animate do
               register
               value :strength
-              value :spring
+              value :spring, from: :spring_value
             end
           end
           on :layer do

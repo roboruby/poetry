@@ -36,10 +36,11 @@ const FRUITS = [
   ["cherry", "Cherry"]
 ]
 
-const markup = ({ value = "", open = false, disabledValues = [], loop = false } = {}) => {
+const markup = ({ value = "", open = false, disabledValues = [], loop = false, label = "", triggerAria = "" } = {}) => {
   const selectedLabel = FRUITS.find(([v]) => v === value)?.[1]
   return `
     <button id="outside">outside</button>
+    ${label}
     <div id="root" data-slot="select" data-component="select"
          data-controller="poetry--core--select"
          data-poetry--core--select-open-value="${open}"
@@ -51,7 +52,7 @@ const markup = ({ value = "", open = false, disabledValues = [], loop = false } 
         ${FRUITS.map(([v, label]) => `<option value="${v}" ${v === value ? "selected" : ""}>${label}</option>`).join("")}
       </select>
       <button type="button" id="trigger" data-slot="select-trigger" role="combobox"
-              aria-controls="content" aria-expanded="false" aria-autocomplete="none"
+              aria-controls="content" aria-expanded="false" aria-autocomplete="none" ${triggerAria}
               ${value ? "" : "data-placeholder"}
               data-action="poetry--core--select#toggle keydown->poetry--core--select#triggerKeydown">
         <span id="display" data-slot="select-value" data-placeholder="Pick a fruit">${selectedLabel ?? "Pick a fruit"}</span>
@@ -60,7 +61,7 @@ const markup = ({ value = "", open = false, disabledValues = [], loop = false } 
            data-closed ${open ? "" : "hidden"}>
         <div id="scroll-up" data-slot="select-scroll-up-button" aria-hidden="true" hidden
              data-action="pointerenter->poetry--core--select#scrollHoldStart pointerleave->poetry--core--select#scrollHoldStop"></div>
-        <div id="viewport" data-slot="select-viewport">
+        <div id="viewport" data-slot="select-viewport" role="listbox" aria-labelledby="trigger">
           ${FRUITS.map(([v, label]) => `
             <div id="item-${v}" data-slot="select-item" role="option" tabindex="-1"
                  data-poetry-collection-item data-value="${v}"
@@ -523,6 +524,68 @@ describe("poetry--core--select", () => {
       await nextFrame()
 
       expect(document.getElementById("content")).toBe(null)
+    })
+  })
+
+  describe("the listbox's name (the select-only combobox pattern)", () => {
+    it("names the listbox by the trigger's label[for], never by the trigger's text (the value)", async () => {
+      application.stop()
+      application = await mount({ value: "banana", label: '<label for="trigger">Fruit</label>' })
+
+      const label = document.querySelector('label[for="trigger"]')
+
+      expect(label.id).toBe("trigger-label")
+      expect(el("viewport").getAttribute("aria-labelledby")).toBe("trigger-label")
+
+      await open()
+
+      expect(el("viewport").getAttribute("aria-labelledby")).toBe("trigger-label")
+    })
+
+    it("references a label's own id as it is", async () => {
+      application.stop()
+      application = await mount({ label: '<label id="fruit-label" for="trigger">Fruit</label>' })
+
+      expect(el("viewport").getAttribute("aria-labelledby")).toBe("fruit-label")
+    })
+
+    it("names it again on open after a morph put the server's naming back", async () => {
+      application.stop()
+      application = await mount({ label: '<label for="trigger">Fruit</label>' })
+
+      el("viewport").setAttribute("aria-labelledby", "trigger")
+      document.querySelector('label[for="trigger"]').removeAttribute("id")
+
+      await open()
+
+      expect(el("viewport").getAttribute("aria-labelledby")).toBe("trigger-label")
+    })
+
+    it("leaves a trigger named by aria-label or aria-labelledby to the server's naming", async () => {
+      application.stop()
+      application = await mount({ label: '<label for="trigger">Fruit</label>', triggerAria: 'aria-label="Fruit"' })
+
+      expect(el("viewport").getAttribute("aria-labelledby")).toBe("trigger")
+      expect(document.querySelector('label[for="trigger"]').hasAttribute("id")).toBe(false)
+    })
+
+    it("never takes an id another element already holds", async () => {
+      application.stop()
+      application = await mount({ label: '<span id="trigger-label">taken</span><label for="trigger">Fruit</label>' })
+
+      expect(document.querySelector('label[for="trigger"]').hasAttribute("id")).toBe(false)
+      expect(el("viewport").getAttribute("aria-labelledby")).toBe("trigger")
+    })
+  })
+
+  describe("the active option on open (the listbox pattern)", () => {
+    it("a pointer open with no value makes the first enabled option the active one", async () => {
+      application.stop()
+      application = await mount({ disabledValues: ["apple"] })
+
+      await open()
+
+      expect(document.activeElement).toBe(el("item-banana"))
     })
   })
 })

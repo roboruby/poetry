@@ -191,6 +191,18 @@
 }
 
 /*
+ * direction: :down - the others wait just above, so the next word drops in,
+ * and the word leaving (data-ending-style) drops out below.
+ */
+[data-slot="word-rotate"][data-direction="down"] [data-slot="word-rotate-word"]:not([data-active]) {
+  translate: 0 -0.6em;
+}
+
+[data-slot="word-rotate"][data-direction="down"] [data-slot="word-rotate-word"][data-ending-style] {
+  translate: 0 0.6em;
+}
+
+/*
  * Background: patterns from gradients, effects from keyframes, all behind
  * the content and aria-hidden. Colors come from the theme's tokens.
  */

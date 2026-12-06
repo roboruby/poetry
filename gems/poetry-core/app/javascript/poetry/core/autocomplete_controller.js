@@ -1,4 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
+import { nameListboxByLabels } from "@poetry/controllers/helpers/listbox_name"
 
 const ITEM_SELECTOR = '[data-slot="autocomplete-item"]'
 const EVENT_PREFIX = "poetry:autocomplete"
@@ -26,6 +27,15 @@ export default class AutocompleteController extends Controller {
     open: { type: Boolean, default: false },
     // Open the popup on focus even before any typing.
     openOnFocus: { type: Boolean, default: true }
+  }
+
+  /**
+   * Names the listbox by the field's label when a label[for] names the
+   * input (helpers/listbox_name); a label: or aria name given to the
+   * component reaches the listbox from the server.
+   */
+  connect() {
+    nameListboxByLabels(this.inputTarget, this.listTarget)
   }
 
   /** Closes an open popup so its state never outlives the controller. */
@@ -204,6 +214,9 @@ export default class AutocompleteController extends Controller {
   }
 
   #open() {
+    // Named before it shows: a morph since connect puts the server's
+    // naming back.
+    nameListboxByLabels(this.inputTarget, this.listTarget)
     this.openValue = true
     this.contentTarget.hidden = false
     this.contentTarget.setAttribute("data-open", "")

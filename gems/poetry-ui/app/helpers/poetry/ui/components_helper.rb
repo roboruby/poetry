@@ -1032,6 +1032,14 @@ module Poetry
         "poetry_table_caption" => { "identity" => false },
         "poetry_native_select_option" => { "identity" => false },
         "poetry_native_select_optgroup" => { "identity" => false },
+        "poetry_checkbox_group" => {
+          "options" => [
+            { "name" => "invalid", "type" => "boolean", "default" => false,
+              "description" => "marks every box rendered inside (poetry_checkbox_group_all and " \
+                               "poetry_checkbox_group_item) aria-invalid - the FormBuilder sets it from the " \
+                               "field's errors" }
+          ]
+        },
         "poetry_toast_trigger" => {
           "options" => [
             { "name" => "template", "type" => "string",
@@ -1322,19 +1330,29 @@ module Poetry
       # item toggles re-derive it (all -> checked, none -> unchecked,
       # some -> indeterminate).
       #
+      # invalid: true marks every box rendered inside the block (the
+      # parent and the items) aria-invalid, so each one is announced
+      # invalid beside the group's error text; a box that says otherwise
+      # itself keeps its own. The FormBuilder sets it from the field's
+      # errors.
+      #
       # @example
       #   poetry_checkbox_group do
       #     poetry_checkbox_group_all(id: "all")
       #     poetry_checkbox_group_item(name: "ids[]", value: "1", id: "row-1")
       #   end
+      # @example An invalid group, described by its error
+      #   poetry_checkbox_group(invalid: true, "aria-describedby": "channels-error") do
+      #     poetry_checkbox_group_item(name: "channels[]", value: "email", id: "channels-email")
+      #   end
       # @see Poetry::Ui::Checkbox::Component
-      def poetry_checkbox_group(**attrs, &block)
+      def poetry_checkbox_group(invalid: false, **attrs, &block)
         # role=group makes the aria-labelledby/-describedby the FormBuilder
         # routes here real for AT - on a bare div they announce nothing.
         wiring = { role: "group", class: attrs.delete(:class),
                    data: { slot: "checkbox-group", controller: "poetry--core--checkbox-group",
                            action: "poetry:checkbox:change->poetry--core--checkbox-group#changed" } }
-        content_tag(:div, (capture(&block) if block),
+        content_tag(:div, (capture_checkbox_group(invalid, &block) if block),
                     Poetry::Core::HTML::Attributes.merged(wiring, attrs))
       end
 
@@ -1345,7 +1363,7 @@ module Poetry
       # @see Poetry::Ui::Checkbox::Component
       def poetry_checkbox_group_all(**attrs)
         data = { "poetry--core--checkbox-group-target": "all" }.merge(attrs.delete(:data) || {})
-        render(Poetry::Ui::Checkbox::Component.new(**attrs, data: data))
+        render(Poetry::Ui::Checkbox::Component.new(**checkbox_group_member(attrs), data: data))
       end
 
       # One member checkbox (target: item) - toggles re-derive the parent.
@@ -1355,7 +1373,7 @@ module Poetry
       # @see Poetry::Ui::Checkbox::Component
       def poetry_checkbox_group_item(**attrs)
         data = { "poetry--core--checkbox-group-target": "item" }.merge(attrs.delete(:data) || {})
-        render(Poetry::Ui::Checkbox::Component.new(**attrs, data: data))
+        render(Poetry::Ui::Checkbox::Component.new(**checkbox_group_member(attrs), data: data))
       end
 
       # Read-only value + one copy affordance (API keys, install commands,
@@ -2024,6 +2042,28 @@ module Poetry
           !value.nil? &&
           !OptimisticFormBuilder::UNSET.equal?(value) &&
           !form.optimistic_hidden_field_rendered?
+      end
+
+      # A checkbox group's content, captured with the group's invalid state
+      # in reach of the boxes rendered inside it (checkbox_group_member reads
+      # it); the state of an enclosing group comes back afterwards.
+      def capture_checkbox_group(invalid, &)
+        outer = @poetry_checkbox_group_invalid
+        @poetry_checkbox_group_invalid = invalid
+        capture(&)
+      ensure
+        @poetry_checkbox_group_invalid = outer
+      end
+
+      # A group box's options: aria-invalid when the group around it is
+      # invalid, unless the box says its own invalid state.
+      def checkbox_group_member(attrs)
+        return attrs unless @poetry_checkbox_group_invalid
+
+        aria = attrs[:aria]
+        own = attrs.key?(:"aria-invalid") || attrs.key?("aria-invalid") ||
+              (aria.is_a?(Hash) && (aria.key?(:invalid) || aria.key?("invalid")))
+        own ? attrs : attrs.merge("aria-invalid": "true")
       end
 
       # The chat-set group wrappers are dictionary ELEMENTS, not components.

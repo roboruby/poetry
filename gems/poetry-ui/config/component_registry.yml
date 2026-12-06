@@ -717,7 +717,8 @@ components:
       - attr: data-empty
         condition: no item matches the query - the empty state shows
     - name: autocomplete-list
-      description: role=listbox holding the options
+      description: role=listbox holding the options, named by the field's label as
+        the input is
     - name: autocomplete-item
       description: One suggestion - role=option; commit writes its label (or value:)
         into the input
@@ -1284,6 +1285,22 @@ components:
       default: label
       description: ":label shows the month text; :dropdown swaps it for month + year
         selects (jump navigation)."
+    - name: fixed_weeks
+      type: boolean
+      default: true
+      description: Draws six weeks in every month, so the grid keeps one height; false
+        draws only the weeks the month needs (four to six).
+    - name: heading_level
+      type: symbol
+      variants:
+      - h2
+      - h3
+      - h4
+      - h5
+      - h6
+      description: 'Renders the month caption as this heading element (:h2 to :h6)
+        so it joins the page''s outline; unset, the caption is a plain div. Under
+        caption_layout: :dropdown the caption holds the selects and stays a div.'
     - name: mode
       type: symbol
       default: single
@@ -1293,6 +1310,15 @@ components:
       type: string
       description: 'Makes the calendar a form control: the pick posts as an ISO string
         in a hidden input; range mode posts name[start] + name[end].'
+    - name: outside_days
+      type: symbol
+      variants:
+      - selectable
+      - disabled
+      default: selectable
+      description: 'The neighbouring months'' days that fill the first and last weeks:
+        :selectable keeps them live buttons, :disabled draws them disabled (out of
+        the tab order, not selectable, announced unavailable).'
     - name: week_numbers
       type: boolean
       default: false
@@ -1302,6 +1328,15 @@ components:
       type: integer
       default: 0
       description: The first weekday column (0 = Sunday .. 6 = Saturday).
+    - name: weekday_format
+      type: symbol
+      variants:
+      - short
+      - narrow
+      default: short
+      description: 'The weekday column labels: :short is two letters of the locale''s
+        abbreviated name (Su, Mo), :narrow one (S, M). Either way each header is named
+        by the full day name for assistive technology.'
     slots: []
     helper: poetry_calendar
     description: A month grid for selecting single dates or ranges.
@@ -1328,16 +1363,25 @@ components:
       - endInput
       - grid
       - input
+      - nextButton
+      - previousButton
+      - selection
       - startInput
       values:
+      - dayLabelFormat
+      - dayNames
+      - fixedWeeks
       - max
       - min
       - mode
       - month
       - monthNames
+      - outsideDays
+      - rangeDescription
       - rangeEnd
       - rangeStart
       - selected
+      - today
       - weekStart
       actions:
       - jump
@@ -1366,8 +1410,17 @@ components:
       years around the initial month.'
     - 'week_numbers: true adds the ISO week column (each row''s Thursday decides the
       number).'
+    - 'fixed_weeks: false draws only the weeks the month needs (six, the default,
+      keeps one height); weekday_format: :narrow draws one-letter weekday headers;
+      outside_days: :disabled makes the neighbouring months'' days unselectable; heading_level:
+      renders the month caption as a heading.'
+    - 'Each day is named with its weekday (poetry.calendar.day_label, a strftime format)
+      and the grid by the month shown; the arrows turn aria-disabled when min:/max:
+      leaves nothing to reach that way.'
+    - 'Range mode describes the chosen range to assistive technology (poetry.calendar.selected_range,
+      on the grid''s aria-describedby); give a calendar in a loop a key: so its description''s
+      id stays stable.'
     content: false
-    identity: false
     parts:
     - name: calendar
       description: Root wrapper - the calendar controller (navigation, selection,
@@ -1375,10 +1428,10 @@ components:
     - name: calendar-nav
       description: The header row - previous/next month Buttons around the caption
     - name: calendar-caption
-      description: 'The month label (''July 2026'') - the controller rewrites it on
-        navigation from the localized month names; under caption_layout: :dropdown
-        it holds the month/year NativeSelect pair instead (the controller reflects
-        navigation into them)'
+      description: 'The month label (''July 2026''), a div or the heading heading_level:
+        names - the controller rewrites it on navigation from the localized month
+        names; under caption_layout: :dropdown it holds the month/year NativeSelect
+        pair instead (the controller reflects navigation into them)'
     - name: calendar-week-number
       description: The ISO week column (week_numbers:) - a columnheader stub plus
         one muted rowheader number per week; non-interactive
@@ -1399,20 +1452,23 @@ components:
       description: The label's text span - the controller rewrites it on navigation
         (month name or year)
     - name: calendar-grid
-      description: The role=grid - the weekday header row plus six week rows (42 cells,
-        always full weeks)
+      description: 'The role=grid, named by the month shown - the weekday header row
+        plus six week rows (42 cells, always full weeks); with fixed_weeks: false
+        the rows the month does not need are hidden'
     - name: calendar-weekdays
       description: The role=row of weekday column headers
     - name: calendar-weekday
-      description: One role=columnheader two-letter day label
+      description: One role=columnheader day label, two letters or one (weekday_format:),
+        named by the full day name
     - name: calendar-week
-      description: One role=row of seven day cells
+      description: 'One role=row of seven day cells (hidden when fixed_weeks: false
+        and the month does not reach it)'
     - name: calendar-day-cell
       description: The role=gridcell wrapper - aria-selected lives HERE (the ARIA
         grid contract; it is not valid on the button)
     - name: calendar-day
-      description: One day <button> - the selection vocabulary and the roving tab
-        stop ride here
+      description: One day <button>, named by its full date with the weekday - the
+        selection vocabulary and the roving tab stop ride here
       states:
       - attr: data-date
         condition: always - the day's ISO date (the controller's selection key)
@@ -1428,9 +1484,15 @@ components:
       - attr: data-today
         condition: the day is today (aria-current=date rides along)
       - attr: data-outside
-        condition: the day belongs to a neighbouring month (leading/trailing fill)
+        condition: 'the day belongs to a neighbouring month (leading/trailing fill);
+          disabled as well under outside_days: :disabled'
     - name: calendar-day-label
       description: The day-number span inside the button
+    - name: calendar-selection
+      description: 'Range mode only: the visually hidden description of the chosen
+        range (''Selected range: Friday, June 5, 2026 to Thursday, June 18, 2026'',
+        empty until the range completes) the grid names with aria-describedby; the
+        controller rewrites it as the range changes'
     stimulus:
     - element: root
       controllers:
@@ -1448,7 +1510,17 @@ components:
         - name: week_start
         - name: min
         - name: max
+        - name: today
+          conditional: if today_given?
+        - name: fixed_weeks
+          conditional: unless fixed_weeks
+        - name: outside_days
+          conditional: if outside_days_disabled?
         - name: month_names
+        - name: day_names
+        - name: day_label_format
+        - name: range_description
+          conditional: if range?
     - element: day
       controllers:
       - identifier: poetry--core--calendar
@@ -1460,12 +1532,16 @@ components:
     - element: nav_previous
       controllers:
       - identifier: poetry--core--calendar
+        targets:
+        - name: previousButton
         actions:
         - method: previousMonth
           'on': click
     - element: nav_next
       controllers:
       - identifier: poetry--core--calendar
+        targets:
+        - name: nextButton
         actions:
         - method: nextMonth
           'on': click
@@ -1478,6 +1554,8 @@ components:
     - element: grid
       controllers:
       - identifier: poetry--core--calendar
+        targets:
+        - name: grid
         actions:
         - method: keydown
           'on': keydown
@@ -1501,6 +1579,11 @@ components:
       - identifier: poetry--core--calendar
         targets:
         - name: input
+    - element: selection
+      controllers:
+      - identifier: poetry--core--calendar
+        targets:
+        - name: selection
   poetry/ui/card:
     class_name: Poetry::Ui::Card::Component
     identifier: poetry--ui--card
@@ -2191,6 +2274,23 @@ components:
       type: string
       description: 'Class merge seam for the panel - e.g. the height animation over
         --collapsible-panel-height. Root-level class: styles the root, not the panel.'
+    - name: disabled
+      type: boolean
+      default: false
+      description: 'Locks the disclosure: the trigger is natively disabled, so the
+        panel neither opens nor closes; data-disabled on the root and the trigger
+        is the styling hook.'
+    - name: heading_level
+      type: symbol
+      variants:
+      - h2
+      - h3
+      - h4
+      - h5
+      - h6
+      description: Wraps the trigger in a heading of this level (:h2 to :h6) so the
+        disclosure joins the page outline, as an accordion's triggers do; no heading
+        by default.
     - name: open
       type: boolean
       default: false
@@ -2237,6 +2337,10 @@ components:
       overflow-hidden transition-[height] data-starting-style:h-0 data-ending-style:h-0"
       - the controller measures the panel into --collapsible-panel-height while it
       opens or closes and sets it back to auto at rest.'
+    - 'heading_level: wraps the trigger in a heading (:h2 to :h6) where the disclosure
+      opens a section of the page; the open panel is a group named by its trigger.'
+    - 'disabled: true locks the disclosure (a natively disabled trigger) - never disable
+      the trigger alone or put disabled on the root by hand.'
     requires_content: the disclosed panel body
     content: true
     required_slots:
@@ -2250,6 +2354,12 @@ components:
           pair at runtime)
       - attr: data-closed
         condition: collapsed (the server-rendered default)
+      - attr: data-disabled
+        condition: 'disabled: true - the disclosure is locked (styling hook; the trigger
+          carries the native disabled attribute)'
+    - name: collapsible-header
+      description: 'The heading heading_level: wraps the trigger in (rendered only
+        with heading_level:)'
     - name: collapsible-trigger
       description: The disclosure button - a composed Button - mirrors aria-expanded
       states:
@@ -2259,9 +2369,12 @@ components:
         condition: always - the composed Button's variant axis
       - attr: data-size
         condition: always - the composed Button's size axis
+      - attr: data-disabled
+        condition: 'disabled: true - stamped beside the native disabled attribute'
     - name: collapsible-content
-      description: The disclosure panel - stays in the DOM when closed (hidden) and
-        rides the presence helper on entry and exit
+      description: The disclosure panel - a role=group named by its trigger; stays
+        in the DOM when closed (hidden) and rides the presence helper on entry and
+        exit
       states:
       - attr: data-open
         condition: content is open or entering
@@ -2491,8 +2604,10 @@ components:
       - loop
       actions:
       - activate
+      - clear
       - filterInput
       - highlightItem
+      - holdFocus
       - keydown
       - pointerHighlight
       - reset
@@ -2634,7 +2749,8 @@ components:
         condition: 'multiple: the popup is open (bare while open, absent while closed
           - the input carries the flip; single''s trigger owns it)'
     - name: combobox-list
-      description: THE role=listbox - the aria-controls target of both combobox roles
+      description: THE role=listbox - the aria-controls target of both combobox roles,
+        named by the field's label as the combobox is (never by the value)
       states:
       - attr: data-empty
         condition: the filter pass left no visible item (engine-written; the empty
@@ -2891,6 +3007,11 @@ components:
     - name: placeholder
       type: string
       description: The filter input's placeholder text.
+    - name: show_clear
+      type: boolean
+      default: false
+      description: 'Adds a clear button to the input row: it shows once text is typed,
+        empties the input and puts focus back in it.'
     - name: value
       type: string
       description: Seats the initial highlight on the item with this value.
@@ -2932,9 +3053,11 @@ components:
     - status
     - sr_only
     - search_icon
+    - clear
+    - clear_icon
     - dialog_content
     - dialog_close
-    capsule: aa4134b2c480
+    capsule: b36ea5fc3ba0
     controllers:
     - identifier: poetry--core--command
       targets: []
@@ -2944,8 +3067,10 @@ components:
       - loop
       actions:
       - activate
+      - clear
       - filterInput
       - highlightItem
+      - holdFocus
       - keydown
       - pointerHighlight
       - reset
@@ -2989,6 +3114,9 @@ components:
     - name: command-input
       description: The role=combobox filter input - real focus stays pinned here for
         the whole session; the highlight rides aria-activedescendant
+    - name: command-clear
+      description: 'The show_clear: button after the input - hidden while the input
+        is empty, never a tab stop (select-all and delete is the keyboard path)'
     - name: command-list
       description: The role=listbox holding empty/loading/items - the input's aria-controls
         target
@@ -3068,6 +3196,14 @@ components:
           'on': input
         - method: keydown
           'on': keydown
+    - element: clear
+      controllers:
+      - identifier: poetry--core--command
+        actions:
+        - method: holdFocus
+          'on': pointerdown
+        - method: clear
+          'on': click
     - element: item
       controllers:
       - identifier: poetry--core--command
@@ -3111,6 +3247,11 @@ components:
     - name: placeholder
       type: string
       description: 'Passed through: the filter input''s placeholder text.'
+    - name: show_clear
+      type: boolean
+      default: false
+      description: 'Passed through: a clear button in the input row, shown once text
+        is typed.'
     - name: show_close_button
       type: boolean
       default: dynamic
@@ -4660,12 +4801,19 @@ components:
     - name: scroll_label
       type: string
       description: Accessible name for the sticky scroll region; falls back to caption:.
+    - name: select_on_row_click
+      type: boolean
+      default: false
+      description: With selectable:, a click anywhere on a row toggles its checkbox
+        (Shift ranges as a Shift click on the box does); a click on a link, button,
+        field or other control in the row keeps its own job, and the checkbox stays
+        the row's keyboard and screen-reader path. ArgumentError without selectable:.
     - name: selectable
       type:
       description: 'Row selection: a lambda mapping each row to its id turns the feature
-        ON - a leading checkbox column (select-all with a real indeterminate middle
-        state, shift ranges, count announcements) whose checkboxes ARE the form value
-        (selection_name[], plain checkboxes with no JS). Pair with the action-bar
+        ON - a leading column of Poetry Checkboxes (select-all with a real indeterminate
+        middle state, shift ranges, count announcements) whose native inputs ARE the
+        form value (selection_name[], the row''s id when checked). Pair with the action-bar
         block for bulk actions.'
     - name: selection_name
       type: string
@@ -4699,9 +4847,8 @@ components:
     - empty
     - caption
     - sort_link
-    - checkbox
     - select_cell
-    capsule: 74f41e572b2b
+    capsule: e7c407a292cb
     controllers:
     - identifier: poetry--core--table-selection
       targets:
@@ -4710,6 +4857,7 @@ components:
       - label
       actions:
       - press
+      - rowClick
       - toggleAll
       - toggled
       events:
@@ -4755,7 +4903,7 @@ components:
         - name: all
         actions:
         - method: toggleAll
-          'on': change
+          'on': poetry:checkbox:change
     - element: row_checkbox
       controllers:
       - identifier: poetry--core--table-selection
@@ -4765,7 +4913,14 @@ components:
           - pointerdown
           - keydown
         - method: toggled
-          'on': change
+          'on': poetry:checkbox:change
+    - element: body_row
+      conditional: if select_on_row_click
+      controllers:
+      - identifier: poetry--core--table-selection
+        actions:
+        - method: rowClick
+          'on': click
   poetry/ui/date_field:
     class_name: Poetry::Ui::DateField::Component
     identifier: poetry--ui--date_field
@@ -4870,7 +5025,7 @@ components:
     - name: date-field-group
       description: The bordered segment row (cn-input chrome, focus-within ring) -
         hidden until enhancement, then the editing surface the controller fills with
-        segments
+        segments; a role=group named by the field's label
       states:
       - attr: data-disabled
         condition: 'disabled: is set (chrome dims, pointer events off)'
@@ -4917,6 +5072,21 @@ components:
       description: 'Forwarded to the wrapped Calendar: :dropdown swaps the caption
         for month + year selects (the date-of-birth recipe - min:/max: bound the year
         list).'
+    - name: fixed_weeks
+      type: boolean
+      default: true
+      description: 'Forwarded to the wrapped Calendar: six weeks in every month, or
+        false for only the weeks the month needs (four to six).'
+    - name: heading_level
+      type: symbol
+      variants:
+      - h2
+      - h3
+      - h4
+      - h5
+      - h6
+      description: 'Forwarded to the wrapped Calendar: renders its month caption as
+        this heading element (:h2 to :h6); unset, the caption is a plain div.'
     - name: label
       type: string
       description: The trigger's accessible name (aria-label).
@@ -4929,6 +5099,14 @@ components:
       type: string
       required: true
       description: The form field name - required; the chosen date posts as ISO.
+    - name: outside_days
+      type: symbol
+      variants:
+      - selectable
+      - disabled
+      default: selectable
+      description: 'Forwarded to the wrapped Calendar: :selectable keeps the neighbouring
+        months'' days live, :disabled draws them disabled.'
     - name: placeholder
       type: string
       default: Pick a date
@@ -4939,6 +5117,15 @@ components:
       description: ":button (the default trigger) or :input - a text field that accepts
         a typed date (parseable text re-selects the calendar) with a calendar icon-button
         opening the popover. Single mode only."
+    - name: weekday_format
+      type: symbol
+      variants:
+      - short
+      - narrow
+      default: short
+      description: 'Forwarded to the wrapped Calendar: :short (two-letter weekday
+        labels) or :narrow (one letter); the headers keep the full day name for assistive
+        technology either way.'
     slots: []
     helper: poetry_date_picker
     description: A date field that opens a calendar popover for selection.
@@ -4969,6 +5156,9 @@ components:
       no JS needed.'
     - 'min:/max: bound the selectable range; the label + placeholder are the trigger''s
       text.'
+    - 'today:, heading_level:, fixed_weeks:, weekday_format: and outside_days: forward
+      to the Calendar as they are (today: pins the marked day; without it the browser''s
+      local date is marked).'
     - 'key:/id: forwards to the composed Popover - a keyed DatePicker renders cache-stable
       popover ids.'
     - 'variant: :input renders a text field with a calendar button - typed parseable
@@ -5118,7 +5308,8 @@ components:
         condition: 'invalid: is set (the group wears the destructive ring)'
     - name: date-time-field-group
       description: The bordered segment row - hidden until enhancement, then the editing
-        surface (cn-input chrome, focus-within ring)
+        surface (cn-input chrome, focus-within ring); a role=group named by the field's
+        label
       states:
       - attr: data-disabled
         condition: 'disabled: is set (chrome dims, pointer events off)'
@@ -9256,6 +9447,7 @@ components:
       - smallStep
       - snap
       - step
+      - stepperLabels
       - wheel
       actions:
       - blur
@@ -9332,6 +9524,7 @@ components:
           conditional: if
         - name: locale
           conditional: if
+        - name: stepper_labels
     - element: input
       controllers:
       - identifier: poetry--core--number-field
@@ -9518,6 +9711,20 @@ components:
       type: integer
       default: 4
       description: Gap in pixels between the anchor and the panel.
+    - name: title_tag
+      type: symbol
+      variants:
+      - div
+      - h1
+      - h2
+      - h3
+      - h4
+      - h5
+      - h6
+      default: div
+      description: 'The title''s element: a plain div by default; a heading level
+        (:h2 for a panel that opens a section of its own) puts it in the page outline.
+        Either way the title names the panel.'
     slots:
     - name: trigger
       many: false
@@ -9655,7 +9862,8 @@ components:
       description: Title block wrapping the title and description (renders only when
         either is present)
     - name: popover-title
-      description: The heading - the panel's accessible name via aria-labelledby
+      description: 'The title (a div, or the heading title_tag: picks) - the panel''s
+        accessible name via aria-labelledby'
     - name: popover-description
       description: Muted copy under the title, wired to aria-describedby
     stimulus:
@@ -10062,12 +10270,12 @@ components:
     - name: disabled
       type: boolean
       default: false
-      description: Disables every item (root-level).
+      description: Disables every item and marks the group itself aria-disabled.
     - name: invalid
       type: boolean
       default: false
-      description: aria-invalid on the items (the destructive ring) - set by Field/FormBuilder
-        from model errors.
+      description: aria-invalid on the group and on every item (the destructive ring)
+        - set by Field/FormBuilder from model errors.
     - name: label
       type: string
       description: 'The group accessible name -> aria-label (or wire aria-labelledby
@@ -10384,7 +10592,7 @@ components:
     - name: disabled
       type: boolean
       default: false
-      description: Disables the input and hides the clear affordance.
+      description: Disables the input; a clear button already showing stays, disabled.
     - name: id
       type: string
       description: 'The input''s DOM id - what a Field label''s for: must reference.'
@@ -10770,7 +10978,7 @@ components:
         the up button)
     - name: select-viewport
       description: The role=listbox scroll container - the options' actual parent,
-        labelled from the trigger
+        named by the field's label as the trigger is (never by the value)
     - name: select-group
       description: role=group wrapper labelled by its select-label heading
     - name: select-label
@@ -11626,18 +11834,40 @@ components:
       - vertical
       default: horizontal
       description: The track axis.
+    - name: show_value
+      type: boolean
+      default: false
+      description: Renders the value in an <output> for the thumbs (slider-value),
+        worded as the thumbs say it and a range as low–high, rewritten on every move.
+        It sits above the track's end, on a Field label's row, and takes no space
+        of its own; aria-live is off, since each thumb speaks its own value.
     - name: step
       type: float
       default: 1.0
       description: Snap increment; decimal steps supported (precision-aware rounding
         lives in the controller's math core).
+    - name: thumb_alignment
+      type: symbol
+      variants:
+      - center
+      - edge
+      default: center
+      description: 'Where a thumb sits against its value: :center seats the thumb''s
+        centre on it, so at either end the thumb overhangs the track by half its size;
+        :edge keeps the thumb inside the track (its centre travels from half a thumb
+        in at one end to half a thumb in at the other, and the pointer is read the
+        same way).'
     - name: value
       type:
       description: Single-thumb value. ArgumentError if given with values:.
     - name: value_text
       type:
-      description: 'aria-valuetext formatter: a proc (v -> "$200") or an i18n key
-        with %{value}; optional - falls back to the bare number.'
+      description: 'aria-valuetext formatter: a format string with %{value} for the
+        number ("$%{value}"), an i18n key whose translation holds %{value}, or a proc
+        (v -> "$200"); optional - falls back to the bare number. The controller rewrites
+        the text as a thumb moves from the format string or the translation; a proc
+        cannot travel to the browser, so a thumb it worded says its bare number once
+        it moves.'
     - name: values
       type:
       description: 'Range mode: [low, high] -> two thumbs, sorted. ArgumentError if
@@ -11653,11 +11883,16 @@ components:
     - anchor_start
     - anchor_end
     - anchor_mid
-    capsule: 8e986162e801
+    - anchor_start_edge
+    - anchor_end_edge
+    - anchor_mid_edge
+    - value
+    capsule: 4407ab92cec9
     controllers:
     - identifier: poetry--core--slider
       targets:
       - input
+      - output
       - range
       - thumb
       - track
@@ -11668,7 +11903,9 @@ components:
       - minStepsBetweenThumbs
       - orientation
       - step
+      - thumbAlignment
       - value
+      - valueText
       actions:
       - keydown
       - pointerdown
@@ -11682,7 +11919,8 @@ components:
     - 'Every thumb MUST have a distinct accessible name (label: - array of two for
       ranges). ArgumentError otherwise.'
     - 'Give value_text: whenever the number alone is meaningless (''$200'', ''80%'')
-      - SR users hear aria-valuetext.'
+      - SR users hear aria-valuetext. A format string ("$%{value}") or an i18n key
+      follows the thumb as it moves; a proc words only the server''s render.'
     - 'Range mode: values must be sorted [low, high]; use min_steps_between_thumbs
       to keep a meaningful gap.'
     - Do not use Slider for precise known-number entry (use Input type=number) or
@@ -11750,10 +11988,21 @@ components:
         - horizontal
         - vertical
       - attr: data-disabled
-        condition: 'disabled: is set (tabindex drops to -1)'
+        condition: 'disabled: is set (tabindex drops to -1, and aria-disabled says
+          so to assistive technology)'
       - attr: data-dragging
         condition: this thumb is the one being dragged (the controller pairs it with
           the root's)
+    - name: slider-value
+      description: 'The value readout (show_value: only) - an <output> for the thumbs,
+        aria-live off, above the track''s end and taking no space of its own; the
+        controller rewrites it on every move'
+      states:
+      - attr: data-orientation
+        condition: always - mirrors the root
+        values:
+        - horizontal
+        - vertical
     stimulus:
     - element: root
       controllers:
@@ -11767,9 +12016,18 @@ components:
         - name: min_steps_between_thumbs
         - name: orientation
         - name: inverted
+        - name: thumb_alignment
+          conditional: if edge_aligned?
+        - name: value_text
+          conditional: if value_text_format
         actions:
         - method: pointerdown
           'on': pointerdown
+    - element: value
+      controllers:
+      - identifier: poetry--core--slider
+        targets:
+        - name: output
     - element: track
       controllers:
       - identifier: poetry--core--slider
@@ -12530,7 +12788,8 @@ components:
         - in form mode - the hidden name[] input'
       states:
       - attr: data-disabled
-        condition: the tag is disabled (skipped by arrows and removal)
+        condition: the tag is disabled (skipped by arrows and removal; aria-disabled
+          is its twin for assistive technology)
       - attr: data-value
         condition: always - the tag's value (the remove event's detail and the hidden
           input's value)
@@ -12718,7 +12977,8 @@ components:
         condition: 'invalid: is set (the group wears the destructive ring)'
     - name: time-field-group
       description: The bordered segment row - hidden until enhancement, then the editing
-        surface (cn-input chrome, focus-within ring)
+        surface (cn-input chrome, focus-within ring); a role=group named by the field's
+        label
       states:
       - attr: data-disabled
         condition: 'disabled: is set (chrome dims, pointer events off)'
@@ -13268,7 +13528,7 @@ components:
     - name: disabled
       type: boolean
       default: false
-      description: Disables every item in the group.
+      description: Disables every item in the group and marks the group itself aria-disabled.
     - name: label
       type: string
       description: The group's accessible name (aria-label) - a nameless radiogroup/toolbar
@@ -13458,8 +13718,8 @@ components:
     - name: items
       many: true
       description: 'The control slots: with_button (a real Button - tag: :a makes
-        it a link), with_input (search/filter), with_separator (its orientation flips
-        automatically).'
+        it a link), with_input (search/filter), with_separator (role=separator, its
+        orientation flips automatically).'
       types:
       - button
       - input
@@ -13489,7 +13749,7 @@ components:
       actions over a surface (table bulk actions, editor strips), never as page navigation.'
     - 'Compose through the typed slots: with_button (a real poetry Button - tag: :a
       makes it a link), with_input (search/filter - the caret keeps its arrow keys),
-      with_separator (orientation flips automatically).'
+      with_separator (announced as a separator between groups; orientation flips automatically).'
     - 'label: is the toolbar''s accessible name and is required - screen readers announce
       it on entry.'
     - A ToggleGroup composed inside keeps its own arrow navigation (its items rove
@@ -13933,8 +14193,9 @@ components:
         description: the 1-based depth - indentation is calc((level - 1) * step) in
           the dictionary
     - name: tree-item-toggle
-      description: 'The chevron (parents only): tabindex -1, never steals focus, aria-label
-        flips Expand/Collapse'
+      description: 'The chevron (parents only): tabindex -1, never steals focus, named
+        by its aria-label (flips Expand/Collapse) and the row''s label - "Collapse
+        Documents"'
       states:
       - attr: data-expand-label
         condition: always - the localized Expand string the controller swaps in on
@@ -13943,7 +14204,8 @@ components:
         condition: always - the localized Collapse string the controller swaps in
           on expand
     - name: tree-item-label
-      description: 'The row''s text - a link when href: is given'
+      description: 'The row''s text - a link when href: is given; it names the row
+        (aria-labelledby) and, after its word, the row''s toggle'
     stimulus:
     - element: root
       controllers:
@@ -14003,7 +14265,14 @@ helpers:
   poetry_bubble_group: {}
   poetry_button_group_separator: {}
   poetry_button_group_text: {}
-  poetry_checkbox_group: {}
+  poetry_checkbox_group:
+    options:
+    - name: invalid
+      type: boolean
+      default: false
+      description: marks every box rendered inside (poetry_checkbox_group_all and
+        poetry_checkbox_group_item) aria-invalid - the FormBuilder sets it from the
+        field's errors
   poetry_checkbox_group_all: {}
   poetry_checkbox_group_item: {}
   poetry_color_scheme_script: {}
@@ -14572,7 +14841,8 @@ form_builder:
       = role=switch)
     radio_group: collection_radio_buttons-equivalent on RadioGroup
     checkbox_group: collection_check_boxes-equivalent on the select-all group (ONE
-      clearing hidden; value_method:/label_method:/checked:)
+      clearing hidden; value_method:/label_method:/checked:; errors mark every box
+      aria-invalid)
     poetry_select / poetry_combobox: 'the rich pickers (Rails choice shapes; combobox
       multiple: chips)'
     native_select: the styled native <select> (zero JS)

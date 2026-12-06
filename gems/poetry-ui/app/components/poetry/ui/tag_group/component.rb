@@ -78,7 +78,8 @@ module Poetry
         part "tag-group-tag", "One chip (role=row > gridcell): content, the remove button, " \
                               "and - in form mode - the hidden name[] input",
              states: {
-               "data-disabled" => "the tag is disabled (skipped by arrows and removal)",
+               "data-disabled" => "the tag is disabled (skipped by arrows and removal; " \
+                                  "aria-disabled is its twin for assistive technology)",
                "data-value" => { condition: "always - the tag's value (the remove event's " \
                                             "detail and the hidden input's value)" }
              }
@@ -146,7 +147,12 @@ module Poetry
             "aria-label" => label || value.to_s,
             "tabindex" => "-1", "class" => css(:tag)
           }
-          attrs["data-disabled"] = "" if disabled
+          # A disabled tag says so to assistive technology as well as to
+          # the controller and the theme (data-disabled).
+          if disabled
+            attrs["aria-disabled"] = "true"
+            attrs["data-disabled"] = ""
+          end
 
           # Caller options ride along (they were silently discarded before);
           # data-value is RESERVED - the row's collection identity comes

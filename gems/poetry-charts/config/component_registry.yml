@@ -263,6 +263,10 @@ components:
         legend: 0
     - name: tooltip
       many: false
+      description: 'The hover tooltip: indicator: (dot, line or dashed), hide_label:,
+        hide_indicator:, cursor: (the hover rule or band, on by default) and follow_pointer:
+        (true places the box beside the pointer as it moves; by default it sits beside
+        the active category).'
       setter_args:
         tooltip: 0
     helper: poetry_area_chart
@@ -311,6 +315,7 @@ components:
       - svg
       - tooltip
       values:
+      - followPointer
       - sync
       actions:
       - blur
@@ -498,6 +503,11 @@ components:
           conditional: if
         - name: range_text
         - name: showing_text
+      - identifier: poetry--charts--tooltip
+        conditional: if tooltip?
+        values:
+        - name: follow_pointer
+          conditional: if tooltip_follows_pointer?
     - element: svg
       controllers:
       - identifier: poetry--charts--tooltip
@@ -753,6 +763,10 @@ components:
         legend: 0
     - name: tooltip
       many: false
+      description: 'The hover tooltip: indicator: (dot, line or dashed), hide_label:,
+        hide_indicator:, cursor: (the hover rule or band, on by default) and follow_pointer:
+        (true places the box beside the pointer as it moves; by default it sits beside
+        the active category).'
       setter_args:
         tooltip: 0
     helper: poetry_bar_chart
@@ -802,6 +816,7 @@ components:
       - svg
       - tooltip
       values:
+      - followPointer
       - sync
       actions:
       - blur
@@ -991,6 +1006,11 @@ components:
           conditional: if
         - name: range_text
         - name: showing_text
+      - identifier: poetry--charts--tooltip
+        conditional: if tooltip?
+        values:
+        - name: follow_pointer
+          conditional: if tooltip_follows_pointer?
     - element: svg
       controllers:
       - identifier: poetry--charts--tooltip
@@ -1223,6 +1243,10 @@ components:
         legend: 0
     - name: tooltip
       many: false
+      description: 'The hover tooltip: indicator: (dot, line or dashed), hide_label:,
+        hide_indicator:, cursor: (the hover rule or band, on by default) and follow_pointer:
+        (true places the box beside the pointer as it moves; by default it sits beside
+        the active category).'
       setter_args:
         tooltip: 0
     helper: poetry_composed_chart
@@ -1252,6 +1276,7 @@ components:
       - svg
       - tooltip
       values:
+      - followPointer
       - sync
       actions:
       - blur
@@ -1386,6 +1411,11 @@ components:
       - identifier: poetry--charts--motion
         conditional: if animate?
         registers: true
+      - identifier: poetry--charts--tooltip
+        conditional: if tooltip?
+        values:
+        - name: follow_pointer
+          conditional: if tooltip_follows_pointer?
     - element: svg
       controllers:
       - identifier: poetry--charts--tooltip
@@ -1635,9 +1665,10 @@ components:
         - height
     - name: lines
       many: true
-      description: 'A line series bound to data_key:. dots: marks each point; dot_color_key:
-        reads per-point dot colors from the row; labels: stamps each value above its
-        point; error_key: adds error whiskers.'
+      description: 'A line series bound to data_key:. dots: marks each point; dot_style:
+        :hollow draws each dot as a ring of its color around the background (:filled,
+        solid, by default); dot_color_key: reads per-point dot colors from the row;
+        labels: stamps each value above its point; error_key: adds error whiskers.'
       setter_args:
         line: 0
       setter_kwargs:
@@ -1651,6 +1682,7 @@ components:
         - labels
         - error_key
         - error_width
+        - dot_style
     - name: x_axis
       many: false
       setter_args:
@@ -1685,6 +1717,10 @@ components:
         legend: 0
     - name: tooltip
       many: false
+      description: 'The hover tooltip: indicator: (dot, line or dashed), hide_label:,
+        hide_indicator:, cursor: (the hover rule or band, on by default) and follow_pointer:
+        (true places the box beside the pointer as it moves; by default it sits beside
+        the active category).'
       setter_args:
         tooltip: 0
     helper: poetry_line_chart
@@ -1734,6 +1770,7 @@ components:
       - svg
       - tooltip
       values:
+      - followPointer
       - sync
       actions:
       - blur
@@ -1771,6 +1808,8 @@ components:
       true adds them.'
     - 'dot_color_key: reads a per-row data key for per-point dot colors (the dots-colors
       block).'
+    - 'dot_style: :hollow draws each dot as a ring of its color around the background,
+      as wide as the line; the default :filled is solid.'
     - 'labels: true stamps each value above its point; give the chart margin top when
       using it.'
     - Colors come from the config - never set stroke on a line directly.
@@ -1867,7 +1906,8 @@ components:
       - attr: data-key
         condition: the series key
     - name: chart-dot
-      description: One point dot (<circle>)
+      description: 'One point dot (<circle>) - solid in its color, or with dot_style:
+        :hollow a ring of it, as wide as the line, around the background'
     - name: chart-error-bars
       description: One series' error-whisker group (error_key:) - cap-stem-cap paths
         in the foreground color
@@ -1933,6 +1973,11 @@ components:
           conditional: if
         - name: range_text
         - name: showing_text
+      - identifier: poetry--charts--tooltip
+        conditional: if tooltip?
+        values:
+        - name: follow_pointer
+          conditional: if tooltip_follows_pointer?
     - element: svg
       controllers:
       - identifier: poetry--charts--tooltip
@@ -2118,6 +2163,7 @@ components:
       - svg
       - tooltip
       values:
+      - followPointer
       - sync
       actions:
       - blur
@@ -2376,6 +2422,7 @@ components:
       - svg
       - tooltip
       values:
+      - followPointer
       - sync
       actions:
       - blur
@@ -2674,6 +2721,7 @@ components:
       - svg
       - tooltip
       values:
+      - followPointer
       - sync
       actions:
       - blur
@@ -2989,6 +3037,7 @@ components:
       - svg
       - tooltip
       values:
+      - followPointer
       - sync
       actions:
       - blur
@@ -3243,6 +3292,7 @@ components:
       - svg
       - tooltip
       values:
+      - followPointer
       - sync
       actions:
       - blur

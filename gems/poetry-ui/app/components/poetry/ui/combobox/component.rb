@@ -533,7 +533,8 @@ module Poetry
                "data-popup-open" => "multiple: the popup is open (bare while open, absent while " \
                                     "closed - the input carries the flip; single's trigger owns it)"
              }
-        part "combobox-list", "THE role=listbox - the aria-controls target of both combobox roles",
+        part "combobox-list", "THE role=listbox - the aria-controls target of both combobox roles, " \
+                              "named by the field's label as the combobox is (never by the value)",
              states: {
                "data-empty" => "the filter pass left no visible item (engine-written; the empty " \
                                "part shows and the theme drops the list padding)"
@@ -862,10 +863,7 @@ module Poetry
         # vocabulary - the engine resolves either family's slot names).
         # @api private
         def list_attributes
-          attrs = {
-            "id" => list_id, "role" => "listbox",
-            "tabindex" => "-1", "aria-label" => t("poetry.command.list_label")
-          }
+          attrs = { "id" => list_id, "role" => "listbox", "tabindex" => "-1" }.merge(list_name)
           attrs = element_attributes(:list, attrs)
           attrs["aria-multiselectable"] = "true" if multiple
           attrs
@@ -938,6 +936,22 @@ module Poetry
         # The aria attributes pulled off the root for the trigger.
         def trigger_aria_attributes
           TRIGGER_ARIA_KEYS.to_h { |key| ["aria-#{key}", @trigger_aria[key]] }
+        end
+
+        # The listbox takes the name the combobox was given: the caller's
+        # aria-labelledby or aria-label, as given. A combobox named by a
+        # label[for] keeps the generic list label here until the controller
+        # connects and points the listbox at that label instead; the server
+        # does not know the label's id, and the trigger's own text is the
+        # value, never the field's name.
+        def list_name
+          if @trigger_aria["labelledby"].present?
+            { "aria-labelledby" => @trigger_aria["labelledby"] }
+          elsif @trigger_aria["label"].present?
+            { "aria-label" => @trigger_aria["label"] }
+          else
+            { "aria-label" => t("poetry.command.list_label") }
+          end
         end
 
         # The value DISPLAY: server-rendered selected-option label (no

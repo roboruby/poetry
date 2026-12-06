@@ -1,0 +1,11 @@
+<%# title_tag: :h2 renders the title as a heading, so the panel's title
+    joins the page outline; it still names the panel and looks the same.
+    The default is a plain div. pb reserves the opened panel's area. %>
+<div class="pb-36">
+<%= poetry_popover(title_tag: :h2, content_class: "w-72") do |popover| %>
+  <% popover.with_trigger(variant: :outline) { "Shipping" } %>
+  <% popover.with_title { "Delivery options" } %>
+  <% popover.with_description { "Pick how your order reaches you." } %>
+  Standard delivery takes three to five days.
+<% end %>
+</div>

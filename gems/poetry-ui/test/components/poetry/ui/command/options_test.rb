@@ -114,6 +114,42 @@ module Poetry
           refute none.at_css('[data-slot="command-input"]').key?("aria-activedescendant")
         end
 
+        # -- the clear button (show_clear:) ---------------------------------------------------
+
+        def test_no_clear_button_unless_asked_for
+          assert_empty command.css('[data-slot="command-clear"]')
+        end
+
+        def test_the_clear_button_follows_the_input_named_hidden_and_off_the_tab_order
+          rendered = command(show_clear: true, id: "palette")
+          clear = rendered.at_css('[data-slot="command-clear"]')
+
+          assert_equal "command-input", clear.previous_element["data-slot"]
+          assert_equal ["button", I18n.t("poetry.command.clear"), "palette-input", "-1"],
+                       clear.to_h.values_at("type", "aria-label", "aria-controls", "tabindex")
+          assert clear.key?("hidden"), "an empty input has nothing to clear"
+          refute clear.key?("disabled")
+          assert_equal(%w[poetry--core--command#holdFocus poetry--core--command#clear],
+                       clear["data-action"].split.map { |action| action.split("->").last })
+          assert_equal(%w[pointerdown click], clear["data-action"].split.map { |action| action.split("->").first })
+          assert_predicate clear.css("svg"), :any?
+        end
+
+        def test_a_disabled_command_disables_its_clear_button
+          clear = command(show_clear: true, disabled: true).at_css('[data-slot="command-clear"]')
+
+          assert clear.key?("disabled")
+        end
+
+        # The with_clear preview shows its three commands with the clear button.
+        def test_the_with_clear_preview_shows_its_commands_and_the_clear_button
+          preview = render_preview(:with_clear, from: Preview)
+
+          assert_equal(["Calendar", "Search Emoji", "Settings"],
+                       preview.css('[data-slot="command-item"]').map { |item| item.text.strip })
+          assert preview.at_css('[data-slot="command-clear"]')
+        end
+
         def test_the_status_region_starts_empty
           status = command.at_css('[data-slot="command-status"]')
 

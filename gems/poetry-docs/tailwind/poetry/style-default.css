@@ -1536,6 +1536,10 @@
   @apply size-4 rounded-full border border-primary bg-white shadow-sm ring-ring/50 transition-[color,box-shadow] hover:ring-4 focus-visible:ring-4 focus-visible:outline-hidden;
 }
 
+.cn-slider-value {
+  @apply text-sm leading-none text-muted-foreground tabular-nums data-[orientation=horizontal]:mb-2 data-[orientation=vertical]:ms-3;
+}
+
 /* MARK: Switch */
 .cn-switch {
   @apply shrink-0 rounded-full border border-transparent shadow-xs focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 data-[size=default]:h-[1.15rem] data-[size=default]:w-8 data-[size=sm]:h-3.5 data-[size=sm]:w-6 data-checked:bg-primary data-unchecked:bg-input dark:data-unchecked:bg-input/80;

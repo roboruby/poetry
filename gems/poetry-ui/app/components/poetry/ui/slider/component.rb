@@ -23,14 +23,20 @@ module Poetry
       class Component < Poetry::Core::Component
         # The closed vocabulary for the axis option.
         ORIENTATIONS = %i[horizontal vertical].freeze
+        # The closed vocabulary for where a thumb sits against its value.
+        THUMB_ALIGNMENTS = %i[center edge].freeze
+        # What a value_text: format string holds where the number goes.
+        VALUE_TOKEN = "%{value}" # rubocop:disable Style/FormatStringToken
 
         # Projected into the registry, llms.txt, and the agent surface.
         AGENT_RULES = [
           "Use poetry_slider / form.slider - never hand-roll a draggable div.",
           "Every thumb MUST have a distinct accessible name (label: - array of two for ranges). " \
           "ArgumentError otherwise.",
+          # rubocop:disable-next Style/FormatStringToken -- the prose names the %{value} token the format string carries
           "Give value_text: whenever the number alone is meaningless ('$200', '80%') - SR users hear " \
-          "aria-valuetext.",
+          "aria-valuetext. A format string (\"$%{value}\") or an i18n key follows the thumb as it moves; a " \
+          "proc words only the server's render.",
           "Range mode: values must be sorted [low, high]; use min_steps_between_thumbs to keep a " \
           "meaningful gap.",
           "Do not use Slider for precise known-number entry (use Input type=number) or in " \
@@ -52,8 +58,14 @@ module Poetry
               value :min_steps_between_thumbs
               value :orientation
               value :inverted
+              value :thumb_alignment, if: :edge_aligned?
+              value :value_text, from: :value_text_format, if: :value_text_format
               action :pointerdown, on: :pointerdown
             end
+          end
+          # The readout (show_value:), rewritten on every move.
+          on :value do
+            controller(:slider) { target :output }
           end
           on :track do
             controller(:slider) { target :track }
@@ -101,12 +113,29 @@ module Poetry
         option :labelled_by, :string,
                doc: "aria-labelledby for the thumb(s) - the Field-wrapped single slider derives its name from the " \
                     "field label this way."
+        # rubocop:disable-next Style/FormatStringToken -- the prose names the %{value} token the format string carries
         option :value_text, ActiveModel::Type::Value.new,
-               doc: "aria-valuetext formatter: a proc (v -> \"$200\") or an i18n key " \
-                    "with %{value}; optional - falls back to the bare number." # rubocop:disable Style/FormatStringToken
+               doc: "aria-valuetext formatter: a format string with %{value} for the number (\"$%{value}\"), " \
+                    "an i18n key whose translation holds %{value}, or a proc (v -> \"$200\"); optional - falls " \
+                    "back to the bare number. The controller rewrites the text as a thumb moves from the " \
+                    "format string or the translation; a proc cannot travel to the browser, so a thumb it " \
+                    "worded says its bare number once it moves."
         option :described_by, :string, doc: "Field hint/error wiring -> aria-describedby on EACH thumb."
+        option :thumb_alignment, :symbol, default: :center,
+                                          doc: "Where a thumb sits against its value: :center seats the thumb's " \
+                                               "centre on it, so at either end the thumb overhangs the track by " \
+                                               "half its size; :edge keeps the thumb inside the track (its centre " \
+                                               "travels from half a thumb in at one end to half a thumb in at " \
+                                               "the other, and the pointer is read the same way)."
+        option :show_value, :boolean, default: false,
+                                      doc: "Renders the value in an <output> for the thumbs (slider-value), " \
+                                           "worded as the thumbs say it and a range as low–high, rewritten on " \
+                                           "every move. It sits above the track's end, on a Field label's row, " \
+                                           "and takes no space of its own; aria-live is off, since each thumb " \
+                                           "speaks its own value."
 
         validates :orientation, inclusion: { in: ORIENTATIONS }
+        validates :thumb_alignment, inclusion: { in: THUMB_ALIGNMENTS }
 
         part "slider", "Root - the controller, the geometry vars, and pointer capture ride here",
              states: {
@@ -145,9 +174,17 @@ module Poetry
              states: {
                "data-orientation" => { condition: "always - mirrors the root",
                                        values: ORIENTATIONS.map(&:to_s) },
-               "data-disabled" => "disabled: is set (tabindex drops to -1)",
+               "data-disabled" => "disabled: is set (tabindex drops to -1, and aria-disabled says so " \
+                                  "to assistive technology)",
                "data-dragging" => "this thumb is the one being dragged (the controller pairs it " \
                                   "with the root's)"
+             }
+        part "slider-value", "The value readout (show_value: only) - an <output> for the thumbs, " \
+                             "aria-live off, above the track's end and taking no space of its own; the " \
+                             "controller rewrites it on every move",
+             states: {
+               "data-orientation" => { condition: "always - mirrors the root",
+                                       values: ORIENTATIONS.map(&:to_s) }
              }
 
         # A slider from its attributes; raises when both value and values are given, then validates the numbers.
@@ -224,7 +261,45 @@ module Poetry
           return unless value_text.present?
 
           value = number(thumb_values[index])
-          value_text.respond_to?(:call) ? value_text.call(value) : I18n.t(value_text, value: value)
+          if value_text.respond_to?(:call) then value_text.call(value)
+          elsif value_format_string? then value_text.gsub(VALUE_TOKEN, value.to_s)
+          else I18n.t(value_text, value: value)
+          end
+        end
+
+        # The value text as a format the controller applies as a thumb
+        # moves (%{value} where the number goes), or nil: no value_text:,
+        # or a proc, which cannot travel to the browser.
+        # @api private
+        def value_text_format
+          return @value_text_format if defined?(@value_text_format)
+
+          @value_text_format = if value_text.blank? || value_text.respond_to?(:call) then nil
+                               elsif value_format_string? then value_text
+                               else translated_format
+                               end
+        end
+
+        # Whether the thumbs keep inside the track (thumb_alignment: :edge).
+        # @api private
+        def edge_aligned?
+          thumb_alignment == :edge
+        end
+
+        # The readout's text: each thumb's words (the bare number without
+        # value_text:), two joined by an en dash, more by commas.
+        # @api private
+        def value_output_text
+          texts = thumb_values.each_index.map { |index| thumb_text(index) || number(thumb_values[index]).to_s }
+          texts.length == 2 ? texts.join("–") : texts.join(", ")
+        end
+
+        # The readout's attributes: an output for every thumb, aria-live off
+        # (each thumb already speaks its value).
+        # @api private
+        def value_output_attributes
+          element_attributes(:value, { "for" => thumb_values.each_index.map { |index| thumb_id(index) }.join(" "),
+                                       "aria-live" => "off", "data-orientation" => orientation })
         end
 
         # The root's attributes: this component's markup over the core default.
@@ -258,7 +333,8 @@ module Poetry
                    elsif index == thumb_values.length - 1 then :anchor_end
                    else :anchor_mid
                    end
-          attrs = { class: classnames(css(:anchor), css(anchor)), "data-slot" => "slider-anchor",
+          seat = edge_aligned? ? :"#{anchor}_edge" : anchor
+          attrs = { class: classnames(css(:anchor), css(seat)), "data-slot" => "slider-anchor",
                     "data-orientation" => orientation }
           attrs[:style] = "--slider-mid: #{number(percent(thumb_values[index]).to_f)}%;" if anchor == :anchor_mid
           attrs
@@ -279,7 +355,10 @@ module Poetry
           attrs["aria-label"] = thumb_label(index) if thumb_label(index).present?
           attrs["aria-labelledby"] = labelled_by if labelled_by.present?
           attrs["aria-describedby"] = described_by if described_by.present?
-          attrs["data-disabled"] = "" if disabled
+          if disabled
+            attrs["aria-disabled"] = "true"
+            attrs["data-disabled"] = ""
+          end
           attrs.merge(stimulus_attributes_for(:thumb))
         end
 
@@ -315,6 +394,20 @@ module Poetry
         def geometry_style
           start = range? ? percent(thumb_values.first) : 0
           "--slider-start: #{number(start.to_f)}%; --slider-end: #{number(percent(thumb_values.last).to_f)}%;"
+        end
+
+        # Whether value_text: is a format string (it holds %{value}) rather
+        # than an i18n key.
+        def value_format_string?
+          value_text.is_a?(String) && value_text.include?(VALUE_TOKEN)
+        end
+
+        # The i18n key's translation with %{value} left in place, or nil
+        # when the translation cannot take text there (a %<value>d).
+        def translated_format
+          I18n.t(value_text, value: VALUE_TOKEN)
+        rescue ArgumentError
+          nil
         end
 
         # A value as a Float, raising with the option's name when it is not numeric.
@@ -370,6 +463,7 @@ module Poetry
         private :thumb_values, :range?, :input_name, :control_id, :thumb_id, :thumb_min, :thumb_max, :thumb_label
         private :thumb_text, :track_attributes, :range_attributes, :anchor_attributes
         private :thumb_attributes, :input_attributes, :number
+        private :value_text_format, :edge_aligned?, :value_output_text, :value_output_attributes
       end
     end
   end

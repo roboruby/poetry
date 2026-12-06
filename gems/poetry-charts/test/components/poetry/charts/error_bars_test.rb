@@ -8,7 +8,8 @@ module Poetry
     # point that has an error. Worked out by hand on a box of 610 by 300
     # with an x axis, where the plot runs from 5 to 605 and from 5 to 265
     # and a domain of 0 to 400 puts 50 at y 232.5, 150 at 167.5, 300 at 70
-    # and 400 at 5.
+    # and 400 at 5. Both sides are set to the default 5, so the room the
+    # end labels get when a side is left out does not move the plot.
     class ErrorBarsTest < ViewComponent::TestCase
       ROWS = [
         { month: "Jan", a: 100, err: 50 },
@@ -45,7 +46,8 @@ module Poetry
       private
 
       def whiskers_of(family, &)
-        html = render_inline(family.new(data: ROWS, config: CONFIG, id: "whiskers", width: 610, height: 300)) do |chart|
+        html = render_inline(family.new(data: ROWS, config: CONFIG, id: "whiskers", width: 610, height: 300,
+                                        margin: { left: 5, right: 5 })) do |chart|
           chart.with_x_axis(data_key: :month)
           yield(chart)
         end

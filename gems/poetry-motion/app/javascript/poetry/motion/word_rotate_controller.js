@@ -1,7 +1,8 @@
 import { Controller } from "@hotwired/stimulus"
 import { teardown, scopeOf } from "@poetry/controllers/helpers/scope"
-import { useInterval } from "@poetry/controllers/behaviors/interval"
+import { useInterval, useTimeout } from "@poetry/controllers/behaviors/interval"
 import { useBeforeCache } from "@poetry/controllers/behaviors/before_cache"
+import { presenceMotionMs } from "@poetry/controllers/helpers/presence"
 import { prefersReducedMotion } from "@poetry/motion/policy"
 
 /**
@@ -10,6 +11,11 @@ import { prefersReducedMotion } from "@poetry/motion/policy"
  * stylesheet slides them. Hover and focus pause it. It stops after its
  * rounds, back on the first word, which is also what a screen reader
  * hears and what teardown, the Turbo cache and reduced motion show.
+ *
+ * The word leaving carries data-ending-style, Poetry's exit state, from
+ * its turn until its longest transition has run (the declared time read
+ * once the state is on, so a stylesheet that slows the exit is waited
+ * out), and a stylesheet can send it on its own path.
  */
 export default class WordRotateController extends Controller {
   static targets = ["word"]
@@ -36,11 +42,27 @@ export default class WordRotateController extends Controller {
     let index = 0
     let steps = 0
     let paused = false
-    const show = (next) => {
-      words.forEach((word, position) => word.toggleAttribute("data-active", position === next))
+    // Ends the last word's exit now: at the next turn, and at a reset.
+    let settle = () => {}
+    const show = (next, { turn = true } = {}) => {
+      const leaving = turn && next !== index ? words[index] : null
+      settle()
+      words.forEach((word, position) => {
+        word.toggleAttribute("data-active", position === next)
+        word.toggleAttribute("data-ending-style", word === leaving)
+      })
       index = next
+      if (!leaving) return
+
+      const done = () => leaving.removeAttribute("data-ending-style")
+      const cancel = useTimeout(this, done, presenceMotionMs(leaving))
+      settle = () => {
+        cancel()
+        done()
+      }
     }
-    const reset = () => show(0)
+    // Teardown and the Turbo cache: the first word, nothing leaving.
+    const reset = () => show(0, { turn: false })
     scope.defer(reset)
     useBeforeCache(this, reset)
     for (const type of ["pointerenter", "focusin"]) scope.listen(this.element, type, () => { paused = true })

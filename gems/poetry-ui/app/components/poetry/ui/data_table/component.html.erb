@@ -23,7 +23,7 @@
           <tr data-slot="table-row" class="<%= Poetry::Ui::Table::Style.css(:row) %>">
             <% if selectable? %>
               <th data-slot="table-head" class="<%= Poetry::Ui::Table::Style.css(:head) %> <%= css(:select_cell) %>">
-                <%= element_tag(:input, **select_all_attributes) %>
+                <%= render Poetry::Ui::Checkbox::Component.new(**select_all_options) %>
               </th>
             <% end %>
             <% column_defs.each do |column| %>
@@ -43,16 +43,16 @@
         <tbody data-slot="table-body" class="<%= Poetry::Ui::Table::Style.css(:body) %>">
           <% if rows.any? %>
             <% rows.each do |row| %>
-              <tr data-slot="table-row" class="<%= Poetry::Ui::Table::Style.css(:row) %>">
+              <%= element_tag(:tr, **body_row_attributes) do %>
                 <% if selectable? %>
                   <td data-slot="table-cell" class="<%= Poetry::Ui::Table::Style.css(:cell) %> <%= css(:select_cell) %>">
-                    <%= element_tag(:input, **select_row_attributes(row)) %>
+                    <%= render Poetry::Ui::Checkbox::Component.new(**select_row_options(row)) %>
                   </td>
                 <% end %>
                 <% column_defs.each do |column| %>
                   <%= element_tag(:td, column.cell.call(row), cell_attributes(column)) %>
                 <% end %>
-              </tr>
+              <% end %>
             <% end %>
           <% else %>
             <tr data-slot="table-row" class="<%= Poetry::Ui::Table::Style.css(:row) %>">

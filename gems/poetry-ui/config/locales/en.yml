@@ -3,7 +3,14 @@ en:
     button:
       loading: "Loading…"
     calendar:
+      # A day's accessible name, as strftime: %A (the day name), %B (the
+      # month name), %d / %-d / %e, %m / %-m, %Y and %% are read; any other
+      # directive is left as written.
+      day_label: "%A, %B %-d, %Y"
       month: "Month"
+      # Range mode's description of the chosen range; %{start} and %{end}
+      # are the two days' names (day_label).
+      selected_range: "Selected range: %{start} to %{end}"
       year: "Year"
     combobox:
       clear: "Clear selection"
@@ -19,6 +26,7 @@ en:
         other: "%{count} results"
       list_label: "Commands"
       input_label: "Search commands"
+      clear: "Clear search"
       dialog_title: "Command palette"
       dialog_description: "Search for a command to run…"
     deferred:
@@ -51,6 +59,9 @@ en:
       roledescription: "Number field"
       increment: "Increase"
       decrement: "Decrease"
+      # A stepper's name with the field's name, %{label} ("Increase Quantity").
+      increment_field: "Increase %{label}"
+      decrement_field: "Decrease %{label}"
     search_field:
       clear: "Clear search"
     clipboard_text:

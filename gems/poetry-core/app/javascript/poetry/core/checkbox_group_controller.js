@@ -20,7 +20,8 @@ const EVENT_PREFIX = "poetry:checkbox-group"
  * triple together) - this controller never touches attributes itself.
  * Disabled rows are skipped by fan-out and excluded from the derivation
  * (the DataTable disabledBehavior 'selection' doctrine;
- * table_selection_controller is this same recipe for NATIVE checkboxes).
+ * table_selection_controller runs this same recipe over the DataTable's
+ * row boxes, adding Shift ranges, the row click and the announcements).
  */
 export default class CheckboxGroupController extends Controller {
   // The events this controller dispatches (manifest surface;

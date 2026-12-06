@@ -899,3 +899,58 @@ describe("poetry--core--combobox (multiple)", () => {
     })
   })
 })
+
+// The listbox takes the field's label (a label[for] naming the combobox),
+// never the server's generic list label or the trigger's text (the value).
+describe("poetry--core--combobox (the listbox's name)", () => {
+  let application
+
+  const start = async (html) => {
+    document.body.innerHTML = html
+    application = Application.start()
+    registerPoetryControllers(application)
+    await nextFrame()
+  }
+
+  const listboxName = () =>
+    (el("list").getAttribute("aria-labelledby") ?? "").split(" ").filter(Boolean)
+      .map((id) => el(id).textContent.trim()).join(" ")
+
+  beforeEach(() => async () => {
+    document.body.replaceChildren()
+    await nextFrame()
+    application?.stop()
+  })
+
+  it("single: a label[for] the trigger names the listbox, and the generic label goes", async () => {
+    await start(`<label for="trigger">Framework</label>${markup({ value: "sveltekit" })}`)
+
+    expect(listboxName()).toBe("Framework")
+    expect(el("list").hasAttribute("aria-label")).toBe(false)
+
+    el("list").setAttribute("aria-label", "Frameworks") // a morph puts the server's naming back
+    el("list").removeAttribute("aria-labelledby")
+    await open()
+
+    expect(listboxName()).toBe("Framework")
+    expect(el("list").hasAttribute("aria-label")).toBe(false)
+  })
+
+  it("multiple: a label[for] the inline input names the listbox", async () => {
+    const html = multipleMarkup({ values: ["remix"] }).replace('aria-label="Frameworks" placeholder', "placeholder")
+
+    await start(`<label for="input">Frameworks you use</label>${html}`)
+
+    expect(listboxName()).toBe("Frameworks you use")
+    expect(el("list").hasAttribute("aria-label")).toBe(false)
+  })
+
+  it("a combobox named by aria-label keeps the server's naming", async () => {
+    const html = markup().replace('aria-haspopup="listbox"', 'aria-haspopup="listbox" aria-label="Framework"')
+
+    await start(`<label for="trigger">Ignored</label>${html}`)
+
+    expect(el("list").getAttribute("aria-label")).toBe("Frameworks")
+    expect(el("list").hasAttribute("aria-labelledby")).toBe(false)
+  })
+})

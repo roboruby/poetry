@@ -46,6 +46,7 @@
     #{o}= poetry_data_table(rows: @notes, state: @state, total: @total,
                           caption: "Your notes, most recent first.",
                           selectable: ->(note) { note.id },
+                          select_on_row_click: true, # optional: a row click toggles its box
                           path: ->(p) { notes_path(**p) }) do |table| #{e}
       ...
     #{o} end #{e}
@@ -160,12 +161,22 @@
         <code>selectable:</code> takes a lambda mapping each row to its id
         and turns the feature on: a leading checkbox column with select-all
         (a real indeterminate middle state), shift-click ranges, and count
-        announcements. The checkboxes are the form value: plain checkboxes
-        named <code>selected_ids[]</code> (rename via
-        <code>selection_name:</code>) whose values come from your lambda,
+        announcements. The boxes are Poetry's
+        <%= link_to "Checkbox", component_path("checkbox") %>, so a theme
+        or a restyle of the checkbox reaches them, and their native inputs
+        are the form value: named <code>selected_ids[]</code> (rename via
+        <code>selection_name:</code>) with values from your lambda,
         readable by any form they sit in. Pair with the
         <%= link_to "action bar block", block_path("action-bar") %> for
         bulk actions.
+      </p>
+      <p>
+        Add <code>select_on_row_click: true</code> and a click anywhere on a
+        row toggles its checkbox, Shift-click ranging as it does on the
+        boxes. A click on a link, button, field or other control in the
+        row keeps its own job, and so does a drag that selects the row's
+        text. The checkbox stays the row's keyboard and screen-reader
+        path. It is off by default, and needs <code>selectable:</code>.
       </p>
     <% end %>
     <%= poetry_code_block(code: selection_source, language: "erb", label: "Row selection") %>

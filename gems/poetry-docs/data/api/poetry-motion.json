@@ -86,7 +86,7 @@
       "constants": [
         {
           "name": "DOCS",
-          "value": "{\n  duration: \"How long the motion runs: a duration token (#{DURATIONS.join(\", \")}) or milliseconds.\",\n  easing: \"The easing token: #{EASINGS.join(\", \")}.\",\n  spring: \"The spring token: #{SPRINGS.join",
+          "value": "{\n  duration: \"How long the motion runs: a duration token (#{DURATIONS.join(\", \")}) or milliseconds.\",\n  easing: \"The easing token: #{EASINGS.join(\", \")}.\",\n  spring: \"The spring: a token (#{SPRINGS.j",
           "docstring": "What each option means, for the registry and the docs."
         },
         {
@@ -103,6 +103,21 @@
           "name": "SPRINGS",
           "value": "%i[gentle snappy bouncy].freeze",
           "docstring": "The spring tokens (--motion-spring-*)."
+        },
+        {
+          "name": "SPRING_KEYS",
+          "value": "%i[stiffness damping mass].freeze",
+          "docstring": "The keys a spring given as numbers takes; mass may be left out."
+        },
+        {
+          "name": "SPRING_MASS",
+          "value": "1",
+          "docstring": "The mass of a spring given as numbers without one, as in every token."
+        },
+        {
+          "name": "SPRING_VOCABULARY",
+          "value": "SpringVocabulary.new(SPRINGS).freeze",
+          "docstring": "What the runtime values check lets through for spring:."
         },
         {
           "name": "TAGS",
@@ -142,7 +157,7 @@
       "constants": [
         {
           "name": "DOCS",
-          "value": "{\n  duration: \"How long the motion runs: a duration token (#{DURATIONS.join(\", \")}) or milliseconds.\",\n  easing: \"The easing token: #{EASINGS.join(\", \")}.\",\n  spring: \"The spring token: #{SPRINGS.join",
+          "value": "{\n  duration: \"How long the motion runs: a duration token (#{DURATIONS.join(\", \")}) or milliseconds.\",\n  easing: \"The easing token: #{EASINGS.join(\", \")}.\",\n  spring: \"The spring: a token (#{SPRINGS.j",
           "docstring": "What each option means, for the registry and the docs."
         },
         {
@@ -174,6 +189,21 @@
           "name": "SPRINGS",
           "value": "%i[gentle snappy bouncy].freeze",
           "docstring": "The spring tokens (--motion-spring-*)."
+        },
+        {
+          "name": "SPRING_KEYS",
+          "value": "%i[stiffness damping mass].freeze",
+          "docstring": "The keys a spring given as numbers takes; mass may be left out."
+        },
+        {
+          "name": "SPRING_MASS",
+          "value": "1",
+          "docstring": "The mass of a spring given as numbers without one, as in every token."
+        },
+        {
+          "name": "SPRING_VOCABULARY",
+          "value": "SpringVocabulary.new(SPRINGS).freeze",
+          "docstring": "What the runtime values check lets through for spring:."
         },
         {
           "name": "TRIGGERS",
@@ -581,7 +611,7 @@
       "constants": [
         {
           "name": "DOCS",
-          "value": "{\n  duration: \"How long the motion runs: a duration token (#{DURATIONS.join(\", \")}) or milliseconds.\",\n  easing: \"The easing token: #{EASINGS.join(\", \")}.\",\n  spring: \"The spring token: #{SPRINGS.join",
+          "value": "{\n  duration: \"How long the motion runs: a duration token (#{DURATIONS.join(\", \")}) or milliseconds.\",\n  easing: \"The easing token: #{EASINGS.join(\", \")}.\",\n  spring: \"The spring: a token (#{SPRINGS.j",
           "docstring": "What each option means, for the registry and the docs."
         },
         {
@@ -598,6 +628,21 @@
           "name": "SPRINGS",
           "value": "%i[gentle snappy bouncy].freeze",
           "docstring": "The spring tokens (--motion-spring-*)."
+        },
+        {
+          "name": "SPRING_KEYS",
+          "value": "%i[stiffness damping mass].freeze",
+          "docstring": "The keys a spring given as numbers takes; mass may be left out."
+        },
+        {
+          "name": "SPRING_MASS",
+          "value": "1",
+          "docstring": "The mass of a spring given as numbers without one, as in every token."
+        },
+        {
+          "name": "SPRING_VOCABULARY",
+          "value": "SpringVocabulary.new(SPRINGS).freeze",
+          "docstring": "What the runtime values check lets through for spring:."
         },
         {
           "name": "TRIGGERS",
@@ -632,7 +677,7 @@
       "constants": [
         {
           "name": "DOCS",
-          "value": "{\n  duration: \"How long the motion runs: a duration token (#{DURATIONS.join(\", \")}) or milliseconds.\",\n  easing: \"The easing token: #{EASINGS.join(\", \")}.\",\n  spring: \"The spring token: #{SPRINGS.join",
+          "value": "{\n  duration: \"How long the motion runs: a duration token (#{DURATIONS.join(\", \")}) or milliseconds.\",\n  easing: \"The easing token: #{EASINGS.join(\", \")}.\",\n  spring: \"The spring: a token (#{SPRINGS.j",
           "docstring": "What each option means, for the registry and the docs."
         },
         {
@@ -654,6 +699,21 @@
           "name": "SPRINGS",
           "value": "%i[gentle snappy bouncy].freeze",
           "docstring": "The spring tokens (--motion-spring-*)."
+        },
+        {
+          "name": "SPRING_KEYS",
+          "value": "%i[stiffness damping mass].freeze",
+          "docstring": "The keys a spring given as numbers takes; mass may be left out."
+        },
+        {
+          "name": "SPRING_MASS",
+          "value": "1",
+          "docstring": "The mass of a spring given as numbers without one, as in every token."
+        },
+        {
+          "name": "SPRING_VOCABULARY",
+          "value": "SpringVocabulary.new(SPRINGS).freeze",
+          "docstring": "What the runtime values check lets through for spring:."
         },
         {
           "name": "TRIGGERS",
@@ -693,7 +753,7 @@
         },
         {
           "name": "DOCS",
-          "value": "{\n  duration: \"How long the motion runs: a duration token (#{DURATIONS.join(\", \")}) or milliseconds.\",\n  easing: \"The easing token: #{EASINGS.join(\", \")}.\",\n  spring: \"The spring token: #{SPRINGS.join",
+          "value": "{\n  duration: \"How long the motion runs: a duration token (#{DURATIONS.join(\", \")}) or milliseconds.\",\n  easing: \"The easing token: #{EASINGS.join(\", \")}.\",\n  spring: \"The spring: a token (#{SPRINGS.j",
           "docstring": "What each option means, for the registry and the docs."
         },
         {
@@ -710,6 +770,21 @@
           "name": "SPRINGS",
           "value": "%i[gentle snappy bouncy].freeze",
           "docstring": "The spring tokens (--motion-spring-*)."
+        },
+        {
+          "name": "SPRING_KEYS",
+          "value": "%i[stiffness damping mass].freeze",
+          "docstring": "The keys a spring given as numbers takes; mass may be left out."
+        },
+        {
+          "name": "SPRING_MASS",
+          "value": "1",
+          "docstring": "The mass of a spring given as numbers without one, as in every token."
+        },
+        {
+          "name": "SPRING_VOCABULARY",
+          "value": "SpringVocabulary.new(SPRINGS).freeze",
+          "docstring": "What the runtime values check lets through for spring:."
         },
         {
           "name": "TRIGGERS",
@@ -772,7 +847,7 @@
       "constants": [
         {
           "name": "DOCS",
-          "value": "{\n  duration: \"How long the motion runs: a duration token (#{DURATIONS.join(\", \")}) or milliseconds.\",\n  easing: \"The easing token: #{EASINGS.join(\", \")}.\",\n  spring: \"The spring token: #{SPRINGS.join",
+          "value": "{\n  duration: \"How long the motion runs: a duration token (#{DURATIONS.join(\", \")}) or milliseconds.\",\n  easing: \"The easing token: #{EASINGS.join(\", \")}.\",\n  spring: \"The spring: a token (#{SPRINGS.j",
           "docstring": "What each option means, for the registry and the docs."
         },
         {
@@ -789,6 +864,21 @@
           "name": "SPRINGS",
           "value": "%i[gentle snappy bouncy].freeze",
           "docstring": "The spring tokens (--motion-spring-*)."
+        },
+        {
+          "name": "SPRING_KEYS",
+          "value": "%i[stiffness damping mass].freeze",
+          "docstring": "The keys a spring given as numbers takes; mass may be left out."
+        },
+        {
+          "name": "SPRING_MASS",
+          "value": "1",
+          "docstring": "The mass of a spring given as numbers without one, as in every token."
+        },
+        {
+          "name": "SPRING_VOCABULARY",
+          "value": "SpringVocabulary.new(SPRINGS).freeze",
+          "docstring": "What the runtime values check lets through for spring:."
         },
         {
           "name": "TRIGGERS",
@@ -823,7 +913,7 @@
       "constants": [
         {
           "name": "DOCS",
-          "value": "{\n  duration: \"How long the motion runs: a duration token (#{DURATIONS.join(\", \")}) or milliseconds.\",\n  easing: \"The easing token: #{EASINGS.join(\", \")}.\",\n  spring: \"The spring token: #{SPRINGS.join",
+          "value": "{\n  duration: \"How long the motion runs: a duration token (#{DURATIONS.join(\", \")}) or milliseconds.\",\n  easing: \"The easing token: #{EASINGS.join(\", \")}.\",\n  spring: \"The spring: a token (#{SPRINGS.j",
           "docstring": "What each option means, for the registry and the docs."
         },
         {
@@ -840,6 +930,21 @@
           "name": "SPRINGS",
           "value": "%i[gentle snappy bouncy].freeze",
           "docstring": "The spring tokens (--motion-spring-*)."
+        },
+        {
+          "name": "SPRING_KEYS",
+          "value": "%i[stiffness damping mass].freeze",
+          "docstring": "The keys a spring given as numbers takes; mass may be left out."
+        },
+        {
+          "name": "SPRING_MASS",
+          "value": "1",
+          "docstring": "The mass of a spring given as numbers without one, as in every token."
+        },
+        {
+          "name": "SPRING_VOCABULARY",
+          "value": "SpringVocabulary.new(SPRINGS).freeze",
+          "docstring": "What the runtime values check lets through for spring:."
         },
         {
           "name": "TRIGGERS",
@@ -874,7 +979,7 @@
       "constants": [
         {
           "name": "DOCS",
-          "value": "{\n  duration: \"How long the motion runs: a duration token (#{DURATIONS.join(\", \")}) or milliseconds.\",\n  easing: \"The easing token: #{EASINGS.join(\", \")}.\",\n  spring: \"The spring token: #{SPRINGS.join",
+          "value": "{\n  duration: \"How long the motion runs: a duration token (#{DURATIONS.join(\", \")}) or milliseconds.\",\n  easing: \"The easing token: #{EASINGS.join(\", \")}.\",\n  spring: \"The spring: a token (#{SPRINGS.j",
           "docstring": "What each option means, for the registry and the docs."
         },
         {
@@ -891,6 +996,21 @@
           "name": "SPRINGS",
           "value": "%i[gentle snappy bouncy].freeze",
           "docstring": "The spring tokens (--motion-spring-*)."
+        },
+        {
+          "name": "SPRING_KEYS",
+          "value": "%i[stiffness damping mass].freeze",
+          "docstring": "The keys a spring given as numbers takes; mass may be left out."
+        },
+        {
+          "name": "SPRING_MASS",
+          "value": "1",
+          "docstring": "The mass of a spring given as numbers without one, as in every token."
+        },
+        {
+          "name": "SPRING_VOCABULARY",
+          "value": "SpringVocabulary.new(SPRINGS).freeze",
+          "docstring": "What the runtime values check lets through for spring:."
         },
         {
           "name": "TRIGGERS",
@@ -930,7 +1050,7 @@
         },
         {
           "name": "DOCS",
-          "value": "{\n  duration: \"How long the motion runs: a duration token (#{DURATIONS.join(\", \")}) or milliseconds.\",\n  easing: \"The easing token: #{EASINGS.join(\", \")}.\",\n  spring: \"The spring token: #{SPRINGS.join",
+          "value": "{\n  duration: \"How long the motion runs: a duration token (#{DURATIONS.join(\", \")}) or milliseconds.\",\n  easing: \"The easing token: #{EASINGS.join(\", \")}.\",\n  spring: \"The spring: a token (#{SPRINGS.j",
           "docstring": "What each option means, for the registry and the docs."
         },
         {
@@ -947,6 +1067,21 @@
           "name": "SPRINGS",
           "value": "%i[gentle snappy bouncy].freeze",
           "docstring": "The spring tokens (--motion-spring-*)."
+        },
+        {
+          "name": "SPRING_KEYS",
+          "value": "%i[stiffness damping mass].freeze",
+          "docstring": "The keys a spring given as numbers takes; mass may be left out."
+        },
+        {
+          "name": "SPRING_MASS",
+          "value": "1",
+          "docstring": "The mass of a spring given as numbers without one, as in every token."
+        },
+        {
+          "name": "SPRING_VOCABULARY",
+          "value": "SpringVocabulary.new(SPRINGS).freeze",
+          "docstring": "What the runtime values check lets through for spring:."
         },
         {
           "name": "TRIGGERS",
@@ -1004,7 +1139,7 @@
         },
         {
           "name": "DOCS",
-          "value": "{\n  duration: \"How long the motion runs: a duration token (#{DURATIONS.join(\", \")}) or milliseconds.\",\n  easing: \"The easing token: #{EASINGS.join(\", \")}.\",\n  spring: \"The spring token: #{SPRINGS.join",
+          "value": "{\n  duration: \"How long the motion runs: a duration token (#{DURATIONS.join(\", \")}) or milliseconds.\",\n  easing: \"The easing token: #{EASINGS.join(\", \")}.\",\n  spring: \"The spring: a token (#{SPRINGS.j",
           "docstring": "What each option means, for the registry and the docs."
         },
         {
@@ -1021,6 +1156,21 @@
           "name": "SPRINGS",
           "value": "%i[gentle snappy bouncy].freeze",
           "docstring": "The spring tokens (--motion-spring-*)."
+        },
+        {
+          "name": "SPRING_KEYS",
+          "value": "%i[stiffness damping mass].freeze",
+          "docstring": "The keys a spring given as numbers takes; mass may be left out."
+        },
+        {
+          "name": "SPRING_MASS",
+          "value": "1",
+          "docstring": "The mass of a spring given as numbers without one, as in every token."
+        },
+        {
+          "name": "SPRING_VOCABULARY",
+          "value": "SpringVocabulary.new(SPRINGS).freeze",
+          "docstring": "What the runtime values check lets through for spring:."
         },
         {
           "name": "TRIGGERS",
@@ -1043,7 +1193,7 @@
       "path": "Poetry::Motion::Options",
       "type": "module",
       "superclass": null,
-      "docstring": "The motion options an effect declares, each validated against the\nmotion tokens: an effect calls `motion_options` with the options it\ntakes and their defaults, and every effect also gets `animate:` to\nturn its motion off.\n\n  motion_options spring: :gentle, trigger: :in_view, delay: 0\n\nThe values reach the effect's controller as Stimulus values, and the\nmotion policy reads the tokens they name.",
+      "docstring": "The motion options an effect declares, each validated against the\nmotion tokens: an effect calls `motion_options` with the options it\ntakes and their defaults, and every effect also gets `animate:` to\nturn its motion off.\n\n  motion_options spring: :gentle, trigger: :in_view, delay: 0\n\nThe values reach the effect's controller as Stimulus values, and the\nmotion policy reads the tokens they name. A spring also takes its own\nnumbers, `spring: { stiffness: 100, damping: 60 }`, which reach the\ncontroller in the token's shape, \"100 60 1\".",
       "examples": [],
       "file": "app/components/poetry/motion/options.rb",
       "methods": [
@@ -1052,7 +1202,7 @@
           "scope": "instance",
           "group": null,
           "signature": "ensure_motion_options!",
-          "docstring": "Raises for a motion option out of range: a duration that is neither a\ntoken nor milliseconds, or a negative delay. Effects call it from\nbefore_render.",
+          "docstring": "Raises for a motion option out of range: a duration that is neither a\ntoken nor milliseconds, a negative delay, or a spring given as\nnumbers a spring cannot take. Effects call it from before_render.",
           "params": [],
           "return": {
             "types": [
@@ -1062,7 +1212,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/motion/options.rb",
-          "line": 87
+          "line": 144
         },
         {
           "name": "ensure_within!",
@@ -1094,13 +1244,67 @@
           },
           "examples": [],
           "file": "app/components/poetry/motion/options.rb",
-          "line": 105
+          "line": 180
+        },
+        {
+          "name": "spring_number",
+          "scope": "instance",
+          "group": null,
+          "signature": "spring_number(key, number)",
+          "docstring": "One of a spring's numbers, when it is one the spring can take:\ndamping may be 0, stiffness and mass may not.",
+          "params": [],
+          "return": null,
+          "examples": [],
+          "file": "app/components/poetry/motion/options.rb",
+          "line": 203
+        },
+        {
+          "name": "spring_number_text",
+          "scope": "instance",
+          "group": null,
+          "signature": "spring_number_text(number)",
+          "docstring": "A spring number as the policy reads it: whole numbers bare.",
+          "params": [],
+          "return": null,
+          "examples": [],
+          "file": "app/components/poetry/motion/options.rb",
+          "line": 212
+        },
+        {
+          "name": "spring_numbers",
+          "scope": "instance",
+          "group": null,
+          "signature": "spring_numbers(given)",
+          "docstring": "A spring's stiffness, damping and mass from its Hash, mass 1 when\nleft out, each checked against what a spring can take.",
+          "params": [],
+          "return": null,
+          "examples": [],
+          "file": "app/components/poetry/motion/options.rb",
+          "line": 189
+        },
+        {
+          "name": "spring_value",
+          "scope": "instance",
+          "group": null,
+          "signature": "spring_value",
+          "docstring": "The spring: option as the controller's spring value: a token's name,\nor the numbers in the token's own shape, \"stiffness damping mass\"\n(\"100 60 1\"), which the motion policy reads the same way. A value\nthat is no token was reported at construction and goes through as\nit always did. No spring (spring: nil) writes none, and the\ncontroller keeps its own default.",
+          "params": [],
+          "return": {
+            "types": [
+              "String",
+              "nil"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "app/components/poetry/motion/options.rb",
+          "line": 167
         }
       ],
       "constants": [
         {
           "name": "DOCS",
-          "value": "{\n  duration: \"How long the motion runs: a duration token (#{DURATIONS.join(\", \")}) or milliseconds.\",\n  easing: \"The easing token: #{EASINGS.join(\", \")}.\",\n  spring: \"The spring token: #{SPRINGS.join",
+          "value": "{\n  duration: \"How long the motion runs: a duration token (#{DURATIONS.join(\", \")}) or milliseconds.\",\n  easing: \"The easing token: #{EASINGS.join(\", \")}.\",\n  spring: \"The spring: a token (#{SPRINGS.j",
           "docstring": "What each option means, for the registry and the docs."
         },
         {
@@ -1119,11 +1323,72 @@
           "docstring": "The spring tokens (--motion-spring-*)."
         },
         {
+          "name": "SPRING_KEYS",
+          "value": "%i[stiffness damping mass].freeze",
+          "docstring": "The keys a spring given as numbers takes; mass may be left out."
+        },
+        {
+          "name": "SPRING_MASS",
+          "value": "1",
+          "docstring": "The mass of a spring given as numbers without one, as in every token."
+        },
+        {
+          "name": "SPRING_VOCABULARY",
+          "value": "SpringVocabulary.new(SPRINGS).freeze",
+          "docstring": "What the runtime values check lets through for spring:."
+        },
+        {
           "name": "TRIGGERS",
           "value": "%i[load in_view hover].freeze",
           "docstring": "When an effect starts: on connect, when it scrolls into view, or on hover."
         }
       ]
+    },
+    {
+      "path": "Poetry::Motion::Options::SpringType",
+      "type": "class",
+      "superclass": "ActiveModel::Type::Value",
+      "docstring": "The spring: option's type. A token name becomes a Symbol, as a\n:symbol option makes it; a Hash of numbers keeps its keys as\nSymbols; anything else stays as given for the check to name.",
+      "examples": [],
+      "file": "app/components/poetry/motion/options.rb",
+      "methods": [],
+      "constants": []
+    },
+    {
+      "path": "Poetry::Motion::Options::SpringVocabulary",
+      "type": "class",
+      "superclass": "Array",
+      "docstring": "The spring's vocabulary for the runtime values check: the tokens,\nand any Hash, whose numbers {#spring_value} checks. An unknown token\nis still reported at construction, as any off-list value is.",
+      "examples": [],
+      "file": "app/components/poetry/motion/options.rb",
+      "methods": [
+        {
+          "name": "include?",
+          "scope": "instance",
+          "group": null,
+          "signature": "include?(value)",
+          "docstring": "Whether the value is a token or a spring's numbers.",
+          "params": [
+            {
+              "name": "value",
+              "types": [
+                "Object"
+              ],
+              "text": ""
+            }
+          ],
+          "return": {
+            "types": [
+              "Boolean"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "app/components/poetry/motion/options.rb",
+          "line": 43
+        }
+      ],
+      "constants": []
     },
     {
       "path": "Poetry::Motion::Parallax::Component",
@@ -1141,7 +1406,7 @@
       "constants": [
         {
           "name": "DOCS",
-          "value": "{\n  duration: \"How long the motion runs: a duration token (#{DURATIONS.join(\", \")}) or milliseconds.\",\n  easing: \"The easing token: #{EASINGS.join(\", \")}.\",\n  spring: \"The spring token: #{SPRINGS.join",
+          "value": "{\n  duration: \"How long the motion runs: a duration token (#{DURATIONS.join(\", \")}) or milliseconds.\",\n  easing: \"The easing token: #{EASINGS.join(\", \")}.\",\n  spring: \"The spring: a token (#{SPRINGS.j",
           "docstring": "What each option means, for the registry and the docs."
         },
         {
@@ -1158,6 +1423,21 @@
           "name": "SPRINGS",
           "value": "%i[gentle snappy bouncy].freeze",
           "docstring": "The spring tokens (--motion-spring-*)."
+        },
+        {
+          "name": "SPRING_KEYS",
+          "value": "%i[stiffness damping mass].freeze",
+          "docstring": "The keys a spring given as numbers takes; mass may be left out."
+        },
+        {
+          "name": "SPRING_MASS",
+          "value": "1",
+          "docstring": "The mass of a spring given as numbers without one, as in every token."
+        },
+        {
+          "name": "SPRING_VOCABULARY",
+          "value": "SpringVocabulary.new(SPRINGS).freeze",
+          "docstring": "What the runtime values check lets through for spring:."
         },
         {
           "name": "TRIGGERS",
@@ -1192,7 +1472,7 @@
       "constants": [
         {
           "name": "DOCS",
-          "value": "{\n  duration: \"How long the motion runs: a duration token (#{DURATIONS.join(\", \")}) or milliseconds.\",\n  easing: \"The easing token: #{EASINGS.join(\", \")}.\",\n  spring: \"The spring token: #{SPRINGS.join",
+          "value": "{\n  duration: \"How long the motion runs: a duration token (#{DURATIONS.join(\", \")}) or milliseconds.\",\n  easing: \"The easing token: #{EASINGS.join(\", \")}.\",\n  spring: \"The spring: a token (#{SPRINGS.j",
           "docstring": "What each option means, for the registry and the docs."
         },
         {
@@ -1209,6 +1489,21 @@
           "name": "SPRINGS",
           "value": "%i[gentle snappy bouncy].freeze",
           "docstring": "The spring tokens (--motion-spring-*)."
+        },
+        {
+          "name": "SPRING_KEYS",
+          "value": "%i[stiffness damping mass].freeze",
+          "docstring": "The keys a spring given as numbers takes; mass may be left out."
+        },
+        {
+          "name": "SPRING_MASS",
+          "value": "1",
+          "docstring": "The mass of a spring given as numbers without one, as in every token."
+        },
+        {
+          "name": "SPRING_VOCABULARY",
+          "value": "SpringVocabulary.new(SPRINGS).freeze",
+          "docstring": "What the runtime values check lets through for spring:."
         },
         {
           "name": "TRIGGERS",
@@ -1261,7 +1556,7 @@
       "constants": [
         {
           "name": "DOCS",
-          "value": "{\n  duration: \"How long the motion runs: a duration token (#{DURATIONS.join(\", \")}) or milliseconds.\",\n  easing: \"The easing token: #{EASINGS.join(\", \")}.\",\n  spring: \"The spring token: #{SPRINGS.join",
+          "value": "{\n  duration: \"How long the motion runs: a duration token (#{DURATIONS.join(\", \")}) or milliseconds.\",\n  easing: \"The easing token: #{EASINGS.join(\", \")}.\",\n  spring: \"The spring: a token (#{SPRINGS.j",
           "docstring": "What each option means, for the registry and the docs."
         },
         {
@@ -1278,6 +1573,21 @@
           "name": "SPRINGS",
           "value": "%i[gentle snappy bouncy].freeze",
           "docstring": "The spring tokens (--motion-spring-*)."
+        },
+        {
+          "name": "SPRING_KEYS",
+          "value": "%i[stiffness damping mass].freeze",
+          "docstring": "The keys a spring given as numbers takes; mass may be left out."
+        },
+        {
+          "name": "SPRING_MASS",
+          "value": "1",
+          "docstring": "The mass of a spring given as numbers without one, as in every token."
+        },
+        {
+          "name": "SPRING_VOCABULARY",
+          "value": "SpringVocabulary.new(SPRINGS).freeze",
+          "docstring": "What the runtime values check lets through for spring:."
         },
         {
           "name": "TRIGGERS",
@@ -1387,7 +1697,7 @@
       "constants": [
         {
           "name": "DOCS",
-          "value": "{\n  duration: \"How long the motion runs: a duration token (#{DURATIONS.join(\", \")}) or milliseconds.\",\n  easing: \"The easing token: #{EASINGS.join(\", \")}.\",\n  spring: \"The spring token: #{SPRINGS.join",
+          "value": "{\n  duration: \"How long the motion runs: a duration token (#{DURATIONS.join(\", \")}) or milliseconds.\",\n  easing: \"The easing token: #{EASINGS.join(\", \")}.\",\n  spring: \"The spring: a token (#{SPRINGS.j",
           "docstring": "What each option means, for the registry and the docs."
         },
         {
@@ -1404,6 +1714,21 @@
           "name": "SPRINGS",
           "value": "%i[gentle snappy bouncy].freeze",
           "docstring": "The spring tokens (--motion-spring-*)."
+        },
+        {
+          "name": "SPRING_KEYS",
+          "value": "%i[stiffness damping mass].freeze",
+          "docstring": "The keys a spring given as numbers takes; mass may be left out."
+        },
+        {
+          "name": "SPRING_MASS",
+          "value": "1",
+          "docstring": "The mass of a spring given as numbers without one, as in every token."
+        },
+        {
+          "name": "SPRING_VOCABULARY",
+          "value": "SpringVocabulary.new(SPRINGS).freeze",
+          "docstring": "What the runtime values check lets through for spring:."
         },
         {
           "name": "TRIGGERS",
@@ -1451,7 +1776,7 @@
       "constants": [
         {
           "name": "DOCS",
-          "value": "{\n  duration: \"How long the motion runs: a duration token (#{DURATIONS.join(\", \")}) or milliseconds.\",\n  easing: \"The easing token: #{EASINGS.join(\", \")}.\",\n  spring: \"The spring token: #{SPRINGS.join",
+          "value": "{\n  duration: \"How long the motion runs: a duration token (#{DURATIONS.join(\", \")}) or milliseconds.\",\n  easing: \"The easing token: #{EASINGS.join(\", \")}.\",\n  spring: \"The spring: a token (#{SPRINGS.j",
           "docstring": "What each option means, for the registry and the docs."
         },
         {
@@ -1473,6 +1798,21 @@
           "name": "SPRINGS",
           "value": "%i[gentle snappy bouncy].freeze",
           "docstring": "The spring tokens (--motion-spring-*)."
+        },
+        {
+          "name": "SPRING_KEYS",
+          "value": "%i[stiffness damping mass].freeze",
+          "docstring": "The keys a spring given as numbers takes; mass may be left out."
+        },
+        {
+          "name": "SPRING_MASS",
+          "value": "1",
+          "docstring": "The mass of a spring given as numbers without one, as in every token."
+        },
+        {
+          "name": "SPRING_VOCABULARY",
+          "value": "SpringVocabulary.new(SPRINGS).freeze",
+          "docstring": "What the runtime values check lets through for spring:."
         },
         {
           "name": "TRIGGERS",
@@ -1525,7 +1865,7 @@
       "constants": [
         {
           "name": "DOCS",
-          "value": "{\n  duration: \"How long the motion runs: a duration token (#{DURATIONS.join(\", \")}) or milliseconds.\",\n  easing: \"The easing token: #{EASINGS.join(\", \")}.\",\n  spring: \"The spring token: #{SPRINGS.join",
+          "value": "{\n  duration: \"How long the motion runs: a duration token (#{DURATIONS.join(\", \")}) or milliseconds.\",\n  easing: \"The easing token: #{EASINGS.join(\", \")}.\",\n  spring: \"The spring: a token (#{SPRINGS.j",
           "docstring": "What each option means, for the registry and the docs."
         },
         {
@@ -1542,6 +1882,21 @@
           "name": "SPRINGS",
           "value": "%i[gentle snappy bouncy].freeze",
           "docstring": "The spring tokens (--motion-spring-*)."
+        },
+        {
+          "name": "SPRING_KEYS",
+          "value": "%i[stiffness damping mass].freeze",
+          "docstring": "The keys a spring given as numbers takes; mass may be left out."
+        },
+        {
+          "name": "SPRING_MASS",
+          "value": "1",
+          "docstring": "The mass of a spring given as numbers without one, as in every token."
+        },
+        {
+          "name": "SPRING_VOCABULARY",
+          "value": "SpringVocabulary.new(SPRINGS).freeze",
+          "docstring": "What the runtime values check lets through for spring:."
         },
         {
           "name": "TAGS",
@@ -1581,7 +1936,7 @@
       "constants": [
         {
           "name": "DOCS",
-          "value": "{\n  duration: \"How long the motion runs: a duration token (#{DURATIONS.join(\", \")}) or milliseconds.\",\n  easing: \"The easing token: #{EASINGS.join(\", \")}.\",\n  spring: \"The spring token: #{SPRINGS.join",
+          "value": "{\n  duration: \"How long the motion runs: a duration token (#{DURATIONS.join(\", \")}) or milliseconds.\",\n  easing: \"The easing token: #{EASINGS.join(\", \")}.\",\n  spring: \"The spring: a token (#{SPRINGS.j",
           "docstring": "What each option means, for the registry and the docs."
         },
         {
@@ -1598,6 +1953,21 @@
           "name": "SPRINGS",
           "value": "%i[gentle snappy bouncy].freeze",
           "docstring": "The spring tokens (--motion-spring-*)."
+        },
+        {
+          "name": "SPRING_KEYS",
+          "value": "%i[stiffness damping mass].freeze",
+          "docstring": "The keys a spring given as numbers takes; mass may be left out."
+        },
+        {
+          "name": "SPRING_MASS",
+          "value": "1",
+          "docstring": "The mass of a spring given as numbers without one, as in every token."
+        },
+        {
+          "name": "SPRING_VOCABULARY",
+          "value": "SpringVocabulary.new(SPRINGS).freeze",
+          "docstring": "What the runtime values check lets through for spring:."
         },
         {
           "name": "TRIGGERS",
@@ -1650,7 +2020,7 @@
       "constants": [
         {
           "name": "DOCS",
-          "value": "{\n  duration: \"How long the motion runs: a duration token (#{DURATIONS.join(\", \")}) or milliseconds.\",\n  easing: \"The easing token: #{EASINGS.join(\", \")}.\",\n  spring: \"The spring token: #{SPRINGS.join",
+          "value": "{\n  duration: \"How long the motion runs: a duration token (#{DURATIONS.join(\", \")}) or milliseconds.\",\n  easing: \"The easing token: #{EASINGS.join(\", \")}.\",\n  spring: \"The spring: a token (#{SPRINGS.j",
           "docstring": "What each option means, for the registry and the docs."
         },
         {
@@ -1667,6 +2037,21 @@
           "name": "SPRINGS",
           "value": "%i[gentle snappy bouncy].freeze",
           "docstring": "The spring tokens (--motion-spring-*)."
+        },
+        {
+          "name": "SPRING_KEYS",
+          "value": "%i[stiffness damping mass].freeze",
+          "docstring": "The keys a spring given as numbers takes; mass may be left out."
+        },
+        {
+          "name": "SPRING_MASS",
+          "value": "1",
+          "docstring": "The mass of a spring given as numbers without one, as in every token."
+        },
+        {
+          "name": "SPRING_VOCABULARY",
+          "value": "SpringVocabulary.new(SPRINGS).freeze",
+          "docstring": "What the runtime values check lets through for spring:."
         },
         {
           "name": "TRIGGERS",
@@ -1689,11 +2074,15 @@
       "path": "Poetry::Motion::WordRotate::Component",
       "type": "class",
       "superclass": "Poetry::Core::Component",
-      "docstring": "A word that turns over into the next, in place: \"Build faster\",\n\"Build safer\". The words are server-rendered and stacked in one cell\nsized to the longest, so the line never reflows; the first shows,\nand a screen reader hears only it. Hover and focus pause it, and it\nstops after its rounds, back on the first word.",
+      "docstring": "A word that turns over into the next, in place: \"Build faster\",\n\"Build safer\". The words are server-rendered and stacked in one cell\nsized to the longest, so the line never reflows; the first shows,\nand a screen reader hears only it. Hover and focus pause it, and it\nstops after its rounds, back on the first word.\n\nThe word leaving carries data-ending-style from its turn until its\ntransition ends, so a stylesheet can send it on its own path.",
       "examples": [
         {
           "title": "",
           "text": "Build <%= poetry_word_rotate(words: %w[faster safer together]) %>"
+        },
+        {
+          "title": "Words that drop in from above",
+          "text": "Build <%= poetry_word_rotate(words: %w[faster safer together], direction: :down) %>"
         }
       ],
       "file": "app/components/poetry/motion/word_rotate/component.rb",
@@ -1708,13 +2097,18 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/motion/word_rotate/component.rb",
-          "line": 46
+          "line": 64
         }
       ],
       "constants": [
         {
+          "name": "DIRECTIONS",
+          "value": "%i[up down].freeze",
+          "docstring": "Which way the next word travels as it arrives."
+        },
+        {
           "name": "DOCS",
-          "value": "{\n  duration: \"How long the motion runs: a duration token (#{DURATIONS.join(\", \")}) or milliseconds.\",\n  easing: \"The easing token: #{EASINGS.join(\", \")}.\",\n  spring: \"The spring token: #{SPRINGS.join",
+          "value": "{\n  duration: \"How long the motion runs: a duration token (#{DURATIONS.join(\", \")}) or milliseconds.\",\n  easing: \"The easing token: #{EASINGS.join(\", \")}.\",\n  spring: \"The spring: a token (#{SPRINGS.j",
           "docstring": "What each option means, for the registry and the docs."
         },
         {
@@ -1731,6 +2125,21 @@
           "name": "SPRINGS",
           "value": "%i[gentle snappy bouncy].freeze",
           "docstring": "The spring tokens (--motion-spring-*)."
+        },
+        {
+          "name": "SPRING_KEYS",
+          "value": "%i[stiffness damping mass].freeze",
+          "docstring": "The keys a spring given as numbers takes; mass may be left out."
+        },
+        {
+          "name": "SPRING_MASS",
+          "value": "1",
+          "docstring": "The mass of a spring given as numbers without one, as in every token."
+        },
+        {
+          "name": "SPRING_VOCABULARY",
+          "value": "SpringVocabulary.new(SPRINGS).freeze",
+          "docstring": "What the runtime values check lets through for spring:."
         },
         {
           "name": "TRIGGERS",

@@ -228,6 +228,51 @@ module Poetry
         assert_equal %w[item y], [item["data-poetry--core--checkbox-group-target"], item["data-kind"]]
       end
 
+      # An invalid group's boxes are each announced invalid, the parent with
+      # them; the group's own element takes no invalid attribute (a group
+      # role carries none) and keeps no invalid: as an HTML attribute.
+      # A box's own aria of other kinds does not stand for its invalid state.
+      def test_an_invalid_groups_boxes_each_say_invalid
+        group = node(view.poetry_checkbox_group(invalid: true) do
+          view.poetry_checkbox_group_all(id: "all") + view.poetry_checkbox_group_item(id: "one", name: "ids[]") +
+            view.poetry_checkbox_group_item(id: "two", aria: { describedby: "two-hint" })
+        end)
+
+        assert_equal(%w[true true true], group.css('[role="checkbox"]').map { |box| box["aria-invalid"] })
+        assert_equal "two-hint", group.at_css("#two")["aria-describedby"]
+        assert_equal [nil, nil], group.to_h.values_at("aria-invalid", "invalid")
+      end
+
+      def test_a_valid_group_and_a_box_outside_any_group_say_nothing_of_invalid
+        valid = node(view.poetry_checkbox_group { view.poetry_checkbox_group_item(id: "one") })
+        alone = node(view.poetry_checkbox_group_item(id: "two"))
+
+        assert_nil valid.at_css('[role="checkbox"]')["aria-invalid"]
+        assert_nil alone["aria-invalid"]
+      end
+
+      # A box that says its own invalid state keeps it, in either spelling
+      # and with either kind of key, and a group's state ends with its
+      # block: an inner valid group and the boxes after the invalid one are
+      # not marked.
+      def test_a_boxs_own_word_wins_and_the_groups_state_ends_with_its_block
+        own = node(view.poetry_checkbox_group(invalid: true) do
+          view.poetry_checkbox_group_item(id: "a", "aria-invalid": "false") +
+            view.poetry_checkbox_group_item(id: "b", aria: { invalid: "false" }) +
+            view.poetry_checkbox_group_item("aria-invalid" => "false", id: "c") +
+            view.poetry_checkbox_group_item(id: "d", aria: { "invalid" => "false" })
+        end)
+        nested = node(view.poetry_checkbox_group(invalid: true) do
+          view.poetry_checkbox_group { view.poetry_checkbox_group_item(id: "inner") } +
+            view.poetry_checkbox_group_item(id: "outer")
+        end)
+        after = node(view.poetry_checkbox_group_item(id: "later"))
+
+        assert_equal(%w[false false false false], own.css('[role="checkbox"]').map { |box| box["aria-invalid"] })
+        assert_equal [nil, "true"], [nested.at_css("#inner")["aria-invalid"], nested.at_css("#outer")["aria-invalid"]]
+        assert_nil after["aria-invalid"]
+      end
+
       # -- message scroller and tooltip provider -----------------------------------------------------
 
       def test_a_message_scroller_item_carries_the_messages_id_whatever_the_caller_spells

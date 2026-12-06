@@ -1,6 +1,7 @@
 <%# The select-all family: the parent checkbox fans out to every member
     and member toggles re-derive it - all checked, none, or the mixed
-    indeterminate state in between. %>
+    indeterminate state in between. invalid: true marks every box
+    aria-invalid (the FormBuilder sets it from the field's errors). %>
 <%= poetry_checkbox_group(class: "flex flex-col gap-3") do %>
   <div class="flex items-center gap-3">
     <%= poetry_checkbox_group_all(name: "notifications_all", id: "cbg-all") %>

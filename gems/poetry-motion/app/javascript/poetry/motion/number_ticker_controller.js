@@ -24,7 +24,7 @@ export default class NumberTickerController extends Controller {
     locale: String,
     // Intl.NumberFormat options, as the server formatted the final number.
     format: Object,
-    // The spring token the count follows.
+    // The spring the count follows: a token, or "stiffness damping mass".
     spring: { type: String, default: "gentle" },
     // When the count starts: "load" or "in_view".
     trigger: { type: String, default: "in_view" },

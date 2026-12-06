@@ -36,15 +36,26 @@ module Poetry
         assert_equal ["Monthly", "Yearly plan"], texts(doc, 'label[for^="record_plan-"]')
       end
 
-      # The group's own state is on its root and each item's on the item.
-      def test_an_invalid_radio_groups_root_is_described_by_the_error_and_carries_no_invalid_state
+      # An attribute with errors makes the radiogroup itself invalid, and
+      # each of its radios: the group is announced invalid on entry.
+      def test_an_invalid_radio_groups_root_is_described_by_the_error_and_says_invalid
         record = Record.new
         record.errors.add(:plan, "is gone")
         doc = form("<%= form.radio_group(:plan, %w[monthly yearly]) %>", model: record)
         root = doc.at_css('[data-slot="radio-group"]')
 
-        assert_equal ["record_plan-error", nil], [root["aria-describedby"], root["aria-invalid"]]
+        assert_equal %w[record_plan-error true], [root["aria-describedby"], root["aria-invalid"]]
         assert_equal(%w[true true], doc.css('[data-slot="radio-group-item"]').map { |item| item["aria-invalid"] })
+      end
+
+      def test_a_disabled_radio_group_is_disabled_as_a_group_and_a_valid_one_says_nothing
+        disabled = form("<%= form.radio_group(:plan, %w[monthly yearly], disabled: true) %>")
+        plain = form("<%= form.radio_group(:plan, %w[monthly yearly]) %>")
+        said = [disabled, plain].map do |doc|
+          doc.at_css('[role="radiogroup"]').to_h.values_at("aria-disabled", "aria-invalid")
+        end
+
+        assert_equal [["true", nil], [nil, nil]], said
       end
 
       # -- slider ------------------------------------------------------------
@@ -88,6 +99,18 @@ module Poetry
         refute_includes html.to_html, "aria_label"
       end
 
+      # The field's invalid state is not written on the slider's root: it is
+      # a plain div, which takes no such state. The thumbs are described by
+      # the error.
+      def test_an_invalid_sliders_root_says_nothing_of_invalid
+        record = Record.new(volume: 30)
+        record.errors.add(:volume, "is too loud")
+        doc = form("<%= form.slider(:volume) %>", model: record)
+
+        assert_nil doc.at_css('[data-slot="slider"]')["aria-invalid"]
+        assert_equal "record_volume-error", doc.at_css('[data-slot="slider-thumb"]')["aria-describedby"]
+      end
+
       def test_a_slider_keeps_the_calls_own_described_by_where_the_field_describes_nothing
         doc = form('<%= form.slider(:volume, described_by: "legend") %>')
 
@@ -119,6 +142,25 @@ module Poetry
                      controls.map { |control| control["aria-describedby"] })
         assert_equal(%w[record[due_on] record[starts_on] record[quantity]],
                      doc.css("input[name^='record']").map { |input| input["name"] })
+      end
+
+      # What the controllers read to name and mark the segments and the
+      # steppers: the segment row is a group, the label points at the input,
+      # and an error leaves the input saying invalid, which each segment
+      # repeats once built.
+      def test_an_attributes_error_reaches_the_inputs_the_segments_and_steppers_are_named_from
+        record = Record.new
+        %i[due_on starts_on quantity].each { |name| record.errors.add(name, "is wrong") }
+        doc = form("<%= form.date_field(:due_on) %><%= form.time_field(:starts_on) %>" \
+                   "<%= form.number_field(:quantity) %>", model: record)
+        inputs = %w[due_on starts_on quantity].map { |name| doc.at_css("#record_#{name}") }
+
+        rows = %w[date-field-group time-field-group].map { |slot| doc.at_css("[data-slot='#{slot}']")["role"] }
+
+        assert_equal(%w[true true true], inputs.map { |input| input["aria-invalid"] })
+        assert_equal(["Due on", "Starts on", "Quantity"],
+                     inputs.map { |input| doc.at_css("label[for=\"#{input["id"]}\"]").text.strip })
+        assert_equal %w[group group], rows
       end
 
       # -- select and combobox -------------------------------------------------
@@ -312,6 +354,29 @@ module Poetry
 
         assert_empty open.css("[disabled]")
         assert_equal(%w[record_topics_2], some.css('[role="checkbox"][disabled]').map { |box| box["id"] })
+      end
+
+      # An attribute with errors marks every box in the group invalid, the
+      # select-all parent with them, so each is announced invalid and not
+      # only described by the error; the group stays described by it.
+      def test_an_invalid_checkbox_groups_boxes_each_say_invalid
+        record = Record.new(roles: %w[admin])
+        record.errors.add(:roles, "need one more")
+        doc = form("<%= form.checkbox_group(:roles, [%w[admin Admin], %w[editor Editor]], select_all: true) %>",
+                   model: record)
+        group = doc.at_css('[data-slot="checkbox-group"]')
+
+        assert_equal(%w[true true true], group.css('[role="checkbox"]').map { |box| box["aria-invalid"] })
+        assert_equal ["record_roles-error", nil], group.to_h.values_at("aria-describedby", "aria-invalid")
+      end
+
+      def test_invalid_marks_the_boxes_without_errors_and_a_valid_group_marks_none
+        told = form("<%= form.checkbox_group(:roles, %w[admin editor], invalid: true) %>")
+        valid = form("<%= form.checkbox_group(:roles, %w[admin editor]) %>", model: Record.new(roles: %w[admin]))
+
+        assert_equal(%w[true true], told.css('[role="checkbox"]').map { |box| box["aria-invalid"] })
+        assert_empty valid.css("[aria-invalid]")
+        assert_nil told.at_css('[data-slot="checkbox-group"]')["invalid"], "invalid: is no HTML attribute"
       end
 
       # -- date picker and calendar -------------------------------------------------------

@@ -9,11 +9,13 @@ module Poetry
       # filtering are the server's: a sortable header is a link and the
       # filter is a GET form, so this tester follows the one and submits
       # the other, and waits until the page's address carries what was
-      # asked. Selection is the page's: a checkbox per row carries the
-      # form value (selected_ids[]), the header's checkbox selects every
-      # row and stands mixed over some of them, a Shift press selects the
-      # rows between, and aria-selected on a row mirrors its box. A row is
-      # named by the id its checkbox submits.
+      # asked. Selection is the page's: a checkbox per row (Poetry's
+      # Checkbox, a button whose aria-checked is its state, its native
+      # input beside it) carries the form value (selected_ids[]), the
+      # header's checkbox selects every row and stands mixed over some of
+      # them, a Shift press selects the rows between, and aria-selected on
+      # a row mirrors its box. A row is named by the id its checkbox
+      # submits.
       #
       # @example Selecting a range of invoices
       #   invoices = poetry_data_table("#invoices")
@@ -87,16 +89,14 @@ module Poetry
         #
         # @return [Array<String>]
         def selected
-          boxes.select(&:checked?).map { |box| box["value"].to_s }
+          boxes.select { |box| checked?(box) }.map { |box| submits(box) }
         end
 
         # The header checkbox's state.
         #
         # @return [String] "true" over every row, "false" over none, "mixed" over some
         def all_state
-          return "mixed" if session.evaluate_script("arguments[0].indeterminate", all_box)
-
-          all_box.checked?.to_s
+          all_box["aria-checked"].to_s
         end
 
         # Selects rows by id (a row already selected is left alone).
@@ -105,7 +105,7 @@ module Poetry
         # @param via [Symbol] :mouse presses each box, :keyboard focuses it and presses Space
         # @return [DataTable] self
         def select(*ids, via: :mouse)
-          ids.each { |id| toggle(box(id), via: via) unless box(id).checked? }
+          ids.each { |id| toggle(box(id), via: via) unless checked?(box(id)) }
           settle(ids, true)
         end
 
@@ -115,7 +115,7 @@ module Poetry
         # @param via [Symbol] :mouse or :keyboard
         # @return [DataTable] self
         def deselect(*ids, via: :mouse)
-          ids.each { |id| toggle(box(id), via: via) if box(id).checked? }
+          ids.each { |id| toggle(box(id), via: via) if checked?(box(id)) }
           settle(ids, false)
         end
 
@@ -172,9 +172,20 @@ module Poetry
         # One row's checkbox by the id it submits.
         def box(id)
           all = boxes
-          all.find { |candidate| candidate["value"] == id.to_s } ||
+          all.find { |candidate| submits(candidate) == id.to_s } ||
             raise(Capybara::ElementNotFound,
-                  "no selectable row #{id.to_s.inspect} - rows: #{all.map { |candidate| candidate["value"] }.inspect}")
+                  "no selectable row #{id.to_s.inspect} - rows: #{all.map { |candidate| submits(candidate) }.inspect}")
+        end
+
+        # Whether a row's checkbox is checked (its aria-checked).
+        def checked?(node)
+          node["aria-checked"] == "true"
+        end
+
+        # The id a row's checkbox submits: the value of the native input
+        # beside the button.
+        def submits(node)
+          node.first(:xpath, "following-sibling::input[@type='checkbox']", visible: :all, minimum: 0)&.[]("value").to_s
         end
 
         # The header's checkbox.

@@ -7,7 +7,9 @@ module Poetry
     # The scatter chart's own geometry and tooltip, by numbers worked out by
     # hand. The box is 610 by 300 under the default margin of 5: the y axis
     # takes 60 on the left and the x axis 30 at the bottom, so the plot runs
-    # from 65 to 605 and from 5 to 265.
+    # from 65 to 605 and from 5 to 265. The right side is set to the
+    # default 5, so the room the last tick label gets when it is left out
+    # does not move the plot.
     class ScatterGeometryTest < ViewComponent::TestCase
       ROWS = [{ x: -50, y: 100, z: 1 }, { x: 100, y: 400, z: 3 }].freeze
       CONFIG = { s: { label: "S", color: "var(--chart-1)" }, t: {} }.freeze
@@ -126,9 +128,9 @@ module Poetry
 
       private
 
-      def render_scatter(data: ROWS, **, &)
+      def render_scatter(data: ROWS, margin: {}, **, &)
         render_inline(ScatterChart::Component.new(data:, config: CONFIG, id: "s", width: 610, height: 300,
-                                                  **)) do |chart|
+                                                  margin: { right: 5 }.merge(margin), **)) do |chart|
           chart.with_x_axis(data_key: :x)
           chart.with_y_axis(data_key: :y)
           yield chart
@@ -137,9 +139,10 @@ module Poetry
 
       # The plain scatter: series s over the rows, with the axes, a z axis
       # over the range given and a tooltip with the options given.
-      def scatter(rows: ROWS, z_range: nil, x_name: nil, tooltip: nil, **)
+      def scatter(rows: ROWS, z_range: nil, x_name: nil, tooltip: nil, **options)
+        margin = { right: 5 }.merge(options.delete(:margin) || {})
         render_inline(ScatterChart::Component.new(data: rows, config: CONFIG, id: "s", width: 610, height: 300,
-                                                  **)) do |chart|
+                                                  margin:, **options)) do |chart|
           chart.with_x_axis(data_key: :x, name: x_name)
           chart.with_y_axis(data_key: :y)
           chart.with_z_axis(data_key: :z, range: z_range) if z_range

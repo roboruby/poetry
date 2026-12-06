@@ -181,14 +181,40 @@ module Poetry
           html = render_table(selectable: ->(row) { row.title.downcase }, selection_name: "note_ids")
           all = html.at_css('[data-slot="data-table-select-all"]')
           rows = html.css('[data-slot="data-table-select-row"]')
+          inputs = rows.map { |box| html.at_css("##{box["data-poetry--core--checked-input-id-value"]}") }
 
           assert_equal ["checkbox", I18n.t("poetry.data_table.select_all"), "all"],
-                       all.to_h.values_at("type", "aria-label", "data-poetry--core--table-selection-target")
+                       all.to_h.values_at("role", "aria-label", "data-poetry--core--table-selection-target")
+          assert_nil all["data-poetry--core--checked-input-id-value"], "select-all submits nothing"
           assert_equal([["checkbox", "note_ids[]", "beta"], ["checkbox", "note_ids[]", "alpha"]],
-                       rows.map { |box| box.to_h.values_at("type", "name", "value") })
+                       inputs.map { |input| input.to_h.values_at("type", "name", "value") })
+          assert_empty html.css('input[type="hidden"][name="note_ids[]"]'), "an unchecked row submits nothing"
           assert_equal([I18n.t("poetry.data_table.select_row")], rows.map { |box| box["aria-label"] }.uniq)
           assert_equal I18n.t("poetry.data_table.selected_count"),
                        html.at_css('[data-slot="data-table"]')["data-poetry--core--table-selection-label-value"]
+        end
+
+        # The boxes are Poetry's Checkbox (the theme's look, a restyle of the
+        # checkbox reaches them), wearing the data table's slots and wiring
+        # and no class of the table's own.
+        def test_the_selection_boxes_are_poetry_checkboxes_wired_to_the_selection
+          html = render_table(selectable: ->(row) { row.title.downcase })
+          checkbox = Checkbox::Style.css.split
+          all = html.at_css('[data-slot="data-table-select-all"]')
+          rows = html.css('[data-slot="data-table-select-row"]')
+
+          [all, *rows].each do |box|
+            assert_equal %w[button checkbox false checkbox], [box.name, box["role"], box["aria-checked"],
+                                                              box["data-component"]]
+            assert_equal checkbox, box["class"].split, "the Checkbox's own classes, cn-checkbox among them, alone"
+            assert_includes box["data-action"], "click->poetry--core--checked#toggle"
+          end
+          assert_includes all["data-action"], "poetry:checkbox:change->poetry--core--table-selection#toggleAll"
+          rows.each do |box|
+            assert_includes box["data-action"], "poetry:checkbox:change->poetry--core--table-selection#toggled"
+            assert_includes box["data-action"], "pointerdown->poetry--core--table-selection#press"
+          end
+          assert_empty html.css('input[type="checkbox"]:not([data-slot="checkbox-input"])'), "no bare native box"
         end
 
         def test_a_table_given_nothing_to_select_by_has_no_box_and_no_selection_controller
@@ -196,6 +222,44 @@ module Poetry
 
           assert_empty html.css('input[type="checkbox"]')
           refute_includes html.at_css('[data-slot="data-table"]')["data-controller"].to_s, "table-selection"
+        end
+
+        # -- selection by a click on the row ----------------------------------------------
+
+        def test_select_on_row_click_wires_every_body_row_to_toggle_its_box
+          html = render_table(selectable: ->(row) { row.title.downcase }, select_on_row_click: true)
+          body_rows = html.css('tbody [data-slot="table-row"]')
+          actions = body_rows.map { |row| row["data-action"] }
+          boxes = body_rows.map { |row| row.at_css('input[data-slot="checkbox-input"]')["value"] }
+
+          assert_equal ["click->poetry--core--table-selection#rowClick"] * 2, actions
+          assert_equal %w[beta alpha], boxes
+          assert_nil html.at_css('thead [data-slot="table-row"]')["data-action"], "the header row selects nothing"
+          assert_equal([Table::Style.css(:row)] * 2, body_rows.map { |row| row["class"] })
+        end
+
+        def test_rows_select_by_their_box_alone_unless_asked
+          [render_table, render_table(selectable: lambda(&:title))].each do |html|
+            rows = html.css('tbody [data-slot="table-row"]')
+
+            assert_equal 2, rows.size
+            assert(rows.none? { |row| row.key?("data-action") })
+            assert_equal([Table::Style.css(:row)] * 2, rows.map { |row| row["class"] })
+          end
+          refute Component.new(rows: ROWS, state: state, path: path).select_on_row_click
+        end
+
+        def test_select_on_row_click_without_a_selection_is_refused
+          error = assert_raises(ArgumentError) { render_table(select_on_row_click: true) }
+
+          assert_equal "DataTable select_on_row_click: needs selectable: - there is no selection to toggle",
+                       error.message
+        end
+
+        def test_an_empty_table_has_no_row_to_click
+          html = render_table(rows: [], selectable: lambda(&:title), select_on_row_click: true)
+
+          assert_nil html.at_css('tbody [data-slot="table-row"]')["data-action"]
         end
       end
     end

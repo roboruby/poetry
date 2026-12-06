@@ -56,7 +56,8 @@ module Poetry
         option :label, :string,
                doc: "The accessible name (aria-label) for standalone use - or pair with a Label/Field instead."
         option :described_by, :string, doc: "aria-describedby on the input - Field hint/error wiring."
-        option :disabled, :boolean, default: false, doc: "Disables the input and hides the clear affordance."
+        option :disabled, :boolean, default: false,
+                                    doc: "Disables the input; a clear button already showing stays, disabled."
         option :readonly, :boolean, default: false,
                                     doc: "The query can be read but not edited; the clear affordance hides."
         option :required, :boolean, default: false, doc: "Marks the input required for native constraint validation."
@@ -83,8 +84,9 @@ module Poetry
         # The clear affordance renders as a composed ghost Button carrying
         # data-slot=search-field-clear on Button's root - part ownership
         # attributes it to Button, so it is documented here in prose only:
-        # tabindex -1 (Escape is the keyboard path), hidden while empty,
-        # never steals focus.
+        # tabindex -1 (Escape is the keyboard path), hidden while empty or
+        # read-only, disabled (never hidden) with a disabled field, never
+        # steals focus.
 
         # The root's attributes: this component's markup over the core default.
         def root_attributes
@@ -120,12 +122,14 @@ module Poetry
         end
 
         # The clear affordance: a ghost icon Button that is NEVER a tab
-        # stop and never steals focus.
+        # stop and never steals focus. A disabled field keeps it, disabled,
+        # so the control reads as the field does (a dimmed "Clear search");
+        # a read-only field hides it, since nothing there can be cleared.
         # @api private
         def clear_button
           group_tool_button(slot: "search-field-clear",
                             label: t("poetry.search_field.clear"),
-                            extra: { "hidden" => value.blank? || readonly || disabled ? "" : nil },
+                            extra: { "hidden" => value.blank? || readonly ? "" : nil },
                             wiring: stimulus_attributes_for(:clear))
         end
 

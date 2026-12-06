@@ -732,3 +732,14 @@ ignore:
       *args. No chart helper takes *args (each takes keywords and a block,
       poetry_chart a type first); the guard is poetry-ui's, for a helper with
       no maximum positional arity.
+  - id: 3d46f0f5d5d2
+    reason: >-
+      edge_tick_room.rb, axis_margin: the margin read without its fallback to
+      none. The two differ only for a margin of false, which no caller passes
+      and which then raises; nil and a hash read the same either way.
+  - id: efaa91c99da9
+    reason: >-
+      edge_tick_room.rb, edge_room: >= in place of >. The two differ only for
+      an overhang of exactly the default 5, and an overhang is half a label
+      at 9 units a character, a multiple of 4.5, less the value axis's 60 on
+      the left: never 5. A side given 5 would be at its default anyway.

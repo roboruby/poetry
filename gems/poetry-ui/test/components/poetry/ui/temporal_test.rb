@@ -178,11 +178,13 @@ module Poetry
       def test_the_calendar_localizes_weekdays_caption_and_dropdown
         I18n.backend.store_translations(:xx, date: {
                                                abbr_day_names: %w[Dom Seg Ter Qua Qui Sex Sab],
+                                               day_names: %w[Domingo Segunda Terca Quarta Quinta Sexta Sabado],
                                                month_names: [nil, "Janeiro", "Fevereiro", "Marco", "Abril", "Maio",
                                                              "Junho", "Julho", "Agosto", "Setembro", "Outubro",
                                                              "Novembro", "Dezembro"]
                                              },
-                                             poetry: { calendar: { month: "Mes", year: "Ano" } })
+                                             poetry: { calendar: { month: "Mes", year: "Ano",
+                                                                   day_label: "%A, %-d de %B de %Y" } })
         previous = I18n.available_locales
         I18n.available_locales = previous | [:xx]
         I18n.with_locale(:xx) do
@@ -190,6 +192,17 @@ module Poetry
 
           assert_equal %w[Do Se Te Qu Qu Se Sa], html.css('[data-slot="calendar-weekday"]').map(&:text)
           assert_equal "Junho 2026", html.css('[data-slot="calendar-caption"]').first.text
+          assert_equal "Junho 2026", html.css('[role="grid"]').first["aria-label"]
+          assert_equal "Sexta, 12 de Junho de 2026", html.css('[data-date="2026-06-12"]').first["aria-label"],
+                       "a day's name follows the locale's poetry.calendar.day_label and names"
+          headers = html.css('[data-slot="calendar-weekday"]').first(2)
+
+          assert_equal(%w[Domingo Segunda], headers.map { |header| header["aria-label"] })
+          root = html.css('[data-slot="calendar"]').first
+
+          assert_equal "%A, %-d de %B de %Y", root["data-poetry--core--calendar-day-label-format-value"],
+                       "the controller names the days it re-dates the same way"
+          assert_equal "Sexta", JSON.parse(root["data-poetry--core--calendar-day-names-value"])[5]
 
           dropdown = render_calendar(caption_layout: :dropdown)
 

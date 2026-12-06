@@ -57,7 +57,7 @@ const itemHtml = ([value, label, options], { disabledValues, highlightedValue })
     <span data-slot="command-item-text">${label}</span>
   </div>`
 
-const markup = ({ filter = true, loop = false, disabledValues = [], highlightedValue = null, extraItems = "" } = {}) => `
+const markup = ({ filter = true, loop = false, disabledValues = [], highlightedValue = null, extraItems = "", clear = false, query = "", disabled = false } = {}) => `
   <div id="root" data-slot="command" data-component="command"
        data-controller="poetry--core--command"
        data-poetry--core--command-filter-value="${filter}"
@@ -66,7 +66,11 @@ const markup = ({ filter = true, loop = false, disabledValues = [], highlightedV
       <input id="input" data-slot="command-input" type="text" role="combobox"
              aria-expanded="true" aria-controls="list" aria-autocomplete="list"
              autocomplete="off" autocorrect="off" spellcheck="false"
+             value="${query}" ${disabled ? "disabled" : ""}
              data-action="input->poetry--core--command#filterInput keydown->poetry--core--command#keydown">
+      ${clear ? `<button id="clear" type="button" data-slot="command-clear" tabindex="-1" aria-label="Clear search"
+                         aria-controls="input" hidden
+                         data-action="pointerdown->poetry--core--command#holdFocus click->poetry--core--command#clear">x</button>` : ""}
     </div>
     <div id="list" data-slot="command-list" role="listbox" tabindex="-1" aria-label="Commands">
       <div id="empty" data-slot="command-empty" role="option" aria-disabled="true" hidden>No results found.</div>
@@ -564,4 +568,67 @@ describe("poetry--core--command", () => {
       el("root").hidden = false
     })
   })
+
+describe("the clear button (show_clear:)", () => {
+  const remount = async (options) => {
+    application.stop()
+    application = await mount({ clear: true, ...options })
+  }
+
+  it("appears once text is typed and hides again when the input empties", async () => {
+    await remount()
+
+    expect(el("clear").hidden).toBe(true)
+
+    type("cal")
+    expect(el("clear").hidden).toBe(false)
+
+    type("")
+    expect(el("clear").hidden).toBe(true)
+  })
+
+  it("a click empties the input with a real input event, runs the filter again and refocuses the input", async () => {
+    await remount()
+
+    type("cal")
+    expect(visibleValues()).toEqual(["calendar", "calculator"])
+
+    const inputs = []
+
+    el("input").addEventListener("input", () => inputs.push(el("input").value))
+    el("clear").dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }))
+
+    expect(el("input").value).toBe("")
+    expect(inputs).toEqual([""])
+    expect(visibleValues()).toEqual(ALL_VALUES)
+    expect(el("clear").hidden).toBe(true)
+    expect(document.activeElement).toBe(el("input"))
+  })
+
+  it("its press keeps focus in the input", async () => {
+    await remount()
+    type("cal")
+
+    const press = new MouseEvent("pointerdown", { bubbles: true, cancelable: true })
+
+    el("clear").dispatchEvent(press)
+
+    expect(press.defaultPrevented).toBe(true)
+    expect(document.activeElement).toBe(el("input"))
+  })
+
+  it("connect shows it for a query already in the input (a morph or stream re-render)", async () => {
+    await remount({ query: "set" })
+
+    expect(el("clear").hidden).toBe(false)
+  })
+
+  it("a disabled input keeps its text when the clear is pressed", async () => {
+    await remount({ query: "set", disabled: true })
+
+    el("clear").dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }))
+
+    expect(el("input").value).toBe("set")
+  })
+})
 })

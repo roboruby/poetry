@@ -128,6 +128,40 @@ module Poetry
                        end)
         end
 
+        def test_a_range_is_described_to_assistive_technology_once_it_is_complete
+          described = lambda do |**given|
+            grid = calendar(**JUNE, mode: :range, **given)
+            description = grid.at_css('[data-slot="calendar-selection"]')
+
+            assert_equal description["id"], grid.at_css('[role="grid"]')["aria-describedby"]
+            assert_includes description["class"].split, "sr-only"
+            description.text
+          end
+
+          assert_equal "Selected range: Tuesday, June 9, 2026 to Friday, June 12, 2026",
+                       described.call(selected: %w[2026-06-09 2026-06-12])
+          assert_equal "", described.call(selected: ["2026-06-09"]), "a start alone is the selected day"
+          assert_equal "", described.call
+          keyed = calendar(**JUNE, mode: :range, key: "stay")
+
+          assert_equal "Selected range: {start} to {end}", keyed["data-poetry--core--calendar-range-description-value"]
+          assert_equal "selection",
+                       keyed.at_css('[data-slot="calendar-selection"]')["data-poetry--core--calendar-target"]
+          assert_equal calendar(**JUNE, mode: :range, key: "stay").at_css('[data-slot="calendar-selection"]')["id"],
+                       keyed.at_css('[data-slot="calendar-selection"]')["id"], "keyed, the id is render-stable"
+          assert_equal "trip-selection",
+                       calendar(**JUNE, mode: :range, id: "trip").at_css('[data-slot="calendar-selection"]')["id"],
+                       "an id given names the description after it"
+          unkeyed = Array.new(2) { calendar(**JUNE, mode: :range).at_css('[data-slot="calendar-selection"]')["id"] }
+
+          refute_equal(*unkeyed, "two calendars with no key never share one")
+          single = calendar(**JUNE)
+
+          assert_empty single.css('[data-slot="calendar-selection"]')
+          assert_nil single.at_css('[role="grid"]')["aria-describedby"]
+          assert_nil single["data-poetry--core--calendar-range-description-value"]
+        end
+
         def test_a_range_with_one_end_selects_that_day_alone
           grid = calendar(**JUNE, mode: :range, selected: ["2026-06-09"])
 
@@ -136,6 +170,169 @@ module Poetry
                        grid.css('[aria-selected="true"] [data-slot="calendar-day"]').map { |day| day["data-date"] })
           assert_empty grid.css("[data-range-start], [data-range-end], [data-range-middle]")
           assert_empty calendar(**JUNE, mode: :range).css("[data-selected], [aria-selected='true']")
+        end
+
+        # An end given with no start is no range yet, as the controller reads
+        # it: no day is chosen and nothing is described.
+        def test_a_range_with_an_end_and_no_start_chooses_nothing
+          [[nil, "2026-06-12"], { end: "2026-06-12" }].each do |selected|
+            grid = calendar(**JUNE, mode: :range, selected: selected)
+
+            assert_empty grid.css("[data-selected], [data-range-start], [data-range-end], [data-range-middle]")
+            assert_empty grid.css('[aria-selected="true"]')
+            assert_equal "", grid.at_css('[data-slot="calendar-selection"]').text
+            assert_equal(%w[2026-06-15], grid.css('[tabindex="0"]').map { |day| day["data-date"] })
+          end
+        end
+
+        # -- what assistive technology is told ------------------------------------------------------------
+
+        def test_the_grid_is_named_by_the_month_shown_whatever_the_caption_layout
+          assert_equal "June 2026", calendar(**JUNE).at_css('[role="grid"]')["aria-label"]
+          assert_equal "June 2026", calendar(**JUNE, caption_layout: :dropdown).at_css('[role="grid"]')["aria-label"]
+          assert_equal "grid", calendar(**JUNE).at_css('[role="grid"]')["data-poetry--core--calendar-target"],
+                       "the controller renames it as the month changes"
+        end
+
+        def test_each_day_is_named_by_its_full_date_with_the_weekday
+          grid = calendar(**JUNE, selected: "2026-06-12")
+          name = ->(iso) { grid.at_css(%([data-date="#{iso}"]))["aria-label"] }
+
+          assert_equal "Friday, June 12, 2026", name.call("2026-06-12")
+          assert_equal "Sunday, May 31, 2026", name.call("2026-05-31")
+          assert_equal "Saturday, July 11, 2026", name.call("2026-07-11")
+          assert_equal "%A, %B %-d, %Y", grid["data-poetry--core--calendar-day-label-format-value"]
+          assert_equal Date::DAYNAMES, JSON.parse(grid["data-poetry--core--calendar-day-names-value"])
+        end
+
+        # A locale's day_label may write the day and the month with or without
+        # their leading zero; a directive the calendar does not read is left
+        # as written, as the controller leaves it.
+        def test_a_day_label_reads_each_directive_it_names_and_leaves_the_rest
+          I18n.backend.store_translations(:en, poetry: { calendar: { day_label: "%A %B|%d|%-d|%e|%m|%-m|%Y|%%|%H" } })
+
+          assert_equal "Friday June|05|5| 5|06|6|2026|%|%H",
+                       calendar(**JUNE).at_css('[data-date="2026-06-05"]')["aria-label"]
+        ensure
+          I18n.reload!
+        end
+
+        def test_a_weekday_header_is_named_by_the_full_day_name_from_the_first_column
+          sunday = calendar(**JUNE).css('[data-slot="calendar-weekday"]')
+          monday = calendar(**JUNE, week_start: 1).css('[data-slot="calendar-weekday"]')
+
+          assert_equal(Date::DAYNAMES, sunday.map { |header| header["aria-label"] })
+          assert_equal(Date::DAYNAMES.rotate(1), monday.map { |header| header["aria-label"] })
+          assert_equal %w[Mo Tu], monday.first(2).map(&:text)
+        end
+
+        def test_an_arrow_turns_aria_disabled_when_no_day_in_reach_lies_that_way
+          state = lambda do |**given|
+            calendar(**JUNE, **given).css('[data-slot="calendar-nav"] button').map { |arrow| arrow["aria-disabled"] }
+          end
+
+          assert_equal [nil, nil], state.call
+          assert_equal %w[true true], state.call(min: "2026-06-08", max: "2026-06-22")
+          assert_equal ["true", nil], state.call(min: "2026-06-01"), "nothing before June 1 is in reach"
+          assert_equal [nil, nil], state.call(min: "2026-05-31", max: "2026-07-01")
+          assert_equal [nil, "true"], state.call(max: "2026-06-30")
+          assert_equal ["true", nil], state.call(month: "2026-03-01", min: "2026-06-08"),
+                       "a month shown before min: still turns towards it"
+          buttons = calendar(**JUNE, min: "2026-06-08").css('[data-slot="calendar-nav"] button')
+
+          assert_equal(%w[previousButton nextButton],
+                       buttons.map { |arrow| arrow["data-poetry--core--calendar-target"] })
+          assert_empty buttons.select { |arrow| arrow.key?("disabled") }, "they keep focus: aria-disabled only"
+        end
+
+        def test_today_is_the_app_date_unless_given_and_only_a_given_today_reaches_the_controller
+          value = "data-poetry--core--calendar-today-value"
+          marked = %w[Pacific/Pago_Pago Pacific/Kiritimati].map do |zone|
+            Time.use_zone(zone) do
+              grid = calendar
+
+              assert_nil grid[value], "the browser's local date decides when no today: was given"
+              [grid.at_css("[data-today]")["data-date"], Date.current.iso8601]
+            end
+          end
+
+          marked.each { |(shown, current)| assert_equal current, shown }
+          refute_equal marked.first, marked.last, "25 hours apart, the two zones never share a date"
+          assert_equal "2026-06-15", calendar(**JUNE)[value]
+        end
+
+        # -- the options that change the look -------------------------------------------------------------
+
+        def test_the_caption_is_a_heading_of_the_level_asked_for_or_a_div
+          heading = calendar(**JUNE, heading_level: :h2).at_css('[data-slot="calendar-caption"]')
+          plain = calendar(**JUNE).at_css('[data-slot="calendar-caption"]')
+          dropdown = calendar(**JUNE, heading_level: :h2, caption_layout: :dropdown)
+
+          assert_equal ["h2", "June 2026"], [heading.name, heading.text]
+          assert_equal "div", plain.name
+          assert_equal plain.to_h.except("class"), heading.to_h.except("class")
+          assert_equal plain["class"], heading["class"]
+          assert_equal "div", dropdown.at_css('[data-slot="calendar-caption"]').name
+          assert_empty dropdown.css("h2"), "a caption of selects stays a div"
+          assert_raises(ArgumentError) { calendar(**JUNE, heading_level: :h1) }
+        end
+
+        def test_fixed_weeks_false_shows_only_the_weeks_the_month_needs
+          shown = lambda do |**given|
+            grid = calendar(today: "2026-06-15", **given)
+            rows = grid.css('[data-slot="calendar-week"]')
+
+            [rows.size, rows.count { |row| !row.key?("hidden") }]
+          end
+
+          assert_equal [6, 6], shown.call(month: "2026-02-01"), "six by default"
+          assert_equal [6, 4], shown.call(month: "2026-02-01", fixed_weeks: false), "Sunday the 1st, 28 days"
+          assert_equal [6, 5], shown.call(month: "2026-02-01", fixed_weeks: false, week_start: 1)
+          assert_equal [6, 5], shown.call(month: "2026-06-01", fixed_weeks: false)
+          assert_equal [6, 6], shown.call(month: "2026-08-01", fixed_weeks: false), "Saturday the 1st, 31 days"
+          assert_equal [6, 6], shown.call(month: "2026-08-01", fixed_weeks: false, week_start: 1),
+                       "the Saturday is the sixth column when the week starts on Monday"
+          fitted = calendar(**JUNE, fixed_weeks: false)
+          hidden = fitted.css('[data-slot="calendar-week"][hidden] [data-slot="calendar-day"]')
+
+          assert_equal(%w[true], hidden.map { |day| day.key?("data-outside").to_s }.uniq, "only next month's days")
+          assert_equal "false", calendar(**JUNE, fixed_weeks: false)["data-poetry--core--calendar-fixed-weeks-value"]
+          assert_nil calendar(**JUNE)["data-poetry--core--calendar-fixed-weeks-value"]
+        end
+
+        def test_weekday_format_narrow_draws_one_letter_and_keeps_the_full_names
+          narrow = calendar(**JUNE, weekday_format: :narrow).css('[data-slot="calendar-weekday"]')
+
+          assert_equal %w[S M T W T F S], narrow.map(&:text)
+          assert_equal(Date::DAYNAMES, narrow.map { |header| header["aria-label"] })
+          assert_equal %w[Su Mo Tu We Th Fr Sa], weekdays(calendar(**JUNE, weekday_format: :short))
+          assert_raises(ArgumentError) { calendar(**JUNE, weekday_format: :long) }
+        end
+
+        def test_outside_days_disabled_takes_the_neighbouring_months_days_out_of_reach
+          grid = calendar(**JUNE, outside_days: :disabled, selected: "2026-07-02")
+          outside = grid.css('[data-slot="calendar-day"][data-outside]')
+          inside = grid.css('[data-slot="calendar-day"]:not([data-outside])')
+
+          assert_equal(%w[true], outside.map { |day| day["aria-disabled"] }.uniq)
+          assert_equal(%w[disabled], outside.map { |day| day["disabled"] }.uniq)
+          assert_empty(inside.select { |day| day.key?("disabled") })
+          assert_equal(%w[2026-06-15], grid.css('[tabindex="0"]').map { |day| day["data-date"] })
+          assert_equal "disabled", grid["data-poetry--core--calendar-outside-days-value"]
+          assert_empty calendar(**JUNE).css("[data-outside][disabled]"), "selectable by default"
+          assert_nil calendar(**JUNE)["data-poetry--core--calendar-outside-days-value"]
+          assert_raises(ArgumentError) { calendar(**JUNE, outside_days: :hidden) }
+        end
+
+        def test_the_tab_stop_is_never_a_disabled_day_or_a_day_of_the_same_month_in_another_year
+          stop = lambda do |**given|
+            calendar(**given).css('[data-slot="calendar-day"][tabindex="0"]').map { |day| day["data-date"] }
+          end
+
+          assert_equal %w[2026-06-08],
+                       stop.call(month: "2026-06-01", today: "2026-06-03", selected: "2026-06-05", min: "2026-06-08")
+          assert_equal %w[2026-06-15], stop.call(**JUNE, selected: "2025-06-12")
+          assert_equal %w[2026-06-01], stop.call(month: "2026-06-01", today: "2025-06-15")
         end
 
         # -- what a form and the controller are given --------------------------------------------------

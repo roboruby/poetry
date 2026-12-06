@@ -1,6 +1,6 @@
 {
   "poetry--charts--tooltip": {
-    "doc": "The chart tooltip engine: ZERO chart math in the browser. The server embeds per-category pixel centers, per-series pixel extents, and PRE-FORMATTED value strings in a JSON script; this controller bisects the pointer against those numbers, swaps text into the server-rendered TooltipContent chrome, positions the box, and reflects data-active onto the marked cells/dots. Keyboard access is the accessibility-layer floor: the SVG is focusable, arrows walk the categories, Escape dismisses.",
+    "doc": "The chart tooltip engine: ZERO chart math in the browser. The server embeds per-category pixel centers, per-series pixel extents, and PRE-FORMATTED value strings in a JSON script; this controller bisects the pointer against those numbers, swaps text into the server-rendered TooltipContent chrome, positions the box, and reflects data-active onto the marked cells/dots. Keyboard access is the accessibility-layer floor: the SVG is focusable, arrows walk the categories, Escape dismisses.\n\nWith followPointer the box rides beside the pointer while one moves over the chart, flipping to the pointer's other side at the container's edge; the keyboard, focus and a synced chart still place it beside the active category.",
     "targets": [
       "data",
       "svg",
@@ -10,6 +10,10 @@
       "sync": {
         "type": "String",
         "doc": "The sync group id; charts sharing one follow each other's active index."
+      },
+      "followPointer": {
+        "type": "Boolean",
+        "doc": "Places the box beside the pointer instead of beside the active category."
       }
     },
     "methods": [

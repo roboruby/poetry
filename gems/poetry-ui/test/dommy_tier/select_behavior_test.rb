@@ -187,5 +187,33 @@ module DommyTier
       assert_equal ["false", "closed", true, "banana", "Banana"], select_state(harness),
                    "Esc never commits - the value is untouched"
     end
+
+    # A select named by a label[for] (the form builder's and Field's
+    # shape): the listbox takes the label's words, never the trigger's
+    # text, which is the placeholder or the value.
+    def test_a_label_for_the_trigger_names_the_listbox
+      html = render_inline(Poetry::Ui::Select::Component.new(
+                             id: "animal", name: "animal", placeholder: "Select an animal"
+                           )) do |select|
+        select.with_item(value: "koala") { "Koala" }
+        select.with_item(value: "kangaroo") { "Kangaroo" }
+      end.to_html
+      harness = render_in_dommy(%(<label for="animal">Favorite animal</label>#{html}))
+      listbox_name = <<~JS
+        (() => {
+          const viewport = document.querySelector('[data-slot="select-viewport"]');
+          return viewport.getAttribute("aria-labelledby").split(" ")
+            .map((id) => document.getElementById(id).textContent.trim()).join(" ");
+        })()
+      JS
+
+      assert_no_js_errors harness
+      assert_equal "Favorite animal", harness.evaluate(listbox_name)
+
+      open_via_click(harness)
+
+      assert_no_js_errors harness
+      assert_equal "Favorite animal", harness.evaluate(listbox_name)
+    end
   end
 end

@@ -65,7 +65,7 @@ module Poetry
         "check_box / switch" => "toggles in the horizontal Field (Rails check_box arity; switch = role=switch)",
         "radio_group" => "collection_radio_buttons-equivalent on RadioGroup",
         "checkbox_group" => "collection_check_boxes-equivalent on the select-all group (ONE clearing hidden; " \
-                            "value_method:/label_method:/checked:)",
+                            "value_method:/label_method:/checked:; errors mark every box aria-invalid)",
         "poetry_select / poetry_combobox" => "the rich pickers (Rails choice shapes; combobox multiple: chips)",
         "native_select" => "the styled native <select> (zero JS)",
         "slider / otp_field / number_field / date_field / time_field / file_input" =>
@@ -618,7 +618,8 @@ module Poetry
       # clearing hidden with them: a disabled group posts nothing, so the
       # stored list is left as it is (a live hidden would post "" and
       # clear it). disabled: with a value or a list disables those boxes
-      # only.
+      # only. An attribute with errors marks every box aria-invalid (as
+      # the radio group marks its radios); invalid: says so explicitly.
       def checkbox_group(method, collection, hint: nil, select_all: false,
                          value_method: nil, label_method: nil, checked: nil, disabled: false, **options)
         field_component = field_for(method, hint: hint, group: true, label: take_label!(options))
@@ -629,6 +630,7 @@ module Poetry
           @template.render(field_component) do
             @template.poetry_checkbox_group(
               class: "flex flex-col gap-2",
+              invalid: field_component.invalid?,
               **group_control_attributes(field_component).slice(:id, :"aria-labelledby", :"aria-describedby"),
               **(whole ? { "aria-disabled": "true", "data-disabled": "" } : {}),
               **options.transform_keys(&:to_sym)
@@ -774,8 +776,8 @@ module Poetry
 
       # Group-shaped controls take the id (item ids derive from it) and
       # the describedby wiring from the Field; invalid/required ride the
-      # component's own options (aria-invalid belongs on the ITEMS, not
-      # the root).
+      # component's own options, which put aria-invalid where the role
+      # takes it (a radiogroup and its radios, a checkbox group's boxes).
       def group_control_attributes(field_component)
         field_component.control_attributes
                        .slice("id", "aria-describedby", "aria-labelledby")

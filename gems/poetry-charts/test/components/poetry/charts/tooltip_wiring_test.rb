@@ -8,7 +8,9 @@ module Poetry
     # hidden markers and the rows. Worked out by hand on a box of 610 by
     # 300 with an x axis, where the plot runs from 5 to 605 and from 5 to
     # 265, a line's three points stand at 5, 305 and 605, and a domain of
-    # 0 to 400 puts 100 at y 200, 200 at 135 and 400 at 5.
+    # 0 to 400 puts 100 at y 200, 200 at 135 and 400 at 5. Both sides are
+    # set to the default 5, so the room the end labels get when a side is
+    # left out does not move the plot.
     class TooltipWiringTest < ViewComponent::TestCase
       ROWS = [
         { month: "Jan", a: 100, b: 200 },
@@ -31,6 +33,26 @@ module Poetry
         assert_equal %w[application 0], read(picture(html), "role", "tabindex")
         assert_equal %w[line true 0 0 5 265 none],
                      [cursor.name, *read(cursor, "aria-hidden", "x1", "x2", "y1", "y2", "display")]
+      end
+
+      # Told to follow the pointer, the tooltip's controller is told so;
+      # by default it is told nothing and the box sits beside the column.
+      def test_a_tooltip_told_to_follow_the_pointer_tells_its_controller
+        value = "data-poetry--charts--tooltip-follow-pointer-value"
+        following = lines { |chart| chart.with_tooltip(follow_pointer: true) }
+        frame = picture(following).parent
+
+        assert_equal "true", frame[value]
+        assert_includes frame["data-controller"].split, "poetry--charts--tooltip"
+        assert_nil picture(lines(&:with_tooltip)).parent[value]
+        assert_nil picture(lines { |chart| chart.with_tooltip(follow_pointer: false) }).parent[value]
+
+        upright = bars do |chart|
+          chart.with_x_axis(data_key: :month)
+          chart.with_tooltip(follow_pointer: true, indicator: :line)
+        end
+
+        assert_equal "true", picture(upright).parent[value]
       end
 
       def test_a_tooltip_told_to_draw_no_cursor_draws_none
@@ -105,7 +127,7 @@ module Poetry
 
       def lines(&block)
         render_inline(LineChart::Component.new(data: ROWS, config: CONFIG, id: "wiring", width: 610,
-                                               height: 300)) do |chart|
+                                               height: 300, margin: { left: 5, right: 5 })) do |chart|
           chart.with_x_axis(data_key: :month)
           block&.call(chart)
           chart.with_line(data_key: :a)

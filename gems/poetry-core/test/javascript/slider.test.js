@@ -24,7 +24,8 @@ const RECT = { left: 0, right: 100, top: 0, bottom: 100, width: 100, height: 100
 
 const markup = ({
   values = [50], min = 0, max = 100, step = 1, gap = 0,
-  orientation = "horizontal", inverted = false, dir = null, disabled = false, name = "volume"
+  orientation = "horizontal", inverted = false, dir = null, disabled = false, name = "volume",
+  valueText = null, texts = null, alignment = null, output = null
 } = {}) => `
   <div id="shell" ${dir ? `dir="${dir}"` : ""}>
     <div id="slider" data-slot="slider" data-component="slider"
@@ -36,14 +37,19 @@ const markup = ({
          data-poetry--core--slider-min-steps-between-thumbs-value="${gap}"
          data-poetry--core--slider-orientation-value="${orientation}"
          data-poetry--core--slider-inverted-value="${inverted}"
+         ${valueText === null ? "" : `data-poetry--core--slider-value-text-value="${valueText}"`}
+         ${alignment === null ? "" : `data-poetry--core--slider-thumb-alignment-value="${alignment}"`}
          data-orientation="${orientation}" ${disabled ? "data-disabled" : ""}
          data-action="pointerdown->poetry--core--slider#pointerdown">
+      ${output === null ? "" : `<output id="output" data-slot="slider-value" aria-live="off"
+         data-poetry--core--slider-target="output">${output}</output>`}
       <div id="track" data-slot="slider-track" data-poetry--core--slider-target="track">
         <div id="range" data-slot="slider-range" data-poetry--core--slider-target="range"></div>
       </div>
       ${values.map((v, i) => `
         <div id="thumb-${i}" data-slot="slider-thumb" role="slider" tabindex="${disabled ? -1 : 0}"
              aria-valuemin="${min}" aria-valuemax="${max}" aria-valuenow="${v}"
+             ${texts === null ? "" : `aria-valuetext="${texts[i]}"`}
              aria-orientation="${orientation}" aria-label="Thumb ${i}"
              data-poetry--core--slider-target="thumb"
              data-action="keydown->poetry--core--slider#keydown"></div>
@@ -52,9 +58,15 @@ const markup = ({
     </div>
   </div>`
 
+// A thumb drawn 10px along the axis: what edge alignment insets the pointer by.
+const THUMB = { left: 0, right: 10, top: 0, bottom: 10, width: 10, height: 10 }
+
 async function mount(options = {}) {
   document.body.innerHTML = markup(options)
   el("track").getBoundingClientRect = () => ({ ...RECT })
+  document.querySelectorAll("[data-slot='slider-thumb']").forEach((thumb) => {
+    thumb.getBoundingClientRect = () => ({ ...THUMB })
+  })
   const application = Application.start()
   registerPoetryControllers(application)
   await nextFrame()
@@ -352,5 +364,143 @@ describe("poetry--core--slider", () => {
     expect(el("slider").style.getPropertyValue("--slider-end")).toBe("25%")
     expect(el("thumb-0").getAttribute("aria-valuemin")).toBe("0")
     expect(el("thumb-0").getAttribute("aria-valuemax")).toBe("100")
+  })
+
+  describe("the words a thumb says (aria-valuetext)", () => {
+    const text = (i = 0) => el(`thumb-${i}`).getAttribute("aria-valuetext")
+
+    it("a format is re-applied on every move, by key and by pointer", async () => {
+      application.stop()
+      application = await mount({ values: [40], valueText: "%{value} GB", texts: ["40 GB"] })
+
+      expect(text()).toBe("40 GB")
+
+      press(el("thumb-0"), "ArrowRight")
+      press(el("thumb-0"), "ArrowRight")
+      expect(text()).toBe("42 GB")
+
+      pointer(el("slider"), "pointerdown", { x: 75 })
+      expect(text()).toBe("75 GB")
+      pointer(window, "pointerup", {})
+    })
+
+    it("each thumb of a range says its own value; the neighbour that did not move keeps its words", async () => {
+      application.stop()
+      application = await mount({ values: [200, 800], max: 1000, step: 10, valueText: "$%{value}",
+        texts: ["$200", "$800"] })
+
+      press(el("thumb-1"), "ArrowLeft")
+
+      expect([text(0), text(1)]).toEqual(["$200", "$790"])
+    })
+
+    it("without a format the server's words stay until the thumb moves off their value, then it says its number", async () => {
+      application.stop()
+      application = await mount({ values: [30], texts: ["thirty of a hundred"] })
+
+      expect(text()).toBe("thirty of a hundred") // kept on connect
+
+      press(el("thumb-0"), "ArrowRight")
+      expect(text()).toBeNull() // no stale words: aria-valuenow (31) speaks
+      expect(now()).toBe("31")
+
+      press(el("thumb-0"), "ArrowLeft")
+      expect(text()).toBe("thirty of a hundred") // back where they were written for
+    })
+
+    it("a thumb given no words never gains any", () => {
+      press(el("thumb-0"), "ArrowRight")
+
+      expect(text()).toBeNull()
+    })
+  })
+
+  describe("the readout (the output target)", () => {
+    const readout = () => el("output").textContent
+
+    it("follows every move, worded as the thumbs are", async () => {
+      application.stop()
+      application = await mount({ values: [40], output: "40" })
+
+      press(el("thumb-0"), "ArrowRight")
+      press(el("thumb-0"), "ArrowRight")
+      expect(readout()).toBe("42")
+
+      pointer(el("slider"), "pointerdown", { x: 30 })
+      pointer(window, "pointermove", { x: 35 })
+      expect(readout()).toBe("35") // per mutation, not only on commit
+      pointer(window, "pointerup", {})
+    })
+
+    it("a range reads low–high with an en dash, through the format", async () => {
+      application.stop()
+      application = await mount({ values: [20, 70], output: "20–70" })
+
+      press(el("thumb-1"), "ArrowRight")
+      expect(readout()).toBe("20–71")
+
+      application.stop()
+      application = await mount({ values: [200, 800], max: 1000, step: 10, valueText: "$%{value}",
+        texts: ["$200", "$800"], output: "$200–$800" })
+
+      press(el("thumb-0"), "ArrowRight")
+      expect(readout()).toBe("$210–$800")
+    })
+
+    it("more than two thumbs are listed with commas; words a thumb lost fall back to its number", async () => {
+      application.stop()
+      application = await mount({ values: [10, 50, 90], texts: ["ten", "fifty", "ninety"], output: "" })
+
+      expect(readout()).toBe("ten, fifty, ninety")
+
+      press(el("thumb-1"), "ArrowRight")
+      expect(readout()).toBe("ten, 51, ninety")
+    })
+  })
+
+  describe("a thumb kept inside the track (thumbAlignment edge)", () => {
+    it("reads the pointer over the track less one thumb: half a thumb in is either end", async () => {
+      application.stop()
+      application = await mount({ values: [50], alignment: "edge" })
+
+      for (const [x, value] of [[5, "0"], [0, "0"], [14, "10"], [50, "50"], [95, "100"], [100, "100"]]) {
+        pointer(el("slider"), "pointerdown", { x })
+        expect(now(), `x ${x}`).toBe(value)
+        pointer(window, "pointerup", {})
+      }
+    })
+
+    it("drags on the same span, and a centred thumb still reads the whole track", async () => {
+      application.stop()
+      application = await mount({ values: [50], alignment: "edge" })
+
+      pointer(el("slider"), "pointerdown", { x: 50 })
+      pointer(window, "pointermove", { x: 86 })
+      expect(now()).toBe("90")
+      pointer(window, "pointerup", {})
+
+      application.stop()
+      application = await mount({ values: [50] })
+
+      pointer(el("slider"), "pointerdown", { x: 14 })
+      expect(now()).toBe("14")
+      pointer(window, "pointerup", {})
+    })
+
+    it("vertical reads bottom-up over the inset span; RTL mirrors it", async () => {
+      application.stop()
+      application = await mount({ values: [50], alignment: "edge", orientation: "vertical" })
+
+      pointer(el("slider"), "pointerdown", { y: 14 }) // 9px under the top end of the span
+      expect(now()).toBe("90")
+      pointer(window, "pointerup", {})
+
+      application.stop()
+      application = await mount({ values: [50], alignment: "edge", dir: "rtl" })
+
+      pointer(el("slider"), "pointerdown", { x: 14 })
+      expect(now()).toBe("90")
+      pointer(window, "pointerup", {})
+    })
   })
 })

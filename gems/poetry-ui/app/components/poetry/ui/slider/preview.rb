@@ -58,6 +58,24 @@ module Poetry
           render_component(name: "bounds", values: [0, 100], label: %w[Low High])
         end
 
+        # thumb_alignment: :edge - the same pinned range with each thumb
+        # kept inside the track instead of centred on its end.
+        def thumbs_inside_the_track
+          render_component(name: "bounds", values: [0, 100], thumb_alignment: :edge, label: %w[Low High])
+        end
+
+        # @!endgroup
+
+        # @!group Readout
+
+        # show_value: the readout above the track's end, worded by the
+        # value_text: format the controller re-applies on every move.
+        def with_value
+          render_component(name: "price_range", values: [200, 800], min: 0, max: 1000, step: 10,
+                           label: ["Minimum price", "Maximum price"], value_text: "$%{value}", # rubocop:disable Style/FormatStringToken
+                           show_value: true, class: "mt-8")
+        end
+
         # @!endgroup
 
         # @!group States

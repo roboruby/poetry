@@ -31,6 +31,18 @@ module Poetry
           end
         end
 
+        # The tooltip rides beside the pointer as it moves (follow_pointer:)
+        # instead of sitting beside the hovered month.
+        def tooltip_follows_pointer
+          render_component(data: DATA, config: CONFIG, id: "composed-follow") do |chart|
+            chart.with_grid
+            chart.with_x_axis(data_key: :month, tick_formatter: ->(v) { v[0, 3] })
+            chart.with_bar(data_key: :visitors, radius: 4)
+            chart.with_line(data_key: :trend, stroke_width: 2, dots: true)
+            chart.with_tooltip(follow_pointer: true)
+          end
+        end
+
         def full_mix
           render_component(data: DATA, config: CONFIG, id: "composed-mix") do |chart|
             chart.with_grid

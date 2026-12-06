@@ -16,6 +16,10 @@
 
 - Two drag effects: `poetry_draggable` (content you can pick up, bounded to its parent if you like, springing home or staying where dropped) and `poetry_swipe_cards` (a labelled, focusable stack: drag the top card past the threshold, press the arrow keys, or use the `with_actions` buttons; each swipe dispatches `poetry--motion--swipe-cards:swipe`). `useDrag` measures function bounds per drag and survives a lost pointer capture.
 
+- A spring can be given as its own numbers: `spring: { stiffness: 100, damping: 60 }` on `poetry_number_ticker`, `poetry_tilt_card`, `poetry_magnetic`, `poetry_draggable` and `poetry_dock`, with a `mass:` of 1 when it is left out. Stiffness and mass are above 0 and damping 0 or more; numbers outside that raise an `ArgumentError` when the effect renders. The token names work as before, and an unknown one is still reported when the effect is built. The controller receives the numbers in a token's own shape ("100 60 1"), and the spring behavior takes them as well: `useSpring` (and `useAnimate`, `useStagger` and `useDrag`) accept `spring: { stiffness:, damping:, mass: }`.
+
+- `poetry_word_rotate` marks the word leaving with `data-ending-style` from its turn until its transition has run, so a stylesheet can send it on its own path, and takes `direction:`. `:down` drops the next word in from above while the last one drops out below; `:up`, the default, turns as before. The root carries `data-direction`.
+
 ### Fixed
 
 - `useSpring` springs a value that has no unit. A bare number went to the engine as a string, which the engine cannot animate, so the property landed on its target in one frame: a Dock's items swelled at once. A number now goes as a number. `from:` says where the property rests before the first set, since the engine reads a property the element does not carry yet as 0; the Dock passes `from: 1`.

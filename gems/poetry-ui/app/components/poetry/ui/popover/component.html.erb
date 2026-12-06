@@ -5,7 +5,7 @@
     <% if title? || description? %>
       <div data-slot="popover-header" class="<%= css(:header) %>">
         <% if title? %>
-          <div data-slot="popover-title" id="<%= title_id %>" class="<%= css(:title) %>"><%= title %></div>
+          <%= element_tag(title_tag, title, "data-slot" => "popover-title", id: title_id, class: css(:title)) %>
         <% end %>
         <% if description? %>
           <p data-slot="popover-description" id="<%= description_id %>" class="<%= css(:description) %>"><%= description %></p>

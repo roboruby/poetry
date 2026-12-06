@@ -18,13 +18,17 @@ module Poetry
         @control_id ||= id.presence || instance_id
       end
 
-      # The bordered role=group shell wearing InputGroup's chrome.
+      # The bordered role=group shell wearing InputGroup's chrome. A
+      # disabled field's group says so: aria-disabled is a state the group
+      # role takes, so a reader entering the group hears it is unavailable
+      # before it reaches the disabled input inside.
       # @api private
       def group_attributes
         attrs = {
           "role" => "group",
           "class" => InputGroup::Style.css
         }
+        attrs["aria-disabled"] = "true" if disabled
         element_attributes(:group, attrs)
       end
 

@@ -1,8 +1,12 @@
 <%# Track + range ride the geometry vars; each thumb sits in an
     absolutely positioned anchor (Radix's thumb-wrapper span, poetry
     edition) with its hidden input alongside - thumbs and inputs stay
-    index-aligned with the value array. %>
+    index-aligned with the value array. The readout (show_value:) leads,
+    out of flow, so it takes nothing from the track's box. %>
 <%= element_tag(:div, **root_attributes) do %>
+  <% if show_value %>
+    <%= element_tag(:output, value_output_text, **value_output_attributes) %>
+  <% end %>
   <%= element_tag(:div, element_tag(:div, nil, **range_attributes), **track_attributes) %>
   <% thumb_values.each_index do |index| %>
     <%= element_tag(:span, **anchor_attributes(index)) do %>

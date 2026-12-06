@@ -104,6 +104,38 @@ module Poetry
           assert_nil title["role"]
         end
 
+        def test_the_title_is_a_div_unless_title_tag_picks_a_heading
+          titles = [{}, { title_tag: :h2 }, { title_tag: :h4 }].map do |given|
+            fragment = doc(render_popover(**given) do |popover|
+              popover.with_trigger { "Open" }
+              popover.with_title { "Dimensions" }
+            end)
+            title = fragment.css('[data-slot="popover-title"]').first
+            content = fragment.css('[data-slot="popover-content"]').first
+            [title.name, title["id"] == content["aria-labelledby"], title["class"].include?("cn-popover-title")]
+          end
+
+          assert_equal [["div", true, true], ["h2", true, true], ["h4", true, true]], titles
+        end
+
+        # The heading_title preview shows a panel titled and named by an h2.
+        def test_the_heading_title_preview_titles_its_panel_with_a_heading
+          fragment = render_preview(:heading_title, from: Preview)
+          title = fragment.at_css('[data-slot="popover-title"]')
+
+          assert_equal ["h2", "Delivery options"], [title.name, title.text.strip]
+          assert_equal title["id"], fragment.at_css('[data-slot="popover-content"]')["aria-labelledby"]
+        end
+
+        def test_title_tag_takes_a_div_or_a_heading_level_only
+          assert_raises(ArgumentError) do
+            render_popover(title_tag: :span) do |popover|
+              popover.with_trigger { "Open" }
+              popover.with_title { "Dimensions" }
+            end
+          end
+        end
+
         def test_label_names_the_dialog_when_no_title_part
           html = render_popover(label: "Quick settings") do |popover|
             popover.with_trigger { "Open" }

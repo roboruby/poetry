@@ -40,6 +40,16 @@ module Poetry
           end
         end
 
+        # title_tag: :h2 - the title is a heading in the page outline and
+        # still names the panel; the look is the default title's.
+        def heading_title
+          render_component(title_tag: :h2) do |popover|
+            popover.with_trigger(variant: :outline) { "Shipping" }
+            popover.with_title { "Delivery options" }
+            "Standard delivery takes three to five days."
+          end
+        end
+
         # Server-rendered open state (controllable-state: the attributes
         # are the store; the controller reconciles on connect).
         def open

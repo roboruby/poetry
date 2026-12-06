@@ -27,6 +27,13 @@ module Poetry
         MODES = %i[single range].freeze
         # The closed vocabulary for the caption_layout axis.
         CAPTION_LAYOUTS = %i[label dropdown].freeze
+        # The closed vocabulary for the heading_level axis (the accordion's).
+        HEADINGS = %i[h2 h3 h4 h5 h6].freeze
+        # The closed vocabulary for the weekday_format axis: two letters of
+        # each abbreviated day name (:short) or one (:narrow).
+        WEEKDAY_FORMATS = %i[short narrow].freeze
+        # The closed vocabulary for the outside_days axis.
+        OUTSIDE_DAYS = %i[selectable disabled].freeze
 
         # Projected into the registry, llms.txt, and the agent surface.
         AGENT_RULES = [
@@ -42,7 +49,14 @@ module Poetry
           "caption_layout: :dropdown swaps the month label for month + year selects (jump " \
           "navigation); the year list derives from min:/max: when both are set, else ten years " \
           "around the initial month.",
-          "week_numbers: true adds the ISO week column (each row's Thursday decides the number)."
+          "week_numbers: true adds the ISO week column (each row's Thursday decides the number).",
+          "fixed_weeks: false draws only the weeks the month needs (six, the default, keeps one height); " \
+          "weekday_format: :narrow draws one-letter weekday headers; outside_days: :disabled makes the " \
+          "neighbouring months' days unselectable; heading_level: renders the month caption as a heading.",
+          "Each day is named with its weekday (poetry.calendar.day_label, a strftime format) and the grid by " \
+          "the month shown; the arrows turn aria-disabled when min:/max: leaves nothing to reach that way.",
+          "Range mode describes the chosen range to assistive technology (poetry.calendar.selected_range, on " \
+          "the grid's aria-describedby); give a calendar in a loop a key: so its description's id stays stable."
         ].freeze
 
         use_stimulus do
@@ -57,9 +71,20 @@ module Poetry
               value :week_start
               value :min, from: :min_iso
               value :max, from: :max_iso
-              # Localized month names (I18n) so JS month navigation needs
-              # no locale API of its own - app-locale correct everywhere.
+              # Only a today: the caller gave; without one the controller
+              # reads the browser's local date.
+              value :today, from: :today_iso, if: :today_given?
+              value :fixed_weeks, false, unless: :fixed_weeks
+              value :outside_days, "disabled", if: :outside_days_disabled?
+              # Localized month and day names and the day-name format (I18n)
+              # so JS month navigation needs no locale API of its own -
+              # app-locale correct everywhere.
               value :month_names, from: :month_names_list
+              value :day_names, from: :day_names_list
+              value :day_label_format
+              # The range description with {start} and {end} for the
+              # controller to fill as the range changes.
+              value :range_description, from: :range_description_template, if: :range?
             end
           end
           on :day do
@@ -69,17 +94,26 @@ module Poetry
             end
           end
           on :nav_previous do
-            controller(:calendar) { action :previousMonth, on: :click }
+            controller :calendar do
+              target :previous_button
+              action :previousMonth, on: :click
+            end
           end
           on :nav_next do
-            controller(:calendar) { action :nextMonth, on: :click }
+            controller :calendar do
+              target :next_button
+              action :nextMonth, on: :click
+            end
           end
           # Elements consumed by the template:
           on :dropdown do
             controller(:calendar) { action :jump, on: :change }
           end
           on :grid do
-            controller(:calendar) { action :keydown, on: :keydown }
+            controller :calendar do
+              target :grid
+              action :keydown, on: :keydown
+            end
           end
           on :caption do
             controller(:calendar) { target :caption }
@@ -92,6 +126,9 @@ module Poetry
           end
           on :hidden_input do
             controller(:calendar) { target :input }
+          end
+          on :selection do
+            controller(:calendar) { target :selection }
           end
         end
 
@@ -108,14 +145,34 @@ module Poetry
                                               "selects (jump navigation)."
         option :week_numbers, :boolean, default: false,
                                         doc: "Adds the ISO week-number column (each row's Thursday decides the number)."
+        option :fixed_weeks, :boolean, default: true,
+                                       doc: "Draws six weeks in every month, so the grid keeps one height; false " \
+                                            "draws only the weeks the month needs (four to six)."
+        option :weekday_format, :symbol, default: :short,
+                                         doc: "The weekday column labels: :short is two letters of the locale's " \
+                                              "abbreviated name (Su, Mo), :narrow one (S, M). Either way each " \
+                                              "header is named by the full day name for assistive technology."
+        option :outside_days, :symbol, default: :selectable,
+                                       doc: "The neighbouring months' days that fill the first and last weeks: " \
+                                            ":selectable keeps them live buttons, :disabled draws them disabled " \
+                                            "(out of the tab order, not selectable, announced unavailable)."
+        option :heading_level, :symbol,
+               doc: "Renders the month caption as this heading element (:h2 to :h6) so it joins the page's " \
+                    "outline; unset, the caption is a plain div. Under caption_layout: :dropdown the caption " \
+                    "holds the selects and stays a div."
+
+        validates :weekday_format, inclusion: { in: WEEKDAY_FORMATS }
+        validates :outside_days, inclusion: { in: OUTSIDE_DAYS }
+        validates :heading_level, inclusion: { in: HEADINGS }, allow_nil: true
 
         part "calendar", "Root wrapper - the calendar controller (navigation, selection, roving " \
                          "arrow keys) rides here"
         part "calendar-nav", "The header row - previous/next month Buttons around the caption"
-        part "calendar-caption", "The month label ('July 2026') - the controller rewrites it on " \
-                                 "navigation from the localized month names; under " \
-                                 "caption_layout: :dropdown it holds the month/year NativeSelect " \
-                                 "pair instead (the controller reflects navigation into them)"
+        part "calendar-caption", "The month label ('July 2026'), a div or the heading heading_level: " \
+                                 "names - the controller rewrites it on navigation from the " \
+                                 "localized month names; under caption_layout: :dropdown it holds " \
+                                 "the month/year NativeSelect pair instead (the controller reflects " \
+                                 "navigation into them)"
         part "calendar-week-number", "The ISO week column (week_numbers:) - a columnheader stub " \
                                      "plus one muted rowheader number per week; non-interactive"
         part "calendar-dropdown", "One caption dropdown unit (caption_layout: :dropdown) - the " \
@@ -129,15 +186,18 @@ module Poetry
                                        "(aria-hidden - the overlaid select carries the value)"
         part "calendar-dropdown-value", "The label's text span - the controller rewrites it on " \
                                         "navigation (month name or year)"
-        part "calendar-grid", "The role=grid - the weekday header row plus six week rows " \
-                              "(42 cells, always full weeks)"
+        part "calendar-grid", "The role=grid, named by the month shown - the weekday header row " \
+                              "plus six week rows (42 cells, always full weeks); with fixed_weeks: " \
+                              "false the rows the month does not need are hidden"
         part "calendar-weekdays", "The role=row of weekday column headers"
-        part "calendar-weekday", "One role=columnheader two-letter day label"
-        part "calendar-week", "One role=row of seven day cells"
+        part "calendar-weekday", "One role=columnheader day label, two letters or one " \
+                                 "(weekday_format:), named by the full day name"
+        part "calendar-week", "One role=row of seven day cells (hidden when fixed_weeks: false " \
+                              "and the month does not reach it)"
         part "calendar-day-cell", "The role=gridcell wrapper - aria-selected lives HERE (the " \
                                   "ARIA grid contract; it is not valid on the button)"
-        part "calendar-day", "One day <button> - the selection vocabulary and the roving tab " \
-                             "stop ride here",
+        part "calendar-day", "One day <button>, named by its full date with the weekday - the " \
+                             "selection vocabulary and the roving tab stop ride here",
              states: {
                "data-date" => "always - the day's ISO date (the controller's selection key)",
                "data-selected" => "the day is the single-mode pick, or a start-only range pick " \
@@ -146,9 +206,14 @@ module Poetry
                "data-range-end" => "the day ends a COMPLETE range",
                "data-range-middle" => "the day sits strictly inside a complete range",
                "data-today" => "the day is today (aria-current=date rides along)",
-               "data-outside" => "the day belongs to a neighbouring month (leading/trailing fill)"
+               "data-outside" => "the day belongs to a neighbouring month (leading/trailing fill); " \
+                                 "disabled as well under outside_days: :disabled"
              }
         part "calendar-day-label", "The day-number span inside the button"
+        part "calendar-selection", "Range mode only: the visually hidden description of the chosen " \
+                                   "range ('Selected range: Friday, June 5, 2026 to Thursday, June 18, " \
+                                   "2026', empty until the range completes) the grid names with " \
+                                   "aria-describedby; the controller rewrites it as the range changes"
 
         # Parses the date-valued keywords (month:, selected:, min:, max:, today:) -
         # each accepts a Date or an ISO string; selected: in range mode also takes
@@ -167,7 +232,12 @@ module Poetry
           else
             @selected = to_date(selected)
           end
-          @today = to_date(today) || Date.today
+          # Without a today: the server marks the app's date (Date.current, in
+          # Time.zone) and the controller moves the mark to the browser's local
+          # date when the two differ; a given today: holds on both sides.
+          @today = to_date(today)
+          @today_given = !@today.nil?
+          @today ||= Date.current
           @min = to_date(min)
           @max = to_date(max)
           @month = to_date(month) || @selected || @range_start || @today
@@ -176,9 +246,10 @@ module Poetry
         # Whether the calendar selects a range.
         # @api private
         def range? = mode == :range
-        # Whether both ends of the range are chosen.
+        # Whether both ends of the range are chosen. An end with no start is
+        # no range yet, as the controller reads it.
         # @api private
-        def range_complete? = !@range_end.nil?
+        def range_complete? = !@range_start.nil? && !@range_end.nil?
 
         # Whether the date falls inside the current range selection.
         # @api private
@@ -198,16 +269,31 @@ module Poetry
           (0...42).map { |offset| start + offset }
         end
 
+        # How many of the six rows the month shows: all six under
+        # fixed_weeks:, else the weeks its days reach (four to six).
         # @api private
-        # Two-letter column labels from the locale's abbreviated day
-        # names, rotated to week_start.
-        def weekday_labels
-          I18n.t("date.abbr_day_names").rotate(week_start).map { |name| name[0, 2] }
+        def week_count
+          return 6 if fixed_weeks
+
+          first = Date.new(@month.year, @month.month, 1)
+          lead = (first.wday - week_start) % 7
+          (lead + Date.new(@month.year, @month.month, -1).day + 6) / 7
+        end
+
+        # @api private
+        # The column headers rotated to week_start, each a pair of the
+        # visible label (two letters of the locale's abbreviated day name,
+        # or one under weekday_format: :narrow) and the full day name that
+        # names it for assistive technology.
+        def weekday_headers
+          letters = weekday_format == :narrow ? 1 : 2
+          labels = I18n.t("date.abbr_day_names").rotate(week_start).map { |name| name[0, letters] }
+          labels.zip(day_names_list.rotate(week_start))
         end
 
         # Whether the date falls in the displayed month.
         # @api private
-        def in_month?(date) = date.month == @month.month
+        def in_month?(date) = date.month == @month.month && date.year == @month.year
         # Whether the date is the selected one.
         # @api private
         def selected?(date) = date == @selected
@@ -217,6 +303,32 @@ module Poetry
         # Whether the date falls outside the min and max bounds.
         # @api private
         def disabled?(date) = (@min && date < @min) || (@max && date > @max)
+        # Whether the day button is disabled: out of bounds, or a neighbouring
+        # month's day under outside_days: :disabled.
+        # @api private
+        def day_disabled?(date) = disabled?(date) || (outside_days_disabled? && !in_month?(date))
+        # Whether nothing before the month shown can be picked (min: falls in
+        # it or after it), so the previous arrow has nowhere to go.
+        # @api private
+        def previous_disabled? = !@min.nil? && Date.new(@month.year, @month.month, 1) <= @min
+        # Whether nothing after the month shown can be picked.
+        # @api private
+        def next_disabled? = !@max.nil? && Date.new(@month.year, @month.month, -1) >= @max
+
+        # A day's accessible name: its full date with the weekday, in the
+        # locale's poetry.calendar.day_label format ("Friday, June 12, 2026").
+        # Reads %A, %B, %d, %-d, %e, %m, %-m, %Y and %% and leaves any other
+        # directive as written - the controller's #dayLabel reads the same
+        # ones, so the names it writes after a month change read the same.
+        # @api private
+        def day_label(date)
+          values = {
+            "%A" => day_names_list[date.wday], "%B" => month_names_list[date.month - 1],
+            "%d" => date.day.to_s.rjust(2, "0"), "%-d" => date.day.to_s, "%e" => date.day.to_s.rjust(2),
+            "%m" => date.month.to_s.rjust(2, "0"), "%-m" => date.month.to_s, "%Y" => date.year.to_s, "%%" => "%"
+          }
+          day_label_format.gsub(/%-?[A-Za-z%]/) { |directive| values.fetch(directive, directive) }
+        end
 
         # @api private
         # Mirrors the controller's #captionText exactly (localized month
@@ -253,13 +365,13 @@ module Poetry
         end
 
         # Exactly one day is the tab stop: the selection (the range start
-        # in range mode), else today (in view), else the first enabled day.
+        # in range mode), else today, else the first enabled day - each in
+        # the month shown and enabled, so Tab always has a day to land on.
         # @api private
         def tab_stop
           anchor = range? ? @range_start : @selected
-          @tab_stop ||= (anchor if anchor && in_month?(anchor)) ||
-                        (@today if in_month?(@today)) ||
-                        cells.find { |date| in_month?(date) && !disabled?(date) }
+          @tab_stop ||= [anchor, @today].find { |date| date && in_month?(date) && !day_disabled?(date) } ||
+                        cells.find { |date| in_month?(date) && !day_disabled?(date) }
         end
 
         # The root's attributes: this component's markup over the core default.
@@ -286,39 +398,86 @@ module Poetry
           attrs = {
             "type" => "button", "data-slot" => "calendar-day",
             "data-date" => iso, "class" => css(:day),
-            "aria-label" => date.strftime("%B %-d, %Y"),
+            "aria-label" => day_label(date),
             "tabindex" => date == tab_stop ? "0" : "-1"
           }.merge(stimulus_attributes_for(:day))
           merge_selection_attributes(attrs, date)
           attrs["data-today"] = "" if today?(date)
           attrs["data-outside"] = "" unless in_month?(date)
           attrs["aria-current"] = "date" if today?(date)
-          if disabled?(date)
+          if day_disabled?(date)
             attrs["disabled"] = true
             attrs["aria-disabled"] = "true"
           end
           attrs
         end
 
+        # One week row's attributes: hidden when fixed_weeks: false and the
+        # month does not reach it (the controller shows and hides the rows
+        # as the month changes, so all six are always rendered).
+        # @api private
+        def week_attributes(index)
+          attrs = { "role" => "row", "data-slot" => "calendar-week", "class" => css(:week) }
+          attrs["hidden"] = true if index >= week_count
+          attrs
+        end
+
+        # The caption's element: the heading heading_level: names, else a div.
+        # @api private
+        def caption_tag = heading_level || :div
+
+        # The text caption's attributes: its slot, classes and target.
+        # @api private
+        def caption_attributes
+          { "data-slot" => "calendar-caption", "class" => css(:caption) }.merge(stimulus_attributes_for(:caption))
+        end
+
+        # The grid's attributes: its role, its name (the month shown), in range
+        # mode the description of the chosen range, and its wiring.
+        # @api private
+        def grid_attributes
+          attrs = { "role" => "grid", "data-slot" => "calendar-grid", "class" => css(:grid), "aria-label" => caption }
+          attrs["aria-describedby"] = selection_id if range?
+          attrs.merge(stimulus_attributes_for(:grid))
+        end
+
+        # The range description element's id.
+        # @api private
+        def selection_id = "#{instance_id}-selection"
+
+        # What the range description says: the two ends by their full names
+        # once the range is complete, nothing before (the start alone is the
+        # selected day).
+        # @api private
+        def range_description
+          return "" unless range_complete?
+
+          t("poetry.calendar.selected_range", start: day_label(@range_start), end: day_label(@range_end))
+        end
+
         # The previous-month button's options.
         # @api private
         def previous_options
-          nav_options("Previous month", :nav_previous)
+          nav_options("Previous month", :nav_previous, previous_disabled?)
         end
 
         # The next-month button's options.
         # @api private
         def next_options
-          nav_options("Next month", :nav_next)
+          nav_options("Next month", :nav_next, next_disabled?)
         end
 
         private
 
-        # A navigation button's options with its label and wiring.
-        def nav_options(label, element)
-          {
-            variant: :ghost, size: :icon, label: label, class: css(:nav_button)
-          }.merge(stimulus_attributes_for(element))
+        # A navigation button's options with its label and wiring. A turn
+        # that can reach no day stays focusable and says so with
+        # aria-disabled (the controller refuses it and keeps the state as
+        # the month changes), so focus never drops off a button the last
+        # turn just disabled.
+        def nav_options(label, element, disabled)
+          options = { variant: :ghost, size: :icon, label: label, class: css(:nav_button) }
+          options["aria-disabled"] = "true" if disabled
+          options.merge(stimulus_attributes_for(element))
         end
 
         # The selection vocabulary per day: a COMPLETE range wears
@@ -350,12 +509,30 @@ module Poetry
         def min_iso = @min&.iso8601 || ""
         # The maximum date as ISO text, or empty.
         def max_iso = @max&.iso8601 || ""
+        # The given today as ISO text (only rendered when today: was given).
+        def today_iso = @today.iso8601
+        # Whether the caller gave today:.
+        def today_given? = @today_given
+        # Whether outside_days: is :disabled.
+        def outside_days_disabled? = outside_days == :disabled
         # The localized month names, January first.
-        def month_names_list = I18n.t("date.month_names").drop(1)
+        def month_names_list = @month_names_list ||= I18n.t("date.month_names").drop(1)
+        # The localized day names, Sunday first.
+        def day_names_list = @day_names_list ||= I18n.t("date.day_names")
+        # The strftime format of a day's accessible name, from the locale.
+        def day_label_format = @day_label_format ||= t("poetry.calendar.day_label")
+        # The range description with the controller's {start} and {end} tokens.
+        def range_description_template = t("poetry.calendar.selected_range", start: "{start}", end: "{end}")
+        # The server-stable id the range description's id derives from (an
+        # explicit id: or key: wins, as everywhere).
+        def instance_id = @instance_id ||= poetry_instance_id("poetry-calendar")
 
-        private :range?, :range_complete?, :in_span?, :cells, :weekday_labels, :in_month?, :selected?, :today?
-        private :disabled?, :caption, :dropdown_caption?, :month_options, :year_options, :iso_week, :tab_stop
-        private :cell_attributes, :day_attributes, :previous_options, :next_options
+        private :range?, :range_complete?, :in_span?, :cells, :week_count, :weekday_headers, :in_month?
+        private :selected?, :today?, :disabled?, :day_disabled?, :previous_disabled?, :next_disabled?
+        private :day_label, :caption, :dropdown_caption?, :month_options, :year_options, :iso_week, :tab_stop
+        private :cell_attributes, :day_attributes, :week_attributes, :caption_tag, :caption_attributes
+        private :grid_attributes, :selection_id, :range_description
+        private :previous_options, :next_options
       end
     end
   end

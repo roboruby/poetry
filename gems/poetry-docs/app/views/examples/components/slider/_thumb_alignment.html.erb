@@ -1,0 +1,8 @@
+<%# thumb_alignment: :edge keeps each thumb inside the track: at 0 and
+    at 100 the thumb's edge meets the track's end instead of its centre
+    overhanging it, and the pointer is read over the same span. %>
+<div class="mx-auto grid w-full max-w-xs gap-8">
+  <%= poetry_slider(name: "centred", values: [0, 100], label: ["Centred start", "Centred end"]) %>
+  <%= poetry_slider(name: "inside", values: [0, 100], label: ["Inside start", "Inside end"],
+                    thumb_alignment: :edge) %>
+</div>

@@ -193,13 +193,25 @@
           submits both ends and announces both.
         </li>
         <li>
+          A date or time field's segments are read as one group named by
+          the field's label, disabled with the field, and each segment
+          says invalid when the field is. Typing an hour fills an empty
+          AM/PM with the AM it shows, so 9 then 30 gives 9:30 AM. A number
+          field's steppers carry the field's name ("Increase Quantity"),
+          and a value an arrow key or a stepper sets is said through the
+          polite live region.
+        </li>
+        <li>
           A masked input's reveal toggle is named, announces its pressed
           state, and never leaks the masked value to the accessibility
           tree.
         </li>
         <li>
           Invalid controls announce it, and the error text is associated
-          via <code>aria-describedby</code> (the field contract).
+          via <code>aria-describedby</code> (the field contract). In an
+          invalid checkbox or radio group every box and radio says
+          invalid, and a radio group says it as a group too; a disabled
+          radio or toggle group is announced disabled as a whole.
         </li>
       </ul>
 
@@ -290,8 +302,10 @@
         </li>
         <li>
           Trees expose tree and tree-item roles; arrows navigate and
-          expand; every node is named. Toolbars are one tab stop with
-          arrows inside.
+          expand; every node is named by its label, and a parent's toggle
+          by its action and the node ("Expand Photos"). Toolbars are one
+          tab stop with arrows inside, and their separators are announced
+          between the groups they divide.
         </li>
         <li>
           Carousel slide changes are announced through the live region,

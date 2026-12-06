@@ -15,7 +15,7 @@ const IDENTIFIER = "poetry--core--date-field"
 
 const el = (id) => document.getElementById(id)
 
-const fieldMarkup = ({ type = "date", value = "", extra = "", locale = "en-US" } = {}) => `
+const fieldMarkup = ({ type = "date", value = "", extra = "", locale = "en-US", input = "" } = {}) => `
   <div id="field" data-controller="${IDENTIFIER}"
        data-${IDENTIFIER}-locale-value="${locale}"
        data-${IDENTIFIER}-placeholder-value="${{ date: "2026-07-13", time: "12:00" }[type] ?? "2026-07-13T12:00"}"
@@ -25,7 +25,7 @@ const fieldMarkup = ({ type = "date", value = "", extra = "", locale = "en-US" }
     <span id="group" role="presentation" data-${IDENTIFIER}-target="group"
           data-action="click->${IDENTIFIER}#focusGap focusout->${IDENTIFIER}#settle"></span>
     <input id="native" type="${type}" name="when" value="${value}"
-           data-${IDENTIFIER}-target="input">
+           data-${IDENTIFIER}-target="input" ${input}>
   </div>`
 
 const segments = () => Array.from(document.querySelectorAll('[data-slot="date-field-segment"]'))
@@ -275,6 +275,97 @@ describe("poetry--core--date-field", () => {
       expect(labels.every((label) => label.includes("Due date"))).toBe(true)
       expect(segments()[0].getAttribute("aria-describedby")).toBe("hint")
       expect(segments()[1].hasAttribute("aria-describedby")).toBe(false)
+    })
+
+    it("the segment row is named by the field's label, so the segments are read as one group", async () => {
+      document.body.insertAdjacentHTML("afterbegin", `<label for="native">Event date</label>`)
+      await mount({ type: "time" })
+
+      expect(el("group").getAttribute("aria-label")).toBe("Event date")
+    })
+
+    // The form builder's error and an explicit invalid: both reach the
+    // native input as aria-invalid; the reader is on a segment, so each
+    // segment says it too.
+    it("an invalid field's segments each say invalid, and a valid field's say nothing", async () => {
+      await mount({ type: "datetime-local", input: `aria-invalid="true"` })
+
+      expect(segments().map((s) => s.getAttribute("aria-invalid"))).toEqual(Array(6).fill("true"))
+      expect(document.querySelector('[data-slot="date-field-literal"]').hasAttribute("aria-invalid")).toBe(false)
+
+      await mount({ type: "datetime-local", input: `aria-invalid="false"` })
+      expect(segments().some((s) => s.hasAttribute("aria-invalid"))).toBe(false)
+
+      await mount()
+      expect(segments().some((s) => s.hasAttribute("aria-invalid"))).toBe(false)
+    })
+  })
+
+  // A twelve-hour clock's hour is half a time until AM or PM is known, so
+  // once the hour has a value an empty AM/PM takes one: typing takes the
+  // AM the empty segment shows, and an arrow landing an empty hour on the
+  // placeholder takes the placeholder's half of the day with it.
+  describe("the day period follows the hour", () => {
+    const leave = () =>
+      el("group").dispatchEvent(new FocusEvent("focusout", { bubbles: true, relatedTarget: document.body }))
+
+    it("typing 9, 30 into an empty time field and leaving it gives 9:30 AM", async () => {
+      await mount({ type: "time" })
+
+      segment("hour").focus()
+      type(segment("hour"), "9")
+      expect(segment("dayPeriod").textContent).toBe("AM")
+      expect(segment("dayPeriod").hasAttribute("data-placeholder")).toBe(false)
+      expect(segment("dayPeriod").getAttribute("aria-valuetext")).toBe("AM")
+
+      type(segment("minute"), "30")
+      leave()
+
+      expect(el("native").value).toBe("09:30")
+      expect(segments().map((s) => s.textContent)).toEqual(["9", "30", "AM"])
+    })
+
+    it("a date-time field fills it the same way", async () => {
+      await mount({ type: "datetime-local" })
+
+      type(segment("month"), "7")
+      type(segment("day"), "13")
+      type(segment("year"), "2026")
+      type(segment("hour"), "9")
+      type(segment("minute"), "30")
+      leave()
+
+      expect(el("native").value).toBe("2026-07-13T09:30")
+    })
+
+    it("an arrow landing an empty hour on the placeholder keeps the placeholder's half of the day", async () => {
+      await mount({ type: "time" }) // placeholder 12:00, noon
+
+      press(segment("hour"), "ArrowUp")
+      press(segment("minute"), "ArrowUp")
+      leave()
+
+      expect(segments().map((s) => s.textContent)).toEqual(["12", "00", "PM"])
+      expect(el("native").value).toBe("12:00")
+    })
+
+    it("an AM/PM already chosen is kept when the hour is typed again", async () => {
+      await mount({ type: "time", value: "21:30" })
+
+      type(segment("hour"), "8")
+
+      expect(segment("dayPeriod").textContent).toBe("PM")
+      expect(el("native").value).toBe("20:30")
+    })
+
+    it("a twenty-four-hour field has no day period to fill", async () => {
+      await mount({ type: "time", extra: `data-${IDENTIFIER}-hour-cycle-value="h23"` })
+
+      type(segment("hour"), "21")
+      type(segment("minute"), "30")
+
+      expect(segments().map((s) => s.getAttribute("data-type"))).toEqual(["hour", "minute"])
+      expect(el("native").value).toBe("21:30")
     })
   })
 

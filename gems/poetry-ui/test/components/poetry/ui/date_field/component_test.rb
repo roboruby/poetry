@@ -19,8 +19,25 @@ module Poetry
           assert_equal(%w[date-field date-field-group date-field-input],
                        [root, group, input].map { |part| part["data-slot"] })
           assert_empty(optional.select { |name| input.key?(name) })
-          assert_empty(%w[data-disabled data-invalid aria-label].select { |name| root.key?(name) || group.key?(name) })
-          assert_equal [Style.css, Style.css(:group), "presentation"], [root["class"], group["class"], group["role"]]
+          assert_empty(%w[data-disabled data-invalid aria-label aria-disabled].select do |name|
+            root.key?(name) || group.key?(name)
+          end)
+          assert_equal [Style.css, Style.css(:group), "group"], [root["class"], group["class"], group["role"]]
+        end
+
+        # The segments are read as one group under the field's name, and a
+        # disabled field's group says it is disabled before its segments do.
+        def test_the_segment_row_is_a_group_named_by_the_label_and_disabled_with_the_field
+          named = parts(name: "d", label: "Event date")[1]
+          disabled = parts(name: "d", label: "Due on", disabled: true)[1]
+          [TimeField::Component, DateTimeField::Component].each do |kind|
+            row = render_inline(kind.new(name: "t", label: "Doors open", disabled: true)).at_css("[role=group]")
+
+            assert_equal ["Doors open", "true"], row.to_h.values_at("aria-label", "aria-disabled"), kind.name
+          end
+
+          assert_equal ["group", "Event date", nil], named.to_h.values_at("role", "aria-label", "aria-disabled")
+          assert_equal ["group", "Due on", "true"], disabled.to_h.values_at("role", "aria-label", "aria-disabled")
         end
 
         def test_a_date_or_a_string_is_written_as_an_iso_date_and_each_bound_alone

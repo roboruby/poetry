@@ -27,24 +27,23 @@
         <% end %>
       </div>
     <% else %>
-      <div data-slot="calendar-caption" class="<%= css(:caption) %>" <%= tag.attributes(stimulus_attributes_for(:caption)) %>><%= caption %></div>
+      <%= element_tag(caption_tag, caption, caption_attributes) %>
     <% end %>
     <%= render Poetry::Ui::Button::Component.new(**next_options) do |button| %>
       <% button.with_leading { render Poetry::Ui::Icon::Component.new(name: :"chevron-right") } %>
     <% end %>
   </div>
-  <div role="grid" data-slot="calendar-grid" class="<%= css(:grid) %>"
-       <%= tag.attributes(stimulus_attributes_for(:grid)) %>>
+  <%= element_tag(:div, grid_attributes) do %>
     <div role="row" data-slot="calendar-weekdays" class="<%= css(:weekdays) %>">
       <% if week_numbers %>
         <div role="columnheader" data-slot="calendar-week-number" class="<%= css(:weekday) %>"><span class="sr-only">Week</span></div>
       <% end %>
-      <% weekday_labels.each do |label| %>
-        <div role="columnheader" data-slot="calendar-weekday" class="<%= css(:weekday) %>"><%= label %></div>
+      <% weekday_headers.each do |(label, day_name)| %>
+        <div role="columnheader" data-slot="calendar-weekday" class="<%= css(:weekday) %>" aria-label="<%= day_name %>"><%= label %></div>
       <% end %>
     </div>
-    <% cells.each_slice(7) do |week| %>
-      <div role="row" data-slot="calendar-week" class="<%= css(:week) %>">
+    <% cells.each_slice(7).with_index do |week, row| %>
+      <%= element_tag(:div, week_attributes(row)) do %>
         <% if week_numbers %>
           <div role="rowheader" data-slot="calendar-week-number" class="<%= css(:weekday) %>"><%= iso_week(week) %></div>
         <% end %>
@@ -55,9 +54,13 @@
             <% end %>
           <% end %>
         <% end %>
-      </div>
+      <% end %>
     <% end %>
-  </div>
+  <% end %>
+  <% if range? %>
+    <div id="<%= selection_id %>" data-slot="calendar-selection" class="sr-only"
+         <%= tag.attributes(stimulus_attributes_for(:selection)) %>><%= range_description %></div>
+  <% end %>
   <% if name.present? %>
     <% if range? %>
       <input type="hidden" name="<%= name %>[start]" value="<%= range_start&.iso8601 %>"

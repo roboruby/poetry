@@ -2448,6 +2448,12 @@
     "path": "/components/calendar#date-and-time"
   },
   {
+    "title": "Fitted month",
+    "page": "Calendar",
+    "section": "components",
+    "path": "/components/calendar#fitted-month"
+  },
+  {
     "title": "Month and year selector",
     "page": "Calendar",
     "section": "components",
@@ -2802,10 +2808,22 @@
     "path": "/components/collapsible#animated"
   },
   {
+    "title": "Disabled",
+    "page": "Collapsible",
+    "section": "components",
+    "path": "/components/collapsible#disabled"
+  },
+  {
     "title": "File tree",
     "page": "Collapsible",
     "section": "components",
     "path": "/components/collapsible#file-tree"
+  },
+  {
+    "title": "Heading",
+    "page": "Collapsible",
+    "section": "components",
+    "path": "/components/collapsible#heading"
   },
   {
     "title": "Initially open",
@@ -2974,6 +2992,12 @@
     "page": "Command",
     "section": "components",
     "path": "/components/command#scrollable"
+  },
+  {
+    "title": "With clear",
+    "page": "Command",
+    "section": "components",
+    "path": "/components/command#with-clear"
   },
   {
     "title": "With icons",
@@ -3316,6 +3340,12 @@
     "page": "Data Table",
     "section": "components",
     "path": "/components/data-table#row-actions"
+  },
+  {
+    "title": "Select on row click",
+    "page": "Data Table",
+    "section": "components",
+    "path": "/components/data-table#select-on-row-click"
   },
   {
     "title": "Selectable",
@@ -5040,6 +5070,12 @@
     "path": "/components/popover#basic"
   },
   {
+    "title": "Heading title",
+    "page": "Popover",
+    "section": "components",
+    "path": "/components/popover#heading-title"
+  },
+  {
     "title": "Modal",
     "page": "Popover",
     "section": "components",
@@ -5724,10 +5760,22 @@
     "path": "/components/slider#range-with-gap"
   },
   {
+    "title": "Thumb alignment",
+    "page": "Slider",
+    "section": "components",
+    "path": "/components/slider#thumb-alignment"
+  },
+  {
     "title": "Vertical",
     "page": "Slider",
     "section": "components",
     "path": "/components/slider#vertical"
+  },
+  {
+    "title": "With value",
+    "page": "Slider",
+    "section": "components",
+    "path": "/components/slider#with-value"
   },
   {
     "title": "Wiring",
@@ -6768,6 +6816,12 @@
     "path": "/charts/bar#stacked"
   },
   {
+    "title": "Tooltip follows pointer",
+    "page": "Bar Chart",
+    "section": "charts",
+    "path": "/charts/bar#tooltip-follows-pointer"
+  },
+  {
     "title": "Behaviors",
     "page": "Bar Chart",
     "section": "charts",
@@ -6844,6 +6898,12 @@
     "page": "Line Chart",
     "section": "charts",
     "path": "/charts/line#dots-colors"
+  },
+  {
+    "title": "Dots hollow",
+    "page": "Line Chart",
+    "section": "charts",
+    "path": "/charts/line#dots-hollow"
   },
   {
     "title": "Label",
@@ -7726,6 +7786,12 @@
     "page": "Word Rotate",
     "section": "motion",
     "path": "/motion/word-rotate#default"
+  },
+  {
+    "title": "From above",
+    "page": "Word Rotate",
+    "section": "motion",
+    "path": "/motion/word-rotate#from-above"
   },
   {
     "title": "Wiring",

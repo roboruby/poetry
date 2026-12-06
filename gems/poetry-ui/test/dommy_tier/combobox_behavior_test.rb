@@ -322,5 +322,37 @@ module DommyTier
                    harness.evaluate("window.__events.map((entry) => entry[0])"),
                    "a REAL bubbling change fires on the native select FIRST, then poetry:combobox:change"
     end
+
+    # A combobox named by a label[for] (the form builder's and Field's
+    # shape): the listbox takes the label's words, never the generic list
+    # label or the trigger's text.
+    def test_a_label_for_the_trigger_names_the_listbox
+      html = render_inline(Poetry::Ui::Combobox::Component.new(
+                             id: "framework", name: "framework", placeholder: "Select framework..."
+                           )) do |combobox|
+        combobox.with_item(value: "next.js") { "Next.js" }
+        combobox.with_item(value: "sveltekit") { "SvelteKit" }
+      end.to_html
+      harness = render_in_dommy(%(<label for="framework">Framework you ship with</label>#{html}))
+
+      assert_no_js_errors harness
+      assert_equal ["Framework you ship with", false], listbox_name(harness, "combobox-list")
+
+      open_via_click(harness)
+
+      assert_no_js_errors harness
+      assert_equal ["Framework you ship with", false], listbox_name(harness, "combobox-list")
+    end
+
+    def listbox_name(harness, slot)
+      harness.evaluate(<<~JS)
+        (() => {
+          const list = document.querySelector('[data-slot="#{slot}"]');
+          const ids = (list.getAttribute("aria-labelledby") || "").split(" ").filter(Boolean);
+          return [ids.map((id) => document.getElementById(id).textContent.trim()).join(" "),
+                  list.hasAttribute("aria-label")];
+        })()
+      JS
+    end
   end
 end

@@ -42,6 +42,41 @@ module Poetry
         assert_raises(ArgumentError) { render_inline(WordRotate::Component.new(words: %w[alone])) }
       end
 
+      # The way the next word travels is on the root for the stylesheet:
+      # up, as it always turned, unless direction: says down.
+      def test_word_rotate_says_which_way_the_words_travel
+        render_inline(WordRotate::Component.new(words: %w[faster safer]))
+
+        assert_equal "up", page.find("[data-slot=word-rotate]")["data-direction"]
+
+        render_inline(WordRotate::Component.new(words: %w[faster safer], direction: :down))
+
+        assert_equal "down", page.find("[data-slot=word-rotate]")["data-direction"]
+        assert_raises(ActiveModel::ValidationError, ArgumentError) do
+          render_inline(WordRotate::Component.new(words: %w[faster safer], direction: :sideways))
+        end
+      end
+
+      # The from_above preview shows the headline's words dropping in from
+      # above.
+      def test_the_from_above_preview_turns_its_words_downward
+        render_preview(:from_above, from: WordRotate::Preview)
+        root = page.find("[data-slot=word-rotate]")
+
+        assert_equal "down", root["data-direction"]
+        assert_equal %w[faster safer together], page.all("[data-slot=word-rotate-word]", visible: :all).map(&:text)
+      end
+
+      # The leaving word's state is part of the word's declared surface.
+      def test_word_rotate_declares_the_leaving_state_and_the_direction
+        states = WordRotate::Component.part_definitions.to_h do |part|
+          [part["name"], part["states"].index_by { |state| state["attr"] }]
+        end
+
+        assert_includes states["word-rotate-word"].keys, "data-ending-style"
+        assert_equal %w[up down], states["word-rotate"]["data-direction"]["values"]
+      end
+
       def test_without_motion_nothing_is_wired
         render_inline(Typewriter::Component.new("Still", animate: false))
 

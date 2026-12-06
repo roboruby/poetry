@@ -16,7 +16,7 @@ export default class MagneticController extends Controller {
   static values = {
     // The farthest the layer moves, in pixels.
     strength: { type: Number, default: 8 },
-    // The spring token the pull follows.
+    // The spring the pull follows: a token, or "stiffness damping mass".
     spring: { type: String, default: "snappy" }
   }
 

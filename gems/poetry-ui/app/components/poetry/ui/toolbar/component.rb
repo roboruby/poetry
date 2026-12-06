@@ -30,7 +30,7 @@ module Poetry
           "actions over a surface (table bulk actions, editor strips), never as page navigation.",
           "Compose through the typed slots: with_button (a real poetry Button - tag: :a makes it " \
           "a link), with_input (search/filter - the caret keeps its arrow keys), with_separator " \
-          "(orientation flips automatically).",
+          "(announced as a separator between groups; orientation flips automatically).",
           "label: is the toolbar's accessible name and is required - screen readers announce it " \
           "on entry.",
           "A ToggleGroup composed inside keeps its own arrow navigation (its items rove locally); " \
@@ -43,7 +43,7 @@ module Poetry
 
         renders_many :items,
                      doc: "The control slots: with_button (a real Button - tag: :a makes it a link), with_input " \
-                          "(search/filter), with_separator (its orientation flips automatically).",
+                          "(search/filter), with_separator (role=separator, its orientation flips automatically).",
                      types: {
                        button: {
                          renders: ->(**options) { Poetry::Ui::Button::Component.new(**item_options(options)) },
@@ -53,11 +53,14 @@ module Poetry
                          renders: ->(**options) { Poetry::Ui::Input::Component.new(**item_options(options)) },
                          as: :input
                        },
+                       # A toolbar's separator is a semantic boundary: it is
+                       # announced as a separator, its orientation across the
+                       # strip's, so the groups either side of it read as groups.
                        separator: {
                          renders: lambda { |**options|
                            Poetry::Ui::Separator::Component.new(
                              orientation: orientation == :horizontal ? :vertical : :horizontal,
-                             class: "self-stretch", **options
+                             decorative: false, class: "self-stretch", **options
                            )
                          },
                          as: :separator

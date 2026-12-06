@@ -3,7 +3,7 @@
   <%= element_tag(:div, **content_attributes) do %>
     <div data-slot="autocomplete-list" role="listbox" id="<%= list_id %>"
          class="<%= Poetry::Ui::Command::Style.css(:list) %>"
-         <%= tag.attributes(stimulus_attributes_for(:list)) %>>
+         <%= tag.attributes(list_attributes) %>>
       <% item_models.each_with_index do |item, index| %>
         <%= element_tag(:div, **item_attributes(item, index)) do %>
           <span><%= item.label %></span>

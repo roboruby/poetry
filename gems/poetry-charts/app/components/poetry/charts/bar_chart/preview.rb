@@ -95,6 +95,17 @@ module Poetry
           end
         end
 
+        # The tooltip rides beside the pointer as it moves (follow_pointer:)
+        # instead of sitting beside the hovered bar.
+        def tooltip_follows_pointer
+          render_component(data: DATA, config: ONE, id: "bar-follow") do |chart|
+            chart.with_grid
+            chart.with_x_axis(data_key: :month, tick_formatter: ->(v) { v[0, 3] })
+            chart.with_bar(data_key: :desktop, radius: 8)
+            chart.with_tooltip(hide_label: true, follow_pointer: true)
+          end
+        end
+
         # The full live-window surface in one frame - the client renderer
         # (live:), the zoom drag, the brush strip, and a sync group: the
         # wiring the stimulus contract holds to the DOM. No tick_formatter

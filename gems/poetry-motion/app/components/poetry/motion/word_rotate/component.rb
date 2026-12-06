@@ -9,10 +9,18 @@ module Poetry
       # and a screen reader hears only it. Hover and focus pause it, and it
       # stops after its rounds, back on the first word.
       #
+      # The word leaving carries data-ending-style from its turn until its
+      # transition ends, so a stylesheet can send it on its own path.
+      #
       # @example
       #   Build <%= poetry_word_rotate(words: %w[faster safer together]) %>
+      # @example Words that drop in from above
+      #   Build <%= poetry_word_rotate(words: %w[faster safer together], direction: :down) %>
       class Component < Poetry::Core::Component
         include Poetry::Motion::Options
+
+        # Which way the next word travels as it arrives.
+        DIRECTIONS = %i[up down].freeze
 
         AGENT_RULES = [
           "The first word is the one that counts: it is what renders, what a screen reader hears and " \
@@ -38,10 +46,20 @@ module Poetry
         option :words, :list, required: true, doc: "The words, the first one first."
         option :interval, :integer, default: 2500, doc: "Milliseconds each word shows."
         option :rounds, :integer, default: 1, doc: "How many times it goes through the words; 0 keeps going."
+        option :direction, :symbol, default: :up,
+                                    doc: "Which way the next word travels: up, rising from below, or down, " \
+                                         "dropping in from above while the last one drops out below."
 
-        part "word-rotate", "The cell the words share, sized to the longest"
+        validates :direction, inclusion: { in: DIRECTIONS }
+
+        part "word-rotate", "The cell the words share, sized to the longest",
+             states: {
+               "data-direction" => { condition: "always - the way the next word travels",
+                                     values: DIRECTIONS.map(&:to_s) }
+             }
         part "word-rotate-word", "One word; the active one shows",
-             states: { "data-active" => "the word showing" }
+             states: { "data-active" => "the word showing",
+                       "data-ending-style" => "the word leaving, from its turn until its transition ends" }
 
         def before_render
           raise ArgumentError, "word_rotate needs at least two words:" if Array(words).size < 2
@@ -60,6 +78,10 @@ module Poetry
             safe_join([content_tag(:span, Array(words).first, class: css(:reader)),
                        content_tag(:span, safe_join(stack), "aria-hidden" => "true", class: css(:stack))])
           end
+        end
+
+        def root_attributes
+          super({ "data-direction" => direction })
         end
       end
     end

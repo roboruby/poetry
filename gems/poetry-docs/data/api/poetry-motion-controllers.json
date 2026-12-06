@@ -62,7 +62,7 @@
             {
               "name": "}",
               "types": [
-                "{ duration?: string|number, easing?: string, spring?: string, delay?: number "
+                "{ duration?: string|number, easing?: string, spring?: string|Object, delay?: number "
               ],
               "text": "options"
             }
@@ -108,7 +108,7 @@
             {
               "name": "}",
               "types": [
-                "{ duration?: string|number, easing?: string, spring?: string, delay?: number, entrance?: boolean "
+                "{ duration?: string|number, easing?: string, spring?: string|Object, delay?: number, entrance?: boolean "
               ],
               "text": "[options]"
             }
@@ -210,7 +210,7 @@
               "types": [
                 "{ axis?: \"x\"|\"y\", bounds?: { left?: number, right?: number, top?: number, bottom?: number "
               ],
-              "text": "onMove?: (offset: { x: number, y: number }) => void, onEnd?: (offset: { x: number, y: number }) => boolean|void, spring?: string }} [options]"
+              "text": "onMove?: (offset: { x: number, y: number }) => void, onEnd?: (offset: { x: number, y: number }) => boolean|void, spring?: string|Object }} [options]"
             }
           ],
           "return": {
@@ -480,7 +480,7 @@
       "path": "@poetry/motion/behaviors/spring",
       "type": "module",
       "superclass": null,
-      "docstring": "useSpring: a value that springs to each new target, interrupted and\nretargeted without a jump, written to one CSS property (a custom\nproperty or an individual transform like `scale`). Under reduced motion\nset() writes the target at once. Teardown removes the property, so the\nelement returns to its own style.\n\nA value with no unit goes to the engine as the number it is: a numeric\nstring is no value to the engine, and the property would land on its\ntarget in one frame. The engine reads a property the element does not\ncarry yet as 0, so a property that rests anywhere else (a scale of 1)\nsays so with `from`, and the first spring starts there.",
+      "docstring": "useSpring: a value that springs to each new target, interrupted and\nretargeted without a jump, written to one CSS property (a custom\nproperty or an individual transform like `scale`). Under reduced motion\nset() writes the target at once. Teardown removes the property, so the\nelement returns to its own style.\n\nA value with no unit goes to the engine as the number it is: a numeric\nstring is no value to the engine, and the property would land on its\ntarget in one frame. The engine reads a property the element does not\ncarry yet as 0, so a property that rests anywhere else (a scale of 1)\nsays so with `from`, and the first spring starts there.\n\n`spring` is a token's name (\"snappy\", the default) or the spring's own\nnumbers, `{ stiffness: 300, damping: 60, mass: 1 }` (mass 1 when left\nout) or \"300 60 1\", read by the motion policy as a token is.",
       "examples": [],
       "file": "app/javascript/poetry/motion/behaviors/spring.js",
       "methods": [
@@ -515,9 +515,9 @@
             {
               "name": "}",
               "types": [
-                "{ spring?: string, unit?: string, from?: number "
+                "{ spring?: string|Object, unit?: string, from?: number "
               ],
-              "text": "[options] `from` is where the property rests before the first set (what the stylesheet falls back to); left out, the first spring starts from 0"
+              "text": "[options] `spring` is a token's name or `{ stiffness, damping, mass }`; `from` is where the property rests before the first set (what the stylesheet falls back to); left out, the first spring starts from 0"
             }
           ],
           "return": {
@@ -528,7 +528,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/motion/behaviors/spring.js",
-          "line": 26
+          "line": 31
         }
       ],
       "constants": []
@@ -572,7 +572,7 @@
             {
               "name": "}",
               "types": [
-                "{ step?: number, duration?: string|number, easing?: string, spring?: string, entrance?: boolean "
+                "{ step?: number, duration?: string|number, easing?: string, spring?: string|Object, entrance?: boolean "
               ],
               "text": "[options]"
             }
@@ -941,15 +941,15 @@
           "name": "spring",
           "scope": "class",
           "group": null,
-          "signature": "spring(name)",
-          "docstring": "A spring token as the engine's spring options.",
+          "signature": "spring(value)",
+          "docstring": "A spring as the engine's spring options: a token's name, or the spring's\nown numbers, either in the token's shape (\"100 60 1\", stiffness, damping\nand mass, as the server writes a spring given as numbers) or as an\nobject ({ stiffness: 100, damping: 60 }, mass 1 when left out).\nStiffness and mass are above 0 and damping 0 or more, as in a token.",
           "params": [
             {
-              "name": "name",
+              "name": "}",
               "types": [
-                "string"
+                "string|{stiffness: number, damping: number, mass?: number"
               ],
-              "text": "\"gentle\", \"snappy\" or \"bouncy\""
+              "text": "value \"gentle\", \"snappy\", \"bouncy\", \"100 60 1\" or the numbers"
             }
           ],
           "return": {
@@ -960,7 +960,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/motion/policy.js",
-          "line": 212
+          "line": 217
         },
         {
           "name": "configureEngine",
@@ -985,7 +985,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/motion/policy.js",
-          "line": 228
+          "line": 251
         },
         {
           "name": "installPolicy",
@@ -1002,7 +1002,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/motion/policy.js",
-          "line": 241
+          "line": 264
         }
       ],
       "constants": []
@@ -1101,7 +1101,7 @@
       "path": "poetry--motion--dock",
       "type": "controller",
       "superclass": null,
-      "docstring": "Dock: the items nearest a fine pointer swell, each by how close it is,\nand settle back when the pointer leaves - the magnifying launcher. Each\nitem springs its own --dock-scale; the motion stylesheet scales it from\nthe edge the dock sits on, so the layout never reflows. Touch, coarse\npointers and reduced motion leave the items still.\n\n**Values**:\n- `magnification` (Number, default: 1.5): The scale of the item right under the pointer.\n- `distance` (Number, default: 120): How far, in pixels, the swell reaches from the pointer.\n- `spring` (String, default: \"snappy\"): The spring token the items follow.",
+      "docstring": "Dock: the items nearest a fine pointer swell, each by how close it is,\nand settle back when the pointer leaves - the magnifying launcher. Each\nitem springs its own --dock-scale; the motion stylesheet scales it from\nthe edge the dock sits on, so the layout never reflows. Touch, coarse\npointers and reduced motion leave the items still.\n\n**Values**:\n- `magnification` (Number, default: 1.5): The scale of the item right under the pointer.\n- `distance` (Number, default: 120): How far, in pixels, the swell reaches from the pointer.\n- `spring` (String, default: \"snappy\"): The spring the items follow: a token, or \"stiffness damping mass\".",
       "examples": [],
       "file": "app/javascript/poetry/motion/dock_controller.js",
       "methods": [
@@ -1146,7 +1146,7 @@
       "path": "poetry--motion--draggable",
       "type": "controller",
       "superclass": null,
-      "docstring": "Draggable: the content follows a drag, within its parent's box when\nbounded, and springs home on release unless snap-back is off. Dragging\nis direct manipulation, so it works under reduced motion; only the\nspring home is skipped there. The server renders the content in place,\nwhich is where teardown puts it back.\n\n**Values**:\n- `axis` (String): \"x\" or \"y\" locks the drag to one axis; blank drags freely.\n- `bounded` (Boolean, default: false): Keeps the drag inside the parent's box.\n- `snapBack` (Boolean, default: true): Springs home on release; false leaves it where it was dropped.\n- `spring` (String, default: \"snappy\"): The spring token the return follows.",
+      "docstring": "Draggable: the content follows a drag, within its parent's box when\nbounded, and springs home on release unless snap-back is off. Dragging\nis direct manipulation, so it works under reduced motion; only the\nspring home is skipped there. The server renders the content in place,\nwhich is where teardown puts it back.\n\n**Values**:\n- `axis` (String): \"x\" or \"y\" locks the drag to one axis; blank drags freely.\n- `bounded` (Boolean, default: false): Keeps the drag inside the parent's box.\n- `snapBack` (Boolean, default: true): Springs home on release; false leaves it where it was dropped.\n- `spring` (String, default: \"snappy\"): The spring the return follows: a token, or \"stiffness damping mass\".",
       "examples": [],
       "file": "app/javascript/poetry/motion/draggable_controller.js",
       "methods": [
@@ -1281,7 +1281,7 @@
       "path": "poetry--motion--magnetic",
       "type": "controller",
       "superclass": null,
-      "docstring": "Magnetic: the inner layer leans a few pixels toward a fine pointer over\nit and springs home when the pointer leaves, through --magnet-x and\n--magnet-y. The wrapped control never moves its hit area or its focus;\nonly the layer that draws it shifts. Touch and reduced motion leave it\nstill.\n\n**Targets**: `layer`\n\n**Values**:\n- `strength` (Number, default: 8): The farthest the layer moves, in pixels.\n- `spring` (String, default: \"snappy\"): The spring token the pull follows.",
+      "docstring": "Magnetic: the inner layer leans a few pixels toward a fine pointer over\nit and springs home when the pointer leaves, through --magnet-x and\n--magnet-y. The wrapped control never moves its hit area or its focus;\nonly the layer that draws it shifts. Touch and reduced motion leave it\nstill.\n\n**Targets**: `layer`\n\n**Values**:\n- `strength` (Number, default: 8): The farthest the layer moves, in pixels.\n- `spring` (String, default: \"snappy\"): The spring the pull follows: a token, or \"stiffness damping mass\".",
       "examples": [],
       "file": "app/javascript/poetry/motion/magnetic_controller.js",
       "methods": [
@@ -1379,7 +1379,7 @@
       "path": "poetry--motion--number-ticker",
       "type": "controller",
       "superclass": null,
-      "docstring": "Number ticker: counts up to a number the server already rendered. The\nvisible digits are aria-hidden; a screen reader reads the final number\nbeside them. The count springs from `from` to `value`, formatted with\nIntl.NumberFormat, and the server's own text comes back when it lands,\nat teardown and before Turbo caches the page. Reduced motion, a cache\npreview and a restore visit show the final number at once.\n\n**Targets**: `display`\n\n**Values**:\n- `value` (Number): The final number, already rendered by the server.\n- `from` (Number, default: 0): Where the count starts.\n- `locale` (String): The locale for Intl.NumberFormat; the page's when blank.\n- `format` (Object): Intl.NumberFormat options, as the server formatted the final number.\n- `spring` (String, default: \"gentle\"): The spring token the count follows.\n- `trigger` (String, default: \"in_view\"): When the count starts: \"load\" or \"in_view\".\n- `delay` (Number, default: 0): Milliseconds to wait before counting.\n- `animate` (Boolean, default: true): false renders the final number with no count.",
+      "docstring": "Number ticker: counts up to a number the server already rendered. The\nvisible digits are aria-hidden; a screen reader reads the final number\nbeside them. The count springs from `from` to `value`, formatted with\nIntl.NumberFormat, and the server's own text comes back when it lands,\nat teardown and before Turbo caches the page. Reduced motion, a cache\npreview and a restore visit show the final number at once.\n\n**Targets**: `display`\n\n**Values**:\n- `value` (Number): The final number, already rendered by the server.\n- `from` (Number, default: 0): Where the count starts.\n- `locale` (String): The locale for Intl.NumberFormat; the page's when blank.\n- `format` (Object): Intl.NumberFormat options, as the server formatted the final number.\n- `spring` (String, default: \"gentle\"): The spring the count follows: a token, or \"stiffness damping mass\".\n- `trigger` (String, default: \"in_view\"): When the count starts: \"load\" or \"in_view\".\n- `delay` (Number, default: 0): Milliseconds to wait before counting.\n- `animate` (Boolean, default: true): false renders the final number with no count.",
       "examples": [],
       "file": "app/javascript/poetry/motion/number_ticker_controller.js",
       "methods": [
@@ -1773,7 +1773,7 @@
       "path": "poetry--motion--tilt-card",
       "type": "controller",
       "superclass": null,
-      "docstring": "Tilt card: the inner layer leans toward a fine pointer and springs back\nflat when it leaves. Two custom properties, --tilt-x and --tilt-y, carry\nthe angles; the motion stylesheet rotates the layer, never the outer\nelement. Touch, coarse pointers and reduced motion leave it flat.\n\n**Targets**: `layer`\n\n**Values**:\n- `max` (Number, default: 8): The largest lean, in degrees.\n- `spring` (String, default: \"snappy\"): The spring token the lean follows.\n- `animate` (Boolean, default: true): false leaves the card flat.",
+      "docstring": "Tilt card: the inner layer leans toward a fine pointer and springs back\nflat when it leaves. Two custom properties, --tilt-x and --tilt-y, carry\nthe angles; the motion stylesheet rotates the layer, never the outer\nelement. Touch, coarse pointers and reduced motion leave it flat.\n\n**Targets**: `layer`\n\n**Values**:\n- `max` (Number, default: 8): The largest lean, in degrees.\n- `spring` (String, default: \"snappy\"): The spring the lean follows: a token, or \"stiffness damping mass\".\n- `animate` (Boolean, default: true): false leaves the card flat.",
       "examples": [],
       "file": "app/javascript/poetry/motion/tilt_card_controller.js",
       "methods": [
@@ -1863,7 +1863,7 @@
       "path": "poetry--motion--word-rotate",
       "type": "controller",
       "superclass": null,
-      "docstring": "Word rotate: the words sit stacked in one cell, the first one showing,\nand the controller moves data-active from word to word; the motion\nstylesheet slides them. Hover and focus pause it. It stops after its\nrounds, back on the first word, which is also what a screen reader\nhears and what teardown, the Turbo cache and reduced motion show.\n\n**Targets**: `word`\n\n**Values**:\n- `interval` (Number, default: 2500): Milliseconds each word shows.\n- `rounds` (Number, default: 1): How many times it goes through the words; 0 keeps going.\n- `animate` (Boolean, default: true): false leaves the first word showing.",
+      "docstring": "Word rotate: the words sit stacked in one cell, the first one showing,\nand the controller moves data-active from word to word; the motion\nstylesheet slides them. Hover and focus pause it. It stops after its\nrounds, back on the first word, which is also what a screen reader\nhears and what teardown, the Turbo cache and reduced motion show.\n\nThe word leaving carries data-ending-style, Poetry's exit state, from\nits turn until its longest transition has run (the declared time read\nonce the state is on, so a stylesheet that slows the exit is waited\nout), and a stylesheet can send it on its own path.\n\n**Targets**: `word`\n\n**Values**:\n- `interval` (Number, default: 2500): Milliseconds each word shows.\n- `rounds` (Number, default: 1): How many times it goes through the words; 0 keeps going.\n- `animate` (Boolean, default: true): false leaves the first word showing.",
       "examples": [],
       "file": "app/javascript/poetry/motion/word_rotate_controller.js",
       "methods": [
@@ -1882,7 +1882,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/motion/word_rotate_controller.js",
-          "line": 31
+          "line": 37
         },
         {
           "name": "disconnect",
@@ -1899,7 +1899,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/motion/word_rotate_controller.js",
-          "line": 63
+          "line": 85
         }
       ],
       "constants": []

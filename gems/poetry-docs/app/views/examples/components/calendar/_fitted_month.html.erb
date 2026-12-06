@@ -1,0 +1,7 @@
+<%# fixed_weeks: false draws only the weeks the month needs; weekday_format:
+    :narrow draws one-letter weekdays (each header still named by the full
+    day); outside_days: :disabled takes the neighbouring months' days out of
+    reach; heading_level: :h2 puts the month in the page's outline. %>
+<%= poetry_calendar(month: "2026-06-01", selected: "2026-06-12", today: "2026-06-15",
+                    fixed_weeks: false, weekday_format: :narrow, outside_days: :disabled,
+                    heading_level: :h2, class: "rounded-md border") %>

@@ -72,6 +72,16 @@ module Poetry
           assert_equal ["true", nil, nil, nil], said
         end
 
+        # The group a reader enters says the field is unavailable.
+        def test_a_disabled_field_disables_its_group
+          groups = [{ disabled: true }, {}].map do |states|
+            group = field(name: "q", **states).at_css('[role="group"]')
+            [group["data-slot"], group["aria-disabled"]]
+          end
+
+          assert_equal [%w[number-field-group true], ["number-field-group", nil]], groups
+        end
+
         def test_a_value_is_a_number_or_text_that_reads_as_one
           given = [5, "-2.5", BigDecimal("3.5"), 7.0, 1e20]
           written = given.map { |value| inputs(field(name: "q", value: value)).last["value"] }
@@ -100,6 +110,28 @@ module Poetry
             button.to_h.values_at("aria-controls", "tabindex")
           end)
           assert_equal([1, 2], steppers.map { |button| button.css("svg > *").size }, "a minus, then a plus")
+        end
+
+        # Three fields' steppers read apart: each is named after its field.
+        def test_the_steppers_are_named_after_the_field_they_belong_to
+          names = [{ label: "Quantity" }, { label: "Seats", disabled: true }].map do |given|
+            field(name: "q", **given).css("button").map { |button| button["aria-label"] }
+          end
+
+          assert_equal [["Decrease Quantity", "Increase Quantity"], ["Decrease Seats", "Increase Seats"]], names
+        end
+
+        # A Field's label or a Label pointing at the input is read by the
+        # controller, which fills these templates with it.
+        def test_the_controller_is_handed_the_steppers_names_to_fill_with_the_label
+          templates = JSON.parse(field(name: "q")["#{VALUE}stepper-labels-value"])
+          filled = templates.transform_values { |template| template.sub("%{label}", "Guests") } # rubocop:disable Style/FormatStringToken
+
+          assert_equal %w[increment decrement], templates.keys
+          assert_equal(%w[increment decrement].to_h do |direction|
+            [direction, I18n.t("poetry.number_field.#{direction}_field", label: "Guests")]
+          end, filled)
+          assert_equal "Increase Guests", filled["increment"]
         end
 
         # The browser holds what is typed to the hidden input's step.

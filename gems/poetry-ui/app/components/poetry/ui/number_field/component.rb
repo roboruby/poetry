@@ -55,6 +55,9 @@ module Poetry
               value :wheel, if: :wheel
               value :format, from: :format_json, if: -> { number_format.present? }
               value :locale, if: -> { locale.present? }
+              # The steppers' localized names around the field's name, which
+              # the controller reads from the input's label on connect.
+              value :stepper_labels, from: :stepper_labels_json
             end
           end
           on :input do
@@ -243,11 +246,13 @@ module Poetry
         # The stepper Buttons (ghost, icon-xs, InputGroup's tiny-button
         # chrome): tabindex -1 keeps them off the Tab order - keyboard
         # users step on the input. aria-hidden is deliberately NOT applied,
-        # so touch screen readers can still activate them.
+        # so touch screen readers can still activate them. Each is named
+        # after the field ("Increase Quantity"): from label: here, from a
+        # Field's or a Label's label by the controller.
         # @api private
         def stepper(direction)
           group_tool_button(slot: "number-field-#{direction}",
-                            label: t("poetry.number_field.#{direction}"),
+                            label: stepper_label(direction),
                             wiring: stimulus_attributes_for(direction))
         end
 
@@ -291,6 +296,21 @@ module Poetry
         def small_step_number = number(small_step)
         # The format options as JSON.
         def format_json = number_format.to_json
+
+        # A stepper's name: with the field's label: when there is one.
+        def stepper_label(direction)
+          return t("poetry.number_field.#{direction}") if label.blank?
+
+          t("poetry.number_field.#{direction}_field", label: label)
+        end
+
+        # The steppers' name templates as JSON, each keeping its %{label}
+        # for the controller to fill.
+        def stepper_labels_json
+          %i[increment decrement].to_h do |direction|
+            [direction, t("poetry.number_field.#{direction}_field", label: "%{label}")] # rubocop:disable Style/FormatStringToken
+          end.to_json
+        end
 
         private :input_attributes, :hidden_attributes, :stepper, :stepper_icon
       end

@@ -117,14 +117,15 @@ module Poetry
         option :required, :boolean, default: false,
                                     doc: "aria-required on the ROOT only - never native required on the hidden " \
                                          "inputs (constraint-validation focus would land on an aria-hidden input)."
-        option :disabled, :boolean, default: false, doc: "Disables every item (root-level)."
+        option :disabled, :boolean, default: false,
+                                    doc: "Disables every item and marks the group itself aria-disabled."
         option :loop, :boolean, default: true, doc: "Arrow-key navigation wraps at the ends."
         option :orientation, :symbol, default: :both,
                                       doc: "Keyboard axis: :both allows all four arrows (the standard radio " \
                                            "pattern); :vertical/:horizontal restrict the axis. No visual effect."
         option :invalid, :boolean, default: false,
-                                   doc: "aria-invalid on the items (the destructive ring) - set by Field/FormBuilder " \
-                                        "from model errors."
+                                   doc: "aria-invalid on the group and on every item (the destructive ring) - set by " \
+                                        "Field/FormBuilder from model errors."
         option :label, :string,
                doc: "The group accessible name -> aria-label (or wire aria-labelledby yourself) - REQUIRED: an " \
                     "unlabelled radiogroup fails the audit."
@@ -192,7 +193,13 @@ module Poetry
           }
           attrs["aria-required"] = true if required
           attrs["aria-label"] = label if label.present?
-          attrs["data-disabled"] = "" if disabled
+          # The group states its own invalid and disabled states as well as
+          # each item's, so a screen reader entering it hears them once.
+          attrs["aria-invalid"] = "true" if invalid
+          if disabled
+            attrs["aria-disabled"] = "true"
+            attrs["data-disabled"] = ""
+          end
           super(attrs)
         end
 

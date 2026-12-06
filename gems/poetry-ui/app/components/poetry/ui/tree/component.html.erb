@@ -12,10 +12,11 @@
           <% else %>
             <span class="<%= css(:toggle_spacer) %>" aria-hidden="true"></span>
           <% end %>
+          <%# The label carries the id the row and its toggle are named by. %>
           <% if row.href.present? && !row.disabled %>
-            <a href="<%= row.href %>" data-slot="tree-item-label" class="<%= css(:label) %>" tabindex="-1"><%= row.text %></a>
+            <a href="<%= row.href %>" id="<%= label_id(index) %>" data-slot="tree-item-label" class="<%= css(:label) %>" tabindex="-1"><%= row.text %></a>
           <% else %>
-            <span data-slot="tree-item-label" class="<%= css(:label) %>"><%= row.text %></span>
+            <span id="<%= label_id(index) %>" data-slot="tree-item-label" class="<%= css(:label) %>"><%= row.text %></span>
           <% end %>
         </span>
       <% end %>

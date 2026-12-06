@@ -36,7 +36,7 @@ module Poetry
               value :axis, from: :axis_name, unless: -> { axis == :both }
               value :bounded, if: :bounded
               value :snap_back, false, unless: :snap_back
-              value :spring
+              value :spring, from: :spring_value
             end
           end
         end

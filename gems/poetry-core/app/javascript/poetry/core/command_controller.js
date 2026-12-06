@@ -10,6 +10,7 @@ const GROUP_SELECTOR = '[data-slot="command-group"], [data-slot="combobox-group"
 const SEPARATOR_SELECTOR = '[data-slot="command-separator"], [data-slot="combobox-separator"]'
 const EMPTY_SELECTOR = '[data-slot="command-empty"], [data-slot="combobox-empty"]'
 const STATUS_SELECTOR = '[data-slot="command-status"], [data-slot="combobox-status"]'
+const CLEAR_SELECTOR = '[data-slot="command-clear"]'
 
 const EVENT_PREFIX = "poetry:command"
 
@@ -92,6 +93,8 @@ export default class CommandController extends Controller {
     } else {
       this.#seat({ silent: true })
     }
+
+    this.#syncClear()
 
     // Portal delegation: Stimulus scopes
     // data-actions to the controller's subtree, so the per-item
@@ -180,6 +183,8 @@ export default class CommandController extends Controller {
    * configured).
    */
   filterInput() {
+    this.#syncClear()
+
     if (this.debounceValue <= 0) {
       this.#pass()
       return
@@ -316,7 +321,55 @@ export default class CommandController extends Controller {
     if (!input) return
 
     input.value = ""
+    this.#syncClear()
     this.#pass({ silent: true })
+  }
+
+  // --- the clear button (show_clear:) ---
+
+  /**
+   * The clear button's pointerdown action: keeps focus in the input (on
+   * a phone, the keyboard stays up); the click that follows clears.
+   *
+   * @param {PointerEvent} event
+   */
+  holdFocus(event) {
+    event.preventDefault()
+    this.#input()?.focus()
+  }
+
+  /**
+   * The clear button's click action: empties the input with a real input
+   * event, so the filter pass and any live-search listener run as they do
+   * for typing, and puts focus back in it. A no-op while the input is
+   * disabled.
+   *
+   * @param {MouseEvent} event
+   */
+  clear(event) {
+    event.preventDefault()
+
+    const input = this.#input()
+
+    if (!input || input.disabled) return
+
+    if (input.value !== "") {
+      input.value = ""
+      input.dispatchEvent(new Event("input", { bubbles: true }))
+    }
+
+    this.#syncClear()
+    input.focus()
+  }
+
+  /**
+   * Shows the clear button while the input holds text and hides it while
+   * the input is empty; a palette without one is left alone.
+   */
+  #syncClear() {
+    const clear = this.element.querySelector(CLEAR_SELECTOR)
+
+    if (clear) clear.hidden = (this.#input()?.value ?? "") === ""
   }
 
   // --- the pass ---

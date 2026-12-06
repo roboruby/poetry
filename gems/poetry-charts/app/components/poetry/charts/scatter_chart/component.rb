@@ -201,10 +201,27 @@ module Poetry
         # The default margin - a slim, even inset on all sides.
         MARGIN = { top: 5, right: 5, bottom: 5, left: 5 }.freeze
 
-        # The margin option merged over the defaults.
+        # The margin option merged over the defaults. The last x tick sits
+        # on the plot's right edge with its label centred there, so a right
+        # side the caller left out grows to hold half that label (the
+        # estimate of Poetry::Charts::EdgeTickRoom); the y axis strip
+        # already leaves room on the left.
         # @api private
         def margins
-          @margins ||= MARGIN.merge((margin || {}).to_h.symbolize_keys)
+          @margins ||= begin
+            given = (margin || {}).to_h.symbolize_keys
+            merged = MARGIN.merge(given)
+            merged[:right] = last_tick_room unless given.key?(:right)
+            merged
+          end
+        end
+
+        # The right margin that holds half the last x tick label, never
+        # less than the default.
+        # @api private
+        def last_tick_room
+          half = tick_label(x_ticks.last).length * EdgeTickRoom::EDGE_LABEL_CHAR_WIDTH / 2.0
+          [MARGIN[:right], half.ceil].max
         end
 
         # The plot rect's left edge, inset for the y axis (a scatter chart
@@ -391,7 +408,7 @@ module Poetry
           Geometry.js_number(tick.to_f)
         end
 
-        private :x_axis_config, :y_axis_config, :z_axis_config, :grid_config, :margins, :plot_left
+        private :x_axis_config, :y_axis_config, :z_axis_config, :grid_config, :margins, :last_tick_room, :plot_left
         private :plot_right, :plot_top, :plot_bottom, :rows, :axis_values, :x_ticks, :y_ticks, :nice_ticks, :x_scale
         private :y_scale, :z_scale, :point_radius, :points, :axis_label, :coordinates_json, :tooltip_layer_component
         private :svg_label, :ref_x_pixel, :ref_y_pixel, :ref_plot, :tick_label

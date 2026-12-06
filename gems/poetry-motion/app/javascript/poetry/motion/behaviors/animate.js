@@ -12,7 +12,7 @@ import { duration, easing, spring, prefersReducedMotion, entranceAllowed, track,
  * The engine transition for poetry's options: token names for duration,
  * easing and spring, milliseconds for a delay.
  *
- * @param {{ duration?: string|number, easing?: string, spring?: string, delay?: number }} options
+ * @param {{ duration?: string|number, easing?: string, spring?: string|Object, delay?: number }} options
  * @returns {Object}
  */
 export function transitionFor(options = {}) {
@@ -32,7 +32,7 @@ export function transitionFor(options = {}) {
  * @param {Object} controller - the Stimulus controller instance
  * @param {HTMLElement} element - the element to animate
  * @param {Object<string, Array>} keyframes - property => values, ending at the element's own style
- * @param {{ duration?: string|number, easing?: string, spring?: string, delay?: number, entrance?: boolean }} [options]
+ * @param {{ duration?: string|number, easing?: string, spring?: string|Object, delay?: number, entrance?: boolean }} [options]
  * @returns {{ finished: Promise<void>, stop: () => void }}
  */
 export function useAnimate(controller, element, keyframes, options = {}) {

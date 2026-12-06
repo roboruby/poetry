@@ -1,5 +1,8 @@
 import { Controller } from "@hotwired/stimulus"
 
+// Pixels between the pointer and the box that follows it.
+const POINTER_GAP = 10
+
 /**
  * The chart tooltip engine: ZERO chart math in the
  * browser. The server embeds per-category pixel centers, per-series pixel
@@ -9,6 +12,11 @@ import { Controller } from "@hotwired/stimulus"
  * reflects data-active onto the marked cells/dots. Keyboard access is
  * the accessibility-layer floor: the SVG is focusable, arrows walk the
  * categories, Escape dismisses.
+ *
+ * With followPointer the box rides beside the pointer while one moves
+ * over the chart, flipping to the pointer's other side at the
+ * container's edge; the keyboard, focus and a synced chart still place
+ * it beside the active category.
  */
 export default class ChartTooltipController extends Controller {
   // The events this controller dispatches (manifest surface;
@@ -18,7 +26,9 @@ export default class ChartTooltipController extends Controller {
   static targets = ["svg", "tooltip", "data"]
   static values = {
     // The sync group id; charts sharing one follow each other's active index.
-    sync: String
+    sync: String,
+    // Places the box beside the pointer instead of beside the active category.
+    followPointer: Boolean
   }
 
   /**
@@ -74,6 +84,7 @@ export default class ChartTooltipController extends Controller {
    * @param {PointerEvent} event
    */
   move(event) {
+    this.pointer = this.followPointerValue ? { x: event.clientX, y: event.clientY } : null
     if (this.layout === "polar") return
 
     const rect = this.svgTarget.getBoundingClientRect()
@@ -129,6 +140,7 @@ export default class ChartTooltipController extends Controller {
     }
 
     event.preventDefault()
+    this.pointer = null
     this.show(index)
   }
 
@@ -146,7 +158,9 @@ export default class ChartTooltipController extends Controller {
 
   /** The SVG's focus action: entering by keyboard shows the first category. */
   focus() {
-    if (this.activeIndex == null) this.show(0)
+    if (this.activeIndex != null) return
+    this.pointer = null
+    this.show(0)
   }
 
   /** The SVG's blur action: dismisses. */
@@ -160,6 +174,7 @@ export default class ChartTooltipController extends Controller {
    */
   leave() {
     this.activeIndex = null
+    this.pointer = null
     this.tooltipTarget.hidden = true
     this.#reflect(null)
     this.#cursor(null)
@@ -262,7 +277,8 @@ export default class ChartTooltipController extends Controller {
 
   // Place the box near the active category: beside the column (vertical)
   // or beside the bar (horizontal), clamped inside the container and
-  // flipped when it would overflow the right edge.
+  // flipped when it would overflow the right edge. With followPointer and
+  // a pointer over the chart, beside the pointer instead.
   #position(index) {
     const rect = this.svgTarget.getBoundingClientRect()
     if (!rect.width || !rect.height) return
@@ -273,6 +289,11 @@ export default class ChartTooltipController extends Controller {
     const container = this.element.closest("[data-chart]") ?? this.element
     const containerRect = container.getBoundingClientRect()
     const tooltip = this.tooltipTarget
+
+    if (this.followPointerValue && this.pointer) {
+      this.#positionAtPointer(containerRect)
+      return
+    }
 
     const tops = Object.values(this.series)
       .map((extents) => extents[index])
@@ -301,6 +322,31 @@ export default class ChartTooltipController extends Controller {
     if (left + width > containerRect.width) left = left - width - 24
     left = Math.max(0, left)
     top = Math.max(0, Math.min(top - height / 2, containerRect.height - height))
+
+    tooltip.style.left = `${Math.round(left)}px`
+    tooltip.style.top = `${Math.round(top)}px`
+  }
+
+  /**
+   * Beside the pointer: below and to the right of it by POINTER_GAP,
+   * flipped to its left or above it where the box would cross the
+   * container's right or bottom edge, and kept inside the container.
+   *
+   * @param {DOMRect} containerRect the chart container's box
+   */
+  #positionAtPointer(containerRect) {
+    const tooltip = this.tooltipTarget
+    const width = tooltip.offsetWidth
+    const height = tooltip.offsetHeight
+    const x = this.pointer.x - containerRect.left
+    const y = this.pointer.y - containerRect.top
+
+    let left = x + POINTER_GAP
+    let top = y + POINTER_GAP
+    if (left + width > containerRect.width) left = x - width - POINTER_GAP
+    if (top + height > containerRect.height) top = y - height - POINTER_GAP
+    left = Math.max(0, Math.min(left, containerRect.width - width))
+    top = Math.max(0, Math.min(top, containerRect.height - height))
 
     tooltip.style.left = `${Math.round(left)}px`
     tooltip.style.top = `${Math.round(top)}px`

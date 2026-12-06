@@ -68,7 +68,7 @@
       "spring": {
         "type": "String",
         "default": "snappy",
-        "doc": "The spring token the items follow."
+        "doc": "The spring the items follow: a token, or \"stiffness damping mass\"."
       }
     },
     "methods": [
@@ -102,7 +102,7 @@
       "spring": {
         "type": "String",
         "default": "snappy",
-        "doc": "The spring token the return follows."
+        "doc": "The spring the return follows: a token, or \"stiffness damping mass\"."
       }
     },
     "methods": [
@@ -181,7 +181,7 @@
       "spring": {
         "type": "String",
         "default": "snappy",
-        "doc": "The spring token the pull follows."
+        "doc": "The spring the pull follows: a token, or \"stiffness damping mass\"."
       }
     },
     "methods": [
@@ -242,7 +242,7 @@
       "spring": {
         "type": "String",
         "default": "gentle",
-        "doc": "The spring token the count follows."
+        "doc": "The spring the count follows: a token, or \"stiffness damping mass\"."
       },
       "trigger": {
         "type": "String",
@@ -449,7 +449,7 @@
       "spring": {
         "type": "String",
         "default": "snappy",
-        "doc": "The spring token the lean follows."
+        "doc": "The spring the lean follows: a token, or \"stiffness damping mass\"."
       },
       "animate": {
         "type": "Boolean",
@@ -505,7 +505,7 @@
     }
   },
   "poetry--motion--word-rotate": {
-    "doc": "Word rotate: the words sit stacked in one cell, the first one showing, and the controller moves data-active from word to word; the motion stylesheet slides them. Hover and focus pause it. It stops after its rounds, back on the first word, which is also what a screen reader hears and what teardown, the Turbo cache and reduced motion show.",
+    "doc": "Word rotate: the words sit stacked in one cell, the first one showing, and the controller moves data-active from word to word; the motion stylesheet slides them. Hover and focus pause it. It stops after its rounds, back on the first word, which is also what a screen reader hears and what teardown, the Turbo cache and reduced motion show.\n\nThe word leaving carries data-ending-style, Poetry's exit state, from its turn until its longest transition has run (the declared time read once the state is on, so a stylesheet that slows the exit is waited out), and a stylesheet can send it on its own path.",
     "targets": [
       "word"
     ],

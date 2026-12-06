@@ -35,6 +35,8 @@ module Poetry
           "name: is REQUIRED - the chosen date posts as an ISO string (the Calendar's hidden input).",
           "value: preselects a date (a Date or ISO string) - the trigger shows it formatted, no JS needed.",
           "min:/max: bound the selectable range; the label + placeholder are the trigger's text.",
+          "today:, heading_level:, fixed_weeks:, weekday_format: and outside_days: forward to the Calendar as " \
+          "they are (today: pins the marked day; without it the browser's local date is marked).",
           "key:/id: forwards to the composed Popover - a keyed DatePicker renders cache-stable popover ids.",
           "variant: :input renders a text field with a calendar button - typed parseable dates " \
           "re-select the calendar; single mode only.",
@@ -78,6 +80,23 @@ module Poetry
                                          doc: "Forwarded to the wrapped Calendar: :dropdown swaps the caption for " \
                                               "month + year selects (the date-of-birth recipe - min:/max: bound the " \
                                               "year list)."
+        option :heading_level, :symbol,
+               doc: "Forwarded to the wrapped Calendar: renders its month caption as this heading element " \
+                    "(:h2 to :h6); unset, the caption is a plain div."
+        option :fixed_weeks, :boolean, default: true,
+                                       doc: "Forwarded to the wrapped Calendar: six weeks in every month, or " \
+                                            "false for only the weeks the month needs (four to six)."
+        option :weekday_format, :symbol, default: :short,
+                                         doc: "Forwarded to the wrapped Calendar: :short (two-letter weekday " \
+                                              "labels) or :narrow (one letter); the headers keep the full day " \
+                                              "name for assistive technology either way."
+        option :outside_days, :symbol, default: :selectable,
+                                       doc: "Forwarded to the wrapped Calendar: :selectable keeps the " \
+                                            "neighbouring months' days live, :disabled draws them disabled."
+
+        validates :heading_level, inclusion: { in: Poetry::Ui::Calendar::Component::HEADINGS }, allow_nil: true
+        validates :weekday_format, inclusion: { in: Poetry::Ui::Calendar::Component::WEEKDAY_FORMATS }
+        validates :outside_days, inclusion: { in: Poetry::Ui::Calendar::Component::OUTSIDE_DAYS }
 
         # ONE owned part: DatePicker is composition - the Popover owns the
         # overlay, the Calendar owns the grid + the form value, the trigger
@@ -88,11 +107,13 @@ module Poetry
 
         # The parsed date collaborators for the template.
         # @api private
-        attr_reader :value, :min, :max, :month, :range_start, :range_end
+        attr_reader :value, :min, :max, :month, :today, :range_start, :range_end
 
-        # Parses the date collaborators (value/min/max/month) up front.
+        # Parses the date collaborators (value/min/max/month/today) up front.
+        # today: is forwarded only when given, so an unpinned picker's
+        # calendar marks the browser's local date.
         # @api private
-        def initialize(value: nil, min: nil, max: nil, month: nil, **)
+        def initialize(value: nil, min: nil, max: nil, month: nil, today: nil, **)
           super(**)
           if range?
             @range_start, @range_end = parse_range(value)
@@ -102,6 +123,7 @@ module Poetry
           @min = to_date(min)
           @max = to_date(max)
           @month = to_date(month)
+          @today = to_date(today)
         end
 
         # Enforces the name/variant/mode contracts.
@@ -139,8 +161,9 @@ module Poetry
         def calendar_options
           selected = range? ? [@range_start, @range_end] : @value
           { name: name, mode: (:range if range?), selected: selected,
-            caption_layout: caption_layout,
-            min: @min, max: @max, month: @month }.compact
+            caption_layout: caption_layout, heading_level: heading_level, fixed_weeks: fixed_weeks,
+            weekday_format: weekday_format, outside_days: outside_days,
+            min: @min, max: @max, month: @month, today: @today }.compact
         end
 
         # Attributes for the root wrapper.

@@ -9,6 +9,10 @@
 // target in one frame. The engine reads a property the element does not
 // carry yet as 0, so a property that rests anywhere else (a scale of 1)
 // says so with `from`, and the first spring starts there.
+//
+// `spring` is a token's name ("snappy", the default) or the spring's own
+// numbers, `{ stiffness: 300, damping: 60, mass: 1 }` (mass 1 when left
+// out) or "300 60 1", read by the motion policy as a token is.
 import { scopeOf } from "@poetry/controllers/helpers/scope"
 import { loadEngine } from "@poetry/motion/load_engine"
 import { prefersReducedMotion, spring, track, release } from "@poetry/motion/policy"
@@ -19,7 +23,8 @@ import { prefersReducedMotion, spring, track, release } from "@poetry/motion/pol
  * @param {Object} controller - the Stimulus controller instance
  * @param {HTMLElement} element - the element whose style it writes
  * @param {string} property - the CSS property (`--tilt-x`, `scale`, ...)
- * @param {{ spring?: string, unit?: string, from?: number }} [options] `from` is where the property rests
+ * @param {{ spring?: string|Object, unit?: string, from?: number }} [options] `spring` is a token's name or
+*   `{ stiffness, damping, mass }`; `from` is where the property rests
 *   before the first set (what the stylesheet falls back to); left out, the first spring starts from 0
  * @returns {{ set: (value: number) => Promise<void>, stop: () => void }}
  */

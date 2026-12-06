@@ -69,6 +69,17 @@ module Poetry
           end
         end
 
+        # The tooltip rides beside the pointer as it moves (follow_pointer:)
+        # instead of sitting beside the hovered month.
+        def tooltip_follows_pointer
+          render_component(data: DATA, config: ONE, id: "area-follow", margin: MARGIN) do |chart|
+            chart.with_grid
+            chart.with_x_axis(data_key: :month, tick_formatter: ->(v) { v[0, 3] })
+            chart.with_area(data_key: :desktop)
+            chart.with_tooltip(indicator: :line, follow_pointer: true)
+          end
+        end
+
         private
 
         def simple_chart(id:, curve: :natural, tooltip: false)

@@ -58,7 +58,8 @@ module Poetry
                "data-invalid" => "invalid: is set (the group wears the destructive ring)"
              }
         part "date-time-field-group", "The bordered segment row - hidden until enhancement, then " \
-                                      "the editing surface (cn-input chrome, focus-within ring)",
+                                      "the editing surface (cn-input chrome, focus-within ring); " \
+                                      "a role=group named by the field's label",
              states: {
                "data-disabled" => "disabled: is set (chrome dims, pointer events off)",
                "data-invalid" => "invalid: is set (destructive border + ring)"

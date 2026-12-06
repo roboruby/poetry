@@ -17,7 +17,7 @@ export default class DraggableController extends Controller {
     bounded: { type: Boolean, default: false },
     // Springs home on release; false leaves it where it was dropped.
     snapBack: { type: Boolean, default: true },
-    // The spring token the return follows.
+    // The spring the return follows: a token, or "stiffness damping mass".
     spring: { type: String, default: "snappy" }
   }
 

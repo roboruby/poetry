@@ -312,6 +312,14 @@ module Poetry
               action :keydown, on: :keydown
             end
           end
+          # The show_clear: button: its press keeps focus in the input, its
+          # click empties the input.
+          on :clear do
+            controller :command do
+              action :hold_focus, on: :pointerdown
+              action :clear, on: :click
+            end
+          end
           # Every item (root-level and grouped) wears this - the anatomy
           # classes receive it as item_wiring at construction.
           on :item do
@@ -329,6 +337,9 @@ module Poetry
                                      doc: "The listbox's accessible name."
         option :value, :string, doc: "Seats the initial highlight on the item with this value."
         option :disabled, :boolean, default: false, doc: "Disables the filter input."
+        option :show_clear, :boolean, default: false,
+                                      doc: "Adds a clear button to the input row: it shows once text is typed, " \
+                                           "empties the input and puts focus back in it."
         option :id, :string, doc: "The base DOM id; the input, list, and item ids derive from it."
 
         part "command", "Root of the palette - the input row over the listbox, carrying the " \
@@ -337,6 +348,8 @@ module Poetry
         part "command-search-icon", "Decorative search glyph beside the input"
         part "command-input", "The role=combobox filter input - real focus stays pinned here " \
                               "for the whole session; the highlight rides aria-activedescendant"
+        part "command-clear", "The show_clear: button after the input - hidden while the input " \
+                              "is empty, never a tab stop (select-all and delete is the keyboard path)"
         part "command-list", "The role=listbox holding empty/loading/items - the input's " \
                              "aria-controls target",
              states: {
@@ -458,6 +471,23 @@ module Poetry
           attrs
         end
 
+        # The show_clear: button: a plain button after the input, named by
+        # the locale's "Clear search", hidden until the controller sees text
+        # in the input, off the tab order like the SearchField's, and
+        # disabled with the input.
+        # @api private
+        def clear_button
+          attrs = {
+            "type" => "button", "data-slot" => "command-clear", "aria-label" => t("poetry.command.clear"),
+            "aria-controls" => input_id, "tabindex" => "-1", "hidden" => true, "class" => css(:clear)
+          }
+          attrs["disabled"] = true if disabled
+          attrs.merge!(stimulus_attributes_for(:clear))
+          content_tag(:button, attrs) do
+            render(Icon::Component.new(name: :x, class: css(:clear_icon)))
+          end
+        end
+
         # Attributes for the role=listbox list.
         # @api private
         def list_attributes
@@ -546,7 +576,7 @@ module Poetry
         end
 
         private :base_id, :input_id, :list_id, :item_set, :input_attributes, :list_attributes
-        private :empty_part, :loading_part, :status_part
+        private :empty_part, :loading_part, :status_part, :clear_button
         private :input_trailing_html
       end
     end

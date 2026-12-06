@@ -11,8 +11,9 @@ module Poetry
     # testing guards the others (tools/mutation/gems/poetry-charts.yml).
     #
     # The box is 610 by 300 under the default margin of 5; an x axis takes
-    # 30 under the plot, so the plot runs from 5 to 605 and from 5 to 265,
-    # over values of 0 to 400. The months stand at 5, 305 and 605.
+    # 30 under the plot, and each side grows to 14 to hold half of Jan's
+    # and Mar's labels, so the plot runs from 14 to 596 and from 5 to 265,
+    # over values of 0 to 400. The months stand at 14, 305 and 596.
     class AreaChartSharedPartsTest < ViewComponent::TestCase
       ROWS = [{ month: "Jan", a: 100 }, { month: "Feb", a: 400 }, { month: "Mar", a: 200 }].freeze
       CONFIG = { a: { label: "A" } }.freeze
@@ -32,11 +33,11 @@ module Poetry
           chart.with_reference_dot(x: "Mar", y: 200)
         end.at_css('g[data-slot="chart-reference"]')
 
-        assert_equal [["5", "605", "135", "135", "3 3"], ["305", "305", "5", "265", "3 3"]],
+        assert_equal [["14", "596", "135", "135", "3 3"], ["305", "305", "5", "265", "3 3"]],
                      marks(group, "line", "x1", "x2", "y1", "y2", "stroke-dasharray")
-        assert_equal [%w[5 5 300 260 0.15], %w[5 70 600 130 0.15]],
+        assert_equal [%w[14 5 291 260 0.15], %w[14 70 582 130 0.15]],
                      marks(group, "rect", "x", "y", "width", "height", "fill-opacity")
-        assert_equal [%w[605 135 8]], marks(group, "circle", "cx", "cy", "r")
+        assert_equal [%w[596 135 8]], marks(group, "circle", "cx", "cy", "r")
         assert_empty group.css("text")
       end
 

@@ -34,6 +34,10 @@ module Poetry
 
         def checked? = checked
 
+        # The native input a Poetry checkbox keeps beside its button, which
+        # holds the value a table's box submits: here the item answers for it.
+        def first(*, **) = self
+
         def text = value.capitalize
 
         def click(*keys)

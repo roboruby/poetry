@@ -260,6 +260,24 @@ ignore:
       and the non-modal class without dropping the one that is absent: the
       class handed to css() then ends in a space, and css() writes the same
       class for it (a test holds the panel's class to single spaces).
+  - id: 411b462ded48
+    reason: >-
+      slider/component.rb, value_text_format never answers from its memo and
+      works the format out again each time it is asked: from the same
+      value_text: and the same locale, so the controller is handed the same
+      text. The memo spares a second translation, since the controller's
+      value asks once for its if: and once for the text.
+  - id: a2160413dfec
+    reason: >-
+      slider/component.rb, value_text_format without the line that answers
+      from its memo: the format is worked out again the same way, to the
+      same text.
+  - id: 628e9fd62727
+    reason: >-
+      calendar/component.rb, range_description answers nil in place of the
+      empty text before the range is complete: its one reader, the template,
+      writes it with <%= %>, which writes nil as nothing, so the range's
+      description is empty either way.
   - id: a472dd35f4aa
     reason: >-
       markdown/component.rb, fragment always takes Nokogiri's HTML5 parser:

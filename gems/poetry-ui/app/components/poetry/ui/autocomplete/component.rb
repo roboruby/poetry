@@ -93,7 +93,8 @@ module Poetry
                "data-closed" => "popup hidden (the server-rendered default)",
                "data-empty" => "no item matches the query - the empty state shows"
              }
-        part "autocomplete-list", "role=listbox holding the options"
+        part "autocomplete-list", "role=listbox holding the options, named by the field's label as " \
+                                  "the input is"
         part "autocomplete-item", "One suggestion - role=option; commit writes its label " \
                                   "(or value:) into the input",
              states: {
@@ -163,6 +164,24 @@ module Poetry
           attrs.merge(stimulus_attributes_for(:input).transform_keys(&:to_sym))
         end
 
+        # The listbox's name and wiring. It takes the input's name: the
+        # caller's aria-labelledby, else label: or the caller's aria-label.
+        # An input named by a label[for] leaves it to the controller, which
+        # points the listbox at that label once it connects (the server does
+        # not know the label's id).
+        # @api private
+        def list_attributes
+          labelledby = @input_aria[:"aria-labelledby"]
+          name = label.presence || @input_aria[:"aria-label"]
+          attrs = {}
+          if labelledby.present?
+            attrs["aria-labelledby"] = labelledby
+          elsif name.present?
+            attrs["aria-label"] = name
+          end
+          attrs.merge(stimulus_attributes_for(:list))
+        end
+
         # The popup's attributes with its open or closed state.
         # @api private
         def content_attributes
@@ -210,7 +229,7 @@ module Poetry
         end
 
         private :item_models, :input_id, :autocomplete_id, :list_id, :input_attributes, :content_attributes
-        private :item_attributes
+        private :item_attributes, :list_attributes
       end
     end
   end

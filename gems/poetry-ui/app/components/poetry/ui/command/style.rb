@@ -58,6 +58,16 @@ module Poetry
         # The source's inline SearchIcon classes, named per part.
         element :search_icon, "cn-command-input-icon"
 
+        # POETRY ADDITION: the show_clear: button, the input row's trailing
+        # flex item - the Combobox clear's look, seated in the row rather
+        # than laid over it; structural utilities only, so every theme
+        # draws it the same way.
+        element :clear, "flex size-6 shrink-0 items-center justify-center rounded-sm opacity-50 outline-none " \
+                        "transition-opacity hover:opacity-100 focus-visible:opacity-100 " \
+                        "focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none"
+
+        element :clear_icon, "size-4"
+
         # CommandDialog: the DialogContent override - the themes' radius
         # retune hook plus the source's structural pair (overflow-hidden
         # p-0), inline so it beats every theme's cn-dialog-content padding

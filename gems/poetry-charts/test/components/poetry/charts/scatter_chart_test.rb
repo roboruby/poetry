@@ -34,7 +34,11 @@ module Poetry
 
         x_ticks = Geometry::NiceTicks.nice_ticks([0, 189], 5)
         y_ticks = Geometry::NiceTicks.nice_ticks([0, 95], 5)
-        x_scale = Geometry::Scale::Linear.new(domain: [x_ticks.first, x_ticks.last], range: [65.0, 635.0])
+        # The last x tick ("200") is centred on the plot's right edge, so
+        # the right margin holds half its label: 3 characters at 9 units,
+        # halved and rounded up, 14 instead of the default 5.
+        assert_equal 200, x_ticks.last
+        x_scale = Geometry::Scale::Linear.new(domain: [x_ticks.first, x_ticks.last], range: [65.0, 626.0])
         y_scale = Geometry::Scale::Linear.new(domain: [y_ticks.first, y_ticks.last], range: [325.0, 5.0])
 
         point = html.css('[data-slot="chart-scatter-point"]').first
@@ -48,6 +52,14 @@ module Poetry
         tick_labels = html.css('[data-slot="chart-x-axis"] text').map(&:text)
 
         assert_equal x_ticks.map { |t| Geometry.js_number(t.to_f) }, tick_labels
+      end
+
+      # A right side the caller sets is kept, even with the last label
+      # past it.
+      def test_a_right_margin_given_is_kept
+        html = render_chart(margin: { right: 5 })
+
+        assert_equal "635", html.css('[data-slot="chart-x-axis"] text').last["x"]
       end
 
       def test_z_axis_sizes_points_by_area

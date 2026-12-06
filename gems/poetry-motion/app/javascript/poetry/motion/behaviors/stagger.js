@@ -13,7 +13,7 @@ import { transitionFor } from "@poetry/motion/behaviors/animate"
  * @param {Object} controller - the Stimulus controller instance
  * @param {HTMLElement[]} elements - the elements, in order
  * @param {Object<string, Array>} keyframes - property => values, ending at each element's own style
- * @param {{ step?: number, duration?: string|number, easing?: string, spring?: string, entrance?: boolean }} [options]
+ * @param {{ step?: number, duration?: string|number, easing?: string, spring?: string|Object, entrance?: boolean }} [options]
  * @returns {{ finished: Promise<void>, stop: () => void }}
  */
 export function useStagger(controller, elements, keyframes, options = {}) {

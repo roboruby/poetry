@@ -1,0 +1,10 @@
+<%# heading_level: :h3 wraps the trigger in a heading, so the disclosure
+    joins the page outline and screen reader users can jump to it. It
+    looks the same; with no heading_level: the trigger stands alone. The
+    open panel is always a group named by its trigger. %>
+<div class="w-full max-w-md">
+  <%= poetry_collapsible(heading_level: :h3) do |collapsible| %>
+    <% collapsible.with_trigger(variant: :ghost, size: :sm) { "Shipping details" } %>
+    <div class="px-3 pt-2 text-sm text-muted-foreground">Orders ship within two business days.</div>
+  <% end %>
+</div>

@@ -328,7 +328,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/area_chart/component.rb",
-          "line": 111
+          "line": 112
         },
         {
           "name": "config",
@@ -345,7 +345,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/area_chart/component.rb",
-          "line": 47
+          "line": 48
         },
         {
           "name": "data",
@@ -362,7 +362,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/area_chart/component.rb",
-          "line": 45
+          "line": 46
         },
         {
           "name": "height",
@@ -379,7 +379,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/area_chart/component.rb",
-          "line": 54
+          "line": 55
         },
         {
           "name": "id",
@@ -396,7 +396,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/area_chart/component.rb",
-          "line": 50
+          "line": 51
         },
         {
           "name": "label",
@@ -413,7 +413,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/area_chart/component.rb",
-          "line": 59
+          "line": 60
         },
         {
           "name": "margin",
@@ -430,7 +430,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/area_chart/component.rb",
-          "line": 55
+          "line": 56
         },
         {
           "name": "offset",
@@ -447,7 +447,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/area_chart/component.rb",
-          "line": 57
+          "line": 58
         },
         {
           "name": "width",
@@ -464,7 +464,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/area_chart/component.rb",
-          "line": 52
+          "line": 53
         },
         {
           "name": "with_area",
@@ -481,7 +481,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/area_chart/component.rb",
-          "line": 111
+          "line": 112
         }
       ],
       "constants": [
@@ -504,6 +504,11 @@
           "name": "EASINGS",
           "value": "%i[ease linear ease_in ease_out ease_in_out].freeze",
           "docstring": "The allowed animation_easing keywords."
+        },
+        {
+          "name": "EDGE_LABEL_CHAR_WIDTH",
+          "value": "9.0",
+          "docstring": "User units a tick label character is reckoned at: three quarters\nof the 12-unit tick size, generous, so a wide label (W8, Mar)\nstill fits; guessing high only narrows the plot by a few units."
         },
         {
           "name": "LEGEND_OPTIONS",
@@ -555,7 +560,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/area_chart/component.rb",
-          "line": 43
+          "line": 44
         },
         {
           "name": "fill_opacity",
@@ -572,7 +577,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/area_chart/component.rb",
-          "line": 43
+          "line": 44
         },
         {
           "name": "gradient",
@@ -589,7 +594,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/area_chart/component.rb",
-          "line": 43
+          "line": 44
         },
         {
           "name": "key",
@@ -606,7 +611,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/area_chart/component.rb",
-          "line": 43
+          "line": 44
         },
         {
           "name": "stack",
@@ -623,7 +628,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/area_chart/component.rb",
-          "line": 43
+          "line": 44
         },
         {
           "name": "stroke_width",
@@ -640,7 +645,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/area_chart/component.rb",
-          "line": 43
+          "line": 44
         }
       ],
       "constants": []
@@ -1775,7 +1780,7 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/charts/cartesian_family.rb",
-          "line": 71
+          "line": 88
         }
       ],
       "constants": []
@@ -3099,6 +3104,22 @@
       "file": "app/components/poetry/charts/container/style.rb",
       "methods": [],
       "constants": []
+    },
+    {
+      "path": "Poetry::Charts::EdgeTickRoom",
+      "type": "module",
+      "superclass": null,
+      "docstring": "Room at the plot's two ends for the x axis's end labels. The line and\narea charts place their first and last categories on the plot's\nedges, and each label is centred on its category, so half of an end\nlabel hangs past the plot. Within the chart's default margin that\nhalf is cut off at the chart's edge. A side the caller left out of\nmargin: grows until half the label fits; a side the caller set is\ntheirs. A value axis on the left already leaves its strip there.\n\nThe widths are estimated from the label's length, as the horizontal\nbar chart sizes its category strip. A live chart can bring any\ncategory to an end (a window, a zoom), so it reckons with its\nlongest label on both sides.\n\nInclude it after Poetry::Charts::Live: it widens Live's axis_margin,\nso the server geometry and the client recompute read one margin.",
+      "examples": [],
+      "file": "app/components/poetry/charts/edge_tick_room.rb",
+      "methods": [],
+      "constants": [
+        {
+          "name": "EDGE_LABEL_CHAR_WIDTH",
+          "value": "9.0",
+          "docstring": "User units a tick label character is reckoned at: three quarters\nof the 12-unit tick size, generous, so a wide label (W8, Mar)\nstill fits; guessing high only narrows the plot by a few units."
+        }
+      ]
     },
     {
       "path": "Poetry::Charts::Engine",
@@ -5281,7 +5302,7 @@
       "path": "Poetry::Charts::LineChart::Component",
       "type": "class",
       "superclass": "Poetry::Core::Component",
-      "docstring": "Renders a line chart - one stroked curve per series, no fills -\nthrough the cartesian pipeline. Adds dot variants (solid\nseries-colored dots, or per-point colors read from a data key),\nvalue labels stamped above the points, and error whiskers.\n\n**Anatomy** (`data-slot` parts):\n\n- `chart-svg` - The chart canvas (<svg>) - server-computed geometry in a fixed viewBox; role=img, or the focusable role=application accessibilityLayer when the tooltip attaches\n- `chart-grid` - The gridline group (with_grid) - horizontal and/or vertical rules across the plot\n- `chart-cursor` - The hover cursor, hidden until the tooltip controller positions and reveals it at the active index - a vertical rule or a translucent band rect (bar charts)\n- `chart-lines` - The line-mark group - each series' curve plus its companion marks\n- `chart-line` - One series' stroked curve - pathLength=1 when animating so the dash draw-in needs no measurement\n- `chart-dots` - One series' point-dot group (dots: true)\n- `chart-dot` - One point dot (<circle>)\n- `chart-error-bars` - One series' error-whisker group (error_key:) - cap-stem-cap paths in the foreground color\n- `chart-labels` - One series' value-label group (labels: true)\n- `chart-reference` - The reference-mark group (with_reference_line/_area/_dot), painted above the series\n- `chart-active-dots` - The hover-marker group (with_tooltip) - pre-rendered hidden circles for every series x index\n- `chart-active-dot` - One hover marker - display=none until the tooltip controller reveals the active index's dot\n- `chart-x-axis` - The x-axis tick-label group (with_x_axis)\n- `chart-coordinates` - The embedded per-index geometry payload (<script type=application/json>) the tooltip controller reads - zero chart math in the browser",
+      "docstring": "Renders a line chart - one stroked curve per series, no fills -\nthrough the cartesian pipeline. Adds dot variants (solid\nseries-colored dots, hollow ones, or per-point colors read from a\ndata key), value labels stamped above the points, and error\nwhiskers.\n\n**Anatomy** (`data-slot` parts):\n\n- `chart-svg` - The chart canvas (<svg>) - server-computed geometry in a fixed viewBox; role=img, or the focusable role=application accessibilityLayer when the tooltip attaches\n- `chart-grid` - The gridline group (with_grid) - horizontal and/or vertical rules across the plot\n- `chart-cursor` - The hover cursor, hidden until the tooltip controller positions and reveals it at the active index - a vertical rule or a translucent band rect (bar charts)\n- `chart-lines` - The line-mark group - each series' curve plus its companion marks\n- `chart-line` - One series' stroked curve - pathLength=1 when animating so the dash draw-in needs no measurement\n- `chart-dots` - One series' point-dot group (dots: true)\n- `chart-dot` - One point dot (<circle>) - solid in its color, or with dot_style: :hollow a ring of it, as wide as the line, around the background\n- `chart-error-bars` - One series' error-whisker group (error_key:) - cap-stem-cap paths in the foreground color\n- `chart-labels` - One series' value-label group (labels: true)\n- `chart-reference` - The reference-mark group (with_reference_line/_area/_dot), painted above the series\n- `chart-active-dots` - The hover-marker group (with_tooltip) - pre-rendered hidden circles for every series x index\n- `chart-active-dot` - One hover marker - display=none until the tooltip controller reveals the active index's dot\n- `chart-x-axis` - The x-axis tick-label group (with_x_axis)\n- `chart-coordinates` - The embedded per-index geometry payload (<script type=application/json>) the tooltip controller reads - zero chart math in the browser",
       "examples": [
         {
           "title": "Two series over a formatted month axis",
@@ -5305,7 +5326,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/line_chart/component.rb",
-          "line": 47
+          "line": 59
         },
         {
           "name": "data",
@@ -5322,7 +5343,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/line_chart/component.rb",
-          "line": 45
+          "line": 57
         },
         {
           "name": "height",
@@ -5339,7 +5360,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/line_chart/component.rb",
-          "line": 54
+          "line": 66
         },
         {
           "name": "id",
@@ -5356,7 +5377,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/line_chart/component.rb",
-          "line": 50
+          "line": 62
         },
         {
           "name": "label",
@@ -5373,14 +5394,14 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/line_chart/component.rb",
-          "line": 57
+          "line": 69
         },
         {
           "name": "lines",
           "scope": "instance",
           "group": "Slots",
           "signature": "",
-          "docstring": "A line series bound to data_key:. dots: marks each point; dot_color_key: reads per-point dot colors from the row; labels: stamps each value above its point; error_key: adds error whiskers.\n\nSlot collection: the rendered `lines` set.",
+          "docstring": "A line series bound to data_key:. dots: marks each point; dot_style: :hollow draws each dot as a ring of its color around the background (:filled, solid, by default); dot_color_key: reads per-point dot colors from the row; labels: stamps each value above its point; error_key: adds error whiskers.\n\nSlot collection: the rendered `lines` set.",
           "params": [],
           "return": {
             "types": [
@@ -5390,7 +5411,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/line_chart/component.rb",
-          "line": 111
+          "line": 124
         },
         {
           "name": "margin",
@@ -5407,7 +5428,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/line_chart/component.rb",
-          "line": 55
+          "line": 67
         },
         {
           "name": "width",
@@ -5424,14 +5445,14 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/line_chart/component.rb",
-          "line": 52
+          "line": 64
         },
         {
           "name": "with_line",
           "scope": "instance",
           "group": "Slots",
           "signature": "",
-          "docstring": "A line series bound to data_key:. dots: marks each point; dot_color_key: reads per-point dot colors from the row; labels: stamps each value above its point; error_key: adds error whiskers.\n\nSlot writer for the `lines` slot (repeatable).",
+          "docstring": "A line series bound to data_key:. dots: marks each point; dot_style: :hollow draws each dot as a ring of its color around the background (:filled, solid, by default); dot_color_key: reads per-point dot colors from the row; labels: stamps each value above its point; error_key: adds error whiskers.\n\nSlot writer for the `lines` slot (repeatable).",
           "params": [],
           "return": {
             "types": [
@@ -5441,7 +5462,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/line_chart/component.rb",
-          "line": 111
+          "line": 124
         }
       ],
       "constants": [
@@ -5461,9 +5482,19 @@
           "docstring": "The live controller's full-string identifier."
         },
         {
+          "name": "DOT_STYLES",
+          "value": "%i[filled hollow].freeze",
+          "docstring": "How a dot is drawn: solid in its color, or a ring of it around\nthe background."
+        },
+        {
           "name": "EASINGS",
           "value": "%i[ease linear ease_in ease_out ease_in_out].freeze",
           "docstring": "The allowed animation_easing keywords."
+        },
+        {
+          "name": "EDGE_LABEL_CHAR_WIDTH",
+          "value": "9.0",
+          "docstring": "User units a tick label character is reckoned at: three quarters\nof the 12-unit tick size, generous, so a wide label (W8, Mar)\nstill fits; guessing high only narrows the plot by a few units."
         },
         {
           "name": "LEGEND_OPTIONS",
@@ -5515,7 +5546,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/line_chart/component.rb",
-          "line": 39
+          "line": 47
         },
         {
           "name": "dot_color_key",
@@ -5532,7 +5563,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/line_chart/component.rb",
-          "line": 39
+          "line": 47
         },
         {
           "name": "dot_radius",
@@ -5549,7 +5580,24 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/line_chart/component.rb",
-          "line": 39
+          "line": 47
+        },
+        {
+          "name": "dot_style",
+          "scope": "instance",
+          "group": null,
+          "signature": "dot_style",
+          "docstring": "Returns the value of attribute dot_style",
+          "params": [],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the current value of dot_style"
+          },
+          "examples": [],
+          "file": "app/components/poetry/charts/line_chart/component.rb",
+          "line": 47
         },
         {
           "name": "dots",
@@ -5566,7 +5614,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/line_chart/component.rb",
-          "line": 39
+          "line": 47
         },
         {
           "name": "error_key",
@@ -5583,7 +5631,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/line_chart/component.rb",
-          "line": 39
+          "line": 47
         },
         {
           "name": "error_width",
@@ -5600,7 +5648,32 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/line_chart/component.rb",
-          "line": 39
+          "line": 47
+        },
+        {
+          "name": "initialize",
+          "scope": "instance",
+          "group": null,
+          "signature": "initialize(dot_style: :filled, **)",
+          "docstring": "dot_style: is :filled unless given.",
+          "params": [
+            {
+              "name": "dot_style",
+              "types": [
+                "Symbol"
+              ],
+              "text": ":filled or :hollow"
+            }
+          ],
+          "return": {
+            "types": [
+              "Series"
+            ],
+            "text": "a new instance of Series"
+          },
+          "examples": [],
+          "file": "app/components/poetry/charts/line_chart/component.rb",
+          "line": 51
         },
         {
           "name": "key",
@@ -5617,7 +5690,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/line_chart/component.rb",
-          "line": 39
+          "line": 47
         },
         {
           "name": "labels",
@@ -5634,7 +5707,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/line_chart/component.rb",
-          "line": 39
+          "line": 47
         },
         {
           "name": "stack",
@@ -5646,7 +5719,7 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/charts/line_chart/component.rb",
-          "line": 42
+          "line": 54
         },
         {
           "name": "stroke_width",
@@ -5663,7 +5736,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/line_chart/component.rb",
-          "line": 39
+          "line": 47
         }
       ],
       "constants": []
@@ -8888,7 +8961,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/scatter_chart/component.rb",
-          "line": 297
+          "line": 314
         },
         {
           "name": "cy",
@@ -8905,7 +8978,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/scatter_chart/component.rb",
-          "line": 297
+          "line": 314
         },
         {
           "name": "index",
@@ -8922,7 +8995,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/scatter_chart/component.rb",
-          "line": 297
+          "line": 314
         },
         {
           "name": "key",
@@ -8939,7 +9012,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/scatter_chart/component.rb",
-          "line": 297
+          "line": 314
         },
         {
           "name": "r",
@@ -8956,7 +9029,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/scatter_chart/component.rb",
-          "line": 297
+          "line": 314
         },
         {
           "name": "row",
@@ -8973,7 +9046,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/scatter_chart/component.rb",
-          "line": 297
+          "line": 314
         }
       ],
       "constants": []

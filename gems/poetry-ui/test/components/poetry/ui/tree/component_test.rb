@@ -109,13 +109,63 @@ module Poetry
                        toggles.map { |toggle| toggle.to_h.values_at("data-expand-label", "data-collapse-label") }.uniq)
         end
 
-        def test_a_chevron_never_takes_tab_and_is_named_with_its_row
+        def test_a_chevron_never_takes_tab_and_is_named_with_its_rows_label
           rendered = tree
           row = rows(rendered).first["id"]
           toggle = rendered.at_css('[data-slot="tree-item-toggle"]')
 
-          assert_equal ["button", "-1", "#{row}-toggle", "#{row}-toggle #{row}"],
+          assert_equal ["button", "-1", "#{row}-toggle", "#{row}-toggle #{row}-label"],
                        toggle.to_h.values_at("type", "tabindex", "id", "aria-labelledby")
+        end
+
+        # -- the names ------------------------------------------------------------------
+
+        # Left to its content, a parent row's name took in its chevron's name
+        # (which named itself and the row again): "Collapse Collapse docs".
+        # Each row is named by its label alone, link rows and disabled rows
+        # included, and the chevron by its word and that label.
+        def test_every_row_is_named_by_its_label_alone
+          rendered = tree
+
+          named = rows(rendered).map do |row|
+            [row["data-value"], *row["aria-labelledby"].split.map { |id| rendered.at_css("##{id}").text }]
+          end
+
+          assert_equal [%w[src src], %w[app app], %w[deep.rb deep.rb], %w[lib.rb lib.rb], %w[d docs],
+                        %w[intro.md intro.md], %w[leaf leaf], %w[README README]], named
+        end
+
+        def test_a_rows_label_is_its_link_or_its_text_and_carries_the_id_it_is_named_by
+          rendered = tree
+          labels = rows(rendered).map do |row|
+            label = row.at_css('[data-slot="tree-item-label"]')
+            [label.name, label["id"] == "#{row["id"]}-label" && label["id"] == row["aria-labelledby"]]
+          end
+
+          assert_equal [["span", true], ["span", true], ["span", true], ["a", true], ["span", true],
+                        ["span", true], ["span", true], ["a", true]], labels
+        end
+
+        def test_a_chevron_reads_its_word_then_the_rows_label
+          rendered = tree
+          expand, collapse = I18n.t(%w[poetry.tree.expand poetry.tree.collapse])
+
+          names = rendered.css('[data-slot="tree-item-toggle"]').map do |toggle|
+            toggle["aria-labelledby"].split.map do |id|
+              node = rendered.at_css("##{id}")
+              node == toggle ? toggle["aria-label"] : node.text
+            end.join(" ")
+          end
+
+          assert_equal ["#{expand} src", "#{collapse} app", "#{collapse} docs"], names
+        end
+
+        def test_no_row_and_no_chevron_is_named_by_a_row
+          rendered = tree
+          row_ids = rows(rendered).map { |row| row["id"] }
+          references = rendered.css("[aria-labelledby]").flat_map { |node| node["aria-labelledby"].split }
+
+          assert_empty references & row_ids
         end
 
         private

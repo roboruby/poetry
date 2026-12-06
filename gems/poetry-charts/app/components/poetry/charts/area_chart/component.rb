@@ -26,6 +26,7 @@ module Poetry
         include Poetry::Charts::TooltipWiring
         include Poetry::Charts::Motion
         include Poetry::Charts::Live
+        include Poetry::Charts::EdgeTickRoom
         include Poetry::Charts::ReferenceMarks
 
         # Projected into the registry and agent surface.

@@ -41,7 +41,11 @@ namespace :live do
     require "json"
     require "nokogiri"
 
-    view = ApplicationController.new.view_context
+    # A view with a request, as a page render has: the chart frame asks it
+    # for the style nonce (none here, where the host sets no policy).
+    controller = ApplicationController.new
+    controller.request = ActionDispatch::TestRequest.create
+    view = controller.view_context
 
     build = lambda do |component, &slots|
       html = view.render(component, &slots)

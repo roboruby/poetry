@@ -29,7 +29,8 @@ module Poetry
         assert_equal [%w[5 246.75 50], %w[305 273.94 12.5], %w[605 210.5 100]], labels
       end
 
-      # With both axes the plot runs from 65 to 605 and from 5 to 265; the
+      # With both axes the plot runs from 65 to 596 (the right side grows
+      # to 14 to hold half of MAR's label) and from 5 to 265; the
       # y axis shows three ticks of b's 0 to 100 by default.
       def test_the_axes_ticks_and_their_formatters
         html = render_line do |chart|
@@ -45,7 +46,7 @@ module Poetry
         x_ticks = html.css('[data-slot="chart-x-axis"] text').map { |text| [text["x"], text.text] }
         y_ticks = html.css('[data-slot="chart-y-axis"] text').map { |text| [text["x"], text["y"], text.text] }
 
-        assert_equal [%w[65 JAN], %w[335 FEB], %w[605 MAR]], x_ticks
+        assert_equal [%w[65 JAN], %w[330.5 FEB], %w[596 MAR]], x_ticks
         assert_equal [%w[57 265 0], %w[57 135 50], %w[57 5 100]], y_ticks
         assert_equal %w[0u 50u 100u], formatted.css('[data-slot="chart-y-axis"] text').map(&:text)
       end

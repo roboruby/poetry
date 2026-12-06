@@ -6,8 +6,9 @@ module Poetry
   module Charts
     # The area chart's own stroke, axis and live description, by numbers
     # worked out by hand. The box is 610 by 300 under the default margin
-    # of 5; with both axes the plot runs from 65 to 605 and from 5 to 265,
-    # and b's values of 50, 12.5 and 100 stand at 135, 232.5 and 5.
+    # of 5; with both axes the plot runs from 65 to 596 (the right side
+    # grows to 14 to hold half of Mar's label) and from 5 to 265, and b's
+    # values of 50, 12.5 and 100 stand at 135, 232.5 and 5.
     class AreaChartMarksTest < ViewComponent::TestCase
       ROWS = [
         { month: "Jan", a: 100, b: 50 }, { month: "Feb", a: 400, b: 12.5 }, { month: "Mar", a: 200, b: 100 }
@@ -15,7 +16,7 @@ module Poetry
       CONFIG = { a: { label: "A" }, b: {} }.freeze
 
       # The stroke runs along the top curve only, from (65, 135) to
-      # (605, 5); the fill follows the same curve and closes along the
+      # (596, 5); the fill follows the same curve and closes along the
       # baseline at 265.
       def test_the_stroke_runs_along_the_top_of_the_fill
         html = render_area do |chart|
@@ -27,8 +28,8 @@ module Poetry
         stroke = html.css('[data-slot="chart-area-stroke"]').first["d"]
         ticks = html.css('[data-slot="chart-y-axis"] text').map { |text| [text["y"], text.text] }
 
-        assert_match(/\AM65,135C.*,605,5\z/, stroke)
-        assert fill.start_with?("#{stroke}L605,265"), "the fill follows the stroke, then the baseline"
+        assert_match(/\AM65,135C.*,596,5\z/, stroke)
+        assert fill.start_with?("#{stroke}L596,265"), "the fill follows the stroke, then the baseline"
         assert fill.end_with?("65,265Z"), "the fill closes along the baseline"
         assert_equal [%w[265 0u], %w[135 50u], %w[5 100u]], ticks
       end

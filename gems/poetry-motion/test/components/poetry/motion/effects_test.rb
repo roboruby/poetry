@@ -120,6 +120,119 @@ module Poetry
         end
       end
 
+      # A spring given as numbers reaches the controller in the token's own
+      # shape, stiffness, damping and mass, which the policy reads as it
+      # reads a token's value; mass is 1 when it is left out.
+      def test_number_ticker_takes_a_spring_as_numbers
+        render_inline(NumberTicker::Component.new(value: 12_480, spring: { stiffness: 100, damping: 60 }))
+
+        assert_equal "100 60 1",
+                     page.find("[data-slot=number-ticker]")["data-poetry--motion--number-ticker-spring-value"]
+
+        render_inline(NumberTicker::Component.new(value: 1, spring: { "stiffness" => 100.0, "damping" => 10.5,
+                                                                      "mass" => 2 }))
+
+        assert_equal "100 10.5 2",
+                     page.find("[data-slot=number-ticker]")["data-poetry--motion--number-ticker-spring-value"]
+
+        render_inline(NumberTicker::Component.new(value: 1, spring: "bouncy"))
+
+        assert_equal "bouncy", page.find("[data-slot=number-ticker]")["data-poetry--motion--number-ticker-spring-value"]
+      end
+
+      def test_every_spring_effect_takes_numbers
+        numbers = { stiffness: 300, damping: 60, mass: 1 }
+        render_inline(TiltCard::Component.new(spring: numbers)) { "Card" }
+
+        assert_equal "300 60 1", page.find("[data-slot=tilt-card]")["data-poetry--motion--tilt-card-spring-value"]
+
+        render_inline(Magnetic::Component.new(spring: numbers)) { "Go" }
+
+        assert_equal "300 60 1", page.find("[data-slot=magnetic]")["data-poetry--motion--magnetic-spring-value"]
+
+        render_inline(Draggable::Component.new(spring: numbers)) { "Drag" }
+
+        assert_equal "300 60 1", page.find("[data-slot=draggable]")["data-poetry--motion--draggable-spring-value"]
+
+        render_inline(Dock::Component.new(label: "Apps", spring: numbers)) { "<a href='/'>Home</a>".html_safe }
+
+        assert_equal "300 60 1", page.find("[data-slot=dock]")["data-poetry--motion--dock-spring-value"]
+      end
+
+      # An effect given no spring writes none, so its controller keeps its
+      # own default, as before a spring took numbers: an empty value is no
+      # spring the policy can read.
+      def test_an_effect_given_no_spring_leaves_the_controller_its_default
+        render_inline(TiltCard::Component.new(spring: nil)) { "Card" }
+
+        assert_nil page.find("[data-slot=tilt-card]")["data-poetry--motion--tilt-card-spring-value"]
+
+        render_inline(NumberTicker::Component.new(value: 1, spring: nil))
+
+        assert_nil page.find("[data-slot=number-ticker]")["data-poetry--motion--number-ticker-spring-value"]
+      end
+
+      # Stiffness and mass above 0, damping 0 or more (0 swings for ever),
+      # and no key a spring does not have. The message names the number
+      # and what it may be, or the keys a spring takes when one is missing
+      # or unknown.
+      def test_a_spring_given_as_numbers_is_checked
+        {
+          { stiffness: 0, damping: 10 } => "stiffness: 0 is not a number above 0",
+          { stiffness: 100, damping: -1 } => "damping: -1 is not a number 0 or more",
+          { stiffness: 100, damping: 10, mass: 0 } => "mass: 0 is not a number above 0",
+          { stiffness: 100 } => "takes stiffness:, damping: and mass:",
+          { stiffness: 100, damping: 10, bounce: 1 } => "takes stiffness:, damping: and mass:",
+          { stiffness: "100", damping: 10 } => 'stiffness: "100" is not a number above 0',
+          { stiffness: Float::INFINITY, damping: 10 } => "stiffness: Infinity is not a number above 0",
+          { stiffness: Complex(100, 1), damping: 10 } => "stiffness: (100+1i) is not a number above 0"
+        }.each do |spring, said|
+          error = assert_raises(ArgumentError, spring.inspect) do
+            render_inline(NumberTicker::Component.new(value: 1, spring: spring))
+          end
+
+          assert_includes error.message, "number_ticker spring: #{said}"
+        end
+        render_inline(NumberTicker::Component.new(value: 1, spring: { stiffness: 100, damping: 0 }))
+
+        assert_equal "100 0 1",
+                     page.find("[data-slot=number-ticker]")["data-poetry--motion--number-ticker-spring-value"]
+      end
+
+      # A number ticker checks its spring with its other options before it
+      # renders: given a spring it cannot take and a negative delay, it
+      # names the spring.
+      def test_a_number_ticker_checks_its_spring_with_its_other_options
+        delay = assert_raises(ArgumentError) { render_inline(NumberTicker::Component.new(value: 1, delay: -1)) }
+        both = assert_raises(ArgumentError) do
+          render_inline(NumberTicker::Component.new(value: 1, spring: { stiffness: 0, damping: 10 }, delay: -1))
+        end
+
+        assert_equal "number_ticker delay: must be zero or more milliseconds", delay.message
+        assert_equal "number_ticker spring: stiffness: 0 is not a number above 0", both.message
+      end
+
+      # A spring that is neither shape is reported when the effect is
+      # built, with the tokens and a did-you-mean, as an unknown token
+      # always was.
+      def test_a_spring_that_is_neither_a_token_nor_numbers_raises
+        assert_raises(ArgumentError) { TiltCard::Component.new(spring: 400) }
+        error = assert_raises(ArgumentError) { TiltCard::Component.new(spring: :snapy) }
+
+        assert_match(/spring: :snapy is not one of :gentle, :snappy, :bouncy/, error.message)
+        assert_match(/snappy/, error.message.split("bouncy").last)
+      end
+
+      # The tokens stay the option's enum for the registry and `poetry
+      # check`; the description names the numbers.
+      def test_the_registry_keeps_the_spring_tokens_and_names_the_numbers
+        spring = NumberTicker::Component.prop_definitions[:options].find { |option| option[:name] == :spring }
+
+        assert_equal %i[gentle snappy bouncy], spring[:variants]
+        assert_equal :gentle, spring[:default]
+        assert_match(/stiffness:, damping:, mass:/, spring[:description])
+      end
+
       def test_tilt_card_renders_flat_with_a_layer_that_leans
         render_inline(TiltCard::Component.new(max: 12)) { "<p>Card</p>".html_safe }
         root = page.find("[data-slot=tilt-card]")

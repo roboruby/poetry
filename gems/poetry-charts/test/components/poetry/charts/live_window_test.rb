@@ -9,7 +9,8 @@ module Poetry
     # of 610 by 300 with an x axis, where the plot runs from 5 to 605 and
     # from 5 to 265. A brush of 30 takes its height and a gap of 8 from the
     # plot, which then ends at 227, and lies over the bottom margin from
-    # 265 to 295.
+    # 265 to 295. Both sides are set to the default 5, so the room the end
+    # labels are given when a side is left out does not move the plot.
     class LiveWindowTest < ViewComponent::TestCase
       ROWS = [
         { month: "Jan", a: 100, b: 200, err: 10 },
@@ -132,9 +133,9 @@ module Poetry
 
       private
 
-      def live(**, &block)
+      def live(margin: {}, **, &block)
         chart = LineChart::Component.new(data: ROWS, config: CONFIG, id: "window", width: 610, height: 300, live: true,
-                                         **)
+                                         margin: { left: 5, right: 5 }.merge(margin), **)
         render_inline(chart) do |line|
           line.with_x_axis(data_key: :month)
           line.with_line(data_key: :a)

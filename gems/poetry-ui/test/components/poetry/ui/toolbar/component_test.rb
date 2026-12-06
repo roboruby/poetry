@@ -67,6 +67,44 @@ module Poetry
           assert_includes separator["class"], "self-stretch"
         end
 
+        # The separator splits the strip into groups a screen reader hears:
+        # role=separator, never hidden, its orientation across the strip's
+        # (vertical is said; horizontal is the role's own default).
+        def test_a_separator_is_announced_with_the_orientation_across_the_strip
+          announced = %i[horizontal vertical].map do |orientation|
+            rule = toolbar(label: "Actions", orientation: orientation) do |bar|
+              bar.with_button { "A" }
+              bar.with_separator
+              bar.with_button { "B" }
+            end.at_css('[data-slot="separator"]')
+            rule.to_h.values_at("role", "aria-orientation", "aria-hidden")
+          end
+
+          assert_equal [["separator", "vertical", nil], ["separator", nil, nil]], announced
+        end
+
+        def test_a_caller_may_still_ask_for_a_decorative_separator
+          rule = toolbar(label: "Actions") do |bar|
+            bar.with_button { "A" }
+            bar.with_separator(decorative: true)
+          end.at_css('[data-slot="separator"]')
+
+          assert_equal [nil, "true"], rule.to_h.values_at("role", "aria-hidden")
+        end
+
+        # A caller who already asks for the announced one gets what the
+        # default gives.
+        def test_asking_for_an_announced_separator_is_the_default
+          rules = [{}, { decorative: false }].map do |options|
+            toolbar(label: "Actions") do |bar|
+              bar.with_button { "A" }
+              bar.with_separator(**options)
+            end.at_css('[data-slot="separator"]').to_h
+          end
+
+          assert_equal rules.first, rules.last
+        end
+
         private
 
         # The root of a rendered toolbar.

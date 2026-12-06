@@ -126,6 +126,23 @@ describe("poetry--core--search-field", () => {
     expect(document.activeElement).toBe(el("input"))
   })
 
+  it("a disabled field with a value keeps its clear button, and a press on it changes nothing", async () => {
+    await mount({ value: "locked", disabled: "disabled" })
+
+    expect(el("clear").hidden).toBe(false)
+
+    el("clear").dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }))
+
+    expect(el("input").value).toBe("locked")
+    expect(el("clear").hidden).toBe(false)
+  })
+
+  it("a read-only field with a value hides its clear button", async () => {
+    await mount({ value: "ruby", readonly: "readonly" })
+
+    expect(el("clear").hidden).toBe(true)
+  })
+
   it("typing reflects data-empty and reveals the clear affordance", async () => {
     await mount({ value: "" })
 

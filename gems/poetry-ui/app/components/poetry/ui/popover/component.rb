@@ -124,6 +124,12 @@ module Poetry
         # The placement axes for the anchored panel (side, align, offsets).
         popper_placement_options(side: :bottom, side_offset: 4)
         option :label, :string, doc: "role=dialog fallback name when no title part is present."
+        option :title_tag, :symbol, default: :div,
+                                    doc: "The title's element: a plain div by default; a heading level (:h2 " \
+                                         "for a panel that opens a section of its own) puts it in the page " \
+                                         "outline. Either way the title names the panel."
+
+        validates :title_tag, inclusion: { in: %i[div h1 h2 h3 h4 h5 h6] }
         option :content_class, :string,
                doc: "Class merge seam for the panel itself (e.g. widen the default with content_class: \"w-80\") - " \
                     "root-level class: styles the wrapper, not the panel."
@@ -145,7 +151,8 @@ module Poetry
              vars: Poetry::Ui::PopperConsumer.content_vars
         part "popover-header", "Title block wrapping the title and description (renders only " \
                                "when either is present)"
-        part "popover-title", "The heading - the panel's accessible name via aria-labelledby"
+        part "popover-title", "The title (a div, or the heading title_tag: picks) - the panel's " \
+                              "accessible name via aria-labelledby"
         part "popover-description", "Muted copy under the title, wired to aria-describedby"
 
         # Enforces the required trigger and warns on a nameless dialog.

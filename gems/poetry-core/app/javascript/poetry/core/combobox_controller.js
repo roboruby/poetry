@@ -1,6 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
 import { collectionItems } from "@poetry/controllers/helpers/collection"
 import { isImeKeydown } from "@poetry/controllers/helpers/escape"
+import { nameListboxByLabels } from "@poetry/controllers/helpers/listbox_name"
 import { useListen } from "@poetry/controllers/behaviors/listen"
 import { useOverlay } from "@poetry/controllers/behaviors/overlay"
 import { isPortaled } from "@poetry/controllers/helpers/portal"
@@ -138,6 +139,8 @@ export default class ComboboxController extends Controller {
     // The chips FIELD is a second wired keyboard surface in multiple
     // (Tab-out closes from the inline input exactly like from the popup).
     if (chips) useListen(this, chips, "keydown", this.#onKeydown)
+
+    this.#nameListbox()
 
     const display = this.#display()
 
@@ -507,7 +510,24 @@ export default class ComboboxController extends Controller {
   // --- open / close ---
 
   #show(reason, { seed = "" } = {}) {
+    // Named before it shows: a morph since the last open puts the server's
+    // naming back.
+    this.#nameListbox()
     this.#overlay.show(reason, { seed: seed || null })
+  }
+
+  /**
+   * Names the listbox by the field's label, as the combobox is named,
+   * never by the trigger's text (the value or the placeholder) and never
+   * by the server's generic list label. The combobox is the trigger in
+   * single mode and the chips frame's inline input in multiple; a
+   * caller's aria-label or aria-labelledby reaches the listbox from the
+   * server (helpers/listbox_name).
+   */
+  #nameListbox() {
+    const control = this.#trigger() ?? this.#chips()?.querySelector(INPUT_SELECTOR)
+
+    nameListboxByLabels(control, this.#listbox())
   }
 
   // The open microtask: focus the input, seed the filter or highlight

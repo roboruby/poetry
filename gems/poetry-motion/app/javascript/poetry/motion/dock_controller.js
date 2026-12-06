@@ -16,7 +16,7 @@ export default class DockController extends Controller {
     magnification: { type: Number, default: 1.5 },
     // How far, in pixels, the swell reaches from the pointer.
     distance: { type: Number, default: 120 },
-    // The spring token the items follow.
+    // The spring the items follow: a token, or "stiffness damping mass".
     spring: { type: String, default: "snappy" }
   }
 

@@ -14,6 +14,8 @@ module Poetry
           render_component(name: "q", label: "Search", value: "design tokens")
         end
 
+        # Disabled with a value: the clear button stays, disabled with the
+        # field (announced as a dimmed "Clear search").
         def disabled
           render_component(name: "q", label: "Search", value: "locked", disabled: true)
         end

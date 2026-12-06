@@ -31,7 +31,17 @@ const LARGE_STEP_MULTIPLIER = 10
  *    input per thumb. poetry:slider:change fires per mutation; commit
  *    (pointerup / each keydown) syncs the
  *    hidden inputs + dispatches native input/change so Rails listeners get
- *    one event per gesture, not per frame.
+ *    one event per gesture, not per frame. Each thumb's aria-valuetext is
+ *    rewritten with its value from the valueText format; with no format
+ *    (none given, or a server-side formatter that cannot travel) the
+ *    server's words stay while the thumb stands where they were written
+ *    for, and once it moves the thumb says its bare number. The readout
+ *    (the output target) carries the same words, a range as low-high
+ *    with an en dash.
+ *
+ * A thumb kept inside the track (thumbAlignment edge) has its centre
+ * travel the track less one thumb, so the pointer is read over that span:
+ * the thumb stays under the pointer at the ends as in the middle.
  */
 export default class SliderController extends Controller {
   // The events this controller dispatches (manifest surface;
@@ -52,25 +62,36 @@ export default class SliderController extends Controller {
     // horizontal runs the track left to right; vertical runs it bottom to top.
     orientation: { type: String, default: "horizontal" },
     // Whether the track runs in the opposite direction.
-    inverted: { type: Boolean, default: false }
+    inverted: { type: Boolean, default: false },
+    // center seats a thumb's centre on its value; edge keeps the thumb inside
+    // the track, its centre travelling the track less one thumb.
+    thumbAlignment: { type: String, default: "center" },
+    // The words a thumb's value is put in, %{value} standing for the number
+    // (aria-valuetext and the readout); empty keeps the server's words only
+    // while the thumb stands where they were written for.
+    valueText: { type: String, default: "" }
   }
 
-  static targets = ["track", "range", "thumb", "input"]
+  static targets = ["track", "range", "thumb", "input", "output"]
 
   #values = []
   #connected = false
   #dragIndex = null
   #trackRect = null
+  #thumbSize = 0
   #gestureChanged = false
+  #serverTexts = []
 
   /**
    * Adopts the value (the Value, else the server-rendered aria-valuenow),
-   * projects, and primes the hidden inputs silently.
+   * keeps the server's words for each thumb, projects, and primes the
+   * hidden inputs silently.
    */
   connect() {
     this.#values = this.valueValue.length > 0
       ? this.valueValue.map(Number)
       : this.#serverValues()
+    this.#serverTexts = this.#writtenTexts()
 
     this.#project()
     this.#syncInputs({ dispatch: false })
@@ -173,8 +194,10 @@ export default class SliderController extends Controller {
   pointerdown(event) {
     if (this.#disabled() || this.thumbTargets.length === 0) return
 
-    // The track box is read ONCE per gesture - no per-frame layout.
+    // The track box (and, for edge alignment, the thumb's size) is read
+    // ONCE per gesture - no per-frame layout.
     this.#trackRect = this.trackTarget.getBoundingClientRect()
+    this.#thumbSize = this.#measureThumb()
 
     const candidate = this.#valueAtPointer(event)
     const index = this.#nearestThumb(candidate)
@@ -235,16 +258,21 @@ export default class SliderController extends Controller {
     if (commit && changed) this.#commit()
   }
 
-  // Value at the pointer position: axis + direction + inversion aware.
+  // Value at the pointer position: axis + direction + inversion aware. A
+  // thumb kept inside the track travels the track less one thumb, so the
+  // pointer is read over that span, half a thumb in from either end.
   #valueAtPointer(event) {
     const rect = this.#trackRect ?? this.trackTarget.getBoundingClientRect()
+    const inset = this.#thumbSize / 2
     let ratio
 
     if (this.orientationValue === "vertical") {
       // Vertical grows BOTTOM-up (APG); direction-neutral.
-      ratio = rect.height > 0 ? (rect.bottom - event.clientY) / rect.height : 0
+      const span = rect.height - 2 * inset
+      ratio = span > 0 ? (rect.bottom - inset - event.clientY) / span : 0
     } else {
-      ratio = rect.width > 0 ? (event.clientX - rect.left) / rect.width : 0
+      const span = rect.width - 2 * inset
+      ratio = span > 0 ? (event.clientX - rect.left - inset) / span : 0
       if (directionOf(this.element) === "rtl") ratio = 1 - ratio
     }
 
@@ -356,7 +384,8 @@ export default class SliderController extends Controller {
   // --- the DOM projection ---
 
   // aria-value* per thumb (range bounds neighbor-clamped, rewritten on
-  // EVERY move - the cross-thumb rewrite AT depends on) + the geometry vars.
+  // EVERY move - the cross-thumb rewrite AT depends on), the words each
+  // thumb says and the readout, + the geometry vars.
   #project() {
     this.thumbTargets.forEach((thumb, index) => {
       if (index >= this.#values.length) return
@@ -364,7 +393,14 @@ export default class SliderController extends Controller {
       thumb.setAttribute("aria-valuemin", String(this.#lowerBound(index)))
       thumb.setAttribute("aria-valuemax", String(this.#upperBound(index)))
       thumb.setAttribute("aria-valuenow", String(this.#values[index]))
+
+      const text = this.#textFor(index)
+
+      if (text === null) thumb.removeAttribute("aria-valuetext")
+      else thumb.setAttribute("aria-valuetext", text)
     })
+
+    if (this.hasOutputTarget) this.outputTarget.textContent = this.#readout()
 
     const start = this.#values.length > 1 ? this.#percent(this.#values[0]) : 0
     const end = this.#percent(this.#values[this.#values.length - 1])
@@ -385,6 +421,66 @@ export default class SliderController extends Controller {
     const span = this.maxValue - this.minValue
 
     return span > 0 ? ((value - this.minValue) / span) * 100 : 0
+  }
+
+  /**
+   * The words a thumb's value is put in: the format with the number where
+   * %{value} stands; with no format, the server's words while the thumb
+   * still stands where they were written for; otherwise null, and the
+   * thumb says its bare number.
+   *
+   * @param {number} index - the thumb's index
+   * @returns {string | null}
+   */
+  #textFor(index) {
+    const value = this.#values[index]
+
+    if (this.valueTextValue) return this.valueTextValue.split("%{value}").join(String(value))
+
+    const written = this.#serverTexts[index]
+
+    return written && written.value === value ? written.text : null
+  }
+
+  /**
+   * The readout's text: each thumb's words (or its number), two joined by
+   * an en dash as a range reads, more by commas.
+   *
+   * @returns {string}
+   */
+  #readout() {
+    const texts = this.#values.map((value, index) => this.#textFor(index) ?? String(value))
+
+    return texts.length === 2 ? texts.join("–") : texts.join(", ")
+  }
+
+  /**
+   * The words the server wrote on each thumb and the value they were
+   * written for (null where it wrote none).
+   *
+   * @returns {Array<{value: number, text: string} | null>}
+   */
+  #writtenTexts() {
+    return this.thumbTargets.map((thumb) => {
+      const text = thumb.getAttribute("aria-valuetext")
+      const value = Number(thumb.getAttribute("aria-valuenow"))
+
+      return text === null || Number.isNaN(value) ? null : { value, text }
+    })
+  }
+
+  /**
+   * The thumb's size along the track for a thumb kept inside it (edge
+   * alignment), else 0: a centred thumb's centre travels the whole track.
+   *
+   * @returns {number}
+   */
+  #measureThumb() {
+    if (this.thumbAlignmentValue !== "edge" || this.thumbTargets.length === 0) return 0
+
+    const box = this.thumbTargets[0].getBoundingClientRect()
+
+    return this.orientationValue === "vertical" ? box.height : box.width
   }
 
   // Commit (once per gesture / per keydown): hidden inputs sync + native

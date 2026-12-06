@@ -14,7 +14,7 @@ import { prefersReducedMotion } from "@poetry/motion/policy"
  * @param {HTMLElement} element - the element to drag
  * @param {{ axis?: "x"|"y", bounds?: { left?: number, right?: number, top?: number, bottom?: number }|Function,
  *   onMove?: (offset: { x: number, y: number }) => void,
- *   onEnd?: (offset: { x: number, y: number }) => boolean|void, spring?: string }} [options]
+ *   onEnd?: (offset: { x: number, y: number }) => boolean|void, spring?: string|Object }} [options]
  * @returns {() => void} stops early; teardown stops it otherwise
  */
 export function useDrag(controller, element, options = {}) {

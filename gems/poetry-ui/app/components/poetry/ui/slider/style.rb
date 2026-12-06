@@ -49,6 +49,39 @@ module Poetry
         # --slider-mid var - two shared vars cannot place N positions.
         element :anchor_mid, "data-[orientation=horizontal]:start-[calc(var(--slider-mid)-0.5rem)] " \
                              "data-[orientation=vertical]:bottom-[calc(var(--slider-mid)-0.5rem)]"
+
+        # thumb_alignment: :edge keeps the thumb inside the track: the
+        # anchor starts at P% and is pulled back by P% of its own size (a
+        # translate percentage is the element's own), so the thumb's centre
+        # travels from half a thumb in at one end to half a thumb in at the
+        # other, whatever size the theme draws the thumb. Horizontal RTL
+        # pulls the other way, since start- is logical and translate is not.
+        element :anchor_start_edge, "data-[orientation=horizontal]:start-(--slider-start) " \
+                                    "data-[orientation=horizontal]:-translate-x-(--slider-start) " \
+                                    "rtl:data-[orientation=horizontal]:translate-x-(--slider-start) " \
+                                    "data-[orientation=vertical]:bottom-(--slider-start) " \
+                                    "data-[orientation=vertical]:translate-y-(--slider-start)"
+
+        element :anchor_end_edge, "data-[orientation=horizontal]:start-(--slider-end) " \
+                                  "data-[orientation=horizontal]:-translate-x-(--slider-end) " \
+                                  "rtl:data-[orientation=horizontal]:translate-x-(--slider-end) " \
+                                  "data-[orientation=vertical]:bottom-(--slider-end) " \
+                                  "data-[orientation=vertical]:translate-y-(--slider-end)"
+
+        element :anchor_mid_edge, "data-[orientation=horizontal]:start-(--slider-mid) " \
+                                  "data-[orientation=horizontal]:-translate-x-(--slider-mid) " \
+                                  "rtl:data-[orientation=horizontal]:translate-x-(--slider-mid) " \
+                                  "data-[orientation=vertical]:bottom-(--slider-mid) " \
+                                  "data-[orientation=vertical]:translate-y-(--slider-mid)"
+
+        # The readout (show_value:) leaves the flow - the anchors are seated
+        # against the root's box, which must stay the track's - and sits
+        # above the track's end (beside a vertical track's top). It never
+        # takes the pointer, or a press on it would move a thumb. Its type
+        # and its distance from the track are the theme's.
+        element :value, "cn-slider-value pointer-events-none absolute whitespace-nowrap " \
+                        "data-[orientation=horizontal]:end-0 data-[orientation=horizontal]:bottom-full " \
+                        "data-[orientation=vertical]:start-full data-[orientation=vertical]:top-0"
       end
     end
   end

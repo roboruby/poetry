@@ -211,6 +211,11 @@ export default class DateFieldController extends Controller {
     if (isApplePlatform() && navigator.maxTouchPoints > 0) span.setAttribute("role", "textbox")
     else span.setAttribute("role", "spinbutton")
 
+    // The reader is on a segment, so an invalid field says so on each one.
+    // The native input carries the field's aria-invalid (an error the form
+    // builder found or an explicit invalid:, never on a disabled field).
+    if (this.inputTarget.getAttribute("aria-invalid") === "true") span.setAttribute("aria-invalid", "true")
+
     if (disabled) {
       span.setAttribute("aria-disabled", "true")
     } else {
@@ -360,8 +365,11 @@ export default class DateFieldController extends Controller {
     }).format(value)
   }
 
-  // Month announces "3 - March" (the screen-reader enrichment).
+  // Month announces "3 - March" (the screen-reader enrichment); the day
+  // period announces its name, never its 0/1.
   #valueText(type, value) {
+    if (type === "dayPeriod") return value === 0 ? this.#dayPeriodNames.am : this.#dayPeriodNames.pm
+
     if (type === "month") {
       const name = new Intl.DateTimeFormat(this.#locale(), { month: "long" })
         .format(new Date(2020, value - 1, 1))
@@ -397,6 +405,7 @@ export default class DateFieldController extends Controller {
     event.preventDefault()
     this.#entered = ""
     this.#value.cycle(type, amount, this.#placeholderFor(type), options)
+    if (type === "hour") this.#fillDayPeriod(this.#placeholderFor("dayPeriod"))
     this.#renderSegment(element, type)
     this.#commitIfComplete()
   }
@@ -405,8 +414,30 @@ export default class DateFieldController extends Controller {
     event.preventDefault()
     this.#entered = ""
     this.#value.set(type, this.#value.limits(type)[edge])
+    if (type === "hour") this.#fillDayPeriod(this.#placeholderFor("dayPeriod"))
     this.#renderSegment(element, type)
     this.#commitIfComplete()
+  }
+
+  /**
+   * A twelve-hour hour is half a time until AM or PM is known: once the
+   * hour holds a value, an empty AM/PM takes `period`, so typing 9, 30 and
+   * leaving the field gives 9:30 AM rather than no value. A typed hour
+   * passes the AM the empty segment shows; a stepping key passes the
+   * placeholder's half, so an arrow landing an empty hour on the
+   * placeholder lands on the placeholder time. A chosen AM/PM is never
+   * replaced.
+   *
+   * @param {number} period - 0 for AM, 1 for PM
+   */
+  #fillDayPeriod(period) {
+    if (!this.#value.twelveHour || this.#value.hour === null || this.#value.dayPeriod !== null) return
+
+    this.#value.set("dayPeriod", period)
+
+    const dayPeriod = this.#segments.find(({ type }) => type === "dayPeriod")
+
+    if (dayPeriod) this.#renderSegment(dayPeriod.element, "dayPeriod")
   }
 
   #erase(element, type) {
@@ -509,6 +540,7 @@ export default class DateFieldController extends Controller {
     if (number >= min) this.#value.set(type, number)
     else this.#value.clear(type)
 
+    if (type === "hour") this.#fillDayPeriod(0)
     this.#renderSegment(element, type)
 
     // A pending sub-minimum entry ("0" in a month) shows what was typed.
