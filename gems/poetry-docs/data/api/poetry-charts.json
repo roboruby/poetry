@@ -1972,7 +1972,7 @@
             }
           ],
           "file": "app/helpers/poetry/charts/components_helper.rb",
-          "line": 218
+          "line": 219
         },
         {
           "name": "poetry_chart_tooltip_content",
@@ -1985,11 +1985,11 @@
           "examples": [
             {
               "title": "",
-              "text": "<%= poetry_tooltip_content(indicator: :line) %>"
+              "text": "<%= poetry_tooltip_content(config: config, label: \"January\",\n                           items: [{ key: :desktop, value: 186 }], indicator: :line) %>"
             }
           ],
           "file": "app/helpers/poetry/charts/components_helper.rb",
-          "line": 194
+          "line": 195
         },
         {
           "name": "poetry_composed_chart",
@@ -2040,7 +2040,7 @@
             }
           ],
           "file": "app/helpers/poetry/charts/components_helper.rb",
-          "line": 215
+          "line": 216
         },
         {
           "name": "poetry_line_chart",
@@ -2138,11 +2138,11 @@
           "examples": [
             {
               "title": "",
-              "text": "<%= poetry_tooltip_content(indicator: :line) %>"
+              "text": "<%= poetry_tooltip_content(config: config, label: \"January\",\n                           items: [{ key: :desktop, value: 186 }], indicator: :line) %>"
             }
           ],
           "file": "app/helpers/poetry/charts/components_helper.rb",
-          "line": 191
+          "line": 192
         },
         {
           "name": "poetry_tooltip_layer",
@@ -2155,11 +2155,11 @@
           "examples": [
             {
               "title": "",
-              "text": "<%= poetry_tooltip_layer(chart_id: \"traffic\") %>"
+              "text": "<%= poetry_tooltip_layer(config: config, series_keys: %w[desktop mobile]) %>"
             }
           ],
           "file": "app/helpers/poetry/charts/components_helper.rb",
-          "line": 204
+          "line": 205
         }
       ],
       "constants": [
