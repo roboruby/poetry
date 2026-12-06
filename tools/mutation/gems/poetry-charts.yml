@@ -50,6 +50,14 @@ guarded:
   - app/components/poetry/charts/legend_content/component.rb
   - app/components/poetry/charts/adapter_chart/component.rb
   - app/components/poetry/charts/container/component.rb
+  # The rest of the library: the gem's module (the registry builders and
+  # the tooltip's display string), the config and its checks, the spec,
+  # the theme style and the view helpers.
+  - lib/poetry/charts.rb
+  - lib/poetry/charts/config.rb
+  - lib/poetry/charts/spec.rb
+  - lib/poetry/charts/theme_style.rb
+  - app/helpers/poetry/charts/components_helper.rb
 
 # Mutants no test can tell from the original, each with the reason.
 ignore:
@@ -665,3 +673,57 @@ ignore:
       ActionView::Helpers::CspHelper through ActionView::Base, so in each host
       the tests can build the answer is yes; the guard is for a view context
       built without Action View's helpers.
+  - id: 77ea69a7e1df
+    reason: >-
+      charts.rb, registry_descriptions: true in place of nil when the
+      descriptions file is missing. The file is committed and ships in the gem
+      (the gemspec keeps config/), so the branch is never taken; the loader is
+      poetry-ui's, kept the same in both gems. A test could reach the branch
+      only by changing the module's memoized root.
+  - id: c326962095da
+    reason: >-
+      charts.rb, registry_descriptions: the file read without asking whether
+      it exists. It always does: committed, and shipped in the gem (the
+      gemspec keeps config/); the loader is poetry-ui's, kept the same in both
+      gems.
+  - id: c9dbe2d154a0
+    reason: >-
+      charts.rb, registry_helper_args without requiring the helper file. Every
+      caller boots the app first (the rake tasks through poetry_charts_boot!,
+      the tests, poetry-ui's skill generator inside a host), and there Rails'
+      loader finds the helper on its own. The require is for a caller with the
+      gem loaded but not the app's loaders; no test runs without them.
+  - id: 085b197ffb79
+    reason: >-
+      charts.rb, registry_helper_args: public_instance_methods(true) in place
+      of (false). The helper module includes no other module, so its own
+      public methods and all of them are the same list.
+  - id: e6b7dc76e8cf
+    reason: >-
+      charts.rb, registry_helper_args without the poetry_ filter. Every public
+      method of the helper module is a poetry_ helper, so the filter takes
+      nothing out; it keeps a later non-helper method out of the registry.
+  - id: 975f56b27a54
+    reason: >-
+      charts.rb, registry_helper_args without sorting the names. The registry
+      sorts helper_args itself when it writes them (Poetry::Core::Registry,
+      @helper_args.sort.to_h), so the order handed in is never seen.
+  - id: fbc78b469477
+    reason: >-
+      charts.rb, registry_helper_args: a helper skipped when every parameter
+      is *args in place of when any is. No chart helper takes *args (each
+      takes keywords and a block, poetry_chart a type first), so neither skips
+      one; the guard is poetry-ui's, for a helper with no maximum positional
+      arity.
+  - id: 71e4917c27b7
+    reason: >-
+      charts.rb, registry_helper_args: the skip for a helper taking *args
+      never taken. No chart helper takes *args (each takes keywords and a
+      block, poetry_chart a type first); the guard is poetry-ui's, for a
+      helper with no maximum positional arity.
+  - id: 2af136f13edb
+    reason: >-
+      charts.rb, registry_helper_args without the skip for a helper taking
+      *args. No chart helper takes *args (each takes keywords and a block,
+      poetry_chart a type first); the guard is poetry-ui's, for a helper with
+      no maximum positional arity.
