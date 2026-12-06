@@ -33,13 +33,23 @@ guarded:
   # The chart components held one by one: the radial bar's rings, sectors,
   # labels and spokes, the scatter's numeric axes and point sizes, the bar
   # chart's axes, labels and live description, the tooltip's box, the
-  # composed chart's mixed marks, and the radar's polygons, grid and rim.
+  # composed chart's mixed marks, the radar's polygons, grid and rim, the
+  # pie's slices, the line chart, the legend, the adapter's mount and the
+  # container. The area chart is left out on purpose: mutineer loads every
+  # guarded file before the tests, and the area chart is the one left that
+  # mixes in all five cartesian modules, so it loads during a test and the
+  # modules' include-time hooks are tried there.
   - app/components/poetry/charts/radial_bar_chart/component.rb
   - app/components/poetry/charts/scatter_chart/component.rb
   - app/components/poetry/charts/bar_chart/component.rb
   - app/components/poetry/charts/tooltip_content/component.rb
   - app/components/poetry/charts/composed_chart/component.rb
   - app/components/poetry/charts/radar_chart/component.rb
+  - app/components/poetry/charts/pie_chart/component.rb
+  - app/components/poetry/charts/line_chart/component.rb
+  - app/components/poetry/charts/legend_content/component.rb
+  - app/components/poetry/charts/adapter_chart/component.rb
+  - app/components/poetry/charts/container/component.rb
 
 # Mutants no test can tell from the original, each with the reason.
 ignore:
@@ -618,3 +628,40 @@ ignore:
       radar_chart, angle_label: cos < -0.2 made cos <= -0.2. The two differ
       only for a label whose cosine is exactly -0.2, and no count of
       categories up to 10,000 puts one there (the same check as above).
+  - id: 34e6d6bb78dc
+    reason: >-
+      pie_chart, series_entries without the pies slot read before its answer.
+      Reading one slot evaluates them all, and the frame's wiring asks
+      tooltip? before anything is drawn. The read is a guard for a caller that
+      comes first.
+  - id: 2dece3818ba8
+    reason: >-
+      pie_chart, center_label_config without the slot read before its answer.
+      It is read only where the template draws the center label, under
+      center_label?, which has read the slots.
+  - id: f748840f2713
+    reason: >-
+      pie_chart, slices: a slice with no sweep left out for a pie of one row
+      too. With more rows a slice with no value has no sweep and is left out.
+      A pie of one row sweeps the whole turn unless padding_angle: takes all
+      of it (360 or more), the only way its lone slice has no sweep; the guard
+      keeps that slice's empty path.
+  - id: 13a55abfd62a
+    reason: >-
+      pie_chart, slice_fill: the row's color read without its guard for no
+      color_key:. rows hands each row back as a plain hash (to_h, keys as
+      strings), whose read of a nil key is nil, so the color is blank and the
+      fill falls through to the config either way.
+  - id: e414355f5124
+    reason: >-
+      line_chart, series_entries without the lines slot read before its
+      answer. Reading one slot evaluates them all, and the frame's wiring asks
+      tooltip? before anything is drawn. The read is a guard for a caller that
+      comes first.
+  - id: d0ecb6de78ec
+    reason: >-
+      container, style_nonce: the nonce asked for without first asking whether
+      the view has the helper. Every Rails view includes
+      ActionView::Helpers::CspHelper through ActionView::Base, so in each host
+      the tests can build the answer is yes; the guard is for a view context
+      built without Action View's helpers.
