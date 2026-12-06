@@ -511,7 +511,13 @@ text's box is its line plus how far the next text must move to sit where
 Chrome draws it (a description measured at 33.5 is drawn at 34, one at
 36.25 at 36), and the last text's box gives the column back its height,
 a cap when shorter than Figma's rounded box and a floor (`minHeight`)
-when taller. A layer that is not such a text stays where it is. Mira's
+when taller. A layer that is not such a text stays where it is, except an
+instance that hugs with a layer after it: it carries a cap or a floor the
+same way (the plugin sets it only where its parent is auto layout and it
+hugs; otherwise the instance keeps its main's), so a Fieldset's second row
+of Fields after a Field 71.5 px tall starts at 178, where Chrome draws it
+(Sera's Fieldset 0.33 and 0.23 points better; no other file has such a
+height). Mira's
 Items had come out 0.7 points worse with exact boxes, as their
 description sat on a half pixel; placed, they and Vega's are better than
 ever, and nothing got worse in the three files tried.

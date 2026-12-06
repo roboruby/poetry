@@ -78,6 +78,9 @@ export interface InstanceSpec extends Base {
   slots?: Record<string, NodeSpec[]>; hidden?: string[]
   // Booleans the page turns on (a button that shows its leading icon).
   toggles?: Record<string, boolean>
+  // A box shorter or taller than the one it hugs, so that the layer after it sits where Chrome draws it.
+  maxHeight?: number
+  minHeight?: number
   // Components it holds as instances (a menu's trigger Button), set as the page has them, by layer name.
   nested?: Record<string, NestedSpec>
   // Where the page restyles the component: its root's look, its text layers' colors, slots that grow.

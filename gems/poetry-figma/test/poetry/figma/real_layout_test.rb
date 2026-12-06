@@ -251,6 +251,24 @@ class RealLayoutTest < Minitest::Test
     assert_equal [{ "maxHeight" => 19.0 }, { "minHeight" => 20.25 }], item.call(19.25, 1, 20, 25.25)
   end
 
+  # A Fieldset's Field 71.5 px tall puts the next row of Fields on a half pixel, where Chrome draws
+  # them a half pixel lower: an instance that hugs, followed by a layer, is held to land it there.
+  def test_an_instance_in_a_column_holds_the_height_that_places_what_follows
+    codes = { "poetry/ui/input" => { "texts" => { "Placeholder" => { "to" => "option", "name" => "placeholder" } } } }
+    stack = { "display" => "flex", "flexDirection" => "column", "rowGap" => "8px" }
+    column = ->(*kids) { el("div", { "w" => 200, "h" => 80 }, style: stack, children: kids) }
+    input = el("input", { "w" => 200, "h" => 35.5 }, attrs: { "data-component" => "input" },
+                                                     input: { "value" => "", "placeholder" => "City" })
+    note = el("p", { "y" => 43.5, "w" => 200, "h" => 20 }, style: { "lineHeight" => "20px" },
+                                                           children: [line("Where you live", 45.5, 17)])
+    held = compiler(codes: codes).variant(column.call(input, note))["children"]
+    alone = compiler(codes: codes).variant(column.call(input))["children"]
+
+    assert_equal ["INSTANCE", 36.0], [held.first["type"], held.first["minHeight"]]
+    assert_nil held.first["maxHeight"]
+    assert_equal [nil, nil], alone.first.values_at("minHeight", "maxHeight")
+  end
+
   def line(text, y, height)
     { "kind" => "text", "text" => text, "lines" => 1, "rect" => { "x" => 13, "y" => y, "w" => 120, "h" => height } }
   end

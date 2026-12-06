@@ -1140,6 +1140,7 @@ async function update(node: SceneNode, spec: NodeSpec, parent: Parent, layout: L
       await applyAt(instance, main, spec, ctx)
       alignLines(instance, main, spec.align)
       size(instance, spec.sizing, parent)
+      holdHeight(instance, main, spec, parent)
       // A fixed size the page gave it, set once it is fixed: an input that filled a column and is
       // fixed now keeps the width the column had left it unless it is given its own.
       if (spec.sizing && (spec.sizing.h === "FIXED" || spec.sizing.v === "FIXED")) {
@@ -1711,7 +1712,23 @@ async function buildInstance(spec: InstanceSpec, parent: Parent, ctx: Context, p
     }
   }
   size(instance, spec.sizing, parent)
+  holdHeight(instance, main, spec, parent)
   return instance
+}
+
+// An instance that hugs what it holds, held a little shorter or taller than its main so that the
+// layer after it sits where Chrome draws it (a Fieldset's second row of Fields after a Field 71.5
+// px tall, drawn from 178). It still hugs: a cap or a floor, as a text's. Without one it takes its
+// main's. Both are let go before either is set, as a floor above a cap is refused.
+function holdHeight(instance: InstanceNode, main: ComponentNode, spec: InstanceSpec, parent: Parent | null) {
+  const held = !!parent && isAuto(parent) && instance.layoutSizingVertical === "HUG"
+  const cap = held && spec.maxHeight ? spec.maxHeight : main.maxHeight
+  const floor = held && spec.minHeight ? spec.minHeight : main.minHeight
+  if (instance.maxHeight === cap && instance.minHeight === floor) return
+  instance.maxHeight = null
+  instance.minHeight = null
+  if (cap) instance.maxHeight = cap
+  if (floor) instance.minHeight = floor
 }
 
 // What an instance shows of its own (a table's pager: three pages, the second current), layer by

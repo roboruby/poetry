@@ -1075,8 +1075,15 @@ module Poetry
           ending = settle(kid, at, quiet: calm)
           open = ending[0] && ending
           at = ending[1] unless open
+          # An instance that hugs what it holds can be held too, when a layer follows it (a Fieldset's
+          # second row of Fields after a Field 71.5 px tall, drawn from 178).
+          open = [kid, at, nil] if !open && index < flow.length - 1 && holds_height?(kid)
         end
         open || [nil, at, nil]
+      end
+
+      def holds_height?(node)
+        node["type"] == "INSTANCE" && node.dig("sizing", "v") == "HUG"
       end
 
       # A row's layers: the one that sets a hugging row's height ends it; a column centred
@@ -1263,10 +1270,10 @@ module Poetry
 
       # A text's box: its line, plus how far the layer after it moves against where it sits
       # itself. Figma rounds a fractional line's box up; a box between that and the line is
-      # kept by a cap, a taller one by a floor.
+      # kept by a cap, a taller one by a floor. An instance's box is its height, which Figma keeps.
       def hold(text, at, after)
-        line = @lines[text]
-        natural = line.ceil
+        line = text["type"] == "INSTANCE" ? text["h"].to_f : @lines[text]
+        natural = text["type"] == "INSTANCE" ? line : line.ceil
         height = (line + after - at).round(2)
         text.delete("maxHeight")
         text.delete("minHeight")
