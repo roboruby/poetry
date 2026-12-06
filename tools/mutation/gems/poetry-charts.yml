@@ -30,6 +30,11 @@ guarded:
   - app/components/poetry/charts/polar_family.rb
   - app/components/poetry/charts/reference_marks.rb
   - app/components/poetry/charts/tooltip_wiring.rb
+  # The chart components that draw their own geometry: the radial bar's
+  # rings, sectors, labels and spokes, and the scatter's numeric axes and
+  # point sizes.
+  - app/components/poetry/charts/radial_bar_chart/component.rb
+  - app/components/poetry/charts/scatter_chart/component.rb
 
 # Mutants no test can tell from the original, each with the reason.
 ignore:
@@ -420,3 +425,113 @@ ignore:
       live.rb, brush_top: the margin read without its fallback to none. The
       two differ only for a margin of false, which no caller passes and which
       then raises; nil and a hash read the same either way.
+  - id: b31adb685460
+    reason: >-
+      radial_bar_chart, series_entries without the slot read before its
+      answer. Reading one slot evaluates them all, and the frame's wiring asks
+      tooltip? before anything is drawn. The read is a guard for a caller that
+      comes first.
+  - id: 1b9e509cd007
+    reason: >-
+      radial_bar_chart, polar_grid_config without the slot read before its
+      answer. It is read only where the template draws the grid, under
+      polar_grid?, which has read the slots.
+  - id: 53c517aaabcf
+    reason: >-
+      radial_bar_chart, center_label_config without the slot read before its
+      answer. It is read only where the template writes the center label,
+      under center_label?, which has read the slots.
+  - id: c1d86b5988e3
+    reason: >-
+      radial_bar_chart, rows: each in place of map. The data option hands its
+      rows back with string keys already (each a HashWithIndifferentAccess),
+      so the rows as given read the same as the rows rewritten.
+  - id: b365596161e9
+    reason: >-
+      radial_bar_chart, segment_fill: a row's color read even for a series
+      with no color_key. Rows' keys are strings, so row[nil] is nil, which
+      falls through to the config's color as the condition does.
+  - id: 927408b9a147
+    reason: >-
+      radial_bar_chart, label_placement: >= 90 in place of > 90. The two
+      differ only for a label turned exactly a quarter turn, which a label 9
+      along an arc from a sweep's start never is in floating point; at exactly
+      upright the text reads either way.
+  - id: 912674dbc515
+    reason: >-
+      radial_bar_chart, label_placement: < -90 in place of <= -90. The two
+      differ only for a label turned exactly a quarter turn, which a label 9
+      along an arc from a sweep's start never is in floating point; at exactly
+      upright the text reads either way.
+  - id: 459d7e84ad99
+    reason: >-
+      radial_bar_chart, label_placement: 180 divided by the turn's sign in
+      place of multiplied by it. The sign is 1 or -1, and dividing by either
+      is multiplying by it.
+  - id: b706872f9d3b
+    reason: >-
+      radial_bar_chart, angle_tick_values: the spokes drawn for a maximum of
+      zero or less. Only a max_value: of zero or less, or rows whose values
+      are all below zero, give one; the angle runs from 0 to the maximum, so a
+      radial bar cannot draw either.
+  - id: 09f79e850049
+    reason: >-
+      radial_bar_chart, angle_tick_values: nil in place of no spokes for a
+      maximum of zero or less. Only a max_value: of zero or less, or rows
+      whose values are all below zero, give one; the angle runs from 0 to the
+      maximum, so a radial bar cannot draw either.
+  - id: 7f903e34fe63
+    reason: >-
+      radial_bar_chart, angle_tick_values: the refusal of a maximum of zero or
+      less taken out. Only a max_value: of zero or less, or rows whose values
+      are all below zero, give one; the angle runs from 0 to the maximum, so a
+      radial bar cannot draw either.
+  - id: f2bdc6f78af0
+    reason: >-
+      scatter_chart, series_entries without the slot read before its answer.
+      Reading one slot evaluates them all, and the frame's wiring asks
+      tooltip? before anything is drawn. The read is a guard for a caller that
+      comes first.
+  - id: ee69ab205c35
+    reason: >-
+      scatter_chart, x_axis_config without the slot read before its answer.
+      Reading one slot evaluates them all, and the frame's wiring asks
+      tooltip? before anything is drawn. The read is a guard for a caller that
+      comes first.
+  - id: 73750006fb48
+    reason: >-
+      scatter_chart, y_axis_config without the slot read before its answer.
+      Reading one slot evaluates them all, and the frame's wiring asks
+      tooltip? before anything is drawn. The read is a guard for a caller that
+      comes first.
+  - id: 2f3f4ca9f801
+    reason: >-
+      scatter_chart, z_axis_config without the slot read before its answer.
+      Reading one slot evaluates them all, and the frame's wiring asks
+      tooltip? before anything is drawn. The read is a guard for a caller that
+      comes first.
+  - id: 88654a17d476
+    reason: >-
+      scatter_chart, grid_config without the slot read before its answer. It
+      is read only where the template draws the grid, under grid?, which has
+      read the slots.
+  - id: c060433d061b
+    reason: >-
+      scatter_chart, margins: the margin read without its fallback to none.
+      The two differ only for a margin of false, which no caller passes and
+      which then raises; nil and a hash read the same either way.
+  - id: a301d33bad4b
+    reason: >-
+      scatter_chart, z_scale: the area range's numbers kept as given in place
+      of read as floats. The scale's domain is floats (the z values are read
+      with to_f), so its arithmetic is float whether the range's numbers are
+      or not.
+  - id: 28d50e6627c3
+    reason: >-
+      scatter_chart, point_radius: the default range's last area in place of
+      its first. The default range is one area at both ends (64 to 64).
+  - id: 56bf88c75c08
+    reason: >-
+      scatter_chart, tooltip_layer_component: the rows' keys passed as symbols
+      in place of strings. The tooltip layer looks each key up in the config,
+      which reads a symbol as its string, and writes it out as text.
