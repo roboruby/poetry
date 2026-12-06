@@ -8063,7 +8063,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/radial_bar_chart/component.rb",
-          "line": 260
+          "line": 255
         },
         {
           "name": "index",
@@ -8080,7 +8080,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/radial_bar_chart/component.rb",
-          "line": 260
+          "line": 255
         },
         {
           "name": "name",
@@ -8097,7 +8097,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/radial_bar_chart/component.rb",
-          "line": 260
+          "line": 255
         },
         {
           "name": "path",
@@ -8114,7 +8114,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/radial_bar_chart/component.rb",
-          "line": 260
+          "line": 255
         },
         {
           "name": "ring_inner",
@@ -8131,7 +8131,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/radial_bar_chart/component.rb",
-          "line": 260
+          "line": 255
         },
         {
           "name": "ring_outer",
@@ -8148,7 +8148,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/radial_bar_chart/component.rb",
-          "line": 260
+          "line": 255
         },
         {
           "name": "seg_end",
@@ -8165,7 +8165,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/radial_bar_chart/component.rb",
-          "line": 260
+          "line": 255
         },
         {
           "name": "seg_start",
@@ -8182,7 +8182,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/radial_bar_chart/component.rb",
-          "line": 260
+          "line": 255
         },
         {
           "name": "value",
@@ -8199,7 +8199,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/radial_bar_chart/component.rb",
-          "line": 260
+          "line": 255
         }
       ],
       "constants": []
@@ -8778,6 +8778,11 @@
           "name": "MARGIN",
           "value": "{ top: 5, right: 5, bottom: 5, left: 5 }.freeze",
           "docstring": "The default margin - a slim, even inset on all sides."
+        },
+        {
+          "name": "MISSING_AXIS",
+          "value": "\"a scatter chart needs with_x_axis(data_key:) and with_y_axis(data_key:)\"",
+          "docstring": "What a scatter chart without both axes is told: each axis names\nthe row key its points are plotted by."
         }
       ]
     },
@@ -8883,7 +8888,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/scatter_chart/component.rb",
-          "line": 292
+          "line": 297
         },
         {
           "name": "cy",
@@ -8900,7 +8905,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/scatter_chart/component.rb",
-          "line": 292
+          "line": 297
         },
         {
           "name": "index",
@@ -8917,7 +8922,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/scatter_chart/component.rb",
-          "line": 292
+          "line": 297
         },
         {
           "name": "key",
@@ -8934,7 +8939,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/scatter_chart/component.rb",
-          "line": 292
+          "line": 297
         },
         {
           "name": "r",
@@ -8951,7 +8956,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/scatter_chart/component.rb",
-          "line": 292
+          "line": 297
         },
         {
           "name": "row",
@@ -8968,7 +8973,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/scatter_chart/component.rb",
-          "line": 292
+          "line": 297
         }
       ],
       "constants": []
