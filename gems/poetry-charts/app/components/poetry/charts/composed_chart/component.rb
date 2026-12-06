@@ -231,24 +231,26 @@ module Poetry
         # The visible points for a line mark's dots (NaN renders nothing).
         # @api private
         def line_markers(entry)
-          cartesian.points(entry).each_with_index.filter_map do |point, i|
+          cartesian.points(entry).filter_map do |point|
             next if point[:value].nan?
 
-            { index: i, x: point[:x], y: point[:y1] }
+            { x: point[:x], y: point[:y1] }
           end
         end
 
-        # One x tick's label, through the slot's formatter when given.
+        # One x tick's label, through the slot's formatter when given (the
+        # template writes ticks only under x_axis?).
         # @api private
         def x_tick_label(category)
-          formatter = x_axis_config&.tick_formatter
+          formatter = x_axis_config.tick_formatter
           formatter ? formatter.call(category).to_s : category.to_s
         end
 
-        # One y tick's label, through the slot's formatter when given.
+        # One y tick's label, through the slot's formatter when given (the
+        # template writes ticks only under y_axis?).
         # @api private
         def y_tick_label(tick)
-          formatter = y_axis_config&.tick_formatter
+          formatter = y_axis_config.tick_formatter
           formatter ? formatter.call(tick).to_s : Geometry.js_number(tick.to_f)
         end
 

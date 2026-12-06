@@ -253,10 +253,10 @@ module Poetry
 
         # Lands in an inline style= (the class's fill-none beats a fill
         # attribute), so the token is validated - never interpolate a raw
-        # string into CSS.
+        # string into CSS. Asked only where the template draws the grid.
         # @api private
         def grid_fill_attribute
-          return nil unless grid_config&.fill
+          return nil unless grid_config.fill
 
           token = grid_config.fill
           raise ArgumentError, "grid fill #{token.inspect} is not a series key" unless token.match?(/\A[\w-]+\z/)
