@@ -164,18 +164,22 @@ module Poetry
           @series_entries ||= []
         end
 
+        # What a scatter chart without both axes is told: each axis names
+        # the row key its points are plotted by.
+        MISSING_AXIS = "a scatter chart needs with_x_axis(data_key:) and with_y_axis(data_key:)"
+
         # The x-axis slot's captured config, forcing lazy slot evaluation.
         # @api private
         def x_axis_config
           x_axis?
-          @x_axis_config
+          @x_axis_config or raise ArgumentError, MISSING_AXIS
         end
 
         # The y-axis slot's captured config, forcing lazy slot evaluation.
         # @api private
         def y_axis_config
           y_axis?
-          @y_axis_config
+          @y_axis_config or raise ArgumentError, MISSING_AXIS
         end
 
         # The z-axis slot's captured config, forcing lazy slot evaluation.
@@ -203,18 +207,19 @@ module Poetry
           @margins ||= MARGIN.merge((margin || {}).to_h.symbolize_keys)
         end
 
-        # The plot rect's left edge, inset for the y axis when present.
+        # The plot rect's left edge, inset for the y axis (a scatter chart
+        # always has both).
         # @api private
-        def plot_left = margins[:left].to_f + (y_axis? ? Cartesian::Y_AXIS_WIDTH : 0)
+        def plot_left = margins[:left].to_f + Cartesian::Y_AXIS_WIDTH
         # The plot rect's right edge.
         # @api private
         def plot_right = width - margins[:right]
         # The plot rect's top edge.
         # @api private
         def plot_top = margins[:top].to_f
-        # The plot rect's bottom edge, inset for the x axis when present.
+        # The plot rect's bottom edge, inset for the x axis.
         # @api private
-        def plot_bottom = height - margins[:bottom] - (x_axis? ? Cartesian::X_AXIS_HEIGHT : 0)
+        def plot_bottom = height - margins[:bottom] - Cartesian::X_AXIS_HEIGHT
 
         # Memoized per SLOT (object identity), never per key: two series may
         # share a key with different data:, and a key-keyed memo would
@@ -266,13 +271,13 @@ module Poetry
         end
 
         # The z axis: a linear scale from the z data domain onto the AREA
-        # range; the circle radius is sqrt(area / pi).
+        # range; the circle radius is sqrt(area / pi). Asked only for a
+        # point, so there is always a value.
         # @api private
         def z_scale
           @z_scale ||= begin
             values = axis_values(z_axis_config[:data_key])
-            Geometry::Scale::Linear.new(domain: [values.min || 0, values.max || 1],
-                                        range: z_axis_config[:range].map(&:to_f))
+            Geometry::Scale::Linear.new(domain: values.minmax, range: z_axis_config[:range].map(&:to_f))
           end
         end
 
@@ -314,7 +319,7 @@ module Poetry
         # An axis's tooltip-row label: its name:, else the fallback.
         # @api private
         def axis_label(axis_config, fallback)
-          (axis_config.respond_to?(:name) && axis_config.name.presence) || fallback
+          axis_config.name.presence || fallback
         end
 
         # The embedded per-point geometry payload the tooltip controller

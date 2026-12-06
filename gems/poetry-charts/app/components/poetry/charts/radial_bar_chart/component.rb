@@ -219,12 +219,6 @@ module Poetry
           [ring_inner, ring_inner + thickness]
         end
 
-        # Whether any series declared a stack.
-        # @api private
-        def stacked?
-          series_entries.any?(&:stack)
-        end
-
         # The default angle domain is [0, max] over the RAW cell values,
         # NOT the stacked totals - so a stacked ring maps each segment
         # through the max single value and the overflow past end_angle is
@@ -248,8 +242,9 @@ module Poetry
           (value.to_f / angle_max) * (end_angle - start_angle)
         end
 
-        # Clip a stacked segment's end at end_angle - a stack running
-        # past the domain max never sweeps beyond the span.
+        # Clip a segment's end at end_angle - a stack running past the
+        # domain max, or a value over an explicit max_value:, never sweeps
+        # beyond the span.
         # @api private
         def clip_angle(angle)
           Polar.sign(end_angle - start_angle).positive? ? [angle, end_angle.to_f].min : [angle, end_angle.to_f].max
@@ -261,7 +256,8 @@ module Poetry
                               :seg_start, :seg_end)
 
         # Per-series segments: unstacked series sweep from start_angle;
-        # stacked series continue from the previous series' end.
+        # stacked series continue from the previous series' end (only a
+        # stack keeps a running end, so an unstacked series finds none).
         # @api private
         def segments(entry)
           @segments ||= {}.compare_by_identity
@@ -270,10 +266,8 @@ module Poetry
           # the first series' segments twice.
           @segments[entry] ||= rows.each_with_index.map do |row, i|
             ring_inner, ring_outer = ring(i)
-            base = @segment_cursor&.dig(entry.stack, i) || start_angle.to_f
-            seg_start = entry.stack ? base : start_angle.to_f
-            seg_end = seg_start + sweep(row[entry.data_key])
-            seg_end = clip_angle(seg_end) if entry.stack
+            seg_start = @segment_cursor&.dig(entry.stack, i) || start_angle.to_f
+            seg_end = clip_angle(seg_start + sweep(row[entry.data_key]))
             if entry.stack
               @segment_cursor ||= {}
               (@segment_cursor[entry.stack] ||= {})[i] = seg_end
@@ -414,7 +408,7 @@ module Poetry
         # @api private
         def svg_label_prefix = "Radial bar chart"
 
-        private :polar_grid_config, :center_label_config, :rows, :radii, :ring, :stacked?, :angle_max
+        private :polar_grid_config, :center_label_config, :rows, :radii, :ring, :angle_max
         private :sweep, :clip_angle, :segments, :background_path, :segment_fill, :label_placement, :grid_radii
         private :angle_tick_values, :spoke_points, :grid_fill_class, :polar_items, :polar_anchor, :polar_value_rows
         private :svg_label_prefix
