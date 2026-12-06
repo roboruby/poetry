@@ -5,6 +5,8 @@
 // read as layout (direction, gap, padding, alignment, the variables bound
 // to them). Anything else is named and reported, never guessed at.
 
+import { loadPages } from "./pages"
+
 const NS = "poetry"
 
 export interface LayoutSnap {
@@ -35,7 +37,7 @@ export type Snap =
   | { kind: "unknown"; type: string; name: string }
 
 export async function read(target?: string): Promise<{ root: Snap; name: string }> {
-  await figma.loadAllPagesAsync()
+  await loadPages()
   let node: SceneNode | undefined
   if (target) {
     for (const page of figma.root.children) {

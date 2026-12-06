@@ -11,6 +11,7 @@ import type {
 } from "./plan"
 import { libraryRefusal } from "./files"
 import { INTER_STYLES, pngName } from "./names"
+import { loadPages } from "./pages"
 import { describe as describeValue, isAlias, reconcile, type Value } from "./variables"
 import { alike, matchesBuilt, matchesKept, names, nodeState, stateDigest, type Names, type NodeState, type PaintState } from "./state"
 
@@ -122,7 +123,7 @@ function holdsLibrary(library: string, adopt = false) {
 }
 
 export async function poetryPage(create = true): Promise<PageNode> {
-  await figma.loadAllPagesAsync()
+  await loadPages()
   let page = figma.root.children.find((p) => p.getSharedPluginData(NS, "id") === "page/library")
   if (!page && create) {
     page = figma.createPage()

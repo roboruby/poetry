@@ -13,6 +13,7 @@
 import { apply, exportVariants, message, type Options, poetryPage, variantNodes } from "./apply"
 import { review } from "./review"
 import { pngName } from "./names"
+import { loadPages } from "./pages"
 import type { Plan } from "./plan"
 
 const NS = "poetry"
@@ -87,7 +88,7 @@ async function evaluate(code: string) {
 }
 
 async function status() {
-  await figma.loadAllPagesAsync()
+  await loadPages()
   const page = figma.root.children.find((p) => p.getSharedPluginData(NS, "id") === "page/library")
   return {
     file: figma.root.name,

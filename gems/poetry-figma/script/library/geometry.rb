@@ -29,7 +29,7 @@ end
 abort "nothing matched #{names.join(", ")}" if wanted.empty?
 
 READ = <<~JS
-  await figma.loadAllPagesAsync()
+  for (const p of figma.root.children) await p.loadAsync()
   const page = figma.root.children.find((p) => p.getSharedPluginData("poetry", "id") === "page/library")
   await page.loadAsync()
   const ids = IDS

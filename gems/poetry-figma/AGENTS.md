@@ -362,6 +362,20 @@ Poetry notes (Components Library - Figma Integration Plan).
   - A plugin's window reports `document.visibilityState` "hidden" in every
     tab while Figma is behind another app's window, so which tab is in front
     cannot be told from it.
+  - `figma.loadAllPagesAsync()` never settles in a hidden tab while one of
+    the file's pages is not loaded yet, but `page.loadAsync()` on each page
+    takes milliseconds there, so the plugin loads each page itself
+    (`loadPages`). Before that, 17 files' applies stopped at their first step
+    for over an hour and their plugins answered nothing. Rebuilding the
+    plugin reloaded it in every tab, Figma still hidden, which freed them.
+  - Chromium throttles timers in hidden tabs too: after five minutes hidden,
+    a chain of timers runs six links at once and then one a minute (eight
+    links took 117 s). Figma run with Chromium's switches has no such limit
+    (eight links in 12 ms, hidden for six minutes):
+    `open -a Figma --args --disable-background-timer-throttling
+    --disable-renderer-backgrounding --disable-backgrounding-occluded-windows
+    --disable-features=IntensiveWakeUpThrottling`. Figma reopens its tabs;
+    the plugin then has to be opened in each again.
 - `figma.root.name` is read-only to a plugin; assigning it is silently
   ignored. The applier marks the file's root instead (`library`, e.g.
   `vega·dark`, in the `poetry` shared plugin data) and names the page.
