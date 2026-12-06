@@ -30,11 +30,13 @@ guarded:
   - app/components/poetry/charts/polar_family.rb
   - app/components/poetry/charts/reference_marks.rb
   - app/components/poetry/charts/tooltip_wiring.rb
-  # The chart components that draw their own geometry: the radial bar's
-  # rings, sectors, labels and spokes, and the scatter's numeric axes and
-  # point sizes.
+  # The chart components held one by one: the radial bar's rings, sectors,
+  # labels and spokes, the scatter's numeric axes and point sizes, the bar
+  # chart's axes, labels and live description, and the tooltip's box.
   - app/components/poetry/charts/radial_bar_chart/component.rb
   - app/components/poetry/charts/scatter_chart/component.rb
+  - app/components/poetry/charts/bar_chart/component.rb
+  - app/components/poetry/charts/tooltip_content/component.rb
 
 # Mutants no test can tell from the original, each with the reason.
 ignore:
@@ -441,11 +443,6 @@ ignore:
       radial_bar_chart, center_label_config without the slot read before its
       answer. It is read only where the template writes the center label,
       under center_label?, which has read the slots.
-  - id: c1d86b5988e3
-    reason: >-
-      radial_bar_chart, rows: each in place of map. The data option hands its
-      rows back with string keys already (each a HashWithIndifferentAccess),
-      so the rows as given read the same as the rows rewritten.
   - id: b365596161e9
     reason: >-
       radial_bar_chart, segment_fill: a row's color read even for a series
@@ -535,3 +532,20 @@ ignore:
       scatter_chart, tooltip_layer_component: the rows' keys passed as symbols
       in place of strings. The tooltip layer looks each key up in the config,
       which reads a symbol as its string, and writes it out as text.
+  - id: 06453f07a86e
+    reason: >-
+      bar_chart, series_entries without the slot read before its answer.
+      Reading one slot evaluates them all, and the frame's wiring asks
+      tooltip? before anything is drawn. The read is a guard for a caller that
+      comes first.
+  - id: 6bf189bf6e4a
+    reason: >-
+      bar_chart, cartesian: a value axis reported for sideways bars too. The
+      layout reads the value axis only for columns (it reserves the left strip
+      for it when the chart is not sideways), so for sideways bars the flag is
+      never read; it is kept so the flag says what the chart shows.
+  - id: 15debae21695
+    reason: >-
+      bar_chart, auto_category_strip?: the margin read without its fallback to
+      none. The two differ only for a margin of false, which no caller passes
+      and which then raises; nil and a hash read the same either way.
