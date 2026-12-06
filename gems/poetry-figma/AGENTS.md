@@ -476,12 +476,24 @@ change. Ruled out on the way: the stroke weight of a resized icon (mira's
 icon master is already 14 px) and the variant's position on the canvas
 (an export ignores it).
 
-Text sits up to a CSS pixel apart in the two renderers (measured with "H"
-in 16 styles at four sub-pixel positions): Chrome draws a text at its
-box's position rounded half up to a whole CSS pixel, Figma to the device
-pixel, so the two agree at whole pixels and Figma's text is a device pixel
-higher at a half (a Kbd or Badge centred in 20 px with a 15 px line).
-Moving glyphs without moving boxes takes paddings or line heights the
+Text sits up to a CSS pixel apart in the two renderers. Figma puts a
+text's baseline the font's exact baseline (half the leading plus the
+ascent) below its line's top, rounded to a whole CSS pixel, and the line's
+top on the device pixel: measured with "H" for every style the plans use
+(55 of size, line and weight) at 16 sub-pixel positions, hugging under a
+cap or fixed at its line alike (2026-12-06). Chrome rounds the font's
+ascent and descent and floors the half-leading to its layout unit, and
+puts the line on that unit rounding half up. Under the capture's emulated
+scale the unit is the CSS pixel; in Chrome launched at a real scale of 2,
+as on a Retina screen, it is the device pixel. So against the capture the
+two agree at whole pixels in every style but 12/16.5 (Figma's a pixel
+lower), and Figma's text is a device pixel higher at a half (a Kbd or Badge
+centred in 20 px with a 15 px line). Against Chrome at a real scale,
+Figma draws 16/24, 16/28, 14/19.25, 14/21 and 12/16.5 half a pixel low;
+aiming the placement at both rules there gained little (default dark
+1.88 to 1.87%), so the capture stays emulated. Measure a glyph by its
+stems' foot, not its densest rows: an H's crossbar is denser than its
+stems. Moving glyphs without moving boxes takes paddings or line heights the
 component does not have, which the way back would read as code changes:
 left as it is. Figma also rounds an auto-sized text's height up to a whole
 pixel (19.25 to 20, 16.5 to 17, 22.75 to 23), so a title on a fractional
