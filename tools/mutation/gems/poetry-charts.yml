@@ -32,11 +32,14 @@ guarded:
   - app/components/poetry/charts/tooltip_wiring.rb
   # The chart components held one by one: the radial bar's rings, sectors,
   # labels and spokes, the scatter's numeric axes and point sizes, the bar
-  # chart's axes, labels and live description, and the tooltip's box.
+  # chart's axes, labels and live description, the tooltip's box, the
+  # composed chart's mixed marks, and the radar's polygons, grid and rim.
   - app/components/poetry/charts/radial_bar_chart/component.rb
   - app/components/poetry/charts/scatter_chart/component.rb
   - app/components/poetry/charts/bar_chart/component.rb
   - app/components/poetry/charts/tooltip_content/component.rb
+  - app/components/poetry/charts/composed_chart/component.rb
+  - app/components/poetry/charts/radar_chart/component.rb
 
 # Mutants no test can tell from the original, each with the reason.
 ignore:
@@ -549,3 +552,69 @@ ignore:
       bar_chart, auto_category_strip?: the margin read without its fallback to
       none. The two differ only for a margin of false, which no caller passes
       and which then raises; nil and a hash read the same either way.
+  - id: 4444c0d6e53e
+    reason: >-
+      composed_chart, series_entries without the areas slot read before its
+      answer. Reading one slot evaluates them all, and the frame's wiring asks
+      tooltip? before anything is drawn. The read is a guard for a caller that
+      comes first.
+  - id: d57edd15ef9f
+    reason: >-
+      composed_chart, series_entries without the bars slot read before its
+      answer. Reading one slot evaluates them all, and the frame's wiring asks
+      tooltip? before anything is drawn. The read is a guard for a caller that
+      comes first.
+  - id: 77a93ee805e7
+    reason: >-
+      composed_chart, series_entries without the lines slot read before its
+      answer. Reading one slot evaluates them all, and the frame's wiring asks
+      tooltip? before anything is drawn. The read is a guard for a caller that
+      comes first.
+  - id: 0433f3cbc439
+    reason: >-
+      composed_chart, horizontal? answering nil rather than false. Its readers
+      (BarMath's bar cells and slots, the reference marks, the tooltip wiring)
+      read it only as a condition, where nil and false read the same.
+  - id: 66a13be61187
+    reason: >-
+      composed_chart, cartesian: the margin passed without its fallback to
+      none. Cartesian reads the margin through to_h, so nil and a hash read
+      the same; the two differ only for a margin of false, which no caller
+      passes and which then raises.
+  - id: 15607b45343e
+    reason: >-
+      composed_chart, push_series returning true rather than nil. The mark
+      slots' lambdas return what push_series returns, and ViewComponent keeps
+      that as the slot's content (slotable.rb, renderable_value); the template
+      never renders the mark slots, only the configs they record, so the
+      content is never shown. The nil keeps it empty for a caller that renders
+      a slot.
+  - id: a5bfc776a1da
+    reason: >-
+      radar_chart, series_entries without the radars slot read before its
+      answer. Reading one slot evaluates them all, and the frame's wiring asks
+      tooltip? before anything is drawn. The read is a guard for a caller that
+      comes first.
+  - id: 2d1befc32126
+    reason: >-
+      radar_chart, angle_axis_config without the angle axis slot read before
+      its answer. Reading one slot evaluates them all, and the frame's wiring
+      asks tooltip? before anything is drawn. The read is a guard for a caller
+      that comes first.
+  - id: 47d2a17a4993
+    reason: >-
+      radar_chart, grid_config without the slot read before its answer. It is
+      read only where the template draws the grid, under grid?, which has read
+      the slots.
+  - id: c0da4429741a
+    reason: >-
+      radar_chart, angle_label: cos > 0.2 made cos >= 0.2. The two differ only
+      for a label whose cosine is exactly 0.2. The labels stand at 90 - i *
+      360 / n degrees, and no count of categories up to 10,000 puts one there
+      (each of the 50,005,000 labels checked,
+      research/s5/radar_anchor_boundary.rb).
+  - id: 0a67fef759f7
+    reason: >-
+      radar_chart, angle_label: cos < -0.2 made cos <= -0.2. The two differ
+      only for a label whose cosine is exactly -0.2, and no count of
+      categories up to 10,000 puts one there (the same check as above).
