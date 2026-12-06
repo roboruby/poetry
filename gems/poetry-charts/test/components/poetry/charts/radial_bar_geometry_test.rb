@@ -16,10 +16,20 @@ module Poetry
       CONFIG = { v: { label: "Visits", color: "var(--chart-1)" }, w: { label: "W" } }.freeze
       HALF = { start_angle: 180, end_angle: 0 }.freeze
       SPOKE_ENDS = %w[x1 y1 x2 y2].freeze
+      # A row given as an object that answers to_h, as a query's result can be.
+      Row = Data.define(:name, :v)
 
       # The largest value closes the span; the others sweep in proportion.
       def test_each_row_is_a_ring_swept_by_its_value
         assert_equal ["105 105 22 38 0 360", "105 105 42 58 0 180", "105 105 62 78 0 90"], sectors(bars(:v))
+      end
+
+      # Rows given as objects are read by their fields, as hashes are.
+      def test_rows_given_as_objects_draw_the_same_rings
+        rows = ROWS.map { |row| Row.new(name: row[:name], v: row[:v]) }
+
+        assert_equal ["105 105 22 38 0 360", "105 105 42 58 0 180", "105 105 62 78 0 90"],
+                     sectors(render_chart(rows:) { |chart| chart.with_radial_bar(data_key: :v) })
       end
 
       # A radius passed as nil is the default one: a fifth and four fifths

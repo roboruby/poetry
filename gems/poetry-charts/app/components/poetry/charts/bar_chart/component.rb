@@ -237,10 +237,11 @@ module Poetry
           end
         end
 
-        # One x tick's label, through the slot's formatter when given.
+        # One x tick's label, through the slot's formatter when given (the
+        # template writes ticks only under x_axis?).
         # @api private
         def x_tick_label(category)
-          formatter = x_axis_config&.tick_formatter
+          formatter = x_axis_config.tick_formatter
           formatter ? formatter.call(category).to_s : category.to_s
         end
 
@@ -302,24 +303,27 @@ module Poetry
           [((category_strip_cap - y_axis_config.tick_margin.to_f) / CATEGORY_LABEL_CHAR_WIDTH).floor, 2].max
         end
 
-        # The longest formatted category label, in characters.
+        # The longest formatted category label, in characters (a chart
+        # always has rows).
         # @api private
         def longest_category_label
           key = y_axis_config.data_key
-          data.map { |row| formatted_category_label(row.to_h[key] || row.to_h[key.to_sym]).length }.max || 0
+          data.map { |row| formatted_category_label(row.to_h[key] || row.to_h[key.to_sym]).length }.max
         end
 
-        # A category through the y axis's tick formatter when one is given, else as text.
+        # A category through the y axis's tick formatter when one is given,
+        # else as text (asked only where the y axis holds the categories).
         # @api private
         def formatted_category_label(category)
-          formatter = y_axis_config&.tick_formatter
+          formatter = y_axis_config.tick_formatter
           formatter ? formatter.call(category).to_s : category.to_s
         end
 
-        # One y tick's label, through the slot's formatter when given.
+        # One y tick's label, through the slot's formatter when given (the
+        # template writes ticks only under y_axis?).
         # @api private
         def y_tick_label(tick)
-          formatter = y_axis_config&.tick_formatter
+          formatter = y_axis_config.tick_formatter
           formatter ? formatter.call(tick).to_s : Geometry.js_number(tick.to_f)
         end
 
