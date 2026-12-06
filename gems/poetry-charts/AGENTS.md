@@ -14,7 +14,8 @@ the swappability door.
   `css:verify_theme`, `css:verify_rendered`, `herb:compile`, `yard:verify`,
   `yard:coverage`. Green before every commit.
 - `bundle exec rake test:visual` — the golden screenshots of every preview
-  (`test/visual_baselines`, 69 of them). A browser's work, so it is not in
+  (`test/visual_baselines`, one per example; an example with none fails
+  the walk until its picture is recorded). A browser's work, so it is not in
   CI: the family's release ritual runs it before anything is pushed. When a
   frame change is intended, re-record with `VISUAL_REBASELINE=1` in the
   same commit; the goldens drifted for two months once because nothing

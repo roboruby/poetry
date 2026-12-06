@@ -67,6 +67,25 @@ tests and gates; read the gem's file before working in it.
   merges a higher-level config's `Exclude` into every subproject, so a root
   exclusion silently empties the gems' lints. The umbrella lints from
   `.rubocop-umbrella.yml` by explicit paths.
+- Pictures: poetry-charts, poetry-motion and poetry-ui keep a picture of
+  every preview example in `test/visual_baselines` (each ported theme's
+  set in a folder of its own), and `bundle exec rake test:visual`
+  screenshots every example in Chrome and compares. A change to a gem's
+  components, blocks, previews or styles runs that gem's walk before the
+  commit: about 45 seconds in poetry-charts, 20 in poetry-motion and 10
+  minutes in poetry-ui, where `POETRY_VISUAL_ONLY=<component>--<example>,...`
+  walks only the examples the change touches (a dialog's `--opened` shot
+  comes with its page). A picture that differs, or an example with none,
+  fails the walk and leaves its candidate in `tmp/visual_diffs`. Look at
+  it, and when the change is meant, record it in the same commit: move the
+  candidate into the set, or run again with `VISUAL_REBASELINE=1`, which
+  re-records every picture the walk shoots (in poetry-ui, name the
+  examples with the filter). A full walk also fails on a picture no
+  example shot, left behind by an example renamed or removed: delete it.
+  A new example records its picture in every theme's set too
+  (`POETRY_THEME=<name>`), so each set stays complete. Nothing else runs
+  the walk, CI included: a Linux runner draws text differently from the
+  Mac that records the pictures.
 - Mutation testing: `bin/mutation <gem>` runs mutineer on a gem. It makes
   one small change inside one method (a mutant) and runs the tests that
   reach it; a mutant every test passes on has survived, which marks a gap

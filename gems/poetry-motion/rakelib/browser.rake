@@ -174,9 +174,12 @@ namespace :test do
     rebaseline = ENV["VISUAL_REBASELINE"] == "1"
     created = []
     failures = []
+    missing = []
+    shot = []
     compared = 0
     poetry_motion_preview_pages.each do |component, example, url|
       name = "#{component}--#{example}.png"
+      shot << name # a skipped example still owns its name
       if POETRY_MOTION_VISUAL_SKIPS.key?(name)
         next puts("visual: skipped #{name} (#{POETRY_MOTION_VISUAL_SKIPS[name]})")
       end
@@ -186,9 +189,16 @@ namespace :test do
       candidate = Poetry::Motion.root.join("tmp/visual_candidate.png")
       FileUtils.mkdir_p(candidate.dirname)
       session.driver.save_screenshot(candidate.to_s, full: true)
-      if rebaseline || !baseline.exist?
+      if rebaseline
         FileUtils.mv(candidate, baseline)
         created << name
+      elsif !baseline.exist?
+        # An example with no picture fails: recorded unseen, a picture
+        # would bless whatever the example drew. Its candidate waits in
+        # tmp/visual_diffs to be looked at, then recorded on purpose.
+        FileUtils.mkdir_p(diffs)
+        FileUtils.mv(candidate, diffs.join(name))
+        missing << name
       else
         compared += 1
         if (diff = poetry_motion_visual_diff(baseline, candidate))
@@ -200,7 +210,14 @@ namespace :test do
         end
       end
     end
-    puts "visual: #{created.size} baselines #{rebaseline ? "re-recorded" : "created"}" unless created.empty?
+    puts "visual: #{created.size} baselines re-recorded" unless created.empty?
+    failures += missing.map do |name|
+      "#{name}: no picture in test/visual_baselines (candidate in tmp/visual_diffs/#{name}; " \
+        "look at it, then move it in or record with VISUAL_REBASELINE=1)"
+    end
+    # A picture no example shot belongs to an example renamed or removed.
+    leftovers = baselines.glob("*.png").map { |path| path.basename.to_s } - shot
+    failures += leftovers.sort.map { |name| "#{name}: in test/visual_baselines but no example shot it (delete it)" }
     abort "visual regressions:\n  #{failures.join("\n  ")}" unless failures.empty?
 
     puts "visual: #{compared} screenshots match test/visual_baselines (tolerance #{POETRY_MOTION_PIXEL_TOLERANCE})"

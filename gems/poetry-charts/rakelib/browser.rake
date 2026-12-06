@@ -266,10 +266,13 @@ namespace :test do
 
     created = []
     failures = []
+    missing = []
+    shot = []
     compared = 0
 
     poetry_charts_preview_pages.each do |component, example, url|
       name = "#{component}--#{example}.png"
+      shot << name
       baseline = baseline_dir.join(name)
       poetry_charts_visit_preview(session, url)
 
@@ -277,9 +280,16 @@ namespace :test do
       FileUtils.mkdir_p(candidate.dirname)
       session.driver.save_screenshot(candidate.to_s, full: true)
 
-      if rebaseline || !baseline.exist?
+      if rebaseline
         FileUtils.mv(candidate, baseline)
         created << name
+      elsif !baseline.exist?
+        # An example with no picture fails: recorded unseen, a picture
+        # would bless whatever the example drew. Its candidate waits in
+        # tmp/visual_diffs to be looked at, then recorded on purpose.
+        FileUtils.mkdir_p(diffs_dir)
+        FileUtils.mv(candidate, diffs_dir.join(name))
+        missing << name
       else
         compared += 1
         if (diff = poetry_charts_visual_diff(baseline, candidate))
@@ -292,10 +302,20 @@ namespace :test do
       end
     end
 
-    puts "visual: #{created.size} baselines #{rebaseline ? "re-recorded" : "created"}" unless created.empty?
+    puts "visual: #{created.size} baselines re-recorded" unless created.empty?
 
+    set = baseline_dir.relative_path_from(Poetry::Charts.root)
+    differing = failures.size
+    # A picture no example shot belongs to an example renamed or removed.
+    leftovers = baseline_dir.glob("*.png").map { |path| path.basename.to_s } - shot
+    failures += missing.map do |name|
+      "#{name}: no picture in #{set} " \
+        "(candidate in tmp/visual_diffs/#{name}; look at it, then move it in or record with VISUAL_REBASELINE=1)"
+    end
+    failures += leftovers.sort.map { |name| "#{name}: in #{set} but no example shot it (delete it)" }
     unless failures.empty?
-      abort "visual regressions (#{failures.size} of #{compared} compared):\n  #{failures.join("\n  ")}"
+      abort "visual regressions (#{differing} of #{compared} compared differ, #{missing.size} with no picture, " \
+            "#{leftovers.size} left over):\n  #{failures.join("\n  ")}"
     end
 
     puts "visual: #{compared} screenshots match test/visual_baselines (tolerance #{POETRY_VISUAL_PIXEL_TOLERANCE})"

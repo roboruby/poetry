@@ -51,7 +51,10 @@ visual fragments under `themes/`.
   `bundle exec ruby script/visual_review.rb <theme>` (baseline | candidate |
   diff sheets in `tmp/visual_review`), then re-bless the named shots:
   `POETRY_THEME=<t> POETRY_VISUAL_ONLY=<a>,<b> VISUAL_REBASELINE=1 bundle
-  exec rake test:visual`. The walk also fails any shot where a visible svg
+  exec rake test:visual`. A shot with no golden fails too (its candidate
+  waits in `tmp/visual_diffs`); record it the same way, in every theme.
+  A full walk fails on a golden no shot took (a renamed example's); delete it.
+  The walk also fails any shot where a visible svg
   is more than 2px larger than its box (an unsized icon falls back to
   24px). The dialog family is shot opened as well as closed.
 - `bundle exec rake poetry:check[<glob>]` — the consumer-markup linter

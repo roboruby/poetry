@@ -386,10 +386,14 @@ namespace :test do
 
     created = []
     failures = []
+    missing = []
+    shot = []
     compared = 0
 
-    # One shot: record (rebaseline / first run) or compare against the baseline.
+    # One shot: record (on purpose, VISUAL_REBASELINE=1) or compare against
+    # the baseline. A shot with no baseline fails like one that differs.
     shoot = lambda do |name|
+      shot << name
       baseline = baseline_dir.join(name)
       candidate = Poetry::Ui.root.join("tmp", "visual_candidate.png")
       candidate.dirname.mkpath # a fresh checkout has no tmp/ yet
@@ -402,9 +406,16 @@ namespace :test do
       overflowing = session.evaluate_script(POETRY_UI_ICON_OVERFLOW_JS)
       failures << "#{name}: icon larger than its box - #{overflowing.join("; ")}" unless overflowing.empty?
 
-      if rebaseline || !baseline.exist?
+      if rebaseline
         FileUtils.mv(candidate, baseline)
         created << name
+      elsif !baseline.exist?
+        # Recorded unseen, a picture would bless whatever the example drew.
+        # Its candidate waits in tmp/visual_diffs to be looked at, then
+        # recorded on purpose.
+        FileUtils.mkdir_p(diffs_dir)
+        FileUtils.mv(candidate, diffs_dir.join(name))
+        missing << name
       else
         compared += 1
         if (diff = poetry_ui_visual_diff(baseline, candidate))
@@ -430,10 +441,22 @@ namespace :test do
       shoot.call("#{component}--#{example}--opened.png") if poetry_ui_dialog_opened?(session)
     end
 
-    puts "visual: #{created.size} baselines #{rebaseline ? "re-recorded" : "created"}" unless created.empty?
+    puts "visual: #{created.size} baselines re-recorded" unless created.empty?
 
+    set = baseline_dir.relative_path_from(Poetry::Ui.root)
+    differing = failures.size
+    # On a full walk, a picture no shot took belongs to an example renamed
+    # or removed (or a dialog that did not open). A filtered walk skips this.
+    leftovers = only ? [] : baseline_dir.glob("*.png").map { |path| path.basename.to_s } - shot
+    failures += missing.map do |name|
+      "#{name}: no picture in #{set} " \
+        "(candidate in tmp/visual_diffs/#{name}; look at it, then record it with " \
+        "POETRY_VISUAL_ONLY=<component>--<example> VISUAL_REBASELINE=1)"
+    end
+    failures += leftovers.sort.map { |name| "#{name}: in #{set} but no shot took it (delete it)" }
     unless failures.empty?
-      abort "visual regressions (#{failures.size} of #{compared} compared):\n  #{failures.join("\n  ")}"
+      abort "visual regressions (#{differing} of #{compared} compared fail, #{missing.size} with no picture, " \
+            "#{leftovers.size} left over):\n  #{failures.join("\n  ")}"
     end
 
     puts "visual: #{compared} screenshots match test/visual_baselines (tolerance #{POETRY_VISUAL_PIXEL_TOLERANCE})"
