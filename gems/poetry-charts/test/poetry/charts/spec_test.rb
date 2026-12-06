@@ -56,6 +56,10 @@ module Poetry
         assert_raises(ArgumentError) { build(axes: { x: { data_key: :month, tick_color: "red" } }) }
       end
 
+      def test_axes_named_by_strings_read_as_symbols
+        assert_equal({ x: { data_key: :month } }, build(axes: { "x" => { "data_key" => :month } }).axes)
+      end
+
       def test_series_require_a_data_key
         assert_raises(ArgumentError) { build(series: [{ stack: "a" }]) }
       end

@@ -68,6 +68,39 @@ module Poetry
       def test_rejects_unknown_theme_modes
         assert_raises(ArgumentError) { Config.wrap(x: { theme: { sepia: "tan" } }) }
       end
+
+      def test_only_a_hash_is_a_config
+        error = assert_raises(ArgumentError) { Config.new([[:a, {}]]) }
+
+        assert_equal "chart config must be a Hash, got Array", error.message
+        assert_empty Config.wrap(nil).keys
+      end
+
+      # String keys read as symbols, a series given no settings is its key
+      # alone, and a color given as a symbol is kept as text.
+      def test_settings_given_loosely_read_the_same
+        config = Config.new("a" => { "label" => "A", "color" => :red }, "b" => nil)
+
+        assert_equal %w[a b], config.keys
+        assert_equal %w[A red], [config[:a].label, config[:a].color]
+        assert_equal "b", config.label_for(:b)
+        refute_predicate config[:b], :colored?
+      end
+
+      def test_a_theme_must_be_a_hash
+        error = assert_raises(ArgumentError) { Config.new(a: { theme: "dark" }) }
+
+        assert_equal 'chart config "a" theme must be a Hash', error.message
+      end
+
+      # Back as a plain Hash: the label only where one is set, and the
+      # color or the theme, whichever the series has.
+      def test_to_h_gives_back_what_each_series_sets
+        themed = { light: "#fff", dark: "#000" }
+        config = Config.new(a: { label: "A", color: "#f00" }, b: { theme: themed }, c: {})
+
+        assert_equal({ "a" => { label: "A", color: "#f00" }, "b" => { theme: themed }, "c" => {} }, config.to_h)
+      end
     end
   end
 end

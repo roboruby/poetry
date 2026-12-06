@@ -84,6 +84,25 @@ module Poetry
         assert_includes html, "<svg"
       end
 
+      # The helpers no chart family goes through render their components
+      # too: the adapter mount, the container, the tooltip panel and its
+      # hover layer, the last two called as their docs' examples call them.
+      def test_the_mount_container_and_tooltip_helpers_render_their_components
+        {
+          "adapter_chart" => %(<%= poetry_adapter_chart(type: :line, engine: :chartjs, data: #{DATA.inspect},
+                                                        config: #{CONFIG.inspect},
+                                                        series: [{ data_key: :desktop }]) %>),
+          "container" => %(<%= poetry_container(config: #{CONFIG.inspect}) do %>inside<% end %>),
+          "tooltip_content" => %(<%= poetry_tooltip_content(config: #{CONFIG.inspect}, label: "January",
+                                                            items: [{ key: :desktop, value: 186 }],
+                                                            indicator: :line) %>),
+          "tooltip_layer" => %(<%= poetry_tooltip_layer(config: #{CONFIG.inspect},
+                                                        series_keys: %w[desktop mobile]) %>)
+        }.each do |name, erb|
+          assert_includes render_erb(erb), %(data-component="#{name}"), erb
+        end
+      end
+
       def test_support_components_render_under_both_names
         old = render_erb(%(<%= poetry_chart_legend_content(config: #{CONFIG.inspect}) %>))
         new = render_erb(%(<%= poetry_legend_content(config: #{CONFIG.inspect}) %>))

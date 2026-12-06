@@ -185,7 +185,8 @@ module Poetry
       # place it inside the container alongside the chart.
       #
       # @example
-      #   <%= poetry_tooltip_content(indicator: :line) %>
+      #   <%= poetry_tooltip_content(config: config, label: "January",
+      #                              items: [{ key: :desktop, value: 186 }], indicator: :line) %>
       #
       # @see Poetry::Charts::TooltipContent::Component
       def poetry_tooltip_content(**, &)
@@ -198,7 +199,7 @@ module Poetry
       # helper only when composing the layer by hand.
       #
       # @example
-      #   <%= poetry_tooltip_layer(chart_id: "traffic") %>
+      #   <%= poetry_tooltip_layer(config: config, series_keys: %w[desktop mobile]) %>
       #
       # @see Poetry::Charts::TooltipLayer::Component
       def poetry_tooltip_layer(**, &)

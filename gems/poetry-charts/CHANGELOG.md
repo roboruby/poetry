@@ -26,6 +26,7 @@
 - A radial bar whose value is over `max_value:` stops at the end of the chart's span, as a stacked one already did. It swept on past it: on a half gauge such a bar was drawn as a whole ring.
 - A scatter chart without `with_x_axis(data_key:)` or `with_y_axis(data_key:)` raises an `ArgumentError` saying it needs both, since each names the row key its points are plotted by. It raised `NoMethodError` from inside the chart.
 - A pie whose config gives its slices themed colors (`theme: { light:, dark: }`) and whose rows carry no fill paints each slice in its own color, through the variable the chart writes for both themes, as its legend does. It painted every slice with the series' color variable, which the chart never writes, so the pie drew black.
+- The docs' examples for `poetry_tooltip_content` and `poetry_tooltip_layer` pass the arguments those components require (`config:` with `items:`, and `config:` with `series_keys:`). As written they raised, and the layer's `chart_id:` is not one of its options.
 
 ## [0.1.13] - 2026-10-13
 
