@@ -269,6 +269,95 @@ class RealLayoutTest < Minitest::Test
     assert_equal [nil, nil], alone.first.values_at("minHeight", "maxHeight")
   end
 
+  # A Questionnaire's actions: min-h-11 stretches the grid's one row to 44, its 28 px button
+  # centred at 8; a row that hugged would shrink to the button and put it at the top.
+  def test_a_lone_grid_row_stretched_by_its_box_fills_it
+    grid = lambda do |height, min|
+      button = el("button", { "x" => 156, "y" => (height - 28) / 2.0, "w" => 44, "h" => 28 })
+      style = { "display" => "grid", "gridTemplateColumns" => "150px 44px", "gridTemplateRows" => "#{height}px",
+                "alignItems" => "center", "columnGap" => "6px" }
+      declared = min ? { "min-height" => "calc(var(--spacing) * 11)" } : {}
+      compile(el("div", { "w" => 200, "h" => height }, style: style, children: [button], declared: declared))
+    end
+
+    assert_equal [{ "type" => "FLEX", "value" => 1 }], grid.call(44, true).dig("layout", "grid", "rows")
+    assert_equal [{ "type" => "HUG" }], grid.call(28, true).dig("layout", "grid", "rows")
+    assert_equal [{ "type" => "HUG" }], grid.call(44, false).dig("layout", "grid", "rows")
+  end
+
+  # A Questionnaire's description, a 19.5 px line, then its choices at 82.5 and a box after them:
+  # Chrome draws a box from its position rounded half up, the choices from 83, so the
+  # description's box is 20 (Figma's own), not held to 19.5.
+  def test_a_text_places_the_boxes_after_it_on_the_whole_pixel
+    column = { "display" => "flex", "flexDirection" => "column" }
+    description = el("p", { "y" => 51, "w" => 200, "h" => 19.5 }, style: { "lineHeight" => "19.5px" },
+                                                                  children: [line("Choose a direction", 53, 15)])
+    choice = ->(y) { el("label", { "y" => y, "w" => 200, "h" => 57 }, colors: filled) }
+    choices = el("div", { "y" => 82.5, "w" => 200, "h" => 120 }, style: column.merge("rowGap" => "6px"),
+                                                                 children: [choice.call(82.5), choice.call(145.5)])
+    actions = el("div", { "y" => 214.5, "w" => 200, "h" => 44 }, colors: filled)
+    item = el("div", { "y" => 51, "w" => 200, "h" => 207.5 }, style: column.merge("rowGap" => "12px"),
+                                                              children: [description, choices, actions])
+
+    assert_equal({}, compile(item).dig("children", 0).slice("maxHeight", "minHeight"))
+  end
+
+  # An Empty's description, then its content: a button at 31.5, drawn from 32, its label in it at
+  # 35.75, drawn at 36. The button's edge is what lands: the description's box is 20, not 19.75.
+  def test_a_layer_whose_top_is_a_box_goes_where_that_edge_is_drawn
+    column = { "display" => "flex", "flexDirection" => "column", "rowGap" => "12px" }
+    description = el("p", { "w" => 200, "h" => 19.5 }, style: { "lineHeight" => "19.5px" },
+                                                       children: [line("Get started", 2, 15)])
+    label = el("span", { "x" => 8, "y" => 33.75, "w" => 80, "h" => 20 }, style: { "lineHeight" => "20px" },
+                                                                         children: [line("Create project", 35.75, 15)])
+    button = el("div", { "y" => 31.5, "w" => 96, "h" => 24 }, style: { "paddingLeft" => "8px" },
+                                                              children: [label], colors: filled)
+    content = el("div", { "y" => 31.5, "w" => 200, "h" => 24 }, style: column, children: [button])
+    empty = el("div", { "w" => 200, "h" => 55.5 }, style: column, children: [description, content])
+
+    assert_equal({}, compile(empty).dig("children", 0).slice("maxHeight", "minHeight"))
+  end
+
+  # A Meter's label and value, 19.5 px lines, wrap above its track at 31.5: Chrome draws the track
+  # from 32, so the line they make is held at 20 (Figma's own box) and the track lands there.
+  def test_a_wrapping_rows_line_lands_the_next_line_where_chrome_draws_it
+    span = lambda do |text, x|
+      el("span", { "x" => x, "w" => 76, "h" => 19.5 }, style: { "lineHeight" => "19.5px" },
+                                                       children: [line(text, 2, 15)])
+    end
+    track = el("div", { "y" => 31.5, "w" => 448, "h" => 4 }, declared: { "width" => "100%" }, colors: filled)
+    meter = el("div", { "w" => 448, "h" => 35.5 },
+               style: { "display" => "flex", "flexDirection" => "row", "flexWrap" => "wrap", "rowGap" => "12px",
+                        "columnGap" => "12px" },
+               children: [span.call("Storage used", 0), span.call("62%", 372), track])
+    kids = compile(meter)["children"]
+
+    assert_equal([{}, {}], kids.first(2).map { |text| text.slice("maxHeight", "minHeight") })
+    assert_equal "FRAME", kids[2]["type"]
+  end
+
+  # A Trace's title and time, 19.5 px lines, tie for their row's height above a panel whose first
+  # line Chrome draws half a pixel lower: both are held, at Figma's own 20.
+  def test_texts_tied_for_a_rows_height_are_held_alike
+    column = { "display" => "flex", "flexDirection" => "column", "rowGap" => "6px" }
+    span = lambda do |text, x|
+      el("span", { "x" => x, "w" => 60, "h" => 19.5 }, style: { "lineHeight" => "19.5px" },
+                                                       children: [line(text, 2, 15)])
+    end
+    across = { "display" => "flex", "flexDirection" => "row", "columnGap" => "8px" }
+    figures = { "lineHeight" => "19.5px", "fontVariantNumeric" => "tabular-nums" }
+    time = el("span", { "x" => 68, "w" => 24, "h" => 19.5 }, style: figures, children: [line("0.4s", 2, 15)])
+    row = el("div", { "w" => 200, "h" => 19.5 }, style: across, children: [span.call("Ran git status", 0), time])
+    code = el("p", { "y" => 25.5, "w" => 200, "h" => 20 }, style: { "lineHeight" => "20px" },
+                                                           children: [line("M app/models/invoice.rb", 27.5, 15)])
+    panel = el("div", { "y" => 25.5, "w" => 200, "h" => 20 }, style: column, children: [code])
+    box = el("div", { "y" => 51.5, "w" => 200, "h" => 20 }, colors: filled)
+    texts = compile(el("div", { "w" => 200, "h" => 71.5 }, style: column, children: [row, panel, box]))
+            .dig("children", 0, "children")
+
+    assert_equal([{}, {}], texts.map { |text| text.slice("maxHeight", "minHeight") })
+  end
+
   def line(text, y, height)
     { "kind" => "text", "text" => text, "lines" => 1, "rect" => { "x" => 13, "y" => y, "w" => 120, "h" => height } }
   end
@@ -278,9 +367,9 @@ class RealLayoutTest < Minitest::Test
                                                 .merge("backgroundColor" => "rgb(240, 240, 240)")
   end
 
-  # A Bubble 40.75 px tall: Chrome draws its edge on the device pixel, at 41, so its line keeps
+  # A Bubble 40.75 px tall: Chrome draws its edge on the whole pixel, at 41, so its line keeps
   # Figma's rounded box (23 px, not 22.75) and the bubble ends there too.
-  def test_a_column_ending_a_drawn_box_ends_on_the_device_pixel
+  def test_a_column_ending_a_drawn_box_ends_on_the_whole_pixel
     column = { "display" => "flex", "flexDirection" => "column" }
     content = el("div", { "w" => 200, "h" => 40.75 },
                  style: column.merge("paddingTop" => "9px", "paddingBottom" => "9px", "lineHeight" => "22.75px"),

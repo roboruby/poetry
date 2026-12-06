@@ -151,6 +151,11 @@ Poetry notes (Components Library - Figma Integration Plan).
   hidden child of a Figma grid still holds its column's width: an absent
   slot is emptied, not hidden. A child set to fill vertically in a grid row
   that hugs collapses the row: a stretched grid item keeps Chrome's height.
+  A grid of one row in a box of fixed height fills that row (a
+  Questionnaire's actions, `min-h-11`): Chrome stretches it to the box,
+  where a row that hugs shrinks to its tallest child in Figma and the
+  child goes to the top (its Next button 8 px above where Chrome centres
+  it).
 - `size()` sets sizing modes only; an instance with a fixed size is resized
   first in `buildInstance`.
 - A component built with paths is updated in place, never cleared
@@ -400,7 +405,12 @@ picture pair whose bytes have not changed, so a round compares again only
 what it changed (decoding is the slow part: about 3 minutes for a whole
 library). Measured 2026-12-02 on default light: a full capture took 399 s,
 a recompile 2 s with a byte-identical plan, and a second Chrome reading
-gave the same plan as the night before.
+gave the same plan as the night before. The capture serves its pages from
+files, with no charset, so the preview layout declares its own (`<meta
+charset>`): until 2026-12-06 Chrome read them as Latin-1 and eight
+components carried garbled text into every file (a placeholder's ellipsis
+as three letters, a Sensitive Input's dots; Sensitive Input 11.08 to
+2.26% in default dark).
 
 Toast's capture failed now and then (NodeNotFoundError: Chrome lost its
 nodes), and every time with three captures at once: a toast dismisses
@@ -491,59 +501,77 @@ lower), and Figma's text is a device pixel higher at a half (a Kbd or Badge
 centred in 20 px with a 15 px line). Against Chrome at a real scale,
 Figma draws 16/24, 16/28, 14/19.25, 14/21 and 12/16.5 half a pixel low;
 aiming the placement at both rules there gained little (default dark
-1.88 to 1.87%), so the capture stays emulated. Measure a glyph by its
-stems' foot, not its densest rows: an H's crossbar is denser than its
-stems. Moving glyphs without moving boxes takes paddings or line heights the
-component does not have, which the way back would read as code changes:
-left as it is. Figma also rounds an auto-sized text's height up to a whole
-pixel (19.25 to 20, 16.5 to 17, 22.75 to 23), so a title on a fractional
-line height pushed what follows down (Item and Radio Group 0.75 px). One
-line on a fractional line height carries `maxHeight`, its line, and the
-plugin caps the text there: it still hugs its width and grows sideways as
-it is edited, in an instance too; a label made to wrap shows its first
-line. A fixed-size text would also keep the height but stops growing.
-The cap stays only where the text's height moves another layer: a label
-centred in a fixed-height row (a Button's) keeps Figma's rounded box, as
-there the exact one only moved it a quarter pixel against how Chrome
-rounds text (Mira's small Buttons 4 points worse with it).
-In a column the boxes go further and place the texts: each one-line
+1.88 to 1.87%), so the capture stays emulated. Box edges follow the same
+unit: under the emulated scale Chrome paints a box's edges on the CSS
+pixel, rounding half up (a box at 82.5 from 83, at 199.59 from 200, at
+40.25 from 40), never on the half device pixel: of the boxes in seven
+files at positions the two rules tell apart, 187 read on the CSS pixel and
+none on the device pixel (2026-12-06; the reader missed 21, buttons whose
+fill sits inside a transparent border, which is on the CSS pixel too).
+Measure a glyph by its stems' foot, not its densest rows: an H's crossbar
+is denser than its stems. Moving glyphs without moving boxes takes
+paddings or line heights the component does not have, which the way back
+would read as code changes: left as it is. Figma also rounds an auto-sized
+text's height up to a whole pixel (19.25 to 20, 16.5 to 17, 22.75 to 23),
+so a title on a fractional line height pushed what follows down (Item and
+Radio Group 0.75 px). One line on a fractional line height carries
+`maxHeight`, its line, and the plugin caps the text there: it still hugs
+its width and grows sideways as it is edited, in an instance too; a label
+made to wrap shows its first line. A fixed-size text would also keep the
+height but stops growing. The cap stays only where the text's height moves
+another layer: a label centred in a fixed-height row (a Button's) keeps
+Figma's rounded box, as there the exact one only moved it a quarter pixel
+against how Chrome rounds text (Mira's small Buttons 4 points worse with
+it). In a column the boxes go further and place the texts: each one-line
 text's box is its line plus how far the next text must move to sit where
 Chrome draws it (a description measured at 33.5 is drawn at 34, one at
-36.25 at 36), and the last text's box gives the column back its height,
-a cap when shorter than Figma's rounded box and a floor (`minHeight`)
-when taller. A layer that is not such a text stays where it is, except an
+36.25 at 36), and the last text's box gives the column back its height, a
+cap when shorter than Figma's rounded box and a floor (`minHeight`) when
+taller. A layer that is not such a text stays where it is, except an
 instance that hugs with a layer after it: it carries a cap or a floor the
 same way (the plugin sets it only where its parent is auto layout and it
 hugs; otherwise the instance keeps its main's), so a Fieldset's second row
 of Fields after a Field 71.5 px tall starts at 178, where Chrome draws it
 (Sera's Fieldset 0.33 and 0.23 points better; no other file has such a
-height). Mira's
-Items had come out 0.7 points worse with exact boxes, as their
-description sat on a half pixel; placed, they and Vega's are better than
-ever, and nothing got worse in the three files tried.
-Two more boxes come from the same pass. A column centred in a row moves
-by half what its height does, so its last box also places its first
-text (an Attachment's name at 11.25, drawn at 11: its column takes
-18 + 2 + 16 and centres at 11). A column ending a drawn box with nothing
-after it ends where Chrome snaps that edge, on the device pixel (a
-Bubble 40.75 px tall is drawn 41, its border on whole rows).
-The pass runs down from the root, so a section's last line places the
-section after it (a Fieldset's hint its fields, a Popover's description
-its form, an Empty's description its button). A layer that is not a
-one-line text sits where Chrome draws its first text only when nothing
-but texts comes after it: with boxes after it any move carries them off
-their pixels (an open Drawer's body took its footer's button down half a
-pixel), so it stays where Chrome measured it. A panel the viewport places
+height). Mira's Items had come out 0.7 points worse with exact boxes, as
+their description sat on a half pixel; placed, they and Vega's are better
+than ever, and nothing got worse in the three files tried. Two more boxes
+come from the same pass. A column centred in a row moves by half what its
+height does, so its last box also places its first text (an Attachment's
+name at 11.25, drawn at 11: its column takes 18 + 2 + 16 and centres at
+11). A column ending a drawn box with nothing after it ends where Chrome
+snaps that edge, on the whole pixel (a Bubble 40.75 px tall is drawn 41,
+its border on whole rows). The pass runs down from the root, so a
+section's last line places the section after it (a Fieldset's hint its
+fields, a Popover's description its form, an Empty's description its
+button). A layer that is not a one-line text sits where Chrome draws its
+first text when nothing but texts comes after it, and where Chrome draws
+its top edge when that edge is a box (its own, an instance's, or the one
+at its top: an Empty's button at 127.5, drawn from 128) or when boxes come
+after it, as it carries them (a Questionnaire's choices at 82.5, drawn
+from 83, take its Next button to 261 where Chrome draws it). Until
+2026-12-06 such a layer stayed where Chrome measured it, on the belief
+that Chrome draws a box on the device pixel; the cap's exact text boxes
+then left boxes half a pixel high (Questionnaire 3.85 to 5.56% in Mira
+dark, Trace 2.35 to 4.09%). Aiming at the median of what a layer carries
+was tried and lost (an open Dropdown Menu's group by its first text,
++0.17). Mira dark after these changes: 12 images better and 3 worse
+(Markdown +0.20, its code block carrying a table and a quote that Chrome
+draws from other fractions), 12.2 points in all, the median 3.39 to 3.22%,
+and none worse than before the cap. A panel the viewport places
 (`position: fixed`: a Dialog centred, a Sheet pinned) is not placed at
-all, as its page position is not the whole pixel its top is measured
-from; a panel laid over the rest keeps its height; a text box the pass
-aims at nothing (a label in a fixed row, a grid cell) keeps the box it
-had. Over four files 12 images came out better and one 0.08 worse.
-Inside a row, a grid or a fixed frame, an end the pass moved goes back to
-its container's place. A wrapping row hands no end up: Chrome rounds a
-box's edge either way at a half device pixel (a robosite Item 55.25 px
-tall is drawn 55, a Bubble 40.75 px tall 41), so it keeps its measured
-height.
+all, as its page position is not the whole pixel its top is measured from;
+a panel laid over the rest keeps its height; a text box the pass aims at
+nothing (a label in a fixed row, a grid cell) keeps the box it had. Over
+four files 12 images came out better and one 0.08 worse. Inside a row, a
+grid or a fixed frame, an end the pass moved goes back to its container's
+place. A wrapping row's tallest hands no end up: its lines are placed in
+turn, a line whose height is its one-line texts' held as tall as lands the
+next line where Chrome draws it (a Meter's label and value at 20 over its
+track at 32, where they were capped at 19.5 and the track sat at 31.5). A
+row's tallest is a text's line, not its glyphs, and one-line texts tied
+for a row's height are held alike (a Trace's title and time, the time
+fixed in width by its tabular figures).
 
 An instance takes a bound paint at its variable's alpha, not its main's
 opacity, and Figma puts it back there on its own: after Figma restarted
@@ -553,10 +581,10 @@ of those pictures off, though nothing of theirs was rebuilt. Every apply
 gives every instance its main's opacity again (`rematchInstances`), for
 paints bound to the same variable only, so a look a page gives an
 instance stays its own.
-Exact geometry can still draw unlike Chrome, which snaps box edges to the
-device pixel and text to the CSS pixel (a 40.75 px Bubble's last row, an
-Attachment's column centred at 11.25): in Vega light 16 images came out
-better and 4 worse, the median 1.78 to 1.72.
+Exact geometry can still draw unlike Chrome, which snaps box edges and
+text to the CSS pixel under the emulated scale (a 40.75 px Bubble's last
+row, an Attachment's column centred at 11.25): in Vega light 16 images
+came out better and 4 worse, the median 1.78 to 1.72.
 
 Right after a plugin closes, a command can be lost to the long-poll it left
 open at the bridge (a 504 after the wait). `send apply` resends; ask a

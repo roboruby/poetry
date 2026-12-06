@@ -280,6 +280,7 @@ module Poetry
         add_edge_spacers(frame, edges, layout) if edges
         keep_filling_children(frame)
         keep_filling_cells(frame)
+        stretch_lone_row(frame)
         wrap_items(frame, kids, layout) if ctx.nil?
         wrap_content(frame, layout) if ctx.nil?
         keep_root_height(frame, el, layout) if ctx.nil?
@@ -345,6 +346,21 @@ module Poetry
 
           held.each { |child| child["sizing"] = child["sizing"].merge("h" => "FIXED") }
         end
+      end
+
+      # A grid of one row in a box of fixed height: Chrome stretches the row to the box (a
+      # Questionnaire's actions, min-h-11, its 28 px button centred in 44), where a row that hugs
+      # in Figma shrinks to its tallest child and the child goes to the top. The row fills instead.
+      def stretch_lone_row(frame)
+        grid = frame.dig("layout", "grid")
+        return unless frame.dig("layout", "mode") == "GRID" && grid && grid["rows"].length == 1
+        return unless frame.dig("sizing", "v") == "FIXED" && grid["rows"].first["type"] == "HUG"
+
+        size = grid["rowSizes"].first.to_f
+        held = frame["children"].reject { |child| child["absolute"] || child["visible"] == false }
+        return if held.empty? || held.any? { |child| child["h"].to_f > size - 0.5 }
+
+        grid["rows"] = [{ "type" => "FLEX", "value" => 1 }]
       end
 
       def remember(node, el)
@@ -1008,18 +1024,19 @@ module Poetry
       end
 
       # Chrome draws a text at its box's position rounded half up to a whole CSS pixel (a line
-      # at 33.5 is drawn at 34, one at 36.25 at 36) and a box's edges on the device pixel (a
-      # Bubble 40.75 px tall is drawn 41); Figma draws both where their boxes are. A one-line
-      # text's box is the free choice: as much taller or shorter than its line as puts the layer
-      # after it where Chrome draws that layer (its first text, or its top edge when it holds
-      # none). Going down from the root each layer learns how far from its measured place it
-      # sits; a text's box stays open until what follows it is known, and a column hands its
-      # last one up, so a section's last line places the section after it (a Fieldset's hint
-      # places its fields, an Empty's description its button). A column centred in a row moves
-      # by half what its height does, so its last box also places its first text (an
-      # Attachment's name at 11.25, drawn at 11). An end nothing follows makes a drawn box's
-      # edge land on the device pixel, and the component itself ends where Chrome's does. A
-      # label alone in a row keeps its box (see #release_caps): centred, it moves nothing else.
+      # at 33.5 is drawn at 34, one at 36.25 at 36) and a box's edges the same way (a Bubble
+      # 40.75 px tall is drawn 41, a box at 82.5 from 83): the capture's scale is emulated. Figma
+      # draws both where their boxes are. A one-line text's box is the free choice: as much
+      # taller or shorter than its line as puts the layer after it where Chrome draws that layer
+      # (its first text, or its top edge when it holds none). Going down from the root each layer
+      # learns how far from its measured place it sits; a text's box stays open until what
+      # follows it is known, and a column hands its last one up, so a section's last line places
+      # the section after it (a Fieldset's hint places its fields, an Empty's description its
+      # button). A column centred in a row moves by half what its height does, so its last box
+      # also places its first text (an Attachment's name at 11.25, drawn at 11). An end nothing
+      # follows makes a drawn box's edge land on the whole pixel, and the component itself ends
+      # where Chrome's does. A label alone in a row keeps its box (see #release_caps): centred,
+      # it moves nothing else.
       def place_texts(tree, top)
         @top = top
         @first_texts = {}.compare_by_identity
@@ -1091,9 +1108,11 @@ module Poetry
       def settle_row(node, flow, offset, hugs, quiet)
         tallest = setter(flow)
         ending = nil
+        lines = node.dig("layout", "wrap") ? settle_lines(flow, offset) : {}.compare_by_identity
         flow.each do |kid|
-          # A wrapping row hands no end up: Chrome rounds its edge either way (a robosite Item 55.25 px
-          # tall is drawn 55, a Bubble 40.75 px tall 41), so it keeps its measured height.
+          offset = lines.fetch(kid, offset)
+          # A wrapping row's tallest hands no end up: its lines place what they hold (#settle_lines), and
+          # Chrome draws its edge on the whole pixel (a robosite Item 55.25 px tall is drawn 55).
           if hugs && !node.dig("layout", "wrap") && kid.equal?(tallest)
             ending = settle(kid, offset, quiet: quiet)
           elsif node.dig("layout",
@@ -1106,7 +1125,32 @@ module Poetry
             close_end(settle(kid, offset), offset, snap: false, keep: true)
           end
         end
-        ending || [nil, offset, nil]
+        tied = hugs && !tallest && !node.dig("layout", "wrap") && tied_texts(flow)
+        ending || [tied || nil, offset, nil]
+      end
+
+      # A wrapping row starts each line where the tallest layer of the line above ends, and the
+      # gap. A line whose height is its one-line texts' is held as tall as lands the next line
+      # where Chrome draws it (a Meter's label and value, 19.5 px lines, held at 20 so that its
+      # track under them starts at 32, where Chrome draws it from 31.5). Each layer of a later
+      # line, by the offset its line sits at.
+      def settle_lines(flow, offset)
+        lines = flow.slice_when { |before, after| after["y"].to_f >= before["y"].to_f + before["h"].to_f - 0.01 }.to_a
+        placed = {}.compare_by_identity
+        lines.each_cons(2) do |line, following|
+          texts = line.select { |kid| @lines.key?(kid) && kid.dig("sizing", "v") == "HUG" }
+          tallest = texts.map { |text| @lines[text] }.max
+          at = if tallest && (line - texts).all? { |kid| kid["h"].to_f < tallest - 0.01 }
+                 aim = wanted(following.min_by { |kid| kid["y"].to_f })
+                 texts.each { |text| hold(text, offset, aim) if @lines[text] > tallest - 0.01 }
+                 aim
+               else
+                 offset
+               end
+          following.each { |kid| placed[kid] = at }
+          offset = at
+        end
+        placed
       end
 
       # Rows that each hug what they hold, more than one of them.
@@ -1149,28 +1193,39 @@ module Poetry
       end
 
       # An end nothing follows. The component's own ends where Chrome's does, a drawn box's edge
-      # on the device pixel; a panel laid over the rest keeps its height; inside a row, a grid or a
-      # fixed frame, an end the pass moved goes back to its container's place, and one it did not
-      # (a label in a fixed row) keeps the box it has: changing it would only move the label.
+      # on the whole pixel Chrome draws it on; a panel laid over the rest keeps its height;
+      # inside a row, a grid or a fixed frame, an end the pass moved goes back to its
+      # container's place, and one it did not (a label in a fixed row) keeps the box it has:
+      # changing it would only move the label.
       def close_end(ending, home, snap: true, keep: false)
         text, at, edge = ending
         return ending unless text
         return ending if keep && (at - home).abs < 0.001
 
-        hold(text, at, edge && snap ? device_offset(edge) : home)
+        hold(text, at, edge && snap ? css_offset(edge) : home)
         ending
       end
 
       # Where a layer goes against where Chrome measured it: where Chrome draws its first text
-      # when only texts come after it (or its top edge, holding none); with boxes after it, its
-      # measured place, as any move would carry them off theirs.
+      # when only texts come after it; its top edge where it holds none, or where boxes come after
+      # it, which it carries with it (a Questionnaire's choices at 82.5, drawn from 83, its Next
+      # button after them at 260.5, drawn from 261).
       def wanted(kid, quiet: true)
         text = carried_text(kid)
         return css_offset(text["y"].to_f) if text
-        return 0 unless quiet
 
-        y = first_text_of(kid)
-        y ? css_offset(y) : device_offset(kid["y"].to_f)
+        css_offset((quiet && !boxed_top?(kid) && first_text_of(kid)) || kid["y"].to_f)
+      end
+
+      # Whether a layer's top edge is a box Chrome draws: its own fill or stroke, an instance's, or
+      # that of the layer at its top (an Empty's content, its button at 127.5 drawn from 128,
+      # before the label in it at 131.75).
+      def boxed_top?(layer)
+        return true if layer["type"] == "INSTANCE" || (layer["type"] == "FRAME" && drawn?(layer))
+        return false unless layer["type"] == "FRAME"
+
+        top = in_flow(layer).find { |kid| (kid["y"].to_f - layer["y"].to_f).abs < 0.01 }
+        !top.nil? && boxed_top?(top)
       end
 
       # A layer's first text: from the element it was built from, or, for a frame the compiler
@@ -1188,14 +1243,13 @@ module Poetry
         nil
       end
 
+      # How far Chrome draws a position from where it measured it. The capture's scale is
+      # emulated, so Chrome lays out and paints on the CSS pixel, rounding half up: a text's line,
+      # and a box's edges too (a Meter's track at 31.5 is drawn from 32, never from the device
+      # pixel at 31.5).
       def css_offset(y)
         at = (y - @top).round(3)
         ((at + 0.5).floor - at).round(3)
-      end
-
-      def device_offset(y)
-        at = (y - @top).round(3)
-        ((((at * 2) + 0.5).floor / 2.0) - at).round(3)
       end
 
       # The position of the first text an element draws, from the walker's facts.
@@ -1219,10 +1273,23 @@ module Poetry
         Array(node["children"]).reject { |kid| kid["absolute"] || kid["visible"] == false || spacer?(kid) }
       end
 
-      # The layer taller than every other, which sets a hugging row's height.
+      # The layer taller than every other, which sets a hugging row's height: a one-line text by
+      # its line, not its glyphs.
       def setter(flow)
-        tallest = flow.max_by { |kid| kid["h"].to_f }
-        tallest if tallest && flow.all? { |kid| kid.equal?(tallest) || kid["h"].to_f < tallest["h"].to_f - 0.01 }
+        tallest = flow.max_by { |kid| row_height(kid) }
+        tallest if tallest && flow.all? { |kid| kid.equal?(tallest) || row_height(kid) < row_height(tallest) - 0.01 }
+      end
+
+      # One-line texts of the same line, taller than the rest, which set a hugging row's height
+      # together (a Trace's title and its time): held alike.
+      def tied_texts(flow)
+        line = flow.map { |kid| row_height(kid) }.max
+        tied = flow.select { |kid| row_height(kid) > line.to_f - 0.01 }
+        tied if tied.length > 1 && tied.all? { |kid| @lines.key?(kid) && kid.dig("sizing", "v") == "HUG" }
+      end
+
+      def row_height(kid)
+        (kid["type"] == "TEXT" && @lines[kid]) || kid["h"].to_f
       end
 
       # Whether a layer ends in a text box still open: its last line, or its tallest's.
@@ -1233,7 +1300,7 @@ module Poetry
         flow = in_flow(node)
         case node.dig("layout", "mode")
         when "VERTICAL" then !flow.empty? && open_end?(flow.last)
-        when "HORIZONTAL" then (tallest = setter(flow)) && open_end?(tallest)
+        when "HORIZONTAL" then (tallest = setter(flow)) ? open_end?(tallest) : !tied_texts(flow).nil?
         else false
         end
       end
@@ -1271,7 +1338,10 @@ module Poetry
       # A text's box: its line, plus how far the layer after it moves against where it sits
       # itself. Figma rounds a fractional line's box up; a box between that and the line is
       # kept by a cap, a taller one by a floor. An instance's box is its height, which Figma keeps.
+      # Texts tied for a row's height are held alike.
       def hold(text, at, after)
+        return text.each { |one| hold(one, at, after) } if text.is_a?(Array)
+
         line = text["type"] == "INSTANCE" ? text["h"].to_f : @lines[text]
         natural = text["type"] == "INSTANCE" ? line : line.ceil
         height = (line + after - at).round(2)
