@@ -85,10 +85,9 @@ module Poetry
         end
 
         # A swatch's guarded inline background (colors reaching a style
-        # attribute must be CSS-safe).
+        # attribute must be CSS-safe). Asked only for an entry with a color.
         # @api private
         def swatch_style(color)
-          return nil unless color
           raise ArgumentError, "legend color #{color.inspect} is not CSS-safe" unless color.match?(Config::COLOR)
 
           "background-color: #{color};"

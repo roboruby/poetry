@@ -215,9 +215,18 @@ module Poetry
 
             color
           else
-            name = row[entry.name_key].to_s
-            chart_config[name]&.color || "var(--color-#{entry.data_key})"
+            config_fill(chart_config[row[entry.name_key].to_s]) || "var(--color-#{entry.data_key})"
           end
+        end
+
+        # A configured slice's color: a themed entry through the variable
+        # the container writes for each theme, so the slice follows dark
+        # mode as the legend's swatch does; a flat one as given.
+        # @api private
+        def config_fill(config_entry)
+          return unless config_entry
+
+          config_entry.theme ? "var(--color-#{config_entry.key})" : config_entry.color
         end
 
         # Named labels resolve through the config (raw "chrome" ->
@@ -248,7 +257,7 @@ module Poetry
         # @api private
         def svg_label_prefix = "Pie chart"
 
-        private :center_label_config, :rows, :slices, :slice_fill, :slice_label, :polar_items
+        private :center_label_config, :rows, :slices, :slice_fill, :config_fill, :slice_label, :polar_items
         private :polar_anchor, :polar_value_rows, :svg_label_prefix
       end
     end
