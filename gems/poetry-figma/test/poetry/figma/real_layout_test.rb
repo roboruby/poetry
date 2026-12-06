@@ -339,6 +339,27 @@ class RealLayoutTest < Minitest::Test
     assert_equal [{ "type" => "HUG" }, { "type" => "HUG" }], rows.call(20)
   end
 
+  # A responsive Field: its input, declared 100% wide, alone in an auto column. Figma's column
+  # would hug a child that fills it and shrink it to the input's smallest width; the input keeps
+  # the 192 px Chrome gave it. In a 1fr column the input still fills.
+  def test_a_child_filling_an_auto_column_alone_keeps_its_width
+    input = lambda do |authored|
+      tracks = { "display" => "grid", "gridTemplateColumns" => "248px 192px", "gridTemplateRows" => "36px",
+                 "columnGap" => "8px", "rowGap" => "0px" }
+      label = el("label", { "w" => 90, "h" => 14 }, children: [line("Display name", 0, 14)])
+      box = el("div", { "x" => 256, "w" => 192, "h" => 36 }, declared: { "width" => "100%", "height" => "36px" },
+                                                             colors: filled)
+      field = el("div", { "w" => 448, "h" => 36 }, style: tracks,
+                                                   declared: { "grid-template-columns" => authored },
+                                                   children: [label, box])
+      compile(field)["children"].last
+    end
+
+    assert_equal({ "h" => "FIXED", "v" => "FIXED" }, input.call("1fr auto")["sizing"])
+    assert_in_delta 192, input.call("1fr auto")["w"]
+    assert_equal "FILL", input.call("1fr 1fr").dig("sizing", "h")
+  end
+
   # A robosite Item: a wrapping row with a border, 55.25 px tall, which Chrome draws 55 where it
   # draws a Bubble 40.75 px tall 41. Its description puts the end back where Chrome measured it
   # (18 + 0.25, after a title held to 19), not on the device pixel.

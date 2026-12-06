@@ -1140,6 +1140,13 @@ async function update(node: SceneNode, spec: NodeSpec, parent: Parent, layout: L
       await applyAt(instance, main, spec, ctx)
       alignLines(instance, main, spec.align)
       size(instance, spec.sizing, parent)
+      // A fixed size the page gave it, set once it is fixed: an input that filled a column and is
+      // fixed now keeps the width the column had left it unless it is given its own.
+      if (spec.sizing && (spec.sizing.h === "FIXED" || spec.sizing.v === "FIXED")) {
+        const w = spec.sizing.h === "FIXED" ? spec.w : instance.width
+        const h = spec.sizing.v === "FIXED" ? spec.h : instance.height
+        if (Math.abs(instance.width - w) > 0.01 || Math.abs(instance.height - h) > 0.01) instance.resize(w, h)
+      }
       break
     }
     default: {

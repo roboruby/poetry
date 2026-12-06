@@ -279,6 +279,7 @@ module Poetry
         add_spacers(frame, kids, gaps, layout) if gaps
         add_edge_spacers(frame, edges, layout) if edges
         keep_filling_children(frame)
+        keep_filling_cells(frame)
         wrap_items(frame, kids, layout) if ctx.nil?
         wrap_content(frame, layout) if ctx.nil?
         keep_root_height(frame, el, layout) if ctx.nil?
@@ -323,6 +324,26 @@ module Poetry
           next unless frame.dig("sizing", axis) == "HUG" && flow.all? { |child| child.dig("sizing", axis) == "FILL" }
 
           flow.each { |child| child["sizing"] = child["sizing"].merge(axis => "FIXED") }
+        end
+      end
+
+      # The same inside a grid: a column that hugs what it holds, holding only children that fill
+      # it (a Field's input, w-full in an auto column), has nothing to hug, and Figma shrinks it to
+      # its children's smallest width; Chrome sizes it from the input's own width. They keep theirs.
+      def keep_filling_cells(frame)
+        grid = frame.dig("layout", "grid")
+        return unless frame.dig("layout", "mode") == "GRID" && grid
+
+        grid["columns"].each_with_index do |track, column|
+          next unless track["type"] == "HUG"
+
+          held = frame["children"].select do |child|
+            !child["absolute"] && child["visible"] != false && child.dig("grid", "column") == column &&
+              child.dig("grid", "columnSpan") == 1
+          end
+          next if held.empty? || held.any? { |child| child.dig("sizing", "h") != "FILL" }
+
+          held.each { |child| child["sizing"] = child["sizing"].merge("h" => "FIXED") }
         end
       end
 
