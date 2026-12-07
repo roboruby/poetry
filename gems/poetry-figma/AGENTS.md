@@ -119,6 +119,17 @@ Poetry notes (Components Library - Figma Integration Plan).
   Built nodes carry their plan path (`path`); `sources.json` maps each path's
   values to the theme rule behind them, so a capture must write it whenever
   the plan is meant to be pulled against.
+- A component's record of its last build (`built`, `built-state`) goes
+  before it is built again (`forgetBuild`), since its plan hash and
+  fingerprint are written only once the build finishes. Figma can drop its
+  connection partway through a call ("Unable to establish connection to
+  Figma after 10 seconds"), and the bridge then sends the same call again:
+  Markdown, cut off after its root took its layer's name and a fixed
+  height, kept its old fingerprint, read as a designer's edit and was kept
+  as a conflict (default dark and Mira light, 2026-12-07). A component with
+  no record is not an edit (`readsAsEdited`) and is built again. To tell
+  such a conflict from a real edit, look in the bridge's log for a failed
+  result, then `connected`, then the conflict.
 
 ## Figma behaviors measured here (2026-11-28, Starter plan)
 

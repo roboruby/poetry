@@ -156,6 +156,24 @@ export function matchesKept(state: NodeState, built: string, kept: string): bool
   return built.startsWith("2:") ? sameState(bindingsFor(before), bindingsFor(state)) : sameState(before, state)
 }
 
+// Whether a component's state is a designer's edit: it no longer matches the fingerprint
+// kept of its last build. One with no fingerprint (never given one, or a build cut off
+// partway, see forgetBuild) is not an edit, and is built again.
+export function readsAsEdited(state: NodeState, built: string, kept: string): boolean {
+  return !!built && !matchesKept(state, built, kept)
+}
+
+// A component's record of its last build goes before it is built again. The plan's hash
+// and the fingerprint are written only once a build finishes, so a build cut off partway
+// (Figma dropping its connection mid-call, and the bridge sending the same call again)
+// left a half-built component still holding its old fingerprint, which it no longer
+// matched: the next apply read it as a designer's edit and kept it (Markdown in default
+// dark and Mira light, its root renamed for its layer and its height fixed).
+export function forgetBuild(node: { setSharedPluginData(ns: string, key: string, value: string): void }) {
+  node.setSharedPluginData(NS, "built", "")
+  node.setSharedPluginData(NS, "built-state", "")
+}
+
 function sameState(left: unknown, right: unknown, key = ""): boolean {
   if (Array.isArray(left) && Array.isArray(right)) {
     return left.length === right.length && left.every((item, i) => sameState(item, right[i]))

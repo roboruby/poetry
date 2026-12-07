@@ -14,7 +14,10 @@ import { matchVariants } from "./variants"
 import { INTER_STYLES, pngName } from "./names"
 import { loadPages } from "./pages"
 import { describe as describeValue, isAlias, reconcile, type Value } from "./variables"
-import { alike, matchesBuilt, matchesKept, names, nodeState, stateDigest, type Names, type NodeState, type PaintState } from "./state"
+import {
+  alike, forgetBuild, matchesBuilt, matchesKept, names, nodeState, readsAsEdited, stateDigest, type Names, type NodeState,
+  type PaintState
+} from "./state"
 
 const NS = "poetry"
 
@@ -466,6 +469,7 @@ async function applyComponent(spec: PlanComponent, page: PageNode,
       built = true
       const created = !component
       const inPlace = !!component && !ctx.fresh && builtWithPaths(component)
+      if (component) forgetBuild(component)
       if (!component) {
         component = figma.createComponent()
         page.appendChild(component)
@@ -561,6 +565,7 @@ async function applyComponent(spec: PlanComponent, page: PageNode,
     }
     const created = !component
     const inPlace = !!component && !ctx.fresh && builtWithPaths(component)
+    if (component) forgetBuild(component)
     if (!component) {
       component = figma.createComponent()
       // Named before it joins the set: a variant named otherwise puts the set in error.
@@ -622,7 +627,7 @@ async function edited(component: ComponentNode, ctx: Context): Promise<boolean> 
   ctx.names = ctx.names || await names()
   const restored = await restoreBoundOpacity(component)
   if (restored) ctx.report.restored = (ctx.report.restored || 0) + restored
-  return !matchesKept(await nodeState(component, ctx.names), built, component.getSharedPluginData(NS, "built-state"))
+  return readsAsEdited(await nodeState(component, ctx.names), built, component.getSharedPluginData(NS, "built-state"))
 }
 
 // Figma puts a paint bound to a color variable back to the variable's own
