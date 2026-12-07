@@ -184,6 +184,16 @@ module Poetry
           assert_equal ["Removed unrecognised material at '/x' on TEXT_MESSAGE_END."], warnings.map(&:message)
         end
 
+        # The warning handler is optional: with none given, an event whose
+        # required value is not recognised is still dropped and the outgoing
+        # input still stripped, and neither raises.
+        def test_drops_and_strips_need_no_warning_handler
+          assert_nil walker.event({ "type" => "REASONING_ENCRYPTED_VALUE", "subtype" => "step", "entityId" => "m",
+                                    "encryptedValue" => "x" })
+          assert_equal({ "threadId" => "t", "runId" => "r", "messages" => [] },
+                       walker.input({ "threadId" => "t", "runId" => "r", "messages" => [], "legacyFlag" => true }))
+        end
+
         def test_the_outgoing_input_reads_optional_nulls_as_absent_and_strips_the_unknown
           warnings = []
           input = walker.input({ "threadId" => "t", "runId" => "r", "messages" => [], "parentRunId" => nil,

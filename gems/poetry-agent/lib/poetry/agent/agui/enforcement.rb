@@ -576,21 +576,17 @@ module Poetry
             type = raw["type"]
             node = @events[type]
             if node.nil?
-              on_warning&.call(ProtocolWarning.new(
-                kind: :unrecognised_event,
-                message: "Dropping unrecognised event '#{type}': no middleware translated it and the " \
-                         "protocol does not describe it."
-              ))
+              on_warning&.call(ProtocolWarning.new(kind: :unrecognised_event,
+                                                   message: "Dropping unrecognised event '#{type}': no middleware " \
+                                                            "translated it and the protocol does not describe it."))
               return nil
             end
             state = State.new(@max, type)
             value = node.walk(raw, state)
             if value.equal?(DROP)
-              on_warning&.call(ProtocolWarning.new(
-                kind: :stripped,
-                message: "Dropping #{type}: its required '#{state.lost}' holds a value this implementation does " \
-                         "not recognise."
-              ))
+              on_warning&.call(ProtocolWarning.new(kind: :stripped,
+                                                   message: "Dropping #{type}: its required '#{state.lost}' holds a " \
+                                                            "value this implementation does not recognise."))
               return nil
             end
             state.stripped.each do |path|
@@ -614,10 +610,9 @@ module Poetry
             state = State.new(@max, "RunAgentInput", omit_nulls: omit_optional_nulls)
             value = root(@input, raw, state)
             state.stripped.each do |path|
-              on_warning&.call(ProtocolWarning.new(
-                kind: :stripped,
-                message: "Removed unrecognised material at '#{path}' from the outgoing input."
-              ))
+              on_warning&.call(ProtocolWarning.new(kind: :stripped,
+                                                   message: "Removed unrecognised material at '#{path}' from the " \
+                                                            "outgoing input."))
             end
             value
           end
