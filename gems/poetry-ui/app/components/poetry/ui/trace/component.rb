@@ -103,7 +103,7 @@ module Poetry
         # Renders the column of steps.
         # @api private
         def call
-          content_tag(:div, safe_join(steps.map(&:to_s)), **root_attributes)
+          content_tag(:div, safe_join(steps), **root_attributes)
         end
 
         private

@@ -37,7 +37,15 @@ module Poetry
         end
 
         def test_an_unknown_status_raises
-          assert_raises(ArgumentError) { render_trace { |trace| trace.with_step("x", status: :done) } }
+          error = assert_raises(ArgumentError) { render_trace { |trace| trace.with_step("x", status: :done) } }
+
+          assert_equal "trace step status: :done is not one of :running, :error, :pending", error.message
+        end
+
+        def test_a_step_without_a_description_has_no_description
+          line = render_trace { |trace| trace.with_step("Searched the docs") }.at_css('[data-slot="trace-line"]')
+
+          assert_equal(%w[trace-title], line.element_children.map { |child| child["data-slot"] })
         end
 
         def test_href_makes_the_step_a_link
@@ -71,8 +79,13 @@ module Poetry
         def test_open_server_renders_the_detail
           fragment = render_trace { |trace| trace.with_step("Thought", open: true) { "because" } }
 
+          step = fragment.at_css('[data-slot="trace-collapsible"]')
+          content = fragment.at_css('[data-slot="trace-collapsible-content"]')
+
           assert_equal "true", fragment.at_css('[data-slot="trace-collapsible-trigger"]')["aria-expanded"]
-          refute fragment.at_css('[data-slot="trace-collapsible-content"]').key?("hidden")
+          refute content.key?("hidden")
+          assert_equal [true, false], [step.key?("data-open"), step.key?("data-closed")]
+          assert_equal [true, false], [content.key?("data-open"), content.key?("data-closed")]
         end
 
         def test_detail_ids_are_unique_per_step
@@ -83,6 +96,21 @@ module Poetry
           ids = fragment.css('[data-slot="trace-collapsible-content"]').map { |content| content["id"] }
 
           assert_equal 2, ids.uniq.size
+        end
+
+        # A trace given an id names every panel from it, so the step's number
+        # is what keeps two panels apart.
+        def test_a_trace_with_an_id_numbers_its_panels
+          render_inline(Component.new(id: "run")) do |trace|
+            trace.with_step("One") { "a" }
+            trace.with_step("Two") { "b" }
+          end
+          fragment = Nokogiri::HTML5.fragment(rendered_content)
+          panels = fragment.css('[data-slot="trace-collapsible-content"]').map { |content| content["id"] }
+          triggers = fragment.css('[data-slot="trace-collapsible-trigger"]').map { |trigger| trigger["aria-controls"] }
+
+          assert_equal %w[run-step-1-content run-step-2-content], panels
+          assert_equal panels, triggers
         end
 
         def test_requires_a_step

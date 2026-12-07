@@ -210,6 +210,24 @@ module Poetry
           assert_includes fragment.css('[data-slot="alert-dialog-title"]').first["class"], "sm:col-start-2"
         end
 
+        # Whether the header's two-row grid, the media's span and the
+        # title's column are on: the layout beside the media.
+        def beside_media(size:, media:)
+          fragment = doc(render_alert(size: size) { |d| d.with_media { "!" } if media })
+          media_well = fragment.at_css('[data-slot="alert-dialog-media"]')
+          [fragment.at_css('[data-slot="alert-dialog-header"]')["class"].split.include?("sm:grid-rows-[auto_1fr]"),
+           media_well && media_well["class"].split.include?("sm:row-span-2"),
+           fragment.at_css('[data-slot="alert-dialog-title"]')["class"].split.include?("sm:col-start-2")]
+        end
+
+        # The small dialog stays centered, media or not, and with no media
+        # there is nothing to sit beside.
+        def test_the_layout_beside_the_media_needs_media_and_the_default_size
+          assert_equal [true, true, true], beside_media(size: :default, media: true)
+          assert_equal [false, nil, false], beside_media(size: :default, media: false)
+          assert_equal [false, false, false], beside_media(size: :sm, media: true)
+        end
+
         def test_trigger_is_a_poetry_button_wired_to_open
           trigger = doc(render_alert).css("button").find { |b| b["data-action"] == "poetry--core--dialog#open" }
 

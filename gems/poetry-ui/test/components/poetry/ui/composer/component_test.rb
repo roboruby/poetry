@@ -563,8 +563,19 @@ module Poetry
           ["", "two words"].each do |param|
             error = assert_raises(ArgumentError) { render_with_a_server_menu(param: param) }
 
-            assert_match(/param:/, error.message)
+            assert_equal "Composer menu param: #{param.inspect} must name the query key the typed word arrives under",
+                         error.message
           end
+        end
+
+        # The query key is for an address to ask: a menu with none is not held to it.
+        def test_a_menu_with_no_address_takes_any_query_key
+          menu = render_composer do |composer|
+            composer.with_menu(trigger: "@", label: "People", param: "") { |people| people.with_item(value: "ana") }
+            nil
+          end.at_css("[data-slot=composer-menu]")
+
+          refute menu.key?("data-param")
         end
 
         # frame: is the Turbo-Frame header the request carries; nil is a
@@ -633,6 +644,35 @@ module Poetry
           assert_equal %w[option option], list.element_children.pluck("role")
           assert_equal %w[composer-menu-0-option-0 composer-menu-0-option-1], list.element_children.pluck("id")
           assert_equal %w[false false], list.element_children.pluck("aria-selected")
+          refute_includes list["class"].split, "block", "only a server-fed list is a frame"
+          refute list.key?("data-query"), "only a server-fed list marks the options it renders as answering"
+        end
+
+        def test_an_items_own_icon_replaces_the_menus
+          composer = render_composer do |builder|
+            builder.with_menu(trigger: "@", label: "People", icon: :user) do |menu|
+              menu.with_item(value: "ana")
+              menu.with_item(value: "jo", icon: :star)
+            end
+            nil
+          end
+          ana, jo = composer.css("#composer-menu-0 [role=option] svg").to_a
+
+          refute_equal ana.inner_html, jo.inner_html
+        end
+
+        # with_menu and with_item hand back what they were called on, so the calls chain.
+        def test_menus_and_items_chain
+          composer = render_composer do |builder|
+            menus = builder.with_menu(trigger: "@", label: "People") do |menu|
+              menu.with_item(value: "ana").with_item(value: "jo")
+            end
+            menus.with_menu(trigger: "/", label: "Commands") { |menu| menu.with_item(label: "clear") }
+            nil
+          end
+
+          assert_equal %w[@ /], composer.css("[data-slot=composer-menu]").pluck("data-trigger")
+          assert_equal %w[ana jo], composer.css("#composer-menu-0 [role=option]").pluck("data-value")
         end
 
         def test_an_option_carries_its_value_its_label_and_what_filtering_matches
@@ -709,6 +749,13 @@ module Poetry
             error = assert_raises(ArgumentError) { render_composer { |composer| composer.with_menu(**options) } }
             assert_match message, error.message
           end
+          empty = assert_raises(ArgumentError) do
+            render_composer do |composer|
+              composer.with_menu(trigger: "", label: "People")
+            end
+          end
+
+          assert_equal 'Composer menu trigger: "" must be one or more characters, no spaces', empty.message
         end
 
         def test_two_menus_cannot_share_a_trigger_and_an_item_needs_a_value_or_a_label

@@ -404,6 +404,26 @@ module Poetry
           assert_equal "Kept", item["title"], "what is not an option of the item still passes through"
         end
 
+        def test_dialog_variant_passes_placeholder_list_label_and_id_to_the_palette
+          plain = doc(render_dialog)
+          given = doc(render_dialog(placeholder: "Type a command", list_label: "Actions", id: "palette"))
+
+          refute plain.at_css('[data-slot="command-input"]').key?("placeholder")
+          assert_equal "Commands", plain.at_css('[role="listbox"]')["aria-label"], "the palette's own default"
+          assert_equal "Type a command", given.at_css('[data-slot="command-input"]')["placeholder"]
+          assert_equal "Actions", given.at_css('[role="listbox"]')["aria-label"]
+          assert_equal "palette", given.at_css('[data-slot="command"]')["id"]
+        end
+
+        # The sr-only title and description carry the palette's own ids, so
+        # two palettes on one page do not name each other.
+        def test_dialog_variant_ids_are_the_palettes_own
+          dialog = doc(render_dialog).at_css('dialog[data-slot="dialog-content"]')
+
+          assert_match(/\Apoetry-command-dialog-\S+-title\z/, dialog["aria-labelledby"])
+          assert_equal dialog["aria-labelledby"].sub(/-title\z/, "-description"), dialog["aria-describedby"]
+        end
+
         def test_dialog_variant_leaves_the_palette_sizing_to_the_theme
           command_root = doc(render_dialog).css('[data-slot="command"]').first
 

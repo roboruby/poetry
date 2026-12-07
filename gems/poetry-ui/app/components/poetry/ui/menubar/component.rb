@@ -428,7 +428,7 @@ module Poetry
             "class" => Style.css(:content, class: @content_class)
           }.merge(stimulus_attributes(:popper) { |popper| popper.with_target(:content) })
           attrs["hidden"] = true unless open?
-          content_tag(:div, attrs) { safe_join(items.map(&:to_s)) }
+          content_tag(:div, attrs) { safe_join(items) }
         end
       end
 

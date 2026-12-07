@@ -38,6 +38,7 @@ module Poetry
           assert_equal "Application menu", bar["aria-label"]
           # The bar ROOT keeps the mounted open/closed pair.
           assert bar.key?("data-closed")
+          refute bar.key?("dir"), "no dir: given, none written"
           refute bar.key?("data-open")
           # ONE shared Attributes instance: token-concatenated, not overwritten.
           assert_equal "poetry--core--menubar poetry--core--roving-focus", bar["data-controller"]
@@ -57,6 +58,12 @@ module Poetry
           error = assert_raises(ArgumentError) { render_bar(label: nil) }
 
           assert_includes error.message, "label"
+        end
+
+        def test_a_blank_label_raises
+          error = assert_raises(ArgumentError) { render_bar(label: "  ") }
+
+          assert_equal "Menubar requires label: (the bar's accessible name)", error.message
         end
 
         def test_at_least_one_menu_is_required
@@ -80,6 +87,7 @@ module Poetry
           assert_equal "start", wrapper["data-poetry--core--popper-align-value"]
           assert_equal "8", wrapper["data-poetry--core--popper-side-offset-value"]
           assert_equal "-4", wrapper["data-poetry--core--popper-align-offset-value"]
+          assert_equal "true", wrapper["data-poetry--core--popper-avoid-collisions-value"]
         end
 
         def test_triggers_are_menuitem_buttons_with_exactly_one_tab_stop
@@ -182,6 +190,42 @@ module Poetry
           assert_equal(%w[-1 0], [file["tabindex"], edit["tabindex"]])
         end
 
+        # The triggers' tabindex values for a bar of menus given as
+        # [value, disabled] pairs.
+        def tab_stops(value: nil, menus: [["file", false], ["edit", false], ["view", false]])
+          html = render_bar(value: value) do |bar|
+            menus.each do |menu_value, disabled|
+              bar.with_menu(value: menu_value, disabled: disabled) do |menu|
+                menu.with_trigger { menu_value }
+                menu.with_item { "Item" }
+              end
+            end
+          end
+          doc(html).css('[data-slot="menubar-trigger"]').map { |trigger| trigger["tabindex"] }
+        end
+
+        # The open menu takes the tab stop wherever it sits; a disabled one
+        # cannot, and the first enabled menu takes it; with every menu
+        # disabled, the first keeps the bar reachable.
+        def test_the_tab_stop_is_the_open_menu_else_the_first_enabled_else_the_first
+          assert_equal %w[-1 0 -1], tab_stops(value: "edit")
+          assert_equal %w[-1 -1 0], tab_stops(value: "edit", menus: [["file", true], ["edit", true], ["view", false]])
+          assert_equal %w[0 -1], tab_stops(menus: [["file", true], ["edit", true]])
+        end
+
+        # A bar with no value opens nothing, even a menu whose value is empty.
+        def test_no_value_opens_no_menu_even_one_valued_empty
+          html = render_bar do |bar|
+            bar.with_menu(value: "") do |menu|
+              menu.with_trigger { "File" }
+              menu.with_item { "New" }
+            end
+          end
+
+          assert_equal "false", doc(html).at_css('[data-slot="menubar-trigger"]')["aria-expanded"]
+          assert doc(html).at_css('[data-slot="menubar-content"]').key?("hidden")
+        end
+
         def test_menu_requires_trigger_and_items
           assert_raises(ArgumentError, "missing trigger") do
             render_inline(Component.new(label: "Menu")) do |bar|
@@ -235,6 +279,10 @@ module Poetry
           refute benoit.key?("data-unchecked")
           assert_equal "group", group["role"]
           assert_equal "destructive", group.css('[data-slot="menubar-item"]').first["data-variant"]
+          assert_includes checkbox.at_css('[data-slot="menubar-checkbox-item-indicator"]')["class"].split,
+                          "cn-menubar-checkbox-item-indicator"
+          assert_includes benoit.at_css('[data-slot="menubar-radio-item-indicator"]')["class"].split,
+                          "cn-menubar-radio-item-indicator"
           assert_equal "⌘B", shortcut.text
           assert_equal "true", shortcut["aria-hidden"], "shortcut is a visual hint only (family rule)"
         end
