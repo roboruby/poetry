@@ -2123,6 +2123,11 @@ module Poetry
             end
           when Prism::ConstantWriteNode
             harvest(node.value, node.name.to_s, findings, names, seen) if node.name.to_s.match?(ICON_CONSTANT)
+          when Prism::CallNode
+            # A style's variant axis names its values: in `variant :size,
+            # { icon: "size-9" }` the icon: key is a size and the value a
+            # class string, so nothing under the call is an icon name.
+            return if node.name == :variant && node.receiver.nil?
           end
           node.child_nodes.compact.each { |child| walk(child, findings, names, seen) }
         end

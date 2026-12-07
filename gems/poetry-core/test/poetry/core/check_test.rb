@@ -634,6 +634,19 @@ module Poetry
         assert_includes finding.message, "icon"
       end
 
+      def test_a_style_variant_axis_named_icon_is_a_size_not_an_icon
+        style = <<~STYLE
+          class Style < Poetry::Core::Style
+            variant :size, { default: "h-9 px-4", icon: "size-9", "icon-sm": "size-8" }
+          end
+        STYLE
+
+        assert_empty declaration_findings(style)
+        assert_equal ["icon-declaration"], declaration_findings(%(ACTIONS = [{ icon: "size-9" }])).map(&:rule)
+        assert_equal ["icon-declaration"], declaration_findings(%(record.variant(icon: "cirle-alert"))).map(&:rule),
+                     "a variant call on a receiver is the app's own, not a style's axis"
+      end
+
       def test_a_reversed_compound_declaration_gets_the_rename_suggestion
         finding = declaration_findings(%(icon_for(icon: :"alert-circle"))).first
 

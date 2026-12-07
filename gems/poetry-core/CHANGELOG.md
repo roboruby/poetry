@@ -116,6 +116,7 @@
 - The search field controller keeps the clear button for a disabled field with a value; it hid it.
 - The combobox and autocomplete controllers name their listbox by the `label[for]` naming the field, as the select controller does, through one helper (`helpers/listbox_name.js`). The combobox's list was named "Commands"; the autocomplete's had no name.
 - The slider controller rewrites `aria-valuetext` as a thumb moves; it rewrote only `aria-valuenow`. With no `valueText` the server's words stay while the thumb stands at the value they were written for and are removed once it moves.
+- `poetry check`'s `icon-declaration` rule passes over a style's variant axis. In `variant :size, { icon: "size-9" }` the `icon:` key names a size and its value is a class string; the rule took the value for an icon name, so an app with a copy of Button's style was told `"cn-button-size-icon"` is not in the icon set.
 
 ## [0.1.13] - 2026-10-13
 
