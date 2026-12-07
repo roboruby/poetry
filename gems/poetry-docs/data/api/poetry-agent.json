@@ -10995,7 +10995,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/agui/enforcement.rb",
-          "line": 632
+          "line": 627
         },
         {
           "name": "event",
@@ -11102,7 +11102,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/agui/enforcement.rb",
-          "line": 613
+          "line": 609
         },
         {
           "name": "table",
