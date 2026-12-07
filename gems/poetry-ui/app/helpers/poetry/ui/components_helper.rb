@@ -1011,32 +1011,38 @@ module Poetry
                                                  "data-size": size), &)
       end
 
+      # The wrapper helpers that mint no id: each builds plain tags, or
+      # renders components that mint none (Attachment, Button, Input,
+      # Item, Separator, Skeleton, Textarea), or takes its id from the
+      # caller (the composer's parts, the message scroller's item). The
+      # stable-identity rules have nothing to ask of them inside a loop or
+      # a cache block, and key: on them would only reach the element as an
+      # attribute; a keyed table row derives its id. poetry_checkbox_group_all
+      # and poetry_checkbox_group_item are not here: they render Checkbox,
+      # which mints.
+      IDENTITY_FREE_HELPERS = (
+        %w[table_header table_body table_footer table_row table_head table_cell table_caption
+           native_select_option native_select_optgroup] +
+        %w[content footer group group_action group_content group_label header input menu menu_action
+           menu_badge menu_button menu_item menu_skeleton menu_sub menu_sub_button menu_sub_item rail
+           separator trigger].map { |part| "sidebar_#{part}" } +
+        %w[attachment_for attachment_group attachments_for avatar_group avatar_group_count bubble_group
+           button_group_separator button_group_text checkbox_group color_scheme_script composer_action
+           composer_menu_options composer_prompt id_integrity_script input_group_addon input_group_button
+           input_group_input input_group_text input_group_textarea item_group item_separator kbd_group
+           message_group message_scroller_item navigation_menu_link optimistic_form tooltip_provider
+           webmcp_form]
+      ).map { |name| "poetry_#{name}" }.freeze
+
       # The value contracts runtime-enforced inside wrapper helpers, in
       # registry shape - emitted as the registry's "helpers" section
       # (rakelib/registry.rake) so poetry check and the MCP server validate
       # these literals statically (the crash class: a helper-only literal
       # like align: :leading that no component contract covers, failing
       # only at render). Plain wrapper helpers need no entry here;
-      # registry generation lists them name-only. The table parts, the
-      # sidebar's parts and the native select's option and optgroup declare
-      # identity false: they mint no id, so the stable-identity rules have
-      # nothing to ask of them (a keyed row derives its id; key: on an
-      # option or a sidebar group would only leak as an HTML attribute).
-      # The sidebar's trigger, separator, input and skeleton render Button,
-      # Separator, Input and Skeleton, which mint none either.
+      # registry generation lists them name-only. Each helper in
+      # IDENTITY_FREE_HELPERS also declares identity false.
       HELPER_CONTRACTS = {
-        "poetry_table_header" => { "identity" => false },
-        "poetry_table_body" => { "identity" => false },
-        "poetry_table_footer" => { "identity" => false },
-        "poetry_table_row" => { "identity" => false },
-        "poetry_table_head" => { "identity" => false },
-        "poetry_table_cell" => { "identity" => false },
-        "poetry_table_caption" => { "identity" => false },
-        "poetry_native_select_option" => { "identity" => false },
-        "poetry_native_select_optgroup" => { "identity" => false },
-        **%w[content footer group group_action group_content group_label header input menu menu_action
-             menu_badge menu_button menu_item menu_skeleton menu_sub menu_sub_button menu_sub_item rail
-             separator trigger].to_h { |part| ["poetry_sidebar_#{part}", { "identity" => false }] },
         "poetry_checkbox_group" => {
           "options" => [
             { "name" => "invalid", "type" => "boolean", "default" => false,
@@ -1088,7 +1094,9 @@ module Poetry
           "options" => [{ "name" => "size", "type" => "symbol", "default" => "xs",
                           "variants" => INPUT_GROUP_BUTTON_SIZES.map(&:to_s) }]
         }
-      }.freeze
+      }.merge(IDENTITY_FREE_HELPERS.to_h { |name| [name, { "identity" => false }] }) do |_name, contract, identity|
+        contract.merge(identity)
+      end.freeze
 
       # A window overlaid on the page for content that requires attention.
       #

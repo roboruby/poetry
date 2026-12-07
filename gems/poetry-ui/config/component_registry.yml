@@ -14263,14 +14263,22 @@ components:
         app-owned typeset.css; components (data-slot) keep their own styles, and not-typeset
         (class or data attribute) opts a subtree out
 helpers:
-  poetry_attachment_for: {}
-  poetry_attachment_group: {}
-  poetry_attachments_for: {}
-  poetry_avatar_group: {}
-  poetry_avatar_group_count: {}
-  poetry_bubble_group: {}
-  poetry_button_group_separator: {}
-  poetry_button_group_text: {}
+  poetry_attachment_for:
+    identity: false
+  poetry_attachment_group:
+    identity: false
+  poetry_attachments_for:
+    identity: false
+  poetry_avatar_group:
+    identity: false
+  poetry_avatar_group_count:
+    identity: false
+  poetry_bubble_group:
+    identity: false
+  poetry_button_group_separator:
+    identity: false
+  poetry_button_group_text:
+    identity: false
   poetry_checkbox_group:
     options:
     - name: invalid
@@ -14279,9 +14287,11 @@ helpers:
       description: marks every box rendered inside (poetry_checkbox_group_all and
         poetry_checkbox_group_item) aria-invalid - the FormBuilder sets it from the
         field's errors
+    identity: false
   poetry_checkbox_group_all: {}
   poetry_checkbox_group_item: {}
-  poetry_color_scheme_script: {}
+  poetry_color_scheme_script:
+    identity: false
   poetry_composer_action:
     options:
     - name: id
@@ -14309,9 +14319,13 @@ helpers:
     - name: stop_label
       type: string
       description: the Stop button's accessible name
-  poetry_composer_menu_options: {}
-  poetry_composer_prompt: {}
-  poetry_id_integrity_script: {}
+    identity: false
+  poetry_composer_menu_options:
+    identity: false
+  poetry_composer_prompt:
+    identity: false
+  poetry_id_integrity_script:
+    identity: false
   poetry_input_group_addon:
     options:
     - name: align
@@ -14322,6 +14336,7 @@ helpers:
       - inline-end
       - block-start
       - block-end
+    identity: false
   poetry_input_group_button:
     options:
     - name: size
@@ -14332,19 +14347,29 @@ helpers:
       - sm
       - icon-xs
       - icon-sm
-  poetry_input_group_input: {}
-  poetry_input_group_text: {}
-  poetry_input_group_textarea: {}
-  poetry_item_group: {}
-  poetry_item_separator: {}
-  poetry_kbd_group: {}
-  poetry_message_group: {}
-  poetry_message_scroller_item: {}
+    identity: false
+  poetry_input_group_input:
+    identity: false
+  poetry_input_group_text:
+    identity: false
+  poetry_input_group_textarea:
+    identity: false
+  poetry_item_group:
+    identity: false
+  poetry_item_separator:
+    identity: false
+  poetry_kbd_group:
+    identity: false
+  poetry_message_group:
+    identity: false
+  poetry_message_scroller_item:
+    identity: false
   poetry_native_select_optgroup:
     identity: false
   poetry_native_select_option:
     identity: false
-  poetry_navigation_menu_link: {}
+  poetry_navigation_menu_link:
+    identity: false
   poetry_optimistic_form:
     yields: the form builder - form.optimistic_template authors the predicted turbo-stream(s);
       form.optimistic_hidden_field places the submitted value; every standard field
@@ -14354,6 +14379,7 @@ helpers:
       type: symbol
     - name: value
       type: object
+    identity: false
   poetry_sidebar_content:
     identity: false
   poetry_sidebar_footer:
@@ -14408,11 +14434,13 @@ helpers:
     identity: false
   poetry_table_row:
     identity: false
-  poetry_tooltip_provider: {}
+  poetry_tooltip_provider:
+    identity: false
   poetry_webmcp_form:
     yields: 'the form builder (Poetry::Ui::FormBuilder unless builder: says otherwise)
       - form.field and form.input author the tool''s parameters; every standard field
       helper works'
+    identity: false
 blocks:
   action-bar:
     title: Action bar

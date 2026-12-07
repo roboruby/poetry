@@ -168,6 +168,7 @@
 - A disabled Slider's thumbs say so: `aria-disabled="true"` on each. They left the tab order and said nothing.
 - A Slider's `aria-valuetext` follows the thumb. The slider rewrote `aria-valuenow` on every move and kept the first value's words, so with `value_text:` set a moved thumb announced where it started. A proc's words, which cannot reach the browser, are dropped once the thumb moves off their value, and the thumb says its number.
 - The sidebar's part helpers (`poetry_sidebar_group`, `poetry_sidebar_menu_item`, `poetry_sidebar_menu_badge` and the rest) declare that they mint no id, as the table parts do, so `poetry check` no longer asks for `key:` on each one inside a loop. On them `key:` would only have reached the element as an attribute.
+- Twenty-eight more wrapper helpers declare that they mint no id, as the table and sidebar parts do: the chat groups, the attachment helpers, the input group's parts, the composer's action, menu options and prompt, the item, kbd, avatar and button group parts, the optimistic and WebMCP forms and the rest. Each builds plain tags, renders a component that mints none or takes its id from the caller, so `poetry check` no longer asks for `key:` on them inside a loop. `poetry_checkbox_group_all` and `poetry_checkbox_group_item` still warn: they render Checkbox, which mints.
 
 ## [0.1.13] - 2026-10-13
 

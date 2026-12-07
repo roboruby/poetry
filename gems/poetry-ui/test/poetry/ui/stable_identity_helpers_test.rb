@@ -56,6 +56,28 @@ module Poetry
         assert_equal ["stable-identity/collection"], findings.map(&:rule), findings.map(&:message).join("\n")
         assert_includes findings.first.message, "poetry_tooltip", "only the minting component warns"
       end
+
+      def test_wrapper_helpers_in_a_loop_are_clean_but_the_checkbox_groups_boxes_warn
+        catalog = Poetry::Core::Check::Catalog.from_registry(Poetry::Ui.root)
+        findings = Poetry::Core::Check::StableIdentity.new(catalog).lint(<<~ERB)
+          <% @fields.each do |field| %>
+            <%= poetry_input_group_addon { field.unit } %>
+            <%= poetry_input_group_input(name: field.name) %>
+            <%= poetry_kbd_group { field.shortcut } %>
+            <%= poetry_item_separator %>
+            <%= poetry_checkbox_group(name: "tags[]") do %>
+              <%= poetry_checkbox_group_item(value: field.tag) %>
+            <% end %>
+          <% end %>
+        ERB
+
+        assert_equal ["stable-identity/collection"], findings.map(&:rule), findings.map(&:message).join("\n")
+        assert_includes findings.first.message, "poetry_checkbox_group_item", "a box renders Checkbox, which mints"
+        addon = Poetry::Ui::ComponentsHelper::HELPER_CONTRACTS.fetch("poetry_input_group_addon")
+
+        assert_equal [false, "align"], [addon["identity"], addon["options"].first["name"]],
+                     "a helper with a contract keeps it beside identity false"
+      end
     end
   end
 end
