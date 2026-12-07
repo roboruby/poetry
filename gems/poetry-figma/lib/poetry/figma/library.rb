@@ -87,17 +87,23 @@ module Poetry
           next if props["open"] == "true" && props.fetch("state", "default") != "default"
 
           variant = { "key" => pairs.map { |name, value| "#{name}=#{value}" }.join(", "), "props" => props }
-          if !added.empty? && added.all? { |axis| props[axis["name"]] == axis["default"] }
-            legacy = pairs.reject { |name, _| added.any? { |axis| axis["name"] == name } }
-            variant["aliases"] = [if legacy.empty?
-                                    "default"
-                                  else
-                                    legacy.map do |name, value|
-                                      "#{name}=#{value}"
-                                    end.join(", ")
-                                  end]
-          end
+          aliases = legacy_names(pairs, added)
+          variant["aliases"] = aliases unless aliases.empty?
           variant
+        end
+      end
+
+      # The names a variant had before some of its added axes existed: its key with each set of
+      # those at their default left out, "default" when none is left. Collapsible had open before
+      # it had state, so open=true, state=default was open=true; with only the all-default name
+      # answered for, its old open=true stayed beside the new variants and put the set in error.
+      def legacy_names(pairs, added)
+        resting = added.map { |axis| axis["name"] }.select do |name|
+          pairs.to_h[name] == added.find { |axis| axis["name"] == name }["default"]
+        end
+        (1..resting.length).flat_map { |size| resting.combination(size).to_a }.map do |dropped|
+          kept = pairs.to_h.except(*dropped)
+          kept.empty? ? "default" : kept.map { |name, value| "#{name}=#{value}" }.join(", ")
         end
       end
 

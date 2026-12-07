@@ -141,7 +141,20 @@ Poetry notes (Components Library - Figma Integration Plan).
   primary at 90% solid. The applier (and every pull and review) restores
   those opacities from the variant's built state (`restoreBoundOpacity`).
 - A variant the plan no longer has is removed at the next apply, unless a
-  designer edited it (then it is kept and reported).
+  designer edited it (then it is kept and reported). It goes before
+  anything is built, and each variant kept takes its plan name first: a
+  set whose variants differ in their properties is in error ("Component set
+  has existing errors"), and Figma then reads none of its properties,
+  which building a slot does. A new variant is named before it joins the
+  set for the same reason. Until 2026-12-06 Collapsible's old `open=false`
+  and `open=true` stayed beside the variants its `state` axis brought, its
+  open variant's slot failed partway in every file, and each apply left
+  one more half-built `open=true, state=default` (Mira dark held two).
+  A variant answers to each name it had before its added axes existed
+  (`Library#legacy_names`: `open=true, state=default` was `open=true`), so
+  the next axis added renames the old nodes in place; the aliases are
+  fixed at capture, so a recompile does not change them. The applier
+  matches a variant's own id before its old names (`matchVariants`).
 - An instance takes each bound paint at its variable's own alpha, not its
   main's opacity (a success badge at 10% comes out solid); `buildInstance`
   copies the main's opacities back (`matchMainOpacity`).

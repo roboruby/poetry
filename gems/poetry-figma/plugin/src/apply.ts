@@ -10,6 +10,7 @@ import type {
   PlanInteraction, PlanProperty, PlanScreen, PlanTextStyle, Sizing, TextSpec, NestedSpec, Underline, LayerOverride
 } from "./plan"
 import { libraryRefusal } from "./files"
+import { matchVariants } from "./variants"
 import { INTER_STYLES, pngName } from "./names"
 import { loadPages } from "./pages"
 import { describe as describeValue, isAlias, reconcile, type Value } from "./variables"
@@ -516,10 +517,28 @@ async function applyComponent(spec: PlanComponent, page: PageNode,
   }
   const wasEdited = async (component: ComponentNode) =>
     editedAtStart.get(component.id) ?? await edited(component, ctx)
+  const members = (set ? set.children : lone ? [lone] : []) as ComponentNode[]
+  const matched = matchVariants(spec.variants, members, (n) => n.getSharedPluginData(NS, "variant"))
+  const taken = new Set(matched.values())
+  // A set whose variants differ in their properties is in error, and Figma then reads none of its
+  // properties, which building a slot does: Collapsible's old open=false and open=true left beside
+  // its new variants stopped every apply partway and left one more variant each time. So before
+  // anything is built, a variant the plan no longer has goes (unless a designer edited it) and
+  // each node takes its variant's name.
+  if (set) {
+    for (const member of [...set.children] as ComponentNode[]) {
+      if (taken.has(member)) continue
+      if (await wasEdited(member)) {
+        ctx.report.pending!.push(`${spec.name} · ${member.name}: no longer in the plan, but edited in the file; kept`)
+        continue
+      }
+      member.remove()
+      ctx.report.removed = (ctx.report.removed || 0) + 1
+    }
+    for (const [variant, member] of matched) if (member.name !== variant.key) member.name = variant.key
+  }
   for (const variant of spec.variants) {
-    const ids = [variant.id, ...(variant.aliases || [])]
-    const members = set ? set.children as ComponentNode[] : lone ? [lone] : []
-    let component = members.find((n) => ids.includes(n.getSharedPluginData(NS, "variant")))
+    let component = matched.get(variant)
     if (component && !ctx.force && component.getSharedPluginData(NS, "hash") === variant.hash &&
         component.getSharedPluginData(NS, "variant") === variant.id && !stale(component) &&
         !(await holdsRemoved(component))) {
@@ -544,6 +563,8 @@ async function applyComponent(spec: PlanComponent, page: PageNode,
     const inPlace = !!component && !ctx.fresh && builtWithPaths(component)
     if (!component) {
       component = figma.createComponent()
+      // Named before it joins the set: a variant named otherwise puts the set in error.
+      component.name = variant.key
       if (set) set.appendChild(component)
       else page.appendChild(component)
       ctx.keptSlots = undefined
@@ -569,18 +590,6 @@ async function applyComponent(spec: PlanComponent, page: PageNode,
     count(ctx.report, created, true)
     variants.push(component)
     rebuilt.add(component)
-  }
-  // A variant the plan no longer has goes, unless a designer edited it.
-  if (set) {
-    for (const member of [...set.children] as ComponentNode[]) {
-      if (variants.includes(member)) continue
-      if (await edited(member, ctx)) {
-        ctx.report.pending!.push(`${spec.name} · ${member.name}: no longer in the plan, but edited in the file; kept`)
-        continue
-      }
-      member.remove()
-      ctx.report.removed = (ctx.report.removed || 0) + 1
-    }
   }
   if (!set) {
     const place = lone ? { x: lone.x, y: lone.y } : null

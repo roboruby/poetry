@@ -55,7 +55,12 @@ class StatesTest < Minitest::Test
     assert_includes keys, "open=false, state=hover"
     assert_includes keys, "open=true, state=default"
     refute_includes keys, "open=true, state=hover"
-    assert_equal ["default"], variants.find { |variant| variant["key"] == "open=false, state=default" }["aliases"]
+    assert_equal ["state=default", "open=false", "default"],
+                 variants.find { |variant| variant["key"] == "open=false, state=default" }["aliases"]
+    # An axis added to a set that had the other (Collapsible's state, beside its open): each
+    # variant answers to the name it had then, so that node is updated, not left beside a new one.
+    assert_equal ["open=true"], variants.find { |variant| variant["key"] == "open=true, state=default" }["aliases"]
+    assert_equal ["state=hover"], variants.find { |variant| variant["key"] == "open=false, state=hover" }["aliases"]
     toggle = library.variants(component("poetry/ui/toggle")["axes"])
 
     assert_equal ["variant=outline"],
