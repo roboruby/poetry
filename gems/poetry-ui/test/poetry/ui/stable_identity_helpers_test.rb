@@ -30,6 +30,32 @@ module Poetry
         assert_equal ["stable-identity/collection"], findings.map(&:rule), findings.map(&:message).join("\n")
         assert_includes findings.first.message, "poetry_checkbox", "only the minting component warns"
       end
+
+      def test_sidebar_parts_in_a_loop_are_clean
+        catalog = Poetry::Core::Check::Catalog.from_registry(Poetry::Ui.root)
+        findings = Poetry::Core::Check::StableIdentity.new(catalog).lint(<<~ERB)
+          <% @sections.each do |section| %>
+            <%= poetry_sidebar_group do %>
+              <%= poetry_sidebar_group_label { section.name } %>
+              <%= poetry_sidebar_group_content do %>
+                <%= poetry_sidebar_menu do %>
+                  <% section.links.each do |link| %>
+                    <%= poetry_sidebar_menu_item do %>
+                      <%= poetry_sidebar_menu_button(href: link.url) { link.name } %>
+                      <%= poetry_sidebar_menu_badge { link.count.to_s } %>
+                      <%= poetry_tooltip(content: link.hint) { link.name } %>
+                    <% end %>
+                  <% end %>
+                <% end %>
+              <% end %>
+            <% end %>
+            <%= poetry_sidebar_separator %>
+          <% end %>
+        ERB
+
+        assert_equal ["stable-identity/collection"], findings.map(&:rule), findings.map(&:message).join("\n")
+        assert_includes findings.first.message, "poetry_tooltip", "only the minting component warns"
+      end
     end
   end
 end

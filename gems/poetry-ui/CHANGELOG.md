@@ -166,6 +166,7 @@
 - A disabled Number Field's and Search Field's group says it is disabled (`aria-disabled="true"` on its `role="group"`), so a screen reader entering the group hears it before it reaches the input.
 - A disabled Slider's thumbs say so: `aria-disabled="true"` on each. They left the tab order and said nothing.
 - A Slider's `aria-valuetext` follows the thumb. The slider rewrote `aria-valuenow` on every move and kept the first value's words, so with `value_text:` set a moved thumb announced where it started. A proc's words, which cannot reach the browser, are dropped once the thumb moves off their value, and the thumb says its number.
+- The sidebar's part helpers (`poetry_sidebar_group`, `poetry_sidebar_menu_item`, `poetry_sidebar_menu_badge` and the rest) declare that they mint no id, as the table parts do, so `poetry check` no longer asks for `key:` on each one inside a loop. On them `key:` would only have reached the element as an attribute.
 
 ## [0.1.13] - 2026-10-13
 

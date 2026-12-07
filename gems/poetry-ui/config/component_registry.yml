@@ -14348,26 +14348,46 @@ helpers:
       type: symbol
     - name: value
       type: object
-  poetry_sidebar_content: {}
-  poetry_sidebar_footer: {}
-  poetry_sidebar_group: {}
-  poetry_sidebar_group_action: {}
-  poetry_sidebar_group_content: {}
-  poetry_sidebar_group_label: {}
-  poetry_sidebar_header: {}
-  poetry_sidebar_input: {}
-  poetry_sidebar_menu: {}
-  poetry_sidebar_menu_action: {}
-  poetry_sidebar_menu_badge: {}
-  poetry_sidebar_menu_button: {}
-  poetry_sidebar_menu_item: {}
-  poetry_sidebar_menu_skeleton: {}
-  poetry_sidebar_menu_sub: {}
-  poetry_sidebar_menu_sub_button: {}
-  poetry_sidebar_menu_sub_item: {}
-  poetry_sidebar_rail: {}
-  poetry_sidebar_separator: {}
-  poetry_sidebar_trigger: {}
+  poetry_sidebar_content:
+    identity: false
+  poetry_sidebar_footer:
+    identity: false
+  poetry_sidebar_group:
+    identity: false
+  poetry_sidebar_group_action:
+    identity: false
+  poetry_sidebar_group_content:
+    identity: false
+  poetry_sidebar_group_label:
+    identity: false
+  poetry_sidebar_header:
+    identity: false
+  poetry_sidebar_input:
+    identity: false
+  poetry_sidebar_menu:
+    identity: false
+  poetry_sidebar_menu_action:
+    identity: false
+  poetry_sidebar_menu_badge:
+    identity: false
+  poetry_sidebar_menu_button:
+    identity: false
+  poetry_sidebar_menu_item:
+    identity: false
+  poetry_sidebar_menu_skeleton:
+    identity: false
+  poetry_sidebar_menu_sub:
+    identity: false
+  poetry_sidebar_menu_sub_button:
+    identity: false
+  poetry_sidebar_menu_sub_item:
+    identity: false
+  poetry_sidebar_rail:
+    identity: false
+  poetry_sidebar_separator:
+    identity: false
+  poetry_sidebar_trigger:
+    identity: false
   poetry_table_body:
     identity: false
   poetry_table_caption:

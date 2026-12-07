@@ -1017,11 +1017,13 @@ module Poetry
       # these literals statically (the crash class: a helper-only literal
       # like align: :leading that no component contract covers, failing
       # only at render). Plain wrapper helpers need no entry here;
-      # registry generation lists them name-only. The table parts and the
-      # native select's option and optgroup declare identity false: they
-      # mint no id, so the stable-identity rules have nothing to ask of
-      # them (a keyed row derives its id; key: on an option would only
-      # leak as an HTML attribute).
+      # registry generation lists them name-only. The table parts, the
+      # sidebar's parts and the native select's option and optgroup declare
+      # identity false: they mint no id, so the stable-identity rules have
+      # nothing to ask of them (a keyed row derives its id; key: on an
+      # option or a sidebar group would only leak as an HTML attribute).
+      # The sidebar's trigger, separator, input and skeleton render Button,
+      # Separator, Input and Skeleton, which mint none either.
       HELPER_CONTRACTS = {
         "poetry_table_header" => { "identity" => false },
         "poetry_table_body" => { "identity" => false },
@@ -1032,6 +1034,9 @@ module Poetry
         "poetry_table_caption" => { "identity" => false },
         "poetry_native_select_option" => { "identity" => false },
         "poetry_native_select_optgroup" => { "identity" => false },
+        **%w[content footer group group_action group_content group_label header input menu menu_action
+             menu_badge menu_button menu_item menu_skeleton menu_sub menu_sub_button menu_sub_item rail
+             separator trigger].to_h { |part| ["poetry_sidebar_#{part}", { "identity" => false }] },
         "poetry_checkbox_group" => {
           "options" => [
             { "name" => "invalid", "type" => "boolean", "default" => false,
