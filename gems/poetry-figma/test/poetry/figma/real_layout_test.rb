@@ -54,6 +54,25 @@ class RealLayoutTest < Minitest::Test
     assert_in_delta 4, layout.dig("gap", "value"), 0.01
   end
 
+  # Mira's Collapsible: a 24 px trigger of 12 px text on the heading's 24 px line of 16 px
+  # text, whose strut reaches above it. Chrome draws it 1.75 px down a heading 25.75 tall.
+  def test_an_inline_box_drawn_down_its_line_keeps_the_space_above_it
+    trigger = el("button", { "y" => 1.75, "w" => 110, "h" => 24 }, style: { "display" => "inline-flex" })
+    heading = el("h3", { "w" => 320, "h" => 25.75 }, style: { "lineHeight" => "24px" }, children: [trigger])
+    stack = compile(heading)["children"].map { |kid| kid["name"] == "spacer" ? kid["h"] : kid["type"] }
+
+    assert_equal [1.75, "FRAME"], stack
+  end
+
+  # A Data Table's sort button, centred in its header cell: the cell places it, not its line.
+  def test_a_cell_centring_an_inline_box_makes_no_spacer
+    sort = el("button", { "y" => 3.75, "w" => 94, "h" => 32 }, style: { "display" => "inline-flex" })
+    cell = el("th", { "w" => 120, "h" => 40 }, style: { "display" => "table-cell", "verticalAlign" => "middle" },
+                                               children: [sort])
+
+    refute_includes(compile(cell)["children"].map { |child| child["name"] }, "spacer")
+  end
+
   # A table wider than its scroller, its last column pinned to the right edge.
   def test_a_sticky_column_drawn_over_another_sits_where_it_is_drawn
     cells = [el("td", { "x" => 0, "w" => 493 }), el("td", { "x" => 493, "w" => 686 }),

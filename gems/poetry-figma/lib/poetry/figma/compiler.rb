@@ -553,6 +553,8 @@ module Poetry
       # A first or last child's margin that stays inside its box (a table's caption keeps
       # its space below, within the table's border): how far the child sits from the box's
       # content edge, up to its margin. A margin that collapses through the box measures nothing.
+      # An inline box sits on a line, whose strut can reach past it: all of that space counts
+      # (Nova's Breadcrumb trigger, 20.28 px on a 20 px line of larger text, drawn a pixel down).
       def edge_margins(el, elements)
         pad = padding(el)
         border = stroke_widths(el)
@@ -560,11 +562,22 @@ module Poetry
         bottom = el.dig("rect", "y").to_f + el.dig("rect", "h").to_f - pad["b"].to_f - border["b"]
         first = elements.first
         last = elements.last
-        lead = [first.dig("rect", "y").to_f - top, px(first.dig("style", "marginTop")).to_f].min
-        trail = [bottom - last.dig("rect", "y").to_f - last.dig("rect", "h").to_f,
-                 px(last.dig("style", "marginBottom")).to_f].min
+        lead = first.dig("rect", "y").to_f - top
+        lead = [lead, px(first.dig("style", "marginTop")).to_f].min unless on_line?(el, first)
+        trail = bottom - last.dig("rect", "y").to_f - last.dig("rect", "h").to_f
+        trail = [trail, px(last.dig("style", "marginBottom")).to_f].min unless on_line?(el, last)
         edges = { "t" => lead.round(2), "b" => trail.round(2) }.select { |_, space| space > 0.5 }
         edges unless edges.empty?
+      end
+
+      # An atomic inline box (inline-flex, inline-block, inline-grid) on a line its box sets from
+      # the top: its rect is its own box, where a plain inline element's is its text's, and a
+      # table cell set middle or bottom places it by that (a Data Table's sort button, centred).
+      def on_line?(el, kid)
+        display = kid.dig("style", "display")
+        return false unless INLINE.include?(display) && display != "inline"
+
+        el.dig("style", "display") != "table-cell" || !%w[middle bottom].include?(el.dig("style", "verticalAlign"))
       end
 
       # Those margins as spacers at the stack's ends: less the gap the spacer brings with it.

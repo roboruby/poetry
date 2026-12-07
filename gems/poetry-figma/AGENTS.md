@@ -273,7 +273,16 @@ Poetry notes (Components Library - Figma Integration Plan).
   at the stack's end (`edge_margins`, `add_edge_spacers`): the caption's
   `mb-4` within the table's border. A margin that collapses through its
   box measures nothing there. In the default library it reached Table,
-  Data Table and Trace.
+  Data Table and Trace. An inline box (`inline-flex`, `inline-block`,
+  `inline-grid`) first or last in a block sits on a line whose strut can
+  reach past it, so all the space Chrome measured there counts, not only
+  its margin (`on_line?`): Nova's Breadcrumb trigger, 20.28 px of 12.8 px
+  text on a 20 px line of 14 px text, is drawn a pixel down, and Mira's
+  Collapsible trigger 1.75 px down its heading. A table cell set middle or
+  bottom places its box by that instead (a Data Table's sort button).
+  2026-12-06: Mira's closed Collapsible 4.50 to 1.68% (dark) and 4.27 to
+  1.45% (light), Nova's Breadcrumb 10.51 to 9.97%; no other file's plan
+  changed.
 - A component inside another shows its own content beyond its properties
   (Data Table's pager: Previous 1 2 3 Next, 2 current, where Pagination's
   main shows 1 … 3 4 5 … 10). The compiler keeps every component it has
