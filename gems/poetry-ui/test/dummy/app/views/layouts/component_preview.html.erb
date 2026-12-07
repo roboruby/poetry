@@ -22,12 +22,18 @@
          Scoped behind reduced-motion (the poetry-charts pattern): the
          browser rig emulates it via CDP, while a real browser visiting the
          previews keeps live motion (the D3 viewport-morph lesson - the
-         blanket rule masked the transitions it was supposed to prove). */
+         blanket rule masked the transitions it was supposed to prove).
+         will-change goes too: the drawer's sheet asked for a layer of its
+         own, and its text came out three ways (546, 1570 and 2903 pixels
+         from the golden) depending on when Chrome drew that layer - lyra's
+         drawer--top_sheet--opened, on a loaded walk. Drawn with the page,
+         it comes out one way, early or late. */
       @media (prefers-reduced-motion: reduce) {
         *, *::before, *::after {
           animation: none !important;
           transition: none !important;
           caret-color: transparent !important;
+          will-change: auto !important;
         }
       }
       /* The install-parity base layer (poetry:install's base.css, both of

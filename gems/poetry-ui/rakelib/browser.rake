@@ -135,6 +135,19 @@ end
 # What a page runs before any script of its own: a list of everything the
 # Content Security Policy refuses, each with its directive, the element it
 # was about and the part that element belongs to.
+# The visual walk's pages say they are hidden, before any script of their
+# own runs. A toast counts down from the moment it connects (5 seconds by
+# default) and pauses while the page is hidden, so on a loaded machine the
+# shot could come after the toast had gone - vega's toaster--top_center,
+# 13764 pixels, the same count as a shot taken six seconds late. Hidden,
+# every timed toast in the previews and blocks holds where it was drawn.
+# Nothing else in the gems reads document.hidden but the announcer (which
+# goes quiet, and draws nothing) and poetry-motion's frames, which reduced
+# motion has already stopped.
+POETRY_HIDDEN_PAGE_JS = <<~JS
+  Object.defineProperty(Document.prototype, "hidden", { configurable: true, get: () => true });
+JS
+
 POETRY_REFUSALS_JS = <<~JS
   window.__poetryRefusals = [];
   document.addEventListener("securitypolicyviolation", (event) => {
@@ -370,6 +383,7 @@ namespace :test do
     only = ENV["POETRY_VISUAL_ONLY"]&.split(",")&.map(&:strip)
 
     session = poetry_ui_browser_session
+    session.driver.browser.page.command("Page.addScriptToEvaluateOnNewDocument", source: POETRY_HIDDEN_PAGE_JS)
     # Per-theme goldens: the default set stays flat (no churn); each
     # non-default theme keeps its own subdirectory, recorded once with
     # POETRY_THEME=<name> VISUAL_REBASELINE=1 (browser:assets compiles the
