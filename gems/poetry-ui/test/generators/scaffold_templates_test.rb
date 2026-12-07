@@ -35,6 +35,33 @@ module Poetry
       assert_no_file "lib/templates/rails/scaffold_controller/controller.rb.tt"
     end
 
+    # The copies are the app's: a second run keeps every edit, the views'
+    # and the controller's. A run that would overwrite asks first; the
+    # bound stops a run that waits for an answer.
+    def test_a_rerun_keeps_the_apps_edits
+      run_generator
+      copies = %w[lib/templates/erb/scaffold/index.html.erb.tt lib/templates/erb/scaffold/partial.html.erb.tt
+                  lib/templates/rails/scaffold_controller/controller.rb.tt]
+               .map { |file| File.join(destination_root, file) }
+      copies.each { |file| File.write(file, "# the app's own\n") }
+
+      Timeout.timeout(30) { run_generator }
+      kept = copies.map { |file| File.read(file) }
+
+      assert_equal ["# the app's own\n"] * 3, kept
+    end
+
+    # The run's last lines: a blank line, the four lines, a blank line.
+    STEPS = ["", "", "poetry scaffold templates installed.",
+             "  bin/rails generate scaffold Post title:string body:text",
+             "now produces poetry-composed views%s.",
+             "The templates under lib/templates/ are yours to edit.", "", ""].join("\n")
+
+    def test_the_closing_words_name_the_controller_unless_it_was_skipped
+      assert run_generator.end_with?(format(STEPS, " and a URL-state index controller"))
+      assert run_generator(%w[--skip-controller]).end_with?(format(STEPS, ""))
+    end
+
     # --- expansion: the templates produce check-clean poetry ERB ----------
 
     # A generator-time binding double carrying what the erb scaffold

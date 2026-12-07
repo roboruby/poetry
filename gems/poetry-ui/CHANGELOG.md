@@ -115,6 +115,7 @@
 
 ### Fixed
 
+- `bin/poetry check` outside an app, and the MCP server, no longer take `poetry_chat_group` for one of Poetry's helpers. Standing alone, the helpers are read from the helper module's source, and that read took in the private wrapper the chat-set groups render through, so a call to it passed the check there and failed it in the app. The read stops where the module's private part starts.
 - The screen recipes' tests run in a new Rails app. `screen-data-index`, `screen-settings` and `screen-chat` shipped a system test that required `application_system_test_case`, which `rails new` no longer writes, so `bin/rails test:system` could not load them. They only read the server's HTML, so they are integration tests now (`test/integration/`, or the recipe's controller test) and run with `bin/rails test`.
 - The destructive Alert's description holds 4.5:1 in light mode. It takes the destructive token whole (4.76:1 on the card), where the source's 90% tint measured 4.49:1; dark mode keeps the tint. Changed in all nine themes.
 - An Attachment's error line holds 4.5:1 in both colour schemes. It takes the destructive token whole (4.76:1 on the card in light mode, 6.2:1 in dark), where the source's 80% tint measured 4.11:1 and 4.36:1.

@@ -118,8 +118,10 @@ module Poetry
         ComponentsHelper.public_instance_methods(false).grep(/\Apoetry_/).map(&:to_s)
       rescue StandardError
         # Fallback: the static-def helpers (misses define_method ones) if the
-        # module can't load standalone in some host.
-        root.join("app/helpers/poetry/ui/components_helper.rb").read.scan(/def (poetry_[a-z_]+)/).flatten.uniq
+        # module can't load standalone in some host. Those after `private`
+        # are the module's own, as the booted list says.
+        source = root.join("app/helpers/poetry/ui/components_helper.rb").read
+        source.split(/^\s*private$/, 2).first.scan(/def (poetry_[a-z_]+)/).flatten.uniq
       end
 
       # The registry builder this gem commits from (booted contexts only:

@@ -21,6 +21,20 @@ module Poetry
         )
 
         assert_equal [["app/assets/kit.css", ["cn-button"]]], scan.undeclared
+        assert_equal owned.uniq.sort, owned, "a name both sets hold is listed once"
+      end
+
+      # The gem's dictionaries own their names whatever the fragment holds:
+      # a fragment that misses one is what the coverage gate is there to
+      # find. A style class with no name (made at run time) is passed over.
+      test "the gem dictionaries own their names under a fragment that holds none" do
+        Rails.application.eager_load!
+        nameless = Class.new(Poetry::Core::Style)
+        owned = Poetry::Ui.theme_owned_names(theme_css: "")
+
+        assert_includes owned, "cn-button"
+        assert_includes owned, "cn-alert-title"
+        assert_nil nameless.name
       end
     end
   end

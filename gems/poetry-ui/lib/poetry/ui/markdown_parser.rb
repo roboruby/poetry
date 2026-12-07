@@ -123,10 +123,12 @@ module Poetry
 
         private
 
-        # Whether the host bundles a gem this seam can use.
+        # Whether the host bundles a gem this seam can use. Commonmarker
+        # before 1.0 names its module CommonMarker and has no to_html: it
+        # is passed over, as a gem not bundled is.
         def loadable?(name)
           require name.to_s
-          name == :commonmarker ? ::Commonmarker.respond_to?(:to_html) : true
+          name == :commonmarker ? defined?(::Commonmarker) && ::Commonmarker.respond_to?(:to_html) : true
         rescue LoadError
           false
         end
