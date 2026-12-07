@@ -1068,7 +1068,7 @@ module Poetry
         layout = node["layout"]
         ending =
           if layout["mode"] == "VERTICAL" && (hugs || ["MIN", nil].include?(layout["primary"])) && !layout["wrap"]
-            settle_column(flow, offset, quiet)
+            settle_column(node, flow, offset, quiet)
           elsif layout["mode"] == "HORIZONTAL"
             settle_row(node, flow, offset, hugs, quiet)
           elsif layout["mode"] == "GRID" && hugs && hugging_rows?(layout["grid"])
@@ -1090,10 +1090,14 @@ module Poetry
       end
 
       # A column's layers in turn: each one after an open text box is placed where Chrome draws
-      # it, the others where the layer before them ends. Only texts after a layer (here and in
-      # the columns it sits in) leave it quiet: then a layer that is not a text may sit where its
-      # first text is drawn, as what it moves are texts too.
-      def settle_column(flow, offset, quiet)
+      # it, and so is one after a margin's spacer, which takes the difference (a Markdown's table
+      # after its code block, whose fixed lines hold no text box: drawn from 268, it sat at
+      # 268.75), unless it is the column's last and its end cannot be held (a Table's caption,
+      # centred across the table: moved, it made the table taller than Chrome's); the others
+      # where the layer before them ends. Only texts after a layer (here and in the columns it
+      # sits in) leave it quiet: then a layer that is not a text may sit where its first text is
+      # drawn, as what it moves are texts too.
+      def settle_column(node, flow, offset, quiet)
         open = nil
         at = offset
         flow.each_with_index do |kid, index|
@@ -1101,6 +1105,13 @@ module Poetry
           if open
             at = wanted(kid, quiet: calm)
             hold(open[0], open[1], at)
+          elsif index.positive? && (index < flow.length - 1 || open_end?(kid)) && (gap = spacer_before(node, kid))
+            aim = wanted(kid, quiet: calm)
+            height = (gap["h"].to_f + aim - at).round(2)
+            if height.positive?
+              gap["h"] = height
+              at = aim
+            end
           end
           ending = settle(kid, at, quiet: calm)
           open = ending[0] && ending
@@ -1110,6 +1121,14 @@ module Poetry
           open = [kid, at, nil] if !open && index < flow.length - 1 && holds_height?(kid)
         end
         open || [nil, at, nil]
+      end
+
+      # The spacer the compiler put just before a layer for its margin, if there is one.
+      def spacer_before(node, kid)
+        kids = Array(node["children"]).reject { |child| child["absolute"] || child["visible"] == false }
+        index = kids.index { |child| child.equal?(kid) }
+        before = index&.positive? && kids[index - 1]
+        before if before && before["name"] == "spacer" && spacer?(before)
       end
 
       def holds_height?(node)

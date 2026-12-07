@@ -337,6 +337,34 @@ class RealLayoutTest < Minitest::Test
     assert_equal({}, compile(empty).dig("children", 0).slice("maxHeight", "minHeight"))
   end
 
+  # A Markdown's code block, its lines fixed (no text box to hold), then a margin and its table at
+  # 88.75, drawn from 89, and a quote after it: the margin's spacer takes the quarter pixel.
+  def test_a_margins_spacer_lands_the_box_after_it_where_chrome_draws_it
+    list = el("div", { "w" => 200, "h" => 20 })
+    code = el("pre", { "y" => 20, "w" => 200, "h" => 48.75 }, colors: filled)
+    table = el("div", { "y" => 88.75, "w" => 200, "h" => 40 }, colors: filled)
+    quote = el("blockquote", { "y" => 128.75, "w" => 200, "h" => 20 }, colors: filled)
+    prose = el("div", { "w" => 200, "h" => 148.75 }, children: [list, code, table, quote])
+    stack = compile(prose)["children"].map { |kid| kid["name"] == "spacer" ? kid["h"] : kid["name"] }
+
+    assert_equal ["div", "pre", 20.25, "div", "blockquote"], stack
+  end
+
+  # A Table's caption, centred across it and last: moved by its margin it would end the table
+  # half a pixel lower than Chrome's, with no box to hold it back, so the margin stays.
+  def test_a_margins_spacer_leaves_a_last_layer_whose_end_cannot_be_held
+    run = { "kind" => "text", "text" => "A list of your recent invoices.", "lines" => 1,
+            "rect" => { "x" => 21, "y" => 92.5, "w" => 158, "h" => 17 } }
+    centred = { "textAlign" => "center", "lineHeight" => "17px" }
+    caption = el("p", { "y" => 92.5, "w" => 200, "h" => 17 }, style: centred, children: [run])
+    head = el("div", { "w" => 200, "h" => 40 }, colors: filled)
+    foot = el("div", { "y" => 40, "w" => 200, "h" => 36.5 }, colors: filled)
+    table = compile(el("div", { "w" => 200, "h" => 109.5 }, children: [head, foot, caption]))
+    caption_node = table["children"].last
+
+    assert_equal [16.0, "FILL"], [table["children"][2]["h"], caption_node.dig("sizing", "h")]
+  end
+
   # A Meter's label and value, 19.5 px lines, wrap above its track at 31.5: Chrome draws the track
   # from 32, so the line they make is held at 20 (Figma's own box) and the track lands there.
   def test_a_wrapping_rows_line_lands_the_next_line_where_chrome_draws_it

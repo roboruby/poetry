@@ -580,7 +580,15 @@ was tried and lost (an open Dropdown Menu's group by its first text,
 +0.17). Mira dark after these changes: 12 images better and 3 worse
 (Markdown +0.20, its code block carrying a table and a quote that Chrome
 draws from other fractions), 12.2 points in all, the median 3.39 to 3.22%,
-and none worse than before the cap. A panel the viewport places
+and none worse than before the cap. After a box whose lines are fixed (a
+Markdown's code block) no text box is left to hold, so a margin's spacer
+before the next layer takes the difference and lands it where Chrome draws
+it (Markdown's table at 268.34, drawn from 268, had sat at 268.75 under
+the moved code block), unless that layer is its column's last and its end
+cannot be held: a Table's caption, centred across it, moved that way and
+ended the table 1.5 px lower than Chrome's. Markdown 3.67 to 3.41% in
+default light and 4.09 to 3.92% in Mira dark (2026-12-07), nothing else
+changed. A panel the viewport places
 (`position: fixed`: a Dialog centred, a Sheet pinned) is not placed at
 all, as its page position is not the whole pixel its top is measured from;
 a panel laid over the rest keeps its height; a text box the pass aims at
