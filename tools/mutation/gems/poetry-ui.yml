@@ -4,6 +4,7 @@
 # goes through before it reaches a component, then the components picked
 # from the gem's whole sweep, the form controls first.
 guarded:
+  - app/components/poetry/ui/alert_dialog/component.rb
   - app/components/poetry/ui/autocomplete/component.rb
   - app/components/poetry/ui/button/component.rb
   - app/components/poetry/ui/calendar/component.rb
@@ -12,6 +13,8 @@ guarded:
   - app/components/poetry/ui/code_block/component.rb
   - app/components/poetry/ui/combobox/component.rb
   - app/components/poetry/ui/command/component.rb
+  - app/components/poetry/ui/command/dialog_component.rb
+  - app/components/poetry/ui/composer/menus.rb
   - app/components/poetry/ui/data_table/component.rb
   - app/components/poetry/ui/date_field/component.rb
   - app/components/poetry/ui/date_picker/component.rb
@@ -23,7 +26,9 @@ guarded:
   - app/components/poetry/ui/input/component.rb
   - app/components/poetry/ui/input_group_field.rb
   - app/components/poetry/ui/markdown/component.rb
+  - app/components/poetry/ui/menubar/component.rb
   - app/components/poetry/ui/menus.rb
+  - app/components/poetry/ui/meter/component.rb
   - app/components/poetry/ui/native_select/component.rb
   - app/components/poetry/ui/number_field/component.rb
   - app/components/poetry/ui/pagination/component.rb
@@ -34,6 +39,7 @@ guarded:
   - app/components/poetry/ui/select/component.rb
   - app/components/poetry/ui/sensitive_input/component.rb
   - app/components/poetry/ui/slider/component.rb
+  - app/components/poetry/ui/stat/component.rb
   - app/components/poetry/ui/switch/component.rb
   - app/components/poetry/ui/tabs/component.rb
   - app/components/poetry/ui/tag_group/component.rb
@@ -41,6 +47,7 @@ guarded:
   - app/components/poetry/ui/time_field/component.rb
   - app/components/poetry/ui/toggle_group/component.rb
   - app/components/poetry/ui/toolbar/component.rb
+  - app/components/poetry/ui/trace/component.rb
   - app/components/poetry/ui/tree/component.rb
   - app/helpers/poetry/ui/components_helper.rb
   - app/helpers/poetry/ui/form_builder.rb
@@ -482,6 +489,32 @@ ignore:
       testing/tester.rb, walk_highlight goes up when the highlight stands at
       or after the option, in place of after it: it has returned already when
       the highlight stands at it.
+  - id: d7f2cc05d8bf
+    reason: >-
+      alert_dialog/component.rb, header_classes joins its three conditional
+      classes without compact: the nils become extra spaces, and css(class:)
+      splits on whitespace, so the header wears the same classes (a class: with
+      spaces to spare resolves as the same class: without them).
+  - id: 11650c6bffbf
+    reason: >-
+      command/dialog_component.rb, command hands the palette a blank placeholder
+      too: the palette writes placeholder only when it is present, so the input
+      is the same.
+  - id: 9f556353eb68
+    reason: >-
+      command/dialog_component.rb, command hands the palette a blank id too: the
+      palette takes id.presence before its own instance id, so every id is the
+      same.
+  - id: d98b80958805
+    reason: >-
+      trace/component.rb, icon_markup joins the icon's class and the extra one
+      without compact: the line runs only when extra is given, so there is no
+      nil to drop.
+  - id: 7160f690417b
+    reason: >-
+      trace/component.rb, icon_markup sets the icon's class when no extra is
+      given too: it sets css(:icon), the class element_attributes gives the icon
+      part anyway.
 
 # Which tests may judge each source. The gem's 144 test files take about
 # twelve minutes to map before the first mutant; a source runs with the
