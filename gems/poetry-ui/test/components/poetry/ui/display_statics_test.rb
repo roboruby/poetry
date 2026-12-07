@@ -134,7 +134,10 @@ module Poetry
         assert_equal "60", root["aria-valuenow"]
         assert_equal "100", root["aria-valuemax"]
         assert_equal "Uploading photos", root["aria-label"]
-        assert_includes root.css('[data-slot="progress-indicator"]').first["style"], "width: 60"
+        indicator = root.css('[data-slot="progress-indicator"]').first
+
+        assert_includes indicator["style"], "width: 60"
+        assert_empty indicator.children, "the bar is drawn by its width alone"
         assert_equal "60%", root.css('[data-slot="progress-value"]').first.text
       end
 
@@ -206,6 +209,15 @@ module Poetry
         assert_raises(ArgumentError) { render_inline(Progress::Component.new(value: 10)) }
       end
 
+      # A blank label names nothing, and a bar needs room to fill.
+      def test_progress_refuses_a_blank_label_and_a_max_below_one_by_name
+        blank = assert_raises(ArgumentError) { render_inline(Progress::Component.new(value: 10, label: " ")) }
+        empty = assert_raises(ArgumentError) { render_inline(Progress::Component.new(value: 0, label: "Sync", max: 0)) }
+
+        assert_equal "Progress requires label: (the progressbar's accessible name)", blank.message
+        assert_equal "Progress max: must be positive", empty.message
+      end
+
       # -- Item -----------------------------------------------------------------
 
       def test_item_composes_media_content_and_actions
@@ -235,6 +247,20 @@ module Poetry
         root = html.css('a[data-slot="item"]').first
 
         assert_equal "/setting", root["href"]
+      end
+
+      # The center column holds a title, a description or loose content,
+      # any one of them alone, and is left out when there is none.
+      def test_item_keeps_its_center_column_for_any_one_of_its_three_parts
+        title = render_inline(Item::Component.new) { |item| item.with_title { "Verified" } }
+        description = render_inline(Item::Component.new) { |item| item.with_description { "Checked today." } }
+        loose = render_inline(Item::Component.new.with_content("Loose"))
+        media = render_inline(Item::Component.new) { |item| item.with_media { "✓" } }
+
+        assert_equal "Verified", title.css('[data-slot="item-content"]').text.strip
+        assert_equal "Checked today.", description.css('[data-slot="item-content"]').text.strip
+        assert_equal "Loose", loose.css('[data-slot="item-content"]').text.strip
+        assert_empty media.css('[data-slot="item-content"]')
       end
 
       # -- Timeline --------------------------------------------------------------

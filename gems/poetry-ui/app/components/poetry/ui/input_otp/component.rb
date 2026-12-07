@@ -154,12 +154,6 @@ module Poetry
           html_attributes.slice("id", "aria-label", "aria-labelledby").values.any?(&:present?)
         end
 
-        # Whether the rendered value already fills every cell.
-        # @api private
-        def complete?
-          display_value.length >= length
-        end
-
         # The row container's attributes.
         def root_attributes
           attrs = {
@@ -255,7 +249,7 @@ module Poetry
         # The pattern's JavaScript regex source.
         def pattern_js = pattern_spec[:js]
 
-        private :group_sizes, :display_value, :char_at, :input_id, :complete?, :input_attributes
+        private :group_sizes, :display_value, :char_at, :input_id, :input_attributes
         private :slot_attributes
       end
     end

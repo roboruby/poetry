@@ -191,12 +191,17 @@ module Poetry
         # paint the same branch on the in-flow wrapper too (the closed
         # Drawer drew its themed border + w-full across the docs mounts).
         # Only the tailwind resolution is stripped: in :bem mode the root
-        # block--modifier tokens ARE the host's styling contract.
+        # block--modifier tokens ARE the host's styling contract. The class
+        # is set, never merged, as core's own html_attributes does: a merge
+        # folds it through the merger against the caller's original and
+        # writes a host's non-utility class twice.
         # @api private
         def html_attributes
           return super unless css_mode == :tailwind
 
-          @html_attributes.merge(class: classnames(@html_attributes[:class]))
+          attributes = @html_attributes.deep_dup
+          attributes[:class] = classnames(@html_attributes[:class])
+          attributes
         end
 
         private

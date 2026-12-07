@@ -222,6 +222,37 @@ module Poetry
           assert_includes content["class"], "w-80"
           refute_includes content["class"], "w-72"
         end
+
+        # with_trigger(compose: true) hands the block the trigger's wiring,
+        # its data attributes under data:, which a Poetry component merges
+        # with its own.
+        def test_a_composed_trigger_gets_its_data_attributes_under_data
+          wiring = nil
+          render_popover do |popover|
+            popover.with_trigger(compose: true) do |given|
+              wiring = given
+              ActionController::Base.helpers.tag.button("Open", **given)
+            end
+          end
+
+          assert_equal "popover-trigger", wiring[:data][:slot]
+          assert_equal "click->poetry--core--popover#toggle", wiring[:data][:action]
+          assert_equal "dialog", wiring[:"aria-haspopup"]
+          refute(wiring.keys.any? { |key| key.to_s.start_with?("data-") }, "data attributes ride under data:")
+        end
+
+        def test_compose_needs_a_block_and_takes_no_other_trigger_option
+          blockless = assert_raises(ArgumentError) { render_popover { |popover| popover.with_trigger(compose: true) } }
+          styled = assert_raises(ArgumentError) do
+            render_popover do |popover|
+              popover.with_trigger(compose: true, variant: :outline) { |wiring| ActionController::Base.helpers.tag.button("Open", **wiring) }
+            end
+          end
+
+          assert_equal "compose: true requires a block taking |wiring|", blockless.message
+          assert_equal "with_trigger options [:variant] don't combine with compose: true - " \
+                       "put styling on the composed control itself", styled.message
+        end
       end
     end
   end

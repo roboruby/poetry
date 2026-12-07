@@ -159,6 +159,43 @@ module Poetry
             assert_includes component.option_attributes, :open, "#{component} takes open:"
           end
         end
+
+        # The in-flow wrapper carries a host's class once and nothing of the
+        # theme, across the family, merged as every root's is (the last of
+        # two conflicting utilities wins).
+        def test_the_wrapper_carries_a_host_class_once
+          [Component, Poetry::Ui::Sheet::Component, Poetry::Ui::Drawer::Component].each do |component|
+            html = render_inline(component.new(class: "host-wrap p-2 p-4").tap do |dialog|
+              dialog.with_trigger { "Open" }
+              dialog.with_title { "Settings" }
+            end.with_content("Body")).to_html
+
+            assert_equal "host-wrap p-4", Nokogiri::HTML5.fragment(html).children.find(&:element?)["class"],
+                         component.name
+          end
+        end
+
+        def test_content_class_lands_on_the_panel
+          panel = Nokogiri::HTML5.fragment(render_dialog(content_class: "max-h-[50vh]")).at_css("dialog")
+
+          assert_includes panel["class"].split, "max-h-[50vh]"
+        end
+
+        # A host kit that brings its own CSS declares :bem on its subclass;
+        # its wrapper keeps the block token, its styling contract.
+        class HostDialog < Component
+          css_mode :bem
+        end
+
+        def test_a_host_subclass_in_bem_keeps_its_block_on_the_wrapper
+          html = render_inline(HostDialog.new(class: "host-wrap").tap do |dialog|
+            dialog.with_trigger { "Open" }
+            dialog.with_title { "Settings" }
+          end.with_content("Body")).to_html
+          wrapper = Nokogiri::HTML5.fragment(html).children.find(&:element?)
+
+          assert_equal "#{HostDialog.new.css} host-wrap", wrapper["class"]
+        end
       end
     end
   end

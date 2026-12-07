@@ -163,6 +163,39 @@ module Poetry
           assert_nil labelled["aria-label"]
         end
 
+        # A naming attribute the caller left blank names nothing.
+        def test_a_blank_name_from_the_caller_keeps_the_default
+          [nil, ""].each do |blank|
+            assert_equal "One-time code", render_otp("aria-labelledby": blank).css("input").first["aria-label"],
+                         blank.inspect
+          end
+        end
+
+        # A plain code input says only what it was asked: no value while
+        # empty, and not disabled, required or invalid, on the input or a
+        # cell. Its id is its own.
+        def test_a_plain_input_says_only_what_it_was_asked
+          fragment = render_otp
+          input = fragment.css("input").first
+
+          %w[value disabled aria-required aria-invalid].each { |name| refute input.key?(name), name }
+          assert(fragment.css('[data-slot="input-otp-slot"]').none? { |slot| slot.key?("aria-invalid") })
+          assert_match(/\Apoetry-input-otp-\h+\z/, input["id"])
+        end
+
+        def test_a_group_size_that_is_no_number_is_refused_by_name
+          error = assert_raises(ArgumentError) { Component.new(name: "code", length: 6, groups: [3, nil]) }
+
+          assert_equal "InputOTP groups: must be an array of integers - got [3, nil]", error.message
+        end
+
+        # Group sizes may come as strings (a form's params, a YAML file).
+        def test_group_sizes_given_as_strings_count_as_numbers
+          groups = render_otp(groups: %w[3 3]).css('[data-slot="input-otp-group"]')
+
+          assert_equal([3, 3], groups.map { |group| group.css('[data-slot="input-otp-slot"]').size })
+        end
+
         def test_source_exact_classes_land_on_container_slot_and_caret
           fragment = render_otp(groups: [3, 3], value: "1")
 

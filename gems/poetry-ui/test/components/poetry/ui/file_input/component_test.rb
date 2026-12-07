@@ -91,7 +91,24 @@ module Poetry
             render_inline(Component.new(variant: :dropzone, name: "f", direct_upload: true))
           end
 
-          assert_match(/draw_direct_upload_route/, error.message)
+          assert_equal "FileInput direct_upload: true needs Active Storage's direct uploads route " \
+                       "(config.active_storage.draw_direct_upload_route) - or pass direct_upload_url:", error.message
+        end
+
+        # A host that has drawn Active Storage's direct uploads route.
+        class RoutedController < ActionController::Base
+          helper_method :rails_direct_uploads_url
+
+          def rails_direct_uploads_url = "http://test.host#{DIRECT}"
+        end
+
+        def test_direct_upload_true_takes_the_route_the_host_has_drawn
+          doc = with_controller_class(RoutedController) do
+            render_inline(Component.new(variant: :dropzone, name: "f", direct_upload: true))
+          end
+
+          assert_equal "http://test.host#{DIRECT}", doc.at_css("input[type=file]")["data-direct-upload-url"]
+          assert_equal "on_submit", doc.at_css("[data-slot=file-input]")["data-poetry--core--file-input-upload-value"]
         end
 
         def test_the_chip_template_carries_every_seat_the_uploads_fill

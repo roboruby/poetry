@@ -78,6 +78,30 @@ module Poetry
         def test_page_one_and_blank_pieces_stay_out_of_urls
           assert_empty build({}, default_sort: nil).to_params
         end
+
+        def test_a_page_past_the_first_stays_in_the_url
+          assert_equal({ sort: "title", dir: "asc", page: 3 }, build({ sort: "title", page: "3" }).to_params)
+        end
+
+        # A whitelist may name its columns as symbols; the URL and the
+        # ORDER BY take them as strings.
+        def test_a_whitelist_of_symbols_lets_its_columns_through
+          state = build({ sort: "title" }, sortable: %i[title created_at])
+
+          assert_equal({ "title" => :asc }, state.order_clause)
+          assert state.sortable?(:created_at)
+        end
+
+        def test_toggle_takes_a_column_named_by_a_symbol
+          assert_equal({ sort: "created_at", dir: "asc" }, build({ sort: "title" }).toggle_params(:created_at))
+        end
+
+        # Only the active column ascending turns descending: the active one
+        # descending turns back, and another column starts ascending.
+        def test_toggle_turns_only_the_active_ascending_column_descending
+          assert_equal "asc", build({ sort: "title", dir: "asc" }).toggle_params("created_at")[:dir]
+          assert_equal "asc", build({ sort: "title", dir: "desc" }).toggle_params("title")[:dir]
+        end
       end
     end
   end

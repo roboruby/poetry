@@ -439,6 +439,31 @@ module Poetry
           assert slot(composer, "composer-attach").key?("disabled")
         end
 
+        # An enabled composer takes text and files, and a blank hint
+        # writes no placeholder.
+        def test_an_enabled_composer_takes_text_and_files
+          composer = render_composer(attachments: true, placeholder: "")
+          field = slot(composer, "input-group-control")
+
+          refute field.key?("disabled")
+          refute field.key?("placeholder"), "a blank hint writes no attribute"
+          refute composer.at_css("input[type=file]").key?("disabled")
+        end
+
+        # Immediate uploads need an endpoint only when there are files to send.
+        def test_without_attachments_immediate_uploads_need_no_endpoint
+          composer = render_composer(upload: :immediate)
+
+          assert slot(composer, "composer")
+          assert_nil composer.at_css("input[type=file]")
+        end
+
+        def test_an_id_with_no_usable_characters_is_refused_by_name
+          error = assert_raises(ArgumentError) { render_inline(Component.new(id: "!!!", url: "/chats/1/messages")) }
+
+          assert_equal 'Composer id: "!!!" has no usable characters', error.message
+        end
+
         MENU = "poetry--core--composer-menu"
 
         def render_with_menus(**)
