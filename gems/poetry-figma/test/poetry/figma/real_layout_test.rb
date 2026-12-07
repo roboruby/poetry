@@ -799,4 +799,33 @@ class RealLayoutTest < Minitest::Test
 
     assert_equal([false], compile(box)["children"].map { |child| child["visible"] })
   end
+
+  # Command's search field in most themes: 4 px in from the top and both sides of its box's
+  # padding. The top margin is a spacer, as in a block; the side margins, which Figma cannot
+  # give a layer, are the padding of a frame that holds the field, which still fills it.
+  def test_a_columns_child_keeps_its_top_and_side_margins
+    column = { "display" => "flex", "flexDirection" => "column", "alignItems" => "normal", "paddingTop" => "4px",
+               "paddingRight" => "4px", "paddingBottom" => "4px", "paddingLeft" => "4px" }
+    inset = { "marginTop" => "4px", "marginRight" => "4px", "marginLeft" => "4px" }
+    field = el("div", { "x" => 8, "y" => 8, "w" => 184, "h" => 32 }, style: inset, colors: filled)
+    list = el("div", { "x" => 4, "y" => 40, "w" => 192, "h" => 36 }, colors: filled)
+    kids = compile(el("div", { "w" => 200, "h" => 80 }, style: column, children: [field, list]))["children"]
+    held = kids[1]
+
+    assert_equal(%w[spacer margin div], kids.map { |kid| kid["name"] })
+    assert_equal [4.0, [4.0, 4.0], "FILL", "FILL"],
+                 [kids[0]["h"], held.dig("layout", "padding").values_at("l", "r"), held.dig("sizing", "h"),
+                  held["children"][0].dig("sizing", "h")]
+  end
+
+  # A Trace's tree line: a block 7 px in from its box's left by its margin, its border the line.
+  # Its sibling at the box's edge takes no frame.
+  def test_only_a_child_held_in_by_its_margin_sits_in_a_margin_frame
+    line = el("div", { "x" => 7, "y" => 0, "w" => 193, "h" => 40 }, style: { "marginLeft" => "7px" }, colors: filled)
+    flush = el("div", { "y" => 40, "w" => 200, "h" => 20 }, style: { "marginLeft" => "0px" }, colors: filled)
+    kids = compile(el("div", { "w" => 200, "h" => 60 }, children: [line, flush]))["children"]
+
+    assert_equal(%w[margin div], kids.map { |kid| kid["name"] })
+    assert_equal [7.0, 0.0], kids[0].dig("layout", "padding").values_at("l", "r").map(&:to_f)
+  end
 end

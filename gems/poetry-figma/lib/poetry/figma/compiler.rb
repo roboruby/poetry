@@ -275,6 +275,7 @@ module Poetry
           end
           node
         end
+        wrap_side_margins(frame, kids, el) if layout["mode"] == "VERTICAL"
         place_bleeding(frame, bleed)
         add_spacers(frame, kids, gaps, layout) if gaps
         add_edge_spacers(frame, edges, layout) if edges
@@ -813,7 +814,7 @@ module Poetry
       def layout(el, kids)
         style = el["style"]
         case style["display"]
-        when "flex", "inline-flex" then flex(el)
+        when "flex", "inline-flex" then column_edges(el, kids, flex(el))
         when "grid", "inline-grid" then grid(el, kids)
         when "table-row"
           { "mode" => "HORIZONTAL", "primary" => "MIN", "counter" => "MIN", "stretch" => true,
@@ -848,6 +849,48 @@ module Poetry
           layout["crossGap"] = gap(el, vertical ? "column-gap" : "row-gap")
         end
         layout.merge("padding" => padding(el))
+      end
+
+      # A flex column's first and last child keep their outer margins, as spacers, as a block's do
+      # (Command's search field sits 4 px under the top of its box in most themes). A margin never
+      # collapses through a flex box, so the space measured is the margin's.
+      def column_edges(el, kids, layout)
+        return layout unless layout["mode"] == "VERTICAL" && layout["primary"] == "MIN" && !layout["wrap"]
+        return layout if el.dig("style", "flexDirection").to_s.end_with?("reverse")
+        return layout unless kids.any? && kids.all? { |kid| kid["kind"] == "element" }
+
+        elements = kids.reject { |kid| out_of_flow?(kid) }
+        edges = edge_margins(el, elements) if elements.any?
+        layout["edges"] = edges if edges
+        layout
+      end
+
+      # A child stretched across a column but held in from its sides by its margins (Command's
+      # search field, 4 px in from each side in most themes): Figma has no margin, so a frame the
+      # compiler makes holds the child, its padding the margins, and the child still fills it.
+      def wrap_side_margins(frame, kids, el)
+        left, right = content_box(el)
+        frame["children"] = frame["children"].each_with_index.map do |node, index|
+          kid = kids[index]
+          next node unless kid && kid["kind"] == "element" && !node["absolute"] && node.dig("sizing", "h") == "FILL"
+
+          before = [kid.dig("rect", "x").to_f - left, px(kid.dig("style", "marginLeft")).to_f].min.round(2)
+          after = [right - kid.dig("rect", "x").to_f - kid.dig("rect", "w").to_f,
+                   px(kid.dig("style", "marginRight")).to_f].min.round(2)
+          next node unless before > 0.5 || after > 0.5
+
+          margin_frame(node, before.clamp(0, Float::INFINITY), after.clamp(0, Float::INFINITY))
+        end
+      end
+
+      def margin_frame(node, left, right)
+        { "type" => "FRAME", "name" => "margin", "x" => (node["x"].to_f - left).round(2), "y" => node["y"],
+          "w" => (node["w"].to_f + left + right).round(2), "h" => node["h"],
+          "sizing" => { "h" => "FILL", "v" => node.dig("sizing", "v") == "FILL" ? "FILL" : "HUG" },
+          "fills" => [], "clips" => false,
+          "layout" => { "mode" => "VERTICAL", "primary" => "MIN", "counter" => "MIN", "gap" => { "value" => 0 },
+                        "padding" => { "t" => 0, "r" => right, "b" => 0, "l" => left } },
+          "children" => [node] }
       end
 
       # An alignment keyword without its overflow guard (Tailwind's items-end-safe is

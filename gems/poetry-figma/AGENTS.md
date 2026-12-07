@@ -599,7 +599,16 @@ the moved code block), unless that layer is its column's last and its end
 cannot be held: a Table's caption, centred across it, moved that way and
 ended the table 1.5 px lower than Chrome's. Markdown 3.67 to 3.41% in
 default light and 4.09 to 3.92% in Mira dark (2026-12-07), nothing else
-changed. A panel the viewport places
+changed. A flex column's first and last child keep their outer margins
+as spacers, as a block's do (`column_edges`), and a child stretched
+across a column but held in from its sides by its margins sits in a
+frame named "margin" whose padding is those margins, the child still
+filling it (`wrap_side_margins`): Figma has no margin. Command's search
+field is 4 px in from the top and both sides in every theme but default
+and robosite, and Trace's tree line 7 px in from the left; Command had
+sat 4 px high with its field 8 px too wide. Vega light: Command 3.00
+to 0.70%, its disabled 2.87 to 0.59%, Combobox open 5.06 to 1.51%
+(2026-12-07). A panel the viewport places
 (`position: fixed`: a Dialog centred, a Sheet pinned) is not placed at
 all, as its page position is not the whole pixel its top is measured from;
 a panel laid over the rest keeps its height; a text box the pass aims at
