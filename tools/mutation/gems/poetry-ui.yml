@@ -54,13 +54,19 @@ guarded:
   - app/helpers/poetry/ui/form_builder/type_inference.rb
   - app/helpers/poetry/ui/optimistic_form_builder.rb
   - app/helpers/poetry/ui/toast_stream_actions.rb
+  - lib/generators/poetry/scaffold_templates/scaffold_templates_generator.rb
+  - lib/poetry/ui.rb
   - lib/poetry/ui/attachment_broadcasts.rb
   - lib/poetry/ui/attachment_lifecycle.rb
   - lib/poetry/ui/audit.rb
   - lib/poetry/ui/chat.rb
+  - lib/poetry/ui/citations.rb
+  - lib/poetry/ui/cli.rb
+  - lib/poetry/ui/code_block_highlighter.rb
   - lib/poetry/ui/dictionary_fidelity.rb
   - lib/poetry/ui/doctor.rb
   - lib/poetry/ui/jobs.rb
+  - lib/poetry/ui/markdown_parser.rb
   - lib/poetry/ui/markdown_tail.rb
   - lib/poetry/ui/reset_floor.rb
   - lib/poetry/ui/testing.rb
@@ -515,6 +521,79 @@ ignore:
       trace/component.rb, icon_markup sets the icon's class when no extra is
       given too: it sets css(:icon), the class element_attributes gives the icon
       part anyway.
+  - id: 014d83208e74
+    reason: >-
+      scaffold_templates_generator.rb, copy_view_templates walks the templates
+      with map in place of each: Thor runs a step for what it does and reads
+      nothing it returns.
+  - id: 9e32b800eafe
+    reason: >-
+      cli.rb, answer without its require of the jobs file: a bin/poetry process
+      loads the door and nothing of the gem, so a command needs the line there,
+      but a test that reaches answer has loaded the jobs file already, since it
+      names the jobs' classes.
+  - id: 55bd0ce1a51e
+    reason: >-
+      cli.rb, refusal_of answers nil in place of [] when nothing conflicts:
+      text_of splats it into the receipt, and a splatted nil adds nothing, as []
+      does.
+  - id: e506aad63688
+    reason: >-
+      code_block_highlighter.rb, available? asks again in place of answering
+      from its memo: requiring rouge a second time answers the same, so only the
+      cost differs.
+  - id: 18a973b4fea4
+    reason: >-
+      code_block_highlighter.rb, available? without the line that answers from
+      its memo: as above, each call requires rouge again and answers the same.
+  - id: d4b86f5b5bf3
+    reason: >-
+      markdown_parser.rb, parser keeps nil in place of false when no gem is
+      bundled: it answers @parser || nil, nil either way, and defined?(@parser)
+      holds for both.
+  - id: ad02aeea4be7
+    reason: >-
+      markdown_parser.rb, loadable? answers nil in place of false for a gem that
+      will not load: both readers take it as false (GEMS.find and parser='s
+      !loadable?).
+  - id: be31ffe5932d
+    reason: >-
+      markdown_parser.rb, commonmarker without its require: a second require of
+      a loaded gem does nothing, and no test can unload commonmarker. A process
+      reaches it through loadable?, which requires the gem first, but for
+      to_html(with: :commonmarker) asked before any parser.
+  - id: 8ffa29fd15cd
+    reason: >-
+      markdown_parser.rb, redcarpet without its require: as for commonmarker
+      above.
+  - id: b482dcb860c6
+    reason: >-
+      ui.rb, block_components keeps a helper called twice in place of once: the
+      list it maps is made unique and sorted again at the end.
+  - id: b34bc21253ad
+    reason: >-
+      ui.rb, helper_names reads the helper module's public methods with its
+      ancestors' too: ComponentsHelper includes no module, so its ancestors add
+      none.
+  - id: 7e73adfadd50
+    reason: >-
+      ui.rb, helper_names without its grep for poetry_: every public method
+      ComponentsHelper defines is a poetry_ helper (its own helpers are
+      private).
+  - id: 95cfa3d8f89a
+    reason: >-
+      ui.rb, host_registry asks for Rails.application without first asking
+      whether there is one: without Rails the call raises NameError, which the
+      method's rescue answers with nil, as the guard does.
+  - id: 8ae669f436dd
+    reason: >-
+      ui.rb, registry_helper_args in the helpers' own order, not sorted: the
+      registry's to_yaml sorts the section itself, and every other reader looks
+      a helper up by name (the check, the MCP server).
+  - id: 7d06b260aba4
+    reason: >-
+      ui.rb, registry_helpers not sorted: as for registry_helper_args above,
+      to_yaml sorts the section and the readers look a helper up by name.
 
 # Which tests may judge each source. The gem's 144 test files take about
 # twelve minutes to map before the first mutant; a source runs with the
@@ -537,10 +616,18 @@ tests:
       - test/poetry/ui/registry_test.rb
       - test/poetry/ui/stimulus_contract_test.rb
       - test/poetry/ui/theme_states_test.rb
-  # The generators, judged by the generator tests alone. Each of those builds
-  # an app, so the eleven take about nine minutes to map (measured on two
-  # generators, 2026-12-02: 30 mutants, 27 killed).
-  - sources: "lib/generators/**/*.rb"
+  # The scaffold templates generator, judged by its own test, which writes
+  # into a folder and builds no app: guarded, it brings no generator test
+  # that does into the guard (measured 2026-12-07: alone, its test kills
+  # what the eleven kill).
+  - sources: lib/generators/poetry/scaffold_templates/scaffold_templates_generator.rb
+    tests:
+      - test/generators/scaffold_templates_test.rb
+  # The other generators, judged by the generator tests alone. Each of those
+  # builds an app, so the eleven take about nine minutes to map (measured on
+  # two generators, 2026-12-02: 30 mutants, 27 killed).
+  - rest: true
+    sources: "lib/generators/**/*.rb"
     tests:
       - "test/generators/**/*_test.rb"
   # The form builder and the inference it includes, judged by the builder's
@@ -616,6 +703,56 @@ tests:
     tests:
       - test/poetry/ui/testing_readers_test.rb
       - test/poetry/ui/testing_driver_test.rb
+  # The Markdown parser and the citations, each judged by its own tests
+  # and by the Markdown component's, their one caller in the gem.
+  - sources: lib/poetry/ui/markdown_parser.rb
+    tests:
+      - test/poetry/ui/markdown_parser_test.rb
+      - test/components/poetry/ui/markdown/component_test.rb
+  - sources: lib/poetry/ui/citations.rb
+    tests:
+      - test/poetry/ui/citations_test.rb
+      - test/components/poetry/ui/markdown/component_test.rb
+  # The code block's lines, judged by their own tests and the component's.
+  - sources: lib/poetry/ui/code_block_highlighter.rb
+    tests:
+      - test/poetry/ui/code_block_highlighter_test.rb
+      - test/components/poetry/ui/code_block/component_test.rb
+  # How bin/poetry's writing commands answer, judged by their own tests
+  # and the jobs' (which run those commands through the door).
+  - sources: lib/poetry/ui/cli.rb
+    tests:
+      - test/poetry/ui/cli_test.rb
+      - test/poetry/ui/jobs_test.rb
+  # The gem's module, judged by the test files that call it, a few
+  # seconds each. Under the wide entry below a mutant of it could take
+  # more than the run's two minutes.
+  - sources: lib/poetry/ui.rb
+    tests:
+      - test/poetry/ui/action_contract_test.rb
+      - test/poetry/ui/blocks_test.rb
+      - test/poetry/ui/bare_subclass_test.rb
+      - test/poetry/ui/check_value_contracts_test.rb
+      - test/poetry/ui/components_helper_test.rb
+      - test/poetry/ui/design_export_test.rb
+      - test/poetry/ui/design_lint_templates_test.rb
+      - test/poetry/ui/doc_prose_test.rb
+      - test/poetry/ui/gem_module_test.rb
+      - test/poetry/ui/host_components_test.rb
+      - test/poetry/ui/id_integrity_test.rb
+      - test/poetry/ui/package_test.rb
+      - test/poetry/ui/part_contract_test.rb
+      - test/poetry/ui/recipes_test.rb
+      - test/poetry/ui/registry_test.rb
+      - test/poetry/ui/registry_identity_test.rb
+      - test/poetry/ui/registry_items_test.rb
+      - test/poetry/ui/renderable_readers_test.rb
+      - test/poetry/ui/skill_test.rb
+      - test/poetry/ui/stable_identity_helpers_test.rb
+      - test/poetry/ui/standalone_test.rb
+      - test/poetry/ui/template_elements_test.rb
+      - test/poetry/ui/theme_owned_names_test.rb
+      - test/poetry/ui/theme_states_test.rb
   # Not measured: everything but the generator tests. This entry judges
   # only what no entry above names (`rest`, see tools/mutation/settings.rb):
   # mutineer would otherwise add these tests to the ones named there.
