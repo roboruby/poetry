@@ -16346,7 +16346,7 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/ui/input_otp/component.rb",
-          "line": 164
+          "line": 158
         },
         {
           "name": "separator",
