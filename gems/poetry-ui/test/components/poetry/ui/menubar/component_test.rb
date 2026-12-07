@@ -116,7 +116,10 @@ module Poetry
 
         def test_aria_pairs_wire_trigger_and_content_both_ways
           html = render_bar
-          doc(html).css('[data-slot="menubar-menu"]').each do |wrapper|
+          menus = doc(html).css('[data-slot="menubar-menu"]')
+
+          assert_equal 2, menus.size, "a pair for each of the bar's two menus"
+          menus.each do |wrapper|
             trigger = wrapper.css('[data-slot="menubar-trigger"]').first
             content = wrapper.css('[data-slot="menubar-content"]').first
 
