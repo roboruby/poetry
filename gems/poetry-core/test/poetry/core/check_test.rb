@@ -1882,6 +1882,16 @@ module Poetry
         assert_equal :warning, findings.first.severity
       end
 
+      def test_important_modifier_leaves_out_a_reach_into_another_librarys_markup
+        flagged = lint(<<~ERB).select { |finding| finding.rule == "important-modifier" }
+          <div class="[&_.maplibregl-canvas]:cursor-default! [&>.ql-editor]:hover:p-0!
+                      [&_.cn-button]:px-2! [&_[data-slot=button]]:px-2! [.dark_&]:bg-muted! [&_svg]:size-4!"></div>
+        ERB
+
+        assert_equal(%w{[&_.cn-button]:px-2! [&_[data-slot=button]]:px-2! [.dark_&]:bg-muted! [&_svg]:size-4!},
+                     flagged.map { |finding| finding.message[/"([^"]+)"/, 1] })
+      end
+
       def test_important_modifier_reads_class_keywords_too
         assert_includes rules(%(<%= poetry_button(class: "px-2!") { "Go" } %>)), "important-modifier"
       end

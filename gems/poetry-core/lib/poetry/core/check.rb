@@ -82,6 +82,13 @@ module Poetry
         # The cascade exit: the important modifier on one class token,
         # trailing (pl-2!) or the legacy leading form (!pl-2).
         IMPORTANT_MODIFIER = /\A!.|.!\z/
+        # An arbitrary variant reaching past the element into markup by a
+        # class Poetry does not draw ([&_.maplibregl-canvas]:,
+        # [&>.ql-editor]:): another library's widget, whose stylesheet sits
+        # outside the layers, where ! is the one way a utility wins. A
+        # Poetry part (data-slot, a cn- class), an ancestor ([.dark_&]:) or
+        # a bare tag ([&_svg]:) is not foreign.
+        FOREIGN_REACH = /\[&[^\[\]]*\.(?!cn-)-?[A-Za-z_][\w-]*[^\[\]]*\]:/
         # The role a palette family most often plays, where it has one: the
         # semantic token a color-scale utility stands in for. Purple, pink
         # and their neighbours have none and are left out.
@@ -488,9 +495,10 @@ module Poetry
           role == "info" ? "bg-primary#{parts[:opacity]} or #{filled}" : filled
         end
 
-        # Class tokens carrying the important modifier.
+        # Class tokens carrying the important modifier, but for those
+        # reaching into another library's markup (FOREIGN_REACH).
         def important_tokens(class_string)
-          class_string.split.grep(IMPORTANT_MODIFIER)
+          class_string.split.grep(IMPORTANT_MODIFIER).grep_v(FOREIGN_REACH)
         end
 
         # Color literals in an inline style string.

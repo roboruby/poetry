@@ -117,6 +117,7 @@
 - The combobox and autocomplete controllers name their listbox by the `label[for]` naming the field, as the select controller does, through one helper (`helpers/listbox_name.js`). The combobox's list was named "Commands"; the autocomplete's had no name.
 - The slider controller rewrites `aria-valuetext` as a thumb moves; it rewrote only `aria-valuenow`. With no `valueText` the server's words stay while the thumb stands at the value they were written for and are removed once it moves.
 - `poetry check`'s `icon-declaration` rule passes over a style's variant axis. In `variant :size, { icon: "size-9" }` the `icon:` key names a size and its value is a class string; the rule took the value for an icon name, so an app with a copy of Button's style was told `"cn-button-size-icon"` is not in the icon set.
+- `poetry check`'s `important-modifier` rule leaves out a `!` that reaches past the element into another library's markup by a class (`[&_.maplibregl-canvas]:cursor-default!`). That library's stylesheet sits outside Tailwind's layers, so `!` is the one way a utility beats it, and neither answer the warning gave (`class:` on a component, theming the surface) reaches it. A reach into a Poetry part (`data-slot`, a `cn-` class), an ancestor (`[.dark_&]:`) or a bare tag (`[&_svg]:`) still warns.
 
 ## [0.1.13] - 2026-10-13
 
