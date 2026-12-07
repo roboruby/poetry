@@ -14,17 +14,24 @@ guarded:
   - app/components/poetry/ui/combobox/component.rb
   - app/components/poetry/ui/command/component.rb
   - app/components/poetry/ui/command/dialog_component.rb
+  - app/components/poetry/ui/composable_trigger.rb
+  - app/components/poetry/ui/composer/component.rb
   - app/components/poetry/ui/composer/menus.rb
   - app/components/poetry/ui/data_table/component.rb
+  - app/components/poetry/ui/data_table/state.rb
   - app/components/poetry/ui/date_field/component.rb
   - app/components/poetry/ui/date_picker/component.rb
   - app/components/poetry/ui/date_time_field/component.rb
+  - app/components/poetry/ui/dialog/component.rb
   - app/components/poetry/ui/drawer/component.rb
   - app/components/poetry/ui/field/component.rb
   - app/components/poetry/ui/file_input/component.rb
+  - app/components/poetry/ui/file_input/uploads.rb
   - app/components/poetry/ui/icon/component.rb
   - app/components/poetry/ui/input/component.rb
   - app/components/poetry/ui/input_group_field.rb
+  - app/components/poetry/ui/input_otp/component.rb
+  - app/components/poetry/ui/item/component.rb
   - app/components/poetry/ui/markdown/component.rb
   - app/components/poetry/ui/menubar/component.rb
   - app/components/poetry/ui/menus.rb
@@ -32,6 +39,7 @@ guarded:
   - app/components/poetry/ui/native_select/component.rb
   - app/components/poetry/ui/number_field/component.rb
   - app/components/poetry/ui/pagination/component.rb
+  - app/components/poetry/ui/progress/component.rb
   - app/components/poetry/ui/questionnaire/component.rb
   - app/components/poetry/ui/radio_group/component.rb
   - app/components/poetry/ui/resizable/component.rb
@@ -594,6 +602,31 @@ ignore:
     reason: >-
       ui.rb, registry_helpers not sorted: as for registry_helper_args above,
       to_yaml sorts the section and the readers look a helper up by name.
+  - id: e74b2d493a39
+    reason: >-
+      dialog/component.rb, panel_stamps answers nil in place of {}: the panel
+      splats it, and since Ruby 3.4 (the gem's floor) **nil adds nothing, as
+      **{} does.
+  - id: 603cf36e728e
+    reason: >-
+      file_input/uploads.rb, upload_url without the line that answers from
+      its memo: each call asks again and answers the same (the endpoint given,
+      or the route helper's), so only the cost differs.
+  - id: d9ffc16dd170
+    reason: >-
+      file_input/uploads.rb, upload_url never answers from its memo: as
+      above, asking again answers the same.
+  - id: bbc77bc628d4
+    reason: >-
+      file_input/uploads.rb, uploads_owner reads the class's to_s in place of
+      its name: for a named class the two are the same, and an anonymous
+      one's splits to a single piece either way, so [-2] is nil for both.
+  - id: ae927c84dc99
+    reason: >-
+      composable_trigger.rb, the wiring is handed over without taking out a
+      type: no includer's wiring carries one (the dialogs hand only the open
+      action, the poppers and the collapsible id, aria, slot and Stimulus
+      attributes), so there is nothing to take out.
 
 # Which tests may judge each source. The gem's 144 test files take about
 # twelve minutes to map before the first mutant; a source runs with the
