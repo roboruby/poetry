@@ -769,6 +769,7 @@ An input for selecting a value or range along a track.
 Class: Poetry::Ui::Slider::Component - BEM block `poetry-ui-slider`.
 - `described_by:` (string) - Field hint/error wiring -> aria-describedby on EACH thumb.
 - `disabled:` (boolean) - default false - Renders the control inert; the hidden inputs still submit the server value.
+- `invalid:` (boolean) - default false - aria-invalid on every thumb, the element with the slider role - set by form.slider from the attribute's errors. The Field around it shows the error.
 - `inverted:` (boolean) - default false - Flips the value direction along the axis; composes with RTL (both = ltr math).
 - `label:` () - Per-thumb accessible names -> aria-label; range REQUIRES two. Alternatively labelled_by (external wiring). Enforced.
 - `labelled_by:` (string) - aria-labelledby for the thumb(s) - the Field-wrapped single slider derives its name from the field label this way.

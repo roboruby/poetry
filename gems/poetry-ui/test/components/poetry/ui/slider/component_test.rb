@@ -123,6 +123,14 @@ module Poetry
           assert_equal "30", input["value"]
         end
 
+        def test_invalid_marks_every_thumb_and_nothing_else
+          thumbs = render_slider(values: [20, 70], label: %w[Low High], invalid: true)
+                   .css('[data-slot="slider-thumb"]')
+
+          assert_equal(%w[true true], thumbs.map { it["aria-invalid"] })
+          assert_nil render_slider(value: 30).css('[data-slot="slider-thumb"]').first["aria-invalid"]
+        end
+
         def test_the_argument_error_contract
           assert_raises(ArgumentError) { Component.new(name: "v", label: "V", value: 1, values: [1, 2]) }
           assert_raises(ArgumentError) { render_inline(Component.new(name: "v", label: %w[A B], values: [1, 2, 3])) }

@@ -107,6 +107,9 @@ module Poetry
                                          "math)."
         option :disabled, :boolean, default: false,
                                     doc: "Renders the control inert; the hidden inputs still submit the server value."
+        option :invalid, :boolean, default: false,
+                                   doc: "aria-invalid on every thumb, the element with the slider role - set by " \
+                                        "form.slider from the attribute's errors. The Field around it shows the error."
         option :label, ActiveModel::Type::Value.new,
                doc: "Per-thumb accessible names -> aria-label; range REQUIRES two. Alternatively labelled_by " \
                     "(external wiring). Enforced."
@@ -355,6 +358,7 @@ module Poetry
           attrs["aria-label"] = thumb_label(index) if thumb_label(index).present?
           attrs["aria-labelledby"] = labelled_by if labelled_by.present?
           attrs["aria-describedby"] = described_by if described_by.present?
+          attrs["aria-invalid"] = "true" if invalid
           if disabled
             attrs["aria-disabled"] = "true"
             attrs["data-disabled"] = ""

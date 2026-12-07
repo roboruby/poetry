@@ -184,6 +184,7 @@ module Poetry
         slider_options = {
           name: field_name(method),
           label: thumb_labels || options.delete(:aria_label) || field_component.label_text,
+          invalid: field_component.invalid?,
           **group_control_attributes(field_component),
           **options.transform_keys(&:to_sym)
         }

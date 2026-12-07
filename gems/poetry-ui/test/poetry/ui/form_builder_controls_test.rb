@@ -100,15 +100,19 @@ module Poetry
       end
 
       # The field's invalid state is not written on the slider's root: it is
-      # a plain div, which takes no such state. The thumbs are described by
-      # the error.
-      def test_an_invalid_sliders_root_says_nothing_of_invalid
+      # a plain div, which takes no such state. Each thumb, the element with
+      # the slider role, says it is invalid and is described by the error.
+      def test_an_invalid_sliders_thumbs_say_so_and_its_root_does_not
         record = Record.new(volume: 30)
         record.errors.add(:volume, "is too loud")
         doc = form("<%= form.slider(:volume) %>", model: record)
+        thumb = doc.at_css('[data-slot="slider-thumb"]')
 
         assert_nil doc.at_css('[data-slot="slider"]')["aria-invalid"]
-        assert_equal "record_volume-error", doc.at_css('[data-slot="slider-thumb"]')["aria-describedby"]
+        assert_equal "true", thumb["aria-invalid"]
+        assert_equal "record_volume-error", thumb["aria-describedby"]
+        assert_nil form("<%= form.slider(:volume) %>").at_css('[data-slot="slider-thumb"]')["aria-invalid"],
+                   "a field with no errors says nothing of invalid"
       end
 
       def test_a_slider_keeps_the_calls_own_described_by_where_the_field_describes_nothing

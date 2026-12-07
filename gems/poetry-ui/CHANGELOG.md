@@ -80,6 +80,7 @@
 - `select_on_row_click:` on the Data Table (default false, with `selectable:`): a click anywhere on a row toggles its checkbox, Shift ranging as it does on the boxes. A click on a link, button, field or other control in the row keeps its own job, and so does a drag that selects the row's text. Without `selectable:` it raises.
 - `value_text:` on the Slider takes a format string, `"$%{value}"`, beside an i18n key and a proc. A format string or a key's translation goes to the browser, so a thumb's words follow it as it moves.
 
+- `invalid:` on Slider puts `aria-invalid` on every thumb, the element with the slider role. `form.slider` sets it from the attribute's errors, as the radio and checkbox groups mark their items; the root, a plain div, says nothing of it, and the Field around the slider shows the error as before.
 
 ### Changed
 

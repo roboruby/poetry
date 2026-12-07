@@ -11796,6 +11796,12 @@ components:
       default: false
       description: Renders the control inert; the hidden inputs still submit the server
         value.
+    - name: invalid
+      type: boolean
+      default: false
+      description: aria-invalid on every thumb, the element with the slider role -
+        set by form.slider from the attribute's errors. The Field around it shows
+        the error.
     - name: inverted
       type: boolean
       default: false
