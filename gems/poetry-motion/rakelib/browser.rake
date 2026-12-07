@@ -143,7 +143,22 @@ def poetry_motion_visual_diff(baseline_path, candidate_path)
   diff = (0...old_png.height).sum { |y| old_png.row(y).zip(new_png.row(y)).count { |a, b| a != b } }
   return nil if diff <= total * POETRY_MOTION_PIXEL_TOLERANCE
 
-  "#{diff}/#{total} pixels differ (#{(diff * 100.0 / total).round(2)}%)"
+  # Changed, or text drawn a fraction of a pixel apart (the repository's
+  # tools/visual/drift.rb, read only when a picture differs).
+  require_relative "../../../tools/visual/drift"
+  drift = Visual::Drift.measure(old_png.width, old_png.height, old_png.pixels, new_png.pixels)
+  "#{diff}/#{total} pixels differ (#{(diff * 100.0 / total).round(2)}%), #{drift.label}"
+end
+
+# The line a failed walk ends with when some pictures are text drift.
+POETRY_VISUAL_DRIFT_NOTE = "the picture blurs away, as text drawn a fraction of a pixel apart does after a " \
+                           "browser update. A change with as little ink, such as a light one-pixel border " \
+                           "added or removed, blurs away too, so look before recording."
+
+# The failure lines with the changed pictures first, then the drift.
+def poetry_visual_changed_first(failures)
+  drift, rest = failures.partition { |line| line.include?("text drift (blurs away)") }
+  [rest + drift, drift.size]
 end
 
 namespace :test do
@@ -218,7 +233,11 @@ namespace :test do
     # A picture no example shot belongs to an example renamed or removed.
     leftovers = baselines.glob("*.png").map { |path| path.basename.to_s } - shot
     failures += leftovers.sort.map { |name| "#{name}: in test/visual_baselines but no example shot it (delete it)" }
-    abort "visual regressions:\n  #{failures.join("\n  ")}" unless failures.empty?
+    unless failures.empty?
+      failures, drifted = poetry_visual_changed_first(failures)
+      note = drifted.positive? ? "\nMarked text drift (#{drifted}): #{POETRY_VISUAL_DRIFT_NOTE}" : ""
+      abort "visual regressions:\n  #{failures.join("\n  ")}#{note}"
+    end
 
     puts "visual: #{compared} screenshots match test/visual_baselines (tolerance #{POETRY_MOTION_PIXEL_TOLERANCE})"
   end

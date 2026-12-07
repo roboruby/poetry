@@ -314,8 +314,10 @@ namespace :test do
     end
     failures += leftovers.sort.map { |name| "#{name}: in #{set} but no example shot it (delete it)" }
     unless failures.empty?
+      failures, drifted = poetry_visual_changed_first(failures)
+      note = drifted.positive? ? "\nMarked text drift (#{drifted}): #{POETRY_VISUAL_DRIFT_NOTE}" : ""
       abort "visual regressions (#{differing} of #{compared} compared differ, #{missing.size} with no picture, " \
-            "#{leftovers.size} left over):\n  #{failures.join("\n  ")}"
+            "#{leftovers.size} left over):\n  #{failures.join("\n  ")}#{note}"
     end
 
     puts "visual: #{compared} screenshots match test/visual_baselines (tolerance #{POETRY_VISUAL_PIXEL_TOLERANCE})"
@@ -351,5 +353,20 @@ def poetry_charts_visual_diff(baseline_path, candidate_path)
   tolerance = POETRY_VISUAL_TOLERANCES.fetch(File.basename(baseline_path.to_s), POETRY_VISUAL_PIXEL_TOLERANCE)
   return nil if diff <= total * tolerance
 
-  "#{diff}/#{total} pixels differ (#{(diff * 100.0 / total).round(2)}%)"
+  # Changed, or text drawn a fraction of a pixel apart (the repository's
+  # tools/visual/drift.rb, read only when a picture differs).
+  require_relative "../../../tools/visual/drift"
+  drift = Visual::Drift.measure(old_png.width, old_png.height, old_png.pixels, new_png.pixels)
+  "#{diff}/#{total} pixels differ (#{(diff * 100.0 / total).round(2)}%), #{drift.label}"
+end
+
+# The line a failed walk ends with when some pictures are text drift.
+POETRY_VISUAL_DRIFT_NOTE = "the picture blurs away, as text drawn a fraction of a pixel apart does after a " \
+                           "browser update. A change with as little ink, such as a light one-pixel border " \
+                           "added or removed, blurs away too, so look before recording."
+
+# The failure lines with the changed pictures first, then the drift.
+def poetry_visual_changed_first(failures)
+  drift, rest = failures.partition { |line| line.include?("text drift (blurs away)") }
+  [rest + drift, drift.size]
 end

@@ -76,8 +76,13 @@ tests and gates; read the gem's file before working in it.
   minutes in poetry-ui, where `POETRY_VISUAL_ONLY=<component>--<example>,...`
   walks only the examples the change touches (a dialog's `--opened` shot
   comes with its page). A picture that differs, or an example with none,
-  fails the walk and leaves its candidate in `tmp/visual_diffs`. Look at
-  it, and when the change is meant, record it in the same commit: move the
+  fails the walk and leaves its candidate in `tmp/visual_diffs`. Each
+  picture that differs is marked changed or text drift, the changed ones
+  listed first: drift blurs away (`tools/visual/drift.rb`), as text drawn
+  a fraction of a pixel apart does after a Chrome update, which can fail
+  hundreds of pictures at once. A light one-pixel border added or removed
+  blurs away too, so drift is still looked at. Look at each candidate,
+  and when the change is meant, record it in the same commit: move the
   candidate into the set, or run again with `VISUAL_REBASELINE=1`, which
   re-records every picture the walk shoots (in poetry-ui, name the
   examples with the filter). A full walk also fails on a picture no

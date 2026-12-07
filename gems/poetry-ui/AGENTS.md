@@ -47,7 +47,9 @@ visual fragments under `themes/`.
   all nine (Chrome, ~5 minutes per theme, one at a time). The differ passes
   at byte-equal OR ≤0.1% pixels, so a sub-tolerance geometry shift
   (a 2px nudge on three boxes) passes silently — after any deliberate
-  geometry change, re-bless on purpose. Review diffs with
+  geometry change, re-bless on purpose. A shot that fails is marked
+  changed or text drift (it blurs away, as a Chrome update moves text;
+  a light border added or removed does too), changed first. Review diffs with
   `bundle exec ruby script/visual_review.rb <theme>` (baseline | candidate |
   diff sheets in `tmp/visual_review`), then re-bless the named shots:
   `POETRY_THEME=<t> POETRY_VISUAL_ONLY=<a>,<b> VISUAL_REBASELINE=1 bundle
