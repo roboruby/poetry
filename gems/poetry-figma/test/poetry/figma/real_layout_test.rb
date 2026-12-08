@@ -227,8 +227,9 @@ class RealLayoutTest < Minitest::Test
   end
 
   # Figma rounds an auto-sized text's height up (19.25 to 20): one line on a fractional line height is capped
-  # at its line; a whole-pixel line, or two lines, are left to hug.
-  def test_one_line_on_a_fractional_line_height_is_held_to_it
+  # at its line, and several lines at theirs (Sera's Sheet description, two of 22.75, was 46); a whole-pixel
+  # line, or lines that make a whole pixel (two of 19.5), are left to hug.
+  def test_lines_of_a_fractional_height_are_held_to_it
     title = lambda do |line, lines|
       run = { "kind" => "text", "text" => "Basic Item", "lines" => lines,
               "rect" => { "x" => 0, "y" => 1, "w" => 70, "h" => 17 } }
@@ -242,7 +243,8 @@ class RealLayoutTest < Minitest::Test
 
     assert_in_delta 19.25, title.call(19.25, 1)["maxHeight"], 0.001
     refute title.call(20, 1).key?("maxHeight")
-    refute title.call(19.25, 2).key?("maxHeight")
+    assert_in_delta 38.5, title.call(19.25, 2)["maxHeight"], 0.001
+    refute title.call(19.5, 2).key?("maxHeight")
   end
 
   # An item's title and description: the title's box puts the description where Chrome draws

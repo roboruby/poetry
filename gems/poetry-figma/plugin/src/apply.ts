@@ -1498,8 +1498,9 @@ async function styleText(text: TextNode, spec: TextSpec, parent: Parent, ctx: Co
   // Figma rounds an auto-sized text's height up to a whole pixel (a 19.25px line is a 20px box), pushing what
   // follows down: one line is held to the height the plan gives it, a cap or a floor, so that what follows sits
   // where Chrome draws it. It still hugs its width, so a longer label grows sideways; a label made to wrap shows
-  // its first line. Both are let go before either is set, as a floor above a cap is refused.
-  const auto = isAuto(parent) && text.textAutoResize === "WIDTH_AND_HEIGHT"
+  // its first line. Both are let go before either is set, as a floor above a cap is refused. Several lines that
+  // wrap (their height their own) are held the same way: Sera's Sheet description, two lines of 22.75, was 46.
+  const auto = isAuto(parent) && (text.textAutoResize === "WIDTH_AND_HEIGHT" || text.textAutoResize === "HEIGHT")
   const cap = auto && spec.maxHeight ? spec.maxHeight : null
   const floor = auto && spec.minHeight ? spec.minHeight : null
   if (text.maxHeight !== cap || text.minHeight !== floor) {

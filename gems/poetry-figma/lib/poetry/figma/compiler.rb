@@ -1823,6 +1823,10 @@ module Poetry
         # Figma rounds an auto-sized text's height up to a whole pixel (a 19.25px line is a 20px box) and
         # pushes what follows down: one line on a fractional line height is held to the line's own height.
         node["maxHeight"] = line if line && (line % 1).nonzero? && run["lines"].to_i <= 1 && !node.dig("sizing", "wrap")
+        # Several lines are held to theirs the same way: Sera's Sheet description, two lines of 22.75, was a 46 px
+        # box and drew the footer below it half a pixel low. A line a designer adds runs past the cap.
+        lines = (line.to_f * run["lines"].to_i).round(2)
+        node["maxHeight"] = lines if line && run["lines"].to_i > 1 && (lines % 1).nonzero?
         # Its line, for the column it may sit in to place it (see #place_texts).
         one_line = line && run["lines"].to_i <= 1 && !node.dig("sizing", "wrap")
         (@lines ||= {}.compare_by_identity)[node] = line if one_line
