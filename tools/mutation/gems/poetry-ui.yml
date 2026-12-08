@@ -4,19 +4,27 @@
 # goes through before it reaches a component, then the components picked
 # from the gem's whole sweep, the form controls first.
 guarded:
+  - app/components/poetry/ui/accordion/component.rb
   - app/components/poetry/ui/alert_dialog/component.rb
   - app/components/poetry/ui/autocomplete/component.rb
+  - app/components/poetry/ui/bubble/component.rb
   - app/components/poetry/ui/button/component.rb
   - app/components/poetry/ui/calendar/component.rb
+  - app/components/poetry/ui/card/component.rb
+  - app/components/poetry/ui/carousel/component.rb
   - app/components/poetry/ui/checkbox/component.rb
+  - app/components/poetry/ui/citation/component.rb
   - app/components/poetry/ui/clipboard_text/component.rb
   - app/components/poetry/ui/code_block/component.rb
+  - app/components/poetry/ui/collapsible/component.rb
   - app/components/poetry/ui/combobox/component.rb
   - app/components/poetry/ui/command/component.rb
   - app/components/poetry/ui/command/dialog_component.rb
   - app/components/poetry/ui/composable_trigger.rb
+  - app/components/poetry/ui/composer/action.rb
   - app/components/poetry/ui/composer/component.rb
   - app/components/poetry/ui/composer/menus.rb
+  - app/components/poetry/ui/context_menu/component.rb
   - app/components/poetry/ui/data_table/component.rb
   - app/components/poetry/ui/data_table/state.rb
   - app/components/poetry/ui/date_field/component.rb
@@ -25,6 +33,7 @@ guarded:
   - app/components/poetry/ui/dialog/component.rb
   - app/components/poetry/ui/drawer/component.rb
   - app/components/poetry/ui/field/component.rb
+  - app/components/poetry/ui/fieldset/component.rb
   - app/components/poetry/ui/file_input/component.rb
   - app/components/poetry/ui/file_input/uploads.rb
   - app/components/poetry/ui/icon/component.rb
@@ -39,6 +48,7 @@ guarded:
   - app/components/poetry/ui/native_select/component.rb
   - app/components/poetry/ui/number_field/component.rb
   - app/components/poetry/ui/pagination/component.rb
+  - app/components/poetry/ui/popover/component.rb
   - app/components/poetry/ui/progress/component.rb
   - app/components/poetry/ui/questionnaire/component.rb
   - app/components/poetry/ui/radio_group/component.rb
@@ -53,10 +63,12 @@ guarded:
   - app/components/poetry/ui/tag_group/component.rb
   - app/components/poetry/ui/textarea/component.rb
   - app/components/poetry/ui/time_field/component.rb
+  - app/components/poetry/ui/toggle/component.rb
   - app/components/poetry/ui/toggle_group/component.rb
   - app/components/poetry/ui/toolbar/component.rb
   - app/components/poetry/ui/trace/component.rb
   - app/components/poetry/ui/tree/component.rb
+  - app/components/poetry/ui/typeset/component.rb
   - app/helpers/poetry/ui/components_helper.rb
   - app/helpers/poetry/ui/form_builder.rb
   - app/helpers/poetry/ui/form_builder/type_inference.rb
@@ -627,6 +639,17 @@ ignore:
       type: no includer's wiring carries one (the dialogs hand only the open
       action, the poppers and the collapsible id, aria, slot and Stimulus
       attributes), so there is nothing to take out.
+  - id: 6d53a501439a
+    reason: >-
+      composer/action.rb, data-version is written whatever version is:
+      version: is an integer option or nil, and no attribute is written for
+      nil, so the guard changes nothing.
+  - id: 7c930f949f04
+    reason: >-
+      composer/action.rb, the stop button's class list keeps a missing own
+      class as a trailing space: the merger drops it
+      (InputGroup::Style.css(:button, class: "a ") resolves as class: "a"
+      does), so the button's class is the same.
 
 # Which tests may judge each source. The gem's 144 test files take about
 # twelve minutes to map before the first mutant; a source runs with the
