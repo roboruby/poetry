@@ -156,6 +156,18 @@ module Poetry
             render_inline(Component.new(label: "Main")) { |nav| nav.with_item("Broken") }
           end
         end
+
+        def test_a_blank_label_is_refused_by_name
+          error = assert_raises(ArgumentError) do
+            render_inline(Component.new(label: " ")) { |nav| nav.with_item("Docs", href: "/docs") }
+          end
+
+          assert_equal "NavigationMenu requires label: (the nav landmark's name)", error.message
+        end
+
+        def test_a_panel_id_is_the_menus_own
+          assert_match(/\Apoetry-nav-\h+-panel-products\z/, render_nav.at_css('[id$="-panel-products"]')["id"])
+        end
       end
     end
   end

@@ -106,7 +106,7 @@ module Poetry
 
         # The panel: the numbered list, hidden while closed.
         def panel(panel_id, state)
-          list = content_tag(:ol, safe_join(sources.map(&:to_s)), **element_attributes(:list))
+          list = content_tag(:ol, safe_join(sources), **element_attributes(:list))
           attrs = { "id" => panel_id, "data-#{state}" => "" }
           attrs["hidden"] = true unless open
           content_tag(:div, list, **element_attributes(:content, attrs))

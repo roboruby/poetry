@@ -611,6 +611,13 @@ module Poetry
           Nokogiri::HTML5.fragment(render_inline(MenuOptions.new(**), &).to_html)
         end
 
+        # Rendered where no request asked, the answer fills its own frame.
+        def test_an_answer_rendered_outside_a_request_fills_the_fallback_frame
+          html = MenuOptions.new.render_in(ActionView::Base.empty) { |menu| menu.with_item(value: "ana") }
+
+          assert_equal "composer-menu-options", Nokogiri::HTML5.fragment(html).at_css("turbo-frame")["id"]
+        end
+
         def test_the_answer_is_the_frame_that_asked_with_the_options_a_menu_renders
           frame = answer(frame: "composer-menu-0", icon: :user) do |menu|
             menu.with_item(value: "ana", label: "Ana <Diaz>", description: "Design", keywords: %w[ux])

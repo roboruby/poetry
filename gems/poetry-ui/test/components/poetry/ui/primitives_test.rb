@@ -123,6 +123,21 @@ module Poetry
         assert_empty html.css('[data-slot="empty-content"]'), "no content block, no empty-content div"
         assert_empty html.css('[data-slot="empty-icon"]'), "no media slot, no icon wrapper"
       end
+
+      # Any one of the header's parts brings the header, and media left at
+      # the default variant wears no tile.
+      def test_empty_header_comes_with_any_one_part_and_media_wears_its_variant
+        %i[with_media with_description].each do |part|
+          html = render_inline(Empty::Component.new.tap { |empty| empty.public_send(part) { "Part" } })
+
+          assert html.at_css('[data-slot="empty-header"]'), "#{part} brings the header"
+        end
+        media = render_inline(Empty::Component.new.tap { |empty| empty.with_media { "M" } })
+                .at_css('[data-slot="empty-icon"]')["class"].split
+
+        assert_includes media, "cn-empty-media-default"
+        refute_includes media, "cn-empty-media-icon"
+      end
     end
   end
 end

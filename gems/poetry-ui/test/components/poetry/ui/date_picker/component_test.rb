@@ -148,6 +148,17 @@ module Poetry
           end)
         end
 
+        # A blank string is no date, as nil is: what an empty date field sends
+        # back when its form renders again.
+        def test_a_blank_value_is_no_date
+          single = render_inline(Component.new(name: "due_on", value: ""))
+          range = render_inline(Component.new(name: "stay", mode: :range, value: ["2026-06-09", ""]))
+
+          assert_includes single.at_css('[data-slot="popover-trigger"]')["class"].split, MUTED
+          assert_empty single.css("[data-selected]")
+          assert_equal(%w[2026-06-09], range.css("[data-selected]").map { |day| day["data-date"] })
+        end
+
         private
 
         # The button that opens a picker.

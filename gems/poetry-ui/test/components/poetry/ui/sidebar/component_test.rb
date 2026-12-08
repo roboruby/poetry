@@ -137,6 +137,37 @@ module Poetry
             render_inline(Component.new) { |shell| shell.with_inset { "page" } }
           end
         end
+
+        # The floating and inset variants pad the gap and the container; the
+        # plain sidebar does not.
+        def test_only_the_floating_and_inset_variants_pad_the_gap_and_the_container
+          pads = { "sidebar-gap" => Style.css(:gap_inset).split.last,
+                   "sidebar-container" => Style.css(:container_inset).split.last }
+          %i[sidebar floating inset].each do |variant|
+            shell = render_shell(variant: variant)
+            padded = pads.map { |slot, token| shell.at_css(%([data-slot="#{slot}"]))["class"].split.include?(token) }
+
+            assert_equal [variant != :sidebar] * 2, padded, variant
+          end
+        end
+
+        def test_the_mobile_sheet_takes_its_sides_edge
+          %i[left right].each do |side|
+            sheet = render_shell(side: side).at_css('dialog[data-slot="sidebar-mobile"]')
+
+            assert_includes sheet["class"].split, "cn-sidebar-mobile-#{side}"
+          end
+        end
+
+        def test_a_menu_button_takes_its_size
+          view = vc_test_controller.view_context
+          html = render_inline(Component.new) do |shell|
+            shell.with_nav { view.poetry_sidebar_menu_button(size: :lg) { "Projects" } }
+          end
+
+          assert_includes html.at_css('[data-slot="sidebar-menu-button"]')["class"].split,
+                          "cn-sidebar-menu-button-size-lg"
+        end
       end
     end
   end

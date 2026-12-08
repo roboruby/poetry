@@ -309,6 +309,38 @@ module Poetry
 
         assert_equal "horizontal", html.css('[data-slot="timeline"]').first["data-orientation"]
       end
+
+      def test_avatar_without_a_badge_has_no_badge_part
+        html = render_inline(Avatar::Component.new(label: "Ana")) { "AD" }
+
+        assert_nil html.at_css('[data-slot="avatar-badge"]')
+      end
+
+      # Two values are a series, and a blank label names nothing.
+      def test_sparkline_takes_two_values_and_a_blank_label_names_nothing
+        root = render_inline(Sparkline::Component.new(values: [1, 2], label: "")).at_css('[data-slot="sparkline"]')
+
+        %w[role aria-label].each { |name| refute root.key?(name), name }
+        assert_equal "true", root["aria-hidden"]
+      end
+
+      # The area closes along the floor, from under the line's last point
+      # back to under its first.
+      def test_sparkline_area_closes_along_the_floor_under_the_line
+        html = render_inline(Sparkline::Component.new(values: [1, 3, 2], area: true))
+        line = html.at_css('[data-slot="sparkline-line"]')["points"].split
+        under = [line.last, line.first].map { |point| "#{point.split(",").first},#{Sparkline::Component::HEIGHT}" }
+        expected = (line + under).join(" ")
+
+        assert_equal expected, html.at_css('[data-slot="sparkline-area"]')["points"]
+      end
+
+      def test_timeline_dot_and_rail_are_empty
+        html = render_inline(Timeline::Component.new) { |timeline| timeline.with_item(title: "Shipped") }
+        parts = %w[timeline-indicator timeline-separator].map { |slot| html.at_css(%([data-slot="#{slot}"])) }
+
+        assert_equal ["", ""], parts.map(&:text)
+      end
     end
   end
 end

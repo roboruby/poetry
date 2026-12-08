@@ -107,6 +107,19 @@ module Poetry
           refute_includes container["class"], "overflow-y-auto"
           refute_includes container["class"], "sticky"
         end
+
+        def test_a_table_needs_its_sections
+          error = assert_raises(ArgumentError) { render_inline(Component.new) }
+
+          assert_equal "Table requires a content block (the table sections (poetry_table_* helpers))", error.message
+        end
+
+        # Without a sticky header the container is no scroll region.
+        def test_a_plain_container_is_no_region
+          container = render_inline(Component.new) { "rows" }.at_css('[data-slot="table-container"]')
+
+          %w[tabindex role aria-label].each { |name| refute container.key?(name), name }
+        end
       end
     end
   end

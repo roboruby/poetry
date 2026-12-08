@@ -17,6 +17,14 @@ module Poetry
         refute_includes html, "aria-current"
       end
 
+      def test_link_needs_its_text_and_opens_in_place_unless_external
+        error = assert_raises(ArgumentError) { render_inline(Link::Component.new(href: "/d")) }
+        link = render_inline(Link::Component.new(href: "/d")) { "D" }.at_css("a")
+
+        assert_equal "Link requires a content block (the visible link text)", error.message
+        %w[target rel].each { |name| refute link.key?(name), name }
+      end
+
       def test_link_current_and_external
         html = render_inline(Link::Component.new(href: "/d", current: true, external: true)) { "D" }.to_html
 

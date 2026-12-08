@@ -172,6 +172,24 @@ module Poetry
           assert_empty calendar(**JUNE, mode: :range).css("[data-selected], [aria-selected='true']")
         end
 
+        # A single value given for a range starts it.
+        def test_a_single_value_starts_a_range
+          grid = calendar(**JUNE, mode: :range, selected: Date.new(2026, 6, 9))
+
+          assert_equal(%w[2026-06-09], grid.css("[data-selected]").map { |day| day["data-date"] })
+          assert_empty grid.css("[data-range-start], [data-range-end], [data-range-middle]")
+        end
+
+        # A DateTime counts as its day, as a Time does: chosen, and as a bound.
+        def test_a_date_time_counts_as_its_day
+          moment = DateTime.new(2026, 6, 12, 10)
+          grid = calendar(**JUNE, selected: moment, min: moment)
+
+          assert_equal(%w[2026-06-12], grid.css("[data-selected]").map { |day| day["data-date"] })
+          refute grid.at_css('[data-slot="calendar-day"][data-date="2026-06-12"]').key?("disabled"),
+                 "the first day in reach"
+        end
+
         # An end given with no start is no range yet, as the controller reads
         # it: no day is chosen and nothing is described.
         def test_a_range_with_an_end_and_no_start_chooses_nothing

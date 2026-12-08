@@ -89,6 +89,18 @@ module Poetry
         def test_without_a_source_it_raises
           assert_raises(ArgumentError) { render_inline(Component.new) }
         end
+
+        def test_the_open_or_closed_stamp_rides_the_root_and_the_panel
+          slots = %w[sources sources-content]
+          { true => %w[data-open data-closed], false => %w[data-closed data-open] }.each do |open, (stamped, absent)|
+            slots.each do |slot|
+              part = render_sources(open: open).at_css(%([data-slot="#{slot}"]))
+
+              assert part.key?(stamped), "#{slot} #{stamped}"
+              refute part.key?(absent), "#{slot} #{absent}"
+            end
+          end
+        end
       end
     end
   end

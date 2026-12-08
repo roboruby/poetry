@@ -25,6 +25,12 @@ module Poetry
           assert_raises(ArgumentError) { render_inline(Component.new) { "rows" } }
           assert_raises(ArgumentError) { render_inline(Component.new(label: "Tags")) }
         end
+
+        def test_a_blank_label_is_refused_by_name
+          error = assert_raises(ArgumentError) { render_inline(Component.new(label: " ")) { "Rows" } }
+
+          assert_equal "ScrollArea requires label: (the region's accessible name)", error.message
+        end
       end
     end
   end

@@ -71,7 +71,7 @@ module Poetry
         # Renders the list with its items.
         # @api private
         def call
-          content_tag(:dl, safe_join(items.map(&:to_s)), **root_attributes)
+          content_tag(:dl, safe_join(items), **root_attributes)
         end
 
         # The root's attributes: this component's markup over the core default.

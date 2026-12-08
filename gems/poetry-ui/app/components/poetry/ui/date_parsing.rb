@@ -10,10 +10,12 @@ module Poetry
     module DateParsing
       private
 
-      # A value as a Date, parsed from text; nil stays nil.
+      # A value as a Date, parsed from text. nil or blank text is no date, as
+      # Rails' own date type reads it; a DateTime is its day, as a Time is:
+      # days are compared with ==.
       def to_date(value)
-        return if value.nil?
-        return value if value.is_a?(Date)
+        return if value.blank?
+        return value.to_date if value.is_a?(Date)
 
         Date.parse(value.to_s)
       end
@@ -21,14 +23,13 @@ module Poetry
       # A preselected range: Date..Date, [start, end], or {start:, end:}.
       def parse_range(value)
         case value
-        when nil then [nil, nil]
         when Range then [to_date(value.first), to_date(value.last)]
         when Array then [to_date(value[0]), to_date(value[1])]
         when Hash
           pair = value.symbolize_keys
           [to_date(pair[:start]), to_date(pair[:end])]
         else
-          [to_date(value), nil] # a single value starts the range
+          [to_date(value), nil] # a single value (or none) starts the range
         end
       end
     end
