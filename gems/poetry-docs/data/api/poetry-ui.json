@@ -15037,19 +15037,19 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 730
+          "line": 732
         },
         {
           "name": "calendar",
           "scope": "instance",
           "group": null,
           "signature": "calendar(method, hint: nil, **options)",
-          "docstring": "form.calendar(:starts_on) - the always-visible month grid as a\nform participant (mode: :range reads an Array of two dates and\nposts name[start] and name[end]).",
+          "docstring": "form.calendar(:starts_on) - the always-visible month grid as a\nform participant. The model's value goes over as it is, as to\nform.date_picker (mode: :range reads both ends, from a Range, an\nArray or {start:, end:}, and posts name[start] and name[end]).",
           "params": [],
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 666
+          "line": 669
         },
         {
           "name": "check_box",
@@ -15073,7 +15073,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 1108
+          "line": 1110
         },
         {
           "name": "checkbox_group",
@@ -15097,7 +15097,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 709
+          "line": 711
         },
         {
           "name": "collection_checkboxes",
@@ -15109,7 +15109,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 1113
+          "line": 1115
         },
         {
           "name": "collection_radio_buttons",
@@ -15121,7 +15121,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 702
+          "line": 704
         },
         {
           "name": "collection_select",
@@ -15133,7 +15133,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 692
+          "line": 694
         },
         {
           "name": "date_field",
@@ -15152,12 +15152,12 @@
           "scope": "instance",
           "group": null,
           "signature": "date_picker(method, hint: nil, **options)",
-          "docstring": "form.date_picker(:due_on) - the calendar-popup pick; value posts\nISO like date_field. (Quartet ids land on the composed control's\nroot for now - the input-level aria refinement comes later.)",
+          "docstring": "form.date_picker(:due_on) - the calendar-popup pick; value posts\nISO like date_field. The model's value goes over as it is: the\npicker reads a date, or in mode: :range both ends, itself.\n(Quartet ids land on the composed control's root for now - the\ninput-level aria refinement comes later.)",
           "params": [],
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 651
+          "line": 653
         },
         {
           "name": "datetime_field",
@@ -15238,7 +15238,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 740
+          "line": 742
         },
         {
           "name": "file_input",
@@ -15262,7 +15262,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 749
+          "line": 751
         },
         {
           "name": "input",
@@ -15468,7 +15468,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 684
+          "line": 686
         },
         {
           "name": "sensitive_input",
@@ -15504,7 +15504,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 721
+          "line": 723
         },
         {
           "name": "switch",
@@ -15586,7 +15586,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 1105
+          "line": 1107
         },
         {
           "name": "time_field",
