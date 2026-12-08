@@ -255,6 +255,23 @@ Poetry notes (Components Library - Figma Integration Plan).
   none (setting them left made the vertical toolbar worse). Pinning
   the label to Chrome's width would also fix the button's width, but the
   label would stop growing when a designer edits it.
+- That width is left as it is (2026-12-08). Figma's hugging label is its
+  width rounded up (72.14 to 73), Chrome paints the button's fractional
+  width on the CSS pixel (106.14 at 106), so a hugging button whose label
+  ends in a fraction under a half is drawn a pixel wider: Mira's filled
+  Buttons, 36 of 45 such labels two device pixels wider, none of 14 with
+  a half or more. Measured in every file (`edge_reach.rb` in the research
+  tools), 56 to 93 pictures have Figma's right edge 1 to 4 device pixels
+  further right (Sera 11 to 13), mostly Buttons, then closed Sheet and
+  Drawer triggers, date and time fields, Bubble, Stat, Breadcrumb; were
+  every pixel at those edges right, a file's median would drop 0 to 0.17
+  (Mira dark 2.93 to 2.76, light files under 0.02). Light files hide it,
+  a pale border on white within the score's 32 levels: default dark's
+  closed overlays, 0.25 worse since 12-05 when their outline triggers'
+  opacity was set right, are this, not a drift. Each fix costs more: a cap
+  on the button's width or a fixed label stops it growing with its label,
+  and trimming the instance's padding reads as a code change on the way
+  back.
 - Chrome draws light text on a dark fill heavier than Figma does, with or
   without `-webkit-font-smoothing: antialiased` on the capture page
   (measured on Mira's filled buttons, about 20% either way). Smoothing
