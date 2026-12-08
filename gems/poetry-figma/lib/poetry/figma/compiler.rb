@@ -1905,6 +1905,11 @@ module Poetry
                                                            "h" => frame["h"] } }
         node = text(run, owner, { mode: "HORIZONTAL" }, "placeholder", by_value: true)
         node["sizing"] = { "h" => "FILL", "v" => "HUG", "wrap" => false }
+        # Chrome sizes an input by its font, not its line height: Sera's Combobox search is 17 px
+        # tall under a 20 px line. Hugging that line made it 3 px taller than Chrome's, so it keeps
+        # Chrome's height, the line centred in it as Chrome centres it.
+        room = frame["h"].to_f - layout["padding"]["t"].to_f - layout["padding"]["b"].to_f
+        frame["sizing"]["v"] = "FIXED" if frame.dig("sizing", "v") == "HUG" && node_height(node) > room + 0.5
         # A select shows its chosen option: the Value property, not a placeholder.
         role = @roles[el["tag"] == "select" ? "value" : "placeholder"]
         node["property"] = role[:text] if role

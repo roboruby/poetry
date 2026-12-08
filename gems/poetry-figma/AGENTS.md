@@ -608,7 +608,11 @@ field is 4 px in from the top and both sides in every theme but default
 and robosite, and Trace's tree line 7 px in from the left; Command had
 sat 4 px high with its field 8 px too wide. Vega light: Command 3.00
 to 0.70%, its disabled 2.87 to 0.59%, Combobox open 5.06 to 1.51%
-(2026-12-07). A panel the viewport places
+(2026-12-07). Chrome sizes an input by its font, not its line height
+(Sera's Combobox search is 17 px tall under a 20 px line), so an input
+whose text's line is taller than the room Chrome gave it keeps Chrome's
+height, the line centred in it, instead of hugging the line: Sera's
+Combobox open 4.73 to 2.53% light, 4.88 to 2.84% dark. A panel the viewport places
 (`position: fixed`: a Dialog centred, a Sheet pinned) is not placed at
 all, as its page position is not the whole pixel its top is measured from;
 a panel laid over the rest keeps its height; a text box the pass aims at

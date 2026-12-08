@@ -828,4 +828,18 @@ class RealLayoutTest < Minitest::Test
     assert_equal(%w[margin div], kids.map { |kid| kid["name"] })
     assert_equal [7.0, 0.0], kids[0].dig("layout", "padding").values_at("l", "r").map(&:to_f)
   end
+
+  # Sera's Combobox search: Chrome sizes an input by its font, not its line height, so it is 17 px
+  # tall under a 20 px line. Hugging that line drew it 3 px taller than Chrome's; it keeps
+  # Chrome's height. An input with room for its line still hugs it.
+  def test_an_input_shorter_than_its_texts_line_keeps_chromes_height
+    look = { "fontSize" => "14px", "lineHeight" => "20px" }
+    empty = { "value" => "", "placeholder" => "Search tools..." }
+    search = ->(height) { el("input", { "w" => 174, "h" => height }, style: look, input: empty) }
+    sizes = [17, 20].map do |height|
+      compile(el("div", { "w" => 174, "h" => height }, children: [search.call(height)]))["children"].first
+    end
+
+    assert_equal(%w[FIXED HUG], sizes.map { |field| field.dig("sizing", "v") })
+  end
 end
