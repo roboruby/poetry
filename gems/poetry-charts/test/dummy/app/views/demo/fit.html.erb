@@ -1,0 +1,56 @@
+<%# The fit demo: phone-width cards. The first chart is fit: true - laid
+    out in the browser at the size its card measures, its ticks drawn at
+    12px - the second is the same chart without fit, scaled to the card,
+    and the third is both live and fit, so its updates land at the
+    measured size. The test:interaction fit proof resizes the cards. %>
+<script>
+  // Every change to a chart's layout state, in order, from before any
+  // chart is parsed: the proof reads that the entrance waited for the
+  // first layout and ran once.
+  window.__fitLog = []
+  window.__fitTimes = {}
+  new MutationObserver((records) => {
+    for (const record of records) {
+      const card = record.target.closest("[data-slot^='demo-']")?.dataset.slot
+      const entry = `${card}|${record.attributeName}=${record.target.getAttribute(record.attributeName)}`
+      window.__fitLog.push(entry)
+      window.__fitTimes[entry] ??= performance.now()
+    }
+  }).observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ["data-fit", "data-motion"] })
+</script>
+<% config = { desktop: { label: "Desktop", color: "var(--chart-1)" },
+              mobile: { label: "Mobile", color: "var(--chart-2)" } } %>
+<% chart_slots = lambda do |chart|
+     chart.with_grid
+     chart.with_x_axis data_key: :month, tick_formatter: ->(v) { v[0, 3] }
+     chart.with_y_axis tick_count: 3
+     chart.with_line data_key: :desktop, dots: true
+     chart.with_line data_key: :mobile
+     chart.with_tooltip
+   end %>
+<div style="width: 343px; margin: 2rem;" data-slot="demo-fit">
+  <%= poetry_chart :line, data: @data, id: "fit-demo", fit: true, config: config, animation_duration: 300,
+                   &chart_slots %>
+</div>
+<script>
+  // Read as the parser passes the chart, before any module runs: the
+  // chart the server drew waits unseen for its first layout.
+  window.__fitFirstPaint = (() => {
+    const svg = document.querySelector('[data-slot="demo-fit"] [data-slot="chart-svg"]')
+    return { fit: svg.getAttribute("data-fit"), visibility: getComputedStyle(svg).visibility,
+             viewBox: svg.getAttribute("viewBox") }
+  })()
+</script>
+<div style="width: 343px; margin: 2rem;" data-slot="demo-scaled">
+  <%= poetry_chart :line, data: @data, id: "fit-scaled", config: config, animation_duration: 300, &chart_slots %>
+</div>
+<div style="width: 343px; margin: 2rem;" data-slot="demo-fit-live">
+  <%= poetry_chart :line, data: @data, id: "fit-live", fit: true, live: true, config: config,
+                   animation_duration: 300 do |chart| %>
+    <% chart.with_grid %>
+    <% chart.with_x_axis data_key: :month %>
+    <% chart.with_line data_key: :desktop, dots: true %>
+    <% chart.with_line data_key: :mobile %>
+    <% chart.with_tooltip %>
+  <% end %>
+</div>

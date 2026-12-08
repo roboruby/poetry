@@ -24,6 +24,10 @@ module Poetry
 
         MARGIN = { left: 12, right: 12 }.freeze
 
+        # A phone-width card: the fit examples' frame (a fit: chart's
+        # class: lands on its frame).
+        PHONE_FRAME = "w-[343px]"
+
         def default
           simple_chart(id: "area-default", tooltip: true)
         end
@@ -66,6 +70,20 @@ module Poetry
             chart.with_area(data_key: :desktop)
             chart.with_tooltip(indicator: :line)
             chart.with_brush
+          end
+        end
+
+        # fit: true in a phone-width card: the browser lays the chart out
+        # at the size its frame measures, so the ticks stay 12px where the
+        # scaled chart would draw them at about 6px.
+        def fit
+          render_component(data: DATA, config: TWO, id: "area-fit", fit: true, class: PHONE_FRAME,
+                           margin: MARGIN) do |chart|
+            chart.with_grid
+            chart.with_x_axis(data_key: :month, tick_formatter: ->(v) { v[0, 3] })
+            chart.with_area(data_key: :mobile, stack: :a)
+            chart.with_area(data_key: :desktop, stack: :a)
+            chart.with_tooltip(indicator: :line)
           end
         end
 

@@ -85,6 +85,26 @@ fresh values mid-stream, and `prefers-reduced-motion` snaps. Live data
 carries pre-formatted category strings (lambdas can't ride JSON — the
 server raises a teaching error on `tick_formatter`/`labels`).
 
+A chart scales to its frame, so in a phone-width card its 12px tick text
+draws at about 6px. The cartesian trio takes `fit: true` for that: the
+server draws the chart as always (the first paint, and what a page
+without JavaScript keeps), then the browser lays it out again at the size
+its frame measures, on connect and on every resize, so text keeps its
+pixel size. The frame keeps 16:9 over a 200px floor, and the chart's
+`class:` lands on the frame to size it:
+
+```erb
+<%= poetry_chart :line, data: @visits, config: config, fit: true, class: "aspect-auto h-64" do |chart| %>
+  <% chart.with_x_axis data_key: :month, tick_formatter: ->(v) { v[0, 3] } %>
+  <% chart.with_line data_key: :desktop, labels: true %>
+  <% chart.with_tooltip %>
+<% end %>
+```
+
+Tick formatters and value labels work (their text rides the payload);
+error bars, reference marks, `with_brush` and `zoom:` raise. With
+`live: true` too, each update lands at the measured size.
+
 Part of the [poetry](../poetry) gem family. Status:
 nine families, 46 gallery examples, the frozen spec-v1 adapter seam.
 

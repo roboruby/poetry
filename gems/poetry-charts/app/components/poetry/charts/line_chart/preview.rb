@@ -11,6 +11,7 @@ module Poetry
         ONE = AreaChart::Preview::ONE
         TWO = AreaChart::Preview::TWO
         MARGIN = AreaChart::Preview::MARGIN
+        PHONE_FRAME = AreaChart::Preview::PHONE_FRAME
 
         BROWSER_CONFIG = {
           visitors: { label: "Visitors", color: "var(--chart-2)" },
@@ -92,6 +93,18 @@ module Poetry
             chart.with_line(data_key: :desktop, error_key: :err)
             chart.with_reference_line(y: 204, label: "avg")
             chart.with_reference_area(y1: 280, y2: 320, label: "goal")
+            chart.with_tooltip
+          end
+        end
+
+        # fit: true in a phone-width card: laid out at the size its frame
+        # measures, the dots and the tick text keep their size.
+        def fit
+          render_component(data: DATA, config: TWO, id: "line-fit", fit: true, class: PHONE_FRAME) do |chart|
+            chart.with_grid
+            chart.with_x_axis(data_key: :month, tick_formatter: ->(v) { v[0, 3] })
+            chart.with_line(data_key: :desktop, dots: true)
+            chart.with_line(data_key: :mobile, dots: true)
             chart.with_tooltip
           end
         end

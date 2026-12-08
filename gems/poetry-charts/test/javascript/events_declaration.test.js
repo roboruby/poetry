@@ -12,6 +12,7 @@ import ChartAdapterController from "../../app/javascript/poetry/charts/adapter_c
 import ChartMotionController from "../../app/javascript/poetry/charts/motion_controller.js"
 import ChartLiveController from "../../app/javascript/poetry/charts/live_controller.js"
 import ChartWindowController from "../../app/javascript/poetry/charts/window_controller.js"
+import ChartFitController from "../../app/javascript/poetry/charts/fit_controller.js"
 
 const CONTROLLERS = {
   "poetry--charts--tooltip": ChartTooltipController,
@@ -19,6 +20,7 @@ const CONTROLLERS = {
   "poetry--charts--motion": ChartMotionController,
   "poetry--charts--live": ChartLiveController,
   "poetry--charts--window": ChartWindowController,
+  "poetry--charts--fit": ChartFitController,
 }
 
 const DIR = path.join(

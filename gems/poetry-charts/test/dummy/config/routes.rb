@@ -15,4 +15,8 @@ Rails.application.routes.draw do
 
   # The window demo: brush + drag-zoom over the live window.
   get "/window", to: "demo#window"
+
+  # The fit demo: charts laid out at the size a phone-width card measures,
+  # one also live, beside the same chart scaled.
+  get "/fit", to: "demo#fit"
 end

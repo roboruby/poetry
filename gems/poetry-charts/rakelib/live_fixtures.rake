@@ -34,6 +34,21 @@ LIVE_CONFIG = {
   mobile: { label: "Mobile", color: "var(--chart-2)" }
 }.freeze
 
+# The fit cases' horizontal bars: names long enough that the category
+# strip a phone-width chart may take (40% of 343) cuts them, where the
+# 640-wide first paint does not.
+FIT_NAMES = [
+  { name: "Collins, Norris and Nelson", desktop: 186 },
+  { name: "Ortiz Group", desktop: 305 },
+  { name: "Hayes, Bailey and Romero Partners", desktop: 237 },
+  { name: "Ward Ltd", desktop: 73 }
+].freeze
+
+# The sizes the fit cases are laid out at: a phone-width card (343 wide,
+# the 200px floor) and a wide desktop column.
+FIT_PHONE = { "width" => 343, "height" => 200 }.freeze
+FIT_WIDE = { "width" => 900, "height" => 506 }.freeze
+
 namespace :live do
   desc "Regenerate test/fixtures/live_fixtures.json from the Ruby engine"
   task :fixtures do
@@ -122,6 +137,101 @@ namespace :live do
         "frame_b" => b["frame"]
       }
     end
+
+    # The fit cases: the server's first paint (640 x 360) laid out by the
+    # client at a measured size must equal the server rendering the same
+    # chart at that size - the formatted ticks, the value labels, the
+    # cursor, the reveal and the horizontal strip included. The live one
+    # also carries dataset B: a live update lands at the measured size.
+    fit_area = lambda do |size, data = LIVE_DATA_A|
+      build.call(Poetry::Charts::AreaChart::Component.new(
+                   data: data, config: LIVE_CONFIG, id: "fit-a", fit: true, **size,
+                   margin: { left: 12, right: 12 }
+                 )) do |chart|
+        chart.with_grid
+        chart.with_x_axis(data_key: :month, tick_formatter: ->(v) { v[0, 3] })
+        chart.with_y_axis(tick_count: 4, tick_formatter: ->(v) { "#{v.to_i} visits" })
+        chart.with_area(data_key: :mobile, stack: :a)
+        chart.with_area(data_key: :desktop, stack: :a)
+        chart.with_tooltip
+      end
+    end
+
+    fit_line = lambda do |size, data = LIVE_DATA_A|
+      build.call(Poetry::Charts::LineChart::Component.new(
+                   data: data, config: LIVE_CONFIG, id: "fit-l", fit: true, **size,
+                   margin: { top: 24 }
+                 )) do |chart|
+        chart.with_grid(vertical: true)
+        chart.with_x_axis(data_key: :month, tick_formatter: ->(v) { v[0, 3].upcase })
+        chart.with_line(data_key: :desktop, curve: :monotone_x, dots: true, labels: true)
+        chart.with_line(data_key: :mobile, curve: :linear, dots: true, dot_style: :hollow)
+        chart.with_tooltip
+      end
+    end
+
+    fit_bar = lambda do |size, data = LIVE_DATA_A|
+      build.call(Poetry::Charts::BarChart::Component.new(
+                   data: data, config: LIVE_CONFIG, id: "fit-b", fit: true, **size,
+                   margin: { top: 20 }
+                 )) do |chart|
+        chart.with_grid
+        chart.with_x_axis(data_key: :month, tick_formatter: ->(v) { v[0, 3] })
+        chart.with_y_axis(tick_count: 3, tick_formatter: ->(v) { "#{v.to_i}k" })
+        chart.with_bar(data_key: :desktop, radius: 4, labels: true)
+        chart.with_bar(data_key: :mobile, radius: 4)
+        chart.with_tooltip
+      end
+    end
+
+    fit_bar_horizontal = lambda do |size, data = FIT_NAMES|
+      build.call(Poetry::Charts::BarChart::Component.new(
+                   data: data, config: LIVE_CONFIG, id: "fit-bh", fit: true, **size,
+                   orientation: :horizontal, margin: { right: 40 }
+                 )) do |chart|
+        chart.with_grid(vertical: true, horizontal: false)
+        chart.with_y_axis(data_key: :name, tick_formatter: lambda(&:upcase))
+        chart.with_bar(data_key: :desktop, radius: [0, 4, 4, 0], labels: true)
+        chart.with_tooltip
+      end
+    end
+
+    fit_live = lambda do |size, data = LIVE_DATA_A|
+      build.call(Poetry::Charts::LineChart::Component.new(
+                   data: data, config: LIVE_CONFIG, id: "fit-ll", fit: true, live: true, **size
+                 )) do |chart|
+        chart.with_grid
+        chart.with_x_axis(data_key: :month)
+        chart.with_y_axis(tick_count: 3)
+        chart.with_line(data_key: :desktop, dots: true)
+        chart.with_line(data_key: :mobile, curve: :step)
+        chart.with_tooltip
+      end
+    end
+
+    first_paint = { width: 640, height: 360 }
+    fit_cases = [
+      ["fit_area_phone", fit_area, FIT_PHONE, nil],
+      ["fit_area_wide", fit_area, FIT_WIDE, nil],
+      ["fit_line_phone", fit_line, FIT_PHONE, nil],
+      ["fit_bar_wide", fit_bar, FIT_WIDE, nil],
+      ["fit_bar_horizontal_phone", fit_bar_horizontal, FIT_PHONE, nil],
+      ["fit_bar_horizontal_wide", fit_bar_horizontal, FIT_WIDE, nil],
+      ["fit_live_line_phone", fit_live, FIT_PHONE, LIVE_LINE_B]
+    ].map do |name, builder, size, data_b|
+      a = builder.call(first_paint)
+      sized = size.transform_keys(&:to_sym)
+      b = data_b ? builder.call(sized, data_b) : builder.call(sized)
+      {
+        "name" => name,
+        "frame_a" => a["frame"],
+        "payload" => a["payload"],
+        "size" => size,
+        "data_b" => data_b&.map { |row| row.transform_keys(&:to_s) },
+        "frame_b" => b["frame"]
+      }.compact
+    end
+    cases.concat(fit_cases)
 
     path = Poetry::Charts.root.join("test/fixtures/live_fixtures.json")
     File.write(path, JSON.pretty_generate({ "cases" => cases }))

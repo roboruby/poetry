@@ -23,6 +23,7 @@ module Poetry
         include Poetry::Charts::Motion
         include Poetry::Charts::Live
         include Poetry::Charts::EdgeTickRoom
+        include Poetry::Charts::Fit
         include Poetry::Charts::ReferenceMarks
         include Poetry::Charts::ErrorBars
 
@@ -36,7 +37,10 @@ module Poetry
           "labels: true stamps each value above its point; give the chart margin top when using it.",
           "Colors come from the config - never set stroke on a line directly.",
           "Entrance animation is on by default (source parity); animate: false for a static chart. " \
-          "Reduced-motion users always get the finished chart."
+          "Reduced-motion users always get the finished chart.",
+          "fit: true lays the chart out at its frame's measured size in the browser, so tick text stays " \
+          "12px on a phone; class: then sizes the frame. Not with error bars, reference marks, " \
+          "with_brush or zoom:."
         ].freeze
 
         # How a dot is drawn: solid in its color, or a ring of it around
@@ -71,13 +75,18 @@ module Poetry
 
         motion_options
         live_option
+        fit_option
 
-        part "chart-svg", "The chart canvas (<svg>) - server-computed geometry in a fixed viewBox; " \
-                          "role=img, or the focusable role=application accessibilityLayer when the " \
-                          "tooltip attaches",
+        part "chart-svg", "The chart canvas (<svg>) - server-computed geometry in a fixed viewBox " \
+                          "(fit: true lays it out again at its measured size); role=img, or the " \
+                          "focusable role=application accessibilityLayer when the tooltip attaches",
              states: {
                "data-animate" => "present when animate (the default) - the motion stylesheet and " \
                                  "controller key the entrance off it",
+               "data-fit" => { condition: "fit: true - pending as the server draws it; the fit controller " \
+                                          "stamps fitted at runtime once it has laid the chart out at the " \
+                                          "size it measures (the entrance waits for it)",
+                               values: %w[pending fitted] },
                "data-motion" => { condition: "runtime - the motion rig stamps the animation " \
                                              "lifecycle (entrance/morph, then settled)",
                                   values: %w[entrance morph settled] }

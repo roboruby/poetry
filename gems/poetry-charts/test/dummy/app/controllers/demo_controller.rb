@@ -52,6 +52,13 @@ class DemoController < ApplicationController
     render layout: "component_preview"
   end
 
+  # The fit demo: phone-width cards, a fit chart, the same chart without
+  # fit, and a chart both live and fit.
+  def fit
+    @data = DATASETS["current"]
+    render layout: "component_preview"
+  end
+
   # The live-mode demo: the server renders the first window;
   # the page's ticker streams new points through the payload-script
   # channel and the chart re-renders client-side.

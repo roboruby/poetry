@@ -60,6 +60,14 @@
       #{so} chart.with_tooltip #{ce}
     #{so} end #{ce}
   CODE
+fit_source = <<~CODE
+  #{eo} poetry_line_chart(id: "visits-card", data: data, config: config, fit: true,
+                        class: "aspect-auto h-64") do |chart| #{ce}
+    #{so} chart.with_x_axis data_key: :month, tick_formatter: ->(month) { month[0, 3] } #{ce}
+    #{so} chart.with_line data_key: :desktop, labels: true #{ce}
+    #{so} chart.with_tooltip #{ce}
+  #{so} end #{ce}
+CODE
   adapter_source = <<~CODE
     #{eo} poetry_chart :bar, engine: "chartjs", data: data, config: config,
                        series: [{ data_key: :desktop }, { data_key: :mobile }],
@@ -241,6 +249,34 @@
       </p>
     <% end %>
   </section>
+
+<section class="flex flex-col gap-4">
+  <%= poetry_typeset(preset: "docs", class: "max-w-3xl") do %>
+    <h2 id="fit">Fit to the frame</h2>
+    <p>
+      A chart scales to its frame, text included, so in a phone-width card
+      its 12 pixel tick labels draw at about 6. The cartesian trio takes
+      <code>fit: true</code> for that: the server draws the chart as
+      always, the first paint and what a page without JavaScript keeps,
+      and the browser then lays it out again at the size its frame
+      measures, when it connects and whenever the frame resizes, so text
+      and dots keep their size at any width. The frame keeps its 16:9
+      shape over a 200 pixel floor, and the chart's <code>class:</code>
+      lands on the frame to size it.
+    </p>
+  <% end %>
+  <%= poetry_code_block(code: fit_source, language: "erb", label: "A chart that fits its card") %>
+  <%= poetry_typeset(preset: "docs", class: "max-w-3xl") do %>
+    <p>
+      Tick formatters and value labels work under fit, since the text they
+      produce travels with the chart as the server wrote it. Error bars,
+      reference marks, <code>with_brush</code> and <code>zoom: true</code>
+      raise when the chart renders. With <code>live: true</code> as well,
+      every update lands at the measured size. An animated chart runs its
+      entrance once, at its fitted size, and a resize never replays it.
+    </p>
+  <% end %>
+</section>
 
   <section class="flex flex-col gap-4">
     <%= poetry_typeset(preset: "docs", class: "max-w-3xl") do %>

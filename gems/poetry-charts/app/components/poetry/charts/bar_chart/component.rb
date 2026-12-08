@@ -24,6 +24,7 @@ module Poetry
         include Poetry::Charts::TooltipWiring
         include Poetry::Charts::Motion
         include Poetry::Charts::Live
+        include Poetry::Charts::Fit
         include Poetry::Charts::BarMath
         include Poetry::Charts::ReferenceMarks
         include Poetry::Charts::ErrorBars
@@ -36,7 +37,10 @@ module Poetry
           "cell_fill: ->(row, value) { ... } colors bars per datum (validated CSS-safe); color_key: reads a row key.",
           "active_index: highlights one bar (fill-opacity 0.8 + dashed stroke - the active block look).",
           "Entrance animation is on by default (source parity); animate: false for a static chart. " \
-          "Reduced-motion users always get the finished chart."
+          "Reduced-motion users always get the finished chart.",
+          "fit: true lays the chart out at its frame's measured size in the browser, so tick text stays " \
+          "12px on a phone; class: then sizes the frame. Not with error bars, reference marks, " \
+          "with_brush or zoom:."
         ].freeze
 
         # One with_bar call's captured series config.
@@ -65,6 +69,7 @@ module Poetry
 
         motion_options(duration: 400)
         live_option
+        fit_option
         option :bar_gap, :integer, default: 4, doc: "Pixels between side-by-side bars inside one category band."
         option :bar_category_gap, :string, default: "10%",
                                            doc: "Band trim on each side: a percent string of the band width, or a " \
@@ -79,12 +84,16 @@ module Poetry
         validates :offset, inclusion: { in: Cartesian::OFFSETS }
         validates :orientation, inclusion: { in: Cartesian::LAYOUTS }
 
-        part "chart-svg", "The chart canvas (<svg>) - server-computed geometry in a fixed viewBox; " \
-                          "role=img, or the focusable role=application accessibilityLayer when the " \
-                          "tooltip attaches",
+        part "chart-svg", "The chart canvas (<svg>) - server-computed geometry in a fixed viewBox " \
+                          "(fit: true lays it out again at its measured size); role=img, or the " \
+                          "focusable role=application accessibilityLayer when the tooltip attaches",
              states: {
                "data-animate" => "present when animate (the default) - the motion stylesheet and " \
                                  "controller key the entrance off it",
+               "data-fit" => { condition: "fit: true - pending as the server draws it; the fit controller " \
+                                          "stamps fitted at runtime once it has laid the chart out at the " \
+                                          "size it measures (the entrance waits for it)",
+                               values: %w[pending fitted] },
                "data-motion" => { condition: "runtime - the motion rig stamps the animation " \
                                              "lifecycle (entrance/morph, then settled)",
                                   values: %w[entrance morph settled] }
@@ -381,7 +390,40 @@ module Poetry
           }
         end
 
+        # -- fit mode ----------------------------------------------------
+
+        # The axis that labels the categories: the y axis in the
+        # horizontal layout.
+        # @api private
+        def fit_category_axis
+          horizontal? ? y_axis_config : x_axis_config
+        end
+
+        # The axis that labels the value ticks: none in the horizontal
+        # layout, which hides the numeric axis.
+        # @api private
+        def fit_value_axis
+          horizontal? ? nil : y_axis_config
+        end
+
+        # One category's tick text, before the strip's ellipsis (the
+        # browser cuts it to the strip it sizes).
+        # @api private
+        def fit_category_label(category)
+          horizontal? ? formatted_category_label(category) : x_tick_label(category)
+        end
+
+        # The category strip sizes itself from the width: the browser
+        # works it out again from the longest label and the tick margin.
+        # @api private
+        def fit_category_strip
+          return unless auto_category_strip?
+
+          { "chars" => longest_category_label, "tickMargin" => y_axis_config.tick_margin }
+        end
+
         private :cartesian, :bar_slots, :cells, :bar_path, :cell_fill, :active?
+        private :fit_category_axis, :fit_value_axis, :fit_category_label, :fit_category_strip
         private :cell_label, :x_tick_label, :category_tick_label, :y_tick_label, :svg_label_prefix, :coordinates_json
         private :axis_margin, :auto_category_strip?, :category_strip_allowance, :category_strip_cap
         private :category_label_max_chars, :longest_category_label, :formatted_category_label

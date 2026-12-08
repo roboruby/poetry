@@ -2,8 +2,8 @@
 
 The chart gem: an own server-SVG engine porting the source's chart surface —
 Ruby runs the full geometry pipeline and ships finished SVG; the client only
-interpolates between server-computed states or, in opt-in `live:` mode,
-runs the vendored d3 kernel. Nine families (area, bar, line, pie, radar,
+interpolates between server-computed states or, in opt-in `live:` and
+`fit:` modes, runs the vendored d3 kernel. Nine families (area, bar, line, pie, radar,
 radial bar, scatter, composed, and the adapter frame) with the shared
 container, legend, and tooltip parts; adapters (Chart.js reference) are
 the swappability door.
@@ -51,8 +51,17 @@ the swappability door.
 ## Conventions
 
 - Geometry is SERVER truth: controllers read embedded coordinates, never
-  compute chart math (live mode is the single sanctioned exception, and it
-  runs the same d3 the oracle fixtures came from).
+  compute chart math. The live renderer is the one sanctioned exception,
+  with two declared uses, and it runs the same d3 the oracle fixtures came
+  from: live mode, and fit mode (`fit: true`), which lays the server's
+  chart out again at the size its frame measures so one SVG unit is one
+  CSS pixel. Fit computes nothing of its own: what the size changes (the
+  plot, the marks, value labels, the cursor, the reveal, the horizontal
+  category strip) comes from the renderer, byte-equal to the server at
+  that size (the fit cases of `rake live:fixtures`), and what it does not
+  change (tick values, categories, the text a formatter wrote) rides the
+  payload as the server made it. The server's chart stays the first paint
+  and what a page without JavaScript keeps.
 - Polar families render in the square 250 viewBox (source px-ratio parity);
   the chart color ramp comes from poetry-core tokens (the source's legacy
   blue base ramp — recorded as a parity delta in core's DESIGN.md).
@@ -83,6 +92,9 @@ the swappability door.
   THIRD_PARTY_NOTICES.md alone.
 - Scope edges are declared, not implied: streaming trio only for live,
   references/errors vertical-only, brush + streaming undefined together.
+  Fit is the same trio; error bars, reference marks, the brush and zoom
+  raise under it at render, and live with fit lays each update out at
+  the measured size.
 
 ## Standing rules
 

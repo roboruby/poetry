@@ -8562,6 +8562,12 @@
     "path": "/libraries/charts#live"
   },
   {
+    "title": "Fit to the frame",
+    "page": "Charts",
+    "section": "libraries",
+    "path": "/libraries/charts#fit"
+  },
+  {
     "title": "Bring your own engine",
     "page": "Charts",
     "section": "libraries",

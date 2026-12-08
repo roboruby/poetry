@@ -8,6 +8,7 @@ import ChartAdapterController from "@poetry/charts/adapter_controller"
 import ChartMotionController from "@poetry/charts/motion_controller"
 import ChartLiveController from "@poetry/charts/live_controller"
 import ChartWindowController from "@poetry/charts/window_controller"
+import ChartFitController from "@poetry/charts/fit_controller"
 import { registerChartAdapter, chartAdapter, registeredAdapters } from "@poetry/charts/adapter_registry"
 import { createChartJsAdapter } from "@poetry/charts/adapters/chartjs"
 
@@ -17,6 +18,7 @@ export {
   ChartMotionController,
   ChartLiveController,
   ChartWindowController,
+  ChartFitController,
   registerChartAdapter,
   chartAdapter,
   registeredAdapters,
@@ -24,7 +26,7 @@ export {
 }
 
 /**
- * The bundler-host one-liner: registers the five chart controllers on
+ * The bundler-host one-liner: registers the six chart controllers on
  * the host's Stimulus application (importmap hosts get the same
  * registrations via the engine's pins) and installs the morph guard
  * below.
@@ -37,6 +39,7 @@ export function registerPoetryChartsControllers(application) {
   application.register("poetry--charts--motion", ChartMotionController)
   application.register("poetry--charts--live", ChartLiveController)
   application.register("poetry--charts--window", ChartWindowController)
+  application.register("poetry--charts--fit", ChartFitController)
   installMorphGuard()
 }
 

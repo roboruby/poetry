@@ -72,23 +72,25 @@
     }
   },
   "poetry--charts--motion": {
-    "doc": "The chart motion engine: the JS half of the entrance tier plus the cross-render morph. Cartesian + radar entrances are pure CSS (the motion stylesheet); this controller adds what CSS cannot do - the polar fan-out and the FLIP morph between server renders - and stamps a data-motion lifecycle attribute (\"entrance\" / \"morph\" -> \"settled\") on the SVG so tests and hosts can observe the engine.\n\nENTRANCE. The fan-out is a step accumulator: every sector's angular width interpolates 0 -> final simultaneously, re-accumulated end-to-end each frame from the group's first startAngle, with the FINAL-geometry gaps preserved as constant padding. Sectors carry their server-computed params in data-motion-sector and their sweep group in data-motion-group (pie: one group per ring; radial: one per band). Mid-sweep paths are plain sectors; the exact server d (corner rounding included) is restored on the final frame.\n\nMORPH. Charts with a stable id keep their last geometry in a module registry when they disconnect; when a same-id chart connects within the freshness window (any same-context DOM swap - Turbo Drive / Frames / Streams / morph), the new render starts FROM the old geometry and tweens to its own via the shared FLIP machinery (motion/flip.js - the live tier rides the same module). Any structure change aborts the morph and the normal entrance replays instead - added or removed data never morphs.\n\nprefers-reduced-motion (or animate: false) settles immediately - the server-rendered chart is already the finished state.",
+    "doc": "The chart motion engine: the JS half of the entrance tier plus the cross-render morph. Cartesian + radar entrances are pure CSS (the motion stylesheet); this controller adds what CSS cannot do - the polar fan-out and the FLIP morph between server renders - and stamps a data-motion lifecycle attribute (\"entrance\" / \"morph\" -> \"settled\") on the SVG so tests and hosts can observe the engine.\n\nENTRANCE. The fan-out is a step accumulator: every sector's angular width interpolates 0 -> final simultaneously, re-accumulated end-to-end each frame from the group's first startAngle, with the FINAL-geometry gaps preserved as constant padding. Sectors carry their server-computed params in data-motion-sector and their sweep group in data-motion-group (pie: one group per ring; radial: one per band). Mid-sweep paths are plain sectors; the exact server d (corner rounding included) is restored on the final frame.\n\nMORPH. Charts with a stable id keep their last geometry in a module registry when they disconnect; when a same-id chart connects within the freshness window (any same-context DOM swap - Turbo Drive / Frames / Streams / morph), the new render starts FROM the old geometry and tweens to its own via the shared FLIP machinery (motion/flip.js - the live tier rides the same module). Any structure change aborts the morph and the normal entrance replays instead - added or removed data never morphs.\n\nprefers-reduced-motion (or animate: false) settles immediately - the server-rendered chart is already the finished state.\n\nFIT. A fit: true chart is laid out again in the browser at its measured size, so the entrance waits for that first layout (the SVG's data-fit turns from pending to fitted; the motion stylesheet holds the CSS entrance until then): it runs once, at the fitted size, and never on the server's first layout. A later resize leaves a CSS entrance running - it follows the new geometry - and ends a morph in flight on the new layout; it never replays anything.",
     "targets": [],
     "values": {},
     "methods": [
       "connect",
-      "disconnect"
+      "disconnect",
+      "fitted"
     ],
     "events": [
       "poetry--charts--motion:settled"
     ],
     "method_docs": {
       "connect": "Resolves the SVG, wires the Turbo page-morph hooks (the body comment holds the blank-entrance rule), and starts the entrance or morph.",
-      "disconnect": "Unwires the Turbo hooks, abandons any tween, and parks the current geometry in the registry for a same-id successor."
+      "disconnect": "Unwires the Turbo hooks, abandons any tween, and parks the current geometry in the registry for a same-id successor.",
+      "fitted": "The fit controller's fitted action: the chart was laid out at its measured size. The first layout starts the entrance that waited for it; a later one ends a morph in flight, whose end state was the old size's."
     }
   },
   "poetry--charts--live": {
-    "doc": "The live channel: a chart rendered with live: true carries its {spec, frame} payload in the DOM; this controller re-renders client-side (the kernel renderer, in-place attribute updates) whenever new data arrives - no server round trip. Two channels feed one path:\n\n1. Replace the payload script's JSON - exactly what a turbo_stream.replace/update does. A MutationObserver picks it up. 2. The JS/event API: dispatch `poetry-chart:update` with { detail: { data } } on the frame, or call update(data) on the controller instance.\n\nUpdates animate through the shared FLIP machinery (old geometry -> new, the same cross-render morph); a structure change (window growth, series change) snaps instead of morphing. The tooltip's embedded coordinates are regenerated by the renderer and a live:updated dispatch tells the tooltip controller to re-read them, so it serves fresh values mid-stream. prefers-reduced-motion snaps every update.",
+    "doc": "The live channel: a chart rendered with live: true carries its {spec, frame} payload in the DOM; this controller re-renders client-side (the kernel renderer, in-place attribute updates) whenever new data arrives - no server round trip. Two channels feed one path:\n\n1. Replace the payload script's JSON - exactly what a turbo_stream.replace/update does. A MutationObserver picks it up. 2. The JS/event API: dispatch `poetry-chart:update` with { detail: { data } } on the frame, or call update(data) on the controller instance.\n\nUpdates animate through the shared FLIP machinery (old geometry -> new, the same cross-render morph); a structure change (window growth, series change) snaps instead of morphing. The tooltip's embedded coordinates are regenerated by the renderer and a live:updated dispatch tells the tooltip controller to re-read them, so it serves fresh values mid-stream. prefers-reduced-motion snaps every update.\n\nA chart that is also fit: true is laid out at the size the fit controller measured (its viewBox), and a resize lays it out again at once through relayout.",
     "targets": [
       "payload"
     ],
@@ -97,6 +99,7 @@
       "connect",
       "disconnect",
       "receive",
+      "relayout",
       "setWindow",
       "toggleSeries",
       "update"
@@ -109,6 +112,7 @@
       "connect": "Finds the SVG and starts the payload observer (the script-replacement channel).",
       "disconnect": "Stops the observer and abandons any in-flight tween.",
       "receive": "The event channel's action: a poetry-chart:update event's detail.data re-renders.",
+      "relayout": "Lays the current payload out again at once, at a fit: true chart's new size: an update in flight stops where it is, since a resize never tweens.",
       "setWindow": "Applies a window: [start, end] inclusive indices into the FULL data; the renderer slices before computing. Instant renders - a drag should track the pointer, not tween behind it.",
       "toggleSeries": "The interactive legend's click action (the series key rides an action param): hidden series leave the domain (the chart rescales on hide), their marks hide, their legend item dims.",
       "update": "The JS API: hosts hand over the new data rows; the payload script is rewritten first (the DOM always holds current state), then rendered."
@@ -161,6 +165,24 @@
       "startZoom": "The SVG's pointerdown action (skips brush drags): begins a drag-select zoom on the plot.",
       "zoom": "A zoom button's click action: data-zoom on the button says which - in narrows the window by a quarter from each end, out widens it the same way, reset shows everything. A button marked aria-disabled does nothing.",
       "zoomKey": "A zoom button's keydown action: Enter and Space press it, as they press any button (the buttons are drawn in the SVG, where nothing does it for them)."
+    }
+  },
+  "poetry--charts--fit": {
+    "doc": "The fit channel: a chart rendered with fit: true is laid out again in the browser at the size its SVG measures, through the live renderer and the same embedded payload, so one SVG unit is one CSS pixel and tick text keeps its 12 pixels in a phone-width card. The server's chart is the first paint, and what a page without JavaScript keeps.\n\nIt lays the chart out when it connects, then whenever the SVG's box changes size (a ResizeObserver reports at most once a frame), and skips a report whose whole-pixel size is the one already laid out. A live chart is laid out through the live controller, which cancels an update in flight: a resize never tweens. Each layout says so with a fitted dispatch; the tooltip re-reads its coordinates on it, and the motion controller holds the entrance for the first one, so the entrance runs once, at the fitted size. A Turbo page morph that renders the chart again is laid out again.",
+    "targets": [
+      "payload"
+    ],
+    "values": {},
+    "methods": [
+      "connect",
+      "disconnect"
+    ],
+    "events": [
+      "poetry--charts--fit:fitted"
+    ],
+    "method_docs": {
+      "connect": "Lays the chart out at its measured size and starts watching the SVG's size.",
+      "disconnect": "Stops watching the size."
     }
   }
 }

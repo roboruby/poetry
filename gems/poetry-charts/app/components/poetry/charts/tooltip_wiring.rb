@@ -128,12 +128,15 @@ module Poetry
       # role=img for static charts; when the tooltip attaches the SVG
       # becomes the focusable accessibility layer (role=application +
       # tabindex) so arrow keys walk the categories. Motion rides the
-      # same tag: data-animate + the --poetry-motion-* knobs.
+      # same tag: data-animate + the --poetry-motion-* knobs, and fit mode's
+      # data-fit.
       # @api private
       def svg_interaction_attributes
         base = tooltip? ? { "role" => "application", "tabindex" => "0" } : { "role" => "img" }
         base.merge!(stimulus_attributes_for(:svg))
-        respond_to?(:motion_svg_attributes) ? base.merge(motion_svg_attributes) : base
+        base.merge!(motion_svg_attributes) if respond_to?(:motion_svg_attributes)
+        base.merge!(fit_svg_attributes) if respond_to?(:fit_svg_attributes)
+        base
       end
 
       # The TooltipLayer child built from the chart's config and tooltip

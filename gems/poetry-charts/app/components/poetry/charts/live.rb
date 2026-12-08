@@ -13,6 +13,10 @@ module Poetry
     # Live charts cannot carry Ruby lambdas to the browser: tick
     # formatters and label slots raise a teaching error - format data
     # host-side (pre-formatted category strings) instead.
+    #
+    # The payload also serves fit mode (Poetry::Charts::Fit), the
+    # renderer's second declared use: the same chart laid out again at
+    # its measured size. Its checks are its own; the ones below are live's.
     module Live
       # The live controller's full-string identifier.
       CONTROLLER = "poetry--charts--live"
@@ -51,7 +55,7 @@ module Poetry
             end
           end
           on :live_payload do
-            controller(CONTROLLER) { target :payload }
+            controller(CONTROLLER, if: :live?) { target :payload }
           end
           # Rendered by brush_svg via the stimulus_action descriptor -
           # declared so the contract owns the token (and flags drift).
@@ -97,7 +101,7 @@ module Poetry
         base.part "chart-window-status", "The live region that says the range after a move made without a " \
                                          "drag (a brush or zoom: true), read by a screen reader only"
         base.part "chart-live-payload", "The embedded {spec, frame} JSON the live renderer " \
-                                        "recomputes geometry from"
+                                        "recomputes geometry from (live: true or fit: true)"
       end
 
       # The class-level macro families call to opt into live mode.
@@ -340,7 +344,7 @@ module Poetry
       # geometry from, validated for serializability first.
       # @api private
       def live_payload
-        ensure_live_compatible!
+        ensure_live_compatible! if live?
         {
           "version" => 1,
           "spec" => live_spec.to_h,

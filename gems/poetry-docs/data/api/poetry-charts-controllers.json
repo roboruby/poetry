@@ -15,7 +15,7 @@
           "scope": "class",
           "group": null,
           "signature": "registerPoetryChartsControllers(application)",
-          "docstring": "The bundler-host one-liner: registers the five chart controllers on\nthe host's Stimulus application (importmap hosts get the same\nregistrations via the engine's pins) and installs the morph guard\nbelow.",
+          "docstring": "The bundler-host one-liner: registers the six chart controllers on\nthe host's Stimulus application (importmap hosts get the same\nregistrations via the engine's pins) and installs the morph guard\nbelow.",
           "params": [
             {
               "name": "application",
@@ -28,7 +28,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/charts/index.js",
-          "line": 34
+          "line": 36
         }
       ],
       "constants": []
@@ -153,7 +153,7 @@
       "path": "@poetry/charts/live/renderer",
       "type": "module",
       "superclass": null,
-      "docstring": "The live cartesian renderer: {spec, frame} + data ->\ngeometry via the vendored kernel, applied to the server-rendered SVG as\nIN-PLACE attribute updates - never innerHTML - so the tooltip's targets,\nfocus state, and host listeners survive every tick.\n\nThis is lib/poetry/charts/cartesian.rb (+ the bar component's slot and\npath math) transcribed conventions-and-formatting exact: the vendored\nkernel generated the Ruby port's oracle fixtures, nice ticks are the\nsame getNiceTickValues the server ports, fnum mirrors Ruby's 2-decimal\nhalf-away-from-zero rounding with native JS stringification, and paths\nkeep the kernel's default 3-digit output - so a kernel render of\ndataset X is byte-equal to the server rendering dataset X (proven by\nthe live_fixtures parity suite).\n\nScope (declared): the streaming trio (area / line / bar), dense data,\nno labels, no tick formatters (the Ruby side raises on both at render).\nCount changes (sliding-window warm-up) reconcile group children by\ncloning the last sibling - still attribute-channel: engine-owned\nsubtrees outside the group are never touched.",
+      "docstring": "The live cartesian renderer: {spec, frame} + data ->\ngeometry via the vendored kernel, applied to the server-rendered SVG as\nIN-PLACE attribute updates - never innerHTML - so the tooltip's targets,\nfocus state, and host listeners survive every tick.\n\nThis is lib/poetry/charts/cartesian.rb (+ the bar component's slot and\npath math) transcribed conventions-and-formatting exact: the vendored\nkernel generated the Ruby port's oracle fixtures, nice ticks are the\nsame getNiceTickValues the server ports, fnum mirrors Ruby's 2-decimal\nhalf-away-from-zero rounding with native JS stringification, and paths\nkeep the kernel's default 3-digit output - so a kernel render of\ndataset X is byte-equal to the server rendering dataset X (proven by\nthe live_fixtures parity suite).\n\nScope (declared): the streaming trio (area / line / bar), dense data,\nno labels, no tick formatters (the Ruby side raises on both at render).\nCount changes (sliding-window warm-up) reconcile group children by\ncloning the last sibling - still attribute-channel: engine-owned\nsubtrees outside the group are never touched.\n\nFit mode (fit: true) is the renderer's second declared use: the same\npayload laid out at the size the chart's frame measures (applyFit).\nThe value labels and the tick text the server formatted are allowed\nthere - their text is the server's, only their places move - and the\nhorizontal bar chart's category strip, the one margin sized from the\nwidth, is worked out again for the new width. Error bars, reference\nmarks, the brush and zoom are not laid out again (the Ruby side\nraises on them with fit: true).",
       "examples": [],
       "file": "app/javascript/poetry/charts/live/renderer.js",
       "methods": [
@@ -180,7 +180,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/charts/live/renderer.js",
-          "line": 63
+          "line": 93
         },
         {
           "name": "computeCartesian",
@@ -205,7 +205,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/charts/live/renderer.js",
-          "line": 83
+          "line": 113
         },
         {
           "name": "applyCartesian",
@@ -237,7 +237,110 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/charts/live/renderer.js",
-          "line": 277
+          "line": 307
+        },
+        {
+          "name": "fitPayload",
+          "scope": "class",
+          "group": null,
+          "signature": "fitPayload(payload, width, height)",
+          "docstring": "The payload laid out at another size: the frame's width and height,\nand what BarChart sizes from the width - the horizontal layout's\ncategory strip (the left margin) and the characters a category label\nkeeps before its ellipsis - worked out again, the way the server works\nthem out for its width.",
+          "params": [
+            {
+              "name": "payload",
+              "types": [
+                "Object"
+              ],
+              "text": "{ spec, frame }"
+            },
+            {
+              "name": "width",
+              "types": [
+                "number"
+              ],
+              "text": "the new width, in pixels"
+            },
+            {
+              "name": "height",
+              "types": [
+                "number"
+              ],
+              "text": "the new height, in pixels"
+            }
+          ],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "a new payload; the one given is untouched"
+          },
+          "examples": [],
+          "file": "app/javascript/poetry/charts/live/renderer.js",
+          "line": 354
+        },
+        {
+          "name": "applyFit",
+          "scope": "class",
+          "group": null,
+          "signature": "applyFit(frame, payload, { width, height })",
+          "docstring": "Lays a fit: true chart out at the size its frame measures: the viewBox\nbecomes that size, so one unit is one CSS pixel, and every mark, tick,\nlabel and coordinate is computed again for it. The SVG is marked\nfitted (data-fit), which ends the entrance's wait.",
+          "params": [
+            {
+              "name": "frame",
+              "types": [
+                "Element"
+              ],
+              "text": "the div wrapping svg + chrome + scripts"
+            },
+            {
+              "name": "payload",
+              "types": [
+                "Object"
+              ],
+              "text": "{ spec, frame }, as the server embedded it"
+            },
+            {
+              "name": "}",
+              "types": [
+                "{ width: number, height: number "
+              ],
+              "text": "size - whole pixels"
+            }
+          ],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the geometry, as applyCartesian returns it"
+          },
+          "examples": [],
+          "file": "app/javascript/poetry/charts/live/renderer.js",
+          "line": 378
+        },
+        {
+          "name": "fittedSize",
+          "scope": "class",
+          "group": null,
+          "signature": "fittedSize(svg)",
+          "docstring": "The size a fit: true chart is laid out at, once the browser has laid\nit out: its viewBox. Null for a chart that is not fitted (yet).",
+          "params": [
+            {
+              "name": "svg",
+              "types": [
+                "Element"
+              ],
+              "text": "the chart's SVG"
+            }
+          ],
+          "return": {
+            "types": [
+              "{ width: number, height: number "
+            ],
+            "text": "| null}"
+          },
+          "examples": [],
+          "file": "app/javascript/poetry/charts/live/renderer.js",
+          "line": 393
         }
       ],
       "constants": []
@@ -721,10 +824,45 @@
       "constants": []
     },
     {
+      "path": "poetry--charts--fit",
+      "type": "controller",
+      "superclass": null,
+      "docstring": "The fit channel: a chart rendered with fit: true is laid out again in\nthe browser at the size its SVG measures, through the live renderer\nand the same embedded payload, so one SVG unit is one CSS pixel and\ntick text keeps its 12 pixels in a phone-width card. The server's\nchart is the first paint, and what a page without JavaScript keeps.\n\nIt lays the chart out when it connects, then whenever the SVG's box\nchanges size (a ResizeObserver reports at most once a frame), and\nskips a report whose whole-pixel size is the one already laid out.\nA live chart is laid out through the live controller, which cancels an\nupdate in flight: a resize never tweens. Each layout says so with a\nfitted dispatch; the tooltip re-reads its coordinates on it, and the\nmotion controller holds the entrance for the first one, so the\nentrance runs once, at the fitted size. A Turbo page morph that\nrenders the chart again is laid out again.\n\n**Targets**: `payload`\n\n**Events**: `poetry--charts--fit:fitted`",
+      "examples": [],
+      "file": "app/javascript/poetry/charts/fit_controller.js",
+      "methods": [
+        {
+          "name": "connect",
+          "scope": "instance",
+          "group": null,
+          "signature": "connect()",
+          "docstring": "Lays the chart out at its measured size and starts watching the\nSVG's size.",
+          "params": [],
+          "return": null,
+          "examples": [],
+          "file": "app/javascript/poetry/charts/fit_controller.js",
+          "line": 35
+        },
+        {
+          "name": "disconnect",
+          "scope": "instance",
+          "group": null,
+          "signature": "disconnect()",
+          "docstring": "Stops watching the size.",
+          "params": [],
+          "return": null,
+          "examples": [],
+          "file": "app/javascript/poetry/charts/fit_controller.js",
+          "line": 42
+        }
+      ],
+      "constants": []
+    },
+    {
       "path": "poetry--charts--live",
       "type": "controller",
       "superclass": null,
-      "docstring": "The live channel: a chart rendered with live: true carries\nits {spec, frame} payload in the DOM; this controller re-renders\nclient-side (the kernel renderer, in-place attribute updates) whenever\nnew data arrives - no server round trip. Two channels feed one path:\n\n  1. Replace the payload script's JSON - exactly what a\n     turbo_stream.replace/update does. A MutationObserver picks it up.\n  2. The JS/event API: dispatch `poetry-chart:update` with\n     { detail: { data } } on the frame, or call update(data) on the\n     controller instance.\n\nUpdates animate through the shared FLIP machinery (old geometry ->\nnew, the same cross-render morph); a structure change (window growth, series\nchange) snaps instead of morphing. The tooltip's\nembedded coordinates are regenerated by the renderer and a\nlive:updated dispatch tells the tooltip controller to re-read them,\nso it serves fresh values mid-stream. prefers-reduced-motion snaps\nevery update.\n\n**Targets**: `payload`\n\n**Events**: `poetry--charts--live:settled`, `poetry--charts--live:updated`",
+      "docstring": "The live channel: a chart rendered with live: true carries\nits {spec, frame} payload in the DOM; this controller re-renders\nclient-side (the kernel renderer, in-place attribute updates) whenever\nnew data arrives - no server round trip. Two channels feed one path:\n\n  1. Replace the payload script's JSON - exactly what a\n     turbo_stream.replace/update does. A MutationObserver picks it up.\n  2. The JS/event API: dispatch `poetry-chart:update` with\n     { detail: { data } } on the frame, or call update(data) on the\n     controller instance.\n\nUpdates animate through the shared FLIP machinery (old geometry ->\nnew, the same cross-render morph); a structure change (window growth, series\nchange) snaps instead of morphing. The tooltip's\nembedded coordinates are regenerated by the renderer and a\nlive:updated dispatch tells the tooltip controller to re-read them,\nso it serves fresh values mid-stream. prefers-reduced-motion snaps\nevery update.\n\nA chart that is also fit: true is laid out at the size the fit\ncontroller measured (its viewBox), and a resize lays it out again at\nonce through relayout.\n\n**Targets**: `payload`\n\n**Events**: `poetry--charts--live:settled`, `poetry--charts--live:updated`",
       "examples": [],
       "file": "app/javascript/poetry/charts/live_controller.js",
       "methods": [
@@ -738,7 +876,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/charts/live_controller.js",
-          "line": 37
+          "line": 41
         },
         {
           "name": "disconnect",
@@ -750,7 +888,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/charts/live_controller.js",
-          "line": 46
+          "line": 50
         },
         {
           "name": "receive",
@@ -770,7 +908,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/charts/live_controller.js",
-          "line": 59
+          "line": 63
         },
         {
           "name": "setWindow",
@@ -790,7 +928,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/charts/live_controller.js",
-          "line": 70
+          "line": 74
         },
         {
           "name": "toggleSeries",
@@ -810,7 +948,27 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/charts/live_controller.js",
-          "line": 89
+          "line": 93
+        },
+        {
+          "name": "relayout",
+          "scope": "instance",
+          "group": null,
+          "signature": "relayout(size)",
+          "docstring": "Lays the current payload out again at once, at a fit: true chart's\nnew size: an update in flight stops where it is, since a resize\nnever tweens.",
+          "params": [
+            {
+              "name": "}",
+              "types": [
+                "{ width: number, height: number "
+              ],
+              "text": "size - the measured size, in whole pixels"
+            }
+          ],
+          "return": null,
+          "examples": [],
+          "file": "app/javascript/poetry/charts/live_controller.js",
+          "line": 122
         },
         {
           "name": "update",
@@ -830,7 +988,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/charts/live_controller.js",
-          "line": 118
+          "line": 140
         }
       ],
       "constants": []
@@ -839,7 +997,7 @@
       "path": "poetry--charts--motion",
       "type": "controller",
       "superclass": null,
-      "docstring": "The chart motion engine: the JS half of the entrance tier plus\nthe cross-render morph. Cartesian + radar entrances are pure CSS (the\nmotion stylesheet); this controller adds what CSS cannot do - the polar\nfan-out and the FLIP morph between server renders - and stamps a\ndata-motion lifecycle attribute (\"entrance\" / \"morph\" -> \"settled\") on\nthe SVG so tests and hosts can observe the engine.\n\nENTRANCE. The fan-out is a step accumulator: every sector's\nangular width interpolates 0 -> final\nsimultaneously, re-accumulated end-to-end each frame from the group's\nfirst startAngle, with the FINAL-geometry gaps preserved as constant\npadding. Sectors carry their server-computed params in\ndata-motion-sector and their sweep group in data-motion-group (pie: one\ngroup per ring; radial: one per band). Mid-sweep paths are plain\nsectors; the exact server d (corner rounding included) is restored on\nthe final frame.\n\nMORPH. Charts with a stable id keep their last geometry in a\nmodule registry when they disconnect; when a same-id chart connects\nwithin the freshness window (any same-context DOM swap - Turbo Drive /\nFrames / Streams / morph), the new render starts FROM the old geometry\nand tweens to its own via the shared FLIP machinery (motion/flip.js -\nthe live tier rides the same module). Any structure change\naborts the morph and the normal entrance replays instead - added or\nremoved data never morphs.\n\nprefers-reduced-motion (or animate: false) settles immediately - the\nserver-rendered chart is already the finished state.\n\n**Events**: `poetry--charts--motion:settled`",
+      "docstring": "The chart motion engine: the JS half of the entrance tier plus\nthe cross-render morph. Cartesian + radar entrances are pure CSS (the\nmotion stylesheet); this controller adds what CSS cannot do - the polar\nfan-out and the FLIP morph between server renders - and stamps a\ndata-motion lifecycle attribute (\"entrance\" / \"morph\" -> \"settled\") on\nthe SVG so tests and hosts can observe the engine.\n\nENTRANCE. The fan-out is a step accumulator: every sector's\nangular width interpolates 0 -> final\nsimultaneously, re-accumulated end-to-end each frame from the group's\nfirst startAngle, with the FINAL-geometry gaps preserved as constant\npadding. Sectors carry their server-computed params in\ndata-motion-sector and their sweep group in data-motion-group (pie: one\ngroup per ring; radial: one per band). Mid-sweep paths are plain\nsectors; the exact server d (corner rounding included) is restored on\nthe final frame.\n\nMORPH. Charts with a stable id keep their last geometry in a\nmodule registry when they disconnect; when a same-id chart connects\nwithin the freshness window (any same-context DOM swap - Turbo Drive /\nFrames / Streams / morph), the new render starts FROM the old geometry\nand tweens to its own via the shared FLIP machinery (motion/flip.js -\nthe live tier rides the same module). Any structure change\naborts the morph and the normal entrance replays instead - added or\nremoved data never morphs.\n\nprefers-reduced-motion (or animate: false) settles immediately - the\nserver-rendered chart is already the finished state.\n\nFIT. A fit: true chart is laid out again in the browser at its\nmeasured size, so the entrance waits for that first layout (the SVG's\ndata-fit turns from pending to fitted; the motion stylesheet holds\nthe CSS entrance until then): it runs once, at the fitted size, and\nnever on the server's first layout. A later resize leaves a CSS\nentrance running - it follows the new geometry - and ends a morph in\nflight on the new layout; it never replays anything.\n\n**Events**: `poetry--charts--motion:settled`",
       "examples": [],
       "file": "app/javascript/poetry/charts/motion_controller.js",
       "methods": [
@@ -853,7 +1011,19 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/charts/motion_controller.js",
-          "line": 56
+          "line": 64
+        },
+        {
+          "name": "fitted",
+          "scope": "instance",
+          "group": null,
+          "signature": "fitted()",
+          "docstring": "The fit controller's fitted action: the chart was laid out at its\nmeasured size. The first layout starts the entrance that waited for\nit; a later one ends a morph in flight, whose end state was the old\nsize's.",
+          "params": [],
+          "return": null,
+          "examples": [],
+          "file": "app/javascript/poetry/charts/motion_controller.js",
+          "line": 92
         },
         {
           "name": "disconnect",
@@ -865,7 +1035,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/charts/motion_controller.js",
-          "line": 105
+          "line": 139
         }
       ],
       "constants": []

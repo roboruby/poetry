@@ -304,7 +304,7 @@
       "path": "Poetry::Charts::AreaChart::Component",
       "type": "class",
       "superclass": "Poetry::Core::Component",
-      "docstring": "Renders an area chart - filled trends over an ordered axis,\noptionally stacked - as server-computed SVG through the Cartesian\npipeline: the finished chart is in the initial HTML. Slots\ncompose the whole chart declaratively: grid, axes, series,\nlegend, tooltip.\n\nSeries colors ride var(--color-<key>) (the Container emission);\nper-x pixel coordinates are embedded for the tooltip controller.\n\n**Anatomy** (`data-slot` parts):\n\n- `chart-svg` - The chart canvas (<svg>) - server-computed geometry in a fixed viewBox; role=img, or the focusable role=application accessibilityLayer when the tooltip attaches\n- `chart-motion-reveal` - The entrance clipPath rect (the ported area reveal) - the motion stylesheet scales it 0 -> 1; only when animate\n- `chart-grid` - The gridline group (with_grid) - horizontal and/or vertical rules across the plot\n- `chart-cursor` - The hover cursor, hidden until the tooltip controller positions and reveals it at the active index - a vertical rule or a translucent band rect (bar charts)\n- `chart-areas` - The area-mark group - a fill path plus top-curve stroke per series, clipped by the reveal rect while animating\n- `chart-area` - One series' fill path (var(--color-<key>) or its gradient)\n- `chart-area-stroke` - One series' top-curve stroke path (the source strokes the curve, never the area outline)\n- `chart-active-dots` - The hover-marker group (with_tooltip) - pre-rendered hidden circles for every series x index\n- `chart-active-dot` - One hover marker - display=none until the tooltip controller reveals the active index's dot\n- `chart-x-axis` - The x-axis tick-label group (with_x_axis)\n- `chart-y-axis` - The y-axis tick-label group (with_y_axis)\n- `chart-coordinates` - The embedded per-index geometry payload (<script type=application/json>) the tooltip controller reads - zero chart math in the browser",
+      "docstring": "Renders an area chart - filled trends over an ordered axis,\noptionally stacked - as server-computed SVG through the Cartesian\npipeline: the finished chart is in the initial HTML. Slots\ncompose the whole chart declaratively: grid, axes, series,\nlegend, tooltip.\n\nSeries colors ride var(--color-<key>) (the Container emission);\nper-x pixel coordinates are embedded for the tooltip controller.\n\n**Anatomy** (`data-slot` parts):\n\n- `chart-svg` - The chart canvas (<svg>) - server-computed geometry in a fixed viewBox (fit: true lays it out again at its measured size); role=img, or the focusable role=application accessibilityLayer when the tooltip attaches\n- `chart-motion-reveal` - The entrance clipPath rect (the ported area reveal) - the motion stylesheet scales it 0 -> 1; only when animate\n- `chart-grid` - The gridline group (with_grid) - horizontal and/or vertical rules across the plot\n- `chart-cursor` - The hover cursor, hidden until the tooltip controller positions and reveals it at the active index - a vertical rule or a translucent band rect (bar charts)\n- `chart-areas` - The area-mark group - a fill path plus top-curve stroke per series, clipped by the reveal rect while animating\n- `chart-area` - One series' fill path (var(--color-<key>) or its gradient)\n- `chart-area-stroke` - One series' top-curve stroke path (the source strokes the curve, never the area outline)\n- `chart-active-dots` - The hover-marker group (with_tooltip) - pre-rendered hidden circles for every series x index\n- `chart-active-dot` - One hover marker - display=none until the tooltip controller reveals the active index's dot\n- `chart-x-axis` - The x-axis tick-label group (with_x_axis)\n- `chart-y-axis` - The y-axis tick-label group (with_y_axis)\n- `chart-coordinates` - The embedded per-index geometry payload (<script type=application/json>) the tooltip controller reads - zero chart math in the browser",
       "examples": [
         {
           "title": "Two stacked series with a formatted month axis",
@@ -328,7 +328,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/area_chart/component.rb",
-          "line": 112
+          "line": 121
         },
         {
           "name": "config",
@@ -345,7 +345,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/area_chart/component.rb",
-          "line": 48
+          "line": 52
         },
         {
           "name": "data",
@@ -362,7 +362,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/area_chart/component.rb",
-          "line": 46
+          "line": 50
         },
         {
           "name": "height",
@@ -379,7 +379,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/area_chart/component.rb",
-          "line": 55
+          "line": 59
         },
         {
           "name": "id",
@@ -396,7 +396,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/area_chart/component.rb",
-          "line": 51
+          "line": 55
         },
         {
           "name": "label",
@@ -413,7 +413,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/area_chart/component.rb",
-          "line": 60
+          "line": 64
         },
         {
           "name": "margin",
@@ -430,7 +430,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/area_chart/component.rb",
-          "line": 56
+          "line": 60
         },
         {
           "name": "offset",
@@ -447,7 +447,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/area_chart/component.rb",
-          "line": 58
+          "line": 62
         },
         {
           "name": "width",
@@ -464,7 +464,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/area_chart/component.rb",
-          "line": 53
+          "line": 57
         },
         {
           "name": "with_area",
@@ -481,7 +481,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/area_chart/component.rb",
-          "line": 112
+          "line": 121
         }
       ],
       "constants": [
@@ -497,8 +497,8 @@
         },
         {
           "name": "CONTROLLER",
-          "value": "\"poetry--charts--live\"",
-          "docstring": "The live controller's full-string identifier."
+          "value": "\"poetry--charts--fit\"",
+          "docstring": "The fit controller's full-string identifier."
         },
         {
           "name": "EASINGS",
@@ -560,7 +560,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/area_chart/component.rb",
-          "line": 44
+          "line": 48
         },
         {
           "name": "fill_opacity",
@@ -577,7 +577,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/area_chart/component.rb",
-          "line": 44
+          "line": 48
         },
         {
           "name": "gradient",
@@ -594,7 +594,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/area_chart/component.rb",
-          "line": 44
+          "line": 48
         },
         {
           "name": "key",
@@ -611,7 +611,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/area_chart/component.rb",
-          "line": 44
+          "line": 48
         },
         {
           "name": "stack",
@@ -628,7 +628,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/area_chart/component.rb",
-          "line": 44
+          "line": 48
         },
         {
           "name": "stroke_width",
@@ -645,7 +645,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/area_chart/component.rb",
-          "line": 44
+          "line": 48
         }
       ],
       "constants": []
@@ -753,7 +753,7 @@
       "path": "Poetry::Charts::BarChart::Component",
       "type": "class",
       "superclass": "Poetry::Core::Component",
-      "docstring": "Renders a bar chart, vertical columns by default\n(orientation: :horizontal flips them): band-scale positioning - a\n10% category gap trims each side of the band, a 4px gap separates\nside-by-side groups, stacked bars share a slot. Rounded corners\nare per-corner (radius: 8 or [tl, tr, br, bl] - stacked segments\nround only their outer edge), negatives drop below the zero\nbaseline, and per-cell fills come from a data key or a guarded\nproc (sign-based coloring).\n\n**Anatomy** (`data-slot` parts):\n\n- `chart-svg` - The chart canvas (<svg>) - server-computed geometry in a fixed viewBox; role=img, or the focusable role=application accessibilityLayer when the tooltip attaches\n- `chart-grid` - The gridline group (with_grid) - horizontal and/or vertical rules across the plot\n- `chart-cursor` - The hover cursor, hidden until the tooltip controller positions and reveals it at the active index - a vertical rule or a translucent band rect (bar charts)\n- `chart-bars` - The bar-mark group wrapping every series\n- `chart-bar-series` - One series' bar group\n- `chart-bar` - One bar cell (a per-corner rounded-rect path)\n- `chart-labels` - One series' value-label group (labels: true)\n- `chart-x-axis` - The x-axis tick-label group (with_x_axis)\n- `chart-y-axis` - The y-axis tick-label group (with_y_axis)\n- `chart-coordinates` - The embedded per-index geometry payload (<script type=application/json>) the tooltip controller reads - zero chart math in the browser",
+      "docstring": "Renders a bar chart, vertical columns by default\n(orientation: :horizontal flips them): band-scale positioning - a\n10% category gap trims each side of the band, a 4px gap separates\nside-by-side groups, stacked bars share a slot. Rounded corners\nare per-corner (radius: 8 or [tl, tr, br, bl] - stacked segments\nround only their outer edge), negatives drop below the zero\nbaseline, and per-cell fills come from a data key or a guarded\nproc (sign-based coloring).\n\n**Anatomy** (`data-slot` parts):\n\n- `chart-svg` - The chart canvas (<svg>) - server-computed geometry in a fixed viewBox (fit: true lays it out again at its measured size); role=img, or the focusable role=application accessibilityLayer when the tooltip attaches\n- `chart-grid` - The gridline group (with_grid) - horizontal and/or vertical rules across the plot\n- `chart-cursor` - The hover cursor, hidden until the tooltip controller positions and reveals it at the active index - a vertical rule or a translucent band rect (bar charts)\n- `chart-bars` - The bar-mark group wrapping every series\n- `chart-bar-series` - One series' bar group\n- `chart-bar` - One bar cell (a per-corner rounded-rect path)\n- `chart-labels` - One series' value-label group (labels: true)\n- `chart-x-axis` - The x-axis tick-label group (with_x_axis)\n- `chart-y-axis` - The y-axis tick-label group (with_y_axis)\n- `chart-coordinates` - The embedded per-index geometry payload (<script type=application/json>) the tooltip controller reads - zero chart math in the browser",
       "examples": [
         {
           "title": "Columns with rounded corners",
@@ -772,7 +772,7 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/charts/bar_chart/component.rb",
-          "line": 140
+          "line": 149
         },
         {
           "name": "bar_category_gap",
@@ -789,7 +789,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/bar_chart/component.rb",
-          "line": 69
+          "line": 74
         },
         {
           "name": "bar_gap",
@@ -806,7 +806,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/bar_chart/component.rb",
-          "line": 68
+          "line": 73
         },
         {
           "name": "bars",
@@ -823,7 +823,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/bar_chart/component.rb",
-          "line": 123
+          "line": 132
         },
         {
           "name": "config",
@@ -840,7 +840,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/bar_chart/component.rb",
-          "line": 51
+          "line": 55
         },
         {
           "name": "data",
@@ -857,7 +857,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/bar_chart/component.rb",
-          "line": 49
+          "line": 53
         },
         {
           "name": "height",
@@ -874,7 +874,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/bar_chart/component.rb",
-          "line": 58
+          "line": 62
         },
         {
           "name": "id",
@@ -891,7 +891,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/bar_chart/component.rb",
-          "line": 54
+          "line": 58
         },
         {
           "name": "label",
@@ -908,7 +908,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/bar_chart/component.rb",
-          "line": 63
+          "line": 67
         },
         {
           "name": "margin",
@@ -925,7 +925,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/bar_chart/component.rb",
-          "line": 59
+          "line": 63
         },
         {
           "name": "offset",
@@ -942,7 +942,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/bar_chart/component.rb",
-          "line": 61
+          "line": 65
         },
         {
           "name": "orientation",
@@ -959,7 +959,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/bar_chart/component.rb",
-          "line": 72
+          "line": 77
         },
         {
           "name": "width",
@@ -976,7 +976,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/bar_chart/component.rb",
-          "line": 56
+          "line": 60
         },
         {
           "name": "with_bar",
@@ -993,7 +993,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/bar_chart/component.rb",
-          "line": 123
+          "line": 132
         }
       ],
       "constants": [
@@ -1019,8 +1019,8 @@
         },
         {
           "name": "CONTROLLER",
-          "value": "\"poetry--charts--live\"",
-          "docstring": "The live controller's full-string identifier."
+          "value": "\"poetry--charts--fit\"",
+          "docstring": "The fit controller's full-string identifier."
         },
         {
           "name": "EASINGS",
@@ -1077,7 +1077,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/bar_chart/component.rb",
-          "line": 43
+          "line": 47
         },
         {
           "name": "cell_fill",
@@ -1094,7 +1094,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/bar_chart/component.rb",
-          "line": 43
+          "line": 47
         },
         {
           "name": "color_key",
@@ -1111,7 +1111,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/bar_chart/component.rb",
-          "line": 43
+          "line": 47
         },
         {
           "name": "error_key",
@@ -1128,7 +1128,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/bar_chart/component.rb",
-          "line": 43
+          "line": 47
         },
         {
           "name": "error_width",
@@ -1145,7 +1145,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/bar_chart/component.rb",
-          "line": 43
+          "line": 47
         },
         {
           "name": "key",
@@ -1162,7 +1162,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/bar_chart/component.rb",
-          "line": 43
+          "line": 47
         },
         {
           "name": "label_key",
@@ -1179,7 +1179,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/bar_chart/component.rb",
-          "line": 43
+          "line": 47
         },
         {
           "name": "labels",
@@ -1196,7 +1196,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/bar_chart/component.rb",
-          "line": 43
+          "line": 47
         },
         {
           "name": "radius",
@@ -1213,7 +1213,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/bar_chart/component.rb",
-          "line": 43
+          "line": 47
         },
         {
           "name": "stack",
@@ -1230,7 +1230,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/bar_chart/component.rb",
-          "line": 43
+          "line": 47
         },
         {
           "name": "stack_or_self",
@@ -1242,7 +1242,7 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/charts/bar_chart/component.rb",
-          "line": 46
+          "line": 50
         },
         {
           "name": "stroke_width",
@@ -1259,7 +1259,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/bar_chart/component.rb",
-          "line": 43
+          "line": 47
         }
       ],
       "constants": []
@@ -3134,6 +3134,58 @@
       ],
       "file": "lib/poetry/charts/engine.rb",
       "methods": [],
+      "constants": []
+    },
+    {
+      "path": "Poetry::Charts::Fit",
+      "type": "module",
+      "superclass": null,
+      "docstring": "Fit mode: a chart that opts in with `fit: true` is drawn by the\nserver exactly as without it - the finished SVG in the first paint,\nscaled to its frame, which is what a page without JavaScript keeps -\nand laid out again in the browser at the size its SVG measures, when\nthe fit controller connects and whenever the frame resizes. The\nviewBox becomes the measured size, so one SVG unit is one CSS pixel\nand the 12-unit tick text draws at 12 pixels in a phone-width card.\nThe layout runs through live mode's renderer and its {spec, frame}\npayload: fit is the second declared use of client-side geometry,\nbeside live mode.\n\nWhat the measured size changes, the browser works out again: the\nplot, the scales and every mark, the value labels, the hover cursor,\nthe area's entrance reveal, the tooltip's coordinates, and the\nhorizontal bar chart's category strip (which may take 40% of the\nwidth, so its margin and its labels' ellipsis follow the width).\nWhat the size does not change rides the payload as the server made\nit: a tick's value comes from the data's domain and the tick count\nand a category from its row, so the text a tick_formatter: writes\ntravels as text, which is why fit allows formatters where live mode\ncannot. The room the line and area charts keep for their end labels\nis counted in SVG units, which fit makes pixels, so it holds at any\nsize; the engine thins no ticks at any size.\n\nScope (declared): error bars, reference marks, the brush and zoom\nare not laid out again in the browser, and a fit: chart with any of\nthem raises a teaching error at render. Live and fit together lay\nevery live update out at the measured size.\n\nThe frame (the chart container) keeps its 16:9 ratio with a 200\npixel floor on its height, no wider than its container (the floor\nwould otherwise carry across the ratio into a 356 pixel minimum\nwidth), and a fit: chart hands its class: to the frame, so a host's\nclass sizes it and overrides all three.\n\nInclude it after Poetry::Charts::Live: it reads Live's payload and\nadds its own knobs to the frame envelope.",
+      "examples": [],
+      "file": "app/components/poetry/charts/fit.rb",
+      "methods": [
+        {
+          "name": "included",
+          "scope": "class",
+          "group": null,
+          "signature": "included(base)",
+          "docstring": "Declares the fit wiring on the including chart: registration, the\npayload target, the tooltip re-read and the entrance's wait for\nthe first layout.",
+          "params": [],
+          "return": null,
+          "examples": [],
+          "file": "app/components/poetry/charts/fit.rb",
+          "line": 49
+        }
+      ],
+      "constants": [
+        {
+          "name": "CONTROLLER",
+          "value": "\"poetry--charts--fit\"",
+          "docstring": "The fit controller's full-string identifier."
+        }
+      ]
+    },
+    {
+      "path": "Poetry::Charts::Fit::ClassMethods",
+      "type": "module",
+      "superclass": null,
+      "docstring": "The class-level macro families call to opt into fit mode.",
+      "examples": [],
+      "file": "app/components/poetry/charts/fit.rb",
+      "methods": [
+        {
+          "name": "fit_option",
+          "scope": "instance",
+          "group": null,
+          "signature": "fit_option",
+          "docstring": "Declares the fit: option.",
+          "params": [],
+          "return": null,
+          "examples": [],
+          "file": "app/components/poetry/charts/fit.rb",
+          "line": 73
+        }
+      ],
       "constants": []
     },
     {
@@ -5302,7 +5354,7 @@
       "path": "Poetry::Charts::LineChart::Component",
       "type": "class",
       "superclass": "Poetry::Core::Component",
-      "docstring": "Renders a line chart - one stroked curve per series, no fills -\nthrough the cartesian pipeline. Adds dot variants (solid\nseries-colored dots, hollow ones, or per-point colors read from a\ndata key), value labels stamped above the points, and error\nwhiskers.\n\n**Anatomy** (`data-slot` parts):\n\n- `chart-svg` - The chart canvas (<svg>) - server-computed geometry in a fixed viewBox; role=img, or the focusable role=application accessibilityLayer when the tooltip attaches\n- `chart-grid` - The gridline group (with_grid) - horizontal and/or vertical rules across the plot\n- `chart-cursor` - The hover cursor, hidden until the tooltip controller positions and reveals it at the active index - a vertical rule or a translucent band rect (bar charts)\n- `chart-lines` - The line-mark group - each series' curve plus its companion marks\n- `chart-line` - One series' stroked curve - pathLength=1 when animating so the dash draw-in needs no measurement\n- `chart-dots` - One series' point-dot group (dots: true)\n- `chart-dot` - One point dot (<circle>) - solid in its color, or with dot_style: :hollow a ring of it, as wide as the line, around the background\n- `chart-error-bars` - One series' error-whisker group (error_key:) - cap-stem-cap paths in the foreground color\n- `chart-labels` - One series' value-label group (labels: true)\n- `chart-reference` - The reference-mark group (with_reference_line/_area/_dot), painted above the series\n- `chart-active-dots` - The hover-marker group (with_tooltip) - pre-rendered hidden circles for every series x index\n- `chart-active-dot` - One hover marker - display=none until the tooltip controller reveals the active index's dot\n- `chart-x-axis` - The x-axis tick-label group (with_x_axis)\n- `chart-coordinates` - The embedded per-index geometry payload (<script type=application/json>) the tooltip controller reads - zero chart math in the browser",
+      "docstring": "Renders a line chart - one stroked curve per series, no fills -\nthrough the cartesian pipeline. Adds dot variants (solid\nseries-colored dots, hollow ones, or per-point colors read from a\ndata key), value labels stamped above the points, and error\nwhiskers.\n\n**Anatomy** (`data-slot` parts):\n\n- `chart-svg` - The chart canvas (<svg>) - server-computed geometry in a fixed viewBox (fit: true lays it out again at its measured size); role=img, or the focusable role=application accessibilityLayer when the tooltip attaches\n- `chart-grid` - The gridline group (with_grid) - horizontal and/or vertical rules across the plot\n- `chart-cursor` - The hover cursor, hidden until the tooltip controller positions and reveals it at the active index - a vertical rule or a translucent band rect (bar charts)\n- `chart-lines` - The line-mark group - each series' curve plus its companion marks\n- `chart-line` - One series' stroked curve - pathLength=1 when animating so the dash draw-in needs no measurement\n- `chart-dots` - One series' point-dot group (dots: true)\n- `chart-dot` - One point dot (<circle>) - solid in its color, or with dot_style: :hollow a ring of it, as wide as the line, around the background\n- `chart-error-bars` - One series' error-whisker group (error_key:) - cap-stem-cap paths in the foreground color\n- `chart-labels` - One series' value-label group (labels: true)\n- `chart-reference` - The reference-mark group (with_reference_line/_area/_dot), painted above the series\n- `chart-active-dots` - The hover-marker group (with_tooltip) - pre-rendered hidden circles for every series x index\n- `chart-active-dot` - One hover marker - display=none until the tooltip controller reveals the active index's dot\n- `chart-x-axis` - The x-axis tick-label group (with_x_axis)\n- `chart-coordinates` - The embedded per-index geometry payload (<script type=application/json>) the tooltip controller reads - zero chart math in the browser",
       "examples": [
         {
           "title": "Two series over a formatted month axis",
@@ -5326,7 +5378,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/line_chart/component.rb",
-          "line": 59
+          "line": 63
         },
         {
           "name": "data",
@@ -5343,7 +5395,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/line_chart/component.rb",
-          "line": 57
+          "line": 61
         },
         {
           "name": "height",
@@ -5360,7 +5412,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/line_chart/component.rb",
-          "line": 66
+          "line": 70
         },
         {
           "name": "id",
@@ -5377,7 +5429,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/line_chart/component.rb",
-          "line": 62
+          "line": 66
         },
         {
           "name": "label",
@@ -5394,7 +5446,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/line_chart/component.rb",
-          "line": 69
+          "line": 73
         },
         {
           "name": "lines",
@@ -5411,7 +5463,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/line_chart/component.rb",
-          "line": 124
+          "line": 133
         },
         {
           "name": "margin",
@@ -5428,7 +5480,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/line_chart/component.rb",
-          "line": 67
+          "line": 71
         },
         {
           "name": "width",
@@ -5445,7 +5497,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/line_chart/component.rb",
-          "line": 64
+          "line": 68
         },
         {
           "name": "with_line",
@@ -5462,7 +5514,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/line_chart/component.rb",
-          "line": 124
+          "line": 133
         }
       ],
       "constants": [
@@ -5478,8 +5530,8 @@
         },
         {
           "name": "CONTROLLER",
-          "value": "\"poetry--charts--live\"",
-          "docstring": "The live controller's full-string identifier."
+          "value": "\"poetry--charts--fit\"",
+          "docstring": "The fit controller's full-string identifier."
         },
         {
           "name": "DOT_STYLES",
@@ -5546,7 +5598,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/line_chart/component.rb",
-          "line": 47
+          "line": 51
         },
         {
           "name": "dot_color_key",
@@ -5563,7 +5615,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/line_chart/component.rb",
-          "line": 47
+          "line": 51
         },
         {
           "name": "dot_radius",
@@ -5580,7 +5632,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/line_chart/component.rb",
-          "line": 47
+          "line": 51
         },
         {
           "name": "dot_style",
@@ -5597,7 +5649,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/line_chart/component.rb",
-          "line": 47
+          "line": 51
         },
         {
           "name": "dots",
@@ -5614,7 +5666,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/line_chart/component.rb",
-          "line": 47
+          "line": 51
         },
         {
           "name": "error_key",
@@ -5631,7 +5683,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/line_chart/component.rb",
-          "line": 47
+          "line": 51
         },
         {
           "name": "error_width",
@@ -5648,7 +5700,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/line_chart/component.rb",
-          "line": 47
+          "line": 51
         },
         {
           "name": "initialize",
@@ -5673,7 +5725,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/line_chart/component.rb",
-          "line": 51
+          "line": 55
         },
         {
           "name": "key",
@@ -5690,7 +5742,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/line_chart/component.rb",
-          "line": 47
+          "line": 51
         },
         {
           "name": "labels",
@@ -5707,7 +5759,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/line_chart/component.rb",
-          "line": 47
+          "line": 51
         },
         {
           "name": "stack",
@@ -5719,7 +5771,7 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/charts/line_chart/component.rb",
-          "line": 54
+          "line": 58
         },
         {
           "name": "stroke_width",
@@ -5736,7 +5788,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/line_chart/component.rb",
-          "line": 47
+          "line": 51
         }
       ],
       "constants": []
@@ -5755,7 +5807,7 @@
       "path": "Poetry::Charts::Live",
       "type": "module",
       "superclass": null,
-      "docstring": "Live mode: a chart that opts in with `live: true` embeds a\n{spec, frame} payload the client renderer recomputes geometry from\nwhen data changes too often to round-trip to the server. `spec` is\nthe FROZEN spec v1 built by the same Poetry::Charts::Spec the\nadapter seam uses (the spec stays closed); `frame` is a PRIVATE engine\nenvelope carrying the geometry-affecting knobs the spec deliberately\nomits. Everything else about the chart stays server-rendered.\n\nLive charts cannot carry Ruby lambdas to the browser: tick\nformatters and label slots raise a teaching error - format data\nhost-side (pre-formatted category strings) instead.",
+      "docstring": "Live mode: a chart that opts in with `live: true` embeds a\n{spec, frame} payload the client renderer recomputes geometry from\nwhen data changes too often to round-trip to the server. `spec` is\nthe FROZEN spec v1 built by the same Poetry::Charts::Spec the\nadapter seam uses (the spec stays closed); `frame` is a PRIVATE engine\nenvelope carrying the geometry-affecting knobs the spec deliberately\nomits. Everything else about the chart stays server-rendered.\n\nLive charts cannot carry Ruby lambdas to the browser: tick\nformatters and label slots raise a teaching error - format data\nhost-side (pre-formatted category strings) instead.\n\nThe payload also serves fit mode (Poetry::Charts::Fit), the\nrenderer's second declared use: the same chart laid out again at\nits measured size. Its checks are its own; the ones below are live's.",
       "examples": [],
       "file": "app/components/poetry/charts/live.rb",
       "methods": [
@@ -5769,7 +5821,7 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/charts/live.rb",
-          "line": 21
+          "line": 25
         }
       ],
       "constants": [
@@ -5823,7 +5875,7 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/charts/live.rb",
-          "line": 107
+          "line": 111
         }
       ],
       "constants": []

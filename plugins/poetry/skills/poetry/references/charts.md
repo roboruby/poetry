@@ -38,6 +38,7 @@ Class: Poetry::Charts::AreaChart::Component - BEM block `poetry-charts-area_char
 - `animation_easing:` (symbol) - default "ease" - Animation easing keyword (see EASINGS).
 - `config:` () - required - The series config - key => { label:, color: } - naming and coloring every series.
 - `data:` () - required - The rows to plot: an array of hashes, one per x category.
+- `fit:` (boolean) - default false - Lays the chart out again in the browser at the size its frame measures, when it connects and on every resize, so tick text stays 12px at any width; the server's chart is the first paint and what a page without JavaScript shows. The frame keeps 16:9 with a 200px floor, and the chart's class: lands on the frame to size it. Tick formatters and value labels work; error bars, reference marks, the brush and zoom raise.
 - `height:` (integer) - default 360 - ViewBox height in pixels.
 - `id:` (string) - Explicit DOM id token, stable across renders; otherwise the chart gets a unique per-render id.
 - `label:` (string) - Accessible name for the chart SVG; defaults to one built from the configured series.
@@ -58,8 +59,8 @@ Slots: reference_lines (many; with_reference_line keywords: x:, y:, label:, stro
 - PART `chart-zoom-button-box` - A zoom button's square
 - PART `chart-zoom-button-icon` - A zoom button's drawing
 - PART `chart-window-status` - The live region that says the range after a move made without a drag (a brush or zoom: true), read by a screen reader only
-- PART `chart-live-payload` - The embedded {spec, frame} JSON the live renderer recomputes geometry from
-- PART `chart-svg` - The chart canvas (<svg>) - server-computed geometry in a fixed viewBox; role=img, or the focusable role=application accessibilityLayer when the tooltip attaches | states: data-animate (present when animate (the default) - the motion stylesheet and controller key the entrance off it); data-motion=entrance|morph|settled (runtime - the motion rig stamps the animation lifecycle (entrance/morph, then settled)) | vars: --poetry-motion-duration (the entrance/morph duration (animation_duration, ms)); --poetry-motion-easing (the animation easing keyword (animation_easing)); --poetry-motion-delay (the pre-animation hold (animation_begin, ms))
+- PART `chart-live-payload` - The embedded {spec, frame} JSON the live renderer recomputes geometry from (live: true or fit: true)
+- PART `chart-svg` - The chart canvas (<svg>) - server-computed geometry in a fixed viewBox (fit: true lays it out again at its measured size); role=img, or the focusable role=application accessibilityLayer when the tooltip attaches | states: data-animate (present when animate (the default) - the motion stylesheet and controller key the entrance off it); data-fit=pending|fitted (fit: true - pending as the server draws it; the fit controller stamps fitted at runtime once it has laid the chart out at the size it measures (the entrance waits for it)); data-motion=entrance|morph|settled (runtime - the motion rig stamps the animation lifecycle (entrance/morph, then settled)) | vars: --poetry-motion-duration (the entrance/morph duration (animation_duration, ms)); --poetry-motion-easing (the animation easing keyword (animation_easing)); --poetry-motion-delay (the pre-animation hold (animation_begin, ms))
 - PART `chart-motion-reveal` - The entrance clipPath rect (the ported area reveal) - the motion stylesheet scales it 0 -> 1; only when animate
 - PART `chart-grid` - The gridline group (with_grid) - horizontal and/or vertical rules across the plot
 - PART `chart-cursor` - The hover cursor, hidden until the tooltip controller positions and reveals it at the active index - a vertical rule or a translucent band rect (bar charts)
@@ -71,11 +72,11 @@ Slots: reference_lines (many; with_reference_line keywords: x:, y:, label:, stro
 - PART `chart-x-axis` - The x-axis tick-label group (with_x_axis)
 - PART `chart-y-axis` - The y-axis tick-label group (with_y_axis)
 - PART `chart-coordinates` - The embedded per-index geometry payload (<script type=application/json>) the tooltip controller reads - zero chart math in the browser
-- WIRING frame: `poetry--charts--tooltip` (if tooltip?) registers; values sync (if) | `poetry--charts--motion` (if animate?) registers | `poetry--charts--live` (if live?) registers; actions receive on poetry-chart:update | `poetry--charts--tooltip` (if) actions refresh on poetry--charts--live:updated | `poetry--charts--window` (if window_features?) registers; values zoom, plot, brush (if), range_text, showing_text | `poetry--charts--tooltip` (if tooltip?) values follow_pointer (if tooltip_follows_pointer?)
+- WIRING frame: `poetry--charts--tooltip` (if tooltip?) registers; values sync (if) | `poetry--charts--motion` (if animate?) registers | `poetry--charts--live` (if live?) registers; actions receive on poetry-chart:update | `poetry--charts--tooltip` (if) actions refresh on poetry--charts--live:updated | `poetry--charts--window` (if window_features?) registers; values zoom, plot, brush (if), range_text, showing_text | `poetry--charts--fit` (if fit?) registers | `poetry--charts--tooltip` (if) actions refresh on poetry--charts--fit:fitted | `poetry--charts--motion` (if) actions fitted on poetry--charts--fit:fitted | `poetry--charts--tooltip` (if tooltip?) values follow_pointer (if tooltip_follows_pointer?)
 - WIRING svg: `poetry--charts--tooltip` (if tooltip?) actions move on pointermove, leave on pointerleave, focus on focus, blur on blur, keydown on keydown; targets svg | `poetry--charts--window` (if zoom?) actions startZoom on pointerdown, reset on dblclick
 - WIRING coordinates: `poetry--charts--tooltip` (if tooltip?) targets data
 - WIRING tooltip_layer: `poetry--charts--tooltip` (if tooltip?) targets tooltip
-- WIRING live_payload: `poetry--charts--live` targets payload
+- WIRING live_payload: `poetry--charts--live` (if live?) targets payload | `poetry--charts--fit` (if fit?) targets payload
 - WIRING brush: `poetry--charts--window` (if) actions startBrush on pointerdown, brushKey on keydown
 - WIRING zoom_button: `poetry--charts--window` (if zoom?) actions zoom on click, zoomKey on keydown
 - BEHAVIOR entrance_animation (on frame) - Animates the chart in toward its server-computed geometry; reduced motion shows it finished.
@@ -85,6 +86,7 @@ Slots: reference_lines (many; with_reference_line keywords: x:, y:, label:, stro
 - RULE: gradient: true on an area gets the source's 5%/95% fade fill.
 - RULE: Charts render complete on the server; the tooltip layer attaches separately.
 - RULE: Entrance animation is on by default (source parity); animate: false for a static chart. Reduced-motion users always get the finished chart.
+- RULE: fit: true lays the chart out at its frame's measured size in the browser, so tick text stays 12px on a phone; class: then sizes the frame. Not with error bars, reference marks, with_brush or zoom:.
 
 ## bar_chart (`poetry_bar_chart`)
 
@@ -99,6 +101,7 @@ Class: Poetry::Charts::BarChart::Component - BEM block `poetry-charts-bar_chart`
 - `bar_gap:` (integer) - default 4 - Pixels between side-by-side bars inside one category band.
 - `config:` () - required - The series config - key => { label:, color: } - naming and coloring every series.
 - `data:` () - required - The rows to plot: an array of hashes, one per category.
+- `fit:` (boolean) - default false - Lays the chart out again in the browser at the size its frame measures, when it connects and on every resize, so tick text stays 12px at any width; the server's chart is the first paint and what a page without JavaScript shows. The frame keeps 16:9 with a 200px floor, and the chart's class: lands on the frame to size it. Tick formatters and value labels work; error bars, reference marks, the brush and zoom raise.
 - `height:` (integer) - default 360 - ViewBox height in pixels.
 - `id:` (string) - Explicit DOM id token, stable across renders; otherwise the chart gets a unique per-render id.
 - `label:` (string) - Accessible name for the chart SVG; defaults to one built from the configured series.
@@ -120,8 +123,8 @@ Slots: reference_lines (many; with_reference_line keywords: x:, y:, label:, stro
 - PART `chart-zoom-button-box` - A zoom button's square
 - PART `chart-zoom-button-icon` - A zoom button's drawing
 - PART `chart-window-status` - The live region that says the range after a move made without a drag (a brush or zoom: true), read by a screen reader only
-- PART `chart-live-payload` - The embedded {spec, frame} JSON the live renderer recomputes geometry from
-- PART `chart-svg` - The chart canvas (<svg>) - server-computed geometry in a fixed viewBox; role=img, or the focusable role=application accessibilityLayer when the tooltip attaches | states: data-animate (present when animate (the default) - the motion stylesheet and controller key the entrance off it); data-motion=entrance|morph|settled (runtime - the motion rig stamps the animation lifecycle (entrance/morph, then settled)) | vars: --poetry-motion-duration (the entrance/morph duration (animation_duration, ms)); --poetry-motion-easing (the animation easing keyword (animation_easing)); --poetry-motion-delay (the pre-animation hold (animation_begin, ms))
+- PART `chart-live-payload` - The embedded {spec, frame} JSON the live renderer recomputes geometry from (live: true or fit: true)
+- PART `chart-svg` - The chart canvas (<svg>) - server-computed geometry in a fixed viewBox (fit: true lays it out again at its measured size); role=img, or the focusable role=application accessibilityLayer when the tooltip attaches | states: data-animate (present when animate (the default) - the motion stylesheet and controller key the entrance off it); data-fit=pending|fitted (fit: true - pending as the server draws it; the fit controller stamps fitted at runtime once it has laid the chart out at the size it measures (the entrance waits for it)); data-motion=entrance|morph|settled (runtime - the motion rig stamps the animation lifecycle (entrance/morph, then settled)) | vars: --poetry-motion-duration (the entrance/morph duration (animation_duration, ms)); --poetry-motion-easing (the animation easing keyword (animation_easing)); --poetry-motion-delay (the pre-animation hold (animation_begin, ms))
 - PART `chart-grid` - The gridline group (with_grid) - horizontal and/or vertical rules across the plot
 - PART `chart-cursor` - The hover cursor, hidden until the tooltip controller positions and reveals it at the active index - a vertical rule or a translucent band rect (bar charts)
 - PART `chart-bars` - The bar-mark group wrapping every series
@@ -131,11 +134,11 @@ Slots: reference_lines (many; with_reference_line keywords: x:, y:, label:, stro
 - PART `chart-x-axis` - The x-axis tick-label group (with_x_axis)
 - PART `chart-y-axis` - The y-axis tick-label group (with_y_axis)
 - PART `chart-coordinates` - The embedded per-index geometry payload (<script type=application/json>) the tooltip controller reads - zero chart math in the browser
-- WIRING frame: `poetry--charts--tooltip` (if tooltip?) registers; values sync (if) | `poetry--charts--motion` (if animate?) registers | `poetry--charts--live` (if live?) registers; actions receive on poetry-chart:update | `poetry--charts--tooltip` (if) actions refresh on poetry--charts--live:updated | `poetry--charts--window` (if window_features?) registers; values zoom, plot, brush (if), range_text, showing_text | `poetry--charts--tooltip` (if tooltip?) values follow_pointer (if tooltip_follows_pointer?)
+- WIRING frame: `poetry--charts--tooltip` (if tooltip?) registers; values sync (if) | `poetry--charts--motion` (if animate?) registers | `poetry--charts--live` (if live?) registers; actions receive on poetry-chart:update | `poetry--charts--tooltip` (if) actions refresh on poetry--charts--live:updated | `poetry--charts--window` (if window_features?) registers; values zoom, plot, brush (if), range_text, showing_text | `poetry--charts--fit` (if fit?) registers | `poetry--charts--tooltip` (if) actions refresh on poetry--charts--fit:fitted | `poetry--charts--motion` (if) actions fitted on poetry--charts--fit:fitted | `poetry--charts--tooltip` (if tooltip?) values follow_pointer (if tooltip_follows_pointer?)
 - WIRING svg: `poetry--charts--tooltip` (if tooltip?) actions move on pointermove, leave on pointerleave, focus on focus, blur on blur, keydown on keydown; targets svg | `poetry--charts--window` (if zoom?) actions startZoom on pointerdown, reset on dblclick
 - WIRING coordinates: `poetry--charts--tooltip` (if tooltip?) targets data
 - WIRING tooltip_layer: `poetry--charts--tooltip` (if tooltip?) targets tooltip
-- WIRING live_payload: `poetry--charts--live` targets payload
+- WIRING live_payload: `poetry--charts--live` (if live?) targets payload | `poetry--charts--fit` (if fit?) targets payload
 - WIRING brush: `poetry--charts--window` (if) actions startBrush on pointerdown, brushKey on keydown
 - WIRING zoom_button: `poetry--charts--window` (if zoom?) actions zoom on click, zoomKey on keydown
 - BEHAVIOR entrance_animation (on frame) - Animates the chart in toward its server-computed geometry; reduced motion shows it finished.
@@ -145,6 +148,7 @@ Slots: reference_lines (many; with_reference_line keywords: x:, y:, label:, stro
 - RULE: cell_fill: ->(row, value) { ... } colors bars per datum (validated CSS-safe); color_key: reads a row key.
 - RULE: active_index: highlights one bar (fill-opacity 0.8 + dashed stroke - the active block look).
 - RULE: Entrance animation is on by default (source parity); animate: false for a static chart. Reduced-motion users always get the finished chart.
+- RULE: fit: true lays the chart out at its frame's measured size in the browser, so tick text stays 12px on a phone; class: then sizes the frame. Not with error bars, reference marks, with_brush or zoom:.
 
 ## composed_chart (`poetry_composed_chart`)
 
@@ -230,6 +234,7 @@ Class: Poetry::Charts::LineChart::Component - BEM block `poetry-charts-line_char
 - `animation_easing:` (symbol) - default "ease" - Animation easing keyword (see EASINGS).
 - `config:` () - required - The series config - key => { label:, color: } - naming and coloring every series.
 - `data:` () - required - The rows to plot: an array of hashes, one per x category.
+- `fit:` (boolean) - default false - Lays the chart out again in the browser at the size its frame measures, when it connects and on every resize, so tick text stays 12px at any width; the server's chart is the first paint and what a page without JavaScript shows. The frame keeps 16:9 with a 200px floor, and the chart's class: lands on the frame to size it. Tick formatters and value labels work; error bars, reference marks, the brush and zoom raise.
 - `height:` (integer) - default 360 - ViewBox height in pixels.
 - `id:` (string) - Explicit DOM id token, stable across renders; otherwise the chart gets a unique per-render id.
 - `label:` (string) - Accessible name for the chart SVG; defaults to one built from the configured series.
@@ -249,8 +254,8 @@ Slots: reference_lines (many; with_reference_line keywords: x:, y:, label:, stro
 - PART `chart-zoom-button-box` - A zoom button's square
 - PART `chart-zoom-button-icon` - A zoom button's drawing
 - PART `chart-window-status` - The live region that says the range after a move made without a drag (a brush or zoom: true), read by a screen reader only
-- PART `chart-live-payload` - The embedded {spec, frame} JSON the live renderer recomputes geometry from
-- PART `chart-svg` - The chart canvas (<svg>) - server-computed geometry in a fixed viewBox; role=img, or the focusable role=application accessibilityLayer when the tooltip attaches | states: data-animate (present when animate (the default) - the motion stylesheet and controller key the entrance off it); data-motion=entrance|morph|settled (runtime - the motion rig stamps the animation lifecycle (entrance/morph, then settled)) | vars: --poetry-motion-duration (the entrance/morph duration (animation_duration, ms)); --poetry-motion-easing (the animation easing keyword (animation_easing)); --poetry-motion-delay (the pre-animation hold (animation_begin, ms))
+- PART `chart-live-payload` - The embedded {spec, frame} JSON the live renderer recomputes geometry from (live: true or fit: true)
+- PART `chart-svg` - The chart canvas (<svg>) - server-computed geometry in a fixed viewBox (fit: true lays it out again at its measured size); role=img, or the focusable role=application accessibilityLayer when the tooltip attaches | states: data-animate (present when animate (the default) - the motion stylesheet and controller key the entrance off it); data-fit=pending|fitted (fit: true - pending as the server draws it; the fit controller stamps fitted at runtime once it has laid the chart out at the size it measures (the entrance waits for it)); data-motion=entrance|morph|settled (runtime - the motion rig stamps the animation lifecycle (entrance/morph, then settled)) | vars: --poetry-motion-duration (the entrance/morph duration (animation_duration, ms)); --poetry-motion-easing (the animation easing keyword (animation_easing)); --poetry-motion-delay (the pre-animation hold (animation_begin, ms))
 - PART `chart-grid` - The gridline group (with_grid) - horizontal and/or vertical rules across the plot
 - PART `chart-cursor` - The hover cursor, hidden until the tooltip controller positions and reveals it at the active index - a vertical rule or a translucent band rect (bar charts)
 - PART `chart-lines` - The line-mark group - each series' curve plus its companion marks
@@ -264,11 +269,11 @@ Slots: reference_lines (many; with_reference_line keywords: x:, y:, label:, stro
 - PART `chart-active-dot` - One hover marker - display=none until the tooltip controller reveals the active index's dot | states: data-key (the series key); data-index (the datum index); data-active (runtime - rides the marker while its index is the active one)
 - PART `chart-x-axis` - The x-axis tick-label group (with_x_axis)
 - PART `chart-coordinates` - The embedded per-index geometry payload (<script type=application/json>) the tooltip controller reads - zero chart math in the browser
-- WIRING frame: `poetry--charts--tooltip` (if tooltip?) registers; values sync (if) | `poetry--charts--motion` (if animate?) registers | `poetry--charts--live` (if live?) registers; actions receive on poetry-chart:update | `poetry--charts--tooltip` (if) actions refresh on poetry--charts--live:updated | `poetry--charts--window` (if window_features?) registers; values zoom, plot, brush (if), range_text, showing_text | `poetry--charts--tooltip` (if tooltip?) values follow_pointer (if tooltip_follows_pointer?)
+- WIRING frame: `poetry--charts--tooltip` (if tooltip?) registers; values sync (if) | `poetry--charts--motion` (if animate?) registers | `poetry--charts--live` (if live?) registers; actions receive on poetry-chart:update | `poetry--charts--tooltip` (if) actions refresh on poetry--charts--live:updated | `poetry--charts--window` (if window_features?) registers; values zoom, plot, brush (if), range_text, showing_text | `poetry--charts--fit` (if fit?) registers | `poetry--charts--tooltip` (if) actions refresh on poetry--charts--fit:fitted | `poetry--charts--motion` (if) actions fitted on poetry--charts--fit:fitted | `poetry--charts--tooltip` (if tooltip?) values follow_pointer (if tooltip_follows_pointer?)
 - WIRING svg: `poetry--charts--tooltip` (if tooltip?) actions move on pointermove, leave on pointerleave, focus on focus, blur on blur, keydown on keydown; targets svg | `poetry--charts--window` (if zoom?) actions startZoom on pointerdown, reset on dblclick
 - WIRING coordinates: `poetry--charts--tooltip` (if tooltip?) targets data
 - WIRING tooltip_layer: `poetry--charts--tooltip` (if tooltip?) targets tooltip
-- WIRING live_payload: `poetry--charts--live` targets payload
+- WIRING live_payload: `poetry--charts--live` (if live?) targets payload | `poetry--charts--fit` (if fit?) targets payload
 - WIRING brush: `poetry--charts--window` (if) actions startBrush on pointerdown, brushKey on keydown
 - WIRING zoom_button: `poetry--charts--window` (if zoom?) actions zoom on click, zoomKey on keydown
 - BEHAVIOR entrance_animation (on frame) - Animates the chart in toward its server-computed geometry; reduced motion shows it finished.
@@ -279,6 +284,7 @@ Slots: reference_lines (many; with_reference_line keywords: x:, y:, label:, stro
 - RULE: labels: true stamps each value above its point; give the chart margin top when using it.
 - RULE: Colors come from the config - never set stroke on a line directly.
 - RULE: Entrance animation is on by default (source parity); animate: false for a static chart. Reduced-motion users always get the finished chart.
+- RULE: fit: true lays the chart out at its frame's measured size in the browser, so tick text stays 12px on a phone; class: then sizes the frame. Not with error bars, reference marks, with_brush or zoom:.
 
 ## pie_chart (`poetry_pie_chart`)
 

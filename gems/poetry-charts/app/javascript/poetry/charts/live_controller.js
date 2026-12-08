@@ -1,5 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
-import { applyCartesian } from "@poetry/charts/live/renderer"
+import { applyCartesian, applyFit, fittedSize } from "@poetry/charts/live/renderer"
 import { captureGeometry, matchJobs, applyJobs, finishJobs } from "@poetry/charts/motion/flip"
 import { tween } from "@poetry/charts/motion/tween"
 
@@ -22,6 +22,10 @@ import { tween } from "@poetry/charts/motion/tween"
  * live:updated dispatch tells the tooltip controller to re-read them,
  * so it serves fresh values mid-stream. prefers-reduced-motion snaps
  * every update.
+ *
+ * A chart that is also fit: true is laid out at the size the fit
+ * controller measured (its viewBox), and a resize lays it out again at
+ * once through relayout.
  */
 export default class ChartLiveController extends Controller {
   // The events this controller dispatches (manifest surface;
@@ -109,6 +113,24 @@ export default class ChartLiveController extends Controller {
   }
 
   /**
+   * Lays the current payload out again at once, at a fit: true chart's
+   * new size: an update in flight stops where it is, since a resize
+   * never tweens.
+   *
+   * @param {{ width: number, height: number }} size - the measured size, in whole pixels
+   */
+  relayout(size) {
+    const tweening = this.tweening
+    this.#stop()
+    applyFit(this.element, this.#payload(), size)
+    this.dispatch("updated") // the tooltip re-reads the fresh coordinates
+    // An update cut short is over; with none in flight the motion
+    // lifecycle is not this controller's to stamp (the entrance may be
+    // running, and it keeps running).
+    if (tweening) this.#settle()
+  }
+
+  /**
    * The JS API: hosts hand over the new data rows; the payload script
    * is rewritten first (the DOM always holds current state), then
    * rendered.
@@ -145,10 +167,18 @@ export default class ChartLiveController extends Controller {
     return JSON.parse(this.payloadTarget.textContent)
   }
 
-  #render(payload, { animate = true } = {}) {
+  /** Cancels an update in flight, where it stands. */
+  #stop() {
     this.cancel?.()
+    this.tweening = false
+  }
+
+  #render(payload, { animate = true } = {}) {
+    this.#stop()
     const before = captureGeometry(this.svg)
-    applyCartesian(this.element, payload)
+    const size = fittedSize(this.svg)
+    if (size) applyFit(this.element, payload, size)
+    else applyCartesian(this.element, payload)
     this.dispatch("updated") // the tooltip re-reads the fresh coordinates
 
     if (!animate || this.#reducedMotion()) {
@@ -165,12 +195,14 @@ export default class ChartLiveController extends Controller {
 
     this.svg.setAttribute("data-motion", "morph")
     applyJobs(jobs, 0) // FLIP: start from the previous geometry
+    this.tweening = true
     this.cancel = tween({
       duration: this.#number("--poetry-motion-duration", 1500),
       easing: this.#styleVar("--poetry-motion-easing") ?? "ease",
       onFrame: (eased) => applyJobs(jobs, eased),
       onFinish: () => {
         finishJobs(jobs)
+        this.tweening = false
         this.#settle()
       },
     })

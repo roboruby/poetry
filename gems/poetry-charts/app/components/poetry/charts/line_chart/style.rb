@@ -9,6 +9,11 @@ module Poetry
         base ""
 
         element :frame, "contents"
+        # fit: true - the frame's height floor (a host's class overrides it).
+        # max-w-full: a 16:9 box carries a minimum height across its ratio
+        # into a minimum width (200px tall is 356 wide), which would push
+        # the frame past a narrower card.
+        element :fit_frame, "min-h-[200px] max-w-full"
         element :svg, "w-full min-h-0 flex-1"
         element :grid_line, "cn-chart-grid-line"
         element :tick, "cn-chart-tick"

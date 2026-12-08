@@ -39,6 +39,14 @@ const registry = new Map()
  *
  * prefers-reduced-motion (or animate: false) settles immediately - the
  * server-rendered chart is already the finished state.
+ *
+ * FIT. A fit: true chart is laid out again in the browser at its
+ * measured size, so the entrance waits for that first layout (the SVG's
+ * data-fit turns from pending to fitted; the motion stylesheet holds
+ * the CSS entrance until then): it runs once, at the fitted size, and
+ * never on the server's first layout. A later resize leaves a CSS
+ * entrance running - it follows the new geometry - and ends a morph in
+ * flight on the new layout; it never replays anything.
  */
 export default class ChartMotionController extends Controller {
   // The events this controller dispatches (manifest surface;
@@ -75,9 +83,34 @@ export default class ChartMotionController extends Controller {
     this.#start()
   }
 
+  /**
+   * The fit controller's fitted action: the chart was laid out at its
+   * measured size. The first layout starts the entrance that waited for
+   * it; a later one ends a morph in flight, whose end state was the old
+   * size's.
+   */
+  fitted() {
+    if (!this.svg) return
+    if (this.awaitingFit) {
+      this.awaitingFit = false
+      this.#start()
+    } else if (this.morphing) {
+      this.cancel?.()
+      this.cancel = null
+      this.morphing = false
+      this.#settle()
+    }
+  }
+
   #start() {
     if (!this.svg.hasAttribute("data-animate") || this.#reducedMotion()) {
       this.#settle()
+      return
+    }
+
+    // fit: true - the entrance runs at the fitted size, not the server's.
+    if (this.svg.getAttribute("data-fit") === "pending") {
+      this.awaitingFit = true
       return
     }
 
@@ -94,6 +127,7 @@ export default class ChartMotionController extends Controller {
 
     this.cancel?.()
     this.cancel = null
+    this.morphing = false
     this.svg = svg
     this.#start()
   }
@@ -130,12 +164,14 @@ export default class ChartMotionController extends Controller {
     this.svg.setAttribute("data-motion", "morph")
     applyJobs(jobs, 0) // FLIP: the new render starts at the OLD geometry
 
+    this.morphing = true
     this.cancel = tween({
       duration: this.#number("--poetry-motion-duration", 1500),
       easing: this.#styleVar("--poetry-motion-easing") ?? "ease",
       onFrame: (eased) => applyJobs(jobs, eased),
       onFinish: () => {
         finishJobs(jobs)
+        this.morphing = false
         this.#settle()
       },
     })

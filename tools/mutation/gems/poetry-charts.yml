@@ -743,3 +743,9 @@ ignore:
       an overhang of exactly the default 5, and an overhang is half a label
       at 9 units a character, a multiple of 4.5, less the value axis's 60 on
       the left: never 5. A side given 5 would be at its default anyway.
+  - id: e04a465b748a
+    reason: >-
+      fit.rb, fit_frame_options: nil in place of an empty hash for a chart
+      without fit:. The templates splat it into the frame's keywords, and
+      a splat of nil passes no keywords, as an empty hash does (Ruby 3.4
+      and later, the versions the gem runs on).

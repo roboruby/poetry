@@ -25,9 +25,26 @@ import {
 // Count changes (sliding-window warm-up) reconcile group children by
 // cloning the last sibling - still attribute-channel: engine-owned
 // subtrees outside the group are never touched.
+//
+// Fit mode (fit: true) is the renderer's second declared use: the same
+// payload laid out at the size the chart's frame measures (applyFit).
+// The value labels and the tick text the server formatted are allowed
+// there - their text is the server's, only their places move - and the
+// horizontal bar chart's category strip, the one margin sized from the
+// width, is worked out again for the new width. Error bars, reference
+// marks, the brush and zoom are not laid out again (the Ruby side
+// raises on them with fit: true).
 
 const X_AXIS_HEIGHT = 30
 const Y_AXIS_WIDTH = 60
+const DEFAULT_MARGIN_LEFT = 5
+// The horizontal bar chart's category strip, as BarChart sizes it: a
+// label is reckoned at 6.4 units a character, and the strip may take
+// 40% of the width.
+const CATEGORY_LABEL_CHAR_WIDTH = 6.4
+const CATEGORY_STRIP_SHARE = 0.4
+// A value label stands this far above its point or bar.
+const LABEL_RISE = 12
 
 // The server cuts a horizontal chart's category labels to the auto-sized
 // strip with an ellipsis; a recompute prints them the same way.
@@ -50,7 +67,20 @@ const fnum = (v) => {
   return String((Math.sign(scaled) * Math.round(Math.abs(scaled))) / 100)
 }
 
-const round2 = (v) => (Math.sign(v) * Math.round(Math.abs(v) * 100)) / 100
+/**
+ * Ruby Float#round(2), the coordinates' rounding: half away from zero,
+ * and a product that fell below the half by its own rounding (256.775
+ * times 100) still rounds up, as Ruby's round_half_up corrects it.
+ *
+ * @param {number} v
+ * @returns {number}
+ */
+const round2 = (v) => {
+  const x = Math.abs(v)
+  let f = Math.round(x * 100)
+  if ((f + 0.5) / 100 <= x) f += 1
+  return (Math.sign(v) * f) / 100
+}
 
 /**
  * ActiveSupport number_to_delimited, byte-for-byte for numerics:
@@ -300,10 +330,70 @@ export function applyCartesian(frame, payload) {
     applyActiveDots(svg, geometry, entry)
   }
 
+  applyLabels(svg, geometry, payload)
   applyGrid(svg, geometry)
   applyAxes(svg, geometry, payload)
+  applyCursor(svg, geometry)
+  applyReveal(svg, payload.frame)
   applyCoordinates(frame, geometry, payload)
   return geometry
+}
+
+/**
+ * The payload laid out at another size: the frame's width and height,
+ * and what BarChart sizes from the width - the horizontal layout's
+ * category strip (the left margin) and the characters a category label
+ * keeps before its ellipsis - worked out again, the way the server works
+ * them out for its width.
+ *
+ * @param {Object} payload - { spec, frame }
+ * @param {number} width - the new width, in pixels
+ * @param {number} height - the new height, in pixels
+ * @returns {Object} a new payload; the one given is untouched
+ */
+export function fitPayload(payload, width, height) {
+  const frame = { ...payload.frame, width, height }
+  const strip = payload.frame.fit?.categoryStrip
+  if (strip) {
+    const cap = Math.floor(width * CATEGORY_STRIP_SHARE)
+    const needed = strip.chars * CATEGORY_LABEL_CHAR_WIDTH + strip.tickMargin
+    const allowance = Math.ceil(Math.max(Math.min(needed, cap) - Y_AXIS_WIDTH, 0))
+    frame.margin = { ...frame.margin, left: DEFAULT_MARGIN_LEFT + allowance }
+    frame.categoryLabelMaxChars = Math.max(Math.floor((cap - strip.tickMargin) / CATEGORY_LABEL_CHAR_WIDTH), 2)
+  }
+  return { ...payload, frame }
+}
+
+/**
+ * Lays a fit: true chart out at the size its frame measures: the viewBox
+ * becomes that size, so one unit is one CSS pixel, and every mark, tick,
+ * label and coordinate is computed again for it. The SVG is marked
+ * fitted (data-fit), which ends the entrance's wait.
+ *
+ * @param {Element} frame - the div wrapping svg + chrome + scripts
+ * @param {Object} payload - { spec, frame }, as the server embedded it
+ * @param {{ width: number, height: number }} size - whole pixels
+ * @returns {Object} the geometry, as applyCartesian returns it
+ */
+export function applyFit(frame, payload, { width, height }) {
+  const svg = frame.querySelector('[data-slot="chart-svg"]')
+  svg.setAttribute("viewBox", `0 0 ${width} ${height}`)
+  const geometry = applyCartesian(frame, fitPayload(payload, width, height))
+  svg.setAttribute("data-fit", "fitted")
+  return geometry
+}
+
+/**
+ * The size a fit: true chart is laid out at, once the browser has laid
+ * it out: its viewBox. Null for a chart that is not fitted (yet).
+ *
+ * @param {Element} svg - the chart's SVG
+ * @returns {{ width: number, height: number } | null}
+ */
+export function fittedSize(svg) {
+  if (svg?.getAttribute("data-fit") !== "fitted") return null
+  const [, , width, height] = (svg.getAttribute("viewBox") ?? "").split(/\s+/).map(Number)
+  return width > 0 && height > 0 ? { width, height } : null
 }
 
 // A hidden series' marks (paths, dot groups, bar groups, active dots)
@@ -402,12 +492,17 @@ function applyGrid(svg, geometry) {
 
 function applyAxes(svg, geometry, payload) {
   const { frame } = payload
+  // The text a tick_formatter: wrote on the server (fit mode only): a
+  // tick's value and a category do not depend on the size, so the
+  // server's text stands, by index.
+  const written = frame.fit?.tickLabels ?? {}
+  const categoryText = (i) => written.category?.[i] ?? String(geometry.categories[i])
   const xAxis = svg.querySelector('g[data-slot="chart-x-axis"]')
   if (xAxis) {
     reconcile(xAxis.querySelectorAll("text"), geometry.categories.length).forEach((text, i) => {
       text.setAttribute("x", fnum(geometry.xCenters[i]))
       text.setAttribute("y", fnum(geometry.plotBottom + (frame.xTickMargin ?? 8)))
-      text.textContent = String(geometry.categories[i])
+      text.textContent = categoryText(i)
     })
   }
 
@@ -418,16 +513,83 @@ function applyAxes(svg, geometry, payload) {
       reconcile(yAxis.querySelectorAll("text"), geometry.categories.length).forEach((text, i) => {
         text.setAttribute("x", fnum(geometry.plotLeft - (frame.yTickMargin ?? 8)))
         text.setAttribute("y", fnum(geometry.xCenters[i]))
-        text.textContent = categoryLabel(String(geometry.categories[i]), frame.categoryLabelMaxChars)
+        text.textContent = categoryLabel(categoryText(i), frame.categoryLabelMaxChars)
       })
     } else {
       reconcile(yAxis.querySelectorAll("text"), geometry.yTicks.length).forEach((text, i) => {
         text.setAttribute("x", fnum(geometry.plotLeft - (frame.yTickMargin ?? 8)))
         text.setAttribute("y", fnum(geometry.yScale(geometry.yTicks[i])))
-        text.textContent = String(geometry.yTicks[i])
+        text.textContent = written.value?.[i] ?? String(geometry.yTicks[i])
       })
     }
   }
+}
+
+/**
+ * The value labels (labels: true; fit mode - live charts carry none):
+ * each stays the server's text and moves above its point, or above the
+ * middle of its bar.
+ *
+ * @param {Element} svg
+ * @param {Object} geometry - from computeCartesian
+ * @param {Object} payload - { spec, frame }
+ */
+function applyLabels(svg, geometry, payload) {
+  const { spec } = payload
+  for (const entry of spec.series) {
+    const group = svg.querySelector(`g[data-slot="chart-labels"][data-key="${entry.key}"]`)
+    if (!group || geometry.hidden.has(entry.key)) continue
+    let spots
+    if (spec.type === "bar") {
+      const slot = barSlots(spec, payload.frame, geometry.bandWidth)[entry.stack ?? entry.key]
+      spots = barCells(geometry, entry, slot).map((cell) => [cell.x + cell.width / 2, cell.y - LABEL_RISE])
+    } else {
+      spots = geometry.points(entry)
+        .filter((p) => !Number.isNaN(p.value))
+        .map((p) => [p.x, p.y1 - LABEL_RISE])
+    }
+    reconcile(group.querySelectorAll("text"), spots.length).forEach((text, i) => {
+      text.setAttribute("x", fnum(spots[i][0]))
+      text.setAttribute("y", fnum(spots[i][1]))
+    })
+  }
+}
+
+/**
+ * The hover cursor's extent across the plot (TooltipWiring#cursor_svg):
+ * a rule from the plot's top to its bottom, or a band as deep (vertical)
+ * or as wide (horizontal) as the plot. Where it stands is the tooltip
+ * controller's, and it is left alone.
+ *
+ * @param {Element} svg
+ * @param {Object} geometry - from computeCartesian
+ */
+function applyCursor(svg, geometry) {
+  const cursor = svg.querySelector('[data-slot="chart-cursor"]')
+  if (!cursor) return
+  if (cursor.tagName.toLowerCase() !== "rect") {
+    cursor.setAttribute("y1", fnum(geometry.plotTop))
+    cursor.setAttribute("y2", fnum(geometry.plotBottom))
+  } else if (geometry.horizontal) {
+    cursor.setAttribute("x", fnum(geometry.plotLeft))
+    cursor.setAttribute("width", fnum(geometry.plotRight - geometry.plotLeft))
+  } else {
+    cursor.setAttribute("y", fnum(geometry.plotTop))
+    cursor.setAttribute("height", fnum(geometry.plotBottom - geometry.plotTop))
+  }
+}
+
+/**
+ * The area chart's entrance reveal covers the whole chart.
+ *
+ * @param {Element} svg
+ * @param {Object} frame - the payload's frame, at the size laid out
+ */
+function applyReveal(svg, frame) {
+  const reveal = svg.querySelector('rect[data-slot="chart-motion-reveal"]')
+  if (!reveal) return
+  reveal.setAttribute("width", String(frame.width))
+  reveal.setAttribute("height", String(frame.height))
 }
 
 // Regenerate the tooltip's embedded coordinates (Cartesian#coordinates,

@@ -11,6 +11,7 @@ module Poetry
         DATA = AreaChart::Preview::DATA
         ONE = AreaChart::Preview::ONE
         TWO = AreaChart::Preview::TWO
+        PHONE_FRAME = AreaChart::Preview::PHONE_FRAME
 
         NEGATIVE_DATA = [
           { month: "January", visitors: 186 },
@@ -92,6 +93,18 @@ module Poetry
             chart.with_y_axis(data_key: :browser, tick_margin: 10,
                               tick_formatter: ->(v) { BROWSER_CONFIG[v.to_sym][:label] })
             chart.with_bar(data_key: :visitors, radius: 5, color_key: :fill)
+          end
+        end
+
+        # fit: true in a phone-width card: the bars, their value labels and
+        # the ticks laid out at the size the frame measures.
+        def fit
+          render_component(data: DATA, config: ONE, id: "bar-fit", fit: true, class: PHONE_FRAME,
+                           margin: { top: 20 }) do |chart|
+            chart.with_grid
+            chart.with_x_axis(data_key: :month, tick_formatter: ->(v) { v[0, 3] })
+            chart.with_bar(data_key: :desktop, radius: 8, labels: true)
+            chart.with_tooltip(hide_label: true)
           end
         end
 

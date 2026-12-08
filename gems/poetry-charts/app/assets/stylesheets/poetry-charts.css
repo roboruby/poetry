@@ -12,6 +12,15 @@
  * Hosts add this file to their CSS build (see the README install story).
  */
 
+/* fit: true - what holds a pending chart's entrance (paused) and what
+   lets it go (running). Registered so the release below can animate it
+   and so it inherits from the held SVG to every mark. */
+@property --poetry-fit-hold {
+  syntax: "paused | running";
+  inherits: true;
+  initial-value: running;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   /* Line: pathLength="1" normalizes the path to unit length, so the
      classic dash draw-in needs no runtime path measurement. */
@@ -83,6 +92,37 @@
   [data-animate][data-motion="morph"] :is(path, g, rect, circle, text),
   [data-animate][data-motion="settled"] :is(path, g, rect, circle, text) {
     animation: none !important;
+  }
+
+  /* fit: true - the browser lays the chart out again at its measured
+     size when the fit controller connects (data-fit turns from pending
+     to fitted). Until then the chart is not drawn and its entrance
+     waits, so the entrance runs once, at the fitted size, and never
+     starts on the server's layout to jump mid-flight. Only where scripts
+     run: a page without them shows the server's chart and its entrance.
+
+     The hold lets go by itself: should the controller never connect (the
+     charts' JavaScript failed to load), the release below shows the
+     chart after 1.5s and its entrance runs on the server's layout. 1.5s
+     outlasts a working controller on a slow phone, whose release before
+     it would cost a visible jump, and is no longer than the default
+     entrance. A controller that connects first ends the hold, and the
+     release with it. The SVG has no animation of its own to override. */
+  @media (scripting: enabled) {
+    [data-animate][data-fit="pending"] {
+      visibility: hidden;
+      --poetry-fit-hold: paused;
+      animation: poetry-fit-release 0s 1.5s forwards;
+    }
+    [data-animate][data-fit="pending"] :is(path, g, rect, circle, text) {
+      animation-play-state: var(--poetry-fit-hold);
+    }
+  }
+
+  /* Named apart from the entrance keyframes (poetry-chart-*), which the
+     motion controller waits on. */
+  @keyframes poetry-fit-release {
+    to { visibility: visible; --poetry-fit-hold: running; }
   }
 
   @keyframes poetry-chart-draw {

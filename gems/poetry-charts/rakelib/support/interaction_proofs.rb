@@ -12,10 +12,32 @@ class PoetryInteractionProofs
     server_rerender: "a server re-render morphs, a shape change replays the entrance, the tooltip survives",
     live_stream: "live mode streams client-side on the same SVG node",
     synced_and_legend: "synced tooltips follow across charts and the legend toggle hides and rescales",
-    window: "the brush drag narrows the window and double-click resets it"
+    window: "the brush drag narrows the window and double-click resets it",
+    fit: "a fit chart lays out at its measured size, again on a resize, and live updates land there",
+    fit_fail_safe: "a fit chart whose JavaScript never loads is shown after the wait and its entrance plays"
   }.freeze
 
   TOOLTIP = 'div[data-slot="chart-tooltip"]'
+  # The fit hold's fail-safe wait (poetry-charts.css, poetry-fit-release).
+  FIT_WAIT_MS = 1500
+  # Every animation frame: the time, whether the fit chart shows, its
+  # line's entrance (state and time), its layout and whether Stimulus ran.
+  FIT_WATCH_JS = <<~JS
+    window.__fitFrames = []
+    const svg = document.querySelector('[data-slot="demo-fit"] [data-slot="chart-svg"]')
+    const line = svg.querySelector('path[data-slot="chart-line"]')
+    const watch = () => {
+      const entrance = line.getAnimations().find((a) => a.animationName === "poetry-chart-draw")
+      window.__fitFrames.push({
+        now: performance.now(), visibility: getComputedStyle(svg).visibility,
+        play: entrance?.playState ?? null, time: entrance ? Number(entrance.currentTime) : null,
+        fit: svg.getAttribute("data-fit"), viewBox: svg.getAttribute("viewBox"),
+        ready: document.documentElement.hasAttribute("data-poetry-ready")
+      })
+      if (entrance?.playState !== "finished") requestAnimationFrame(watch)
+    }
+    watch()
+  JS
   SVG = '[data-slot="chart-svg"]'
   MONTHS = %w[January February March April May June].freeze
 
@@ -208,6 +230,87 @@ class PoetryInteractionProofs
     raise "double-click did not reset the window (#{reset_ticks} ticks)" unless reset_ticks == 12
   end
 
+  # fit: true in a phone-width card: the viewBox is the size the SVG
+  # measures and tick text draws at 12 pixels (the same chart scaled draws
+  # it at about 6), the chart waited unseen for its first layout and ran
+  # its entrance once, after it; a resize lays it out again with no
+  # entrance and a tooltip on the new coordinates; a chart both live and
+  # fit morphs its updates at the measured size.
+  def fit
+    @session.visit("/fit")
+    raise "fit demo missing" unless @session.has_css?('[data-slot="demo-fit"]')
+    raise "the fit chart was never laid out" unless fit_state?("demo-fit", "data-fit", "fitted")
+    raise "the fit chart's entrance never settled" unless fit_state?("demo-fit", "data-motion", "settled", wait: 6)
+
+    first = @session.evaluate_script("window.__fitFirstPaint")
+    unless first == { "fit" => "pending", "visibility" => "hidden", "viewBox" => "0 0 640 360" }
+      raise "the server's chart did not wait unseen for its layout: #{first.inspect}"
+    end
+
+    # The controller let go of the hold, before the fail-safe would have.
+    fitted_ms = @session.evaluate_script('window.__fitTimes["demo-fit|data-fit=fitted"]')
+    raise "the chart was laid out at #{fitted_ms}ms, after the fail-safe's wait" unless fitted_ms < FIT_WAIT_MS
+
+    facts[:fit_fitted_ms] = fitted_ms.round
+
+    log = fit_log("demo-fit")
+    fitted_at = log.index("data-fit=fitted")
+    entrance_at = log.index("data-motion=entrance")
+    unless fitted_at && entrance_at && fitted_at < entrance_at
+      raise "the entrance did not wait for the first layout: #{log.inspect}"
+    end
+
+    phone = fit_measure("demo-fit")
+    scaled = fit_measure("demo-scaled")
+    assert_fitted!(phone, "at 343px")
+    # The 200px floor keeps the card's width (a 16:9 box would carry it
+    # into a 356px minimum width).
+    raise "the fit chart is #{phone["client"]}, not the 343px card" unless phone["client"] == [343, 200]
+
+    facts[:fit_phone] = phone
+    facts[:fit_scaled_px] = scaled["tickPx"].round(1)
+    raise "the scaled chart's ticks are not scaled (#{scaled["tickPx"]}px)" unless scaled["tickPx"] < 8
+
+    fit_tooltip_at!("demo-fit", 1, "February")
+
+    resize_card("demo-fit", 900)
+    wide = poll(until_true: ->(m) { m["viewBox"][0] == 900 }) { fit_measure("demo-fit") }
+    raise "the resize was never laid out (viewBox #{wide["viewBox"]})" unless wide["viewBox"][0] == 900
+
+    assert_fitted!(wide, "at 900px")
+    facts[:fit_wide] = wide
+    raise "the resize did not lay the line out again" if wide["d"] == phone["d"]
+    raise "the resize replayed motion (#{wide["motion"]})" unless wide["motion"] == "settled"
+    raise "the resize started #{wide["running"]} animations" unless wide["running"].zero?
+    unless fit_log("demo-fit").count("data-motion=entrance") == 1
+      raise "the entrance ran again: #{fit_log("demo-fit").inspect}"
+    end
+
+    fit_tooltip_at!("demo-fit", 4, "May")
+    fit_live
+  end
+
+  # The charts' JavaScript blocked, as a host's broken importmap kills it:
+  # no controller connects, the pending chart stays hidden with its
+  # entrance paused until the wait, then shows on the server's layout and
+  # plays its entrance through - CSS alone.
+  def fit_fail_safe
+    page = @session.driver.browser.page
+    page.command("Network.setCacheDisabled", cacheDisabled: true)
+    page.command("Network.setBlockedURLs", urls: ["*/assets/poetry/charts/*"])
+    @session.visit("/fit")
+    raise "fit demo missing" unless @session.has_css?('[data-slot="demo-fit"]')
+
+    @session.execute_script(FIT_WATCH_JS)
+    frames = poll(settle: 0.2, until_true: ->(f) { f.last&.fetch("play") == "finished" }) do
+      @session.evaluate_script("window.__fitFrames")
+    end
+    assert_fail_safe!(frames)
+  ensure
+    page.command("Network.setBlockedURLs", urls: [])
+    page.command("Network.setCacheDisabled", cacheDisabled: false)
+  end
+
   # The summary line the proofs' facts spell out.
   def summary
     "interaction: hover -> #{facts[:label]} #{facts[:value]}, keyboard -> June, Escape dismisses; " \
@@ -217,10 +320,128 @@ class PoetryInteractionProofs
       "tooltip live at #{facts[:live_label]}); synced tooltips follow across charts (#{facts[:synced_label]}) " \
       "and the legend toggle hides + rescales (y ticks #{facts[:ticks_before]&.join("/")} -> " \
       "#{facts[:ticks_after]&.join("/")}); the brush drag narrows 12 -> #{facts[:brushed_ticks]} months " \
-      "(window #{facts[:window].inspect}) and double-click resets - the engine works in Chrome"
+      "(window #{facts[:window].inspect}) and double-click resets; fit lays out at " \
+      "#{facts[:fit_phone]&.fetch("viewBox")&.join("x")} and #{facts[:fit_wide]&.fetch("viewBox")&.join("x")} " \
+      "with 12px ticks (#{facts[:fit_scaled_px]}px scaled), laid out at #{facts[:fit_fitted_ms]}ms, and with " \
+      "its JavaScript blocked shows at #{facts[:fail_safe_shown_ms]}ms and plays its entrance - the engine " \
+      "works in Chrome"
   end
 
   private
+
+  # The live and fit chart: an update morphs at the measured size, and a
+  # resize after it lays the chart out again and leaves it settled.
+  def fit_live
+    raise "the live fit chart was never laid out" unless fit_state?("demo-fit-live", "data-fit", "fitted")
+    raise "the live fit chart never settled" unless fit_state?("demo-fit-live", "data-motion", "settled", wait: 6)
+
+    before = fit_measure("demo-fit-live")
+    @session.execute_script(<<~JS)
+      document.querySelector('[data-slot="demo-fit-live"] [data-controller~="poetry--charts--live"]').dispatchEvent(
+        new CustomEvent("poetry-chart:update", { detail: { data: [
+          { month: "January", desktop: 94, mobile: 170 }, { month: "February", desktop: 168, mobile: 60 },
+          { month: "March", desktop: 312, mobile: 220 }, { month: "April", desktop: 141, mobile: 90 },
+          { month: "May", desktop: 88, mobile: 210 }, { month: "June", desktop: 260, mobile: 100 }
+        ] } })
+      )
+    JS
+    raise "the live update did not morph" unless fit_state?("demo-fit-live", "data-motion", "morph")
+    raise "the live update never settled" unless fit_state?("demo-fit-live", "data-motion", "settled", wait: 6)
+
+    after = fit_measure("demo-fit-live")
+    assert_fitted!(after, "after a live update")
+    raise "the live update drew nothing new" if after["d"] == before["d"]
+    raise "the live update left the measured size" unless after["viewBox"] == before["viewBox"]
+
+    resize_card("demo-fit-live", 600)
+    resized = poll(until_true: ->(m) { m["viewBox"][0] == 600 }) { fit_measure("demo-fit-live") }
+    assert_fitted!(resized, "a live chart at 600px")
+    raise "the live chart's resize replayed motion" unless resized["motion"] == "settled"
+  end
+
+  # Whether a demo card's chart reaches an attribute value in time.
+  def fit_state?(card, name, value, wait: 5)
+    @session.has_css?("[data-slot=\"#{card}\"] #{SVG}[#{name}=\"#{value}\"]", wait: wait)
+  end
+
+  # The layout changes the demo's observer logged for one card.
+  def fit_log(card)
+    @session.evaluate_script("window.__fitLog").filter_map do |entry|
+      entry.delete_prefix("#{card}|") if entry.start_with?("#{card}|")
+    end
+  end
+
+  # A card's chart as drawn: its viewBox, its box, the size its first
+  # tick's text renders at, its first line, its motion and how many
+  # animations run in it.
+  def fit_measure(card)
+    @session.evaluate_script(<<~JS)
+      (() => {
+        const svg = document.querySelector('[data-slot="#{card}"] #{SVG}')
+        const tick = svg.querySelector('[data-slot="chart-x-axis"] text')
+        return {
+          viewBox: svg.getAttribute("viewBox").split(" ").slice(2).map(Number),
+          client: [svg.clientWidth, svg.clientHeight],
+          tickPx: parseFloat(getComputedStyle(tick).fontSize) * tick.getScreenCTM().a,
+          d: svg.querySelector('path[data-slot="chart-line"]').getAttribute("d"),
+          motion: svg.getAttribute("data-motion"),
+          running: svg.getAnimations({ subtree: true }).filter((a) => a.playState === "running").length
+        }
+      })()
+    JS
+  end
+
+  # The viewBox is the box and tick text renders at 12 pixels.
+  def assert_fitted!(measure, where)
+    raise "viewBox #{measure["viewBox"]} is not the box #{measure["client"]} #{where}" unless
+      measure["viewBox"] == measure["client"]
+    raise "tick text renders at #{measure["tickPx"]}px #{where}" unless (measure["tickPx"] - 12).abs < 0.25
+  end
+
+  # Hovers over a category's tick and expects the tooltip to name it: the
+  # tooltip reads the coordinates of the layout on screen.
+  def fit_tooltip_at!(card, index, label)
+    center = @session.evaluate_script(<<~JS)
+      (() => {
+        const svg = document.querySelector('[data-slot="#{card}"] #{SVG}').getBoundingClientRect()
+        const tick = document.querySelectorAll('[data-slot="#{card}"] [data-slot="chart-x-axis"] text')[#{index}]
+        const box = tick.getBoundingClientRect()
+        return [box.x + box.width / 2, svg.y + svg.height / 2]
+      })()
+    JS
+    @session.driver.browser.mouse.move(x: center[0], y: center[1])
+    tooltip = "[data-slot=\"#{card}\"] #{TOOLTIP}"
+    raise "no tooltip over #{label} in #{card}" unless @session.has_css?(tooltip, visible: :visible, wait: 5)
+
+    shown = @session.find("#{tooltip} [data-slot='chart-tooltip-label']", visible: :all).text
+    raise "the tooltip over #{label} names #{shown.inspect} in #{card}" unless shown == label
+  end
+
+  # Sets a demo card's width.
+  def resize_card(card, width)
+    @session.execute_script("document.querySelector('[data-slot=\"#{card}\"]').style.width = '#{width}px'")
+  end
+
+  # The frames tell the fail-safe's story: hidden and paused before the
+  # wait, shown after it, then the entrance running to its end, all on the
+  # server's layout with no controller.
+  def assert_fail_safe!(frames)
+    ran = frames.find { |f| f["ready"] || f["fit"] != "pending" }
+    raise "the charts' JavaScript ran: #{ran.inspect}" if ran
+    raise "the chart left the server's layout" unless frames.all? { |f| f["viewBox"] == "0 0 640 360" }
+
+    held = frames.take_while { |f| f["visibility"] == "hidden" }
+    shown = frames.drop(held.size)
+    raise "the watch began after the wait (#{frames.first["now"]}ms)" if held.empty?
+    raise "the entrance moved while held" unless held.all? { |f| f["play"] == "paused" && f["time"].zero? }
+    raise "the chart never showed" if shown.empty?
+    raise "the chart showed before the wait (#{shown.first["now"]}ms)" if shown.first["now"] < FIT_WAIT_MS
+    raise "the chart showed late (#{shown.first["now"]}ms)" if shown.first["now"] > FIT_WAIT_MS + 500
+    raise "the entrance never ran" unless shown.any? { |f| f["play"] == "running" && f["time"].positive? }
+    raise "the entrance never finished: #{shown.last.inspect}" unless shown.last["play"] == "finished"
+
+    facts[:fail_safe_shown_ms] = shown.first["now"].round
+  end
 
   # The text of a tooltip part, visible or not.
   def tooltip_text(slot)

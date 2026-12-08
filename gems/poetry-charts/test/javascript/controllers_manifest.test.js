@@ -8,6 +8,7 @@ import ChartAdapterController from "../../app/javascript/poetry/charts/adapter_c
 import ChartMotionController from "../../app/javascript/poetry/charts/motion_controller.js"
 import ChartLiveController from "../../app/javascript/poetry/charts/live_controller.js"
 import ChartWindowController from "../../app/javascript/poetry/charts/window_controller.js"
+import ChartFitController from "../../app/javascript/poetry/charts/fit_controller.js"
 import { mergedDocs, withDocs } from "./support/controller_docs.js"
 
 // The controllers manifest, self-drift-gating (the poetry-core
@@ -25,6 +26,7 @@ const CONTROLLERS = {
   "poetry--charts--motion": ChartMotionController,
   "poetry--charts--live": ChartLiveController,
   "poetry--charts--window": ChartWindowController,
+  "poetry--charts--fit": ChartFitController,
 }
 
 function publicMethods(klass) {
