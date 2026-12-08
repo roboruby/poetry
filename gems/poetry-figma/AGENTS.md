@@ -620,7 +620,11 @@ line, which read a Dialog's even gaps as 18). A Sheet's close button,
 absolute in its panel, had dropped the footer's auto margin, so the
 footer sat under the body: the open left and right Sheets 5.6 to 8.9%
 down to 0.24 to 1.17% in all 19 files. The spacer is fixed at Chrome's
-size, so a taller instance keeps the footer where it was captured. A panel the viewport places
+size, so a taller instance keeps the footer where it was captured.
+That line starts the floored half-leading above its glyphs, as Chrome
+lays it (Nova's 17 px glyphs on a 20 px line sit 1 px down, not 1.5):
+centred, the gap read 15.5 while bound to 16 in Figma, and Nova and
+Vega's Sheet footers landed 1.5 px low (1.1 to 0.24-0.32%). A panel the viewport places
 (`position: fixed`: a Dialog centred, a Sheet pinned) is not placed at
 all, as its page position is not the whole pixel its top is measured from;
 a panel laid over the rest keeps its height; a text box the pass aims at

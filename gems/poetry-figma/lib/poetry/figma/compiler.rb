@@ -406,6 +406,9 @@ module Poetry
 
       # Where a child starts along a stack, and how long it is. A text run down a column is its lines:
       # Chrome measures its glyphs, 2 px inside the 24 px line of a Dialog's body, whose gaps are even.
+      # The half-leading above them is floored, as Chrome lays a line: Nova's 17 px glyphs on a 20 px
+      # line sit 1 px down, not 1.5. Centred, the line read half a pixel high, the gap 15.5 while bound
+      # to 16 in Figma, and a Sheet's footer landed 1.5 px low.
       def flow_span(kid, el, mode)
         start, size = mode == "VERTICAL" ? %w[y h] : %w[x w]
         at = kid.dig("rect", start).to_f
@@ -416,7 +419,7 @@ module Poetry
         box = line * [kid["lines"].to_i, 1].max
         return [at, length] unless line.positive? && box > length
 
-        [at - ((box - length) / 2.0), box]
+        [at - ((box - length) / 2.0).floor, box]
       end
 
       # Text mixed with inline elements (a link, code, strong in a paragraph)

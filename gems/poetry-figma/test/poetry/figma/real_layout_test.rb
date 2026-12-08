@@ -862,11 +862,21 @@ class RealLayoutTest < Minitest::Test
     assert_equal [16.0, %w[div text div button]], [dialog.dig("layout", "gap", "value"), names]
   end
 
-  # A column of a header, a body run of 16 px text on a 24 px line, a footer, and an absolute close button.
-  def panel(header, text, footer, foot)
-    column = { "display" => "flex", "flexDirection" => "column", "rowGap" => "16px", "lineHeight" => "24px" }
+  # Nova's Sheet: its body, 17 px glyphs on a 20 px line, sits 1 px down in it, not 1.5. Centred, the line
+  # read half a pixel high, the gap 15.5 though bound to 16 in Figma, and the footer landed 1.5 px low.
+  def test_a_text_runs_line_starts_the_floored_half_leading_above_its_glyphs
+    nova = compile(panel(78, 95, 836, 64, glyphs: 17, line: 20))
+    stack = nova["children"].map { |kid| kid["name"] == "spacer" ? kid["h"] : kid["name"] }
+
+    assert_equal [16.0, ["div", "text", 690.0, "div", "button"]], [nova.dig("layout", "gap", "value"), stack]
+  end
+
+  # A column of a header, a body run (16 px text on a 24 px line unless given), a footer, and an
+  # absolute close button.
+  def panel(header, text, footer, foot, glyphs: 20, line: 24)
+    column = { "display" => "flex", "flexDirection" => "column", "rowGap" => "16px", "lineHeight" => "#{line}px" }
     body = { "kind" => "text", "text" => "Sheet body content.", "lines" => 1,
-             "rect" => { "x" => 0, "y" => text, "w" => 154, "h" => 20 } }
+             "rect" => { "x" => 0, "y" => text, "w" => 154, "h" => glyphs } }
     close = el("button", { "x" => 336, "y" => 16, "w" => 32, "h" => 32 }, style: { "position" => "absolute" })
     kids = [el("div", { "w" => 384, "h" => header }, colors: filled), body,
             el("div", { "y" => footer, "w" => 384, "h" => foot }, colors: filled), close]
