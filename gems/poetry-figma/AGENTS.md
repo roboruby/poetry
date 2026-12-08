@@ -612,7 +612,15 @@ to 0.70%, its disabled 2.87 to 0.59%, Combobox open 5.06 to 1.51%
 (Sera's Combobox search is 17 px tall under a 20 px line), so an input
 whose text's line is taller than the room Chrome gave it keeps Chrome's
 height, the line centred in it, instead of hugging the line: Sera's
-Combobox open 4.73 to 2.53% light, 4.88 to 2.84% dark. A panel the viewport places
+Combobox open 4.73 to 2.53% light, 4.88 to 2.84% dark. A layer out
+of the flow no longer stops a flex stack's margins from becoming
+spacers, and a bare text run down a column is measured by its lines,
+not its glyphs (Chrome's rect for 16 px text sits 2 px inside its 24 px
+line, which read a Dialog's even gaps as 18). A Sheet's close button,
+absolute in its panel, had dropped the footer's auto margin, so the
+footer sat under the body: the open left and right Sheets 5.6 to 8.9%
+down to 0.24 to 1.17% in all 19 files. The spacer is fixed at Chrome's
+size, so a taller instance keeps the footer where it was captured. A panel the viewport places
 (`position: fixed`: a Dialog centred, a Sheet pinned) is not placed at
 all, as its page position is not the whole pixel its top is measured from;
 a panel laid over the rest keeps its height; a text box the pass aims at

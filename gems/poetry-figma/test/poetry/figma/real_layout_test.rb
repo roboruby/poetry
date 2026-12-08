@@ -842,4 +842,34 @@ class RealLayoutTest < Minitest::Test
 
     assert_equal(%w[FIXED HUG], sizes.map { |field| field.dig("sizing", "v") })
   end
+
+  # A Sheet's panel: its close button is absolute, and its footer's auto margin (694 px) sends it to
+  # the panel's foot. The button had kept that margin from making a spacer, so the footer sat under
+  # the body text; the text, a bare run, takes its spacer like an element.
+  def test_a_layer_out_of_the_flow_leaves_a_columns_margins_to_spacers
+    stack = compile(panel(82, 100, 832, 68))["children"].map { |kid| kid["name"] == "spacer" ? kid["h"] : kid["name"] }
+
+    assert_equal ["div", "text", 678.0, "div", "button"], stack
+  end
+
+  # A Dialog's body, its glyphs 2 px inside their 24 px line: measured by its line, its gaps are the
+  # column's 16 px, with no spacer; by its glyphs they read as 18.
+  def test_a_text_run_down_a_column_is_measured_by_its_line
+    dialog = compile(panel(46, 64, 102, 36))
+
+    names = dialog["children"].map { it["name"] }
+
+    assert_equal [16.0, %w[div text div button]], [dialog.dig("layout", "gap", "value"), names]
+  end
+
+  # A column of a header, a body run of 16 px text on a 24 px line, a footer, and an absolute close button.
+  def panel(header, text, footer, foot)
+    column = { "display" => "flex", "flexDirection" => "column", "rowGap" => "16px", "lineHeight" => "24px" }
+    body = { "kind" => "text", "text" => "Sheet body content.", "lines" => 1,
+             "rect" => { "x" => 0, "y" => text, "w" => 154, "h" => 20 } }
+    close = el("button", { "x" => 336, "y" => 16, "w" => 32, "h" => 32 }, style: { "position" => "absolute" })
+    kids = [el("div", { "w" => 384, "h" => header }, colors: filled), body,
+            el("div", { "y" => footer, "w" => 384, "h" => foot }, colors: filled), close]
+    el("div", { "w" => 384, "h" => footer + foot }, style: column, children: kids)
+  end
 end

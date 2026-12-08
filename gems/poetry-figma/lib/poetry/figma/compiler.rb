@@ -383,15 +383,16 @@ module Poetry
       # the rest become spacers. Nil when the gap alone accounts for it.
       def measured_gaps(el, kids, layout)
         return nil unless %w[VERTICAL HORIZONTAL].include?(layout["mode"]) && !layout["wrap"]
+
+        # A layer out of the flow is passed over: a Sheet's close button, absolute in its panel, had
+        # kept the footer's auto margin (694 px) from making a spacer, and the footer sat under the body.
+        kids = kids.reject { |kid| kid["kind"] == "element" && out_of_flow?(kid) }
         # A bare text run in a flex row is a flex item too (a menu trigger's label beside its chevron).
         return nil unless kids.length > 1 && kids.all? { |kid| FLOW_KINDS.include?(kid["kind"]) }
-        return nil if kids.any? { |kid| out_of_flow?(kid) }
         return nil if el.dig("style", "flexDirection").to_s.end_with?("reverse")
 
-        start, size = layout["mode"] == "VERTICAL" ? %w[y h] : %w[x w]
-        gaps = kids.each_cons(2).map do |before, after|
-          (after.dig("rect", start).to_f - (before.dig("rect", start).to_f + before.dig("rect", size).to_f)).round(2)
-        end
+        spans = kids.map { |kid| flow_span(kid, el, layout["mode"]) }
+        gaps = spans.each_cons(2).map { |before, after| (after[0] - before[0] - before[1]).round(2) }
         declared = layout.dig("gap", "value").to_f
         return nil if gaps.all? { |gap| (gap - declared).abs <= 0.5 }
 
@@ -401,6 +402,21 @@ module Poetry
         end)
         warn(el.dig("attrs", "data-slot") || el["tag"], "margins change the spacing between children: spacer layers")
         gaps
+      end
+
+      # Where a child starts along a stack, and how long it is. A text run down a column is its lines:
+      # Chrome measures its glyphs, 2 px inside the 24 px line of a Dialog's body, whose gaps are even.
+      def flow_span(kid, el, mode)
+        start, size = mode == "VERTICAL" ? %w[y h] : %w[x w]
+        at = kid.dig("rect", start).to_f
+        length = kid.dig("rect", size).to_f
+        return [at, length] unless mode == "VERTICAL" && kid["kind"] == "text"
+
+        line = px((kid["owner"] || el).dig("style", "lineHeight")).to_f
+        box = line * [kid["lines"].to_i, 1].max
+        return [at, length] unless line.positive? && box > length
+
+        [at - ((box - length) / 2.0), box]
       end
 
       # Text mixed with inline elements (a link, code, strong in a paragraph)
@@ -517,7 +533,8 @@ module Poetry
       # Where block children sit at different distances, an invisible spacer
       # layer makes up each difference over the smallest gap.
       def add_spacers(frame, kids, gaps, layout)
-        return unless kids.all? { |kid| kid["kind"] == "element" } && kids.length == frame["children"].length
+        # A bare text run is a flex item too (a Sheet's body), its spacer placed like an element's.
+        return unless kids.all? { |kid| FLOW_KINDS.include?(kid["kind"]) } && kids.length == frame["children"].length
 
         base = layout.dig("gap", "value").to_f
         extras = gaps.map { |gap| (gap.to_f - base).round(2) }
