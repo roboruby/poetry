@@ -253,6 +253,33 @@ module Poetry
           assert_equal "with_trigger options [:variant] don't combine with compose: true - " \
                        "put styling on the composed control itself", styled.message
         end
+
+        def test_a_label_alone_names_the_dialog_with_no_warning
+          warnings = capture_rails_warnings do
+            render_popover(label: "Quick settings") { |popover| popover.with_trigger { "Open" } }
+          end
+
+          assert_empty warnings
+        end
+
+        def test_a_nameless_dialog_still_renders_where_rails_has_no_logger
+          previous = Rails.logger
+          Rails.logger = nil
+          html = render_popover { |popover| popover.with_trigger { "Open" } }
+
+          assert_includes html, 'role="dialog"'
+        ensure
+          Rails.logger = previous
+        end
+
+        # A blank label names nothing, and the panel points at no
+        # description it does not have.
+        def test_a_blank_label_and_no_description_write_no_naming_attributes
+          content = doc(render_popover(label: "") { |popover| popover.with_trigger { "Open" } })
+                    .css('[data-slot="popover-content"]').first
+
+          %w[aria-label aria-describedby].each { |name| refute content.key?(name), name }
+        end
       end
     end
   end

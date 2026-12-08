@@ -110,6 +110,18 @@ module Poetry
           refute_includes control["class"], "h-9"
           refute Component.has_option_attribute?(:tag), "no tag: - aria-pressed on a link is a semantics lie"
         end
+
+        def test_an_enabled_toggle_carries_no_disabled_stamp
+          control = doc(render_toggle).css('[data-slot="toggle"]').first
+
+          refute control.key?("disabled")
+          refute control.key?("data-disabled")
+        end
+
+        # A blank label names nothing: the visible text stays the name.
+        def test_a_blank_label_writes_no_aria_label
+          refute doc(render_toggle(label: "")).css('[data-slot="toggle"]').first.key?("aria-label")
+        end
       end
     end
   end

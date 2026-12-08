@@ -109,7 +109,7 @@ module Poetry
 
         # Whether the content has visible text once tags are stripped.
         def visible_text?
-          content? && content.to_s.gsub(/<[^>]+>/, " ").strip.present?
+          content.to_s.gsub(/<[^>]+>/, " ").present?
         end
       end
     end

@@ -27,6 +27,23 @@ module Poetry
         def test_without_content_it_raises
           assert_raises(ArgumentError) { render_inline(Component.new) }
         end
+
+        def test_without_a_preset_the_root_carries_no_preset_class
+          root = Nokogiri::HTML5.fragment(render_inline(Component.new) { "Prose" }.to_html).children.find(&:element?)
+
+          assert_equal "typeset", root["class"]
+        end
+
+        # A host kit that brings its own CSS declares :bem on a subclass and
+        # may build parts of its own: a part takes its element class alone,
+        # never the preset.
+        class HostTypeset < Component
+          css_mode :bem
+        end
+
+        def test_a_host_part_takes_its_element_class_alone
+          assert_match(/\A\S+__note\z/, HostTypeset.new(preset: "docs").element_attributes(:note)["class"])
+        end
       end
 
       # The upstream streaming-invariant contract (shadcn 3cdaa6eb,

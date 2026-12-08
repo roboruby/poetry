@@ -41,7 +41,7 @@ module Poetry
                      doc: "The accordion sections. Each takes value: (its open-state key), title:, and a block of " \
                           "panel content; disabled: true locks the section closed.",
                      renders: lambda { |value:, title:, disabled: false, **options, &block|
-                       open_item = open_values.include?(value.to_s)
+                       open_item = open.include?(value.to_s)
                        item_id = "#{instance_id}-#{value}"
                        item_attrs = { class: css(:item, class: options.delete(:class)),
                                       "data-slot" => "accordion-item", "data-value" => value,
@@ -121,12 +121,6 @@ module Poetry
           raise ArgumentError, "Accordion requires at least one with_item" unless items?
         end
 
-        # The open: values normalized to strings.
-        # @api private
-        def open_values
-          Array(open).map(&:to_s)
-        end
-
         # The root's attributes: this component's markup over the core default.
         def root_attributes
           super({ "data-orientation" => "vertical" })
@@ -184,8 +178,6 @@ module Poetry
           render(Icon::Component.new(name: :"chevron-down", class: css(:indicator),
                                      data: { slot: "accordion-trigger-icon" }))
         end
-
-        private :open_values
       end
     end
   end

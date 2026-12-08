@@ -117,6 +117,31 @@ module Poetry
           assert_includes item, "cn-accordion-item"
           assert_includes item, "border-b px-4 last:border-b-0"
         end
+
+        # open: may name its items as symbols.
+        def test_open_takes_its_values_as_symbols
+          fragment = Nokogiri::HTML5.fragment(render_accordion(open: :b))
+
+          assert fragment.at_css('[data-slot="accordion-item"][data-value="b"]').key?("data-open")
+          assert fragment.at_css('[data-slot="accordion-item"][data-value="a"]').key?("data-closed")
+        end
+
+        # Only a single accordion that may not collapse locks its open
+        # trigger: every open item of a multiple one closes again.
+        def test_a_multiple_accordion_never_locks_an_open_trigger
+          refute_includes render_accordion(type: :multiple, open: %w[a]), "aria-disabled"
+        end
+
+        # Each panel carries its item's open or closed stamp.
+        def test_each_panel_carries_its_items_state
+          open_panel, closed_panel = Nokogiri::HTML5.fragment(render_accordion(open: %w[a]))
+                                                    .css('[data-slot="accordion-content"]').to_a
+
+          assert open_panel.key?("data-open")
+          refute open_panel.key?("data-closed")
+          assert closed_panel.key?("data-closed")
+          refute closed_panel.key?("data-open")
+        end
       end
     end
   end

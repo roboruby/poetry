@@ -152,6 +152,7 @@ module Poetry
           assert_equal "true", stop["aria-busy"]
           assert_equal "stop", stop["data-#{IDENTIFIER}-target"], "still the running state for the controller"
           assert stop.at_css('[data-slot="spinner"]')
+          assert_nil stop.at_css('[data-component="icon"]'), "the spinner stands where the square was"
         end
 
         def test_a_status_other_than_idle_needs_somewhere_to_stop

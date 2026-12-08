@@ -366,6 +366,16 @@ module Poetry
           assert_includes fragment.css('[data-slot="context-menu-content"]').first["class"], "w-48"
           refute_includes fragment.css('[data-slot="context-menu"]').first["class"].to_s, "w-48"
         end
+
+        # The surface's id is its own, and the root takes no writing
+        # direction unless asked.
+        def test_the_surface_has_its_own_id_and_the_root_no_direction
+          fragment = doc(render_menu)
+          surface = fragment.at_css('[data-slot="context-menu-trigger"]')
+
+          assert_match(/\Apoetry-context-menu-\h+-trigger\z/, surface["id"])
+          refute fragment.at_css('[data-slot="context-menu"]').key?("dir")
+        end
       end
     end
   end

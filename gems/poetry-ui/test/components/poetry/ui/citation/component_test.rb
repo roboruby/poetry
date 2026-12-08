@@ -57,6 +57,19 @@ module Poetry
           assert_empty html.css("script")
           assert_equal %(Source 1: "><script>x</script>), html.at_css('[data-slot="citation"]')["aria-label"]
         end
+
+        # A host kit that brings its own CSS declares :bem on a subclass and
+        # may build parts of its own: a part takes its element class alone,
+        # never the badge's.
+        class HostCitation < Component
+          css_mode :bem
+        end
+
+        def test_a_host_part_takes_its_element_class_alone
+          part = HostCitation.new(number: 1, href: "/sources/1").element_attributes(:note)
+
+          assert_match(/\A\S+__note\z/, part["class"])
+        end
       end
     end
   end

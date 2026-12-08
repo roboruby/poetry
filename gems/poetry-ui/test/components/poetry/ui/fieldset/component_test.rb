@@ -50,6 +50,20 @@ module Poetry
         def test_legend_is_required
           assert_raises(ArgumentError) { render_inline(Component.new(legend: "")) { "x" } }
         end
+
+        def test_a_blank_legend_is_refused_by_name
+          error = assert_raises(ArgumentError) { render_inline(Component.new(legend: " ")) { "x" } }
+
+          assert_equal "Fieldset requires legend: (the group's accessible name)", error.message
+        end
+
+        def test_no_hint_renders_no_hint_part
+          [{}, { hint: " " }].each do |given|
+            fragment = doc(render_inline(Component.new(legend: "Plan", **given)) { "x" }.to_html)
+
+            assert_nil fragment.at_css('[data-slot="field-set-hint"]'), given.inspect
+          end
+        end
       end
     end
   end

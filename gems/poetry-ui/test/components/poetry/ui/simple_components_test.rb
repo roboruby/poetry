@@ -129,6 +129,15 @@ module Poetry
         assert_includes html, 'data-slot="card-content"'
       end
 
+      # Any one of the header's three parts brings the header.
+      def test_card_header_comes_with_a_description_or_an_action_alone
+        %i[with_description with_action].each do |part|
+          card = Card::Component.new.tap { |built| built.public_send(part) { "Part" } }
+
+          assert_includes render_inline(card.with_content("Body")).to_html, 'data-slot="card-header"', part
+        end
+      end
+
       def test_card_without_content_renders_no_body_cell
         html = render_inline(Card::Component.new) do |card|
           card.with_title { "Revenue" }

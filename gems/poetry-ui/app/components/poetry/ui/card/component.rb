@@ -66,7 +66,7 @@ module Poetry
         # The footer's attributes, the caller's class merged into the footer classes.
         # @api private
         def footer_attributes
-          options = (@footer_options || {}).dup
+          options = @footer_options.dup
           { "data-slot" => "card-footer",
             class: css(:footer, class: options.delete(:class)) }.merge(options)
         end

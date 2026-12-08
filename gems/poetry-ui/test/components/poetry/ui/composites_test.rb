@@ -57,6 +57,18 @@ module Poetry
         assert_raises(ArgumentError) { render_inline(Carousel::Component.new(label: "A")) }
       end
 
+      def test_carousel_refuses_a_blank_label_by_name
+        error = assert_raises(ArgumentError) do
+          render_inline(Carousel::Component.new(label: " ")) { |carousel| carousel.with_item { "s" } }
+        end
+
+        assert_equal "Carousel requires label: (the region's accessible name)", error.message
+      end
+
+      def test_carousel_next_control_is_named_next
+        assert_equal "Next slide", render_carousel.css('[data-slot="carousel-next"]').first["aria-label"]
+      end
+
       def test_carousel_item_classes_beat_the_dictionary_on_conflicts
         html = render_inline(Carousel::Component.new(label: "Strip")) do |carousel|
           carousel.with_item(classes: "basis-1/3") { "sized" }

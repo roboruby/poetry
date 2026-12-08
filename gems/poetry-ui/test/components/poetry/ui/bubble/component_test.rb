@@ -66,6 +66,34 @@ module Poetry
           assert_includes html, "data-[align=end]:self-end"
           assert_includes html, "cn-bubble" # ghost's max-w-full rides the theme rule
         end
+
+        def test_a_bubble_needs_its_message
+          error = assert_raises(ArgumentError) { render_inline(Component.new) }
+
+          assert_equal "Bubble requires a content block (the message content)", error.message
+        end
+
+        # href: alone makes the content a link.
+        def test_an_href_alone_makes_the_content_a_link
+          link = Nokogiri::HTML5.fragment(render_inline(Component.new(href: "/x")) { "View" }.to_html)
+                                .at_css('[data-slot="bubble-content"]')
+
+          assert_equal ["a", "/x"], [link.name, link["href"]]
+          refute link.key?("type")
+        end
+
+        # A blank href makes no link, and a div content carries neither an
+        # address nor a button's type.
+        def test_a_blank_href_leaves_a_plain_div
+          stray = %w[href type]
+          [{}, { href: "" }].each do |given|
+            content = Nokogiri::HTML5.fragment(render_inline(Component.new(**given)) { "Hi" }.to_html)
+                                     .at_css('[data-slot="bubble-content"]')
+
+            assert_equal "div", content.name, given.inspect
+            assert_empty(stray.select { |name| content.key?(name) }, given.inspect)
+          end
+        end
       end
     end
   end

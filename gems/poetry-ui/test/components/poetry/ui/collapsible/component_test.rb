@@ -187,6 +187,29 @@ module Poetry
 
           assert_equal "click->poetry--core--state#toggle click->host#remember", trigger["data-action"]
         end
+
+        def panel(html) = Nokogiri::HTML5.fragment(html).at_css('[data-slot="collapsible-content"]')
+
+        def test_a_collapsible_needs_its_panel_body
+          error = assert_raises(ArgumentError) do
+            render_inline(Component.new.tap { |collapsible| collapsible.with_trigger { "Show" } })
+          end
+
+          assert_equal "Collapsible requires a content block (the disclosed panel body)", error.message
+        end
+
+        def test_the_panel_carries_the_open_or_closed_stamp
+          [[true, "data-open", "data-closed"], [false, "data-closed", "data-open"]].each do |open, stamped, absent|
+            stamps = panel(render_collapsible(open: open))
+
+            assert stamps.key?(stamped), "#{stamped} on the panel"
+            refute stamps.key?(absent), "no #{absent} on the panel"
+          end
+        end
+
+        def test_a_blank_content_class_writes_no_class
+          refute panel(render_collapsible(content_class: "")).key?("class")
+        end
       end
     end
   end
