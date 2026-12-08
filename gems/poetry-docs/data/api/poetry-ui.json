@@ -1048,7 +1048,7 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/ui/accordion/component.rb",
-          "line": 131
+          "line": 125
         },
         {
           "name": "type",
