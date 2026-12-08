@@ -395,12 +395,18 @@ module Poetry
         assert_equal(%w[record_due_on-hint record_starts_on-hint], roots.map { |root| root["aria-describedby"] })
       end
 
-      def test_a_calendar_in_range_mode_reads_both_ends_of_the_models_range
-        doc = form("<%= form.calendar(:stay, mode: :range) %>",
-                   model: Record.new(stay: [Date.new(2026, 6, 1), Date.new(2026, 6, 3)]))
+      # Both date fields hand the model's value over as it is, so a range
+      # given as an Array, a Range or a start and end hash fills both ends.
+      def test_a_calendar_and_a_date_picker_in_range_mode_read_both_ends_of_the_models_range
+        first = Date.new(2026, 6, 1)
+        stays = [[first, first + 2], first..(first + 2), { start: first, end: first + 2 }]
+        %w[calendar date_picker].product(stays).each do |field, stay|
+          doc = form("<%= form.#{field}(:stay, mode: :range) %>", model: Record.new(stay: stay))
 
-        assert_equal(%w[2026-06-01 2026-06-03],
-                     doc.css('input[type="hidden"][name^="record[stay]"]').map { |input| input["value"] })
+          assert_equal(%w[2026-06-01 2026-06-03],
+                       doc.css('input[type="hidden"][name^="record[stay]"]').map { |input| input["value"] },
+                       "#{field} #{stay.inspect}")
+        end
       end
 
       # A date that came back blank from a form is no date, not a bad one.
@@ -479,6 +485,16 @@ module Poetry
         doc = form("<%= form.field(:name) %><%= form.field(:roles) %>", model: Record.new(name: "", roles: []))
 
         assert_equal([false, false], doc.css('input[data-slot="input"]').map { |input| input.key?("value") })
+      end
+
+      # No value is no value either: an autocomplete for a missing or blank
+      # attribute writes no value at all.
+      def test_an_autocomplete_of_no_value_writes_none
+        [nil, ""].each do |city|
+          doc = form("<%= form.autocomplete(:city) %>", model: Record.new(city: city))
+
+          refute doc.at_css('input[name="record[city]"]').key?("value"), city.inspect
+        end
       end
 
       # A control says it is invalid only when its attribute has an error.

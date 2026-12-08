@@ -180,6 +180,23 @@ module Poetry
           assert_empty grid.css("[data-range-start], [data-range-end], [data-range-middle]")
         end
 
+        # A Range is read by its begin and end. Three dots leave the end out,
+        # so the span ends the day before, unless the end falls inside its
+        # day; a range with no end starts the span, as a single date does.
+        def test_a_range_ends_where_ruby_says_it_does
+          day = Date.new(2026, 6, 9)
+          ranges = [day..(day + 3), day...(day + 3), Time.utc(2026, 6, 9)...Time.utc(2026, 6, 12),
+                    Time.utc(2026, 6, 9)...Time.utc(2026, 6, 12, 12), (day..), (day...)]
+          ends = ranges.map do |selected|
+            grid = calendar(**JUNE, mode: :range, selected: selected)
+            [grid.at_css("[data-range-start], [data-selected]")["data-date"],
+             grid.at_css("[data-range-end]")&.[]("data-date")]
+          end
+
+          assert_equal([%w[2026-06-09 2026-06-12], %w[2026-06-09 2026-06-11], %w[2026-06-09 2026-06-11],
+                        %w[2026-06-09 2026-06-12], ["2026-06-09", nil], ["2026-06-09", nil]], ends)
+        end
+
         # A DateTime counts as its day, as a Time does: chosen, and as a bound.
         def test_a_date_time_counts_as_its_day
           moment = DateTime.new(2026, 6, 12, 10)

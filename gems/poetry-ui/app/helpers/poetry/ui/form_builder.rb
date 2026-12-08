@@ -646,14 +646,16 @@ module Poetry
       end
 
       # form.date_picker(:due_on) - the calendar-popup pick; value posts
-      # ISO like date_field. (Quartet ids land on the composed control's
-      # root for now - the input-level aria refinement comes later.)
+      # ISO like date_field. The model's value goes over as it is: the
+      # picker reads a date, or in mode: :range both ends, itself.
+      # (Quartet ids land on the composed control's root for now - the
+      # input-level aria refinement comes later.)
       def date_picker(method, hint: nil, **options)
         field_component = field_for(method, hint: hint, group: true, label: take_label!(options))
         @template.render(field_component) do
           @template.render DatePicker::Component.new(
             name: field_name(method),
-            value: value_string(method),
+            value: object_value(method),
             **group_control_attributes(field_component).slice(:id, :"aria-describedby"),
             **options.transform_keys(&:to_sym)
           )
@@ -661,17 +663,17 @@ module Poetry
       end
 
       # form.calendar(:starts_on) - the always-visible month grid as a
-      # form participant (mode: :range reads an Array of two dates and
-      # posts name[start] and name[end]).
+      # form participant. The model's value goes over as it is, as to
+      # form.date_picker (mode: :range reads both ends, from a Range, an
+      # Array or {start:, end:}, and posts name[start] and name[end]).
       def calendar(method, hint: nil, **options)
         field_component = field_for(method, hint: hint, group: true, label: take_label!(options))
-        value = object_value(method)
         @template.render(field_component) do
           @template.render Calendar::Component.new(
             name: field_name(method),
             # Calendar's keyword is selected:, not value: - value: would fall
             # into html_attributes and the model's date silently never lands.
-            selected: value.is_a?(Array) ? value : value_string(method),
+            selected: object_value(method),
             **group_control_attributes(field_component).slice(:id, :"aria-describedby"),
             **options.transform_keys(&:to_sym)
           )

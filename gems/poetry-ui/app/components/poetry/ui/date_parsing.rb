@@ -20,10 +20,12 @@ module Poetry
         Date.parse(value.to_s)
       end
 
-      # A preselected range: Date..Date, [start, end], or {start:, end:}.
+      # A preselected range: Date..Date, [start, end], or {start:, end:}. A
+      # Range is read by its begin and end, so one with no end starts the
+      # span as a single value does.
       def parse_range(value)
         case value
-        when Range then [to_date(value.first), to_date(value.last)]
+        when Range then [to_date(value.begin), last_day(value)]
         when Array then [to_date(value[0]), to_date(value[1])]
         when Hash
           pair = value.symbolize_keys
@@ -31,6 +33,17 @@ module Poetry
         else
           [to_date(value), nil] # a single value (or none) starts the range
         end
+      end
+
+      # A Range's last day. Three dots leave the end out, so the span ends
+      # the day before, unless the end falls inside its day: a stay that
+      # ends at noon on the 15th still reaches the 15th.
+      def last_day(range)
+        last = to_date(range.end)
+        return last unless last && range.exclude_end?
+
+        within = range.end.respond_to?(:seconds_since_midnight) && range.end.seconds_since_midnight.positive?
+        within ? last : last - 1
       end
     end
   end

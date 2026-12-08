@@ -148,6 +148,17 @@ module Poetry
           end)
         end
 
+        # The picker reads a Range as the calendar does: three dots leave the
+        # end out, so the span ends the day before.
+        def test_a_range_that_leaves_its_end_out_ends_the_day_before
+          html = render_inline(Component.new(name: "stay", mode: :range,
+                                             value: Date.new(2026, 6, 9)...Date.new(2026, 6, 12)))
+
+          assert_equal(%w[2026-06-09 2026-06-11], %w[start end].map do |edge|
+            html.at_css(%(input[name="stay[#{edge}]"]))["value"]
+          end)
+        end
+
         # A blank string is no date, as nil is: what an empty date field sends
         # back when its form renders again.
         def test_a_blank_value_is_no_date
