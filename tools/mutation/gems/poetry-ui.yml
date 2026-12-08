@@ -7,6 +7,7 @@ guarded:
   - app/components/poetry/ui/accordion/component.rb
   - app/components/poetry/ui/alert_dialog/component.rb
   - app/components/poetry/ui/autocomplete/component.rb
+  - app/components/poetry/ui/avatar/component.rb
   - app/components/poetry/ui/bubble/component.rb
   - app/components/poetry/ui/button/component.rb
   - app/components/poetry/ui/calendar/component.rb
@@ -23,15 +24,19 @@ guarded:
   - app/components/poetry/ui/composable_trigger.rb
   - app/components/poetry/ui/composer/action.rb
   - app/components/poetry/ui/composer/component.rb
+  - app/components/poetry/ui/composer/menu_options.rb
   - app/components/poetry/ui/composer/menus.rb
   - app/components/poetry/ui/context_menu/component.rb
   - app/components/poetry/ui/data_table/component.rb
   - app/components/poetry/ui/data_table/state.rb
   - app/components/poetry/ui/date_field/component.rb
+  - app/components/poetry/ui/date_parsing.rb
   - app/components/poetry/ui/date_picker/component.rb
   - app/components/poetry/ui/date_time_field/component.rb
+  - app/components/poetry/ui/deferred/component.rb
   - app/components/poetry/ui/dialog/component.rb
   - app/components/poetry/ui/drawer/component.rb
+  - app/components/poetry/ui/empty/component.rb
   - app/components/poetry/ui/field/component.rb
   - app/components/poetry/ui/fieldset/component.rb
   - app/components/poetry/ui/file_input/component.rb
@@ -41,11 +46,14 @@ guarded:
   - app/components/poetry/ui/input_group_field.rb
   - app/components/poetry/ui/input_otp/component.rb
   - app/components/poetry/ui/item/component.rb
+  - app/components/poetry/ui/link/component.rb
   - app/components/poetry/ui/markdown/component.rb
   - app/components/poetry/ui/menubar/component.rb
   - app/components/poetry/ui/menus.rb
+  - app/components/poetry/ui/metadata_list/component.rb
   - app/components/poetry/ui/meter/component.rb
   - app/components/poetry/ui/native_select/component.rb
+  - app/components/poetry/ui/navigation_menu/component.rb
   - app/components/poetry/ui/number_field/component.rb
   - app/components/poetry/ui/pagination/component.rb
   - app/components/poetry/ui/popover/component.rb
@@ -53,16 +61,23 @@ guarded:
   - app/components/poetry/ui/questionnaire/component.rb
   - app/components/poetry/ui/radio_group/component.rb
   - app/components/poetry/ui/resizable/component.rb
+  - app/components/poetry/ui/scroll_area/component.rb
   - app/components/poetry/ui/search_field/component.rb
   - app/components/poetry/ui/select/component.rb
   - app/components/poetry/ui/sensitive_input/component.rb
+  - app/components/poetry/ui/sidebar/component.rb
+  - app/components/poetry/ui/sidebar/style.rb
   - app/components/poetry/ui/slider/component.rb
+  - app/components/poetry/ui/sources/component.rb
+  - app/components/poetry/ui/sparkline/component.rb
   - app/components/poetry/ui/stat/component.rb
   - app/components/poetry/ui/switch/component.rb
+  - app/components/poetry/ui/table/component.rb
   - app/components/poetry/ui/tabs/component.rb
   - app/components/poetry/ui/tag_group/component.rb
   - app/components/poetry/ui/textarea/component.rb
   - app/components/poetry/ui/time_field/component.rb
+  - app/components/poetry/ui/timeline/component.rb
   - app/components/poetry/ui/toggle/component.rb
   - app/components/poetry/ui/toggle_group/component.rb
   - app/components/poetry/ui/toolbar/component.rb
@@ -650,6 +665,40 @@ ignore:
       class as a trailing space: the merger drops it
       (InputGroup::Style.css(:button, class: "a ") resolves as class: "a"
       does), so the button's class is the same.
+  - id: 49e770f58b35
+    reason: >-
+      composer/menu_options.rb, the request's headers read without a safe
+      navigation: a request always has its headers, so only the request
+      itself can be missing (a test renders with none).
+  - id: 2b5ea7f9192e
+    reason: >-
+      deferred/component.rb, the frame's id takes the last eight hex digits
+      of the src's digest in place of the first: either is the same for a
+      src on every render and differs between srcs, and nothing else
+      builds the id.
+  - id: 09d307146ceb
+    reason: >-
+      table/component.rb, the container's class list keeps a missing class
+      as a space: the merger drops it, and a list of spaces alone reads as
+      blank, so the container's class is the same.
+  - id: d687d96c94fd
+    reason: >-
+      date_parsing.rb, a Date or DateTime is parsed from its text in place
+      of asked for its day: its to_s is ISO 8601 in its own offset, so
+      Date.parse gives the day to_date gives (2026-06-12T23:00-05:00 is
+      June 12 both ways).
+  - id: a32827042db8
+    reason: >-
+      date_parsing.rb, the same as d687d96c94fd with the line taken out in
+      place of its test made false.
+  - id: 5029dc3f72dc
+    reason: >-
+      date_parsing.rb, every value is asked for its day, text and Times
+      included: ActiveSupport's String#to_date and Date.parse read a full
+      date alike ("2026-06-12", "June 12 2026"), and a Time's to_date is
+      its day either way. They differ only on a two-digit year, which
+      Date.parse puts in this century and String#to_date does not
+      ("26-06-12" is 2026-06-12 or 0026-06-12).
 
 # Which tests may judge each source. The gem's 144 test files take about
 # twelve minutes to map before the first mutant; a source runs with the
