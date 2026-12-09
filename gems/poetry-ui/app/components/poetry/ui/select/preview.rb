@@ -6,7 +6,8 @@ module Poetry
       # The Select preview matrix: the ported select-demo composition, the
       # scrollable grouped list (scroll-button case), placeholder vs
       # valued, both trigger sizes, disabled, invalid (the Field
-      # aria-invalid chain), RTL, and the server-rendered open state.
+      # aria-invalid chain), RTL, and the server-rendered open state, in
+      # popper and aligned mode.
       class Preview < Poetry::Core::Preview::Base
         # The select-demo port: grouped fruit, placeholder shown until a
         # commit writes the native select + the value display together.
@@ -106,6 +107,12 @@ module Poetry
             select.with_separator
             select.with_item(value: "other") { "Other" }
           end
+        end
+
+        # Server-rendered open in aligned mode: the popup lines up over the
+        # trigger, the selected item's text on the trigger's.
+        def open_aligned
+          render_with_template(template: "poetry/ui/select/open_aligned_preview")
         end
       end
     end

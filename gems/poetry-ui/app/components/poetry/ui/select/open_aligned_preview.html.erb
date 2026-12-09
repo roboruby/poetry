@@ -1,0 +1,13 @@
+<%# A select rendered open in aligned mode: once the controller connects,
+    the popup sits OVER the trigger with Banana's text on the trigger's.
+    The room above keeps the trigger clear of the viewport's top edge,
+    where aligned mode falls back to dropping below. %>
+<div class="px-4 pt-24">
+  <%= poetry_select(open: true, value: "banana", align_item_with_trigger: true, "aria-label": "Fruit") do |select| %>
+    <% select.with_group(label: "Fruits") do |group| %>
+      <% group.with_item(value: "apple") { "Apple" } %>
+      <% group.with_item(value: "banana") { "Banana" } %>
+      <% group.with_item(value: "blueberry") { "Blueberry" } %>
+    <% end %>
+  <% end %>
+</div>

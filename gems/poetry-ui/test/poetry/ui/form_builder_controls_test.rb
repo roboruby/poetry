@@ -177,6 +177,14 @@ module Poetry
         assert_equal "poetry_select does not support multiple: - multi-select is Combobox territory", error.message
       end
 
+      # The popup leaves the form for the body when it opens: the class
+      # given to the builder's select is the one that goes with it.
+      def test_poetry_select_hands_its_popup_the_class_it_is_given
+        doc = form('<%= form.poetry_select(:region, %w[eu us], content_class: "region-popup") %>')
+
+        assert_equal(["select-content"], doc.css(".region-popup").map { |node| node["data-slot"] })
+      end
+
       def test_a_select_and_a_combobox_take_their_items_from_a_block_and_the_calls_own_placeholder
         doc = form(<<~ERB)
           <%= form.poetry_select(:region, placeholder: "Pick a region") { |select| select.with_item(value: "eu") { "Europe" } } %>

@@ -363,6 +363,28 @@ module Poetry
           assert_includes html, "cn-select-content"
         end
 
+        # The popup moves to the body when it opens, so its own class is
+        # the one hook a stylesheet scopes one select's popup by. It joins
+        # the dictionary's classes there and nowhere else, and a utility
+        # given there wins its conflict, as the trigger's does.
+        def test_content_class_lands_on_the_popup_alone
+          fragment = doc(render_select(content_class: "shelter-popup w-64"))
+          content = fragment.at_css('[data-slot="select-content"]')
+
+          assert_equal %w[shelter-popup w-64], content["class"].split & %w[shelter-popup w-64]
+          assert_includes content["class"], "cn-select-content"
+          refute_includes content["class"], "w-(--anchor-width)"
+          assert_equal [content], fragment.css(".shelter-popup").to_a
+        end
+
+        def test_a_popup_given_no_class_renders_as_before
+          plain = doc(render_select(id: "fruit")).at_css('[data-slot="select-content"]').to_h
+          blank = doc(render_select(id: "fruit", content_class: nil)).at_css('[data-slot="select-content"]').to_h
+
+          assert_equal plain, blank
+          assert_equal Style.css(:content), plain["class"]
+        end
+
         # -- what a select says only when it is so ---------------------------------------
 
         def test_a_plain_select_and_its_items_say_nothing_they_were_not_given

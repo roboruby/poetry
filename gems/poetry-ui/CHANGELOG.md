@@ -87,6 +87,7 @@
 - `current:` on a Tree item marks the page being shown: its label carries `aria-current="page"`, its row `data-current` and the accent, and every row above it `data-current-ancestor`. A collapsed one of those (`[data-current-ancestor]:not([data-expanded])`) is drawn heavier, so the way to a current page it hides reads, and it follows the row's expansion with no script. The tree's Tab stop is the current row, or, when a collapsed row hides it, the nearest row that holds it and shows. A tree with no current item renders as before.
 - `with_empty` on TagGroup: what the group shows while it holds no tag, inside the grid after the tags (`tag-group-empty`). It is rendered whenever given and hidden by a rule that reads the rows (`:has`), so removing the last tag shows it and a tag that arrives, a streamed one included, hides it. A group without it renders as before.
 - `href:` on a TagGroup tag makes it a link tag: its text renders as a link (`tag-group-link`, off the tab order, the row staying the one stop), and Enter on the focused tag follows it through the link's own click, so Turbo handles it as it would a click. The remove button and the form's input stay beside the link, and a disabled tag stays text. `href:` used to land on the row's `div` as an attribute that did nothing.
+- `content_class:` on Select puts a class on its popup (`select-content`), beside the dictionary's, as `trigger_class:` does on the trigger; `form.poetry_select` passes it through. The open popup moves to the body, so a class on the field or its form never reached it: a look scoped to one select now goes on that select's popup alone.
 
 ### Changed
 
@@ -181,6 +182,7 @@
 - A Slider's `aria-valuetext` follows the thumb. The slider rewrote `aria-valuenow` on every move and kept the first value's words, so with `value_text:` set a moved thumb announced where it started. A proc's words, which cannot reach the browser, are dropped once the thumb moves off their value, and the thumb says its number.
 - The sidebar's part helpers (`poetry_sidebar_group`, `poetry_sidebar_menu_item`, `poetry_sidebar_menu_badge` and the rest) declare that they mint no id, as the table parts do, so `poetry check` no longer asks for `key:` on each one inside a loop. On them `key:` would only have reached the element as an attribute.
 - Twenty-eight more wrapper helpers declare that they mint no id, as the table and sidebar parts do: the chat groups, the attachment helpers, the input group's parts, the composer's action, menu options and prompt, the item, kbd, avatar and button group parts, the optimistic and WebMCP forms and the rest. Each builds plain tags, renders a component that mints none or takes its id from the caller, so `poetry check` no longer asks for `key:` on them inside a loop. `poetry_checkbox_group_all` and `poetry_checkbox_group_item` still warn: they render Checkbox, which mints.
+- Select's rules and docs describe aligned mode (`align_item_with_trigger: true`) as it works: they said positioning was popper-only. An aligned select rendered with `open: true` now opens over its trigger, and an aligned popup closes where it sits.
 
 ## [0.1.13] - 2026-10-13
 

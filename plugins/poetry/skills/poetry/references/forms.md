@@ -677,9 +677,10 @@ A dropdown for choosing one option from a list.
 Class: Poetry::Ui::Select::Component - BEM block `poetry-ui-select`.
 Slot REQUIRED: with_item (at least one item) - a call without it raises.
 - `align:` (symbol) - one of start|center|end, default "start" - Popup alignment along the chosen side's edge.
-- `align_item_with_trigger:` (boolean) - default false - Opens the popup OVER the trigger with the selected item aligned on it (native-select feel); falls back to regular below-the-trigger positioning on touch, viewport-edge triggers, or squeezed heights.
+- `align_item_with_trigger:` (boolean) - default false - Opens the popup OVER the trigger with the selected item aligned on it (native-select feel), a server-rendered open: true included, and closes it where it sits; falls back to regular below-the-trigger positioning on touch, viewport-edge triggers, or squeezed heights.
 - `align_offset:` (integer) - default 0 - Pixel shift along the alignment axis.
 - `avoid_collisions:` (boolean) - default true - Flips/shifts the popup to keep it inside the viewport.
+- `content_class:` (string) - Extra classes merged onto the popup (select-content). The open popup moves out of the select to the body, so this is the hook a stylesheet scopes one select's popup look by; class: styles the root wrapper, trigger_class: the trigger.
 - `dir:` (symbol) - one of ltr|rtl - Text direction for the select and its popup.
 - `disabled:` (boolean) - default false - Disables the trigger and the hidden native <select>.
 - `id:` (string) - The trigger's DOM id - what a Field label's for: must point at; giving one also satisfies the accessible-name requirement.
@@ -727,7 +728,8 @@ Slots: trigger (Optional custom trigger content rendered BEFORE the value span (
 - RULE: Do not put interactive elements inside options (an option IS the interactive unit).
 - RULE: Long/filterable/async lists or multi-select -> Combobox, not a 50-option Select; 2-4 options -> RadioGroup.
 - RULE: The hidden native select is plumbing - never target it with styles, labels, or Capybara selectors (drive the combobox like a user).
-- RULE: Positioning is popper-only: poetry Select drops below the trigger (the item-aligned overlay mode is not ported - a documented parity delta).
+- RULE: The popup drops below the trigger by default. align_item_with_trigger: true opens it OVER the trigger with the selected option on the trigger's text, as a native select does (open: true too), and its exit plays where it sits; it falls back to below the trigger on touch, near the viewport's edges, or when squeezed.
+- RULE: Style the popup through content_class: - the open popup moves out of the select to the body, so CSS scoped to the select's wrapper or its form never reaches it. class: styles the wrapper, trigger_class: the trigger.
 
 ## sensitive_input (`poetry_sensitive_input`)
 
