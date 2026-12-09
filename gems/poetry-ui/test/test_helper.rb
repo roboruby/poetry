@@ -24,6 +24,8 @@ require "minitest/autorun"
 
 # The ReActionView legs (rake test:reactionview): see the file.
 require_relative "support/slot_markers_off" if ENV["POETRY_REACTIONVIEW"]
+# Generator tests: a destination folder per process.
+require_relative "support/own_destination"
 
 module PoetryTestHelpers
   # Swaps Rails.logger for the block and returns the captured warn
