@@ -509,8 +509,20 @@ placeholder is never itself inset (a ghost button's focus state came out
 2% white, up to 0.8 points worse). Tried first:
 an outside stroke on a frame shrunk by the border, which Figma leaves out
 of the export (36 px for 40). An icon instance resized smaller than its
-master keeps its stroke weight (`rescale` would scale it), measured as a
-small effect (29.81 to 29.06%) and left as is.
+master keeps its stroke weight, which Chrome scales with the svg: a 12 px
+icon from a 16 px master drew strokes a third too heavy, Mira's 10 px
+from 14 px about 40%. First measured on one picture where other faults
+dominated (29.81 to 29.06%) and left; measured again on 2026-12-08, 84
+to 219 icons a file are drawn so, nearly all in Buttons, and each
+shape's stroke weight is now set from its master's times the scale
+(`scaleStrokes`, in a build and in an update alike, so applying again
+gives the same). The plan does not change, so the variants holding such
+icons were marked stale (`stale_icons.rb` in the research tools). In all
+19 files 810 pictures better, the medians 0.10 to 1.13 lower (Mira light
+2.60 to 1.47, Mira dark 2.94 to 1.88, Nova dark 2.33 to 1.70), Lyra's
+Breadcrumb 0.1 worse. Select was held back: rebuilt today its trigger, a
+slot that hugs a value set to fill, comes out 6 px narrow (Mira light's
+has been so since at least 12-01; Mira dark's since this rebuild).
 
 A text bound to a TEXT property shows the property's one default in every
 variant; a visible text Chrome drew with other characters is left unbound

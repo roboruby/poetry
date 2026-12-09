@@ -13,6 +13,7 @@ import { libraryRefusal } from "./files"
 import { matchVariants } from "./variants"
 import { INTER_STYLES, pngName } from "./names"
 import { loadPages } from "./pages"
+import { scaleStrokes } from "./strokes"
 import { describe as describeValue, isAlias, reconcile, type Value } from "./variables"
 import {
   alike, forgetBuild, matchesBuilt, matchesKept, names, nodeState, readsAsEdited, stateDigest, type Names, type NodeState,
@@ -1124,6 +1125,7 @@ async function update(node: SceneNode, spec: NodeSpec, parent: Parent, layout: L
       if ((await instance.getMainComponentAsync()) !== master) instance.swapComponent(master)
       instance.name = spec.name
       if (Math.abs(instance.width - spec.w) > 0.01 || Math.abs(instance.height - spec.h) > 0.01) instance.resize(spec.w, spec.h)
+      scaleStrokes(instance.width, master.width, strokePairs(instance, master))
       if (spec.color) await recolor(instance, spec.color, ctx)
       instance.setSharedPluginData(NS, "property", spec.swap || "")
       size(instance, spec.sizing, parent)
@@ -1524,9 +1526,16 @@ async function buildIcon(spec: IconSpec, parent: Parent, ctx: Context): Promise<
   }
   node.name = spec.name
   if (Math.abs(node.width - spec.w) > 0.01 || Math.abs(node.height - spec.h) > 0.01) node.resize(spec.w, spec.h)
+  if (master && node.type === "INSTANCE") scaleStrokes(node.width, master.width, strokePairs(node, master))
   if (spec.color) await recolor(node, spec.color, ctx)
   size(node, spec.sizing, parent)
   return node
+}
+
+// An icon's shapes beside its master's, for its strokes to be scaled from them (see strokes.ts).
+function strokePairs(instance: InstanceNode, main: ComponentNode) {
+  const sources = shapes(main)
+  return shapes(instance).map((shape, index) => ({ shape, source: sources[index] })).filter((pair) => !!pair.source)
 }
 
 // The shapes an icon draws with.
