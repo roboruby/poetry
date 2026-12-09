@@ -431,6 +431,14 @@ module Poetry
           assert_empty code.call("<pre><code>  \n</code></pre><p>after</p>").css('[data-slot="code-block"]')
         end
 
+        # A parser that names the language on the pre (commonmarker before 3.0
+        # did) is read there first, whichever version the bundle resolves.
+        def test_the_pre_s_lang_names_the_language_before_the_code_s_class
+          MarkdownParser.renderer = ->(_text) { '<pre lang="ruby"><code class="language-python">puts 1</code></pre>' }
+
+          assert_equal "ruby", render_markdown("x").at_css('[data-slot="code-block"]')["data-language"]
+        end
+
         # -- text that is not tagged UTF-8 ---------------------------------------------------------
 
         def each_reading
