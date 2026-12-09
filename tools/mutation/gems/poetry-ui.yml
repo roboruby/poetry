@@ -731,6 +731,33 @@ ignore:
       of walking them, which changes only what it returns: its two callers
       (dictionary_fidelity.rb and theme_fidelity.rb) call it for the
       findings it adds to the list they pass, and read nothing back.
+  - id: 71ba91de4287
+    reason: >-
+      lib/generators/poetry/diff/diff_generator.rb, report_components maps
+      the entries in place of walking them, which changes only the step's
+      answer: Thor collects a generator's step answers and bin/rails g
+      and the tests' run_generator read none of them.
+  - id: cf5f52736eed
+    reason: >-
+      lib/generators/poetry/diff/diff_generator.rb, report_blocks maps the
+      copied blocks in place of walking them: the same as 71ba91de4287,
+      the step's answer, which nothing reads.
+  - id: 364f7210fddb
+    reason: >-
+      lib/generators/poetry/diff/diff_generator.rb, report_component maps
+      the changed lines in place of walking them, which changes only its
+      answer: report_components calls it inside a walk of the entries
+      and reads nothing back.
+  - id: 0c656f01b2c1
+    reason: >-
+      lib/generators/poetry/pagination/pagination_generator.rb,
+      install_adapters maps the adapters in place of walking them: the
+      same as 71ba91de4287, the step's answer, which nothing reads.
+  - id: 483aab0d9862
+    reason: >-
+      lib/generators/poetry/block/block_generator.rb, print_catalog maps
+      the catalog in place of walking it: copy_block returns its answer
+      as the step's, which nothing reads (as 71ba91de4287).
 
 # Which tests may judge each source. The gem's 144 test files take about
 # twelve minutes to map before the first mutant; a source runs with the
@@ -753,16 +780,17 @@ tests:
       - test/poetry/ui/registry_test.rb
       - test/poetry/ui/stimulus_contract_test.rb
       - test/poetry/ui/theme_states_test.rb
-  # The scaffold templates generator, judged by its own test, which writes
-  # into a folder and builds no app: guarded, it brings no generator test
-  # that does into the guard (measured 2026-12-07: alone, its test kills
-  # what the eleven kill).
+  # The scaffold templates generator, judged by its own test: guarded, it
+  # brings none of the other generator tests into the guard (measured
+  # 2026-12-07: alone, its test kills what the eleven kill).
   - sources: lib/generators/poetry/scaffold_templates/scaffold_templates_generator.rb
     tests:
       - test/generators/scaffold_templates_test.rb
-  # The other generators, judged by the generator tests alone. Each of those
-  # builds an app, so the eleven take about nine minutes to map (measured on
-  # two generators, 2026-12-02: 30 mutants, 27 killed).
+  # The other generators, judged by the generator tests alone. Those build
+  # no app, each writes into a folder, but a mutant of a step most of them
+  # reach waits on all of them: judged alone (2026-12-09, six jobs), eight
+  # generators took three hours, 261 mutants past the two-minute limit. They
+  # stay out of the guard.
   - rest: true
     sources: "lib/generators/**/*.rb"
     tests:
