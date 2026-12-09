@@ -515,8 +515,29 @@ with less slack than that widens by it, with each box it fills up to the
 first fixed one (214.84 to 215; the export is 430 px either way). Only Tag
 Group has such a row. Rebuilt in all 19 files, no conflicts: its picture
 is Chrome's size again in 17 (1.83% light, 2.89% dark). Sera's two still
-wrap for another reason: the tags' texts are drawn with 0.6 px of letter
+wrapped for another reason: the tags' texts are drawn with 0.6 px of letter
 spacing their `text-xs/medium` style took from another text.
+
+A text style is named by its classes: size, weight, then its leading and
+its tracking when it has them (`text-xs/medium/tracking-widest`; the
+tracking step from the spacing over the size, `tracking-[0.6px]` off the
+scale), and the reverse writer gives each part back as a class. Named by
+size, weight and leading alone, a style took the first text's spacing for
+every text it named (`@text_styles[name] ||=`): in every file the menus'
+and Command's shortcuts, `tracking-widest`, were drawn with none, and in
+Sera's two 55 texts in 19 components with another's (its tags 0.6 px a
+letter wider, so they wrapped; Marker, Timeline, Progress, Meter, Tabs).
+About 370 texts in all (`letter_probe.rb` in the research tools records
+them from a recompile). A spaced style is renamed, so its variants
+rebuild even where the spacing was right (Sera's 240 Buttons, which did
+not move), and a style no text names any more stays in the file, unused.
+Trial in Sera light (2026-12-09): Tag Group Chrome's size again (1.83%),
+19 pictures better by 34.9 points (Marker 8.83 to 1.42, Breadcrumb 13.36
+to 6.97, Progress 6.17 to 2.48), Marker's separator 0.03 worse, the
+median 1.01 to 0.91. Rolled out to the other 18 the same day, no
+conflicts: 77 pictures better in all 19, Sera dark's median 1.38 to 1.35,
+Tag Group Chrome's size in every file, Sera dark's Marker separator 0.06
+worse.
 
 A background clipped to the padding box (`bg-clip-padding` under a
 transparent border: the filled buttons of every theme but default) stops

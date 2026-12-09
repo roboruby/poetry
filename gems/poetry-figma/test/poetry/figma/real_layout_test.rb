@@ -197,6 +197,28 @@ class RealLayoutTest < Minitest::Test
     assert_equal [["HUG", "MIN", 6.0], ["FILL", "SPACE_BETWEEN", 402.0]], built
   end
 
+  # Two texts of one size and weight, one spaced (a menu's shortcut, tracking-widest) and one not (a tag):
+  # each its own style, so neither is drawn with the other's spacing.
+  def test_a_texts_tracking_names_its_style
+    plain = { "fontSize" => "12px", "fontWeight" => "500", "lineHeight" => "16px", "letterSpacing" => "normal" }
+    tag = el("span", { "w" => 27, "h" => 16 }, style: plain, children: [word("Rails", 0, 27)])
+    key = el("span", { "x" => 40, "w" => 30, "h" => 16 }, style: plain.merge("letterSpacing" => "1.2px"),
+                                                          children: [word("Esc", 40, 30)])
+    row = el("div", { "w" => 70, "h" => 16 }, style: { "display" => "flex", "flexDirection" => "row" },
+                                              children: [tag, key])
+    built = compiler
+    names = each_text(built.variant(row)).map { |text| text["style"] }
+
+    assert_equal %w[text-xs/medium text-xs/medium/tracking-widest], names
+    assert_equal([0.0, 1.2], names.map { |name| built.text_styles.dig(name, "letterSpacing") })
+  end
+
+  def each_text(node, out = [])
+    out << node if node["type"] == "TEXT"
+    Array(node["children"]).each { |child| each_text(child, out) }
+    out
+  end
+
   # A tag's remove button pulls the tag's right edge in by its negative margin (-mr-0.5): Figma has no
   # negative margin, so the padding on that side gives way, and the tag is Chrome's width.
   def test_a_rows_last_child_with_a_negative_margin_takes_the_padding_on_its_side

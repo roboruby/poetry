@@ -47,6 +47,8 @@ module Poetry
       # Tailwind's leading steps, as line height over font size.
       LEADING_STEPS = { 1.0 => "leading-none", 1.25 => "leading-tight", 1.375 => "leading-snug",
                         1.5 => "leading-normal", 1.625 => "leading-relaxed", 2.0 => "leading-loose" }.freeze
+      TRACKING_STEPS = { -0.05 => "tracking-tighter", -0.025 => "tracking-tight", 0.025 => "tracking-wide",
+                         0.05 => "tracking-wider", 0.1 => "tracking-widest" }.freeze
       # Displays whose box CSS sizes around a line strut no auto layout has.
       STRUT = %w[inline inline-block].freeze
       # What a flex row lays out: its elements, and bare text runs between them.
@@ -1959,13 +1961,23 @@ module Poetry
                     end
         weight_name = WEIGHT_NAMES.fetch(weight, weight.to_s)
         leading = leading_name(size_name, size, line)
-        name = ["#{size_name}/#{weight_name}", leading].compact.join("/")
+        letter = owner.dig("style", "letterSpacing") == "normal" ? 0.0 : px(owner.dig("style", "letterSpacing")).to_f
+        name = ["#{size_name}/#{weight_name}", leading, tracking_name(size, letter)].compact.join("/")
         family = owner.dig("style", "fontFamily").to_s.split(",").first.to_s.delete("\"'").strip
         warn(name, "font #{family.inspect} is not #{FONT}; #{FONT} used") unless family.casecmp?(FONT)
-        letter = owner.dig("style", "letterSpacing") == "normal" ? 0.0 : px(owner.dig("style", "letterSpacing")).to_f
         @text_styles[name] ||= { "family" => FONT, "weight" => weight, "size" => size, "lineHeight" => line,
                                  "letterSpacing" => letter.round(3) }
         name
+      end
+
+      # The tracking class a letter spacing is, or nil when there is none. A style named by its size and
+      # weight alone took the first text's spacing for every text it named: Sera's tags, unspaced, were
+      # drawn with its menus' 0.6 px and wrapped, and the menus' shortcuts, tracking-widest, with none.
+      def tracking_name(size, letter)
+        return nil if letter.abs < 0.005 || size.to_f.zero?
+
+        step = TRACKING_STEPS.find { |value, _| (value - (letter / size.to_f)).abs < 0.002 }
+        step ? step.last : "tracking-[#{letter.round(2)}px]"
       end
 
       # The leading class a line height is, or nil when it is the size's default.

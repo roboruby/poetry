@@ -91,6 +91,14 @@ class ErbScreenTest < Minitest::Test
     assert_includes view, %(<div class="flex justify-between">)
   end
 
+  # A style's name is its classes: one with leading and tracking gives back both.
+  def test_a_text_styles_leading_and_tracking_come_back_as_classes
+    spaced = text("Esc").merge("style" => "text-xs/medium/leading-none/tracking-widest")
+    page = Poetry::Figma::Erb.new(plan).render(frame("section", layout("VERTICAL"), [spaced]))
+
+    assert_includes page, %(<p class="text-xs font-medium leading-none tracking-widest text-foreground">Esc</p>)
+  end
+
   def test_a_hidden_layer_is_left_out
     refute_includes view, "gone"
   end
