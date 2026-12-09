@@ -128,6 +128,7 @@ module Poetry
         @lines = {}.compare_by_identity
         tree = element(root, nil)
         release_caps(tree, [])
+        room_to_round(tree)
         # A panel the viewport places (a Dialog centred, a Sheet pinned to an edge) sits wherever
         # the page puts it, not on the whole pixel its own top is measured from: no places to aim at.
         place_texts(tree, tree["y"].to_f) unless root.dig("style", "position") == "fixed"
@@ -135,6 +136,42 @@ module Poetry
         @origins = {}
         trace(tree, "")
         tree
+      end
+
+      # A wrapping row Chrome filled to the pixel (Tag Group's tags, as wide as their fit-content box) has no
+      # room for Figma's drawing each hugging text a whole pixel wide: its last tag went to a second line. The
+      # row widens by what that rounding takes, and so does each box it fills, up to the first that is fixed.
+      def room_to_round(node, chain = [])
+        Array(node["children"]).each { |child| room_to_round(child, chain + [node]) }
+        need = rounding_past_slack(node)
+        return unless need.positive?
+
+        widened = [node]
+        chain.reverse_each do |box|
+          break unless widened.last.dig("sizing", "h") == "FILL"
+
+          widened << box
+        end
+        widened.each { |box| box["w"] = (box["w"].to_f + need).round(2) }
+      end
+
+      # What a wrapping row Chrome laid on one line lacks for Figma's rounding up of its hugging texts.
+      def rounding_past_slack(node)
+        layout = node["layout"]
+        return 0 unless layout && layout["wrap"] && layout["mode"] == "HORIZONTAL"
+
+        kids = Array(node["children"]).reject { |kid| kid["absolute"] || kid["visible"] == false }
+        return 0 if kids.length < 2 || kids.map { |kid| kid["y"].to_f.round }.uniq.length > 1
+
+        pad = layout["padding"] || {}
+        used = kids.sum { |kid| kid["w"].to_f } + (layout.dig("gap", "value").to_f * (kids.length - 1))
+        slack = node["w"].to_f - pad["l"].to_f - pad["r"].to_f - used
+        (kids.sum { |kid| rounding(kid) } - slack).round(2)
+      end
+
+      def rounding(node)
+        own = node["type"] == "TEXT" && node.dig("sizing", "h") == "HUG" ? node["w"].to_f.ceil - node["w"].to_f : 0
+        own + Array(node["children"]).sum { |child| rounding(child) }
       end
 
       # An element's own background and border colors, as Chrome computed them.
@@ -674,19 +711,46 @@ module Poetry
       # child of a fixed box to be placed where Chrome drew it.
       def bleed_into_padding(el, elements, layout)
         left, right = content_box(el)
-        pad = layout["padding"]
         offsets = { "l" => elements.map { |kid| kid.dig("rect", "x").to_f - left },
                     "r" => elements.map { |kid| right - kid.dig("rect", "x").to_f - kid.dig("rect", "w").to_f } }
         offsets.each do |side, each|
           next unless each.all? { |offset| offset < -0.5 } && each.max - each.min < 0.5
 
-          give = -each.max
-          taken = [give, pad[side].to_f].min
-          pad[side] = (pad[side].to_f - taken).round(2)
-          pad["vars"]&.delete(side)
-          pad.delete("vars") if pad["vars"] && pad["vars"].empty?
-          (layout["bleed"] ||= {})[side] = (give - taken).round(2) if give - taken > 0.5
+          give_way(layout, side, -each.max)
         end
+      end
+
+      # A row's first or last child whose margin on its outer side is negative bleeds past the content
+      # box the same way (a tag's remove button, -mr-0.5): the padding on that side gives way. Tag
+      # Group's tags were each 2 px wider than Chrome's, and its three no longer fit on one line.
+      def row_ends(el, kids, layout)
+        return layout unless layout["mode"] == "HORIZONTAL" && !layout["wrap"]
+        return layout if el.dig("style", "flexDirection").to_s.end_with?("reverse")
+
+        flow = kids.reject { |kid| kid["kind"] == "element" && out_of_flow?(kid) }
+        return layout if flow.empty?
+
+        left, right = content_box(el)
+        last = flow.last
+        { "l" => [flow.first, "marginLeft", flow.first.dig("rect", "x").to_f - left],
+          "r" => [last, "marginRight", right - last.dig("rect", "x").to_f - last.dig("rect", "w").to_f] }
+          .each do |side, (kid, margin, offset)|
+            next unless kid["kind"] == "element" && px(kid.dig("style", margin)).to_f.negative? && offset < -0.5
+
+            give_way(layout, side, -offset)
+          end
+        layout
+      end
+
+      # The padding on one side gives way to a child bleeding into it, as far as it can; what it cannot
+      # give is left in "bleed".
+      def give_way(layout, side, give)
+        pad = layout["padding"]
+        taken = [give, pad[side].to_f].min
+        pad[side] = (pad[side].to_f - taken).round(2)
+        pad["vars"]&.delete(side)
+        pad.delete("vars") if pad["vars"] && pad["vars"].empty?
+        (layout["bleed"] ||= {})[side] = (give - taken).round(2) if give - taken > 0.5
       end
 
       # A box of fixed size whose one child bleeds further than its padding could give (Data Table's
@@ -835,7 +899,7 @@ module Poetry
       def layout(el, kids)
         style = el["style"]
         case style["display"]
-        when "flex", "inline-flex" then column_edges(el, kids, flex(el))
+        when "flex", "inline-flex" then row_ends(el, kids, column_edges(el, kids, flex(el)))
         when "grid", "inline-grid" then grid(el, kids)
         when "table-row"
           { "mode" => "HORIZONTAL", "primary" => "MIN", "counter" => "MIN", "stretch" => true,

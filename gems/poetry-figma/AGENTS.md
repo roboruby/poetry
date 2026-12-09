@@ -504,6 +504,19 @@ its spacing variable dropped); what it cannot give puts the one child of a
 fixed box (a table cell) where Chrome drew it, out of auto layout
 (`place_bleeding`). A box that hugs keeps the rest of the bleed (Carousel's
 track, Sources' trigger); code lines bleed inside a grid, not touched.
+A flex row's first or last child with a negative margin on its outer side
+does the same at that end (`row_ends`, 2026-12-09): Tag Group's remove
+button, `-mr-0.5`, had made every tag 2 px wider than Chrome's, and its
+three tags wrapped onto a second line in all 19 files (the picture 152 px
+tall for 96, never scored). They also needed `room_to_round`: Chrome sized
+the group to its tags exactly, and Figma draws each hugging text a whole
+pixel wide (0.16 px more in all), so a wrapping row Chrome laid on one line
+with less slack than that widens by it, with each box it fills up to the
+first fixed one (214.84 to 215; the export is 430 px either way). Only Tag
+Group has such a row. Rebuilt in all 19 files, no conflicts: its picture
+is Chrome's size again in 17 (1.83% light, 2.89% dark). Sera's two still
+wrap for another reason: the tags' texts are drawn with 0.6 px of letter
+spacing their `text-xs/medium` style took from another text.
 
 A background clipped to the padding box (`bg-clip-padding` under a
 transparent border: the filled buttons of every theme but default) stops

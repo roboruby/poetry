@@ -197,6 +197,34 @@ class RealLayoutTest < Minitest::Test
     assert_equal [["HUG", "MIN", 6.0], ["FILL", "SPACE_BETWEEN", 402.0]], built
   end
 
+  # A tag's remove button pulls the tag's right edge in by its negative margin (-mr-0.5): Figma has no
+  # negative margin, so the padding on that side gives way, and the tag is Chrome's width.
+  def test_a_rows_last_child_with_a_negative_margin_takes_the_padding_on_its_side
+    row = { "display" => "flex", "flexDirection" => "row", "alignItems" => "center", "columnGap" => "4px",
+            "paddingLeft" => "8px", "paddingRight" => "8px" }
+    remove = el("button", { "x" => 42, "w" => 14, "h" => 14 }, style: { "display" => "flex", "marginRight" => "-2px" })
+    tag = el("div", { "w" => 62, "h" => 22 }, style: row, children: [word("Rails", 8, 30), remove])
+    padding = compile(tag).dig("layout", "padding")
+
+    assert_equal [8.0, 6.0], padding.values_at("l", "r")
+  end
+
+  # Tags as wide as their fit-content group, on one line: Figma draws each hugging text a whole pixel
+  # wide, so the row and the group it fills widen by that much, and the last tag stays on the line.
+  def test_a_wrapping_row_chrome_fills_to_the_pixel_widens_by_its_texts_rounding
+    tag = { "display" => "flex", "flexDirection" => "row", "paddingLeft" => "8px", "paddingRight" => "8px" }
+    tags = [el("div", { "w" => 36.5, "h" => 22 }, style: tag, children: [word("Rails", 8, 20.5)]),
+            el("div", { "x" => 42.5, "w" => 36.5, "h" => 22 }, style: tag, children: [word("Ruby", 50.5, 20.5)])]
+    wrap = { "display" => "flex", "flexDirection" => "row", "flexWrap" => "wrap", "columnGap" => "6px",
+             "rowGap" => "6px" }
+    grid = el("div", { "w" => 79, "h" => 22 }, style: wrap, declared: { "width" => "100%" }, children: tags)
+    group = el("div", { "w" => 79, "h" => 22 }, style: { "display" => "flex", "flexDirection" => "column" },
+                                                declared: { "width" => "fit-content" }, children: [grid])
+    built = compile(group)
+
+    assert_equal [80.0, 80.0], [built["w"], built.dig("children", 0, "w")]
+  end
+
   # A table row's border is inside its cells' height in Chrome; Figma would add it below them.
   def test_a_table_row_keeps_its_height_with_its_border
     cells = [el("td", { "w" => 100, "h" => 36.5 }, style: { "display" => "table-cell" }),
