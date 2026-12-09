@@ -59,6 +59,13 @@ module Poetry
       end
     end
 
+    def test_list_with_a_name_prints_the_catalog_and_copies_nothing
+      output = run_generator %w[stepper --list]
+
+      assert_match(/^  stepper\s+\S/, output)
+      assert_no_file "app/views/blocks/_stepper.html.erb"
+    end
+
     def test_unknown_block_fails_loudly_with_the_catalog
       # The generator runner reports Thor::Error rather than raising it -
       # the receipt is the message plus the absence of any created file.

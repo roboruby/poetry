@@ -77,13 +77,15 @@ module Poetry
                   %r{@import "\./poetry/community/fancy-widget\.css";}
     end
 
+    # Once, also where the entry file's last line has lost its newline.
     def test_a_rerun_imports_the_items_css_once
       prepare_remote_fixtures
       2.times { run_generator %w[./items/fancy-widget.json] }
+      entry = File.join(destination_root, "app/assets/tailwind/application.css")
+      File.write(entry, File.read(entry).chomp)
+      run_generator %w[./items/fancy-widget.json]
 
-      entry = File.read(File.join(destination_root, "app/assets/tailwind/application.css"))
-
-      assert_equal 1, entry.scan('@import "./poetry/community/fancy-widget.css";').size
+      assert_equal 1, File.read(entry).scan('@import "./poetry/community/fancy-widget.css";').size
     end
 
     def test_provenance_lands_in_the_manifest_and_registries_config_survives
