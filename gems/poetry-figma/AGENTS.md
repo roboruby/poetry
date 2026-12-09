@@ -272,6 +272,14 @@ Poetry notes (Components Library - Figma Integration Plan).
   on the button's width or a fixed label stops it growing with its label,
   and trimming the instance's padding reads as a code change on the way
   back.
+- A row of hugging texts adds the same rounding up as it goes: Breadcrumb
+  (Lyra 7.8%, Nova 10.2%) matches Chrome down the page to 0.2 device
+  pixels, and each crumb sits further right ("Home" 33.47 drawn 34, the
+  last crumb 1.19 CSS px on). Chrome also paints each chevron on the CSS
+  pixel (39.47 at 39) where Figma's lands on the next (40), two device
+  pixels apart. Left as the buttons are (2026-12-09). The icon strokes'
+  +0.1 in Lyra's is this too: the thinner stroke, Chrome's weight, sits
+  two device pixels off and differs a little more than the heavy one.
 - Chrome draws light text on a dark fill heavier than Figma does, with or
   without `-webkit-font-smoothing: antialiased` on the capture page
   (measured on Mira's filled buttons, about 20% either way). Smoothing
