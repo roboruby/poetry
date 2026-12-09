@@ -758,6 +758,70 @@ ignore:
       lib/generators/poetry/block/block_generator.rb, print_catalog maps
       the catalog in place of walking it: copy_block returns its answer
       as the step's, which nothing reads (as 71ba91de4287).
+  - id: 8ba6628d663f
+    reason: >-
+      lib/generators/poetry/add/add_generator.rb, add_components calls
+      install_local whatever the addresses, which with no local one
+      changes nothing (as 0d5cfa9e5bf4).
+  - id: d3feaffec563
+    reason: >-
+      lib/generators/poetry/block/block_generator.rb, catalog drops the
+      empty fallback for a registry with no blocks: the registry the gem
+      ships, config/component_registry.yml, lists its blocks (blocks_test
+      reads them), so the fallback is never reached.
+  - id: 0d5cfa9e5bf4
+    reason: >-
+      lib/generators/poetry/add/add_generator.rb, add_components calls
+      install_local also when no address is local: every partition of an
+      empty list is empty, so it copies, installs and raises nothing.
+  - id: 3c1b9b104b7f
+    reason: >-
+      lib/generators/poetry/add/add_generator.rb, install_local maps the
+      recipes in place of walking them, which changes only its answer:
+      add_components calls it as a statement.
+  - id: f545f2a98aa2
+    reason: >-
+      lib/generators/poetry/add/add_generator.rb, copy_component maps the
+      files in place of walking them, which changes only its answer:
+      copy_components calls it in a walk that reads none.
+  - id: 8c0c5f9acbec
+    reason: >-
+      lib/generators/poetry/add/add_generator.rb, local? answers nil in
+      place of false for a URL, a file or another registry's address:
+      its one caller, add_components' partition, reads only whether the
+      answer is true.
+  - id: 7909f23b2a7b
+    reason: >-
+      lib/generators/poetry/add/add_generator.rb, local? drops the test
+      that the address is a :namespace one: only such an address has a
+      namespace (Poetry::Core::RegistryAddress sets one in
+      parse_namespaced alone), so the namespace test answers the same.
+  - id: 5111b8501e66
+    reason: >-
+      lib/generators/poetry/add/add_generator.rb, credit_origins maps
+      the records in place of walking them, which changes only its
+      answer: install_plan calls it as a statement.
+  - id: 84995fd8d85d
+    reason: >-
+      lib/generators/poetry/add/add_generator.rb, credit_origins creates
+      the notices file with skip: false: it creates it only where there
+      is no such file, so there is nothing for skip to decide.
+  - id: 75c5abc779c8
+    reason: >-
+      lib/generators/poetry/add/add_generator.rb,
+      refresh_controllers_manifest maps the skipped controllers in place
+      of walking them, which changes only its answer: install_plan calls
+      it as a statement (as 5111b8501e66).
+  - id: 65f87cdac077
+    reason: >-
+      lib/generators/poetry/add/add_generator.rb, apply_css maps the
+      entry lines in place of walking them, which changes only its
+      answer: install_plan calls it as a statement (as 5111b8501e66).
+  - id: c1e752f4dd8f
+    reason: >-
+      lib/generators/poetry/add/add_generator.rb, report maps the
+      community records in place of walking them, which changes only its
+      answer: install_plan calls it as a statement (as 5111b8501e66).
 
 # Which tests may judge each source. The gem's 144 test files take about
 # twelve minutes to map before the first mutant; a source runs with the

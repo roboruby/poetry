@@ -214,21 +214,58 @@ module Poetry
 
     MODULE_ITEM = {
       "name" => "mesh-island", "type" => "registry:component", "meta" => { "community" => true },
-      "files" => [{ "path" => "app/javascript/community/islands/mesh.js",
+      "files" => [{ "path" => "app/components/community/mesh_island/component.rb",
+                    "content" => "class Community::MeshIsland::Component < Poetry::Core::Component\nend\n" },
+                  { "path" => "app/javascript/community/islands/mesh.js",
                     "content" => "export function mount() {}\n" }]
     }.freeze
 
-    def test_an_item_with_a_module_under_community_pins_the_directory_once
-      write_fixture("mesh-island", MODULE_ITEM)
+    COMMUNITY_PIN = %(pin_all_from "app/javascript/community", under: "community")
+
+    def importmap_with(content)
       importmap = File.join(destination_root, "config/importmap.rb")
       FileUtils.mkdir_p(File.dirname(importmap))
-      File.write(importmap, %(pin "application"\n))
+      File.write(importmap, content)
+      importmap
+    end
 
-      run_generator %w[./items/mesh-island.json]
-      run_generator %w[./items/mesh-island.json]
+    # Once, and said once: also where the pin, the importmap's last line,
+    # has lost its newline.
+    def test_an_item_with_a_module_under_community_pins_the_directory_once
+      write_fixture("mesh-island", MODULE_ITEM)
+      importmap = importmap_with(%(pin "application"\n))
+
+      first = run_generator %w[./items/mesh-island.json]
+      File.write(importmap, File.read(importmap).chomp)
+      again = run_generator %w[./items/mesh-island.json]
 
       assert_file "app/javascript/community/islands/mesh.js", /mount/
-      assert_equal 1, File.read(importmap).scan(%(pin_all_from "app/javascript/community", under: "community")).size
+      assert_match(%r{importmap\s+pinned app/javascript/community as community/\* - the item's module loads by},
+                   first)
+      refute_match(/pinned/, again)
+      assert_equal 1, File.read(importmap).scan(COMMUNITY_PIN).size
+    end
+
+    # A destroy takes the item's module out and leaves the importmap to the
+    # app: the pin serves every community module, so a destroy names none.
+    def test_a_destroy_says_nothing_of_the_pin
+      write_fixture("mesh-island", MODULE_ITEM)
+      run_generator %w[./items/mesh-island.json]
+
+      output = run_generator %w[./items/mesh-island.json], behavior: :revoke
+
+      assert_no_file "app/javascript/community/islands/mesh.js"
+      refute_match(/importmap/, output)
+    end
+
+    def test_a_community_module_in_an_app_without_an_importmap_is_named_for_its_bundler
+      write_fixture("mesh-island", MODULE_ITEM)
+
+      output = run_generator %w[./items/mesh-island.json]
+
+      assert_match(%r{note\s+no config/importmap\.rb - serve app/javascript/community from your bundler as community/},
+                   output)
+      assert_no_file "config/importmap.rb"
     end
 
     def test_an_item_without_a_community_module_leaves_the_importmap_alone
@@ -281,6 +318,8 @@ module Poetry
       assert_no_file "app/components/poetry/ui/button/component.rb"
       assert_match(/phone-mockup: a community item, reviewed and checked in CI, not audited/, output)
       assert_match(%r{adapted from @acme/iphone \(MIT\)}, output)
+      assert_match(/frame-helper: a community item, reviewed and checked in CI, not audited$/, output,
+                   "an original community item names no origin")
     end
 
     def test_an_at_poetry_name_the_gems_ship_stays_local
@@ -423,6 +462,212 @@ module Poetry
       error = assert_raises(ArgumentError) { run_generator %w[phone-mockup] }
 
       assert_match(%r{add it as @poetry/phone-mockup}, error.message)
+    end
+
+    # -- which addresses the gems answer ---------------------------------------
+
+    BADGE = { "name" => "badge", "type" => "registry:component",
+              "files" => [{ "path" => "app/components/acme/badge/component.rb",
+                            "content" => "class Acme::Badge::Component < Poetry::Core::Component\nend\n" }] }.freeze
+
+    # A name the gems ship, asked for under another registry, is that
+    # registry's item.
+    def test_another_registrys_item_named_like_a_shipped_component_is_fetched
+      prepare_community("registries" => { "@acme" => "./items/{name}.json" })
+      write_fixture("badge", BADGE)
+
+      run_generator %w[@acme/badge]
+
+      assert_file "app/components/acme/badge/component.rb"
+      assert_no_file "app/components/poetry/ui/badge/component.rb"
+    end
+
+    # A block or a recipe the gems ship, named under @poetry, installs from
+    # the gems as a component does: the community template has neither.
+    def test_an_at_poetry_block_or_recipe_the_gems_ship_stays_local
+      prepare_community
+
+      run_generator %w[@poetry/app-shell @poetry/agent-embed]
+
+      assert_file "app/views/blocks/_app_shell.html.erb", /this file is yours/
+      assert_file "app/javascript/controllers/agent_demo_controller.js"
+    end
+
+    # -- the record, first time and by hand --------------------------------------
+
+    # A first install over files the app already has in another form: the
+    # record names the source, and no version and no digest of the app's.
+    def test_a_first_install_over_the_apps_own_files_records_the_source_alone
+      prepare_community
+      write_fixture("note-card", note_card("aaa111", "one"))
+      [CARD, STYLE].each do |path|
+        FileUtils.mkdir_p(File.join(destination_root, File.dirname(path)))
+        File.write(File.join(destination_root, path), "# the app's own\n")
+      end
+
+      run_generator %w[@poetry/note-card]
+
+      assert_equal "# the app's own\n", File.read(File.join(destination_root, CARD))
+      assert_equal({ "source" => "@poetry/note-card", "community" => true }, recorded("note-card"))
+    end
+
+    # A record of another shape, written by hand, is the app's to keep.
+    def test_a_record_that_is_not_a_mapping_is_kept_as_it_is
+      prepare_community("components" => { "note-card" => ["written by hand"] })
+      write_fixture("note-card", note_card("aaa111", "one"))
+
+      run_generator %w[@poetry/note-card]
+
+      assert_equal ["written by hand"], recorded("note-card")
+    end
+
+    # -- the notices ---------------------------------------------------------
+
+    # A host's own notices file gains the port's credit after its own
+    # lines, and the run does not call the file skipped.
+    def test_a_hosts_own_notices_gain_the_ports_credit
+      prepare_community
+      own = "# Our notices\n\nlibfoo, MIT.\n"
+      File.write(File.join(destination_root, "THIRD_PARTY_NOTICES.md"), own)
+
+      output = run_generator %w[@poetry/phone-mockup]
+
+      notices = File.read(File.join(destination_root, "THIRD_PARTY_NOTICES.md"))
+
+      assert notices.start_with?(own), "the host's lines come first, as they were"
+      assert_includes notices, "<!-- poetry:add phone-mockup -->"
+      refute_match(/skip\s+THIRD_PARTY_NOTICES\.md/, output)
+    end
+
+    # Credited once per item, also when the port's origin reads otherwise
+    # later.
+    def test_a_port_is_credited_once_when_its_origin_reads_otherwise_later
+      prepare_community
+      run_generator %w[@poetry/phone-mockup]
+      source = PORT.dig("meta", "source").merge("copyright" => "Copyright (c) 2026 Acme")
+      write_fixture("phone-mockup", PORT.merge("meta" => PORT["meta"].merge("source" => source)))
+
+      run_generator %w[@poetry/phone-mockup]
+
+      assert_file "THIRD_PARTY_NOTICES.md" do |notices|
+        assert_equal 1, notices.scan("## phone-mockup").size
+      end
+    end
+
+    # An origin with no notice text is credited by its name, license and
+    # copyright alone.
+    def test_an_origin_without_a_notice_text_is_credited_without_one
+      prepare_community
+      source = PORT.dig("meta", "source").except("notice")
+      write_fixture("phone-mockup", PORT.merge("meta" => PORT["meta"].merge("source" => source)))
+
+      run_generator %w[@poetry/phone-mockup]
+
+      assert_file "THIRD_PARTY_NOTICES.md" do |notices|
+        assert_match(/License: MIT\. Copyright \(c\) 2025 Acme/, notices)
+        refute_includes notices, "```"
+      end
+    end
+
+    # -- the controllers manifest --------------------------------------------
+
+    STIMULUS = <<~JS
+      import { Controller } from "@hotwired/stimulus"
+
+      export default class extends Controller {
+        tick() {}
+      }
+    JS
+
+    UNREADABLE = <<~JS
+      import SomeLib from "some-lib"
+
+      export default class extends SomeLib {}
+    JS
+
+    CONTROLLERS = "app/javascript/controllers/acme"
+
+    # An item of these files, each path with its content.
+    def item(name, files)
+      { "name" => name, "type" => "registry:component",
+        "files" => files.map { |path, content| { "path" => path, "content" => content } } }
+    end
+
+    # Controllers among an item's other files refresh the manifest too,
+    # counted in the plural past one.
+    def test_an_item_with_two_controllers_among_its_files_refreshes_the_manifest
+      write_fixture("clock", item("clock", "app/components/acme/clock/component.rb" => "# clock\n",
+                                           "#{CONTROLLERS}/clock_controller.js" => STIMULUS,
+                                           "#{CONTROLLERS}/alarm_controller.js" => STIMULUS))
+
+      output = run_generator %w[./items/clock.json]
+
+      assert_match(%r{stimulus\s+wrote config/controllers_manifest\.json \(2 controllers\)}, output)
+      assert_file "config/controllers_manifest.json" do |manifest|
+        assert_equal %w[acme--alarm acme--clock], JSON.parse(manifest).keys.sort
+      end
+    end
+
+    # A controller the manifest cannot read is named, with the reason.
+    def test_a_controller_the_manifest_cannot_read_is_named_with_the_reason
+      write_fixture("fancy", item("fancy", "#{CONTROLLERS}/fancy_controller.js" => UNREADABLE))
+
+      output = run_generator %w[./items/fancy.json]
+
+      assert_match(/stimulus\s+skipped acme--fancy: \S.* \(unvalidated until written by hand\)$/, output)
+    end
+
+    # A --pretend run writes no controllers manifest and pins nothing, and
+    # says it did neither.
+    def test_a_pretend_run_neither_writes_the_controllers_manifest_nor_pins
+      write_fixture("clock", item("clock", "#{CONTROLLERS}/clock_controller.js" => STIMULUS))
+      write_fixture("mesh-island", MODULE_ITEM)
+      importmap = importmap_with(%(pin "application"\n))
+
+      output = run_generator %w[./items/clock.json ./items/mesh-island.json --pretend]
+
+      assert_no_file "config/controllers_manifest.json"
+      assert_equal %(pin "application"\n), File.read(importmap)
+      refute_match(/stimulus|importmap/, output)
+    end
+
+    # -- the stylesheets and the report ------------------------------------
+
+    # An item's stylesheet in an app with no Tailwind entry is written, and
+    # its import line named for the person to add.
+    def test_an_items_css_without_a_tailwind_entry_is_written_and_its_import_named
+      write_fixture("fancy-widget", WIDGET)
+      write_fixture("widget-helper", HELPER)
+      named = %(no app/assets/tailwind/application.css - add yourself: @import "./poetry/community/fancy-widget.css";)
+
+      output = run_generator %w[./items/fancy-widget.json]
+
+      assert_file "app/assets/tailwind/poetry/community/fancy-widget.css", /acme-widget/
+      assert_match(/note\s+#{Regexp.escape(named)}$/, output)
+      assert_no_file "app/assets/tailwind/application.css"
+    end
+
+    def test_an_item_without_css_says_nothing_of_the_tailwind_entry
+      write_fixture("widget-helper", HELPER)
+
+      output = run_generator %w[./items/widget-helper.json]
+
+      assert_file "app/helpers/acme/widget_helper.rb"
+      refute_match(/tailwind/, output)
+    end
+
+    # The report: what the gems provide, the gems to add, the docs, and no
+    # word of a community item for an item that is none.
+    def test_the_report_names_what_the_gems_provide_the_gems_to_add_and_the_docs
+      prepare_remote_fixtures
+
+      output = run_generator %w[./items/fancy-widget.json]
+
+      assert_match(/^\s*runtime\s+button - provided by the installed poetry gems \(no copy needed\)$/, output)
+      assert_match(/^\s*gemfile\s+this item needs gem "acme_sdk" - add it to your Gemfile \(never run for you\)$/,
+                   output)
+      assert_match(/^\s*docs\s+Set config\.acme_sdk_key before first render\.$/, output)
+      refute_match(/a community item/, output)
     end
   end
 end
