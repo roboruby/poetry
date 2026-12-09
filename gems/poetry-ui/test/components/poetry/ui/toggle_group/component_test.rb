@@ -231,6 +231,36 @@ module Poetry
           assert_equal "group", root["role"]
         end
 
+        # roving: false leaves the keys to an enclosing toolbar: the value
+        # machine stays, the roving focus and its keydown go.
+        def test_a_group_that_does_not_rove_keeps_its_value_machine_only
+          root = doc(render_group(type: :single, value: "bold", roving: false)).css('[data-slot="toggle-group"]').first
+
+          assert_equal ["poetry--core--toggle-group", nil, "radiogroup"],
+                       root.to_h.values_at("data-controller", "data-action", "role")
+          assert_empty root.attributes.keys.grep(/roving-focus/)
+          assert_equal "click->poetry--core--toggle-group#toggle", root.at_css("[data-value=bold]")["data-action"]
+        end
+
+        def test_a_multiple_group_that_does_not_rove_is_a_group_and_says_so_when_nameless
+          root = doc(render_group(type: :multiple, roving: false)).css('[data-slot="toggle-group"]').first
+          warnings = capture_rails_warnings do
+            render_inline(Component.new(type: :multiple, roving: false)) { |group| group.with_item(value: "a") { "A" } }
+          end
+
+          assert_equal "group", root["role"]
+          assert_includes warnings.first, "nameless group"
+        end
+
+        def test_a_group_roves_unless_told_otherwise
+          roots = [{}, { roving: true }].map do |options|
+            doc(render_group(type: :multiple, **options)).css('[data-slot="toggle-group"]').first.to_h
+          end
+
+          assert_equal roots.first, roots.last
+          assert_equal %w[toolbar], roots.map { |root| root["role"] }.uniq
+        end
+
         # --- the type, the name and the pressed values, at their edges ---
 
         def test_the_type_is_read_from_a_string_key_too

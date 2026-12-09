@@ -11,7 +11,9 @@ module Poetry
       # browsing options never fires effects; Space/Enter press the
       # focused item. Single groups render role=radiogroup with
       # aria-checked items; multiple groups render role=toolbar with
-      # aria-pressed items.
+      # aria-pressed items. Inside a Toolbar (its with_toggle_group) the
+      # group has no arrow keys or Tab stop of its own: its items are the
+      # toolbar's, and a multiple group renders role=group.
       #
       # A ToggleGroup is UI state, not form data: a single-select that
       # must submit is a RadioGroup, a multi-select that must submit is a
@@ -41,7 +43,10 @@ module Poetry
           "Never mix vocabularies: single items carry aria-checked, multiple carry aria-pressed - the " \
           "controller enforces it; agents patching DOM must too.",
           "single deselects to empty by re-press - if your UI needs always-one-selected, " \
-          "handle the empty change in the host."
+          "handle the empty change in the host.",
+          "Inside a Toolbar use toolbar.with_toggle_group, never a ToggleGroup in the toolbar's block: " \
+          "its items join the toolbar's one Tab stop and arrow order and it takes the toolbar's " \
+          "orientation (roving: false, set by the slot)."
         ].freeze
 
         # The same facts the before_render raise enforces, stated statically:
@@ -92,8 +97,9 @@ module Poetry
               value :type
             end
             # DEFAULT tabindex-managing mode (contrast Accordion's
-            # manage_tabindex: false).
-            behavior :roving_focus, orientation: :option, loop: true
+            # manage_tabindex: false). roving: false leaves the keys to
+            # an enclosing toolbar's roving focus.
+            behavior :roving_focus, orientation: :option, loop: true, if: :roving
           end
           on :item do
             controller(:toggle_group) { action :toggle, on: :click }
@@ -119,11 +125,17 @@ module Poetry
                                     doc: "Disables every item in the group and marks the group itself aria-disabled."
         option :label, :string,
                doc: "The group's accessible name (aria-label) - a nameless radiogroup/toolbar logs a lint warning."
+        option :roving, :boolean, default: true,
+                                  doc: "false drops the group's own arrow keys and single Tab stop: its items " \
+                                       "keep their natural tab order, or an enclosing toolbar's roving focus takes " \
+                                       "them in (Toolbar's with_toggle_group sets it). A :multiple group then " \
+                                       "renders role=group, since role=toolbar promises the arrow keys."
 
         validates :orientation, inclusion: { in: ORIENTATIONS }
 
-        part "toggle-group", "The role=radiogroup (single) / role=toolbar (multiple) root - the " \
-                             "value-set machine and roving focus ride here; the axes cascade to items",
+        part "toggle-group", "The role=radiogroup (single) / role=toolbar (multiple; role=group with " \
+                             "roving: false) root - the value-set machine and roving focus ride here; the " \
+                             "axes cascade to items",
              states: {
                "data-variant" => { condition: "the shared Toggle variant (root wins)",
                                    values: Toggle::Component::VARIANTS.map(&:to_s) },
@@ -177,7 +189,7 @@ module Poetry
           # Lint-level warning, not an error: a radiogroup/toolbar SHOULD
           # have an accessible name.
           Rails.logger&.warn(
-            "poetry ToggleGroup: nameless #{single? ? "radiogroup" : "toolbar"} - give it label: (or aria-labelledby)"
+            "poetry ToggleGroup: nameless #{root_role} - give it label: (or aria-labelledby)"
           )
         end
 
@@ -196,7 +208,7 @@ module Poetry
         # The root's attributes: this component's markup over the core default.
         def root_attributes
           attrs = {
-            "role" => single? ? "radiogroup" : "toolbar",
+            "role" => root_role,
             "data-variant" => variant, "data-size" => size, "data-spacing" => spacing,
             "data-orientation" => orientation, "style" => "--gap: #{spacing}"
           }
@@ -211,6 +223,14 @@ module Poetry
         end
 
         private
+
+        # The root's role: radio semantics for single; for multiple a
+        # toolbar, which promises arrow keys, only while the group roves.
+        def root_role
+          return "radiogroup" if single?
+
+          roving ? "toolbar" : "group"
+        end
 
         # Records an item value, raising on a duplicate.
         def register_item_value!(value)

@@ -105,6 +105,143 @@ module Poetry
           assert_equal rules.first, rules.last
         end
 
+        # A toggle group in the strip is the strip's: no roving focus of
+        # its own (the toolbar's arrows reach its items), the toolbar's
+        # orientation, and the radio vocabulary it always has.
+        def test_a_toggle_group_joins_the_strips_roving_focus
+          root = toolbar(label: "Formatting") do |bar|
+            bar.with_button { "Undo" }
+            bar.with_toggle_group(label: "Alignment", value: "left") do |group|
+              group.with_item(value: "left") { "Left" }
+              group.with_item(value: "right") { "Right" }
+            end
+          end
+          group = root.at_css('[data-slot="toggle-group"]')
+
+          assert_equal ["poetry--core--toggle-group", nil, "radiogroup", "Alignment", "horizontal"],
+                       group.to_h.values_at("data-controller", "data-action", "role", "aria-label",
+                                            "data-orientation")
+          refute group.key?("data-poetry-collection-item")
+          assert_equal([true, true], group.css('[data-slot="toggle-group-item"]').map do |item|
+            item.key?("data-poetry-collection-item")
+          end)
+          assert_equal "keydown->poetry--core--roving-focus#keydown", root["data-action"]
+        end
+
+        def test_a_toggle_group_takes_the_vertical_toolbars_orientation
+          orientations = [{}, { orientation: :vertical }, { orientation: "vertical" }].map do |options|
+            toolbar(label: "Tools", orientation: :vertical) do |bar|
+              bar.with_toggle_group(label: "Tool", **options) { |group| group.with_item(value: "pen") { "Pen" } }
+            end.at_css('[data-slot="toggle-group"]')["data-orientation"]
+          end
+
+          assert_equal %w[vertical vertical vertical], orientations
+        end
+
+        # role=toolbar promises arrow keys of its own: inside the strip a
+        # multiple group is a plain group.
+        def test_a_multiple_toggle_group_in_the_strip_is_a_group_not_a_second_toolbar
+          group = toolbar(label: "Formatting") do |bar|
+            bar.with_toggle_group(type: :multiple, values: %w[bold], label: "Style") do |item|
+              item.with_item(value: "bold") { "Bold" }
+            end
+          end.at_css('[data-slot="toggle-group"]')
+
+          assert_equal %w[group Style], group.to_h.values_at("role", "aria-label")
+          assert_equal "true", group.at_css("[data-value=bold]")["aria-pressed"]
+        end
+
+        def test_a_toggle_group_that_contradicts_the_toolbar_is_refused_under_either_kind_of_key
+          messages = [{ "orientation" => "vertical" }, { "roving" => true }].map do |options|
+            assert_raises(ArgumentError) do
+              render_inline(Component.new(label: "Formatting")) do |bar|
+                bar.with_toggle_group(label: "Style", **options) { |group| group.with_item(value: "b") { "B" } }
+              end
+            end.message
+          end
+
+          assert_equal ["a toggle group in a toolbar takes orientation: :horizontal from the toolbar, not \"vertical\"",
+                        "a toggle group in a toolbar takes roving: false from the toolbar, not true"], messages
+        end
+
+        def test_a_toggle_group_given_the_toolbars_own_values_as_strings_renders_once_with_them
+          group = toolbar(label: "Tools", orientation: :vertical) do |bar|
+            bar.with_toggle_group("orientation" => "vertical", "roving" => false, label: "Tool") do |item|
+              item.with_item(value: "pen") { "Pen" }
+            end
+          end.at_css('[data-slot="toggle-group"]')
+
+          assert_equal ["vertical", "poetry--core--toggle-group", nil],
+                       group.to_h.values_at("data-orientation", "data-controller", "orientation")
+        end
+
+        def test_a_toggle_group_that_contradicts_the_toolbar_is_refused
+          messages = [{ orientation: :vertical }, { roving: true }].map do |options|
+            assert_raises(ArgumentError) do
+              render_inline(Component.new(label: "Formatting")) do |bar|
+                bar.with_toggle_group(label: "Style", **options) { |group| group.with_item(value: "b") { "B" } }
+              end
+            end.message
+          end
+
+          assert_equal ["a toggle group in a toolbar takes orientation: :horizontal from the toolbar, not :vertical",
+                        "a toggle group in a toolbar takes roving: false from the toolbar, not true"], messages
+        end
+
+        def test_asking_a_toggle_group_for_what_the_toolbar_gives_is_the_default
+          groups = [{}, { orientation: :horizontal, roving: false }].map do |options|
+            toolbar(label: "Formatting") do |bar|
+              bar.with_toggle_group(label: "Style", **options) { |group| group.with_item(value: "b") { "B" } }
+            end.at_css('[data-slot="toggle-group"]').to_h
+          end
+
+          assert_equal groups.first, groups.last
+        end
+
+        # The toolbar renders its slots only: markup written in the block
+        # used to vanish without a word.
+        def test_markup_written_in_the_block_is_refused
+          error = assert_raises(ArgumentError) do
+            render_inline(Component.new(label: "Actions")) do |bar|
+              bar.with_button { "Archive" }
+              '<span class="stray">Stray</span>'.html_safe
+            end
+          end
+
+          assert_equal "Toolbar renders its slots only - the markup written in its block is dropped; compose " \
+                       "with with_button, with_input, with_toggle_group and with_separator", error.message
+        end
+
+        def test_markup_written_in_the_block_is_logged_and_dropped_outside_a_local_environment
+          log = StringIO.new
+          original_logger = Rails.logger
+          original_env = Rails.env
+          Rails.logger = Logger.new(log)
+          Rails.env = "production"
+          root = toolbar(label: "Actions") do |bar|
+            bar.with_button { "Archive" }
+            '<span class="stray">Stray</span>'.html_safe
+          end
+
+          assert_nil root.at_css(".stray")
+          assert_match(/poetry: Toolbar renders its slots only/, log.string)
+        ensure
+          Rails.logger = original_logger
+          Rails.env = original_env
+        end
+
+        def test_a_block_that_only_fills_the_slots_renders_quietly
+          log = StringIO.new
+          original_logger = Rails.logger
+          Rails.logger = Logger.new(log)
+          root = toolbar(label: "Actions") { |bar| bar.with_button { "Archive" } }
+
+          assert_equal "Archive", root.text.strip
+          assert_empty log.string
+        ensure
+          Rails.logger = original_logger
+        end
+
         private
 
         # The root of a rendered toolbar.
