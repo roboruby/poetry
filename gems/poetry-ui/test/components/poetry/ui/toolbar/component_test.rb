@@ -242,11 +242,56 @@ module Poetry
           Rails.logger = original_logger
         end
 
+        # The previews the pictures are taken of: a formatting strip with a
+        # multiple group for the marks and a single one for the alignment,
+        # each the strip's own, at the strip's small size.
+        def test_the_toggle_groups_preview_is_a_formatting_strip
+          assert_equal [["Text formatting", "horizontal"],
+                        ["button", "Undo", "ghost", "sm"],
+                        ["separator"],
+                        ["group", "Text style", "sm", [%w[bold Bold true], %w[italic Italic false],
+                                                       %w[underline Underline false]]],
+                        ["separator"],
+                        ["radiogroup", "Alignment", "sm", [%w[left Left true], %w[center Center false],
+                                                           %w[right Right false]]]],
+                       strip(:with_toggle_groups)
+        end
+
+        def test_the_vertical_preview_stacks_a_tool_group_over_a_button
+          assert_equal [["Canvas tools", "vertical"],
+                        ["radiogroup", "Tool", "sm", [%w[select Select true], %w[draw Draw false]]],
+                        ["separator"],
+                        ["button", "Erase", "ghost", "sm"]],
+                       strip(:vertical_with_toggle_group)
+        end
+
         private
 
         # The root of a rendered toolbar.
         def toolbar(**, &)
           render_inline(Component.new(**), &).at_css('[data-slot="toolbar"]')
+        end
+
+        # A preview's strip: its name and axis, then each control in order -
+        # a button's words and look, a group's role, name, size, and each
+        # item's value, words and whether it is pressed.
+        def strip(example)
+          root = render_preview(example, from: Preview).at_css('[data-slot="toolbar"]')
+          controls = root.element_children.map do |node|
+            case node["data-slot"]
+            when "separator" then ["separator"]
+            when "toggle-group" then group_of(node)
+            else [node["data-slot"], node.text.strip, node["data-variant"], node["data-size"]]
+            end
+          end
+          [root.to_h.values_at("aria-label", "aria-orientation"), *controls]
+        end
+
+        def group_of(node)
+          items = node.css('[data-slot="toggle-group-item"]').map do |item|
+            [item["data-value"], item.text.strip, item["aria-pressed"] || item["aria-checked"]]
+          end
+          [*node.to_h.values_at("role", "aria-label", "data-size"), items]
         end
       end
     end
