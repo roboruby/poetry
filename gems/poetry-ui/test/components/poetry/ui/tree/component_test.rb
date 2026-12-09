@@ -283,7 +283,35 @@ module Poetry
           assert_match(/\A\S+__item\z/, classes["theming"])
         end
 
+        # The previews are the docs' examples and the pictures' pages: each
+        # row's text, whether it is open, hidden, the Tab stop, the page.
+        def test_the_current_page_preview_shows_install_as_the_page_in_an_open_section
+          assert_equal [["Getting started", "true", false, "-1", nil], ["Install", nil, false, "0", "page"],
+                        ["Theming", nil, false, "-1", nil], ["Components", "false", false, "-1", nil],
+                        ["Tree", nil, true, "-1", nil]],
+                       shown(render_preview(:current_page, from: Preview))
+        end
+
+        def test_the_collapsed_preview_hides_install_under_the_row_that_takes_tab
+          fragment = render_preview(:current_page_collapsed, from: Preview)
+
+          assert_equal [["Getting started", "false", false, "0", nil], ["Install", nil, true, "-1", "page"],
+                        ["Theming", nil, true, "-1", nil], ["Components", "false", false, "-1", nil],
+                        ["Tree", nil, true, "-1", nil]],
+                       shown(fragment)
+          assert_equal(%w[start], fragment.css("[data-current-ancestor]").map { |row| row["data-value"] })
+        end
+
         private
+
+        # Each row of a rendered tree as [text, aria-expanded, hidden,
+        # tabindex, its label's aria-current].
+        def shown(rendered)
+          rows(rendered).map do |row|
+            label = row.at_css('[data-slot="tree-item-label"]')
+            [label.text, row["aria-expanded"], row.key?("hidden"), row["tabindex"], label["aria-current"]]
+          end
+        end
 
         # A rendered tree of files, or the block's.
         def tree(**given, &block)

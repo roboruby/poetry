@@ -204,13 +204,14 @@ module Poetry
         end
 
         # The index of the row Tab lands on: the current row, or, when a
-        # collapsed parent hides it, the nearest row above it that shows.
-        # The first row when no row is current.
+        # collapsed parent hides it, the nearest row above it that shows -
+        # the collapsed row that holds it, as every row between the two is
+        # hidden under it. The first row when no row is current.
         # @api private
         def tab_stop
           @tab_stop ||= begin
             current = rows.index(&:current)
-            current ? current.downto(0).find { |index| takes_tab?(index, current) } : 0
+            current ? current.downto(0).find { |index| !rows[index].hidden } : 0
           end
         end
 
@@ -278,16 +279,10 @@ module Poetry
         end
 
         # The classes a row adds to its item's for being the current one or
-        # holding it; nil for any other row, which keeps the item's alone.
+        # holding it (each mark names its element); nil for any other row,
+        # which keeps the item's alone.
         def current_classes(row)
-          [(css(:current) if row.current), (css(:current_ancestor) if row.current_ancestor)].compact.join(" ").presence
-        end
-
-        # Whether the row at an index at or above the current one takes Tab:
-        # it shows, and it is the current row or holds it.
-        def takes_tab?(index, current)
-          row = rows[index]
-          !row.hidden && (index == current || row.current_ancestor)
+          %i[current current_ancestor].select { |mark| row[mark] }.map { |mark| css(mark) }.presence
         end
 
         private :root_items, :rows, :row_attributes, :toggle_attributes, :row_id, :label_id, :tab_stop,

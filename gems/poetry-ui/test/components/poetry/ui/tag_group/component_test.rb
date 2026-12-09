@@ -199,6 +199,22 @@ module Poetry
           assert_empty tagged.css('[data-slot="tag-group-empty"]')
         end
 
+        # The previews are the docs' examples and the pictures' pages.
+        def test_the_link_tags_preview_shows_three_tags_each_a_link
+          links = render_preview(:link_tags, from: Preview).css('[data-slot="tag-group-tag"]').map do |row|
+            row.at_css('[data-slot="tag-group-link"]').then { |link| [link.text, link["href"]] }
+          end
+
+          assert_equal [%w[Rails #rails], %w[Hotwire #hotwire], %w[Ruby #ruby]], links
+        end
+
+        def test_the_empty_state_preview_shows_its_words_and_no_tag
+          fragment = render_preview(:empty_state, from: Preview)
+
+          assert_empty fragment.css('[data-slot="tag-group-tag"]')
+          assert_equal "No topics yet.", fragment.at_css('[data-slot="tag-group-empty"]').text
+        end
+
         private
 
         # The root of a rendered group.
