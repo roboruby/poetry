@@ -23,6 +23,12 @@ module Poetry
         element :remove, "-mr-0.5 inline-flex size-3.5 items-center justify-center rounded-sm " \
                          "opacity-60 outline-none hover:opacity-100 " \
                          "focus-visible:ring-2 focus-visible:ring-ring/50 [&_svg]:size-3"
+        # A link tag's text: the chip's own colour, underlined on hover.
+        element :link, "underline-offset-2 outline-none hover:underline"
+        # The empty state follows the rows, not data-empty: hidden while
+        # the grid holds a tag, however the tag got there.
+        element :empty, "text-sm text-muted-foreground " \
+                        "[[data-slot=tag-group-grid]:has([data-slot=tag-group-tag])_&]:hidden"
       end
     end
   end

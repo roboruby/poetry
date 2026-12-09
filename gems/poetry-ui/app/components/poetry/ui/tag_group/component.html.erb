@@ -3,6 +3,6 @@
 <%= element_tag(:div, **root_attributes) do %>
   <%= element_tag(:span, label, "id" => label_id, "data-slot" => "tag-group-label", "class" => css(:label)) %>
   <%= element_tag(:div, **grid_attributes) do %>
-    <% tags.each do |tag_slot| %><%= tag_slot %><% end %>
+    <% tags.each do |tag_slot| %><%= tag_slot %><% end %><%= empty_part %>
   <% end %>
 <% end %>

@@ -16,6 +16,12 @@ module Poetry
                        "hover:bg-accent/50 " \
                        "focus-visible:ring-[3px] focus-visible:ring-ring/50 " \
                        "data-disabled:pointer-events-none data-disabled:opacity-50"
+        # Added to the current row's item classes: the accent and a heavier
+        # weight.
+        element :current, "bg-accent font-medium"
+        # Added to each row above the current one: the heavier weight while
+        # it is collapsed, so the way to a hidden current page reads.
+        element :current_ancestor, "not-data-expanded:font-medium"
         element :cell, "contents"
         element :toggle, "inline-flex size-4 shrink-0 items-center justify-center rounded-sm " \
                          "text-muted-foreground outline-none transition-transform " \

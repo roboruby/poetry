@@ -37,6 +37,24 @@ module Poetry
             group.with_tag(value: "write", removable: false) { "Write" }
           end
         end
+
+        # href: link tags - each tag's text is its link, and Enter on the
+        # focused tag follows it.
+        def link_tags
+          render_component(label: "Topics") do |group|
+            group.with_tag(value: "rails", label: "Rails", href: "#rails")
+            group.with_tag(value: "hotwire", label: "Hotwire", href: "#hotwire")
+            group.with_tag(value: "ruby", label: "Ruby", href: "#ruby")
+          end
+        end
+
+        # with_empty: what the group shows while it holds no tag, and again
+        # when the last one is removed.
+        def empty_state
+          render_component(label: "Topics") do |group|
+            group.with_empty { "No topics yet." }
+          end
+        end
       end
     end
   end

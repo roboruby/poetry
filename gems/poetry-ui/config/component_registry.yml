@@ -12766,11 +12766,17 @@ components:
       description: 'Makes the group a form value: one hidden <name>[] input submits
         per tag.'
     slots:
+    - name: empty
+      many: false
+      description: What the group shows while it holds no tag ("No topics yet"). Rendered
+        whenever given and hidden while any tag remains, so it shows when the last
+        tag is removed. Without it an empty group shows nothing.
     - name: tags
       many: true
       description: 'Declares one chip. value: is its identity (and form value); label:
         is the accessible name and the visible text when no block is given; removable:
-        false drops the remove button.'
+        false drops the remove button; href: makes it a link tag (its text is the
+        link, Enter on the tag follows it).'
       setter_args:
         tag: 0
       yieldless:
@@ -12783,7 +12789,9 @@ components:
     - tag
     - cell
     - remove
-    capsule: 5085927b7e17
+    - link
+    - empty
+    capsule: 233ec3cef6f6
     controllers:
     - identifier: poetry--core--roving-focus
       targets: []
@@ -12813,6 +12821,10 @@ components:
       to own the removal server-side (Turbo re-render).'
     - Choosing from options is Combobox multiple; toggling fixed choices is ToggleGroup
       - a TagGroup holds items that exist until removed.
+    - 'A tag that leads somewhere takes href: - its text renders as a link and Enter
+      on the focused tag follows it; never wrap a tag''s block in your own <a>.'
+    - with_empty is what the group shows with no tag (rendered always, shown only
+      while no tag remains, so a removal that empties the group shows it).
     content: false
     parts:
     - name: tag-group
@@ -12839,6 +12851,14 @@ components:
     - name: tag-group-remove
       description: The per-tag remove button - tabbable (Tab steps from the row into
         it), removes exactly its own tag
+    - name: tag-group-link
+      description: 'A link tag''s text (href:) - an <a> off the tab order: the tag
+        is the stop and Enter on it follows the link; a disabled tag renders its text
+        bare'
+    - name: tag-group-empty
+      description: with_empty's content, inside the grid after the tags - hidden while
+        the grid holds a tag (read from the rows with :has, so a removal or a streamed
+        tag moves it)
     stimulus:
     - element: grid
       controllers:
@@ -14184,11 +14204,13 @@ components:
     - item
     elements:
     - item
+    - current
+    - current_ancestor
     - cell
     - toggle
     - toggle_spacer
     - label
-    capsule: 908b5c0a5a2b
+    capsule: '0848276f9a8d'
     controllers:
     - identifier: poetry--core--tree
       targets: []
@@ -14205,12 +14227,16 @@ components:
       click handlers; the treegrid semantics, expansion keys, and focus rules ride
       the controller.
     - 'label: is REQUIRED (the treegrid''s accessible name).'
-    - 'Items: tree.with_item(text:, value:, expanded:, disabled:, href:) with nesting
-      via the block - the component flattens and computes aria-level/posinset/setsize.'
+    - 'Items: tree.with_item(text:, value:, expanded:, disabled:, href:, current:)
+      with nesting via the block - the component flattens and computes aria-level/posinset/setsize.'
     - 'Expansion is client state; persist it by listening for poetry:tree:toggle and
       re-rendering with expanded: from your store.'
     - 'Navigation destinations take href: (the label renders as a link); a Tree is
       not a menu - actions belong to DropdownMenu, picking to Select/Combobox.'
+    - 'Mark the page being shown with current: true on its item, never with a class:
+      its label gets aria-current="page", its row data-current, every row above it
+      data-current-ancestor (style a collapsed one with [data-current-ancestor]:not([data-expanded])),
+      and it takes Tab.'
     content: true
     parts:
     - name: tree
@@ -14226,6 +14252,12 @@ components:
           twin)
       - attr: data-disabled
         condition: the item is disabled (skipped by arrows and typeahead)
+      - attr: data-current
+        condition: 'the item is the page being shown (current: true; its label carries
+          aria-current="page")'
+      - attr: data-current-ancestor
+        condition: a row above the current one, so it holds the current page; without
+          data-expanded it hides it
       - attr: data-value
         condition: always - the toggle event's identity
       - attr: data-level
@@ -14248,7 +14280,8 @@ components:
           on expand
     - name: tree-item-label
       description: 'The row''s text - a link when href: is given; it names the row
-        (aria-labelledby) and, after its word, the row''s toggle'
+        (aria-labelledby) and, after its word, the row''s toggle; the current row''s
+        carries aria-current="page"'
     stimulus:
     - element: root
       controllers:

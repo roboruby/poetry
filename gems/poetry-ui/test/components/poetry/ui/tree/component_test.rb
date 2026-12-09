@@ -20,6 +20,19 @@ module Poetry
           tree.with_item(text: "README", href: "/readme")
         end
 
+        # A docs sidebar: the current page sits in a closed section of an
+        # open one.
+        NAV = lambda do |tree|
+          tree.with_item(text: "guides", href: "/guides", expanded: true) do |guides|
+            guides.with_item(text: "forms", href: "/forms") do |forms|
+              forms.with_item(text: "inputs", href: "/inputs", current: true)
+              forms.with_item(text: "selects", href: "/selects")
+            end
+            guides.with_item(text: "theming", href: "/theming")
+          end
+          tree.with_item(text: "api") { |api| api.with_item(text: "tree", href: "/tree") }
+        end
+
         # -- the grid ----------------------------------------------------------------
 
         def test_the_root_is_a_named_treegrid_and_keeps_the_callers_class
@@ -166,6 +179,108 @@ module Poetry
           references = rendered.css("[aria-labelledby]").flat_map { |node| node["aria-labelledby"].split }
 
           assert_empty references & row_ids
+        end
+
+        # -- the current page -------------------------------------------------------------
+
+        def test_a_tree_with_no_current_row_marks_none
+          assert_empty tree.css("[aria-current], [data-current], [data-current-ancestor]")
+        end
+
+        def test_the_current_rows_label_says_it_is_the_page_and_no_other_node_says_anything
+          rendered = tree(&NAV)
+
+          assert_equal([%w[tree-item-label inputs page]], rendered.css("[aria-current]").map do |node|
+            [node["data-slot"], node.text, node["aria-current"]]
+          end)
+          assert_equal(%w[inputs], rendered.css("[data-current]").map { |row| row["data-value"] })
+          assert_equal "", rendered.at_css("[data-current]")["data-current"]
+        end
+
+        def test_a_current_row_that_is_no_link_says_so_on_its_text
+          rendered = tree do |files|
+            files.with_item(text: "draft", current: true)
+            files.with_item(text: "locked", href: "/locked", disabled: true, current: true)
+          end
+
+          assert_equal([%w[span page], %w[span page]], rendered.css('[data-slot="tree-item-label"]').map do |label|
+            [label.name, label["aria-current"]]
+          end)
+        end
+
+        def test_every_row_above_the_current_one_holds_it_and_no_other_row_does
+          rendered = tree(&NAV)
+
+          assert_equal(%w[guides forms], rendered.css("[data-current-ancestor]").map { |row| row["data-value"] })
+          assert_equal [""], rendered.css("[data-current-ancestor]").map { |row| row["data-current-ancestor"] }.uniq
+        end
+
+        def test_tab_lands_on_the_closed_row_that_hides_the_current_one
+          assert_equal(%w[-1 0 -1 -1 -1 -1 -1], rows(tree(&NAV)).map { |row| row["tabindex"] })
+        end
+
+        def test_tab_lands_on_a_closed_first_row_that_holds_the_current_one
+          rendered = tree do |files|
+            files.with_item(text: "guides") { |guides| guides.with_item(text: "inputs", current: true) }
+            files.with_item(text: "api")
+          end
+
+          assert_equal(%w[0 -1 -1], rows(rendered).map { |row| row["tabindex"] })
+        end
+
+        def test_tab_lands_on_the_current_row_when_every_row_above_it_is_open
+          rendered = tree do |files|
+            files.with_item(text: "guides", expanded: true) do |guides|
+              guides.with_item(text: "forms", expanded: true) { |forms| forms.with_item(text: "inputs", current: true) }
+            end
+          end
+
+          assert_equal(%w[-1 -1 0], rows(rendered).map { |row| row["tabindex"] })
+        end
+
+        def test_with_two_current_rows_tab_lands_on_the_first
+          rendered = tree do |files|
+            files.with_item(text: "a")
+            files.with_item(text: "b", current: true)
+            files.with_item(text: "c", current: true)
+          end
+
+          assert_equal(%w[-1 0 -1], rows(rendered).map { |row| row["tabindex"] })
+        end
+
+        def test_the_current_row_and_the_rows_holding_it_add_their_classes_and_no_other_row_does
+          classes = rows(tree(&NAV)).to_h { |row| [row["data-value"], row["class"]] }
+          holding = Style.css(:item, class: Style.css(:current_ancestor))
+
+          assert_equal Style.css(:item, class: Style.css(:current)), classes["inputs"]
+          assert_equal [holding, holding], classes.values_at("guides", "forms")
+          assert_equal [Style.css(:item)], classes.values_at("selects", "theming", "api", "tree").uniq
+        end
+
+        def test_a_current_row_that_holds_another_adds_both_classes
+          both = tree do |files|
+            files.with_item(text: "a", current: true, expanded: true) { |a| a.with_item(text: "b", current: true) }
+          end
+
+          assert_equal Style.css(:item, class: "#{Style.css(:current)} #{Style.css(:current_ancestor)}"),
+                       rows(both).first["class"]
+        end
+
+        # A host kit that brings its own CSS reads the marks from the BEM
+        # classes, and a row with none keeps the item's class alone.
+        class HostTree < Component
+          css_mode :bem
+        end
+
+        def test_a_host_with_its_own_css_reads_the_marks_from_its_classes
+          # A subclass names its own slots, so its rows are found by role.
+          classes = render_inline(HostTree.new(label: "Docs"), &NAV).css('[role="row"]').to_h do |row|
+            [row["data-value"], row["class"]]
+          end
+
+          assert_match(/\A(\S+)__item \1__current\z/, classes["inputs"])
+          assert_match(/\A(\S+)__item \1__current_ancestor\z/, classes["forms"])
+          assert_match(/\A\S+__item\z/, classes["theming"])
         end
 
         private

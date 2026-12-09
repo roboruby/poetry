@@ -17,7 +17,11 @@ module Poetry
       # Items build through a nested builder (see with_item). Expansion
       # state lives in the DOM - persist it by listening for
       # poetry:tree:toggle and re-rendering with expanded: from your
-      # store. href: items navigate; a Tree offers no selection modes.
+      # store. href: items navigate, and current: true marks the page
+      # being shown: its label says aria-current="page", every row above
+      # it carries data-current-ancestor (a collapsed one hides it), and
+      # Tab lands on it, or on the collapsed row that holds it. A Tree
+      # offers no selection modes.
       #
       # @example
       #   <%= poetry_tree(label: "Files") do |tree| %>
@@ -32,12 +36,16 @@ module Poetry
           "click handlers; the treegrid semantics, expansion keys, and focus rules ride the " \
           "controller.",
           "label: is REQUIRED (the treegrid's accessible name).",
-          "Items: tree.with_item(text:, value:, expanded:, disabled:, href:) with nesting via " \
-          "the block - the component flattens and computes aria-level/posinset/setsize.",
+          "Items: tree.with_item(text:, value:, expanded:, disabled:, href:, current:) with " \
+          "nesting via the block - the component flattens and computes aria-level/posinset/setsize.",
           "Expansion is client state; persist it by listening for poetry:tree:toggle and " \
           "re-rendering with expanded: from your store.",
           "Navigation destinations take href: (the label renders as a link); a Tree is not a " \
-          "menu - actions belong to DropdownMenu, picking to Select/Combobox."
+          "menu - actions belong to DropdownMenu, picking to Select/Combobox.",
+          "Mark the page being shown with current: true on its item, never with a class: its " \
+          "label gets aria-current=\"page\", its row data-current, every row above it " \
+          "data-current-ancestor (style a collapsed one with " \
+          "[data-current-ancestor]:not([data-expanded])), and it takes Tab."
         ].freeze
 
         use_stimulus do
@@ -67,6 +75,10 @@ module Poetry
                "data-expanded" => "the row's subtree is open (parents only; aria-expanded " \
                                   "is the canonical twin)",
                "data-disabled" => "the item is disabled (skipped by arrows and typeahead)",
+               "data-current" => "the item is the page being shown (current: true; its label " \
+                                 "carries aria-current=\"page\")",
+               "data-current-ancestor" => "a row above the current one, so it holds the current " \
+                                          "page; without data-expanded it hides it",
                "data-value" => { condition: "always - the toggle event's identity" },
                "data-level" => { condition: "always - the 1-based depth (aria-level's twin; " \
                                             "--poetry-tree-level drives the indent)" }
@@ -85,7 +97,8 @@ module Poetry
                                         "controller swaps in on expand"
              }
         part "tree-item-label", "The row's text - a link when href: is given; it names the row " \
-                                "(aria-labelledby) and, after its word, the row's toggle"
+                                "(aria-labelledby) and, after its word, the row's toggle; the " \
+                                "current row's carries aria-current=\"page\""
 
         # Raises without a label, then consumes the builder block.
         # @api private
@@ -100,11 +113,12 @@ module Poetry
         # Declares one row. Nest children by calling with_item again on the
         # yielded builder. Keywords: text: (the row's label, required), value:
         # (the toggle event's identity, defaults to text:), expanded: (render
-        # the subtree open), disabled:, href: (the label renders as a link).
+        # the subtree open), disabled:, href: (the label renders as a link),
+        # current: (the page being shown - aria-current="page" on its label).
         #
         # @example
         #   tree.with_item(text: "docs", value: "docs", expanded: true) do |docs|
-        #     docs.with_item(text: "intro.md", href: "/docs/intro")
+        #     docs.with_item(text: "intro.md", href: "/docs/intro", current: true)
         #   end
         def with_item(**, &block)
           root_items << Item.new(**).tap { |item| block&.call(item) }
@@ -143,12 +157,15 @@ module Poetry
             "aria-labelledby" => label_id(index),
             "aria-level" => row.level, "aria-posinset" => row.posinset,
             "aria-setsize" => row.setsize,
-            "tabindex" => index.zero? ? "0" : "-1",
+            "tabindex" => index == tab_stop ? "0" : "-1",
             "style" => "--poetry-tree-level: #{row.level}"
           }
+          attrs["class"] = css(:item, class: current_classes(row))
           attrs = element_attributes(:item, attrs)
           attrs["aria-expanded"] = row.expanded.to_s if row.expandable
           attrs["data-expanded"] = "" if row.expanded
+          attrs["data-current"] = "" if row.current
+          attrs["data-current-ancestor"] = "" if row.current_ancestor
           if row.disabled
             attrs["data-disabled"] = ""
             attrs["aria-disabled"] = "true"
@@ -186,6 +203,17 @@ module Poetry
           "#{row_id(index)}-label"
         end
 
+        # The index of the row Tab lands on: the current row, or, when a
+        # collapsed parent hides it, the nearest row above it that shows.
+        # The first row when no row is current.
+        # @api private
+        def tab_stop
+          @tab_stop ||= begin
+            current = rows.index(&:current)
+            current ? current.downto(0).find { |index| takes_tab?(index, current) } : 0
+          end
+        end
+
         # The server-stable id the row ids derive from.
         # @api private
         def tree_id
@@ -196,7 +224,7 @@ module Poetry
         # @api private
         Row = Struct.new(
           :text, :value, :href, :level, :posinset, :setsize,
-          :expanded, :expandable, :disabled, :hidden,
+          :expanded, :expandable, :disabled, :hidden, :current, :current_ancestor,
           keyword_init: true
         )
 
@@ -236,14 +264,34 @@ module Poetry
               href: item.options[:href], level: level,
               posinset: index + 1, setsize: items.size,
               expanded: expanded, expandable: expandable,
-              disabled: item.options.fetch(:disabled, false), hidden: hidden
+              disabled: item.options.fetch(:disabled, false), hidden: hidden,
+              current: item.options.fetch(:current, false), current_ancestor: holds_current?(item)
             )
 
             [row] + flatten(item.children, level: level + 1, hidden: hidden || !expanded)
           end
         end
 
-        private :root_items, :rows, :row_attributes, :toggle_attributes, :row_id, :label_id, :tree_id
+        # Whether the current item is somewhere below this one.
+        def holds_current?(item)
+          item.children.any? { |child| child.options.fetch(:current, false) || holds_current?(child) }
+        end
+
+        # The classes a row adds to its item's for being the current one or
+        # holding it; nil for any other row, which keeps the item's alone.
+        def current_classes(row)
+          [(css(:current) if row.current), (css(:current_ancestor) if row.current_ancestor)].compact.join(" ").presence
+        end
+
+        # Whether the row at an index at or above the current one takes Tab:
+        # it shows, and it is the current row or holds it.
+        def takes_tab?(index, current)
+          row = rows[index]
+          !row.hidden && (index == current || row.current_ancestor)
+        end
+
+        private :root_items, :rows, :row_attributes, :toggle_attributes, :row_id, :label_id, :tab_stop,
+                :tree_id
       end
     end
   end

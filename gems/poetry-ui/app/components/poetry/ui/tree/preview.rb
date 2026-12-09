@@ -46,6 +46,35 @@ module Poetry
           end
         end
 
+        # current: true marks the page being shown: its label says
+        # aria-current="page", its row takes the accent, and Tab lands on it.
+        def current_page
+          render_component(label: "Guides") do |tree|
+            tree.with_item(text: "Getting started", value: "start", href: "#start", expanded: true) do |start|
+              start.with_item(text: "Install", value: "install", href: "#install", current: true)
+              start.with_item(text: "Theming", value: "theming", href: "#theming")
+            end
+            tree.with_item(text: "Components", value: "components", href: "#components") do |components|
+              components.with_item(text: "Tree", value: "tree", href: "#tree")
+            end
+          end
+        end
+
+        # The current page under a collapsed row: the row holds it
+        # (data-current-ancestor), is drawn heavier while closed, and is the
+        # stop Tab lands on.
+        def current_page_collapsed
+          render_component(label: "Guides") do |tree|
+            tree.with_item(text: "Getting started", value: "start", href: "#start") do |start|
+              start.with_item(text: "Install", value: "install", href: "#install", current: true)
+              start.with_item(text: "Theming", value: "theming", href: "#theming")
+            end
+            tree.with_item(text: "Components", value: "components", href: "#components") do |components|
+              components.with_item(text: "Tree", value: "tree", href: "#tree")
+            end
+          end
+        end
+
         def empty
           render_component(label: "Files")
         end

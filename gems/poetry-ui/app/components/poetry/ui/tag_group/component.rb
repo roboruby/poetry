@@ -11,7 +11,10 @@ module Poetry
       # to a neighbor after a removal. With name: the group is a form
       # value - one hidden name[] input submits per tag. Removal is
       # cancelable via the poetry:tag-group:remove event, so a server
-      # (Turbo) re-render can own it instead.
+      # (Turbo) re-render can own it instead. A tag with href: is a link
+      # tag: its text is the link and Enter on the focused tag follows it.
+      # with_empty is what the group shows while it holds no tag, the
+      # moment the last one is removed included.
       #
       # label: is required - it names the grid for assistive tech. Tags
       # here are removal-only: toggling fixed choices is ToggleGroup,
@@ -33,13 +36,22 @@ module Poetry
           "Removal is cancelable: listen for poetry:tag-group:remove and preventDefault to " \
           "own the removal server-side (Turbo re-render).",
           "Choosing from options is Combobox multiple; toggling fixed choices is ToggleGroup - " \
-          "a TagGroup holds items that exist until removed."
+          "a TagGroup holds items that exist until removed.",
+          "A tag that leads somewhere takes href: - its text renders as a link and Enter on the " \
+          "focused tag follows it; never wrap a tag's block in your own <a>.",
+          "with_empty is what the group shows with no tag (rendered always, shown only while " \
+          "no tag remains, so a removal that empties the group shows it)."
         ].freeze
+
+        renders_one :empty,
+                    doc: "What the group shows while it holds no tag (\"No topics yet\"). Rendered whenever given " \
+                         "and hidden while any tag remains, so it shows when the last tag is removed. Without it " \
+                         "an empty group shows nothing."
 
         renders_many :tags,
                      doc: "Declares one chip. value: is its identity (and form value); label: is the accessible " \
                           "name and the visible text when no block is given; removable: false drops the remove " \
-                          "button.",
+                          "button; href: makes it a link tag (its text is the link, Enter on the tag follows it).",
                      renders: lambda { |value:, label: nil, disabled: false, removable: true, **options, &block|
                        tag_row(value: value, label: label, disabled: disabled, removable: removable, **options, &block)
                      }
@@ -85,6 +97,12 @@ module Poetry
              }
         part "tag-group-remove", "The per-tag remove button - tabbable (Tab steps from the " \
                                  "row into it), removes exactly its own tag"
+        part "tag-group-link", "A link tag's text (href:) - an <a> off the tab order: the tag " \
+                               "is the stop and Enter on it follows the link; a disabled tag " \
+                               "renders its text bare"
+        part "tag-group-empty", "with_empty's content, inside the grid after the tags - hidden " \
+                                "while the grid holds a tag (read from the rows with :has, so a " \
+                                "removal or a streamed tag moves it)"
 
         # Raises without a label.
         # @api private
@@ -132,9 +150,9 @@ module Poetry
 
         # Built here (not in the template) so the slot lambda can compose
         # the full row - content, remove button, hidden input - around the
-        # consumer's block.
+        # consumer's block. href: arrives among the slot's options.
         # @api private
-        def tag_row(value:, label:, disabled:, removable:, **options, &block)
+        def tag_row(value:, label:, disabled:, removable:, href: nil, **options, &)
           # Rows are the reorderable collection: identity derives from
           # value: (the collection contract - unique within the group),
           # namespaced under the group's instance id so two groups with
@@ -163,11 +181,7 @@ module Poetry
           content_tag(:div, merged) do
             content_tag(:span, { "role" => "gridcell", "class" => css(:cell) }) do
               safe_join([
-                # label: doubles as the visible content when no block is
-                # given (the builder's model-array path renders text-only),
-                # and the value stands in for a label, as it does in the
-                # row's accessible name.
-                block ? capture(&block) : (label || value).to_s,
+                tag_text(label: label, value: value, href: href, disabled: disabled, &),
                 (remove_button(row_id, disabled: disabled) if removable),
                 (hidden_input(value) if name.present?)
               ].compact)
@@ -175,7 +189,32 @@ module Poetry
           end
         end
 
+        # What the grid shows while it holds no tag: rendered whenever
+        # with_empty is given and hidden by its classes while any tag
+        # remains, so it shows again when the last tag is removed. Nothing
+        # without the slot.
+        # @api private
+        def empty_part
+          return unless empty?
+
+          content_tag(:div, empty, "data-slot" => "tag-group-empty", "class" => css(:empty))
+        end
+
         private
+
+        # A tag's visible text. label: doubles as the visible content when
+        # no block is given (the builder's model-array path renders
+        # text-only), and the value stands in for a label, as it does in
+        # the row's accessible name. With href: the text is the tag's link,
+        # off the tab order (the row is the stop, Enter on it follows the
+        # link); a disabled tag keeps its text bare, as no link.
+        def tag_text(label:, value:, href:, disabled:, &block)
+          text = block ? capture(&block) : (label || value).to_s
+          return text if href.blank? || disabled
+
+          content_tag(:a, text, "href" => href, "tabindex" => "-1", "data-slot" => "tag-group-link",
+                                "class" => css(:link))
+        end
 
         # One tag's remove button, labelled by itself and its row.
         def remove_button(row_id, disabled:)
@@ -199,7 +238,7 @@ module Poetry
           tag.input(type: "hidden", name: "#{name}[]", value: value)
         end
 
-        private :instance_id, :label_id, :grid_attributes, :tag_row
+        private :instance_id, :label_id, :grid_attributes, :tag_row, :empty_part
       end
     end
   end
