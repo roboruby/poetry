@@ -199,6 +199,23 @@ module Poetry
         assert_equal(["card-media"], alone.css('[data-slot="card-header"] > *').map { |node| node["data-slot"] })
       end
 
+      # The preview the docs and the pictures read shows the whole header:
+      # the avatar above the name, which names her, so the avatar stays
+      # out of the accessibility tree, and the action beside the name.
+      def test_card_preview_with_media_heads_a_named_header_with_a_quiet_avatar
+        header = render_preview(:with_media, from: Card::Preview).css('[data-slot="card-header"]').first
+        avatar = header.css('[data-slot="card-media"] [data-slot="avatar"]').first
+
+        assert_equal(%w[card-media card-title card-description card-action],
+                     header.element_children.map { |node| node["data-slot"] })
+        words = %w[card-title card-description card-action].map do |slot|
+          header.css(%([data-slot="#{slot}"])).text.strip
+        end
+
+        assert_equal ["Annie Easley", "Propulsion systems", "Follow"], words
+        assert_equal "true", avatar["aria-hidden"]
+      end
+
       def test_card_without_content_renders_no_body_cell
         html = render_inline(Card::Component.new) do |card|
           card.with_title { "Revenue" }

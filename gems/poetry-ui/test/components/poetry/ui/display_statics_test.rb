@@ -181,6 +181,7 @@ module Poetry
         assert_nil root["aria-valuetext"]
         assert_equal %w[0 100 Connecting], [root["aria-valuemin"], root["aria-valuemax"], root["aria-label"]]
         assert_empty root.css('[data-slot="progress-value"]'), "no amount, no readout"
+        assert_empty indicator.inner_html, "the segment is drawn, it carries no text"
         assert_nil indicator["style"]
         %w[absolute start-full w-2/5 animate-in slide-in-from-left-[350%] rtl:slide-in-from-right-[350%]
            repeat-infinite motion-reduce:start-[30%] motion-reduce:animate-pulse].each do |token|
@@ -266,6 +267,21 @@ module Poetry
 
         assert_equal "Preparing", root.css('[data-slot="progress-value"]').first.text
         assert_equal "Preparing", root["aria-valuetext"]
+      end
+
+      # The previews the docs and the pictures read show what they are
+      # named for: a bar with no amount, and a readout in words.
+      def test_progress_previews_show_the_sliding_bar_and_the_worded_readout
+        sliding = render_preview(:indeterminate, from: Progress::Preview).css('[data-slot="progress"]').first
+
+        assert_equal "", sliding["data-indeterminate"]
+        assert_nil sliding["aria-valuenow"]
+
+        worded = render_preview(:value_text, from: Progress::Preview).css('[data-slot="progress"]').first
+
+        assert_equal ["3", "8", "3 of 8 files"],
+                     [worded["aria-valuenow"], worded["aria-valuemax"], worded["aria-valuetext"]]
+        assert_equal "3 of 8 files", worded.css('[data-slot="progress-value"]').first.text
       end
 
       # -- Sparkline ------------------------------------------------------------
