@@ -237,6 +237,7 @@ module Poetry
         layout = layout(el, shown)
         frame["layout"] = layout
         scrolled(frame, el, layout) if el["scroll"]
+        packed(frame, layout)
         gaps = layout.delete("gaps") || measured_gaps(el, shown, layout)
         edges = layout.delete("edges")
         bleed = layout.delete("bleed")
@@ -1761,6 +1762,15 @@ module Poetry
       def scrolled(frame, el, layout)
         frame["sizing"] = frame["sizing"].merge("v" => "FIXED") if frame.dig("sizing", "v") == "HUG"
         layout["primary"] = "MAX" if el.dig("scroll", "end") && layout["mode"] == "VERTICAL"
+      end
+
+      # A box that hugs along its main axis has no room to spread its children apart: Chrome packs a
+      # space-between with its gap, and Figma spreads with no gap at all (its "Auto" spacing, which its own
+      # panel refuses on a hugging axis). Select's trigger, w-fit, was 6 px narrow, its chevron against its
+      # value. Packed, it keeps its gap, and its value, set to fill, still takes a trigger a designer widens.
+      def packed(frame, layout)
+        main = { "HORIZONTAL" => "h", "VERTICAL" => "v" }[layout["mode"]]
+        layout["primary"] = "MIN" if main && layout["primary"] == "SPACE_BETWEEN" && frame.dig("sizing", main) == "HUG"
       end
 
       def radius_var(declared, pixels)

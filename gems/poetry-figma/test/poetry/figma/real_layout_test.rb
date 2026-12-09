@@ -179,6 +179,24 @@ class RealLayoutTest < Minitest::Test
     assert_equal "HUG", compile(grid)["children"].first.dig("sizing", "h")
   end
 
+  # Figma spreads a box's children with no gap at all: one that hugs them has no room to spread them,
+  # and Chrome packs it with its gap, so it is packed (Select's trigger, its chevron 6 px from its value).
+  def test_a_box_that_hugs_what_it_spreads_apart_packs_it_with_its_gap
+    spread = { "display" => "flex", "flexDirection" => "row", "justifyContent" => "space-between",
+               "columnGap" => "6px" }
+    fitted = [el("span", { "w" => 32 }), el("span", { "x" => 38, "w" => 14 })]
+    fit = { "width" => "fit-content" }
+    trigger = el("button", { "w" => 60, "h" => 36 }, style: spread, declared: fit, children: fitted)
+    apart = [el("span", { "y" => 40, "w" => 32 }), el("span", { "x" => 434, "y" => 40, "w" => 14 })]
+    wide = el("button", { "y" => 40, "w" => 448, "h" => 36 }, style: spread, children: apart)
+    column = el("div", { "w" => 448, "h" => 76 }, children: [trigger, wide])
+    built = compile(column)["children"].map do |box|
+      [box.dig("sizing", "h"), box.dig("layout", "primary"), box.dig("layout", "gap", "value")]
+    end
+
+    assert_equal [["HUG", "MIN", 6.0], ["FILL", "SPACE_BETWEEN", 402.0]], built
+  end
+
   # A table row's border is inside its cells' height in Chrome; Figma would add it below them.
   def test_a_table_row_keeps_its_height_with_its_border
     cells = [el("td", { "w" => 100, "h" => 36.5 }, style: { "display" => "table-cell" }),

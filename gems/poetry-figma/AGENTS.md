@@ -524,6 +524,21 @@ Breadcrumb 0.1 worse. Select was held back: rebuilt today its trigger, a
 slot that hugs a value set to fill, comes out 6 px narrow (Mira light's
 has been so since at least 12-01; Mira dark's since this rebuild).
 
+That trigger is `w-fit` and `justify-between`: it hugs what it spreads
+apart. Chrome has no room to spread it and packs it with its gap; Figma
+spreads with no gap at all (its "Auto" spacing, which its own panel
+refuses on a hugging axis), so the chevron sat against the value. A box
+that hugs along its main axis is packed instead (`packed`), which Chrome
+draws the same, and the value, set to fill, still carries the chevron to
+the end of a trigger a designer widens. Lyra's trigger only looked right
+because its value kept a stale width 6 px wider than its plan; a rebuild
+resizes every frame to its plan, so it would have narrowed too. Only
+Select's trigger is such a box (4 or 5 variants a file). In all 19 files
+22 pictures better and none worse: Mira dark's closed Select back to
+0.72% (from 1.23), its chevron's strokes scaled, Mira light's 0.52 to
+0.39; every trigger read back at its plan's width, its chevron 6 px
+from its value.
+
 A text bound to a TEXT property shows the property's one default in every
 variant; a visible text Chrome drew with other characters is left unbound
 (`unbind_other_texts`: an open drawer's Submit, bound by its part's name
