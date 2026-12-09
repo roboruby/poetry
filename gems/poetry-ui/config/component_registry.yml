@@ -10750,9 +10750,10 @@ components:
     - name: align_item_with_trigger
       type: boolean
       default: false
-      description: Opens the popup OVER the trigger with the selected item aligned
-        on it (native-select feel); falls back to regular below-the-trigger positioning
-        on touch, viewport-edge triggers, or squeezed heights.
+      description: 'Opens the popup OVER the trigger with the selected item aligned
+        on it (native-select feel), a server-rendered open: true included, and closes
+        it where it sits; falls back to regular below-the-trigger positioning on touch,
+        viewport-edge triggers, or squeezed heights.'
     - name: align_offset
       type: integer
       default: 0
@@ -10761,6 +10762,12 @@ components:
       type: boolean
       default: true
       description: Flips/shifts the popup to keep it inside the viewport.
+    - name: content_class
+      type: string
+      description: 'Extra classes merged onto the popup (select-content). The open
+        popup moves out of the select to the body, so this is the hook a stylesheet
+        scopes one select''s popup look by; class: styles the root wrapper, trigger_class:
+        the trigger.'
     - name: dir
       type: symbol
       variants:
@@ -10933,8 +10940,14 @@ components:
       2-4 options -> RadioGroup.
     - The hidden native select is plumbing - never target it with styles, labels,
       or Capybara selectors (drive the combobox like a user).
-    - 'Positioning is popper-only: poetry Select drops below the trigger (the item-aligned
-      overlay mode is not ported - a documented parity delta).'
+    - 'The popup drops below the trigger by default. align_item_with_trigger: true
+      opens it OVER the trigger with the selected option on the trigger''s text, as
+      a native select does (open: true too), and its exit plays where it sits; it
+      falls back to below the trigger on touch, near the viewport''s edges, or when
+      squeezed.'
+    - 'Style the popup through content_class: - the open popup moves out of the select
+      to the body, so CSS scoped to the select''s wrapper or its form never reaches
+      it. class: styles the wrapper, trigger_class: the trigger.'
     content: false
     required_slots:
       item: at least one item
@@ -13604,6 +13617,13 @@ components:
       default: horizontal
       description: The roving axis; :vertical stacks the items and flips the arrow
         keys.
+    - name: roving
+      type: boolean
+      default: true
+      description: 'false drops the group''s own arrow keys and single Tab stop: its
+        items keep their natural tab order, or an enclosing toolbar''s roving focus
+        takes them in (Toolbar''s with_toggle_group sets it). A :multiple group then
+        renders role=group, since role=toolbar promises the arrow keys.'
     - name: spacing
       type: integer
       default: 2
@@ -13671,14 +13691,18 @@ components:
       - the controller enforces it; agents patching DOM must too.'
     - single deselects to empty by re-press - if your UI needs always-one-selected,
       handle the empty change in the host.
+    - 'Inside a Toolbar use toolbar.with_toggle_group, never a ToggleGroup in the
+      toolbar''s block: its items join the toolbar''s one Tab stop and arrow order
+      and it takes the toolbar''s orientation (roving: false, set by the slot).'
     content: false
     required_slots:
       item: at least one item
     identity: false
     parts:
     - name: toggle-group
-      description: The role=radiogroup (single) / role=toolbar (multiple) root - the
-        value-set machine and roving focus ride here; the axes cascade to items
+      description: 'The role=radiogroup (single) / role=toolbar (multiple; role=group
+        with roving: false) root - the value-set machine and roving focus ride here;
+        the axes cascade to items'
       states:
       - attr: data-variant
         condition: the shared Toggle variant (root wins)
@@ -13737,6 +13761,7 @@ components:
         values:
         - name: type
       - identifier: poetry--core--roving-focus
+        conditional: if roving
         registers: true
         values:
         - name: orientation
@@ -13781,15 +13806,18 @@ components:
     - name: items
       many: true
       description: 'The control slots: with_button (a real Button - tag: :a makes
-        it a link), with_input (search/filter), with_separator (role=separator, its
-        orientation flips automatically).'
+        it a link), with_input (search/filter), with_toggle_group (a ToggleGroup whose
+        items join the strip''s Tab stop and arrows, in the strip''s orientation),
+        with_separator (role=separator, its orientation flips automatically).'
       types:
       - button
       - input
+      - toggle_group
       - separator
       setter_args:
         button: 0
         input: 0
+        toggle_group: 0
         separator: 0
     helper: poetry_toolbar
     description: A horizontal group of controls that acts as one keyboard tab stop
@@ -13812,14 +13840,18 @@ components:
       actions over a surface (table bulk actions, editor strips), never as page navigation.'
     - 'Compose through the typed slots: with_button (a real poetry Button - tag: :a
       makes it a link), with_input (search/filter - the caret keeps its arrow keys),
-      with_separator (announced as a separator between groups; orientation flips automatically).'
+      with_toggle_group (a ToggleGroup), with_separator (announced as a separator
+      between groups; orientation flips automatically). Only the slots render: markup
+      in the block raises in development.'
     - 'label: is the toolbar''s accessible name and is required - screen readers announce
       it on entry.'
-    - A ToggleGroup composed inside keeps its own arrow navigation (its items rove
-      locally); place it between separators so the seam reads as a group.
-    content: false
+    - 'A toggle group goes in with with_toggle_group: its items join the toolbar''s
+      one Tab stop and arrow order (arrows move, Space/Enter press) and it takes the
+      toolbar''s orientation. Give it label: and place it between separators so the
+      seam reads as a group.'
+    content: true
     required_slots:
-      button: at least one control (with_button / with_input)
+      button: at least one control (with_button / with_input / with_toggle_group)
     identity: false
     parts:
     - name: toolbar

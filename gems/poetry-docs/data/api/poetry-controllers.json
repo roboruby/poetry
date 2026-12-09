@@ -1169,6 +1169,13 @@
               "text": "runs once the exit finished and the content is home, before the closed event"
             },
             {
+              "name": "[options.onPinned]",
+              "types": [
+                "(content: Element) => void"
+              ],
+              "text": "runs after the late portal of content that was open at connect (a server-rendered open), once it sits where an open on a press would have put it"
+            },
+            {
               "name": "[options.insideAlso]",
               "types": [
                 "(origin: Element) => boolean"
@@ -1205,7 +1212,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/behaviors/overlay.js",
-          "line": 71
+          "line": 74
         }
       ],
       "constants": []
@@ -9578,7 +9585,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/select_controller.js",
-          "line": 92
+          "line": 98
         },
         {
           "name": "disconnect",
@@ -9590,7 +9597,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/select_controller.js",
-          "line": 144
+          "line": 156
         },
         {
           "name": "openValueChanged",
@@ -9610,7 +9617,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/select_controller.js",
-          "line": 157
+          "line": 169
         },
         {
           "name": "valueValueChanged",
@@ -9630,7 +9637,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/select_controller.js",
-          "line": 170
+          "line": 182
         },
         {
           "name": "toggle",
@@ -9642,7 +9649,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/select_controller.js",
-          "line": 179
+          "line": 191
         },
         {
           "name": "triggerKeydown",
@@ -9662,7 +9669,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/select_controller.js",
-          "line": 193
+          "line": 205
         },
         {
           "name": "open",
@@ -9696,7 +9703,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/select_controller.js",
-          "line": 222
+          "line": 234
         },
         {
           "name": "close",
@@ -9716,7 +9723,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/select_controller.js",
-          "line": 233
+          "line": 245
         },
         {
           "name": "setValue",
@@ -9736,7 +9743,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/select_controller.js",
-          "line": 243
+          "line": 255
         },
         {
           "name": "commit",
@@ -9756,7 +9763,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/select_controller.js",
-          "line": 257
+          "line": 269
         },
         {
           "name": "keydown",
@@ -9776,7 +9783,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/select_controller.js",
-          "line": 279
+          "line": 291
         },
         {
           "name": "nativeChanged",
@@ -9788,7 +9795,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/select_controller.js",
-          "line": 325
+          "line": 337
         },
         {
           "name": "syncScrollButtons",
@@ -9800,7 +9807,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/select_controller.js",
-          "line": 339
+          "line": 351
         },
         {
           "name": "scrollHoldStart",
@@ -9820,7 +9827,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/select_controller.js",
-          "line": 358
+          "line": 370
         },
         {
           "name": "scrollHoldStop",
@@ -9832,7 +9839,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/select_controller.js",
-          "line": 377
+          "line": 389
         }
       ],
       "constants": []
@@ -10759,7 +10766,7 @@
       "path": "poetry--core--toggle-group",
       "type": "controller",
       "superclass": null,
-      "docstring": "The ToggleGroup value-set machine (the Accordion composition, second\nconsumer): this controller owns ONLY the pressed-values set + attribute\nwrites; the shared poetry--core--roving-focus on the same root owns the\nkeyboard (default tabindex-managing mode - one Tab stop). Items are DUMB\nbuttons (data-action -> group#toggle; poetry--core--pressed is NOT\nattached in group context - one owner, no event soup).\n\nThe role/vocabulary split, enforced here: type=single is\nRADIO semantics - items carry aria-checked (aria-pressed stripped) and\nre-pressing the sole pressed item deselects to EMPTY;\ntype=multiple is toolbar semantics - independent aria-pressed items. The\ncontroller reads type once and never mixes vocabularies; the bare\ndata-pressed presence boolean styles both types identically (Toggle's\nclasses just work).\n\nAfter every transition the PRESSED item becomes the roving tab stop\n(re-entering the group lands on the selection) -\nwritten directly as the tabindex stamp roving-focus adopts.\n\n**Values**:\n- `type` (String, default: \"single\"): single presses one item at a time; multiple lets any number stay pressed.\n\n**Events**: `poetry:toggle-group:change`",
+      "docstring": "The ToggleGroup value-set machine (the Accordion composition, second\nconsumer): this controller owns ONLY the pressed-values set + attribute\nwrites; the shared poetry--core--roving-focus on the same root owns the\nkeyboard (default tabindex-managing mode - one Tab stop). Items are DUMB\nbuttons (data-action -> group#toggle; poetry--core--pressed is NOT\nattached in group context - one owner, no event soup).\n\nThe role/vocabulary split, enforced here: type=single is\nRADIO semantics - items carry aria-checked (aria-pressed stripped) and\nre-pressing the sole pressed item deselects to EMPTY;\ntype=multiple is toolbar semantics - independent aria-pressed items. The\ncontroller reads type once and never mixes vocabularies; the bare\ndata-pressed presence boolean styles both types identically (Toggle's\nclasses just work).\n\nAfter every transition the PRESSED item becomes the roving tab stop\n(re-entering the group lands on the selection) -\nwritten directly as the tabindex stamp roving-focus adopts. A group\nwhose root has no roving focus of its own (a toolbar's toggle group)\nleaves the stops to the toolbar, whose arrows reach its items.\n\n**Values**:\n- `type` (String, default: \"single\"): single presses one item at a time; multiple lets any number stay pressed.\n\n**Events**: `poetry:toggle-group:change`",
       "examples": [],
       "file": "app/javascript/poetry/core/toggle_group_controller.js",
       "methods": [
@@ -10773,7 +10780,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/toggle_group_controller.js",
-          "line": 41
+          "line": 45
         },
         {
           "name": "toggle",
@@ -10793,7 +10800,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/toggle_group_controller.js",
-          "line": 59
+          "line": 63
         },
         {
           "name": "setValue",
@@ -10813,7 +10820,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/toggle_group_controller.js",
-          "line": 81
+          "line": 85
         }
       ],
       "constants": []

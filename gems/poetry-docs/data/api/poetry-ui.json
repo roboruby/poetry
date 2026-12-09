@@ -21467,14 +21467,14 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 292
+          "line": 297
         },
         {
           "name": "align_item_with_trigger",
           "scope": "instance",
           "group": "Options",
           "signature": "",
-          "docstring": "Opens the popup OVER the trigger with the selected item aligned on it (native-select feel); falls back to regular below-the-trigger positioning on touch, viewport-edge triggers, or squeezed heights.\n\nConstructor option `align_item_with_trigger:`.",
+          "docstring": "Opens the popup OVER the trigger with the selected item aligned on it (native-select feel), a server-rendered open: true included, and closes it where it sits; falls back to regular below-the-trigger positioning on touch, viewport-edge triggers, or squeezed heights.\n\nConstructor option `align_item_with_trigger:`.",
           "params": [],
           "return": {
             "types": [
@@ -21484,7 +21484,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 298
+          "line": 303
         },
         {
           "name": "align_offset",
@@ -21501,7 +21501,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 294
+          "line": 299
         },
         {
           "name": "avoid_collisions",
@@ -21518,7 +21518,24 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 295
+          "line": 300
+        },
+        {
+          "name": "content_class",
+          "scope": "instance",
+          "group": "Options",
+          "signature": "",
+          "docstring": "Extra classes merged onto the popup (select-content). The open popup moves out of the select to the body, so this is the hook a stylesheet scopes one select's popup look by; class: styles the root wrapper, trigger_class: the trigger.\n\nConstructor option `content_class:`.",
+          "params": [],
+          "return": {
+            "types": [
+              "String"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "app/components/poetry/ui/select/component.rb",
+          "line": 314
         },
         {
           "name": "dir",
@@ -21535,7 +21552,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 303
+          "line": 309
         },
         {
           "name": "disabled",
@@ -21552,7 +21569,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 289
+          "line": 294
         },
         {
           "name": "id",
@@ -21569,7 +21586,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 282
+          "line": 287
         },
         {
           "name": "items",
@@ -21586,7 +21603,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 216
+          "line": 221
         },
         {
           "name": "loop",
@@ -21603,7 +21620,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 296
+          "line": 301
         },
         {
           "name": "modal",
@@ -21620,7 +21637,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 290
+          "line": 295
         },
         {
           "name": "name",
@@ -21637,7 +21654,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 278
+          "line": 283
         },
         {
           "name": "open",
@@ -21654,7 +21671,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 285
+          "line": 290
         },
         {
           "name": "placeholder",
@@ -21671,7 +21688,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 279
+          "line": 284
         },
         {
           "name": "required",
@@ -21688,7 +21705,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 286
+          "line": 291
         },
         {
           "name": "root_attributes",
@@ -21700,7 +21717,7 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 526
+          "line": 537
         },
         {
           "name": "side",
@@ -21717,7 +21734,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 291
+          "line": 296
         },
         {
           "name": "side_offset",
@@ -21734,7 +21751,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 293
+          "line": 298
         },
         {
           "name": "size",
@@ -21751,7 +21768,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 304
+          "line": 310
         },
         {
           "name": "trigger",
@@ -21768,7 +21785,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 212
+          "line": 217
         },
         {
           "name": "trigger_class",
@@ -21785,7 +21802,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 305
+          "line": 311
         },
         {
           "name": "value",
@@ -21802,7 +21819,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 275
+          "line": 280
         },
         {
           "name": "with_group",
@@ -21819,7 +21836,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 216
+          "line": 221
         },
         {
           "name": "with_item",
@@ -21836,7 +21853,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 216
+          "line": 221
         },
         {
           "name": "with_separator",
@@ -21853,7 +21870,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 216
+          "line": 221
         },
         {
           "name": "with_trigger",
@@ -21870,7 +21887,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 212
+          "line": 217
         }
       ],
       "constants": [
@@ -28087,7 +28104,7 @@
       "path": "Poetry::Ui::ToggleGroup::Component",
       "type": "class",
       "superclass": "Poetry::Core::Component",
-      "docstring": "A set of Toggle-styled buttons under one value: type: :single\nkeeps at most one pressed (re-pressing deselects to empty),\n:multiple toggles each item independently. The group is one Tab\nstop - arrow keys move focus between items WITHOUT selecting, so\nbrowsing options never fires effects; Space/Enter press the\nfocused item. Single groups render role=radiogroup with\naria-checked items; multiple groups render role=toolbar with\naria-pressed items.\n\nA ToggleGroup is UI state, not form data: a single-select that\nmust submit is a RadioGroup, a multi-select that must submit is a\ncheckbox group. spacing: 0 renders the classic segmented control.\n\n**Anatomy** (`data-slot` parts):\n\n- `toggle-group` - The role=radiogroup (single) / role=toolbar (multiple) root - the value-set machine and roving focus ride here; the axes cascade to items\n- `toggle-group-item` - One dumb <button> under the group machine - Toggle-styled, no per-item controller",
+      "docstring": "A set of Toggle-styled buttons under one value: type: :single\nkeeps at most one pressed (re-pressing deselects to empty),\n:multiple toggles each item independently. The group is one Tab\nstop - arrow keys move focus between items WITHOUT selecting, so\nbrowsing options never fires effects; Space/Enter press the\nfocused item. Single groups render role=radiogroup with\naria-checked items; multiple groups render role=toolbar with\naria-pressed items. Inside a Toolbar (its with_toggle_group) the\ngroup has no arrow keys or Tab stop of its own: its items are the\ntoolbar's, and a multiple group renders role=group.\n\nA ToggleGroup is UI state, not form data: a single-select that\nmust submit is a RadioGroup, a multi-select that must submit is a\ncheckbox group. spacing: 0 renders the classic segmented control.\n\n**Anatomy** (`data-slot` parts):\n\n- `toggle-group` - The role=radiogroup (single) / role=toolbar (multiple; role=group with roving: false) root - the value-set machine and roving focus ride here; the axes cascade to items\n- `toggle-group-item` - One dumb <button> under the group machine - Toggle-styled, no per-item controller",
       "examples": [
         {
           "title": "A text-alignment switcher",
@@ -28111,7 +28128,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/toggle_group/component.rb",
-          "line": 118
+          "line": 124
         },
         {
           "name": "items",
@@ -28128,7 +28145,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/toggle_group/component.rb",
-          "line": 51
+          "line": 56
         },
         {
           "name": "label",
@@ -28145,7 +28162,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/toggle_group/component.rb",
-          "line": 120
+          "line": 126
         },
         {
           "name": "orientation",
@@ -28162,7 +28179,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/toggle_group/component.rb",
-          "line": 116
+          "line": 122
         },
         {
           "name": "root_attributes",
@@ -28174,7 +28191,24 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/ui/toggle_group/component.rb",
-          "line": 197
+          "line": 209
+        },
+        {
+          "name": "roving",
+          "scope": "instance",
+          "group": "Options",
+          "signature": "",
+          "docstring": "false drops the group's own arrow keys and single Tab stop: its items keep their natural tab order, or an enclosing toolbar's roving focus takes them in (Toolbar's with_toggle_group sets it). A :multiple group then renders role=group, since role=toolbar promises the arrow keys.\n\nConstructor option `roving:`.",
+          "params": [],
+          "return": {
+            "types": [
+              "Boolean"
+            ],
+            "text": "defaults to `true`"
+          },
+          "examples": [],
+          "file": "app/components/poetry/ui/toggle_group/component.rb",
+          "line": 128
         },
         {
           "name": "size",
@@ -28191,7 +28225,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/toggle_group/component.rb",
-          "line": 105
+          "line": 111
         },
         {
           "name": "spacing",
@@ -28208,7 +28242,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/toggle_group/component.rb",
-          "line": 113
+          "line": 119
         },
         {
           "name": "type",
@@ -28225,7 +28259,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/toggle_group/component.rb",
-          "line": 108
+          "line": 114
         },
         {
           "name": "value",
@@ -28242,7 +28276,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/toggle_group/component.rb",
-          "line": 110
+          "line": 116
         },
         {
           "name": "values",
@@ -28259,7 +28293,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/toggle_group/component.rb",
-          "line": 111
+          "line": 117
         },
         {
           "name": "variant",
@@ -28276,7 +28310,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/toggle_group/component.rb",
-          "line": 103
+          "line": 109
         },
         {
           "name": "with_item",
@@ -28293,7 +28327,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/toggle_group/component.rb",
-          "line": 51
+          "line": 56
         }
       ],
       "constants": [
@@ -28343,11 +28377,15 @@
       "path": "Poetry::Ui::Toolbar::Component",
       "type": "class",
       "superclass": "Poetry::Core::Component",
-      "docstring": "One Tab stop of grouped controls over a data surface - bulk\nactions above a table, an editor's control strip. The root wears\nrole=toolbar; the typed slots render real Buttons, Inputs, and\nSeparators, and arrow keys move between them while Tab leaves the\nwhole strip. An Input inside stays safe to edit: horizontal\narrows stay with the text caret until it reaches a boundary.\n\nlabel: is required - screen readers announce it on entering the\ntoolbar. Styling is utility-only; restyle via data-slot=toolbar.\n\n**Anatomy** (`data-slot` parts):\n\n- `toolbar` - The role=toolbar root - one Tab stop; arrow keys rove across the slotted controls (roving-focus, with the caret guard protecting inputs)",
+      "docstring": "One Tab stop of grouped controls over a data surface - bulk\nactions above a table, an editor's control strip. The root wears\nrole=toolbar; the typed slots render real Buttons, Inputs,\nToggleGroups and Separators, and arrow keys move between them\nwhile Tab leaves the whole strip. A ToggleGroup's items are the\nstrip's own: the arrows walk through them like any other control\n(moving, never pressing - Space and Enter press), they share the\nstrip's one Tab stop, and the group takes the strip's orientation.\nAn Input inside stays safe to edit: horizontal arrows stay with\nthe text caret until it reaches a boundary. Only the slots render:\nmarkup written in the block raises in development and test.\n\nlabel: is required - screen readers announce it on entering the\ntoolbar. Styling is utility-only; restyle via data-slot=toolbar.\n\n**Anatomy** (`data-slot` parts):\n\n- `toolbar` - The role=toolbar root - one Tab stop; arrow keys rove across the slotted controls (roving-focus, with the caret guard protecting inputs)",
       "examples": [
         {
           "title": "",
           "text": "render Poetry::Ui::Toolbar::Component.new(label: \"Bulk actions\") do |toolbar|\n  toolbar.with_button(variant: :outline) { \"Archive\" }\n  toolbar.with_separator\n  toolbar.with_input(name: \"q\", placeholder: \"Filter…\")\nend"
+        },
+        {
+          "title": "A toggle group in the strip",
+          "text": "render Poetry::Ui::Toolbar::Component.new(label: \"Formatting\") do |toolbar|\n  toolbar.with_toggle_group(type: :multiple, label: \"Text style\") do |group|\n    group.with_item(value: \"bold\") { \"Bold\" }\n    group.with_item(value: \"italic\") { \"Italic\" }\n  end\n  toolbar.with_separator\n  toolbar.with_button(variant: :ghost) { \"Link\" }\nend"
         }
       ],
       "file": "app/components/poetry/ui/toolbar/component.rb",
@@ -28357,7 +28395,7 @@
           "scope": "instance",
           "group": "Slots",
           "signature": "",
-          "docstring": "The control slots: with_button (a real Button - tag: :a makes it a link), with_input (search/filter), with_separator (role=separator, its orientation flips automatically).\n\nSlot collection: the rendered `items` set.",
+          "docstring": "The control slots: with_button (a real Button - tag: :a makes it a link), with_input (search/filter), with_toggle_group (a ToggleGroup whose items join the strip's Tab stop and arrows, in the strip's orientation), with_separator (role=separator, its orientation flips automatically).\n\nSlot collection: the rendered `items` set.",
           "params": [],
           "return": {
             "types": [
@@ -28367,7 +28405,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/toolbar/component.rb",
-          "line": 44
+          "line": 63
         },
         {
           "name": "label",
@@ -28384,7 +28422,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/toolbar/component.rb",
-          "line": 73
+          "line": 102
         },
         {
           "name": "loop",
@@ -28401,7 +28439,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/toolbar/component.rb",
-          "line": 74
+          "line": 103
         },
         {
           "name": "orientation",
@@ -28418,7 +28456,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/toolbar/component.rb",
-          "line": 70
+          "line": 99
         },
         {
           "name": "root_attributes",
@@ -28430,14 +28468,14 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/ui/toolbar/component.rb",
-          "line": 96
+          "line": 134
         },
         {
           "name": "with_button",
           "scope": "instance",
           "group": "Slots",
           "signature": "",
-          "docstring": "The control slots: with_button (a real Button - tag: :a makes it a link), with_input (search/filter), with_separator (role=separator, its orientation flips automatically).\n\nSlot writer for the `items` slot (repeatable).",
+          "docstring": "The control slots: with_button (a real Button - tag: :a makes it a link), with_input (search/filter), with_toggle_group (a ToggleGroup whose items join the strip's Tab stop and arrows, in the strip's orientation), with_separator (role=separator, its orientation flips automatically).\n\nSlot writer for the `items` slot (repeatable).",
           "params": [],
           "return": {
             "types": [
@@ -28447,14 +28485,14 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/toolbar/component.rb",
-          "line": 44
+          "line": 63
         },
         {
           "name": "with_input",
           "scope": "instance",
           "group": "Slots",
           "signature": "",
-          "docstring": "The control slots: with_button (a real Button - tag: :a makes it a link), with_input (search/filter), with_separator (role=separator, its orientation flips automatically).\n\nSlot writer for the `items` slot (repeatable).",
+          "docstring": "The control slots: with_button (a real Button - tag: :a makes it a link), with_input (search/filter), with_toggle_group (a ToggleGroup whose items join the strip's Tab stop and arrows, in the strip's orientation), with_separator (role=separator, its orientation flips automatically).\n\nSlot writer for the `items` slot (repeatable).",
           "params": [],
           "return": {
             "types": [
@@ -28464,14 +28502,14 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/toolbar/component.rb",
-          "line": 44
+          "line": 63
         },
         {
           "name": "with_separator",
           "scope": "instance",
           "group": "Slots",
           "signature": "",
-          "docstring": "The control slots: with_button (a real Button - tag: :a makes it a link), with_input (search/filter), with_separator (role=separator, its orientation flips automatically).\n\nSlot writer for the `items` slot (repeatable).",
+          "docstring": "The control slots: with_button (a real Button - tag: :a makes it a link), with_input (search/filter), with_toggle_group (a ToggleGroup whose items join the strip's Tab stop and arrows, in the strip's orientation), with_separator (role=separator, its orientation flips automatically).\n\nSlot writer for the `items` slot (repeatable).",
           "params": [],
           "return": {
             "types": [
@@ -28481,7 +28519,24 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/toolbar/component.rb",
-          "line": 44
+          "line": 63
+        },
+        {
+          "name": "with_toggle_group",
+          "scope": "instance",
+          "group": "Slots",
+          "signature": "",
+          "docstring": "The control slots: with_button (a real Button - tag: :a makes it a link), with_input (search/filter), with_toggle_group (a ToggleGroup whose items join the strip's Tab stop and arrows, in the strip's orientation), with_separator (role=separator, its orientation flips automatically).\n\nSlot writer for the `items` slot (repeatable).",
+          "params": [],
+          "return": {
+            "types": [
+              "void"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "app/components/poetry/ui/toolbar/component.rb",
+          "line": 63
         }
       ],
       "constants": [
@@ -28492,7 +28547,7 @@
         },
         {
           "name": "REQUIRED_SLOTS",
-          "value": "{ button: \"at least one control (with_button / with_input)\" }.freeze",
+          "value": "{\n  button: \"at least one control (with_button / with_input / with_toggle_group)\"\n}.freeze",
           "docstring": "The same fact the before_render raise enforces, stated\nstatically: poetry check flags the omission without rendering."
         },
         {
@@ -28895,7 +28950,7 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/ui/tree/component.rb",
-          "line": 247
+          "line": 248
         }
       ],
       "constants": []

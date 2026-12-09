@@ -5448,6 +5448,12 @@
     "path": "/components/select#align-item-with-trigger"
   },
   {
+    "title": "Content class",
+    "page": "Select",
+    "section": "components",
+    "path": "/components/select#content-class"
+  },
+  {
     "title": "Disabled",
     "page": "Select",
     "section": "components",
@@ -6526,6 +6532,12 @@
     "page": "Toolbar",
     "section": "components",
     "path": "/components/toolbar#default"
+  },
+  {
+    "title": "With toggle groups",
+    "page": "Toolbar",
+    "section": "components",
+    "path": "/components/toolbar#with-toggle-groups"
   },
   {
     "title": "Tooltip",

@@ -1335,6 +1335,7 @@ pointer-events-none
 pr-2
 ps-2
 pt-1
+pt-24
 pt-4
 pt-64
 px-1
