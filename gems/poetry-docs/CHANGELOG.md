@@ -4,6 +4,7 @@
 
 ### Added
 
+- The Progress page's Indeterminate and Value text examples (`indeterminate: true`, `value_text:` with Rails' number helpers), and the Card page's With avatars example; its With media example puts the cover in `with_media`, above the title.
 - The MCP guide says what a tool answers for a name that is none (the names it may mean), and that each tool's hints say whether it writes: `screenshot` does, to the system's temporary folder.
 - The Command Line page has a section on finding and reading (`#finding`): `bin/poetry search`, with what it reads a word as, and what `bin/poetry show` prints, for one name or several.
 - The Command Line page (`/cli`): the launcher, the commands, the jobs still done through Rails, and the contract for a script. Its tables are made from `bin/poetry manifest`, so the page cannot name a command, an option or an error code the tool does not have.

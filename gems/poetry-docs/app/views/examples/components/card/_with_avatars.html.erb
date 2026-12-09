@@ -1,0 +1,19 @@
+<%# Media above a centered title: two initials joined by a line head an
+    authorization card, inside the header, where a reader meets them
+    before the request. %>
+<%= poetry_card(title_tag: :h2, header_class: "text-center", class: "w-full max-w-sm") do |card| %>
+  <% card.with_media do %>
+    <%= tag.div(class: "flex items-center justify-center", role: "img", aria: { label: "Acme Analytics connecting to your workspace" }) do %>
+      <%= poetry_avatar(size: :lg) { "A" } %>
+      <div class="h-px w-8 bg-border"></div>
+      <%= poetry_avatar(size: :lg) { "W" } %>
+    <% end %>
+  <% end %>
+  <% card.with_title { "Authorize Acme Analytics" } %>
+  <% card.with_description { "Review what this client gets access to." } %>
+
+  <div class="flex justify-end gap-2">
+    <%= poetry_button(variant: :outline) { "Deny" } %>
+    <%= poetry_button { "Allow access" } %>
+  </div>
+<% end %>

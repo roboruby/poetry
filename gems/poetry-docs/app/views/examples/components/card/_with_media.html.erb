@@ -1,19 +1,20 @@
-<%# A media-led card: a badge rides the header corner, the body opens
-    with a cover, and the footer holds the call to action. %>
+<%# A media-led card: the cover heads the card above its title, inside
+    the header (with_media); the badge moves down beside the title, and
+    the footer holds the call to action. %>
 <%= poetry_card(class: "w-full max-w-sm") do |card| %>
+  <% card.with_media do %>
+    <div class="flex aspect-video items-center justify-center rounded-md bg-muted text-sm text-muted-foreground">
+      Cover image
+    </div>
+  <% end %>
   <% card.with_title { "Coastal Trail Pass" } %>
   <% card.with_description { "Seven marked routes along the northern shore." } %>
   <% card.with_action { poetry_badge { "Featured" } } %>
 
-  <div class="space-y-4">
-    <div class="flex aspect-video items-center justify-center rounded-md bg-muted text-sm text-muted-foreground">
-      Cover image
-    </div>
-    <p class="text-sm text-muted-foreground">
-      One day pass covering every trailhead, the parking lots, and the shuttle
-      loop that runs between them.
-    </p>
-  </div>
+  <p class="text-sm text-muted-foreground">
+    One day pass covering every trailhead, the parking lots, and the shuttle
+    loop that runs between them.
+  </p>
 
   <% card.with_footer do %>
     <%= poetry_button(class: "w-full") { "Get the pass" } %>

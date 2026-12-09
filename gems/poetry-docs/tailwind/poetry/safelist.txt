@@ -177,8 +177,10 @@ after:w-[2px]
 align-baseline
 align-bottom
 animate-caret-blink
+animate-in
 animate-pulse
 animate-spin
+animation-duration-1000
 appearance-none
 aria-[orientation=horizontal]:after:-translate-y-1/2
 aria-[orientation=horizontal]:after:h-1
@@ -684,6 +686,7 @@ cn-trace-collapsible-content-inner
 cn-trace-collapsible-trigger
 cn-trace-icon
 cn-trace-line
+col-span-full
 col-start-1
 col-start-2
 col-start-3
@@ -860,6 +863,7 @@ duration-450
 duration-[0.35s]
 ease-[cubic-bezier(0.22,1,0.36,1)]
 ease-linear
+ease-out
 empty:hidden
 end-2
 field-sizing-content
@@ -1216,6 +1220,7 @@ max-w-xl
 max-w-xs
 mb-(--drawer-inset,0px)
 mb-1.5
+mb-2
 mb-4
 mb-auto
 md:after:hidden
@@ -1252,7 +1257,9 @@ min-w-[var(--radix-select-trigger-width)]
 min-w-max
 ml-(--drawer-inset,0px)
 ml-auto
+motion-reduce:animate-pulse
 motion-reduce:shimmer-none
+motion-reduce:start-[30%]
 mr-(--drawer-inset,0px)
 mr-auto
 ms-auto
@@ -1342,6 +1349,7 @@ py-2
 py-6
 py-8
 relative
+repeat-infinite
 resize-none
 right-0
 right-1
@@ -1361,9 +1369,11 @@ rounded-sm
 rounded-xl
 row-span-2
 row-start-1
+row-start-2
 rtl:data-[orientation=horizontal]:translate-x-(--slider-end)
 rtl:data-[orientation=horizontal]:translate-x-(--slider-mid)
 rtl:data-[orientation=horizontal]:translate-x-(--slider-start)
+rtl:slide-in-from-right-[350%]
 rtl:translate-x-1/2
 scale-0
 scroll-fade-b
@@ -1393,6 +1403,7 @@ size-6
 size-8
 size-auto
 size-full
+slide-in-from-left-[350%]
 sm:[&:nth-last-child(-n+2)]:border-b-0
 sm:block
 sm:col-start-2
@@ -1423,6 +1434,7 @@ space-y-4
 space-y-6
 sr-only
 start-0
+start-full
 static
 stroke-none
 tabular-nums
@@ -1497,6 +1509,7 @@ w-0
 w-1
 w-10
 w-2.5
+w-2/5
 w-3/4
 w-4
 w-50

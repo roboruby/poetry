@@ -1,0 +1,8 @@
+<%# value_text: words the readout in place of the percent, and the bar
+    announces the same words. Format the numbers in Ruby: a count, or
+    sizes through Rails' number helpers. %>
+<div class="flex w-80 flex-col gap-5">
+  <%= poetry_progress(value: 3, max: 8, label: "Uploading files", value_text: "3 of 8 files") %>
+  <%= poetry_progress(value: 1_258_291, max: 4_194_304, label: "Downloading the export",
+                      value_text: "#{number_to_human_size(1_258_291)} of #{number_to_human_size(4_194_304)}") %>
+</div>

@@ -2514,6 +2514,12 @@
     "path": "/components/card#with-action-and-footer"
   },
   {
+    "title": "With avatars",
+    "page": "Card",
+    "section": "components",
+    "path": "/components/card#with-avatars"
+  },
+  {
     "title": "With media",
     "page": "Card",
     "section": "components",
@@ -5154,6 +5160,12 @@
     "path": "/components/progress#custom-max-without-value"
   },
   {
+    "title": "Indeterminate",
+    "page": "Progress",
+    "section": "components",
+    "path": "/components/progress#indeterminate"
+  },
+  {
     "title": "Label",
     "page": "Progress",
     "section": "components",
@@ -5164,6 +5176,12 @@
     "page": "Progress",
     "section": "components",
     "path": "/components/progress#status"
+  },
+  {
+    "title": "Value text",
+    "page": "Progress",
+    "section": "components",
+    "path": "/components/progress#value-text"
   },
   {
     "title": "Questionnaire",
