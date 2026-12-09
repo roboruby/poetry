@@ -15,6 +15,12 @@ module Poetry
           refute_includes html, 'role="separator"', "divider lines are pseudo-elements; the label is the information"
         end
 
+        def test_a_marker_needs_its_label
+          error = assert_raises(ArgumentError) { render_inline(Component.new) }
+
+          assert_equal "Marker requires a content block (the marker label)", error.message
+        end
+
         def test_every_variant_renders
           Component::VARIANTS.each do |variant|
             html = render_inline(Component.new(variant: variant)) { "x" }.to_html

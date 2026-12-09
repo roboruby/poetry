@@ -410,6 +410,11 @@ module Poetry
           assert_equal "left", sub["data-poetry--core--popper-side-value"]
         end
 
+        # The root takes a writing direction only when asked.
+        def test_without_dir_the_root_takes_no_direction
+          refute doc(render_menu).css('[data-slot="dropdown-menu"]').first.key?("dir")
+        end
+
         def test_required_slot_guards
           assert_raises(ArgumentError, "missing trigger") do
             render_inline(Component.new) { |menu| menu.with_item { "Profile" } }

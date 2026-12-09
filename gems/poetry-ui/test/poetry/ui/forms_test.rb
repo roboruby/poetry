@@ -108,6 +108,14 @@ module Poetry
         assert_match(/autosubmit is only allowed on GET forms/, error.message)
       end
 
+      def test_a_webmcp_description_may_take_the_whole_budget_and_not_a_character_more
+        limit = Poetry::Ui::Webmcp::DESCRIPTION_LIMIT
+        error = assert_raises(ArgumentError) { Poetry::Ui::Webmcp.param_attributes("a" * (limit + 1)) }
+
+        assert_equal limit, Poetry::Ui::Webmcp.param_attributes("a" * limit)[:toolparamdescription].size
+        assert_equal "tool_description: must be present and at most #{limit} characters", error.message
+      end
+
       def test_webmcp_tool_name_follows_the_spec_grammar
         assert_raises(ArgumentError) { Poetry::Ui::Webmcp.form_attributes({ name: "no spaces", description: "x" }) }
         assert_raises(ArgumentError) { Poetry::Ui::Webmcp.form_attributes({ name: "ok", description: " " }) }

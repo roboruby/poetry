@@ -56,6 +56,22 @@ module Poetry
         assert_includes destructive, "cn-badge-variant-destructive"
       end
 
+      # A blank href is no link: the badge stays a span with no address.
+      def test_badge_with_a_blank_href_stays_a_span
+        badge = render_inline(Badge::Component.new(href: "")) { "New" }.at_css('[data-slot="badge"]')
+
+        assert_equal ["span", false], [badge.name, badge.key?("href")]
+      end
+
+      # A label points at its control by id, and a blank id points nowhere.
+      def test_label_writes_for_only_with_an_id
+        labels = ["email", ""].map do |for_id|
+          render_inline(Label::Component.new(for_id: for_id)) { "Email" }.at_css('[data-slot="label"]')
+        end
+
+        assert_equal(["email", nil], labels.map { |label| label["for"] })
+      end
+
       def test_badge_without_text_refuses_to_render
         error = assert_raises(ArgumentError) { render_inline(Badge::Component.new) }
 

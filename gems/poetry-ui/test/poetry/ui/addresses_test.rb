@@ -34,6 +34,15 @@ module Poetry
         end
       end
 
+      # Only surrounding space is dropped: a control character inside an
+      # address refuses it, scheme and all.
+      def test_a_control_character_inside_an_address_refuses_it
+        ["https://example.com/a\nb", "https://exa\u0000mple.com", "https://example.com/\u0007"].each do |address|
+          assert_nil Addresses.link(address), address.inspect
+          assert_nil Addresses.image(address), address.inspect
+        end
+      end
+
       def test_surrounding_space_is_dropped_and_the_address_is_otherwise_as_written
         assert_equal "https://example.com/a?b=1#c", Addresses.link("  https://example.com/a?b=1#c \n")
       end

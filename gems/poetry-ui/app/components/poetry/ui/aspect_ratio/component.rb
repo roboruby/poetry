@@ -35,7 +35,7 @@ module Poetry
         # Validates the ratio: grammar.
         # @api private
         def before_render
-          return if ratio.present? && ratio.match?(RATIO)
+          return if ratio.match?(RATIO)
 
           raise ArgumentError,
                 "AspectRatio ratio: must be a CSS ratio ('16/9', '1', '1.5') - got #{ratio.inspect}"

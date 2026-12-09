@@ -135,6 +135,16 @@ module Poetry
           assert_includes warnings.first, "reachable-elsewhere"
         end
 
+        def test_a_trigger_without_href_still_renders_where_rails_has_no_logger
+          previous = Rails.logger
+          Rails.logger = nil
+          html = render_card { |card| card.with_trigger { "@nextjs" } }
+
+          assert_includes html, "@nextjs"
+        ensure
+          Rails.logger = previous
+        end
+
         def test_a_real_href_does_not_warn
           warnings = capture_rails_warnings { render_card }
 

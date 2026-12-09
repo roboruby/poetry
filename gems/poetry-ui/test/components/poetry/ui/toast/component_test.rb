@@ -109,6 +109,14 @@ module Poetry
           assert_equal "button", action["data-component"]
         end
 
+        # A loading toast stays until its job replaces it: an auto-dismissed
+        # loading state is a lie.
+        def test_a_loading_toast_is_persistent
+          toast = doc(render_toast(variant: :loading)).css('[data-slot="toast"]').first
+
+          assert_equal "0", toast["data-poetry--core--toast-duration-value"]
+        end
+
         def test_explicit_duration_wins_over_the_action_default
           html = render_toast(duration: 10_000) do |toast|
             toast.with_title { "Message deleted" }

@@ -484,6 +484,20 @@ module Poetry
           end
         end
 
+        # insert: false is no text of its own, as nil is.
+        def test_an_item_given_insert_false_writes_no_insert
+          composer = render_composer do |built|
+            built.with_menu(trigger: "/", label: "Commands") do |menu|
+              menu.with_item(label: "summarize", insert: false)
+              menu.with_item(label: "clear", insert: "/clear ")
+            end
+            nil
+          end
+          inserts = composer.css('[data-slot="composer-menu-option"]').map { |option| option["data-insert"] }
+
+          assert_equal [nil, "/clear "], inserts
+        end
+
         def test_without_menus_nothing_of_them_renders
           composer = render_composer
           field = slot(composer, "input-group-control")

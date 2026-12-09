@@ -27,6 +27,10 @@ module Poetry
         assert_equal "horizontal", node["data-orientation"]
       end
 
+      def test_separator_is_an_empty_rule
+        assert_empty render_inline(Separator::Component.new).at_css('[data-slot="separator"]').children
+      end
+
       def test_a_semantic_separator_wears_the_role_and_orientation
         node = render_inline(Separator::Component.new(decorative: false, orientation: :vertical))
                .css('[data-slot="separator"]').first
@@ -45,6 +49,12 @@ module Poetry
         assert_equal "status", node["role"]
         assert_equal "Loading", node["aria-label"]
         assert_includes node["class"], "animate-spin"
+      end
+
+      def test_spinner_draws_its_arc
+        arc = render_inline(Spinner::Component.new).at_css('[data-slot="spinner"] > path')
+
+        assert_predicate arc&.[]("d"), :present?, "the spinner draws its arc"
       end
 
       def test_spinner_label_carries_the_loading_context

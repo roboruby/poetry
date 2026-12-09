@@ -27,6 +27,19 @@ module Poetry
         end
       end
 
+      # A path may be a String, and one whose content is not known counts as
+      # a change without being read: a directory is such a path.
+      def test_a_path_whose_content_is_not_known_is_an_update_unread
+        Dir.mktmpdir do |dir|
+          assert_equal :update, DryRun.state(dir, nil)
+        end
+      end
+
+      # A relative path reads from where the task runs, as the root does.
+      def test_a_relative_path_is_named_from_the_root
+        assert_equal "would create no/such/file.rb", DryRun.line("no/such/file.rb", "x", root: ".")
+      end
+
       def test_the_switch_is_one_environment_variable
         refute_predicate DryRun, :on?
         ENV["DRY_RUN"] = "1"
