@@ -9,6 +9,7 @@ const EVENT_PREFIX = "poetry:tag-group"
  *
  * - Delete/Backspace on a focused tag removes it (row-origin keys only;
  *   keys from a tag's inner remove button must not drive the grid).
+ * - Enter on a focused link tag follows its link.
  * - The remove button removes exactly its own tag.
  * - Focus recovery after removal is the reference walk: FORWARD through
  *   the pre-removal order to the first surviving enabled tag, then
@@ -53,19 +54,25 @@ export default class TagGroupController extends Controller {
 
   /**
    * The container's keydown action: Delete/Backspace on a focused tag ROW
-   * removes it - row-origin keys only (keys from a tag's inner remove
-   * button must not drive the grid).
+   * removes it, and Enter on a link tag's row follows its link - row-origin
+   * keys only (keys from a tag's inner remove button must not drive the
+   * grid).
    *
    * @param {KeyboardEvent} event
    */
   keydown(event) {
-    if (event.key !== "Delete" && event.key !== "Backspace") return
+    if (event.key !== "Delete" && event.key !== "Backspace" && event.key !== "Enter") return
 
     const row = event.target.closest("[data-slot='tag-group-tag']")
 
     // Row-origin only: the remove button's own keys stay its own.
     if (!row || event.target !== row) return
     if (row.hasAttribute("data-disabled")) return
+
+    if (event.key === "Enter") {
+      this.#follow(event, row)
+      return
+    }
 
     event.preventDefault()
     this.#remove(row)
@@ -83,6 +90,24 @@ export default class TagGroupController extends Controller {
     if (!row || row.hasAttribute("data-disabled")) return
 
     this.#remove(row)
+  }
+
+  /**
+   * Enter on a link tag: the link rides tabindex -1 (the tag is the stop),
+   * so this is the only way a keyboard reaches it, and it goes through the
+   * link's own click so whatever handles a click on it (the browser,
+   * Turbo) handles this. A tag with no link keeps Enter.
+   *
+   * @param {KeyboardEvent} event
+   * @param {HTMLElement} row
+   */
+  #follow(event, row) {
+    const link = row.querySelector("a[data-slot='tag-group-link'][href]")
+
+    if (!link) return
+
+    event.preventDefault()
+    link.click()
   }
 
   #remove(row) {

@@ -2307,7 +2307,7 @@
     }
   },
   "poetry--core--tag-group": {
-    "doc": "The TagGroup removal engine (the tag-group contract): navigation itself rides the roving-focus controller (the toolbar precedent) - this controller owns what tags add on top:\n\n- Delete/Backspace on a focused tag removes it (row-origin keys only; keys from a tag's inner remove button must not drive the grid). - The remove button removes exactly its own tag. - Focus recovery after removal is the reference walk: FORWARD through the pre-removal order to the first surviving enabled tag, then backward; when the last tag goes, the CONTAINER takes focus, flips role grid->group, and becomes the tab stop. - The container is a live region ONLY while focus is within (polite, additions) - SRs hear tags added while working in the group without spam from elsewhere.\n\nRemoval is CANCELABLE (poetry:tag-group:remove): a Turbo-driven host preventDefault()s and re-renders; otherwise this controller removes the row (and the hidden input riding it - form mode serializes name[] per tag).",
+    "doc": "The TagGroup removal engine (the tag-group contract): navigation itself rides the roving-focus controller (the toolbar precedent) - this controller owns what tags add on top:\n\n- Delete/Backspace on a focused tag removes it (row-origin keys only; keys from a tag's inner remove button must not drive the grid). - Enter on a focused link tag follows its link. - The remove button removes exactly its own tag. - Focus recovery after removal is the reference walk: FORWARD through the pre-removal order to the first surviving enabled tag, then backward; when the last tag goes, the CONTAINER takes focus, flips role grid->group, and becomes the tab stop. - The container is a live region ONLY while focus is within (polite, additions) - SRs hear tags added while working in the group without spam from elsewhere.\n\nRemoval is CANCELABLE (poetry:tag-group:remove): a Turbo-driven host preventDefault()s and re-renders; otherwise this controller removes the row (and the hidden input riding it - form mode serializes name[] per tag).",
     "targets": [],
     "values": {},
     "classes": [],
@@ -2323,7 +2323,7 @@
     "method_docs": {
       "connect": "Wires the focus-scoped live-region toggling and reflects emptiness (role, tab stop, data-empty).",
       "disconnect": "Unwires the focus listeners.",
-      "keydown": "The container's keydown action: Delete/Backspace on a focused tag ROW removes it - row-origin keys only (keys from a tag's inner remove button must not drive the grid).",
+      "keydown": "The container's keydown action: Delete/Backspace on a focused tag ROW removes it, and Enter on a link tag's row follows its link - row-origin keys only (keys from a tag's inner remove button must not drive the grid).",
       "remove": "The remove button's click action: removes exactly its own tag."
     }
   },

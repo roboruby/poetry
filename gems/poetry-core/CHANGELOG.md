@@ -69,7 +69,7 @@
 - `clear` and `holdFocus` on the command controller, the actions of Command's `show_clear:` button. The controller shows the button while the input holds text and hides it while the input is empty.
 - The slider controller's `valueText` value (a format holding `%{value}`) words each thumb's `aria-valuetext` and the new `output` target on every move, and `thumbAlignment: "edge"` reads the pointer over the track less one thumb, measured once per press.
 - The table-selection controller's `rowClick` action, for a body row: it presses the row's box, Shift included, unless the click lands on a control in the row, the box is disabled, the click was already handled, or it ends a text selection.
-
+- The tag-group controller follows a link tag's link on Enter, through the link's own click (`a[data-slot="tag-group-link"]`), for a key from the tag itself and not a disabled one; a tag with no link leaves Enter alone.
 
 ### Changed
 
