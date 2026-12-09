@@ -12,11 +12,13 @@ module Poetry
     # git answers is the core class's own test; here the revision's side is
     # stood in for, so the task's wiring is what is proved.
     class CheckTaskTest < Minitest::Test
-      GLOB = "tmp/check_task_test/*.html.erb"
       SWITCHES = %w[POETRY_CHECK_SINCE POETRY_CHECK_CHANGED POETRY_CHECK_JSON POETRY_CHECK_DESIGN].freeze
 
+      # A folder of this process's own: processes that run these tests at
+      # once, as a mutation run's workers do, would otherwise share one.
       def setup
-        @dir = Rails.root.join("tmp/check_task_test")
+        @relative = "tmp/check_task_test/process-#{Process.pid}"
+        @dir = Rails.root.join(@relative)
         @dir.mkpath
         @file = @dir.join("show.html.erb")
         @file.write(%(<div class="bg-red-500">Late</div>\n<p class="text-blue-600">Note</p>\n))
@@ -27,8 +29,12 @@ module Poetry
         SWITCHES.each { |name| ENV.delete(name) }
       end
 
+      def glob
+        "#{@relative}/*.html.erb"
+      end
+
       def run_task(*globs)
-        globs = [GLOB] if globs.empty?
+        globs = [glob] if globs.empty?
         capture_io do
           Rake.with_application do |rake|
             rake.define_task(Rake::Task, :environment)
@@ -49,7 +55,7 @@ module Poetry
                                                compile: Poetry::Core::Check::Compile.tier,
                                                shipped: Poetry::Core::Registry.roots, live: true,
                                                tiers: CheckCatalog.tiers)
-        found = sweep.run(files: sweep.expand([GLOB]).first).findings
+        found = sweep.run(files: sweep.expand([glob]).first).findings
 
         assert_equal JSON.parse(Poetry::Core::Check.to_json(found)), JSON.parse(output)
         assert_equal Poetry::Core::Check::Sweep::PATTERNS, CheckCatalog::PATTERNS
@@ -59,7 +65,7 @@ module Poetry
         other = @dir.join("index.html.erb")
         other.write(%(<p class="text-green-600">Paid</p>\n))
         ENV["POETRY_CHECK_JSON"] = "1"
-        output, = run_task("tmp/check_task_test/show.html.erb", "tmp/check_task_test/index.html.erb")
+        output, = run_task("#{@relative}/show.html.erb", "#{@relative}/index.html.erb")
         files = JSON.parse(output).filter_map { |finding| finding["file"] }.map { |file| File.basename(file) }
 
         assert_includes files, "show.html.erb"

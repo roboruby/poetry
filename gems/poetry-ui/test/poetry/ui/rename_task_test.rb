@@ -8,8 +8,11 @@ module Poetry
     # `bin/rails poetry:rename`: the renames poetry:check warns about,
     # applied to the templates it points at.
     class RenameTaskTest < Minitest::Test
+      # A folder of this process's own: processes that run these tests at
+      # once, as a mutation run's workers do, would otherwise share one.
       def setup
-        @dir = Rails.root.join("tmp/rename_task_test")
+        @relative = "tmp/rename_task_test/process-#{Process.pid}"
+        @dir = Rails.root.join(@relative)
         @dir.mkpath
         @file = @dir.join("show.html.erb")
         @file.write(<<~ERB)
@@ -29,7 +32,7 @@ module Poetry
           Rake.with_application do |rake|
             rake.define_task(Rake::Task, :environment)
             load File.expand_path("../../../lib/tasks/poetry/rename.rake", __dir__)
-            rake["poetry:rename"].invoke("tmp/rename_task_test/*.html.erb")
+            rake["poetry:rename"].invoke("#{@relative}/*.html.erb")
           end
         end
       end
@@ -42,7 +45,7 @@ module Poetry
           <%= poetry_icon(name: :"trash-2") %> <%= poetry_icon(name: :"trash-2") %>
           <%= poetry_icon(name: :plus) %>
         ERB
-        assert_includes output, "tmp/rename_task_test/show.html.erb:1: trash-2 -> trash"
+        assert_includes output, "#{@relative}/show.html.erb:1: trash-2 -> trash"
         assert_includes output, "poetry:rename: 1 rename made, 1 left for you"
         assert_includes errors, "show.html.erb:2: trash-2 left as it is (written 2 times on this line)"
       end
