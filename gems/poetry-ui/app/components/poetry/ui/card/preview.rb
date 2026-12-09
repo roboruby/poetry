@@ -3,8 +3,8 @@
 module Poetry
   module Ui
     module Card
-      # The Card preview: the title/description default and the full
-      # header-action + footer composition.
+      # The Card preview: the title/description default, the full
+      # header-action + footer composition, and media above the title.
       class Preview < Poetry::Core::Preview::Base
         def default
           render_component do |card|
@@ -21,6 +21,19 @@ module Poetry
             card.with_action { embed(Poetry::Ui::Button::Component.new(size: :sm, variant: :outline).with_content("Invite")) }
             card.with_footer { "Updated hourly" }
             "24 members"
+          end
+        end
+
+        # A visual heads the card above its title, inside the header; the
+        # action moves down beside the title. The avatar takes no label:
+        # the title beside it already names her.
+        def with_media
+          render_component do |card|
+            card.with_media { embed(Poetry::Ui::Avatar::Component.new(size: :lg).with_content("AE")) }
+            card.with_title { "Annie Easley" }
+            card.with_description { "Propulsion systems" }
+            card.with_action { embed(Poetry::Ui::Button::Component.new(size: :sm, variant: :outline).with_content("Follow")) }
+            "Twelve papers and three patents on the Centaur stage."
           end
         end
       end

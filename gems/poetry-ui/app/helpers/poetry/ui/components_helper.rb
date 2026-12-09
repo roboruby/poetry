@@ -451,10 +451,12 @@ module Poetry
         render(Poetry::Ui::Breadcrumb::Component.new(**), &)
       end
 
-      # A determinate progress bar toward task completion.
+      # A progress bar toward task completion, or a sliding one while the amount is not known.
       #
       # @example
       #     poetry_progress(value: 60, label: "Uploading")
+      # @example An amount not known yet
+      #     poetry_progress(indeterminate: true, label: "Connecting")
       # @see Poetry::Ui::Progress::Component
       def poetry_progress(**)
         render(Poetry::Ui::Progress::Component.new(**))

@@ -1611,6 +1611,11 @@ components:
       default: h3
       description: The heading element for the title - pick it to fit the page outline.
     slots:
+    - name: media
+      many: false
+      description: 'A visual above the title, inside the header (an avatar, an icon,
+        a logo, a row of them): the header''s first row, across its full width. With
+        an action, the action moves down to sit beside the title.'
     - name: title
       many: false
       description: The heading line, rendered as a real heading element (title_tag:).
@@ -1633,15 +1638,19 @@ components:
     description: A container that groups related content and actions.
     elements:
     - header
+    - media
     - title
     - description
     - action
+    - action_below_media
     - content
     - footer
-    capsule: fb03834eac4a
+    capsule: 39f69a0c864f
     agent_rules:
-    - Compose with the slots (title/description/action/footer) - never rebuild the
-      header grid by hand.
+    - Compose with the slots (media/title/description/action/footer) - never rebuild
+      the header grid by hand.
+    - A visual that heads the card above its title (an avatar, a logo, a row of initials)
+      goes in with_media, inside the header - not in the body under the title.
     - The card body is the content block; use CardAction for the header-corner control.
     - 'The title renders as a real heading (h3 default) - set title_tag: to fit the
       page outline.'
@@ -1652,7 +1661,10 @@ components:
       description: Root container - the vertical flex stack
     - name: card-header
       description: The title row grid - gains a trailing auto column when card-action
-        is present
+        is present; card-media, when given, is its first row
+    - name: card-media
+      description: The visual above the title (with_media) - the header's first row,
+        spanning its columns
     - name: card-title
       description: The heading (title_tag, h3 by default)
     - name: card-description
@@ -9919,6 +9931,12 @@ components:
     bem_block: poetry-ui-progress
     styles: []
     options:
+    - name: indeterminate
+      type: boolean
+      default: false
+      description: 'Set true when the amount is not known: a segment slides along
+        the track (it pulses in place under reduced motion), aria-valuenow is left
+        out and the percent readout with it.'
     - name: label
       type: string
       required: true
@@ -9935,11 +9953,16 @@ components:
     - name: show_value
       type: boolean
       default: true
-      description: Set false to hide the percent readout.
+      description: Set false to hide the readout.
     - name: value
       type: integer
-      required: true
-      description: The current progress, clamped into 0..max:.
+      description: 'The current progress, clamped into 0..max:. Required unless indeterminate:
+        true, which ignores it.'
+    - name: value_text
+      type: string
+      description: The readout's words in place of the percent ("3 of 8 files"), verbatim;
+        also the bar's aria-valuetext. Shown on an indeterminate bar too, which otherwise
+        has no readout.
     - name: variant
       type: symbol
       variants:
@@ -9952,19 +9975,25 @@ components:
       description: The bar's color by state; default is the theme's primary.
     slots: []
     helper: poetry_progress
-    description: A determinate progress bar toward task completion.
+    description: A progress bar toward task completion, or a sliding one while the
+      amount is not known.
     elements:
     - track
     - indicator
+    - indicator_indeterminate
     - label
     - value
-    capsule: 25e0ac86f380
+    capsule: 19e9ff329323
     agent_rules:
     - 'label: is REQUIRED - it is the progressbar''s accessible name and, by default,
       the visible caption.'
     - 'value: is the current progress (0..max:, default max 100); the component computes
       the width.'
-    - For an UNKNOWN duration use Spinner, not Progress - this bar is determinate.
+    - 'When the amount is NOT known yet, pass indeterminate: true instead of a made-up
+      value: - the bar slides and aria-valuenow is left out. A small wait inside a
+      button or a row is still a Spinner.'
+    - 'value_text: words the readout and aria-valuetext ("3 of 8 files", "1.2 MB of
+      4 MB") - give it whenever the percent alone says less than the numbers do.'
     - 'Beside text that already names the thing (a row''s title, a card''s title),
       pass show_label: false - the name stays for assistive technology and is not
       printed a second time.'
@@ -9972,6 +10001,11 @@ components:
       Badge''s status words: a bar beside a status badge takes that badge''s variant,
       so a row reads as one state.'
     content: false
+    requires_any:
+    - hint: 'the bar''s amount, or indeterminate: true when it is not known'
+      options:
+      - value
+      - indeterminate
     identity: false
     parts:
     - name: progress
@@ -9986,16 +10020,19 @@ components:
         - warning
         - info
         - destructive
+      - attr: data-indeterminate
+        condition: 'indeterminate: true - the amount is not known (no aria-valuenow)'
     - name: progress-label
       description: 'The visible caption span (label:) - renders unless show_label:
         false'
     - name: progress-value
-      description: 'The tabular percent readout - renders unless show_value: false'
+      description: 'The tabular readout - value_text: verbatim, else the percent;
+        renders unless show_value: false, and on an indeterminate bar only with value_text:'
     - name: progress-track
       description: The full-width rail the indicator fills
     - name: progress-indicator
-      description: 'The filled bar - sized by an inline width percentage computed
-        from value:/max:'
+      description: The filled bar - sized by an inline width percentage computed from
+        value:/max:; indeterminate, a 40% segment sliding along the track
   poetry/ui/questionnaire:
     class_name: Poetry::Ui::Questionnaire::Component
     identifier: poetry--ui--questionnaire

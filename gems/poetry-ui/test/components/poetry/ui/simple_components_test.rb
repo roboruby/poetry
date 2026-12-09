@@ -162,6 +162,43 @@ module Poetry
         end
       end
 
+      # with_media heads the header, above the title, across its columns;
+      # the action then starts on the title's row.
+      def test_card_media_heads_the_header_above_the_title
+        html = render_inline(Card::Component.new) do |card|
+          card.with_media { "AE" }
+          card.with_title { "Annie Easley" }
+          card.with_action { "Follow" }
+          "Body"
+        end
+        header = html.css('[data-slot="card-header"]').first
+        media = header.element_children.first
+        action = header.css('[data-slot="card-action"]').first["class"].split
+
+        assert_equal(%w[card-media card-title card-action], header.element_children.map { |node| node["data-slot"] })
+        assert_equal "AE", media.text
+        assert_includes media["class"].split, "col-span-full"
+        assert_includes action, "row-start-2"
+        refute_includes action, "row-start-1"
+      end
+
+      # Without media the action keeps the header's first row, and media
+      # alone brings the header.
+      def test_card_action_keeps_the_first_row_without_media_and_media_alone_brings_a_header
+        plain = render_inline(Card::Component.new) do |card|
+          card.with_title { "Team" }
+          card.with_action { "Invite" }
+        end
+        action = plain.css('[data-slot="card-action"]').first["class"].split
+
+        assert_includes action, "row-start-1"
+        refute_includes action, "row-start-2"
+        assert_empty plain.css('[data-slot="card-media"]')
+        alone = render_inline(Card::Component.new.tap { |card| card.with_media { "AE" } }.with_content("Body"))
+
+        assert_equal(["card-media"], alone.css('[data-slot="card-header"] > *').map { |node| node["data-slot"] })
+      end
+
       def test_card_without_content_renders_no_body_cell
         html = render_inline(Card::Component.new) do |card|
           card.with_title { "Revenue" }

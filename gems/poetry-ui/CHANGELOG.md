@@ -81,6 +81,9 @@
 - `value_text:` on the Slider takes a format string, `"$%{value}"`, beside an i18n key and a proc. A format string or a key's translation goes to the browser, so a thumb's words follow it as it moves.
 
 - `invalid:` on Slider puts `aria-invalid` on every thumb, the element with the slider role. `form.slider` sets it from the attribute's errors, as the radio and checkbox groups mark their items; the root, a plain div, says nothing of it, and the Field around the slider shows the error as before.
+- `indeterminate: true` on Progress, for an amount not known yet: a segment slides along the track, in the writing direction, and stands in the middle to pulse under reduced motion. The root carries `data-indeterminate` and leaves `aria-valuenow` out, and no percent is printed. `value:` is no longer required when the bar is indeterminate; without either, the bar raises and `bin/poetry check` reports the call (`requires-any`). A bar given both sets the value aside.
+- `value_text:` on Progress, as Meter takes it: the readout's words in place of the percent ("3 of 8 files"), verbatim, and the bar's `aria-valuetext`, with `aria-valuenow` still the number. `show_value: false` hides the words and keeps them for a screen reader; an indeterminate bar prints them too.
+- Card's `with_media` slot: a visual above the title, inside the header (an avatar, an icon, a logo, a row of them), as the new `card-media` part across the header's columns. With an action the action moves down to the title's row. A card without media renders as before.
 
 ### Changed
 

@@ -4,12 +4,12 @@ module Poetry
   module Ui
     # Content surface cards.
     module Card
-      # A content surface composed from slots: a header (title,
-      # description, and a trailing corner action), the body content
-      # block, and a footer row. The header grid gains its trailing
-      # column automatically when an action is present, and the title
-      # renders as a real heading (h3 by default - set title_tag: to fit
-      # the page outline).
+      # A content surface composed from slots: a header (media above
+      # the title, the title, description, and a trailing corner
+      # action), the body content block, and a footer row. The header
+      # grid gains its trailing column automatically when an action is
+      # present, and the title renders as a real heading (h3 by default -
+      # set title_tag: to fit the page outline).
       #
       # @example
       #   render Poetry::Ui::Card::Component.new do |card|
@@ -20,11 +20,17 @@ module Poetry
       class Component < Poetry::Core::Component
         # Projected into the registry, llms.txt, and the agent surface.
         AGENT_RULES = [
-          "Compose with the slots (title/description/action/footer) - never rebuild the header grid by hand.",
+          "Compose with the slots (media/title/description/action/footer) - never rebuild the header grid by hand.",
+          "A visual that heads the card above its title (an avatar, a logo, a row of initials) goes in " \
+          "with_media, inside the header - not in the body under the title.",
           "The card body is the content block; use CardAction for the header-corner control.",
           "The title renders as a real heading (h3 default) - set title_tag: to fit the page outline."
         ].freeze
 
+        renders_one :media,
+                    doc: "A visual above the title, inside the header (an avatar, an icon, a logo, a row of " \
+                         "them): the header's first row, across its full width. With an action, the action " \
+                         "moves down to sit beside the title."
         renders_one :title, doc: "The heading line, rendered as a real heading element (title_tag:)."
         renders_one :description, doc: "Muted one-liner under the title."
         renders_one :action, doc: "The header's trailing corner control (a button, menu, or link)."
@@ -52,7 +58,9 @@ module Poetry
 
         part "card", "Root container - the vertical flex stack"
         part "card-header", "The title row grid - gains a trailing auto column when " \
-                            "card-action is present"
+                            "card-action is present; card-media, when given, is its first row"
+        part "card-media", "The visual above the title (with_media) - the header's first row, " \
+                           "spanning its columns"
         part "card-title", "The heading (title_tag, h3 by default)"
         part "card-description", "Muted one-liner under the title"
         part "card-action", "The header's trailing corner control"
@@ -74,10 +82,17 @@ module Poetry
         # Whether any header slot is set.
         # @api private
         def header?
-          title? || description? || action?
+          media? || title? || description? || action?
         end
 
-        private :footer_attributes, :header?
+        # The action's classes: below the media row when there is one,
+        # beside the title as without it.
+        # @api private
+        def action_classes
+          media? ? css(:action, class: css(:action_below_media)) : css(:action)
+        end
+
+        private :footer_attributes, :header?, :action_classes
         private :footer_block
       end
     end

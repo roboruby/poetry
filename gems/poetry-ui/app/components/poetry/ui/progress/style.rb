@@ -17,6 +17,19 @@ module Poetry
                             "group-data-[variant=warning]/progress:bg-warning " \
                             "group-data-[variant=info]/progress:bg-info " \
                             "group-data-[variant=destructive]/progress:bg-destructive"
+        # The indeterminate bar's motion, merged into the indicator only
+        # when indeterminate: true, so a determinate bar (and Meter, which
+        # wears :indicator) keeps its classes. A 40% segment rests past the
+        # track's end and slides in from 350% of its own width before the
+        # start (fully out of sight), on the vendored enter keyframe; the
+        # start and the travel follow the writing direction. It takes the
+        # track's own rounding, whatever the theme draws. Under reduced
+        # motion it stands in the middle and pulses instead.
+        element :indicator_indeterminate, "absolute top-0 start-full w-2/5 rounded-[inherit] " \
+                                          "animate-in slide-in-from-left-[350%] " \
+                                          "rtl:slide-in-from-right-[350%] animation-duration-1000 " \
+                                          "ease-out repeat-infinite " \
+                                          "motion-reduce:start-[30%] motion-reduce:animate-pulse"
         element :label, "cn-progress-label"
         element :value, "cn-progress-value"
       end

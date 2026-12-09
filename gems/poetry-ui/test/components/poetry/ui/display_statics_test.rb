@@ -168,6 +168,106 @@ module Poetry
         assert_raises(ArgumentError) { render_inline(Progress::Component.new(value: 10, label: "Sync", variant: :purple)) }
       end
 
+      # An amount not known: the bar says so (data-indeterminate, no
+      # aria-valuenow), prints no percent, and its indicator is the sliding
+      # segment, not a width.
+      def test_progress_without_a_known_amount_slides_and_announces_no_value
+        root = render_inline(Progress::Component.new(indeterminate: true, label: "Connecting"))
+               .css('[data-slot="progress"]').first
+        indicator = root.css('[data-slot="progress-indicator"]').first
+
+        assert_equal "", root["data-indeterminate"]
+        assert_nil root["aria-valuenow"]
+        assert_nil root["aria-valuetext"]
+        assert_equal %w[0 100 Connecting], [root["aria-valuemin"], root["aria-valuemax"], root["aria-label"]]
+        assert_empty root.css('[data-slot="progress-value"]'), "no amount, no readout"
+        assert_nil indicator["style"]
+        %w[absolute start-full w-2/5 animate-in slide-in-from-left-[350%] rtl:slide-in-from-right-[350%]
+           repeat-infinite motion-reduce:start-[30%] motion-reduce:animate-pulse].each do |token|
+          assert_includes indicator["class"].split, token
+        end
+      end
+
+      # A value past either end is held to it, in aria and on the bar.
+      def test_progress_holds_a_value_past_its_ends
+        over = render_inline(Progress::Component.new(value: 150, label: "Sync")).css('[data-slot="progress"]').first
+        under = render_inline(Progress::Component.new(value: -5, label: "Sync")).css('[data-slot="progress"]').first
+
+        assert_equal %w[100 100%], [over["aria-valuenow"], over.css('[data-slot="progress-value"]').first.text]
+        assert_includes over.css('[data-slot="progress-indicator"]').first["style"], "width: 100%"
+        assert_equal %w[0 0%], [under["aria-valuenow"], under.css('[data-slot="progress-value"]').first.text]
+      end
+
+      # indeterminate: true wins over a value: given beside it.
+      def test_progress_indeterminate_sets_a_given_value_aside
+        root = render_inline(Progress::Component.new(value: 40, indeterminate: true, label: "Sync"))
+               .css('[data-slot="progress"]').first
+
+        assert_nil root["aria-valuenow"]
+        assert_nil root.css('[data-slot="progress-indicator"]').first["style"]
+        refute_includes root.text, "40%"
+      end
+
+      # A determinate bar wears none of it.
+      def test_progress_with_an_amount_wears_nothing_of_the_indeterminate_bar
+        root = render_inline(Progress::Component.new(value: 40, label: "Sync")).css('[data-slot="progress"]').first
+        classes = root.css('[data-slot="progress-indicator"]').first["class"].split
+
+        refute root.key?("data-indeterminate")
+        assert_empty classes & %w[absolute start-full animate-in]
+      end
+
+      def test_progress_requires_an_amount_or_the_indeterminate_state
+        error = assert_raises(ArgumentError) { render_inline(Progress::Component.new(label: "Sync")) }
+
+        assert_equal "Progress requires value: (or indeterminate: true when the amount is not known)", error.message
+        assert_equal "Sync", render_inline(Progress::Component.new(label: "Sync", indeterminate: true))
+          .css('[data-slot="progress"]').first["aria-label"]
+      end
+
+      # The static check holds a call to the same rule: an amount, or the
+      # indeterminate state.
+      def test_poetry_check_asks_a_progress_for_an_amount_or_the_indeterminate_state
+        catalog = Poetry::Core::Check::Catalog.from_registry(Poetry::Ui.root)
+        rules = lambda do |erb|
+          Poetry::Core::Check.lint(erb, catalog: catalog).select { |finding| finding.severity == :error }.map(&:rule)
+        end
+
+        assert_equal ["requires-any"], rules.call(%(<%= poetry_progress(label: "Sync") %>))
+        assert_empty rules.call(%(<%= poetry_progress(label: "Sync", indeterminate: true) %>))
+        assert_empty rules.call(%(<%= poetry_progress(label: "Sync", value: 40) %>))
+      end
+
+      # value_text: is the readout and the bar's aria-valuetext; the value
+      # still rides aria-valuenow. Hidden, the readout keeps its words for
+      # assistive technology; blank, it is no text at all.
+      def test_progress_words_its_readout_with_value_text
+        root = render_inline(Progress::Component.new(value: 3, max: 8, label: "Files", value_text: "3 of 8 files"))
+               .css('[data-slot="progress"]').first
+
+        assert_equal "3 of 8 files", root.css('[data-slot="progress-value"]').first.text
+        assert_equal ["3", "3 of 8 files"], [root["aria-valuenow"], root["aria-valuetext"]]
+        hidden = render_inline(Progress::Component.new(value: 3, max: 8, label: "Files", value_text: "3 of 8 files",
+                                                       show_value: false)).css('[data-slot="progress"]').first
+
+        assert_empty hidden.css('[data-slot="progress-value"]')
+        assert_equal "3 of 8 files", hidden["aria-valuetext"]
+        blank = render_inline(Progress::Component.new(value: 3, max: 8, label: "Files", value_text: " "))
+                .css('[data-slot="progress"]').first
+
+        assert_equal "38%", blank.css('[data-slot="progress-value"]').first.text
+        refute blank.key?("aria-valuetext")
+      end
+
+      # An indeterminate bar has no percent to print, but prints its words.
+      def test_progress_indeterminate_prints_its_value_text
+        root = render_inline(Progress::Component.new(indeterminate: true, label: "Unpacking", value_text: "Preparing"))
+               .css('[data-slot="progress"]').first
+
+        assert_equal "Preparing", root.css('[data-slot="progress-value"]').first.text
+        assert_equal "Preparing", root["aria-valuetext"]
+      end
+
       # -- Sparkline ------------------------------------------------------------
 
       def test_sparkline_draws_one_point_per_value_scaled_to_the_series_own_range

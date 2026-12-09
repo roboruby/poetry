@@ -4,7 +4,8 @@ module Poetry
   module Ui
     module Progress
       # The Progress preview: mid-flight, complete, a custom max, the status
-      # colors, and a bar named by the text beside it.
+      # colors, a bar named by the text beside it, an amount not known yet,
+      # and a readout in words.
       class Preview < Poetry::Core::Preview::Base
         def default
           render_component(value: 60, label: "Uploading photos")
@@ -24,6 +25,17 @@ module Poetry
 
         def without_label
           render_component(value: 86, label: "Aurora Design System progress", show_label: false, variant: :success)
+        end
+
+        # The amount is not known yet: the segment slides (it stands in the
+        # middle under reduced motion, as the screenshots are taken).
+        def indeterminate
+          render_component(indeterminate: true, label: "Connecting to the server")
+        end
+
+        # The readout in words, which the bar also announces.
+        def value_text
+          render_component(value: 3, max: 8, label: "Uploading files", value_text: "3 of 8 files")
         end
       end
     end

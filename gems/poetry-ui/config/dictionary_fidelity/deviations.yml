@@ -328,7 +328,17 @@ calendar:
       classic:
       - "[--cell-size:--spacing(8)]"
 card:
+  poetry_slots:
+    reason: 'Poetry-only: the media row above the title inside the header (with_media);
+      the source card has no such part.'
+    list:
+    - card-media
   slots:
+    card-action:
+      reason: 'Poetry-only: below a media row (with_media) the action starts on the
+        title''s row, so it stays beside the title and the media keeps the first row.'
+      added:
+      - row-start-2
     card-title:
       reason: 'Semantic element: poetry renders the heading/paragraph/label element
         the source leaves as a div.'
@@ -1516,12 +1526,29 @@ progress:
     progress-indicator:
       reason: 'Poetry-only status colors (variant: success / warning / info /
         destructive, Badge''s words), written once here over every theme''s fill
-        so a state''s color is the token''s in all nine themes.'
+        so a state''s color is the token''s in all nine themes. And the indeterminate
+        bar (indeterminate: true; the source bar is determinate only): a 40% segment
+        placed past the track''s end that slides in on the vendored enter keyframe,
+        in the writing direction, rounded as the track is, and standing in the middle
+        to pulse under reduced motion.'
       added:
+      - absolute
+      - animate-in
+      - animation-duration-1000
+      - ease-out
       - group-data-[variant=destructive]/progress:bg-destructive
       - group-data-[variant=info]/progress:bg-info
       - group-data-[variant=success]/progress:bg-success
       - group-data-[variant=warning]/progress:bg-warning
+      - motion-reduce:animate-pulse
+      - motion-reduce:start-[30%]
+      - repeat-infinite
+      - rounded-[inherit]
+      - rtl:slide-in-from-right-[350%]
+      - slide-in-from-left-[350%]
+      - start-full
+      - top-0
+      - w-2/5
 radio-group:
   poetry_slots:
     reason: The choice-card parts (card/content/title/description) are poetry's.
