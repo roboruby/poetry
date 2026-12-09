@@ -62,6 +62,9 @@ module Poetry
         end.first
       end
 
+      # Runs the block and checks these files of the dummy app are as they
+      # were, then puts each back as it was: a run that does write (a
+      # mutant's, under mutation testing) leaves the tree as it found it.
       def unchanged(*relative)
         before = relative.to_h { |one| [one, Rails.root.join(one).exist? && Rails.root.join(one).read] }
         yield
@@ -69,6 +72,17 @@ module Poetry
           now = Rails.root.join(one).exist? && Rails.root.join(one).read
 
           assert_equal before[one], now, "#{one} was written by a dry run"
+        end
+      ensure
+        before&.each { |one, content| put_back(Rails.root.join(one), content) }
+      end
+
+      # The file as it was: its content, or no file.
+      def put_back(file, content)
+        if content
+          file.write(content) unless file.exist? && file.read == content
+        elsif file.exist?
+          file.delete
         end
       end
 
