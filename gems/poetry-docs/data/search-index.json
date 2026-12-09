@@ -6150,6 +6150,18 @@
     "path": "/components/tag-group#as-form-value"
   },
   {
+    "title": "Empty state",
+    "page": "Tag Group",
+    "section": "components",
+    "path": "/components/tag-group#empty-state"
+  },
+  {
+    "title": "Link tags",
+    "page": "Tag Group",
+    "section": "components",
+    "path": "/components/tag-group#link-tags"
+  },
+  {
     "title": "Behaviors",
     "page": "Tag Group",
     "section": "components",
@@ -6646,6 +6658,12 @@
     "page": "Tree",
     "section": "components",
     "path": "/components/tree#default"
+  },
+  {
+    "title": "Current page",
+    "page": "Tree",
+    "section": "components",
+    "path": "/components/tree#current-page"
   },
   {
     "title": "With links",

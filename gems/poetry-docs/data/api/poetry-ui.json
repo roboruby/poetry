@@ -23981,7 +23981,7 @@
       "path": "Poetry::Ui::TagGroup::Component",
       "type": "class",
       "superclass": "Poetry::Core::Component",
-      "docstring": "A collection of removable chips - recipients, filters, labels.\nThe group is one Tab stop with grid semantics: arrow keys move\nbetween tags, Delete/Backspace removes the focused tag, each\nchip's remove button removes exactly its own, and focus recovers\nto a neighbor after a removal. With name: the group is a form\nvalue - one hidden name[] input submits per tag. Removal is\ncancelable via the poetry:tag-group:remove event, so a server\n(Turbo) re-render can own it instead.\n\nlabel: is required - it names the grid for assistive tech. Tags\nhere are removal-only: toggling fixed choices is ToggleGroup,\npicking from options is Combobox multiple.\n\n**Anatomy** (`data-slot` parts):\n\n- `tag-group` - The labelled wrapper - caption span + grid stack here\n- `tag-group-label` - The caption span (label:), wired via aria-labelledby (a grid is not a labelable form control - never a <label>)\n- `tag-group-grid` - The tag collection (role=grid; role=group + the tab stop when empty) - roving focus, removal keys, and the focus-scoped live region ride here\n- `tag-group-tag` - One chip (role=row > gridcell): content, the remove button, and - in form mode - the hidden name[] input\n- `tag-group-remove` - The per-tag remove button - tabbable (Tab steps from the row into it), removes exactly its own tag",
+      "docstring": "A collection of removable chips - recipients, filters, labels.\nThe group is one Tab stop with grid semantics: arrow keys move\nbetween tags, Delete/Backspace removes the focused tag, each\nchip's remove button removes exactly its own, and focus recovers\nto a neighbor after a removal. With name: the group is a form\nvalue - one hidden name[] input submits per tag. Removal is\ncancelable via the poetry:tag-group:remove event, so a server\n(Turbo) re-render can own it instead. A tag with href: is a link\ntag: its text is the link and Enter on the focused tag follows it.\nwith_empty is what the group shows while it holds no tag, the\nmoment the last one is removed included.\n\nlabel: is required - it names the grid for assistive tech. Tags\nhere are removal-only: toggling fixed choices is ToggleGroup,\npicking from options is Combobox multiple.\n\n**Anatomy** (`data-slot` parts):\n\n- `tag-group` - The labelled wrapper - caption span + grid stack here\n- `tag-group-label` - The caption span (label:), wired via aria-labelledby (a grid is not a labelable form control - never a <label>)\n- `tag-group-grid` - The tag collection (role=grid; role=group + the tab stop when empty) - roving focus, removal keys, and the focus-scoped live region ride here\n- `tag-group-tag` - One chip (role=row > gridcell): content, the remove button, and - in form mode - the hidden name[] input\n- `tag-group-remove` - The per-tag remove button - tabbable (Tab steps from the row into it), removes exactly its own tag\n- `tag-group-link` - A link tag's text (href:) - an <a> off the tab order: the tag is the stop and Enter on it follows the link; a disabled tag renders its text bare\n- `tag-group-empty` - with_empty's content, inside the grid after the tags - hidden while the grid holds a tag (read from the rows with :has, so a removal or a streamed tag moves it)",
       "examples": [
         {
           "title": "Removable recipients that submit as recipients[]",
@@ -24005,7 +24005,24 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/tag_group/component.rb",
-          "line": 65
+          "line": 77
+        },
+        {
+          "name": "empty",
+          "scope": "instance",
+          "group": "Slots",
+          "signature": "",
+          "docstring": "What the group shows while it holds no tag (\"No topics yet\"). Rendered whenever given and hidden while any tag remains, so it shows when the last tag is removed. Without it an empty group shows nothing.\n\nSlot: the rendered `empty` content.",
+          "params": [],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "app/components/poetry/ui/tag_group/component.rb",
+          "line": 46
         },
         {
           "name": "label",
@@ -24022,7 +24039,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/tag_group/component.rb",
-          "line": 64
+          "line": 76
         },
         {
           "name": "name",
@@ -24039,7 +24056,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/tag_group/component.rb",
-          "line": 63
+          "line": 75
         },
         {
           "name": "root_attributes",
@@ -24051,14 +24068,14 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/ui/tag_group/component.rb",
-          "line": 110
+          "line": 128
         },
         {
           "name": "tags",
           "scope": "instance",
           "group": "Slots",
           "signature": "",
-          "docstring": "Declares one chip. value: is its identity (and form value); label: is the accessible name and the visible text when no block is given; removable: false drops the remove button.\n\nSlot collection: the rendered `tags` set.",
+          "docstring": "Declares one chip. value: is its identity (and form value); label: is the accessible name and the visible text when no block is given; removable: false drops the remove button; href: makes it a link tag (its text is the link, Enter on the tag follows it).\n\nSlot collection: the rendered `tags` set.",
           "params": [],
           "return": {
             "types": [
@@ -24068,14 +24085,14 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/tag_group/component.rb",
-          "line": 39
+          "line": 51
         },
         {
-          "name": "with_tag",
+          "name": "with_empty",
           "scope": "instance",
           "group": "Slots",
           "signature": "",
-          "docstring": "Declares one chip. value: is its identity (and form value); label: is the accessible name and the visible text when no block is given; removable: false drops the remove button.\n\nSlot writer for the `tags` slot (repeatable).",
+          "docstring": "What the group shows while it holds no tag (\"No topics yet\"). Rendered whenever given and hidden while any tag remains, so it shows when the last tag is removed. Without it an empty group shows nothing.\n\nSlot writer for the `empty` slot.",
           "params": [],
           "return": {
             "types": [
@@ -24085,7 +24102,24 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/tag_group/component.rb",
-          "line": 39
+          "line": 46
+        },
+        {
+          "name": "with_tag",
+          "scope": "instance",
+          "group": "Slots",
+          "signature": "",
+          "docstring": "Declares one chip. value: is its identity (and form value); label: is the accessible name and the visible text when no block is given; removable: false drops the remove button; href: makes it a link tag (its text is the link, Enter on the tag follows it).\n\nSlot writer for the `tags` slot (repeatable).",
+          "params": [],
+          "return": {
+            "types": [
+              "void"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "app/components/poetry/ui/tag_group/component.rb",
+          "line": 51
         }
       ],
       "constants": [
@@ -28779,7 +28813,7 @@
       "path": "Poetry::Ui::Tree::Component",
       "type": "class",
       "superclass": "Poetry::Core::Component",
-      "docstring": "A hierarchical expandable list - file navigators, nested\ncategories, org structures. The DOM is a flat list of sibling\nrows; hierarchy lives entirely in server-computed\naria-level/posinset/setsize, so no nested markup is needed and\nthe whole tree server-renders. Rows under a collapsed ancestor\nrender hidden. Arrow keys move over visible rows,\nArrowLeft/Right collapse and expand (ArrowLeft on a leaf walks to\nthe parent), Enter follows a link row's link and toggles any other\nparent, a press toggles, and typing jumps to a matching row.\n\nItems build through a nested builder (see with_item). Expansion\nstate lives in the DOM - persist it by listening for\npoetry:tree:toggle and re-rendering with expanded: from your\nstore. href: items navigate; a Tree offers no selection modes.\n\n**Anatomy** (`data-slot` parts):\n\n- `tree` - The treegrid container (role=treegrid, the accessible name) - roving focus, expansion keys, and typeahead ride here; rows are FLAT siblings\n- `tree-item` - One row (role=row > gridcell) - hierarchy in aria-level/posinset/setsize, indentation via --poetry-tree-level; rows under a collapsed ancestor render hidden\n- `tree-item-toggle` - The chevron (parents only): tabindex -1, never steals focus, named by its aria-label (flips Expand/Collapse) and the row's label - \"Collapse Documents\"\n- `tree-item-label` - The row's text - a link when href: is given; it names the row (aria-labelledby) and, after its word, the row's toggle",
+      "docstring": "A hierarchical expandable list - file navigators, nested\ncategories, org structures. The DOM is a flat list of sibling\nrows; hierarchy lives entirely in server-computed\naria-level/posinset/setsize, so no nested markup is needed and\nthe whole tree server-renders. Rows under a collapsed ancestor\nrender hidden. Arrow keys move over visible rows,\nArrowLeft/Right collapse and expand (ArrowLeft on a leaf walks to\nthe parent), Enter follows a link row's link and toggles any other\nparent, a press toggles, and typing jumps to a matching row.\n\nItems build through a nested builder (see with_item). Expansion\nstate lives in the DOM - persist it by listening for\npoetry:tree:toggle and re-rendering with expanded: from your\nstore. href: items navigate, and current: true marks the page\nbeing shown: its label says aria-current=\"page\", every row above\nit carries data-current-ancestor (a collapsed one hides it), and\nTab lands on it, or on the collapsed row that holds it. A Tree\noffers no selection modes.\n\n**Anatomy** (`data-slot` parts):\n\n- `tree` - The treegrid container (role=treegrid, the accessible name) - roving focus, expansion keys, and typeahead ride here; rows are FLAT siblings\n- `tree-item` - One row (role=row > gridcell) - hierarchy in aria-level/posinset/setsize, indentation via --poetry-tree-level; rows under a collapsed ancestor render hidden\n- `tree-item-toggle` - The chevron (parents only): tabindex -1, never steals focus, named by its aria-label (flips Expand/Collapse) and the row's label - \"Collapse Documents\"\n- `tree-item-label` - The row's text - a link when href: is given; it names the row (aria-labelledby) and, after its word, the row's toggle; the current row's carries aria-current=\"page\"",
       "examples": [
         {
           "title": "",
@@ -28803,7 +28837,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/tree/component.rb",
-          "line": 59
+          "line": 67
         },
         {
           "name": "root_attributes",
@@ -28815,24 +28849,24 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/ui/tree/component.rb",
-          "line": 127
+          "line": 141
         },
         {
           "name": "with_item",
           "scope": "instance",
           "group": null,
           "signature": "with_item(**, &block)",
-          "docstring": "Declares one row. Nest children by calling with_item again on the\nyielded builder. Keywords: text: (the row's label, required), value:\n(the toggle event's identity, defaults to text:), expanded: (render\nthe subtree open), disabled:, href: (the label renders as a link).",
+          "docstring": "Declares one row. Nest children by calling with_item again on the\nyielded builder. Keywords: text: (the row's label, required), value:\n(the toggle event's identity, defaults to text:), expanded: (render\nthe subtree open), disabled:, href: (the label renders as a link),\ncurrent: (the page being shown - aria-current=\"page\" on its label).",
           "params": [],
           "return": null,
           "examples": [
             {
               "title": "",
-              "text": "tree.with_item(text: \"docs\", value: \"docs\", expanded: true) do |docs|\n  docs.with_item(text: \"intro.md\", href: \"/docs/intro\")\nend"
+              "text": "tree.with_item(text: \"docs\", value: \"docs\", expanded: true) do |docs|\n  docs.with_item(text: \"intro.md\", href: \"/docs/intro\", current: true)\nend"
             }
           ],
           "file": "app/components/poetry/ui/tree/component.rb",
-          "line": 109
+          "line": 123
         }
       ],
       "constants": [
@@ -28861,7 +28895,7 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/ui/tree/component.rb",
-          "line": 219
+          "line": 247
         }
       ],
       "constants": []

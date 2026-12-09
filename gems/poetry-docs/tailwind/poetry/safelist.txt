@@ -133,6 +133,7 @@
 [[data-slot=code-block]>&]:transition-opacity
 [[data-slot=code-block]>&]:z-10
 [[data-slot=combobox-trigger]:has(+[data-slot=combobox-clear]:not([hidden]))_&]:invisible
+[[data-slot=tag-group-grid]:has([data-slot=tag-group-tag])_&]:hidden
 [[data-state=masked]:not([data-disabled])_&]:cursor-pointer
 [[data-state=masked]:not([data-disabled])_&]:pointer-events-auto
 [[data-state=masked]_&]:flex
@@ -213,6 +214,7 @@ before:absolute
 before:inset-x-0
 bg-(--color-bg)
 bg-[Canvas]
+bg-accent
 bg-background
 bg-background/80
 bg-blend-color
@@ -1282,6 +1284,7 @@ my-auto
 no-scrollbar
 no-underline
 noscript:data-pending-scroll:visible
+not-data-expanded:font-medium
 not-data-open:opacity-0
 not-data-open:translate-y-2
 nth-last-2:-mt-1
@@ -1500,6 +1503,7 @@ truncate
 typeset
 typeset-scroll
 underline
+underline-offset-2
 underline-offset-4
 w-(--anchor-width)
 w-(--popup-width)

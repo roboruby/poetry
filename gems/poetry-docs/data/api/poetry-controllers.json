@@ -10499,7 +10499,7 @@
       "path": "poetry--core--tag-group",
       "type": "controller",
       "superclass": null,
-      "docstring": "The TagGroup removal engine (the tag-group contract):\nnavigation itself rides the roving-focus controller (the toolbar\nprecedent) - this controller owns what tags add on top:\n\n- Delete/Backspace on a focused tag removes it (row-origin keys only;\n  keys from a tag's inner remove button must not drive the grid).\n- The remove button removes exactly its own tag.\n- Focus recovery after removal is the reference walk: FORWARD through\n  the pre-removal order to the first surviving enabled tag, then\n  backward; when the last tag goes, the CONTAINER takes focus, flips\n  role grid->group, and becomes the tab stop.\n- The container is a live region ONLY while focus is within (polite,\n  additions) - SRs hear tags added while working in the group without\n  spam from elsewhere.\n\nRemoval is CANCELABLE (poetry:tag-group:remove): a Turbo-driven host\npreventDefault()s and re-renders; otherwise this controller removes the\nrow (and the hidden input riding it - form mode serializes name[] per\ntag).\n\n**Events**: `poetry:tag-group:remove`",
+      "docstring": "The TagGroup removal engine (the tag-group contract):\nnavigation itself rides the roving-focus controller (the toolbar\nprecedent) - this controller owns what tags add on top:\n\n- Delete/Backspace on a focused tag removes it (row-origin keys only;\n  keys from a tag's inner remove button must not drive the grid).\n- Enter on a focused link tag follows its link.\n- The remove button removes exactly its own tag.\n- Focus recovery after removal is the reference walk: FORWARD through\n  the pre-removal order to the first surviving enabled tag, then\n  backward; when the last tag goes, the CONTAINER takes focus, flips\n  role grid->group, and becomes the tab stop.\n- The container is a live region ONLY while focus is within (polite,\n  additions) - SRs hear tags added while working in the group without\n  spam from elsewhere.\n\nRemoval is CANCELABLE (poetry:tag-group:remove): a Turbo-driven host\npreventDefault()s and re-renders; otherwise this controller removes the\nrow (and the hidden input riding it - form mode serializes name[] per\ntag).\n\n**Events**: `poetry:tag-group:remove`",
       "examples": [],
       "file": "app/javascript/poetry/core/tag_group_controller.js",
       "methods": [
@@ -10513,7 +10513,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/tag_group_controller.js",
-          "line": 42
+          "line": 43
         },
         {
           "name": "disconnect",
@@ -10525,14 +10525,14 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/tag_group_controller.js",
-          "line": 49
+          "line": 50
         },
         {
           "name": "keydown",
           "scope": "instance",
           "group": null,
           "signature": "keydown(event)",
-          "docstring": "The container's keydown action: Delete/Backspace on a focused tag ROW\nremoves it - row-origin keys only (keys from a tag's inner remove\nbutton must not drive the grid).",
+          "docstring": "The container's keydown action: Delete/Backspace on a focused tag ROW\nremoves it, and Enter on a link tag's row follows its link - row-origin\nkeys only (keys from a tag's inner remove button must not drive the\ngrid).",
           "params": [
             {
               "name": "event",
@@ -10545,7 +10545,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/tag_group_controller.js",
-          "line": 61
+          "line": 63
         },
         {
           "name": "remove",
@@ -10565,7 +10565,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/tag_group_controller.js",
-          "line": 79
+          "line": 86
         }
       ],
       "constants": []
