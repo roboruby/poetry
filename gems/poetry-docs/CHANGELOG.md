@@ -64,6 +64,7 @@
 - The AG-UI Relay guide covers what a message carries (metadata, subagent attribution, encrypted reasoning, a run's usage and unanswered calls), a frontend tool that asks first (`confirm: true`, the approval prompt, `decline_client_tool`), and stopping a run (`transcript.truncate` against a cancelled outcome); the recipe passes `approval:` and truncates a stream that broke off. The llms mirror says the same.
 - Four examples: Command `show_clear:` (`with_clear`), Popover `title_tag: :h2` (`heading_title`), Collapsible `heading_level: :h3` (`heading`) and `disabled: true` (`disabled`).
 - The Slider page's With value and Thumb alignment examples (`show_value:`, `thumb_alignment: :edge`), and the Data Table page's Select on row click example.
+- The Select page has an example of `content_class:`, the popup's own class, and the Toolbar page one of toggle groups in the strip (`with_toggle_group`).
 
 ### Changed
 

@@ -1,9 +1,11 @@
 <%# align_item_with_trigger: the popup opens OVER the trigger with the
     selected item's text sitting on the trigger's text (native-select
-    feel) and the list scrolled to match; it falls back to plain popper
-    positioning on touch, near viewport edges, or when squeezed. The
-    switch drives the option live through a small docs-only harness -
-    in an app you render align_item_with_trigger: true and are done. %>
+    feel) and the list scrolled to match, and it closes where it sits. A
+    select rendered with open: true lines up the same way. It falls back
+    to plain popper positioning on touch, near viewport edges, or when
+    squeezed. The switch drives the option live through a small
+    docs-only harness - in an app you render align_item_with_trigger:
+    true and are done. %>
 <div class="flex w-full max-w-xs flex-col gap-6" data-controller="demo-select-align"
      data-action="change->demo-select-align#toggle">
   <div class="flex items-center gap-3">

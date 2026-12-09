@@ -1,0 +1,10 @@
+<%# content_class: is the popup's own class. The open popup moves out of
+    the select to the body, so CSS scoped to the field or its form never
+    reaches it: give the popup a class and scope its look to that. Here a
+    utility widens the list past a narrow trigger. %>
+<%= poetry_select(value: "system", "aria-label": "Theme", trigger_class: "w-32",
+                  content_class: "w-60") do |select| %>
+  <% select.with_item(value: "light") { "Light" } %>
+  <% select.with_item(value: "dark") { "Dark" } %>
+  <% select.with_item(value: "system") { "Follow the system setting" } %>
+<% end %>

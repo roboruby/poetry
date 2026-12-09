@@ -1,0 +1,19 @@
+<%# with_toggle_group puts a ToggleGroup in the strip. Its items are the
+    toolbar's own stops: the arrow keys walk through them as they do the
+    buttons (arrows move, Space and Enter press), Tab leaves the whole
+    strip, and the group takes the toolbar's orientation. %>
+<%= poetry_toolbar(label: "Text formatting") do |toolbar| %>
+  <% toolbar.with_button(variant: :ghost, size: :sm) { "Undo" } %>
+  <% toolbar.with_separator %>
+  <% toolbar.with_toggle_group(type: :multiple, values: %w[bold], label: "Text style", size: :sm) do |group| %>
+    <% group.with_item(value: "bold") { "Bold" } %>
+    <% group.with_item(value: "italic") { "Italic" } %>
+    <% group.with_item(value: "underline") { "Underline" } %>
+  <% end %>
+  <% toolbar.with_separator %>
+  <% toolbar.with_toggle_group(value: "left", label: "Alignment", size: :sm) do |group| %>
+    <% group.with_item(value: "left") { "Left" } %>
+    <% group.with_item(value: "center") { "Center" } %>
+    <% group.with_item(value: "right") { "Right" } %>
+  <% end %>
+<% end %>
