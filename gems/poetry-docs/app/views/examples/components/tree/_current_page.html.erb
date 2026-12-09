@@ -1,0 +1,18 @@
+<%# Top-anchored constant-height box: expanding rows grow DOWNWARD
+    inside it. Bare in the centered example shell, every toggle would
+    re-center the tree - rows jumping under the pointer mid-click. %>
+<div class="h-56 w-72 overflow-auto">
+  <%# current: marks the page being shown (current_page?(path) in an
+      app): its label carries aria-current="page" and Tab lands on its
+      row. Collapse "Getting started" and the row that holds it stays
+      marked (data-current-ancestor). %>
+  <%= poetry_tree(label: "Guides", class: "w-72") do |tree| %>
+    <% tree.with_item(text: "Getting started", value: "start", href: "#start", expanded: true) do |start| %>
+      <% start.with_item(text: "Install", value: "install", href: "#install", current: true) %>
+      <% start.with_item(text: "Theming", value: "theming", href: "#theming") %>
+    <% end %>
+    <% tree.with_item(text: "Components", value: "components", href: "#components") do |components| %>
+      <% components.with_item(text: "Tree", value: "tree", href: "#tree") %>
+    <% end %>
+  <% end %>
+</div>

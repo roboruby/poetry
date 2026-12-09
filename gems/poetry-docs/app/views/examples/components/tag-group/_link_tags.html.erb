@@ -1,0 +1,8 @@
+<%# href: makes a tag a link tag: its text is the link, and Enter on the
+    focused tag follows it, through the link's own click (Turbo takes it
+    as it takes a click). %>
+<%= poetry_tag_group(label: "Topics") do |group| %>
+  <% group.with_tag(value: "rails", label: "Rails", href: "#rails") %>
+  <% group.with_tag(value: "hotwire", label: "Hotwire", href: "#hotwire") %>
+  <% group.with_tag(value: "ruby", label: "Ruby", href: "#ruby") %>
+<% end %>

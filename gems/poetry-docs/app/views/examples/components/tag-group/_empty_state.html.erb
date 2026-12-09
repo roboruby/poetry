@@ -1,0 +1,7 @@
+<%# with_empty is what the group shows while it holds no tag. It is
+    rendered beside the tags and shows once the last one is removed:
+    remove this one to see it. %>
+<%= poetry_tag_group(label: "Topics") do |group| %>
+  <% group.with_tag(value: "rails") { "Rails" } %>
+  <% group.with_empty { "No topics yet." } %>
+<% end %>
