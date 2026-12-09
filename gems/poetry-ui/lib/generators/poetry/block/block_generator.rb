@@ -10,7 +10,8 @@ module Poetry
   # lands under app/views/blocks/ as a partial, the sample content is meant
   # to be replaced in place, and `poetry check` keeps validating the result
   # like any other template. `--list` (or no argument) prints the catalog
-  # from the registry's blocks section.
+  # from the registry's blocks section. A destroy removes the partial and
+  # names no render call.
   #
   # @example
   #   bin/rails g poetry:block login-form
@@ -46,7 +47,7 @@ module Poetry
       body = source.sub(/\A<%#\s*poetry:block[^%]*%>\n?/, "")
       header = format(OWNERSHIP_HEADER, name: name)
       create_file "app/views/blocks/_#{name.tr("-", "_")}.html.erb", "#{header}\n#{body}"
-      say_status :render, "<%= render \"blocks/#{name.tr("-", "_")}\" %>", :blue
+      say_status :render, "<%= render \"blocks/#{name.tr("-", "_")}\" %>", :blue unless behavior == :revoke
     end
 
     private

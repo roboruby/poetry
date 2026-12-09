@@ -28,6 +28,10 @@ module Poetry
   # manifest's community: template); a port also lands its origin's
   # license in the host's THIRD_PARTY_NOTICES.md.
   #
+  # `bin/rails destroy poetry:add` undoes just the items it names: their
+  # files, their blocks and stylesheet imports, and their records, and
+  # keeps the rest of the manifest. A port's credit stays in the notices.
+  #
   # @example
   #   bin/rails g poetry:add button
   class AddGenerator < Rails::Generators::Base
@@ -52,6 +56,8 @@ module Poetry
     COMMUNITY_PIN = %(pin_all_from "app/javascript/community", under: "community")
     # The host's credits for the ports it installed.
     NOTICES = "THIRD_PARTY_NOTICES.md"
+    # The flags a run passes on to the blocks it installs.
+    RUN_FLAGS = %w[force pretend quiet skip].freeze
 
     desc "Copy poetry components/blocks (plus dependencies) into the app, from the gems or any registry address"
 
@@ -94,11 +100,14 @@ module Poetry
       recipes.each { |name| install_recipe(name.tr("_", "-")) }
     end
 
-    # Copies the components with their dependencies and records them in the manifest.
+    # Copies the components with their dependencies and records them in
+    # the manifest; a destroy removes them and their records.
     def copy_components(names)
       resolved = resolve(names)
       resolved.each { |name| copy_component(name) }
       record_in_manifest(resolved.to_h { |name| [name, { "version" => Poetry::Ui::VERSION }] })
+      return if destroy?
+
       # A newly-shadowing file is not hot-reloaded over the already-loaded
       # gem constant.
       say_status :note, "restart your server so the local copies take precedence over the gem", :yellow
@@ -162,7 +171,7 @@ module Poetry
     # again, or --force) moves the record to the item as it stands now.
     # A name another source installed keeps its record.
     def installed(entry, recorded)
-      return recorded unless recorded.nil? || (recorded.is_a?(Hash) && recorded["source"] == entry["source"])
+      return recorded unless recorded.nil? || own_record?(entry, recorded)
 
       shipped = entry.fetch("files", {})
       matched = shipped.select { |target, digest| digest_at(target) == digest }
@@ -182,8 +191,11 @@ module Poetry
     # Each port's origins, licenses and copyrights in the host's notices,
     # with the license texts, once per item: the notice MIT asks to travel
     # with the copy, kept even after the host edits the files. A bundle
-    # credits every library inside it.
+    # credits every library inside it. A destroy keeps the credit: the
+    # notices are the host's file.
     def credit_origins(plan)
+      return if destroy?
+
       plan.provenance.select { |record| record.origins.any? }.each do |record|
         marker = "<!-- poetry:add #{record.name} -->"
         path = File.join(destination_root, NOTICES)
@@ -205,11 +217,15 @@ module Poetry
     # manifest straight away (as `bin/rails poetry:stimulus:manifest` would),
     # so the component that names it by Symbol loads, and check validates
     # its wiring. The manifest is read at boot: a running server restarts.
+    # A destroy rebuilds it too, and takes its own controllers out.
     def refresh_controllers_manifest(plan)
-      return if options[:pretend] || behavior == :revoke
-      return unless plan.writes.any? { |write| write.target.to_s.start_with?(CONTROLLERS_DIR) }
+      return if options[:pretend]
+
+      controllers = plan.writes.map { |write| write.target.to_s }.select { |path| path.start_with?(CONTROLLERS_DIR) }
+      return if controllers.empty?
 
       result = Poetry::Core::Stimulus::HostManifest.generate!(root: Pathname(destination_root))
+      forget_controllers(result.path, controllers) if destroy?
       count = result.definitions.size
       say_status :stimulus, "wrote config/controllers_manifest.json (#{count} controller#{"s" unless count == 1}) - " \
                             "commit it, and restart a running server so components that name them load", :green
@@ -219,12 +235,24 @@ module Poetry
       end
     end
 
+    # A destroy's controllers leave the manifest by name: the scan keeps an
+    # entry it finds no file for, as it keeps the host's own, written by
+    # hand.
+    def forget_controllers(manifest, targets)
+      gone = targets.map do |target|
+        Poetry::Core::Stimulus::HostManifest.identifier_for(target.delete_prefix(CONTROLLERS_DIR))
+      end
+      kept = JSON.parse(manifest.read).except(*gone)
+      manifest.write(Poetry::Core::Stimulus::HostManifest.render(kept))
+    end
+
     # An item that brings a JavaScript module outside the controllers (an
     # island's bundle, a kernel) lands under app/javascript/community/, and
     # the host's importmap pins that directory once, as community/*, so the
-    # module loads by the specifier the item's component names.
+    # module loads by the specifier the item's component names. A destroy
+    # leaves the pin: it serves every community module.
     def pin_community_modules(plan)
-      return if options[:pretend] || behavior == :revoke
+      return if options[:pretend] || destroy?
       return unless plan.writes.any? { |write| write.target.to_s.start_with?(COMMUNITY_MODULES_DIR) }
 
       importmap = "config/importmap.rb"
@@ -240,20 +268,24 @@ module Poetry
                  :green
     end
 
-    # Writes the plan's stylesheets and adds their import lines to the Tailwind entry.
+    # Writes the plan's stylesheets and adds their import lines to the
+    # Tailwind entry; a destroy takes both out again.
     def apply_css(plan)
       plan.css_writes.each { |css| place(css[:path], css[:content]) }
       return if plan.entry_lines.empty?
 
-      unless File.exist?(File.join(destination_root, TAILWIND_ENTRY))
+      if File.exist?(File.join(destination_root, TAILWIND_ENTRY))
+        plan.entry_lines.each { |line| inject_unless_present(TAILWIND_ENTRY, line) }
+      elsif !destroy?
         say_status :note, "no #{TAILWIND_ENTRY} - add yourself: #{plan.entry_lines.join(" ")}", :yellow
-        return
       end
-      plan.entry_lines.each { |line| inject_unless_present(TAILWIND_ENTRY, line) }
     end
 
-    # Prints what the gems satisfy, the gems to add, and the docs.
+    # Prints what the gems satisfy, the gems to add, and the docs; a
+    # destroy prints none of it.
     def report(plan)
+      return if destroy?
+
       plan.gem_satisfied.each do |name|
         say_status :runtime, "#{name} - provided by the installed poetry gems (no copy needed)", :cyan
       end
@@ -269,9 +301,12 @@ module Poetry
       end
     end
 
-    # Runs the block generator for a name.
+    # Runs the block generator for a name as this run runs: a destroy
+    # removes the block, a dry run writes none, and --force, --skip and
+    # --quiet hold for it too.
     def install_block(name)
-      BlockGenerator.new([name], [], destination_root: destination_root).invoke_all
+      BlockGenerator.new([name], options.slice(*RUN_FLAGS), destination_root: destination_root, behavior: behavior)
+                    .invoke_all
     end
 
     # -- recipes ------------------------------------------------------------
@@ -286,7 +321,7 @@ module Poetry
       item["registryDependencies"].each { |dep| install_block(dep) }
       record_in_manifest({ name => { "version" => Poetry::Ui::VERSION } }, section: "recipes")
       routes_hint = item["description"][/Add `[^`]+` to routes/]
-      say_status :note, routes_hint, :yellow if routes_hint
+      say_status :note, routes_hint, :yellow if routes_hint && !destroy?
     end
 
     # The recipe names the gem ships.
@@ -295,9 +330,12 @@ module Poetry
     end
 
     # Records entries in a manifest section, keeping existing ones; a block
-    # decides the record instead, from the entry and the one on record.
+    # decides the record instead, from the entry and the one on record. A
+    # destroy takes the entries' records out instead.
     def record_in_manifest(entries, section: "components")
       manifest = manifest_config
+      return forget_in_manifest(manifest, entries, section) if destroy?
+
       manifest[section] = {} unless manifest[section].is_a?(Hash)
       entries.each do |name, record|
         recorded = manifest[section][name]
@@ -306,13 +344,43 @@ module Poetry
       create_file MANIFEST, YAML.dump(manifest), force: true
     end
 
-    # The idempotency lives in the file-mutation primitive - same as
-    # poetry:install's. The caller has made sure the file is there.
+    # A destroy takes out the records of what it removed and keeps the rest
+    # of the manifest: the registries, the choices, every other record.
+    # Thor would remove the whole file in a destroy, so the manifest is
+    # written as an install writes it.
+    def forget_in_manifest(manifest, entries, section)
+      records = manifest[section]
+      return unless records.is_a?(Hash)
+
+      gone = entries.select { |name, entry| own_record?(entry, records[name]) }.keys
+      return if gone.empty?
+
+      manifest[section] = records.except(*gone)
+      self.behavior = :invoke
+      create_file MANIFEST, YAML.dump(manifest), force: true
+    ensure
+      self.behavior = :revoke
+    end
+
+    # Whether the record on file is the entry's own, from the same source;
+    # one another source wrote, or the app wrote by hand, is not.
+    def own_record?(entry, recorded)
+      recorded.is_a?(Hash) && recorded["source"] == entry["source"]
+    end
+
+    # Adds a line where it is missing, once; in a destroy, Thor's append
+    # takes the line out again where it is. The caller has made sure the
+    # file is there.
     def inject_unless_present(relative, line)
-      path = File.join(destination_root, relative)
-      return if File.read(path).include?(line)
+      present = File.read(File.join(destination_root, relative)).include?(line)
+      return if present != destroy?
 
       append_to_file relative, "#{line}\n"
+    end
+
+    # Whether this run is a destroy (`bin/rails destroy poetry:add`).
+    def destroy?
+      behavior == :revoke
     end
   end
 end

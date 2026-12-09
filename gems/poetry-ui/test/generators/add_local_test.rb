@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "timeout"
 require "test_helper"
 require "rails/generators/test_case"
 require "generators/poetry/add/add_generator"
@@ -178,6 +179,83 @@ module Poetry
 
       assert_equal "# my customized button\n", File.read(local),
                    "the copy-in model: local edits win, re-add never overwrites"
+    end
+
+    # -- a destroy, and the run's flags ---------------------------------------
+
+    # A destroy takes out the components it copied and their records, and
+    # keeps the rest of the manifest: the registries, the choices, every
+    # other record. It rewrites the manifest without asking; the bound
+    # stops a run that asks.
+    def test_a_destroy_takes_out_the_components_and_keeps_the_rest_of_the_manifest
+      kept = { "registries" => { "@acme" => "https://acme.test/r/{name}.json" }, "editors" => ["claude"],
+               "ci" => true, "components" => { "badge" => { "version" => "0.1.9" } } }
+      FileUtils.mkdir_p(File.join(destination_root, "config"))
+      File.write(File.join(destination_root, "config/poetry_components.yml"), YAML.dump(kept))
+      run_generator %w[dialog]
+
+      output = Timeout.timeout(30) { run_generator %w[dialog], behavior: :revoke }
+
+      assert_no_file "app/components/poetry/ui/dialog/component.rb"
+      assert_no_file "app/components/poetry/ui/icon/component.rb"
+      assert_equal kept, manifest
+      refute_match(/restart your server|conflict/, output)
+    end
+
+    # A destroy of what was never added writes no manifest.
+    def test_a_destroy_of_what_was_never_added_writes_no_manifest
+      run_generator %w[dialog], behavior: :revoke
+
+      assert_no_file "config/poetry_components.yml"
+    end
+
+    # A recipe's destroy takes out its files, its blocks and its record, and
+    # names neither its routes nor a render call.
+    def test_a_recipes_destroy_takes_out_its_files_blocks_and_record
+      run_generator ["screen-settings"]
+
+      output = run_generator ["screen-settings"], behavior: :revoke
+
+      assert_no_file "app/controllers/settings_controller.rb"
+      assert_no_file "app/views/blocks/_page_header.html.erb"
+      assert_equal({ "recipes" => {} }, manifest)
+      refute_match(/^\s*(note|render)\s/, output)
+    end
+
+    # A dry run writes nothing, the blocks' files among it.
+    def test_a_dry_run_writes_no_block
+      run_generator %w[app-shell screen-settings --pretend]
+
+      assert_empty Dir.glob("**/*", base: destination_root)
+    end
+
+    BLOCK = "app/views/blocks/_app_shell.html.erb"
+
+    # A block the app changed, before a run with one of the flags that
+    # answer for a changed file. The bound stops a run that waits for an
+    # answer.
+    def run_over_a_changed_block(flag)
+      run_generator %w[app-shell]
+      File.write(File.join(destination_root, BLOCK), "mine\n")
+      Timeout.timeout(30) { run_generator ["app-shell", flag] }
+    end
+
+    # The run's own flags hold for the blocks it installs.
+    def test_skip_keeps_a_block_the_app_changed
+      output = run_over_a_changed_block("--skip")
+
+      assert_file BLOCK, "mine\n"
+      assert_match(%r{skip\s+app/views/blocks/_app_shell\.html\.erb}, output)
+    end
+
+    def test_force_writes_the_block_again
+      run_over_a_changed_block("--force")
+
+      assert_file BLOCK, /this file is yours/
+    end
+
+    def test_quiet_says_nothing
+      assert_empty run_generator(%w[app-shell --quiet])
     end
   end
 end

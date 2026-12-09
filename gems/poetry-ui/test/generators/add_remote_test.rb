@@ -669,5 +669,98 @@ module Poetry
       assert_match(/^\s*docs\s+Set config\.acme_sdk_key before first render\.$/, output)
       refute_match(/a community item/, output)
     end
+
+    # -- a destroy -------------------------------------------------------------
+
+    # A destroy undoes the item: its files, its block, its stylesheet with
+    # the import line, and its records. It prints none of the report.
+    def test_a_destroy_undoes_the_item
+      prepare_remote_fixtures
+      entry = File.join(destination_root, "app/assets/tailwind/application.css")
+      before = File.read(entry)
+      run_generator %w[./items/fancy-widget.json]
+
+      output = run_generator %w[./items/fancy-widget.json], behavior: :revoke
+
+      assert_no_file "app/components/acme/fancy_widget/component.rb"
+      assert_no_file "app/helpers/acme/widget_helper.rb"
+      assert_no_file "app/views/blocks/_app_shell.html.erb"
+      assert_no_file "app/assets/tailwind/poetry/community/fancy-widget.css"
+      assert_equal before, File.read(entry)
+      assert_equal({}, YAML.safe_load_file(File.join(destination_root, "config/poetry_components.yml"))["components"])
+      refute_match(/^\s*(runtime|gemfile|docs|render)\s/, output)
+    end
+
+    # A record another source wrote, or the app wrote by hand, is not the
+    # destroy's to take out; with none of its own, the destroy leaves the
+    # manifest as the app wrote it.
+    def test_a_destroy_keeps_the_records_it_did_not_write
+      prepare_remote_fixtures
+      others = { "widget-helper" => { "source" => "@other/widget-helper" }, "fancy-widget" => ["by hand"] }
+      manifest = File.join(destination_root, "config/poetry_components.yml")
+      FileUtils.mkdir_p(File.dirname(manifest))
+      File.write(manifest, YAML.dump("components" => others))
+      run_generator %w[./items/fancy-widget.json]
+      written = "# kept as written\n#{File.read(manifest)}"
+      File.write(manifest, written)
+
+      run_generator %w[./items/fancy-widget.json], behavior: :revoke
+
+      assert_equal written, File.read(manifest)
+      assert_equal others, YAML.safe_load_file(manifest)["components"]
+    end
+
+    # An item's stylesheet in an app with no Tailwind entry: its destroy
+    # names no import line to add.
+    def test_a_destroy_without_a_tailwind_entry_names_no_import
+      write_fixture("fancy-widget", WIDGET)
+      write_fixture("widget-helper", HELPER)
+      run_generator %w[./items/fancy-widget.json]
+
+      output = run_generator %w[./items/fancy-widget.json], behavior: :revoke
+
+      assert_no_file "app/assets/tailwind/poetry/community/fancy-widget.css"
+      refute_match(/tailwind/, output.lines.grep_v(/^\s*remove\s/).join)
+    end
+
+    # A destroy rebuilds the controllers manifest from the controllers it
+    # leaves.
+    def test_a_destroy_takes_its_controllers_out_of_the_controllers_manifest
+      write_fixture("clock", item("clock", "#{CONTROLLERS}/clock_controller.js" => STIMULUS))
+      write_fixture("alarm", item("alarm", "#{CONTROLLERS}/alarm_controller.js" => STIMULUS))
+      run_generator %w[./items/clock.json ./items/alarm.json]
+
+      output = run_generator %w[./items/alarm.json], behavior: :revoke
+
+      assert_match(%r{stimulus\s+wrote config/controllers_manifest\.json \(1 controller\)}, output)
+      assert_file "config/controllers_manifest.json" do |manifest|
+        assert_equal %w[acme--clock], JSON.parse(manifest).keys
+      end
+    end
+
+    # A port's destroy keeps its credit, the host's file, and names no
+    # community item.
+    def test_a_ports_destroy_keeps_the_credit
+      prepare_community
+      run_generator %w[@poetry/phone-mockup]
+      notices = File.join(destination_root, "THIRD_PARTY_NOTICES.md")
+      credited = File.read(notices)
+
+      output = run_generator %w[@poetry/phone-mockup], behavior: :revoke
+
+      assert_equal credited, File.read(notices)
+      refute_match(/^\s*community\s/, output)
+    end
+
+    # Where the host has taken its notices file away, a destroy leaves it so.
+    def test_a_ports_destroy_writes_no_notices_where_the_host_has_none
+      prepare_community
+      run_generator %w[@poetry/phone-mockup]
+      File.delete(File.join(destination_root, "THIRD_PARTY_NOTICES.md"))
+
+      run_generator %w[@poetry/phone-mockup], behavior: :revoke
+
+      assert_no_file "THIRD_PARTY_NOTICES.md"
+    end
   end
 end

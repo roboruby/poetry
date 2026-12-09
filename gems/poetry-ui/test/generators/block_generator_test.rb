@@ -120,5 +120,15 @@ module Poetry
         assert_includes definition["values"].keys, camel, "unknown value #{key}"
       end
     end
+
+    # A destroy removes the partial and names no render call.
+    def test_a_destroy_removes_the_block_and_names_no_render_call
+      run_generator ["data-index"]
+
+      output = run_generator ["data-index"], behavior: :revoke
+
+      assert_no_file "app/views/blocks/_data_index.html.erb"
+      refute_match(/render/, output)
+    end
   end
 end
