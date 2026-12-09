@@ -6,8 +6,10 @@
 guarded:
   - app/components/poetry/ui/accordion/component.rb
   - app/components/poetry/ui/alert_dialog/component.rb
+  - app/components/poetry/ui/aspect_ratio/component.rb
   - app/components/poetry/ui/autocomplete/component.rb
   - app/components/poetry/ui/avatar/component.rb
+  - app/components/poetry/ui/badge/component.rb
   - app/components/poetry/ui/bubble/component.rb
   - app/components/poetry/ui/button/component.rb
   - app/components/poetry/ui/calendar/component.rb
@@ -26,6 +28,7 @@ guarded:
   - app/components/poetry/ui/composer/component.rb
   - app/components/poetry/ui/composer/menu_options.rb
   - app/components/poetry/ui/composer/menus.rb
+  - app/components/poetry/ui/composer/option_markup.rb
   - app/components/poetry/ui/context_menu/component.rb
   - app/components/poetry/ui/data_table/component.rb
   - app/components/poetry/ui/data_table/state.rb
@@ -36,18 +39,22 @@ guarded:
   - app/components/poetry/ui/deferred/component.rb
   - app/components/poetry/ui/dialog/component.rb
   - app/components/poetry/ui/drawer/component.rb
+  - app/components/poetry/ui/dropdown_menu/component.rb
   - app/components/poetry/ui/empty/component.rb
   - app/components/poetry/ui/field/component.rb
   - app/components/poetry/ui/fieldset/component.rb
   - app/components/poetry/ui/file_input/component.rb
   - app/components/poetry/ui/file_input/uploads.rb
+  - app/components/poetry/ui/hover_card/component.rb
   - app/components/poetry/ui/icon/component.rb
   - app/components/poetry/ui/input/component.rb
   - app/components/poetry/ui/input_group_field.rb
   - app/components/poetry/ui/input_otp/component.rb
   - app/components/poetry/ui/item/component.rb
+  - app/components/poetry/ui/label/component.rb
   - app/components/poetry/ui/link/component.rb
   - app/components/poetry/ui/markdown/component.rb
+  - app/components/poetry/ui/marker/component.rb
   - app/components/poetry/ui/menubar/component.rb
   - app/components/poetry/ui/menus.rb
   - app/components/poetry/ui/metadata_list/component.rb
@@ -65,11 +72,13 @@ guarded:
   - app/components/poetry/ui/search_field/component.rb
   - app/components/poetry/ui/select/component.rb
   - app/components/poetry/ui/sensitive_input/component.rb
+  - app/components/poetry/ui/separator/component.rb
   - app/components/poetry/ui/sidebar/component.rb
   - app/components/poetry/ui/sidebar/style.rb
   - app/components/poetry/ui/slider/component.rb
   - app/components/poetry/ui/sources/component.rb
   - app/components/poetry/ui/sparkline/component.rb
+  - app/components/poetry/ui/spinner/component.rb
   - app/components/poetry/ui/stat/component.rb
   - app/components/poetry/ui/switch/component.rb
   - app/components/poetry/ui/table/component.rb
@@ -78,6 +87,7 @@ guarded:
   - app/components/poetry/ui/textarea/component.rb
   - app/components/poetry/ui/time_field/component.rb
   - app/components/poetry/ui/timeline/component.rb
+  - app/components/poetry/ui/toast/component.rb
   - app/components/poetry/ui/toggle/component.rb
   - app/components/poetry/ui/toggle_group/component.rb
   - app/components/poetry/ui/toolbar/component.rb
@@ -91,6 +101,7 @@ guarded:
   - app/helpers/poetry/ui/toast_stream_actions.rb
   - lib/generators/poetry/scaffold_templates/scaffold_templates_generator.rb
   - lib/poetry/ui.rb
+  - lib/poetry/ui/addresses.rb
   - lib/poetry/ui/attachment_broadcasts.rb
   - lib/poetry/ui/attachment_lifecycle.rb
   - lib/poetry/ui/audit.rb
@@ -100,6 +111,8 @@ guarded:
   - lib/poetry/ui/code_block_highlighter.rb
   - lib/poetry/ui/dictionary_fidelity.rb
   - lib/poetry/ui/doctor.rb
+  - lib/poetry/ui/dry_run.rb
+  - lib/poetry/ui/fidelity.rb
   - lib/poetry/ui/jobs.rb
   - lib/poetry/ui/markdown_parser.rb
   - lib/poetry/ui/markdown_tail.rb
@@ -116,6 +129,7 @@ guarded:
   - lib/poetry/ui/testing/tree.rb
   - lib/poetry/ui/theme_fidelity.rb
   - lib/poetry/ui/upstream_watch.rb
+  - lib/poetry/ui/webmcp.rb
 
 # What the generators copy into an app: an app's code, not the gem's. The
 # gem's own process cannot load it (a recipe's job inherits from the app's
@@ -699,6 +713,24 @@ ignore:
       its day either way. They differ only on a two-digit year, which
       Date.parse puts in this century and String#to_date does not
       ("26-06-12" is 2026-06-12 or 0026-06-12).
+  - id: 9fc1ec87fe58
+    reason: >-
+      lib/poetry/ui/addresses.rb, host lets a relative address through to
+      URI.parse: allowed refuses one that starts with "//" or has a colon
+      before its first slash, so what it lets through names no host
+      ("/a.png", "example.com/x" and "?q=1" all parse with host nil), and
+      host answers nil either way.
+  - id: 800c84e220e7
+    reason: >-
+      lib/poetry/ui/addresses.rb, host goes on to URI.parse with a nil
+      address in place of returning: URI.parse(nil) raises
+      URI::InvalidURIError, which host rescues to nil.
+  - id: 3884b4e28230
+    reason: >-
+      lib/poetry/ui/fidelity.rb, reconcile_kinds maps the kinds in place
+      of walking them, which changes only what it returns: its two callers
+      (dictionary_fidelity.rb and theme_fidelity.rb) call it for the
+      findings it adds to the list they pass, and read nothing back.
 
 # Which tests may judge each source. The gem's 144 test files take about
 # twelve minutes to map before the first mutant; a source runs with the
