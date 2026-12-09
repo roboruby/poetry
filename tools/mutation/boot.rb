@@ -19,6 +19,9 @@ require "minitest"
 # minitest/autorun).
 def Minitest.autorun; end
 
+# A mutated private method of a generator must not become one of its steps.
+require_relative "thor_privates"
+
 $LOAD_PATH.unshift(File.join(Dir.pwd, "test"), File.join(Dir.pwd, "lib"))
 require "test_helper"
 
