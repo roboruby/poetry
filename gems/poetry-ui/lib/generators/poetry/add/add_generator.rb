@@ -307,10 +307,10 @@ module Poetry
     end
 
     # The idempotency lives in the file-mutation primitive - same as
-    # poetry:install's.
+    # poetry:install's. The caller has made sure the file is there.
     def inject_unless_present(relative, line)
       path = File.join(destination_root, relative)
-      return if File.exist?(path) && File.read(path).include?(line)
+      return if File.read(path).include?(line)
 
       append_to_file relative, "#{line}\n"
     end

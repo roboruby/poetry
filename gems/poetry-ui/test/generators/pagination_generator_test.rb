@@ -61,5 +61,41 @@ module Poetry
       assert_match(/unknown paginator/, output)
       assert_no_file "app/views/kaminari/_paginator.html.erb"
     end
+
+    def test_with_no_paginator_loaded_nothing_is_installed_and_it_says_why
+      output = without_paginators("kaminari", "pagy", "will_paginate") { run_generator }
+
+      assert_match(/no paginator detected/, output)
+      assert_no_file "app/views/kaminari/_paginator.html.erb"
+      assert_no_file "app/helpers/poetry_pagy_helper.rb"
+      assert_no_file "app/lib/poetry_link_renderer.rb"
+    end
+
+    def test_detection_installs_only_the_paginators_loaded
+      without_paginators("pagy") { run_generator }
+
+      assert_file "app/views/kaminari/_paginator.html.erb"
+      assert_no_file "app/helpers/poetry_pagy_helper.rb"
+      assert_file "app/lib/poetry_link_renderer.rb"
+    end
+
+    def test_a_named_paginator_that_is_not_loaded_fails_fast
+      output = without_paginators("kaminari") { capture(:stderr) { run_generator %w[kaminari] } }
+
+      assert_match(/kaminari is not loaded in this app/, output)
+      assert_no_file "app/views/kaminari/_paginator.html.erb"
+    end
+
+    private
+
+    # Runs the block with these paginators reading as not loaded.
+    def without_paginators(*names)
+      adapters = Poetry::Generators::PaginationGenerator::ADAPTERS
+      saved = names.to_h { |name| [name, adapters.fetch(name)[:detect]] }
+      saved.each_key { |name| adapters.fetch(name)[:detect] = -> {} }
+      yield
+    ensure
+      saved&.each { |name, detect| adapters.fetch(name)[:detect] = detect }
+    end
   end
 end

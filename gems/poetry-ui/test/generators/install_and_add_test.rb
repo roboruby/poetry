@@ -736,6 +736,23 @@ module Poetry
       Poetry.send(:remove_const, :Charts) if Poetry.const_defined?(:Charts, false)
     end
 
+    # The charts and motion stylesheets installed with their gems gone from
+    # the bundle: each is noted, and left as it is.
+    def test_a_stylesheet_whose_gem_left_the_bundle_is_noted_and_left
+      styles = { "charts" => "poetry-charts", "motion" => "poetry-motion" }
+      styles.each_key do |name|
+        FileUtils.mkdir_p(File.join(destination_root, "app/assets/tailwind/poetry"))
+        File.write(File.join(destination_root, "app/assets/tailwind/poetry/#{name}.css"), "/* mine */\n")
+      end
+
+      output = run_generator %w[--skip-bundle]
+
+      styles.each do |name, gem|
+        assert_match(%r{poetry/#{name}\.css is installed but #{gem} is not in the bundle}, output)
+        assert_equal "/* mine */\n", File.read(File.join(destination_root, "app/assets/tailwind/poetry/#{name}.css"))
+      end
+    end
+
     def test_charts_flag_copies_the_motion_stylesheet_and_registers_once
       index = File.join(destination_root, "app/javascript/controllers/index.js")
       FileUtils.mkdir_p(File.dirname(index))

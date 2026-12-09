@@ -49,6 +49,16 @@ module Poetry
       end
     end
 
+    # --list, or no name at all, prints the catalog under its header.
+    def test_list_or_no_name_prints_the_catalog_under_its_header
+      [%w[--list], []].each do |args|
+        output = run_generator(args)
+
+        assert_match(%r{\Apoetry blocks \(bin/rails g poetry:block <name>\):\n  \S}, output, args.inspect)
+        assert_match(/^  stepper\s+\S/, output, args.inspect)
+      end
+    end
+
     def test_unknown_block_fails_loudly_with_the_catalog
       # The generator runner reports Thor::Error rather than raising it -
       # the receipt is the message plus the absence of any created file.

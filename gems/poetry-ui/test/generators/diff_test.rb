@@ -97,6 +97,53 @@ module Poetry
       assert_match(/edited.*top-nav - differs from the gem's current template/, output)
     end
 
+    # A copy the gem no longer ships is reported gone, with the version it
+    # was copied at.
+    def test_a_component_the_gem_no_longer_ships_is_reported_gone
+      write_manifest("retired-widget" => { "version" => "0.1.0" })
+
+      output = run_generator
+
+      assert_match(/gone\s+retired-widget - copied at 0\.1\.0, no longer shipped by poetry-ui/, output)
+    end
+
+    # A record that says nothing of its version reads as copied at an
+    # unknown one.
+    def test_a_record_with_no_version_reads_as_copied_at_an_unknown_one
+      add %w[Icon]
+      write_manifest("icon" => nil)
+
+      output = run_generator
+
+      assert_match(/same\s+icon - copied at unknown, gem ships #{Regexp.escape(Poetry::Ui::VERSION)}: all files match/o,
+                   output)
+    end
+
+    def test_without_copied_blocks_there_is_no_blocks_caveat
+      add %w[Icon]
+
+      refute_match(/app-owned starting points/, run_generator)
+    end
+
+    # A component that ships a folder of its own is compared file by file.
+    def test_a_component_with_a_folder_of_its_own_compares_its_files
+      add %w[Tooltip]
+
+      assert_match(/same\s+tooltip - copied at .*: all files match/, run_generator)
+    end
+
+    # The app's own files are listed in path order, and only files.
+    def test_local_only_files_are_listed_in_path_order
+      add %w[Icon]
+      dir = File.join(destination_root, "app/components/poetry/ui/icon")
+      FileUtils.mkdir_p(File.join(dir, "notes"))
+      %w[notes/a.md notes-b.md notes.md].each { |name| File.write(File.join(dir, name), "mine\n") }
+
+      local = run_generator.scan(/^\s+(\S+): local-only \(yours\)$/).flatten
+
+      assert_equal %w[notes-b.md notes.md notes/a.md], local
+    end
+
     def test_diff_never_writes
       add %w[Icon]
       component = File.join(destination_root, "app/components/poetry/ui/icon/component.rb")
@@ -116,6 +163,11 @@ module Poetry
 
     def block(name)
       BlockGenerator.new([name], [], destination_root: destination_root).invoke_all
+    end
+
+    def write_manifest(components)
+      FileUtils.mkdir_p(File.join(destination_root, "config"))
+      File.write(File.join(destination_root, "config/poetry_components.yml"), { "components" => components }.to_yaml)
     end
 
     def snapshot(root)

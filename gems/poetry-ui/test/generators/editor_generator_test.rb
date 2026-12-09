@@ -111,6 +111,15 @@ module Poetry
       assert_equal({ "components" => { "button" => { "version" => 1 } }, "editors" => %w[claude cursor] }, manifest)
     end
 
+    # $stdin and $stdout as a terminal's, for the block.
+    def as_if_at_a_terminal
+      ios = [$stdin, $stdout]
+      ios.each { |io| io.define_singleton_method(:tty?) { true } }
+      yield
+    ensure
+      ios&.each { |io| io.singleton_class.send(:remove_method, :tty?) }
+    end
+
     def read_json(relative)
       JSON.parse(File.read(File.join(destination_root, relative)))
     end
@@ -255,6 +264,48 @@ module Poetry
 
       assert_equal "stdio", vscode["type"]
       assert_equal "bundle", vscode["command"]
+    end
+
+    # A hooks file whose hooks are not lists of entries is reported and
+    # left as it is.
+    def test_a_hooks_file_of_another_shape_is_reported_and_left_alone
+      FileUtils.mkdir_p(File.join(destination_root, ".claude"))
+      settings = JSON.pretty_generate("hooks" => { "PostToolUse" => "not a list" })
+      File.write(File.join(destination_root, ".claude/settings.json"), settings)
+
+      output = run_generator %w[--editor claude]
+
+      assert_match(/unexpected hooks shape/, output)
+      assert_equal settings, File.read(File.join(destination_root, ".claude/settings.json"))
+    end
+
+    # Where git cannot run at all, the Codex hook is the plain path.
+    def test_the_codex_hook_is_the_plain_path_where_git_cannot_run
+      path = ENV.fetch("PATH")
+      ENV["PATH"] = File.join(destination_root, "no-tools")
+      run_generator %w[--editor codex]
+
+      assert_equal "bin/poetry-check-hook codex",
+                   read_json(".codex/hooks.json").dig("hooks", "PostToolUse", 0, "hooks", 0, "command")
+    ensure
+      ENV["PATH"] = path
+    end
+
+    # Nothing named, remembered or found: a person at a terminal is asked
+    # once, and the answer is wired and remembered.
+    def test_a_person_at_a_terminal_is_asked_and_the_answer_is_remembered
+      generator = Poetry::EditorGenerator.new([], {}, destination_root: destination_root)
+      asked = []
+      generator.define_singleton_method(:ask) do |question, **|
+        asked << question
+        "Cursor, claude"
+      end
+
+      output = capture(:stdout) { as_if_at_a_terminal { generator.invoke_all } }
+
+      assert_equal 1, asked.size
+      assert_includes output, "cursor, claude (your answer)"
+      assert_equal %w[cursor claude], manifest["editors"]
     end
 
     def test_writes_a_herb_config_unless_the_app_has_one
