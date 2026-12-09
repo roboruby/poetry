@@ -153,7 +153,9 @@ module Poetry
 
         # A toggle group in the strip takes the strip's orientation and
         # leaves its arrow keys and Tab stop to the toolbar; a caller who
-        # asks for either otherwise is refused, not ignored.
+        # asks for either otherwise is refused, not ignored. One who asks
+        # for the same under a string key passes it on: ToggleGroup reads
+        # either kind of key alike.
         def toggle_group_options(options)
           owned = { orientation: orientation, roving: false }
           owned.each do |key, value|
@@ -164,7 +166,7 @@ module Poetry
                                  "not #{given.inspect}"
           end
 
-          options.except(*owned.keys.map(&:to_s)).merge(owned)
+          options.merge(owned)
         end
 
         # The roving-focus controller's wiring with its orientation and loop.
