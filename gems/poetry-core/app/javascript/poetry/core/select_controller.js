@@ -22,6 +22,12 @@ const EVENT_PREFIX = "poetry:select"
 const ROVING = "poetry--core--roving-focus"
 const ROVING_ACTION = `keydown->${ROVING}#keydown`
 const CONTENT_LAYER_CONTROLLERS = ["poetry--core--focus-scope", "poetry--core--dismissable", ROVING]
+const POPPER = "poetry--core--popper"
+
+// Aligned mode's marker on the content (popper stands down while it is
+// on), and the motion it suppresses for the open and gives back for the exit.
+const ALIGNED = "data-align-item-with-trigger"
+const ALIGNED_MOTION = ["animation", "transition", "transform"]
 
 const SCROLL_HOLD_STEP = 4 // px per frame while hovering a scroll button
 
@@ -105,7 +111,13 @@ export default class SelectController extends Controller {
         this.#typeahead.reset()
         this.scrollHoldStop()
       },
-      beforeExit: (content) => this.#clearAlignment(content)
+      beforeExit: (content) => this.#releaseAlignedMotion(content),
+      // The exit has played where the popup sat: aligned mode lets go.
+      onHidden: (content) => this.#clearAlignment(content),
+      // A server-rendered open lines up as an open on a press does.
+      onPinned: (content) => {
+        if (this.#alignOnOpen(content)) this.syncScrollButtons()
+      }
     })
     this.#typeahead = useTypeahead(this)
 
@@ -407,8 +419,26 @@ export default class SelectController extends Controller {
   #opened(content) {
     this.#typeahead.reset()
     this.#focusSelected(content)
-    if (this.#alignEligible()) this.#alignWithTrigger(content)
+    this.#alignOnOpen(content)
     this.syncScrollButtons()
+  }
+
+  /**
+   * Aligned mode for this open. A placement left by an exit this open
+   * interrupted goes first, so the measure reads the popup's own size;
+   * when aligned mode does not take the popup again, popper places it,
+   * since nothing else would move it now.
+   *
+   * @param {HTMLElement} content
+   * @returns {boolean} whether aligned mode placed the popup
+   */
+  #alignOnOpen(content) {
+    const stale = this.#clearAlignment(content)
+    const aligned = this.#alignEligible() && this.#alignWithTrigger(content)
+
+    if (stale && !aligned) this.#popper()?.reposition()
+
+    return aligned
   }
 
   #alignEligible() {
@@ -418,19 +448,30 @@ export default class SelectController extends Controller {
   #alignWithTrigger(content) {
     const trigger = this.#trigger()
 
-    if (!trigger) return
+    if (!trigger) return false
 
     // Aligned mode has no side: kill popper's writes for this open (the
     // attribute gates popper#update) and the data-side entrance variants.
-    content.setAttribute("data-align-item-with-trigger", "")
+    content.setAttribute(ALIGNED, "")
     content.removeAttribute("data-side")
 
     const placed = this.#placeAligned(content, trigger)
 
     if (!placed) {
-      content.removeAttribute("data-align-item-with-trigger")
+      content.removeAttribute(ALIGNED)
       this.#clearAlignedStyles(content)
     }
+
+    return placed
+  }
+
+  /**
+   * The popper controller on this select's root.
+   *
+   * @returns {Object | null}
+   */
+  #popper() {
+    return this.application.getControllerForElementAndIdentifier(this.element, POPPER)
   }
 
   #placeAligned(content, trigger) {
@@ -449,7 +490,8 @@ export default class SelectController extends Controller {
     // live: the correction pass measured dy~0 through a scale(.95) and
     // the popup settled 100px low). Suppress all three for the whole
     // open; the fallback path restores them for popper mode, and
-    // #clearAlignedStyles clears them on close.
+    // #releaseAlignedMotion gives them back for the exit, which plays
+    // where the popup sits.
     const previousAnimation = content.style.animation
     const previousTransition = content.style.transition
     const previousTransform = content.style.transform
@@ -556,12 +598,31 @@ export default class SelectController extends Controller {
       }
     }
 
+    this.#keepInsideViewport(content, paddingX, viewportWidth)
+
     return true
+  }
+
+  /**
+   * Keeps the placed popup inside the viewport's side edges, measured
+   * where it landed. The second pass lines the item's text up with the
+   * trigger's, which for a trigger near an edge undoes the first pass's
+   * clamp: a wide popup by a trigger at the right edge went back past it.
+   *
+   * @param {HTMLElement} content - the placed popup
+   * @param {number} inset - the gap kept to either edge
+   * @param {number} viewportWidth
+   */
+  #keepInsideViewport(content, inset, viewportWidth) {
+    const { left, width } = content.getBoundingClientRect()
+    const nudge = Math.min(Math.max(left, inset), viewportWidth - inset - width) - left
+
+    content.style.left = `${parseFloat(content.style.left) + nudge}px`
   }
 
   #clearAlignedStyles(content) {
     for (const property of ["position", "left", "top", "bottom", "height", "max-height",
-                            "margin-top", "margin-bottom", "animation", "transition", "transform"]) {
+                            "margin-top", "margin-bottom", ...ALIGNED_MOTION]) {
       content.style.removeProperty(property)
     }
     content.style.removeProperty("--radix-select-trigger-height")
@@ -572,12 +633,33 @@ export default class SelectController extends Controller {
     this.#overlay.hide(reason, { restoreFocus })
   }
 
-  // Between the state flip and the exit: aligned mode's inline styles.
-  #clearAlignment(content) {
-    if (!content.hasAttribute("data-align-item-with-trigger")) return
+  /**
+   * Between the state flip and the exit: aligned mode keeps its placement
+   * through the exit, and the marker that holds popper off, and gives back
+   * only the motion it suppressed for the open. The exit then plays where
+   * the popup sits, a fade and a zoom with no side to slide from.
+   *
+   * @param {HTMLElement} content
+   */
+  #releaseAlignedMotion(content) {
+    if (!content.hasAttribute(ALIGNED)) return
 
-    content.removeAttribute("data-align-item-with-trigger")
+    for (const property of ALIGNED_MOTION) content.style.removeProperty(property)
+  }
+
+  /**
+   * Aligned mode lets go: the marker and every inline style it wrote.
+   *
+   * @param {HTMLElement} content
+   * @returns {boolean} whether there was an aligned placement to let go of
+   */
+  #clearAlignment(content) {
+    if (!content.hasAttribute(ALIGNED)) return false
+
+    content.removeAttribute(ALIGNED)
     this.#clearAlignedStyles(content)
+
+    return true
   }
 
   // Initial focus: the SELECTED option for EVERY reason, pointer included

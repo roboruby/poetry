@@ -70,6 +70,8 @@
 - The slider controller's `valueText` value (a format holding `%{value}`) words each thumb's `aria-valuetext` and the new `output` target on every move, and `thumbAlignment: "edge"` reads the pointer over the track less one thumb, measured once per press.
 - The table-selection controller's `rowClick` action, for a body row: it presses the row's box, Shift included, unless the click lands on a control in the row, the box is disabled, the click was already handled, or it ends a text selection.
 - The tag-group controller follows a link tag's link on Enter, through the link's own click (`a[data-slot="tag-group-link"]`), for a key from the tag itself and not a disabled one; a tag with no link leaves Enter alone.
+- `useOverlay` takes `onPinned`, run after the late portal of content that was open at connect (a server-rendered open), once it sits where an open on a press would have put it.
+
 
 ### Changed
 
@@ -118,6 +120,10 @@
 - The slider controller rewrites `aria-valuetext` as a thumb moves; it rewrote only `aria-valuenow`. With no `valueText` the server's words stay while the thumb stands at the value they were written for and are removed once it moves.
 - `poetry check`'s `icon-declaration` rule passes over a style's variant axis. In `variant :size, { icon: "size-9" }` the `icon:` key names a size and its value is a class string; the rule took the value for an icon name, so an app with a copy of Button's style was told `"cn-button-size-icon"` is not in the icon set.
 - `poetry check`'s `important-modifier` rule leaves out a `!` that reaches past the element into another library's markup by a class (`[&_.maplibregl-canvas]:cursor-default!`). That library's stylesheet sits outside Tailwind's layers, so `!` is the one way a utility beats it, and neither answer the warning gave (`class:` on a component, theming the surface) reaches it. A reach into a Poetry part (`data-slot`, a `cn-` class), an ancestor (`[.dark_&]:`) or a bare tag (`[&_svg]:`) still warns.
+- The select controller's aligned mode plays the exit where the popup sits: the popup fades and zooms out over the trigger, and lets go of its aligned placement once it is hidden. It dropped the placement as the exit began, so the popup jumped below the trigger as it faded. An open that interrupts the exit and falls back to popper drops the old placement first.
+- A select rendered open with `alignItemWithTrigger` is placed over its trigger once it reaches the body; it opened below the trigger, where popper puts it.
+- The toggle-group controller leaves the tab stops to an enclosing toolbar's roving focus when its own root has none: it stamped the pressed item as a second Tab stop in the strip.
+- The select controller's aligned mode keeps the popup 5px inside the viewport's side edges. Its second pass, which lines the item's text up with the trigger's through a containing box, undid the first pass's clamp, so a wide popup by a trigger at the right edge went back past it, and one by a trigger at the left edge past that.
 
 ## [0.1.13] - 2026-10-13
 

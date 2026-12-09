@@ -2,6 +2,8 @@ import { Controller } from "@hotwired/stimulus"
 import { setState, stateOf } from "@poetry/controllers/helpers/state"
 
 const ITEM_SELECTOR = '[data-slot="toggle-group-item"]'
+// A root that keeps its own roving focus.
+const ROVING_ROOT = '[data-controller~="poetry--core--roving-focus"]'
 
 /**
  * The ToggleGroup value-set machine (the Accordion composition, second
@@ -21,7 +23,9 @@ const ITEM_SELECTOR = '[data-slot="toggle-group-item"]'
  *
  * After every transition the PRESSED item becomes the roving tab stop
  * (re-entering the group lands on the selection) -
- * written directly as the tabindex stamp roving-focus adopts.
+ * written directly as the tabindex stamp roving-focus adopts. A group
+ * whose root has no roving focus of its own (a toolbar's toggle group)
+ * leaves the stops to the toolbar, whose arrows reach its items.
  */
 export default class ToggleGroupController extends Controller {
   // The events this controller dispatches (manifest surface;
@@ -167,8 +171,12 @@ export default class ToggleGroupController extends Controller {
   // Written as the tabindex stamp the roving-focus controller adopts (its
   // current-stop scan reads tabindex="0"); only when roving already manages
   // tabindex here (the stamp exists), so a manage-tabindex:false host is
-  // left untouched.
+  // left untouched, and only when that roving focus is the group's own: a
+  // group without one (roving: false, inside a toolbar) has its items in
+  // the toolbar's one Tab stop, which a stamp here would split in two.
   #preferPressedTabStop() {
+    if (!this.element.matches(ROVING_ROOT)) return
+
     const items = this.#items()
 
     if (!items.some((item) => item.hasAttribute("tabindex"))) return

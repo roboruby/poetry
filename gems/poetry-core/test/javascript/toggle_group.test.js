@@ -201,3 +201,69 @@ describe("poetry--core--toggle-group", () => {
     expect(tabindexes()).toEqual(["-1", "0", "-1"]) // pressed item is the stamped stop
   })
 })
+
+// A toggle group inside a toolbar (the toolbar's with_toggle_group renders it
+// with roving: false): no roving focus of its own, so its items are the
+// toolbar's, in its one Tab stop and its arrow order.
+describe("poetry--core--toggle-group inside a toolbar", () => {
+  let application
+
+  const toolbar = () => `
+    <div id="bar" role="toolbar" aria-label="Editing" data-slot="toolbar"
+         data-controller="poetry--core--roving-focus"
+         data-poetry--core--roving-focus-orientation-value="horizontal"
+         data-poetry--core--roving-focus-loop-value="true"
+         data-action="keydown->poetry--core--roving-focus#keydown">
+      <button type="button" id="undo" data-poetry-collection-item>Undo</button>
+      <div id="group" data-slot="toggle-group" role="radiogroup" aria-label="Alignment"
+           data-controller="poetry--core--toggle-group"
+           data-poetry--core--toggle-group-type-value="single">
+        <button type="button" id="item-left" data-slot="toggle-group-item" data-poetry-collection-item
+                data-value="left" role="radio" aria-checked="false"
+                data-action="poetry--core--toggle-group#toggle">Left</button>
+        <button type="button" id="item-center" data-slot="toggle-group-item" data-poetry-collection-item
+                data-value="center" role="radio" aria-checked="true" data-pressed
+                data-action="poetry--core--toggle-group#toggle">Center</button>
+      </div>
+      <button type="button" id="redo" data-poetry-collection-item>Redo</button>
+    </div>`
+
+  const stops = () => ["undo", "item-left", "item-center", "redo"].map((id) => el(id).getAttribute("tabindex"))
+
+  beforeEach(async () => {
+    document.body.innerHTML = toolbar()
+    application = Application.start()
+    registerPoetryControllers(application)
+    await nextFrame()
+    return async () => {
+      document.body.replaceChildren()
+      await nextFrame()
+      application.stop()
+    }
+  })
+
+  it("stamps no tab stop of its own: the toolbar keeps the one, on its first control", () => {
+    expect(stops()).toEqual(["0", "-1", "-1", "-1"])
+  })
+
+  it("a press inside the group sets its value and moves no tab stop", () => {
+    click(el("item-left"))
+
+    expect(["item-left", "item-center"].map((id) => el(id).getAttribute("aria-checked"))).toEqual(["true", "false"])
+    expect(stops()).toEqual(["0", "-1", "-1", "-1"])
+  })
+
+  it("the toolbar's arrows walk into, through and out of the group without pressing", () => {
+    el("undo").focus()
+    const walked = []
+
+    for (let step = 0; step < 3; step += 1) {
+      press(document.activeElement, "ArrowRight")
+      walked.push(document.activeElement.id)
+    }
+
+    expect(walked).toEqual(["item-left", "item-center", "redo"])
+    expect(el("item-left").getAttribute("aria-checked")).toBe("false")
+    expect(stops()).toEqual(["-1", "-1", "-1", "0"])
+  })
+})

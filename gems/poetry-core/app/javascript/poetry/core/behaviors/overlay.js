@@ -57,6 +57,9 @@ const UNMOUNT_AUTO_FOCUS_EVENT = "poetry--core--focus-scope:unmount-auto-focus"
  *   the state flips closed and before the exit presence starts
  * @param {(content: Element) => void} [options.onHidden] - runs once the
  *   exit finished and the content is home, before the closed event
+ * @param {(content: Element) => void} [options.onPinned] - runs after the
+ *   late portal of content that was open at connect (a server-rendered
+ *   open), once it sits where an open on a press would have put it
  * @param {(origin: Element) => boolean} [options.insideAlso] - more
  *   elements an outside press must not dismiss from (a chips field)
  * @param {(node: Element) => Element | null} [options.levelTrigger] - the
@@ -103,6 +106,7 @@ export function useOverlay(controller, options) {
 
       portal.portal(node, { container: resolvePortalContainer(element) })
       setStrategy(node, "absolute")
+      options.onPinned?.(node)
     })
   }
 
