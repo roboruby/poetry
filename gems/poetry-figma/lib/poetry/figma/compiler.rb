@@ -275,7 +275,7 @@ module Poetry
         shown = kids.reject { |kid| kid["hidden"] }
         layout = layout(el, shown)
         frame["layout"] = layout
-        scrolled(frame, el, layout) if el["scroll"]
+        scrolled(frame, el, layout) if el["scroll"] || overflowing?(el, shown)
         packed(frame, layout)
         gaps = layout.delete("gaps") || measured_gaps(el, shown, layout)
         edges = layout.delete("edges")
@@ -1820,6 +1820,24 @@ module Poetry
                  end
         @sizes[name] = { "value" => value, "codeSyntax" => syntax }
         name
+      end
+
+      # A box that clips what runs past its bottom, not scrolled: it is a window onto its content all the
+      # same (Command's list, max-h-72, its last item cut through in Sera's, Luma's and Maia's, whose items
+      # are taller). Hugging, it showed the whole list, 9 to 29 px taller than Chrome's.
+      def overflowing?(el, kids)
+        return false unless %w[auto scroll hidden clip].include?(el.dig("style", "overflowY"))
+
+        # Each child's margin box: a footer bleeding into the padding (Nova's dialog, -mb-4) runs past nothing.
+        ends = kids.filter_map do |kid|
+          next unless kid["kind"] == "element" && !out_of_flow?(kid)
+
+          kid.dig("rect", "y").to_f + kid.dig("rect", "h").to_f + px(kid.dig("style", "marginBottom")).to_f
+        end
+        return false if ends.empty?
+
+        inset = padding(el)["b"].to_f + stroke_widths(el)["b"].to_f
+        ends.max > el.dig("rect", "y").to_f + el.dig("rect", "h").to_f - inset + 0.5
       end
 
       # A scrolled container shows a window onto its content: it keeps its height,

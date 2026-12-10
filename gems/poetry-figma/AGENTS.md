@@ -539,6 +539,20 @@ conflicts: 77 pictures better in all 19, Sera dark's median 1.38 to 1.35,
 Tag Group Chrome's size in every file, Sera dark's Marker separator 0.06
 worse.
 
+A box that clips is a window onto what it holds: one scrolled keeps its
+height (`scrolled`; the walker notes `scroll` only when a box is scrolled
+away from its start), and so does one that holds more than it shows,
+unscrolled (`overflowing?`, 2026-12-10): a clipping box whose children's
+margin boxes run past its content box. Command's list, `max-h-72`, holds
+taller items in Sera, Luma and Maia, and Chrome cuts the last one through;
+hugging, it showed the whole list, the picture 9 to 29 px taller and never
+scored. Margin boxes, so a footer bleeding into its padding (Nova's dialog,
+`-mb-4`) runs past nothing: that dialog is 16 px taller for the bleed it
+loses, which is another fault. Scroll Area's viewport, under a root that
+already clips, became the window it is in Chrome. In all 19 files Command's
+12 pictures in those six came to Chrome's size and 28 pictures got better,
+none worse.
+
 A background clipped to the padding box (`bg-clip-padding` under a
 transparent border: the filled buttons of every theme but default) stops
 at the border in Chrome; Figma fills under its stroke, so a 20 px button

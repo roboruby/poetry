@@ -197,6 +197,19 @@ class RealLayoutTest < Minitest::Test
     assert_equal [["HUG", "MIN", 6.0], ["FILL", "SPACE_BETWEEN", 402.0]], built
   end
 
+  # Command's list, max-h-72, holds more than it shows: a window onto its items, it keeps Chrome's height.
+  # A panel whose footer bleeds into its padding (-mb-4) holds nothing past its bottom, and still hugs.
+  def test_a_box_that_clips_what_runs_past_its_bottom_keeps_its_height
+    column = { "display" => "flex", "flexDirection" => "column" }
+    items = [0, 36, 72].map { |y| el("div", { "y" => y, "w" => 200, "h" => 36 }) }
+    list = el("div", { "w" => 200, "h" => 90 }, style: column.merge("overflowY" => "auto"), children: items)
+    footer = el("div", { "y" => 40, "w" => 200, "h" => 36 }, style: { "marginBottom" => "-16px" })
+    panel = el("div", { "w" => 200, "h" => 76 }, style: column.merge("overflowY" => "auto", "paddingBottom" => "16px"),
+                                                 children: [el("div", { "w" => 200, "h" => 24 }), footer])
+
+    assert_equal(%w[FIXED HUG], [list, panel].map { |box| compile(box).dig("sizing", "v") })
+  end
+
   # Two texts of one size and weight, one spaced (a menu's shortcut, tracking-widest) and one not (a tag):
   # each its own style, so neither is drawn with the other's spacing.
   def test_a_texts_tracking_names_its_style
