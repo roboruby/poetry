@@ -838,5 +838,59 @@ module Poetry
     ensure
       ENV["TZ"] = zone
     end
+
+    # --- what is plain JSON ---
+
+    # JSON.parse as a json that reads comments has it (the 2.x line), for
+    # the block.
+    def on_a_json_that_reads_comments
+      strict = JSON.method(:parse)
+      JSON.define_singleton_method(:parse) { |source, **options| strict.call(source, **options, allow_comments: true) }
+      yield
+    ensure
+      JSON.define_singleton_method(:parse, strict)
+    end
+
+    # Globs and addresses inside strings are plain JSON: the files gain
+    # poetry's hook and server.
+    def test_a_config_whose_strings_hold_globs_is_plain_json
+      allow = ["Read(app/**/*.rb)", "Edit(app/views/**/*.erb)"]
+      write_file ".claude/settings.json", JSON.pretty_generate("permissions" => { "allow" => allow })
+      server = { "command" => "files-mcp", "args" => ["/srv/*", "https://example.test/*"] }
+      write_file ".mcp.json", JSON.pretty_generate("mcpServers" => { "files" => server })
+      output = run_generator %w[--editor claude]
+
+      refute_match(/isn't plain JSON/, output)
+      assert_equal allow, read_json(".claude/settings.json").dig("permissions", "allow")
+      assert_equal "bin/poetry-check-hook claude",
+                   read_json(".claude/settings.json").dig("hooks", "PostToolUse", 0, "hooks", 0, "command")
+      assert_equal %w[files poetry], read_json(".mcp.json")["mcpServers"].keys
+    end
+
+    # A comment is never dropped, wherever it stands, on a json that would
+    # read past it.
+    def test_a_commented_config_is_left_alone_on_a_json_that_reads_comments
+      commented = { ".mcp.json" => "{\n  \"mcpServers\": {} // mine\n}\n",
+                    ".claude/settings.json" => "{\n  \"hooks\": {} /* mine */\n}\n",
+                    ".stimulus-lsp/config.json" => "{\n  // mine\n  \"options\": {}\n}\n" }
+      commented.each { |relative, text| write_file relative, text }
+      output = on_a_json_that_reads_comments { run_generator %w[--editor claude] }
+
+      commented.each do |relative, text|
+        assert_equal text, File.read(File.join(destination_root, relative)), "#{relative} was written again"
+      end
+      assert_equal 3, output.scan("isn't plain JSON").size
+    end
+
+    # A config that reads as no JSON at all, as one with a comma after its
+    # last entry, is reported and left as it is.
+    def test_a_config_that_is_no_json_is_left_alone
+      broken = "{\n  \"mcpServers\": {},\n}\n"
+      write_file ".mcp.json", broken
+      output = run_generator %w[--editor claude]
+
+      assert_match(/skip\s+\.mcp\.json isn't plain JSON/, output)
+      assert_equal broken, File.read(File.join(destination_root, ".mcp.json"))
+    end
   end
 end

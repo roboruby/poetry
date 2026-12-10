@@ -625,9 +625,11 @@ module Poetry
     # nil for anything we can't safely round-trip. JSONC comments are detected
     # BEFORE parsing: some json versions silently accept `//`/`/* */` and would
     # then drop the comments on re-serialize - poetry never clobbers a config it
-    # can't preserve.
+    # can't preserve. Plain JSON has no slash outside its strings, so a slash
+    # left once they are taken out is a comment's, wherever it stands; a glob
+    # or an address inside a string is none.
     def parse_json(text)
-      return nil if text.match?(%r{^\s*//}) || text.include?("/*")
+      return nil if text.gsub(/"(?:[^"\\]|\\.)*"/, "").include?("/")
 
       JSON.parse(text)
     rescue JSON::ParserError
