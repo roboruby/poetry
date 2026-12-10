@@ -18,7 +18,8 @@ module Mutation
     # survivor; a run of changed lines or of guarded files does. A mutant
     # that crashes the test files while they load is "errored" to mutineer,
     # with no verdict: here that is a declaration refusing the mutant, so it
-    # is counted and not held.
+    # is counted and not held. A report that holds a second judgement of the
+    # survivors (alone.rb) adds a line for each way it went.
     #
     # @param report [Hash] mutineer's JSON report
     # @param held [Boolean] whether a survivor fails the run
@@ -26,13 +27,60 @@ module Mutation
     # @param unlocked [Array<String>] the gems the run took out of the gem's lock (Tree.lock_lost)
     # @return [Verdict] status 0, 1 for survivors where none may be, 3 for a run that measured less than it says
     def judge(report, held:, dropped: [], unlocked: [])
-      problem = dropped_tests(dropped) || lost_lock(unlocked) || harness_problem(report)
-      return Verdict.new(3, [counts(report), problem]) if problem
+      trouble = problem(report, dropped: dropped, unlocked: unlocked)
+      return Verdict.new(3, [counts(report), trouble]) if trouble
 
-      unsettled = tally(report).values_at("survived", "timeout").sum
-      return Verdict.new(0, [counts(report), *left_out(report), *worst(report)]) unless held && unsettled.positive?
+      unsettled = unsettled(report)
+      unless held && unsettled.positive?
+        return Verdict.new(0, [counts(report), *left_out(report), *worst(report), *rejudged(report)])
+      end
 
-      Verdict.new(1, [counts(report), *survivors(report), "#{unsettled} mutants were not killed where none may be"])
+      Verdict.new(1, [counts(report), *survivors(report), *rejudged(report),
+                      "#{unsettled} mutants were not killed where none may be"])
+    end
+
+    # @param report [Hash]
+    # @param dropped [Array<String>]
+    # @param unlocked [Array<String>]
+    # @return [String, nil] why the run measured less than it says, when it did
+    def problem(report, dropped: [], unlocked: [])
+      dropped_tests(dropped) || lost_lock(unlocked) || harness_problem(report)
+    end
+
+    # @param report [Hash]
+    # @return [Integer] the mutants neither killed nor excused: survivors and timeouts
+    def unsettled(report)
+      tally(report).values_at("survived", "timeout").sum
+    end
+
+    # The lines of a second judgement of a held run's survivors (alone.rb):
+    # how many went each way, with their files. A mutant the second run
+    # killed is counted killed in the report, and the run does not fail on it.
+    #
+    # @param report [Hash]
+    # @return [Array<String>]
+    def rejudged(report)
+      judged = report["rejudged"] or return []
+      rows = judged.fetch("mutants")
+      return ["#{rows.size} were judged again alone, but #{judged["failure"]}: they stand"] if judged["failure"]
+
+      groups = rows.group_by { |row| [row["was"], row["alone"]] }.sort_by { |(_, alone), _| alone == "killed" ? 0 : 1 }
+      groups.map { |(was, alone), group| said(was, alone, group) }
+    end
+
+    # @param was [String] what the run made of them: "survived" or "timed out"
+    # @param alone [String] what the second run made of them
+    # @param group [Array<Hash>] the mutants
+    # @return [String]
+    def said(was, alone, group)
+      were = group.size == 1 ? "was" : "were"
+      how = case alone
+            when "killed" then "#{was} under load and #{were} killed when judged alone"
+            when was then "#{was} alone too"
+            when "not judged" then "#{was} and #{were} not reached when judged alone"
+            else "#{was} under load and #{alone} when judged alone"
+            end
+      "#{group.size} #{how} (#{group.map { |row| row["file"] }.uniq.join(", ")})"
     end
 
     # The test files mutineer dropped from a gem's last run: each took longer

@@ -123,8 +123,19 @@ tests and gates; read the gem's file before working in it.
   source only to make a mutant go away. A run happens in a clone of its
   own under the system's temporary folder, at HEAD: mutineer writes a
   hidden file beside each source while a mutant runs, and the linters of
-  another session at work in this tree would read it. `--here` runs in
-  place. It needs `gem install mutineer -v 1.10.0` once (run it without
+  another session at work in this tree would read it. Each checkout has
+  its own clone (`$TMPDIR/poetry-mutation-<8 hex of the checkout's
+  path>`), so runs from two worktrees never share one, and
+  `POETRY_MUTATION_TREE=<dir>` names another. A run holds its clone while
+  it uses it: a second run into the same one stops at once, names the
+  process that holds it, and says how to run beside it. `--here` runs in
+  place and takes no lock. A run of changed lines or of guarded files
+  that ends with mutants not killed judges just those again, alone (two
+  jobs, only their files), before it fails: a loaded machine can let a
+  mutant stand that its tests kill. Only a mutant that survives alone
+  too fails the run, and the verdict says how many went each way; the
+  report is then the two merged, with the first kept beside it as
+  `.mutineer/first-report.json`. It needs `gem install mutineer -v 1.10.0` once (run it without
   `bundle exec`), and it is not part of any gem's chain or of CI. It
   mutates only code inside methods: a component's declarations, its
   templates and the JavaScript are outside it. A gem whose test files do
@@ -148,7 +159,8 @@ tests and gates; read the gem's file before working in it.
   `tools/mutation/runner.rb`
   has the shared settings and why; the runner's own decisions are tested
   in `test/mutation_test.rb`, `test/mutation_settings_test.rb`,
-  `test/mutation_reading_test.rb` and `test/mutation_owed_test.rb`.
+  `test/mutation_reading_test.rb`, `test/mutation_owed_test.rb`,
+  `test/mutation_tree_test.rb` and `test/mutation_alone_test.rb`.
 
 ## Releases
 

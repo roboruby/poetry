@@ -33,6 +33,22 @@ class MutationSettingsTest < Minitest::Test
     end
   end
 
+  # A second judgement of a run's survivors (alone.rb) ignores every other
+  # mutant of their files, and keeps the gem's map of tests.
+  def test_ignore_entries_given_take_the_place_of_the_gem_s_own
+    own = "#{REST}ignore:\n  - id: abc123abc123\n    reason: the two forms are equal\n"
+    given = [{ "id" => "def456def456", "reason" => "settled" }]
+    with_settings(own) do |dir|
+      written = File.join(dir, ".mutineer.yml")
+
+      assert_predicate Settings.install("fake", dir, ignore: given), :mapped
+      assert_equal([given, 2], YAML.safe_load_file(written).then { |yaml| [yaml["ignore"], yaml["tests"].size] })
+      Settings.install("no-such-gem", dir, ignore: given)
+
+      assert_equal({ "ignore" => given }, YAML.safe_load_file(written))
+    end
+  end
+
   def test_a_gem_with_no_settings_leaves_no_file_from_an_earlier_run
     Dir.mktmpdir do |dir|
       File.write(File.join(dir, ".mutineer.yml"), "ignore: []\n")

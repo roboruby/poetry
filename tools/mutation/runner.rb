@@ -3,6 +3,7 @@
 require "fileutils"
 require "json"
 require "tmpdir"
+require_relative "alone"
 require_relative "owed"
 require_relative "reading"
 require_relative "settings"
@@ -25,8 +26,20 @@ require_relative "tree"
 #
 # A run happens in a tree of its own, a clone of this repository at HEAD:
 # mutineer writes a hidden file beside each source while a mutant runs, and
-# the linters of another session at work in this tree would read it.
-# `--here` runs in place, for CI or a tree nobody else is working in.
+# the linters of another session at work in this tree would read it. Each
+# checkout has its own tree, $TMPDIR/poetry-mutation-<8 hex of a digest of
+# the checkout's path>, so runs from two worktrees never share one;
+# POETRY_MUTATION_TREE names another. A run holds its tree for as long as it
+# uses it, by a lock on the file beside it (<tree>.lock), and a second run
+# into a tree that is held stops at once, naming the process that holds it
+# (tree.rb). `--here` runs in place, for CI or a tree nobody else is working
+# in, and takes no lock.
+#
+# A held run (`--since` or `--guarded`) that ends with mutants not killed
+# judges just those mutants again, alone, before it fails: a loaded machine
+# can let a mutant stand that its tests kill. Only a mutant the second run
+# does not kill either fails the run, and the verdict says how many went
+# each way (alone.rb).
 module Mutation
   # The mutineer release every run uses. Exact: a mutant's id, which an
   # ignore entry names, can shift between releases.
@@ -56,14 +69,24 @@ module Mutation
 
   module_function
 
-  # Runs one request from the command line.
+  # Runs one request from the command line: one gem, or with a ref and no
+  # gem what the change owes (owed.rb), in the tree of the run, which it
+  # holds meanwhile (Tree.occupy).
   #
   # @param argv [Array<String>]
-  # @return [Integer] the exit status
+  # @return [Integer] the exit status, 2 when another process holds the tree
   def run(argv)
     request = parse(argv)
-    return unnamed(request) if request.gem.nil?
+    return fail_with(USAGE) if request.gem.nil? && request.since.nil?
 
+    Tree.occupy(request, "bin/mutation #{argv.join(" ")}") { request.gem ? measure(request) : Owed.settle(request) }
+  end
+
+  # Runs one gem.
+  #
+  # @param request [Request] with a gem
+  # @return [Integer] the exit status
+  def measure(request)
     dir = directory(request)
     return fail_with("no such gem: #{request.gem}") unless File.directory?(dir)
 
@@ -74,28 +97,25 @@ module Mutation
     conclude(request, dir, report, lost)
   end
 
-  # No gem named: with a ref, what the change owes (owed.rb); else how to ask.
-  #
-  # @param request [Request]
-  # @return [Integer] the exit status
-  def unnamed(request)
-    request.since ? Owed.settle(request) : fail_with(USAGE)
-  end
-
   # @param request [Request]
   # @return [String] the gem's directory, in this tree or in the tree of the run
   def directory(request)
     File.join(request.here ? ROOT : Tree.prepare(request.gem), "gems", request.gem)
   end
 
+  # Reads the run's report and says what it means. A held run that measured
+  # what it says and left mutants not killed judges them again first
+  # (alone.rb), and is read from the two merged.
+  #
   # @param request [Request]
   # @param dir [String] the gem's directory
   # @param report [String] the report's path
   # @param unlocked [Array<String>] the gems the run took out of the gem's lock
   # @return [Integer] the exit status
   def conclude(request, dir, report, unlocked)
-    verdict = Reading.judge(JSON.parse(File.read(report)), held: request.held?, dropped: Reading.dropped(dir),
-                                                           unlocked: unlocked)
+    dropped = Reading.dropped(dir)
+    judged = Alone.judge(request, dir, report, dropped: dropped, unlocked: unlocked)
+    verdict = Reading.judge(judged, held: request.held?, dropped: dropped, unlocked: unlocked)
     puts "#{request.gem}: #{verdict.lines.join("\n")}", "report: #{report}"
     verdict.status
   end
@@ -128,9 +148,9 @@ module Mutation
   # @param dir [String] the gem's directory
   # @param request [Request]
   # @param settings [Settings::Gem]
+  # @param report [String] where the report goes
   # @return [String, nil] the report's path, when one was written
-  def mutate(dir, request, settings)
-    report = File.join(dir, ".mutineer", "report.json")
+  def mutate(dir, request, settings, report: File.join(dir, ".mutineer", "report.json"))
     FileUtils.mkdir_p(File.dirname(report))
     FileUtils.rm_f(report)
     sources = sources(dir, request, settings)

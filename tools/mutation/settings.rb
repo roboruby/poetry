@@ -28,13 +28,17 @@ module Mutation
     end
 
     # Writes the gem's settings where mutineer reads them, and removes a
-    # copy left by an earlier run when the gem has none now.
+    # copy left by an earlier run when the gem has none now. A second
+    # judgement of a run's survivors (alone.rb) gives ignore entries of its
+    # own, which take the place of the gem's.
     #
     # @param gem [String]
     # @param dir [String] the gem's directory in the tree of the run
+    # @param ignore [Array<Hash>, nil] ignore entries in the place of the gem's
     # @return [Gem]
-    def install(gem, dir)
+    def install(gem, dir, ignore: nil)
       own = read(gem)
+      own["ignore"] = ignore if ignore
       guarded, copied = %w[guarded copied].map { |key| Array(own.delete(key)) }
       spell_out_the_rest(Array(own["tests"]), dir)
       target = File.join(dir, ".mutineer.yml")
