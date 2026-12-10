@@ -6,15 +6,16 @@ module Mutation
   # nine survivors of one guarded run of poetry-ui, a run of their file
   # alone killed eight. So when a run of changed lines or of guarded files
   # ends with survivors or timeouts, mutineer judges just those mutants once
-  # more: in a run of only their files, with every other mutant of those
-  # files ignored by its id, with few workers, and with a coverage cache of
-  # its own, so the cache of the run stays as it was. A mutant fails the run
-  # only if that run does not kill it either.
+  # more: in a run of only their files and of the tests that ran a line of
+  # them, with every other mutant of those files ignored by its id, with few
+  # workers, and with a coverage cache of its own, so the cache of the run
+  # stays as it was. A mutant fails the run only if that run does not kill
+  # it either.
   #
-  # The run's report is then the two merged: what the second run killed is
-  # counted as killed, and a `rejudged` entry names each mutant judged again
-  # and how it ended. The first report is kept beside it (FIRST), and the
-  # second in the cache of its own (CACHE).
+  # The run's report is then the two merged (merge.rb): what the second run
+  # killed is counted as killed, and a `rejudged` entry names each mutant
+  # judged again and how it ended. The first report is kept beside it
+  # (FIRST), and the second in the cache of its own (CACHE).
   module Alone
     # Workers of the second run: few, so it does not load the machine as the
     # run did, and more than one, so a long list of mutants still ends.
@@ -73,7 +74,7 @@ module Mutation
            "#{JOBS} jobs, in #{files.join(", ")}"
       second = nil
       lost = Tree.lock_lost(dir) { second = rerun(request, dir, files, others(first, files)) }
-      merge(first, second && JSON.parse(File.read(second)), files: files, failure: failure(second, lost))
+      Merge.reports(first, second && JSON.parse(File.read(second)), files: files, failure: failure(second, lost))
     end
 
     # The second run: the run's request narrowed to the files, with its own
@@ -89,9 +90,24 @@ module Mutation
       settings = Settings.install(request.gem, dir, ignore: ignore)
       extra = [*request.extra, "--jobs", JOBS.to_s, "--cache-dir", CACHE]
       alone = Request.new(request.gem, files, request.since, false, request.here, extra)
-      Mutation.mutate(dir, alone, settings, report: File.join(dir, CACHE, "report.json"))
+      Mutation.mutate(dir, alone, settings, report: File.join(dir, CACHE, "report.json"), judges: judges(dir, files))
     ensure
       Settings.install(request.gem, dir)
+    end
+
+    # The tests of the second run: the ones that ran a line of the files in
+    # the run, read from the run's coverage cache. A mutant is judged by the
+    # tests that ran its line, so the second run needs no other, and
+    # captures only these.
+    #
+    # @param dir [String]
+    # @param files [Array<String>]
+    # @return [Array<String>, nil] flags for mutineer, or nil, for the run's own tests, when the cache names none
+    def judges(dir, files)
+      cache = File.join(dir, ".mutineer", "coverage.json")
+      map = File.exist?(cache) ? JSON.parse(File.read(cache)).fetch("map", {}) : {}
+      tests = map.select { |line, _| files.include?(line.sub(/:\d+\z/, "")) }.values.flatten.uniq.sort
+      tests.flat_map { |test| ["--test", test] } unless tests.empty?
     end
 
     # @param second [String, nil] the second run's report
@@ -130,89 +146,6 @@ module Mutation
     # @return [Array<Hash>] every mutant of the report in those files
     def within(report, files)
       LISTS.flat_map { |key| report.fetch(key, []) }.select { |row| files.include?(row["file"]) }
-    end
-
-    # Merges the second run into the first: a mutant the second run killed
-    # is killed, and every other stands as the first run left it.
-    #
-    # @param first [Hash] the run's report
-    # @param second [Hash, nil] the second run's report, nil when it wrote none
-    # @param files [Array<String>] the files judged again
-    # @param failure [String, nil] why the second run's kills are not trusted
-    # @return [Hash] the first report, with what the second killed killed and a `rejudged` entry
-    def merge(first, second, files:, failure: nil)
-      said = failure ? {} : outcomes(second)
-      rows = unsettled(first).map do |row|
-        row.slice("id", "file", "line", "operator", "was").merge("alone" => said.fetch(row["id"], "not judged"))
-      end
-      merged = Marshal.load(Marshal.dump(first))
-      cleared = rows.select { |row| row["alone"] == "killed" }
-      settle(merged, cleared, second) if cleared.any?
-      merged.merge("rejudged" => { "jobs" => JOBS, "files" => files, "failure" => failure, "mutants" => rows })
-    end
-
-    # @param second [Hash, nil] the second run's report
-    # @return [Hash{String => String}] what it says of each mutant it judged, by id
-    def outcomes(second)
-      return {} unless second
-
-      plain = { "killed" => "killed", "survivors" => "survived" }.flat_map do |key, said|
-        second.fetch(key, []).map { |row| [row["id"], said] }
-      end
-      late = second.fetch("no_verdict", []).map do |row|
-        [row["id"], row["status"] == "timeout" ? "timed out" : "errored"]
-      end
-      (plain + late).to_h
-    end
-
-    # Counts the mutants the second run killed as killed: in the lists, then
-    # in the summary and their files' rows.
-    #
-    # @param merged [Hash] the report being merged, changed in place
-    # @param cleared [Array<Hash>] the mutants the second run killed
-    # @param second [Hash] the second run's report
-    # @return [void]
-    def settle(merged, cleared, second)
-      ids = cleared.map { |row| row["id"] }
-      %w[survivors no_verdict].each { |key| merged[key] = Array(merged[key]) - of(merged[key], ids) }
-      merged["killed"] = Array(merged["killed"]) + of(second["killed"], ids)
-      recount(merged, cleared)
-    end
-
-    # @param rows [Array<Hash>, nil] a list of a report
-    # @param ids [Array<String>]
-    # @return [Array<Hash>] its rows of those mutants
-    def of(rows, ids)
-      Array(rows).select { |row| ids.include?(row["id"]) }
-    end
-
-    # @param merged [Hash] the report being merged, changed in place
-    # @param cleared [Array<Hash>] the mutants the second run killed
-    # @return [void]
-    def recount(merged, cleared)
-      count(merged.fetch("summary"), cleared)
-      cleared.group_by { |row| row["file"] }.each do |file, rows|
-        count(Array(merged["per_source"]).find { |source| source["file"] == file }, rows)
-      end
-    end
-
-    # @param tally [Hash, nil] the summary or one file's row, changed in place
-    # @param rows [Array<Hash>] mutants now killed
-    # @return [void]
-    def count(tally, rows)
-      return unless tally
-
-      late = rows.count { |row| row["was"] == "timed out" }
-      tally["killed"] += rows.size
-      tally["survived"] -= rows.size - late
-      %w[timeout no_verdict].each { |key| tally[key] -= late if tally[key].is_a?(Integer) }
-      tally["score"] = score(tally)
-    end
-
-    # @param tally [Hash]
-    # @return [Float] the share of the mutants a test reached that were killed, as mutineer gives it
-    def score(tally)
-      (tally["killed"] * 100.0 / (tally["killed"] + tally["survived"])).round(1)
     end
   end
 end

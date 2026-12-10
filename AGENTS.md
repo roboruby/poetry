@@ -160,7 +160,8 @@ tests and gates; read the gem's file before working in it.
   has the shared settings and why; the runner's own decisions are tested
   in `test/mutation_test.rb`, `test/mutation_settings_test.rb`,
   `test/mutation_reading_test.rb`, `test/mutation_owed_test.rb`,
-  `test/mutation_tree_test.rb` and `test/mutation_alone_test.rb`.
+  `test/mutation_tree_test.rb`, `test/mutation_alone_test.rb` and
+  `test/mutation_merge_test.rb`.
 
 ## Releases
 

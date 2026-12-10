@@ -4,6 +4,7 @@ require "fileutils"
 require "json"
 require "tmpdir"
 require_relative "alone"
+require_relative "merge"
 require_relative "owed"
 require_relative "reading"
 require_relative "settings"
@@ -149,14 +150,15 @@ module Mutation
   # @param request [Request]
   # @param settings [Settings::Gem]
   # @param report [String] where the report goes
+  # @param judges [Array<String>, nil] flags naming the tests, in the place of the gem's own (#tests)
   # @return [String, nil] the report's path, when one was written
-  def mutate(dir, request, settings, report: File.join(dir, ".mutineer", "report.json"))
+  def mutate(dir, request, settings, report: File.join(dir, ".mutineer", "report.json"), judges: nil)
     FileUtils.mkdir_p(File.dirname(report))
     FileUtils.rm_f(report)
     sources = sources(dir, request, settings)
     env = { "RAILS_ENV" => "test", "COVERAGE" => "0", "POETRY_MUTATION_SOURCES" => files(dir, sources),
             "BUNDLE_GEMFILE" => nil, "BUNDLE_LOCKFILE" => nil, "RUBYOPT" => nil, "RUBYLIB" => nil }
-    system(env, *command(sources, request, report), *tests(dir, request, settings), chdir: dir)
+    system(env, *command(sources, request, report), *(judges || tests(dir, request, settings)), chdir: dir)
     report if File.exist?(report)
   end
 
