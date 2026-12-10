@@ -524,11 +524,17 @@ the dialog's 16 px padding below it, and Dialog and Alert Dialog were 16 px
 taller than Chrome's (a picture of another size fails the size check;
 its pixels are compared only where the two overlap). Rebuilt in all 19
 files, no conflicts: those six pictures are Chrome's size, their scores
-within 0.03, because the overlap had not changed. Most of what is left in
-them (66 to 75%) is the footer's `-mx-4`, still lost: one child among
-several bleeding sideways would need its siblings held in by frames of
-their own, so the footer is 32 px narrower and its right-aligned buttons
-sit 16 px left of Chrome's. The closed Sidebar's group label, slid up out
+within 0.03, because the overlap had not changed. Most of what was left in
+them (66 to 75%) was the footer's `-mx-4`: the footer 32 px narrower, its
+right-aligned buttons 16 px left of Chrome's. So a stack's first or last
+child stretched past the content box on its sides, alone, takes the side
+padding too (`hold_in`), and the children on the other side of it are
+gathered into a frame the compiler makes, named `inset`, its padding what
+was given, with that padding's spacing variables (`inset_frame`; a spacer
+between them and the held child stays outside). A separator bleeding
+mid-list (the menus' `-mx-1`) holds nothing in. Only Nova's dialogs reach
+it: in both files their 6 pictures went from 5.0-8.1% to 2.8-3.9%, none
+worse. The closed Sidebar's group label, slid up out
 of sight (`-mt-8`, opacity 0), takes the group's 8 px top padding and 24 px
 more it cannot give; that Sidebar is off-canvas but for a sliver, 0.01
 worse in 14 files.

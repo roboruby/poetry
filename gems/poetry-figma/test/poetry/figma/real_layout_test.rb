@@ -260,6 +260,33 @@ class RealLayoutTest < Minitest::Test
     assert_equal [[16.0, 0.0], [16.0, 16.0]], padding
   end
 
+  # The footer bleeds into the sides too (-mx-4): the side padding gives way, and the header is held in by
+  # a frame whose padding is what was given, so the footer spans the dialog as in Chrome and the header
+  # stays put. A separator bleeding mid-list (a menu's -mx-1) holds nothing in.
+  def test_a_stacks_end_child_bleeding_sideways_takes_the_side_padding_and_the_rest_is_held_in
+    stack = { "display" => "grid", "gridTemplateColumns" => "352px", "rowGap" => "16px", "paddingTop" => "16px",
+              "paddingRight" => "16px", "paddingBottom" => "16px", "paddingLeft" => "16px" }
+    bleed = { "marginLeft" => "-16px", "marginRight" => "-16px", "marginBottom" => "-16px" }
+    header = el("div", { "x" => 16, "y" => 16, "w" => 352, "h" => 44 })
+    footer = el("div", { "y" => 76, "w" => 384, "h" => 65 }, style: bleed)
+    built = compile(el("div", { "w" => 384, "h" => 141 }, style: stack, children: [header, footer]))
+    inset = built["children"].first
+
+    assert_equal [16.0, 0.0, 0.0, 0.0], built.dig("layout", "padding").values_at("t", "r", "b", "l")
+    held = [inset["name"], inset["children"].length, inset.dig("layout", "padding").values_at("l", "r")]
+
+    assert_equal ["inset", 1, [16.0, 16.0]], held
+
+    separator = el("div", { "x" => 12, "y" => 36, "w" => 136, "h" => 1 },
+                   style: { "marginLeft" => "-4px", "marginRight" => "-4px" })
+    items = [16, 41].map { |y| el("div", { "x" => 16, "y" => y, "w" => 128 }) }.insert(1, separator)
+    list = stack.merge("gridTemplateColumns" => "128px")
+    menu = compile(el("div", { "w" => 160, "h" => 77 }, style: list, children: items))
+
+    assert_equal [16.0, 16.0, false], [*menu.dig("layout", "padding").values_at("l", "r"),
+                                       menu["children"].any? { it["name"] == "inset" }]
+  end
+
   # Tags as wide as their fit-content group, on one line: Figma draws each hugging text a whole pixel
   # wide, so the row and the group it fills widen by that much, and the last tag stays on the line.
   def test_a_wrapping_row_chrome_fills_to_the_pixel_widens_by_its_texts_rounding

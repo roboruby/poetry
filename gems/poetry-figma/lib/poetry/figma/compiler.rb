@@ -280,6 +280,7 @@ module Poetry
         gaps = layout.delete("gaps") || measured_gaps(el, shown, layout)
         edges = layout.delete("edges")
         bleed = layout.delete("bleed")
+        hold = layout.delete("hold")
         child_ctx = { mode: layout["mode"], parent: el, stretch: layout.delete("stretch"), grid: layout["grid"],
                       flow: layout.delete("flow"), wrap: layout["wrap"], parent_sizing: frame["sizing"],
                       all_grow: all_grow?(shown), primary: layout["primary"], counter: layout["counter"],
@@ -315,10 +316,13 @@ module Poetry
           end
           node
         end
+        at = hold && kids.index { |kid| kid.equal?(hold["kid"]) }
+        held = at && frame["children"][at]
         wrap_side_margins(frame, kids, el) if layout["mode"] == "VERTICAL"
         place_bleeding(frame, bleed)
         add_spacers(frame, kids, gaps, layout) if gaps
         add_edge_spacers(frame, edges, layout) if edges
+        inset_frame(frame, el, held, hold, layout) if held
         keep_filling_children(frame)
         keep_filling_cells(frame)
         stretch_lone_row(frame)
@@ -767,7 +771,46 @@ module Poetry
 
             give_way(layout, side, -offset)
           end
+        hold_in(el, flow, layout)
         layout
+      end
+
+      # A stack's first or last child stretched past the content box on its sides, alone (Nova's dialog
+      # footer, -mx-4, its tint reaching the dialog's edges): the side padding gives way to it, and the
+      # children on the other side of it are held in by a frame the compiler makes (`inset_frame`), its
+      # padding what was given, so they stay where Chrome drew them. Nova's footer had been 32 px narrower,
+      # its right-aligned buttons 16 px left of Chrome's.
+      def hold_in(el, flow, layout)
+        return if flow.length < 2
+
+        bleeds = flow.map { |kid| side_bleed(el, kid) }
+        ends = [0, flow.length - 1].select { |index| bleeds[index].values.any?(&:positive?) }
+        return unless ends.length == 1
+
+        index = ends.first
+        return if bleeds.each_with_index.any? { |bleed, other| other != index && bleed.values.any?(&:positive?) }
+
+        bleed = bleeds[index]
+        pad = layout["padding"]
+        left, right = content_box(el)
+        return unless (flow[index].dig("rect", "w").to_f - (right - left) - bleed.values.sum).abs < 0.5
+        return unless bleed.all? { |side, give| give <= pad[side].to_f + 0.5 }
+
+        given = bleed.select { |_, give| give.positive? }
+        vars = pad["vars"]&.slice(*given.keys)
+        given.each { |side, give| give_way(layout, side, give) }
+        layout["hold"] = { "kid" => flow[index], "padding" => bleed, "vars" => vars }
+      end
+
+      # How far a child reaches past its parent's content box on each side by a negative margin.
+      def side_bleed(el, kid)
+        left, right = content_box(el)
+        rect = kid["rect"]
+        { "l" => ["marginLeft", left - rect["x"].to_f],
+          "r" => ["marginRight", rect["x"].to_f + rect["w"].to_f - right] }
+          .transform_values do |(margin, past)|
+            kid["kind"] == "element" && px(kid.dig("style", margin)).to_f.negative? && past > 0.5 ? past.round(2) : 0
+          end
       end
 
       # The padding on one side gives way to a child bleeding into it, as far as it can; what it cannot
@@ -1004,6 +1047,42 @@ module Poetry
           "layout" => { "mode" => "VERTICAL", "primary" => "MIN", "counter" => "MIN", "gap" => { "value" => 0 },
                         "padding" => { "t" => 0, "r" => right, "b" => 0, "l" => left } },
           "children" => [node] }
+      end
+
+      # The children on the other side of a stack's held end child (`hold_in`), gathered into a frame held
+      # in by what the side padding gave, laid out as the stack laid them out. The spacer between them and
+      # the held child stays outside, and what sits out of auto layout stays where it was.
+      def inset_frame(frame, el, held, hold, layout)
+        children = frame["children"]
+        at = children.index { |child| child.equal?(held) }
+        flow = children.each_index.reject { |index| children[index]["absolute"] }
+        return unless at && [flow.first, flow.last].include?(at)
+
+        run = at == flow.last ? flow.select { |index| index < at } : flow.select { |index| index > at }
+        beside = at == flow.last ? run.last : run.first
+        run.delete(beside) if beside && children[beside]["name"] == "spacer"
+        return if run.empty?
+
+        items = run.map { |index| children[index] }
+        shown = items.reject { |node| node["visible"] == false }
+        # Positions are still the root's (`relativize` comes last): the frame spans the content box and
+        # what the padding gave.
+        left, right = content_box(el)
+        left -= hold.dig("padding", "l")
+        right += hold.dig("padding", "r")
+        gap = layout["gap"]&.dup || { "value" => 0 }
+        padding = { "t" => 0, "r" => hold.dig("padding", "r"), "b" => 0, "l" => hold.dig("padding", "l") }
+        padding["vars"] = hold["vars"] if hold["vars"]&.any?
+        inset = { "type" => "FRAME", "name" => "inset", "x" => left.round(2),
+                  "y" => items.map { |node| node["y"].to_f }.min, "w" => (right - left).round(2),
+                  "h" => (shown.sum { |node| node_height(node) } +
+                          (gap["value"].to_f * [shown.length - 1, 0].max)).round(2),
+                  "sizing" => { "h" => "FILL", "v" => "HUG" }, "fills" => [], "clips" => false,
+                  "layout" => { "mode" => "VERTICAL", "primary" => "MIN", "counter" => layout["counter"] || "MIN",
+                                "gap" => gap, "padding" => padding },
+                  "children" => items }
+        frame["children"] = children.each_with_index.reject { |_, index| run.include?(index) }.map(&:first)
+        frame["children"].insert(run.first, inset)
       end
 
       # An alignment keyword without its overflow guard (Tailwind's items-end-safe is
