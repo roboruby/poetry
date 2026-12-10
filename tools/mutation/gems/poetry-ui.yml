@@ -863,6 +863,69 @@ ignore:
       empty fallback for a registry with no blocks: the registry the gem
       ships lists its blocks (as d3feaffec563), so the fallback is never
       reached.
+  - id: ebb549aee9d8
+    reason: >-
+      lib/generators/poetry/editor_choice.rb, remembered_editors walks the
+      remembered names in place of turning each into a string; a manifest
+      YAML.safe_load_file reads holds strings, numbers, booleans, nil and
+      dates, and only a string names an editor, so what is kept of EDITORS
+      is the same.
+  - id: e37ef1ec65b6
+    reason: >-
+      lib/generators/poetry/editor_choice.rb, manifest_data gives data true
+      in place of nil where there is no manifest; data is read only through
+      data.is_a?(Hash), which true fails as nil does.
+  - id: 099667c6676e
+    reason: >-
+      lib/generators/poetry/agents_section.rb, agents_component_counts
+      names the blocks whatever their count; the registry the gem ships
+      lists its blocks (as d3feaffec563), so the count is never 0.
+  - id: a46b318c5e9e
+    reason: >-
+      lib/generators/poetry/agents_section.rb, agents_component_counts asks
+      the block count positive? without the safe navigation; the count is
+      nil only for a root with no registry, and the gem's own root ships
+      config/component_registry.yml.
+  - id: b03c63d7e4d4
+    reason: >-
+      lib/generators/poetry/agents_section.rb, agents_registry_size answers
+      true in place of nil for a root with no registry file; every root it
+      is given has one: the gem's own, and those Registry.roots and
+      Registry.gem_roots list, which they keep only where published_at?
+      read the file.
+  - id: 4e80b372ba02
+    reason: >-
+      lib/generators/poetry/agents_section.rb, agents_component_counts
+      takes Rails.root as the sign of a booted app without asking first
+      whether Rails is defined; the two differ only in a process with no
+      Rails, and poetry-ui's tests run inside its dummy app.
+  - id: 2e3fc4af7aa9
+    reason: >-
+      lib/generators/poetry/agents_section.rb, agents_component_counts
+      reads the bundle's registry roots in place of the booted app's; in
+      poetry-ui's test process both list poetry-ui's own root alone, besides
+      the app's (Registry.roots against Registry.gem_roots(app_root:
+      Rails.root.to_s) there), so the counts match.
+  - id: ae8c8a02271f
+    reason: >-
+      lib/generators/poetry/agents_section.rb, agents_registry_size reads a
+      root's registry without asking whether the file is there; every root
+      it is given has one (as b03c63d7e4d4). install_and_add_test.rb passes
+      whole with this mutant loaded over the method; a run had counted it
+      killed when that file failed under load.
+  - id: d0a1fb9f4841
+    reason: >-
+      lib/generators/poetry/agents_section.rb, agents_registry_size without
+      its guard for a root with no registry file: the same change as
+      ae8c8a02271f, which every root it is given leaves unseen.
+  - id: 3f7afbac217f
+    reason: >-
+      lib/generators/poetry/editor_choice.rb, editor_choice's fallback
+      message says "none" for every fallback.
+      test_none_is_remembered_when_it_is_said_and_not_when_it_is_only_the_fallback
+      in editor_generator_test.rb fails on it (loaded over the method by
+      hand), but the line continues a statement from the line before, line
+      coverage records no run of it, and the run pairs other tests with it.
 
 # Which tests may judge each source. The gem's 144 test files take about
 # twelve minutes to map before the first mutant; a source runs with the

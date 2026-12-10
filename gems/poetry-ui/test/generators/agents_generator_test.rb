@@ -29,6 +29,7 @@ module Poetry
         assert_match(/poetry:block/, content, "blocks are part of the documented workflow")
         assert_match(/describe_block/, content, "the boot-free block path is named")
         assert_match(/\+ \d+ blocks\)/, content, "the block count derives from the registry")
+        refute_match(/app components/, content, "an app without a registry of its own adds no count")
       end
     end
 
@@ -79,6 +80,55 @@ module Poetry
 
       assert_equal first, second
       assert_equal 1, second.scan(SECTION_SPAN).size
+    end
+
+    TWO_COMPONENTS = "components:\n  invoice_card: {}\n  ledger_row: {}\n"
+
+    def write_registry(yaml)
+      path = File.join(destination_root, "config/component_registry.yml")
+      FileUtils.mkdir_p(File.dirname(path))
+      File.write(path, yaml)
+    end
+
+    # Rails.root as the app's for the block; nil is no app booted.
+    def as_the_app_root(root)
+      booted = Rails.method(:root)
+      Rails.define_singleton_method(:root) { root }
+      yield
+    ensure
+      Rails.define_singleton_method(:root, booted)
+    end
+
+    # The app's own registry, once bin/rails poetry:registry has written it,
+    # is counted apart from the gems'; one that lists no components adds
+    # none.
+    def test_an_app_that_publishes_its_registry_has_its_components_counted_apart
+      app = Pathname.new(destination_root)
+      write_registry TWO_COMPONENTS
+      as_the_app_root(app) { run_generator }
+
+      assert_file "AGENTS.md" do |content|
+        assert_match(/\(\d+ components \+ 2 app components \+ \d+ blocks\)/, content)
+      end
+
+      write_registry "blocks: {}\n"
+      as_the_app_root(app) { run_generator }
+
+      assert_file "AGENTS.md" do |content|
+        assert_match(/\(\d+ components \+ \d+ blocks\)/, content)
+      end
+    end
+
+    # With no app booted (the MCP server sends this text before any boot)
+    # the roots are the bundle's, and the app is where the caller says.
+    def test_with_no_app_booted_the_app_is_where_the_caller_says
+      write_registry TWO_COMPONENTS
+      app = destination_root
+      section = Object.new.extend(Generators::AgentsSection)
+      section.define_singleton_method(:agents_app_root) { app }
+      text = as_the_app_root(nil) { section.agents_section }
+
+      assert_match(/\(\d+ components \+ 2 app components \+ \d+ blocks\)/, text)
     end
   end
 end

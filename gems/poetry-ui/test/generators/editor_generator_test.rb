@@ -118,6 +118,57 @@ module Poetry
       assert_equal({ "components" => { "button" => { "version" => 1 } }, "editors" => %w[claude cursor] }, manifest)
     end
 
+    def test_names_are_read_in_any_case_and_with_spaces_after_the_commas
+      output = run_generator ["--editor", "Claude, Cursor"]
+
+      assert_includes output, "claude, cursor (--editor)"
+    end
+
+    def test_all_wires_every_editor_and_is_remembered_as_their_names
+      output = run_generator %w[--editor all]
+
+      assert_includes output, "claude, cursor, vscode, codex, gemini, opencode (--editor)"
+      assert_equal Poetry::Generators::EditorChoice::EDITORS, manifest["editors"]
+    end
+
+    def test_vscode_is_found_by_the_terminal_it_runs
+      Poetry::Generators::EditorChoice.environment = { "TERM_PROGRAM" => "vscode" }
+      output = run_generator
+
+      assert_includes output, "vscode (found: vscode by TERM_PROGRAM)"
+    end
+
+    # Where no test names an environment, the generator reads its own shell.
+    def test_the_shell_is_read_where_no_test_names_another
+      Poetry::Generators::EditorChoice.environment = nil
+      held = ENV.fetch("GEMINI_CLI", nil)
+      ENV["GEMINI_CLI"] = "1"
+      output = run_generator
+
+      assert_includes output, "gemini by GEMINI_CLI"
+    ensure
+      ENV["GEMINI_CLI"] = held
+    end
+
+    # A run whose choice is already written down leaves the manifest as it
+    # is, its comments with it.
+    def test_a_manifest_that_already_holds_the_choice_is_left_as_written
+      written = "# the editors we use\neditors:\n- cursor\n"
+      write_file "config/poetry_components.yml", written
+      run_generator %w[--editor cursor]
+
+      assert_equal written, File.read(File.join(destination_root, "config/poetry_components.yml"))
+    end
+
+    def test_a_new_choice_is_written_over_the_last_without_asking
+      run_generator %w[--editor cursor]
+      output = Timeout.timeout(30) { run_generator %w[--editor codex] }
+
+      assert_match(%r{force\s+config/poetry_components\.yml}, output)
+      refute_match(/conflict/, output)
+      assert_equal %w[codex], manifest["editors"]
+    end
+
     # $stdin and $stdout as a terminal's, for the block.
     def as_if_at_a_terminal
       ios = [$stdin, $stdout]
@@ -125,6 +176,15 @@ module Poetry
       yield
     ensure
       ios&.each { |io| io.singleton_class.send(:remove_method, :tty?) }
+    end
+
+    # $stdin and $stdout as a terminal's or not, each as named, for the block.
+    def with_terminals(stdin:, stdout:)
+      ios = { $stdin => stdin, $stdout => stdout }
+      ios.each { |io, tty| io.define_singleton_method(:tty?) { tty } }
+      yield
+    ensure
+      ios&.each_key { |io| io.singleton_class.send(:remove_method, :tty?) }
     end
 
     def read_json(relative)
@@ -322,6 +382,23 @@ module Poetry
       assert_equal 1, asked.size
       assert_includes output, "cursor, claude (your answer)"
       assert_equal %w[cursor claude], manifest["editors"]
+    end
+
+    # Only a person is asked: input and output both a terminal's, and a run
+    # not told to be quiet.
+    def test_nobody_is_asked_without_a_terminal_both_ways_or_in_a_quiet_run
+      [[true, false, {}], [false, true, {}], [true, true, { quiet: true }]].each do |stdin, stdout, options|
+        prepare_destination
+        generator = Poetry::EditorGenerator.new([], options, destination_root: destination_root)
+        asked = []
+        generator.define_singleton_method(:ask) do |question, **|
+          asked << question
+          "cursor"
+        end
+        capture(:stdout) { with_terminals(stdin: stdin, stdout: stdout) { generator.invoke_all } }
+
+        assert_empty asked, "asked with stdin #{stdin}, stdout #{stdout} and #{options}"
+      end
     end
 
     def test_writes_a_herb_config_unless_the_app_has_one
