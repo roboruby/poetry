@@ -19,6 +19,28 @@ module Poetry
     setup { Poetry::Generators::EditorChoice.environment = {} }
     teardown { Poetry::Generators::EditorChoice.environment = nil }
 
+    # Each install builds the agent skills it writes from the registries,
+    # most of an install's time, and nearly every test here runs one. These
+    # tests read what an install does with the skills, so within this class
+    # the text is built once per process for each set of registries: the
+    # same text, from the same inputs.
+    module SkillsOnce
+      def skill_files(host_registry: nil)
+        return super unless InstallGeneratorTest.skills_once
+
+        key = [host_registry, charts_registry, motion_registry, island_registry].map { |held| Marshal.dump(held) }
+        (@skills_once ||= {})[key] ||= super
+      end
+    end
+    Poetry::Ui.singleton_class.prepend(SkillsOnce)
+
+    class << self
+      # Whether one of this class's tests is running.
+      attr_accessor :skills_once
+    end
+    setup { InstallGeneratorTest.skills_once = true }
+    teardown { InstallGeneratorTest.skills_once = false }
+
     def manifest
       YAML.safe_load_file(File.join(destination_root, "config/poetry_components.yml"))
     end
@@ -719,7 +741,9 @@ module Poetry
     CHARTS_CSS_MARKER = "@keyframes poetry-chart-line-draw"
 
     def with_charts_stub
-      root = Pathname.new(File.expand_path("../tmp/charts-stub", __dir__))
+      # A folder per process: workers running this at once would otherwise
+      # write the stylesheet while another reads it.
+      root = Pathname.new(File.expand_path("../tmp/charts-stub/process-#{Process.pid}", __dir__))
       FileUtils.mkdir_p(root.join("app/assets/stylesheets"))
       FileUtils.mkdir_p(root.join("themes"))
       root.join("app/assets/stylesheets/poetry-charts.css")
@@ -734,6 +758,7 @@ module Poetry
       yield
     ensure
       Poetry.send(:remove_const, :Charts) if Poetry.const_defined?(:Charts, false)
+      FileUtils.rm_rf(root) if root
     end
 
     # The charts and motion stylesheets installed with their gems gone from
@@ -803,7 +828,9 @@ module Poetry
     MOTION_CSS_MARKER = "--motion-duration-fast: 150ms;"
 
     def with_motion_stub
-      root = Pathname.new(File.expand_path("../tmp/motion-stub", __dir__))
+      # A folder per process: workers running this at once would otherwise
+      # write the stylesheet while another reads it.
+      root = Pathname.new(File.expand_path("../tmp/motion-stub/process-#{Process.pid}", __dir__))
       FileUtils.mkdir_p(root.join("app/assets/stylesheets"))
       root.join("app/assets/stylesheets/poetry-motion.css").write(":root { #{MOTION_CSS_MARKER} }\n")
 
@@ -815,6 +842,7 @@ module Poetry
       yield
     ensure
       Poetry.send(:remove_const, :Motion) if Poetry.const_defined?(:Motion, false)
+      FileUtils.rm_rf(root) if root
     end
 
     def test_motion_flag_copies_the_tokens_and_registers_once
