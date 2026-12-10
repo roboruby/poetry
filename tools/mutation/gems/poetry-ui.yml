@@ -99,6 +99,10 @@ guarded:
   - app/helpers/poetry/ui/form_builder/type_inference.rb
   - app/helpers/poetry/ui/optimistic_form_builder.rb
   - app/helpers/poetry/ui/toast_stream_actions.rb
+  - lib/generators/poetry/add/add_generator.rb
+  - lib/generators/poetry/block/block_generator.rb
+  - lib/generators/poetry/diff/diff_generator.rb
+  - lib/generators/poetry/pagination/pagination_generator.rb
   - lib/generators/poetry/scaffold_templates/scaffold_templates_generator.rb
   - lib/poetry/ui.rb
   - lib/poetry/ui/addresses.rb
@@ -1014,9 +1018,12 @@ tests:
       - test/generators/scaffold_templates_test.rb
   # The other generators, judged by the generator tests alone. Those build
   # no app, each writes into a folder, but a mutant of a step most of them
-  # reach waits on all of them: judged alone (2026-12-09, six jobs), eight
-  # generators took three hours, 261 mutants past the two-minute limit. They
-  # stay out of the guard.
+  # reach waits on all of them: install_and_add_test.rb runs an install in
+  # each test, about a minute a file. Judged a file at a time (2026-12-10,
+  # four jobs), add and block took 4 minutes, diff 3 and pagination under
+  # one, and those four are guarded; agents_section took 12, editor_choice
+  # 25, install 26 and the editor 30, and they stay out of the guard, judged
+  # alone (bin/mutation poetry-ui <file>) when they or their tests change.
   - rest: true
     sources: "lib/generators/**/*.rb"
     tests:
