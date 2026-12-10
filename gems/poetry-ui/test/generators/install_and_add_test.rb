@@ -985,7 +985,9 @@ module Poetry
       stderr = capture(:stderr) { run_generator %w[--theme nope] }
 
       assert_match(/unknown poetry theme "nope"/, stderr)
-      assert_match(/default/, stderr, "the error names the shipped themes")
+      shipped = Dir[Poetry::Ui.root.join("themes/*.css").to_s].map { |path| File.basename(path, ".css") }.sort
+
+      assert_includes stderr, "poetry-ui ships: #{shipped.join(", ")}", "the error names the shipped themes"
       assert_no_file "app/assets/tailwind/poetry/tokens.css" # nothing half-installed
     end
 
@@ -1073,6 +1075,265 @@ module Poetry
       assert_match(/poetry-charts does not ship theme "vega"/, stderr)
       assert_no_file "app/assets/tailwind/poetry/tokens.css"
       assert_no_file "app/assets/tailwind/poetry/style-charts.css"
+    end
+
+    # --- what an install says, and what a rerun leaves alone ---
+
+    # The files of a Rails app the install reads and extends.
+    def write_app_files
+      {
+        "config/routes.rb" => "Rails.application.routes.draw do\nend\n",
+        "config/importmap.rb" => %(pin "application"\n),
+        "app/javascript/application.js" => %(import "@hotwired/turbo-rails"\n),
+        "app/javascript/controllers/index.js" => %(import { application } from "controllers/application"\n),
+        ".gitignore" => "/tmp\n",
+        "config/ci.rb" => CI_FILE
+      }.each do |relative, content|
+        path = File.join(destination_root, relative)
+        FileUtils.mkdir_p(File.dirname(path))
+        File.write(path, content)
+      end
+    end
+
+    # poetry-agent stood in for: its engine constant and a root holding its
+    # stylesheet.
+    def with_agent_stub
+      Dir.mktmpdir do |gem_root|
+        FileUtils.mkdir_p(File.join(gem_root, "app/assets/stylesheets"))
+        File.write(File.join(gem_root, "app/assets/stylesheets/poetry-agent.css"), ":where(form:tool-form-active) {}\n")
+        Poetry::Agent.const_set(:Engine, Class.new)
+        Poetry::Agent.define_singleton_method(:root) { Pathname.new(gem_root) }
+        yield
+      ensure
+        Poetry::Agent.singleton_class.remove_method(:root) if Poetry::Agent.singleton_class.method_defined?(:root)
+        Poetry::Agent.send(:remove_const, :Engine) if Poetry::Agent.const_defined?(:Engine, false)
+      end
+    end
+
+    # poetry-charts, poetry-motion and poetry-agent bundled, as stubs.
+    def with_every_optional_gem(&)
+      with_charts_stub { with_motion_stub { with_agent_stub(&) } }
+    end
+
+    # Installed a second time over an app with every file it extends, the
+    # install adds nothing and says nothing of a line it would have added
+    # (Thor's own guard against a second copy prints "unchanged").
+    def test_a_second_install_adds_nothing_and_says_nothing_of_it
+      write_app_files
+      second = with_active_storage_engine do
+        with_island_engine do
+          run_generator %w[--no-preflight --skip-bundle]
+          run_generator %w[--skip-bundle]
+        end
+      end
+
+      refute_match(/^\s*(unchanged|gsub|route|conflict)\s/, second)
+      assert_match(%r{skip\s+config/ci\.rb already runs poetry:check}, second)
+    end
+
+    # The files the install vendors are poetry's: a rerun puts back every
+    # one the app edited, says so, and asks nothing.
+    def test_a_rerun_puts_back_every_vendored_file_without_asking
+      vendored = %w[tokens theme animate utilities aliases style-default reset charts style-charts motion agent]
+                 .map { |name| "app/assets/tailwind/poetry/#{name}.css" } << "app/assets/tailwind/poetry/safelist.txt"
+      with_every_optional_gem do
+        run_generator %w[--charts --motion --no-preflight --skip-bundle]
+        installed = vendored.to_h { |relative| [relative, File.read(File.join(destination_root, relative))] }
+        vendored.each { |relative| File.write(File.join(destination_root, relative), "/* edited */\n") }
+        output = Timeout.timeout(60) { run_generator %w[--skip-bundle] }
+
+        refute_match(/conflict/, output)
+        vendored.each do |relative|
+          assert_match(/force\s+#{Regexp.escape(relative)}/, output)
+          assert_equal installed[relative], File.read(File.join(destination_root, relative)), relative
+        end
+      end
+    end
+
+    # The CI answer is written when it is said and differs from the one on
+    # record, and without a word; a run that says nothing writes none, and
+    # a manifest already holding the answer is left as the app wrote it.
+    def test_the_ci_answer_is_written_only_when_said_and_changed_and_silently
+      run_generator %w[--skip-bundle]
+
+      refute manifest.key?("ci"), "nothing said, nothing written"
+
+      output = Timeout.timeout(60) { run_generator %w[--skip-ci --skip-bundle] }
+
+      assert_same false, manifest["ci"]
+      refute_match(%r{(force|conflict)\s+config/poetry_components\.yml}, output)
+      refute_match(/Overwrite/, output)
+
+      ours = "# ours\ncomponents: {}\nci: false\n"
+      File.write(File.join(destination_root, "config/poetry_components.yml"), ours)
+      run_generator %w[--skip-ci --skip-bundle]
+
+      assert_equal ours, File.read(File.join(destination_root, "config/poetry_components.yml"))
+    end
+
+    # Where the app has no controllers index or importmap, each gem's
+    # wiring says what to do by hand, and the install ends on its notes.
+    def test_an_app_without_a_controllers_index_or_importmap_is_told_what_to_wire
+      output = with_every_optional_gem do
+        with_active_storage_engine { with_island_engine { run_generator %w[--charts --motion --skip-bundle] } }
+      end
+
+      ["no app/javascript/controllers/index.js - register poetry's controllers yourself",
+       "no app/javascript/controllers/index.js - register the chart controllers yourself",
+       "no app/javascript/controllers/index.js - register the motion controllers yourself",
+       "no app/javascript/controllers/index.js - register the island controller yourself",
+       "no config/importmap.rb - serve @rails/activestorage from your bundler",
+       "no config/importmap.rb - serve your islands from your bundler",
+       "dark mode: render <%= poetry_color_scheme_script %> in your layout <head>",
+       "optimistic forms: call <%= turbo_refreshes_with(method: :morph, scroll: :preserve) %>"].each do |note|
+        assert_includes output, note
+      end
+    end
+
+    # A stylesheet installed with a gem whose module is there without a
+    # root (a partial or stubbed gem) is noted and left.
+    def test_a_gem_module_without_a_root_is_noted_and_its_stylesheet_left
+      %w[charts motion].each do |name|
+        FileUtils.mkdir_p(File.join(destination_root, "app/assets/tailwind/poetry"))
+        File.write(File.join(destination_root, "app/assets/tailwind/poetry/#{name}.css"), "/* mine */\n")
+      end
+      Poetry.const_set(:Charts, Module.new)
+      Poetry.const_set(:Motion, Module.new { const_set(:Engine, Class.new) })
+      output = run_generator %w[--skip-bundle]
+
+      assert_includes output, "poetry/charts.css is installed but poetry-charts is not in the bundle"
+      assert_includes output, "poetry/motion.css is installed but poetry-motion is not in the bundle"
+    ensure
+      Poetry.send(:remove_const, :Charts) if Poetry.const_defined?(:Charts, false)
+      Poetry.send(:remove_const, :Motion) if Poetry.const_defined?(:Motion, false)
+    end
+
+    # Over an entry that keeps preflight, with no poetry token name of the
+    # app's and no motion, the install warns of nothing.
+    def test_an_install_over_an_entry_with_preflight_warns_of_nothing
+      entry = File.join(destination_root, "app/assets/tailwind/application.css")
+      FileUtils.mkdir_p(File.dirname(entry))
+      File.write(entry, %(@import "tailwindcss";\n))
+      output = run_generator %w[--skip-bundle]
+
+      refute_match(/without poetry's reset floor/, output)
+      refute_includes output, "none of your stylesheets declare a poetry token name"
+      refute_match(/motion\.css is installed/, output)
+    end
+
+    # The theme is named when an install chooses it: the first, and one
+    # that switches; a plain rerun keeping the default names none.
+    def test_the_theme_is_named_when_it_is_chosen_and_not_when_it_is_kept
+      first = run_generator %w[--skip-bundle]
+
+      assert_match(%r{theme\s+"default" fills app/assets/tailwind/poetry/style-default\.css}, first)
+      refute_match(/^\s*theme\s/, run_generator(%w[--skip-bundle]))
+      assert_match(/theme\s+"vega" fills/, run_generator(%w[--theme vega --skip-bundle]))
+    end
+
+    # Without --charts, a charts gem that ships no such theme is no reason
+    # to refuse it.
+    def test_a_theme_the_charts_gem_lacks_is_fine_without_the_charts_flag
+      stderr = with_charts_stub { capture(:stderr) { run_generator %w[--theme vega --skip-bundle] } }
+
+      refute_match(/does not ship theme/, stderr)
+      assert_file "app/assets/tailwind/poetry/style-default.css", /vega/
+    end
+
+    # With no Action View among the loaded gems, herb is not taken to come
+    # with it.
+    def test_herb_is_added_where_action_view_is_not_among_the_loaded_gems
+      File.write(File.join(destination_root, "Gemfile"), %(gem "rails"\n))
+      real = Gem.loaded_specs.delete("actionview")
+      output = run_generator %w[--skip-bundle]
+
+      refute_match(/herb comes with Action View/, output)
+      assert_match(/gem "herb"/, File.read(File.join(destination_root, "Gemfile")))
+    ensure
+      Gem.loaded_specs["actionview"] = real
+    end
+
+    # The herb check reads past eval_gemfile lines it cannot follow (a path
+    # held in a variable, a file that is not there) and reads the default
+    # an environment variable's name comes before.
+    def test_the_herb_check_reads_past_eval_gemfile_lines_it_cannot_follow
+      File.write(File.join(destination_root, "Gemfile.shared"), %(gem "herb"\n))
+      File.write(File.join(destination_root, "Gemfile"),
+                 %(gem "rails"\neval_gemfile shared\neval_gemfile "Gemfile.gone"\n) +
+                 %(eval_gemfile ENV.fetch("SHARED_GEMFILE", "Gemfile.shared")\n))
+      output = with_action_view(herb: false) { run_generator %w[--skip-bundle] }
+
+      assert_includes output, "herb is already in the Gemfile"
+    end
+
+    # Herb is fetched by a bundle install, unless the run skips it, and
+    # then the run says what is left to do. (Rails' run_generator skips the
+    # bundle unless a test says --no-skip-bundle; a pretend run prints the
+    # command without running it.)
+    def test_herb_is_fetched_by_a_bundle_install_unless_the_run_skips_it
+      gemfile = File.join(destination_root, "Gemfile")
+      with_action_view(herb: false) do
+        File.write(gemfile, %(gem "rails"\n))
+
+        assert_includes run_generator(%w[--skip-bundle]),
+                        "run `bundle install` to fetch herb before `bin/rails poetry:check`"
+
+        prepare_destination
+        File.write(gemfile, %(gem "rails"\n))
+
+        assert_match(/run\s+bundle install/, run_generator(%w[--no-skip-bundle --pretend]))
+      end
+    end
+
+    def test_an_app_with_both_spec_and_test_folders_gets_the_check_as_a_test
+      %w[spec test].each { |folder| FileUtils.mkdir_p(File.join(destination_root, folder)) }
+      run_generator %w[--skip-bundle]
+
+      assert_file "test/poetry_check_test.rb"
+      assert_no_file "spec/poetry_check_spec.rb"
+    end
+
+    def test_a_ci_file_without_a_rails_tests_step_is_told_where_the_check_goes
+      FileUtils.mkdir_p(File.join(destination_root, "config"))
+      File.write(File.join(destination_root, "config/ci.rb"), %(CI.run do\n  step "Setup", "bin/setup"\nend\n))
+      output = run_generator %w[--skip-bundle]
+
+      assert_includes output,
+                      %(add `#{InstallGenerator::CI_STEP}` to config/ci.rb (no "Tests: Rails" step to place it by))
+    end
+
+    # poetry-agent's root without its engine is not the gem in the bundle.
+    def test_the_agent_stylesheet_waits_for_the_engine_not_a_root
+      Dir.mktmpdir do |gem_root|
+        FileUtils.mkdir_p(File.join(gem_root, "app/assets/stylesheets"))
+        File.write(File.join(gem_root, "app/assets/stylesheets/poetry-agent.css"), ":where(form:tool-form-active) {}\n")
+        Poetry::Agent.define_singleton_method(:root) { Pathname.new(gem_root) }
+        run_generator %w[--skip-bundle]
+
+        assert_no_file "app/assets/tailwind/poetry/agent.css"
+      ensure
+        Poetry::Agent.singleton_class.remove_method(:root)
+      end
+    end
+
+    # A pretend install never writes the Tailwind entry, so the reset
+    # floor's line goes before an anchor in a file that is not there.
+    def test_a_pretend_install_with_the_reset_floor_over_a_new_app_writes_nothing
+      output = run_generator %w[--no-preflight --pretend]
+
+      assert_match(%r{create\s+app/assets/tailwind/poetry/reset\.css}, output)
+      assert_no_file "app/assets/tailwind/application.css"
+      assert_no_file "app/assets/tailwind/poetry/reset.css"
+    end
+
+    # The islands folder's keep file is the app's once there.
+    def test_an_islands_keep_file_the_app_wrote_is_left_as_it_is
+      keep = File.join(destination_root, "app/javascript/islands/.keep")
+      FileUtils.mkdir_p(File.dirname(keep))
+      File.write(keep, "mine\n")
+      Timeout.timeout(60) { with_island_engine { run_generator %w[--skip-bundle] } }
+
+      assert_equal "mine\n", File.read(keep)
     end
 
     private

@@ -926,6 +926,64 @@ ignore:
       in editor_generator_test.rb fails on it (loaded over the method by
       hand), but the line continues a statement from the line before, line
       coverage records no run of it, and the run pairs other tests with it.
+  - id: cb359b28ef48
+    reason: >-
+      lib/generators/poetry/install/install_generator.rb, verify_theme_choice drops its
+      check that poetry-charts is bundled; with --charts and no such gem,
+      verify_charts_gem, the step before it, has already stopped the run.
+  - id: 43dc2a7531ee
+    reason: >-
+      lib/generators/poetry/install/install_generator.rb, generate_safelist eager-loads
+      Rails' own constants in place of the app's. A mutation run loads the
+      component classes before its tests, so Style.descendants is full
+      either way; run alone,
+      test_installs_tokens_theme_safelist_initializer_and_manifest fails on
+      the same change (c044d092a4bd, loaded over the method by hand).
+  - id: c044d092a4bd
+    reason: >-
+      lib/generators/poetry/install/install_generator.rb, generate_safelist without its
+      eager load: as 43dc2a7531ee, full only because a mutation run loads
+      the component classes before its tests; run alone,
+      test_installs_tokens_theme_safelist_initializer_and_manifest fails on
+      it (loaded over the method by hand).
+  - id: 049a356f01e4
+    reason: >-
+      lib/generators/poetry/install/install_generator.rb, action_view_ships_herb? answers
+      nil in place of false where Action View is not among the loaded gems;
+      its callers read it only as a condition, where nil is false.
+  - id: 89f4d7f7e4d1
+    reason: >-
+      lib/generators/poetry/install/install_generator.rb, gemfile_sources keeps a quoted
+      "__dir__" among the pieces of an eval_gemfile line; no spelling of the
+      line quotes __dir__ alone (it is a call, or inside "#{__dir__}/x"),
+      so the pieces are the same.
+  - id: cf260e871d02
+    reason: >-
+      lib/generators/poetry/install/install_generator.rb, check_in_ci? works its answer
+      out again on every call in place of keeping it; the manifest it may
+      write holds the answer it read, so every call answers the same.
+  - id: 03687aa011c4
+    reason: >-
+      lib/generators/poetry/install/install_generator.rb, check_in_ci? without its kept
+      answer: as cf260e871d02, worked out again it answers the same.
+  - id: a5b565608e85
+    reason: >-
+      lib/generators/poetry/install/install_generator.rb, check_in_ci? gives data true in
+      place of nil where there is no manifest; data is read only through
+      data.is_a?(Hash), which true fails as nil does.
+  - id: a072c4147481
+    reason: >-
+      lib/generators/poetry/install/install_generator.rb, inject_line_before always
+      injects before the anchor. Its two anchors are entry lines
+      wire_tailwind_entry has written by then, so the anchor is there; in a
+      pretend run the entry is not, and Thor prints nothing for an append
+      or an inject into a file that is not there, so the run says the same.
+  - id: 246cb3bb145a
+    reason: >-
+      lib/generators/poetry/install/install_generator.rb, inject_line_before injects
+      before the anchor without asking whether it is there; as
+      a072c4147481, it is there whenever the entry is, and where the entry
+      is not (a pretend run) the branch taken is the same append.
 
 # Which tests may judge each source. The gem's 144 test files take about
 # twelve minutes to map before the first mutant; a source runs with the
