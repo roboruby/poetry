@@ -212,6 +212,25 @@ module Poetry
       assert_match(/yours\s+my-own - not in the gem catalog/, output)
     end
 
+    def test_diff_offline_of_an_unedited_item_says_the_registry_was_not_asked
+      install
+
+      offline = diff("--offline")
+
+      assert_match(/same\s+pricing-table - /, offline)
+      assert_includes offline, "installed from @acme/pricing-table at 1: every file as installed " \
+                               "(the registry was not asked)\n"
+    end
+
+    # A registry item that names no version is another form of the one
+    # installed.
+    def test_diff_names_a_change_published_with_no_version_another_form_of_it
+      install
+      publish(item(nil, { COMPONENT => "class Two\nend\n", STYLE => "class Style\nend\n" }))
+
+      assert_match(/update\s+pricing-table - .* at 1; the registry has another form of it: /, diff)
+    end
+
     def test_diff_offline_reports_the_edits_alone_and_an_unreachable_registry_says_so
       install
       edit(STYLE, "class MyStyle\nend\n")

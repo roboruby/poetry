@@ -851,6 +851,18 @@ ignore:
       registry's order in place of sorting it; the committed registry lists
       its components sorted (config/component_registry.yml: the keys of
       components equal their sort).
+  - id: 5ce19a17d9cd
+    reason: >-
+      lib/generators/poetry/diff/diff_generator.rb, report_remote maps the
+      changed files in place of walking them, which changes only its
+      answer: report_component returns it to report_components, whose each
+      drops it.
+  - id: ced742e26623
+    reason: >-
+      lib/generators/poetry/diff/diff_generator.rb, block_catalog drops the
+      empty fallback for a registry with no blocks: the registry the gem
+      ships lists its blocks (as d3feaffec563), so the fallback is never
+      reached.
 
 # Which tests may judge each source. The gem's 144 test files take about
 # twelve minutes to map before the first mutant; a source runs with the

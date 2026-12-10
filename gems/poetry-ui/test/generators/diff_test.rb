@@ -80,7 +80,7 @@ module Poetry
 
       output = run_generator
 
-      assert_match(%r{remote.*fancy-chart - installed from @acme/fancy-chart}, output)
+      assert_match(%r{remote\s+fancy-chart - installed from @acme/fancy-chart, with no file digests on record}, output)
       assert_match(%r{poetry:add @acme/fancy-chart}, output)
     end
 
