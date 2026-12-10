@@ -41,9 +41,9 @@ module Mutation
     end
 
     # Runs the block holding the tree: an exclusive flock on a file beside it,
-    # which names this process and its command. The lock goes with the
-    # process, however it ends. A run inside a run of the same process (each
-    # gem of `bin/mutation --since REF`) is already holding it.
+    # which names this process and its command while it holds it. The lock
+    # goes with the process, however it ends. A run inside a run of the same
+    # process (each gem of `bin/mutation --since REF`) is already holding it.
     #
     # @param command [String] what is running, for a run that finds the tree held
     # @return [Object] what the block returns
@@ -54,10 +54,9 @@ module Mutation
 
       FileUtils.mkdir_p(File.dirname(dir))
       File.open("#{dir}.lock", File::RDWR | File::CREAT, 0o644) do |lock|
-        raise Busy, busy(dir, lock.read, command) unless lock.flock(File::LOCK_EX | File::LOCK_NB)
+        raise Busy, busy(dir, holder(lock), command) unless lock.flock(File::LOCK_EX | File::LOCK_NB)
 
-        claim(lock, command)
-        held(dir, &)
+        held(dir, lock, command, &)
       end
     end
 
@@ -66,33 +65,59 @@ module Mutation
       @holding ||= []
     end
 
+    # Runs the block with the tree counted as held, and this process and its
+    # command written into the lock for a run that finds it held. The lock
+    # names no one again once the block is done.
+    #
     # @param dir [String]
-    # @return [Object] what the block returns, with the tree counted as held meanwhile
-    def held(dir)
+    # @param lock [File] the lock, taken
+    # @param command [String]
+    # @return [Object] what the block returns
+    def held(dir, lock, command)
+      lock.truncate(0)
+      lock.write("#{Process.pid}\n#{Time.now.strftime("%F %T")}\n#{command}\n")
+      lock.flush
       holding << dir
       yield
     ensure
       holding.delete(dir)
+      lock.truncate(0)
     end
 
-    # Writes this process and its command into the lock, for a run that finds it held.
+    # What the lock says of the process that holds it: its pid, since when,
+    # and its command. A process that has just taken the lock may not have
+    # written itself in yet, so a lock that names no live process is read
+    # again for a moment.
     #
     # @param lock [File]
-    # @param command [String]
-    # @return [void]
-    def claim(lock, command)
-      lock.truncate(0)
-      lock.rewind
-      lock.write("#{Process.pid}\n#{Time.now.strftime("%F %T")}\n#{command}\n")
-      lock.flush
+    # @return [Array<String>] the pid, the time and the command, or none
+    def holder(lock)
+      10.times do
+        lock.rewind
+        found = lock.read.lines.map(&:chomp)
+        return found if alive?(found.first.to_i)
+
+        sleep 0.05
+      end
+      []
+    end
+
+    # @param pid [Integer]
+    # @return [Boolean] whether a process with that pid is running
+    def alive?(pid)
+      pid.positive? && Process.kill(0, pid) == 1
+    rescue Errno::ESRCH
+      false
+    rescue Errno::EPERM
+      true
     end
 
     # @param dir [String] the tree
-    # @param holder [String] what the lock says of the run that holds it
+    # @param holder [Array<String>] what the lock says of the run that holds it (holder)
     # @param command [String] the run that was refused
     # @return [String] what the refused run says: who holds the tree, and how to run beside it
     def busy(dir, holder, command)
-      pid, since, held_by = holder.lines.map(&:chomp)
+      pid, since, held_by = holder
       who = pid ? "process #{pid} (#{held_by}, since #{since})" : "another process"
       "[poetry] the tree #{dir} is held by #{who}: a second run there would check out its commit " \
         "under that one's.\n[poetry] wait for it, or run beside it in a tree of your own: " \

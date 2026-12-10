@@ -59,6 +59,21 @@ class MutationTreeTest < Minitest::Test
     end
   end
 
+  # Two runs started together: the one refused can read the lock before the
+  # one that took it has written itself in, over what a run that has ended
+  # wrote. The lock names no one once its run is done, and a process that
+  # has ended is never named.
+  def test_a_lock_names_no_one_once_its_run_has_ended_nor_a_process_that_has_ended
+    in_tree do |tree|
+      Tree.hold("bin/mutation poetry-core") { :ran }
+
+      assert_empty File.read("#{tree}.lock")
+      File.write("#{tree}.lock", "#{ended_process}\n2026-12-09 23:35:00\nbin/mutation poetry-core\n")
+
+      assert_empty(File.open("#{tree}.lock") { |lock| Tree.holder(lock) })
+    end
+  end
+
   # `bin/mutation --since REF` runs each gem in the one process that holds
   # the tree, and must not lock itself out.
   def test_a_run_inside_a_run_of_the_same_process_already_holds_the_tree
@@ -112,6 +127,13 @@ class MutationTreeTest < Minitest::Test
       wait.read
     end
     exit!(0)
+  end
+
+  # @return [Integer] the pid of a process that has ended
+  def ended_process
+    pid = Process.spawn("true")
+    Process.wait(pid)
+    pid
   end
 
   def release(pid)
