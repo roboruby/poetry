@@ -822,6 +822,35 @@ ignore:
       lib/generators/poetry/add/add_generator.rb, report maps the
       community records in place of walking them, which changes only its
       answer: install_plan calls it as a statement (as 5111b8501e66).
+  - id: 8a30d5d104f3
+    reason: >-
+      lib/generators/poetry/editor/editor_generator.rb, gemini_reads_agents?
+      gives data true in place of nil where Gemini CLI has no settings file;
+      data is read only through data.is_a?(Hash), which true fails as nil
+      does.
+  - id: 81fd7584d71b
+    reason: >-
+      lib/generators/poetry/editor/editor_generator.rb, gemini_reads_agents?
+      gives context true in place of nil where the settings are no object;
+      context is read only through context.is_a?(Hash), which true fails as
+      nil does.
+  - id: d59e446a667e
+    reason: >-
+      lib/generators/poetry/editor/editor_generator.rb, enum_argument
+      answers nil in place of "" for a component with no enum; its one
+      caller interpolates the answer into the call, where nil reads as "".
+  - id: ceb7f0dbba28
+    reason: >-
+      lib/generators/poetry/editor/editor_generator.rb, upsert_opencode_server
+      looks for servers among all of mcp, servers included; mcp.servers is
+      an object keyed by server names, so it reads as a server only where
+      one of them is named "type".
+  - id: 56201dac94f9
+    reason: >-
+      lib/generators/poetry/editor/editor_generator.rb, snippets keeps the
+      registry's order in place of sorting it; the committed registry lists
+      its components sorted (config/component_registry.yml: the keys of
+      components equal their sort).
 
 # Which tests may judge each source. The gem's 144 test files take about
 # twelve minutes to map before the first mutant; a source runs with the
