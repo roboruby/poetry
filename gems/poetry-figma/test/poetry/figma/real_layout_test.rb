@@ -244,6 +244,22 @@ class RealLayoutTest < Minitest::Test
     assert_equal [8.0, 6.0], padding.values_at("l", "r")
   end
 
+  # A dialog's footer bleeds into the dialog's bottom padding (-mb-4), its tint reaching the edge: the
+  # padding below gives way, and the dialog is Chrome's height. A footer that only runs past a box too
+  # short for it, its margin not negative, takes nothing.
+  def test_a_stacks_last_child_with_a_negative_margin_takes_the_padding_below_it
+    stack = { "display" => "grid", "gridTemplateColumns" => "384px", "rowGap" => "16px",
+              "paddingTop" => "16px", "paddingBottom" => "16px" }
+    header = el("div", { "y" => 16, "w" => 384, "h" => 44 })
+    bleeding = el("div", { "y" => 76, "w" => 384, "h" => 65 }, style: { "marginBottom" => "-16px" })
+    dialog = el("div", { "w" => 384, "h" => 141 }, style: stack, children: [header, bleeding])
+    plain = el("div", { "y" => 76, "w" => 384, "h" => 65 })
+    short = el("div", { "w" => 384, "h" => 141 }, style: stack, children: [header, plain])
+    padding = [dialog, short].map { compile(it).dig("layout", "padding").values_at("t", "b") }
+
+    assert_equal [[16.0, 0.0], [16.0, 16.0]], padding
+  end
+
   # Tags as wide as their fit-content group, on one line: Figma draws each hugging text a whole pixel
   # wide, so the row and the group it fills widen by that much, and the last tag stays on the line.
   def test_a_wrapping_row_chrome_fills_to_the_pixel_widens_by_its_texts_rounding

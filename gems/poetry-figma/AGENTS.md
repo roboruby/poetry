@@ -508,7 +508,7 @@ A flex row's first or last child with a negative margin on its outer side
 does the same at that end (`row_ends`, 2026-12-09): Tag Group's remove
 button, `-mr-0.5`, had made every tag 2 px wider than Chrome's, and its
 three tags wrapped onto a second line in all 19 files (the picture 152 px
-tall for 96, never scored). They also needed `room_to_round`: Chrome sized
+tall for 96, failing the size check). They also needed `room_to_round`: Chrome sized
 the group to its tags exactly, and Figma draws each hugging text a whole
 pixel wide (0.16 px more in all), so a wrapping row Chrome laid on one line
 with less slack than that widens by it, with each box it fills up to the
@@ -517,6 +517,21 @@ Group has such a row. Rebuilt in all 19 files, no conflicts: its picture
 is Chrome's size again in 17 (1.83% light, 2.89% dark). Sera's two still
 wrapped for another reason: the tags' texts are drawn with 0.6 px of letter
 spacing their `text-xs/medium` style took from another text.
+A stack's first or last child does the same down the column
+(`column_ends`, 2026-12-10, for flex columns, one-column grids and blocks):
+Nova's dialog footer, `-mb-4`, its tint reaching the bottom edge, had kept
+the dialog's 16 px padding below it, and Dialog and Alert Dialog were 16 px
+taller than Chrome's (a picture of another size fails the size check;
+its pixels are compared only where the two overlap). Rebuilt in all 19
+files, no conflicts: those six pictures are Chrome's size, their scores
+within 0.03, because the overlap had not changed. Most of what is left in
+them (66 to 75%) is the footer's `-mx-4`, still lost: one child among
+several bleeding sideways would need its siblings held in by frames of
+their own, so the footer is 32 px narrower and its right-aligned buttons
+sit 16 px left of Chrome's. The closed Sidebar's group label, slid up out
+of sight (`-mt-8`, opacity 0), takes the group's 8 px top padding and 24 px
+more it cannot give; that Sidebar is off-canvas but for a sliver, 0.01
+worse in 14 files.
 
 A text style is named by its classes: size, weight, then its leading and
 its tracking when it has them (`text-xs/medium/tracking-widest`; the
@@ -545,8 +560,8 @@ away from its start), and so does one that holds more than it shows,
 unscrolled (`overflowing?`, 2026-12-10): a clipping box whose children's
 margin boxes run past its content box. Command's list, `max-h-72`, holds
 taller items in Sera, Luma and Maia, and Chrome cuts the last one through;
-hugging, it showed the whole list, the picture 9 to 29 px taller and never
-scored. Margin boxes, so a footer bleeding into its padding (Nova's dialog,
+hugging, it showed the whole list, the picture 9 to 29 px taller, failing
+the size check. Margin boxes, so a footer bleeding into its padding (Nova's dialog,
 `-mb-4`) runs past nothing: that dialog is 16 px taller for the bleed it
 loses, which is another fault. Scroll Area's viewport, under a root that
 already clips, became the window it is in Chrome. In all 19 files Command's

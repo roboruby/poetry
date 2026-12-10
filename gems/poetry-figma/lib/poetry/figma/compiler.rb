@@ -744,6 +744,32 @@ module Poetry
         layout
       end
 
+      # A stack's first or last child whose margin on its outer side is negative bleeds past the content
+      # box down the column the same way (a dialog's footer, -mb-4, its tint reaching the dialog's bottom
+      # edge): the padding on that side gives way. Nova's Dialog and Alert Dialog were 16 px taller.
+      def column_ends(el, kids, layout)
+        return layout unless layout["mode"] == "VERTICAL"
+        return layout if el.dig("style", "flexDirection").to_s.end_with?("reverse")
+
+        flow = kids.reject { |kid| kid["kind"] == "element" && out_of_flow?(kid) }
+        return layout if flow.empty?
+
+        pad = padding(el)
+        border = stroke_widths(el)
+        top = el.dig("rect", "y").to_f + pad["t"].to_f + border["t"]
+        bottom = el.dig("rect", "y").to_f + el.dig("rect", "h").to_f - pad["b"].to_f - border["b"]
+        first = flow.first
+        last = flow.last
+        { "t" => [first, "marginTop", first.dig("rect", "y").to_f - top],
+          "b" => [last, "marginBottom", bottom - last.dig("rect", "y").to_f - last.dig("rect", "h").to_f] }
+          .each do |side, (kid, margin, offset)|
+            next unless kid["kind"] == "element" && px(kid.dig("style", margin)).to_f.negative? && offset < -0.5
+
+            give_way(layout, side, -offset)
+          end
+        layout
+      end
+
       # The padding on one side gives way to a child bleeding into it, as far as it can; what it cannot
       # give is left in "bleed".
       def give_way(layout, side, give)
@@ -901,13 +927,13 @@ module Poetry
       def layout(el, kids)
         style = el["style"]
         case style["display"]
-        when "flex", "inline-flex" then row_ends(el, kids, column_edges(el, kids, flex(el)))
-        when "grid", "inline-grid" then grid(el, kids)
+        when "flex", "inline-flex" then column_ends(el, kids, row_ends(el, kids, column_edges(el, kids, flex(el))))
+        when "grid", "inline-grid" then column_ends(el, kids, grid(el, kids))
         when "table-row"
           { "mode" => "HORIZONTAL", "primary" => "MIN", "counter" => "MIN", "stretch" => true,
             "gap" => { "value" => 0 }, "padding" => padding(el) }
         when "table-cell" then cell(el, block(el, kids))
-        else block(el, kids)
+        else column_ends(el, kids, block(el, kids))
         end
       end
 
