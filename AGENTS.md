@@ -135,7 +135,8 @@ tests and gates; read the gem's file before working in it.
   mutant stand that its tests kill. Only a mutant that survives alone
   too fails the run, and the verdict says how many went each way; the
   report is then the two merged, with the first kept beside it as
-  `.mutineer/first-report.json`. It needs `gem install mutineer -v 1.10.0` once (run it without
+  `.mutineer/first-report.json`. It needs
+  `gem install mutineer -v 1.10.0` once (run it without
   `bundle exec`), and it is not part of any gem's chain or of CI. It
   mutates only code inside methods: a component's declarations, its
   templates and the JavaScript are outside it. A gem whose test files do
