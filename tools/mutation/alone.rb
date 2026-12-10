@@ -18,7 +18,8 @@ module Mutation
   # (FIRST), and the second in the cache of its own (CACHE).
   module Alone
     # Workers of the second run: few, so it does not load the machine as the
-    # run did, and more than one, so a long list of mutants still ends.
+    # run did, and more than one, so a long list of mutants still ends. A run
+    # given fewer (`-- --jobs 1`) gives its second run as many.
     JOBS = 2
     # The second run's coverage cache and report, inside the gem's directory.
     CACHE = ".mutineer/alone"
@@ -69,12 +70,35 @@ module Mutation
     # @param first [Hash] the run's report
     # @return [Hash] the two merged
     def again(request, dir, first)
-      files = unsettled(first).map { |row| row["file"] }.uniq.sort
-      warn "[poetry] #{unsettled(first).size} mutants were not killed: judging them alone, " \
-           "#{JOBS} jobs, in #{files.join(", ")}"
+      rows = unsettled(first)
+      files = rows.map { |row| row["file"] }.uniq.sort
+      jobs = jobs(request.extra)
+      say(rows, files, jobs)
       second = nil
       lost = Tree.lock_lost(dir) { second = rerun(request, dir, files, others(first, files)) }
-      Merge.reports(first, second && JSON.parse(File.read(second)), files: files, failure: failure(second, lost))
+      Merge.reports(first, read(second), files: files, failure: failure(second, lost), jobs: jobs)
+    end
+
+    # @param rows [Array<Hash>] the mutants judged again
+    # @param files [Array<String>] their files
+    # @param jobs [Integer] the workers of the second run
+    # @return [void]
+    def say(rows, files, jobs)
+      warn "[poetry] #{rows.size} mutants were not killed: judging them alone, #{jobs} jobs, in #{files.join(", ")}"
+    end
+
+    # @param path [String, nil] a report's path
+    # @return [Hash, nil] the report, when there is one
+    def read(path)
+      path && JSON.parse(File.read(path))
+    end
+
+    # @param extra [Array<String>] the run's flags for mutineer
+    # @return [Integer] the workers of the second run: JOBS, or fewer when the run was given fewer
+    def jobs(extra)
+      given = extra.each_cons(2).filter_map { |flag, value| value if flag == "--jobs" }
+      given += extra.filter_map { |flag| flag[/\A--jobs=(\d+)\z/, 1] }
+      [Integer(given.last || JOBS, exception: false) || JOBS, JOBS].min
     end
 
     # The second run: the run's request narrowed to the files, with its own
@@ -88,7 +112,7 @@ module Mutation
     # @return [String, nil] its report's path, when one was written
     def rerun(request, dir, files, ignore)
       settings = Settings.install(request.gem, dir, ignore: ignore)
-      extra = [*request.extra, "--jobs", JOBS.to_s, "--cache-dir", CACHE]
+      extra = [*request.extra, "--jobs", jobs(request.extra).to_s, "--cache-dir", CACHE]
       alone = Request.new(request.gem, files, request.since, false, request.here, extra)
       Mutation.mutate(dir, alone, settings, report: File.join(dir, CACHE, "report.json"), judges: judges(dir, files))
     ensure

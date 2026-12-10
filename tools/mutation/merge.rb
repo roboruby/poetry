@@ -16,8 +16,9 @@ module Mutation
     # @param second [Hash, nil] the second run's report, nil when it wrote none
     # @param files [Array<String>] the files judged again
     # @param failure [String, nil] why the second run's kills are not trusted
+    # @param jobs [Integer] the workers the second run took
     # @return [Hash] the first report, with what the second killed killed and a `rejudged` entry
-    def reports(first, second, files:, failure: nil)
+    def reports(first, second, files:, failure: nil, jobs: Alone::JOBS)
       said = failure ? {} : outcomes(second)
       rows = Alone.unsettled(first).map do |row|
         row.slice("id", "file", "line", "operator", "was").merge("alone" => said.fetch(row["id"], "not judged"))
@@ -25,7 +26,7 @@ module Mutation
       merged = Marshal.load(Marshal.dump(first))
       cleared = rows.select { |row| row["alone"] == "killed" }
       settle(merged, cleared, second) if cleared.any?
-      merged.merge("rejudged" => { "jobs" => Alone::JOBS, "files" => files, "failure" => failure, "mutants" => rows })
+      merged.merge("rejudged" => { "jobs" => jobs, "files" => files, "failure" => failure, "mutants" => rows })
     end
 
     # @param second [Hash, nil] the second run's report

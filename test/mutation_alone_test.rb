@@ -42,6 +42,12 @@ class MutationAloneTest < Minitest::Test
     end
   end
 
+  def test_the_second_run_takes_two_workers_and_never_more_than_the_run_was_given
+    given = [[], %w[--jobs 16], %w[--jobs 1 --test x], %w[--jobs=1]]
+
+    assert_equal([2, 2, 1, 1], given.map { |extra| Alone.jobs(extra) })
+  end
+
   # A second run that wrote no report, or whose kills may be nothing
   # loading, is not trusted.
   def test_a_second_run_is_not_trusted_when_it_wrote_no_report_or_took_gems_out_of_the_lock
