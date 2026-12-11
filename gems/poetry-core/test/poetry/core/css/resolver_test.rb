@@ -195,6 +195,49 @@ module Poetry
           assert_equal "text-blue-600", copy.variants[:color][:blue]
         end
 
+        # A value no variant declares still renders, so a resolver can be
+        # asked about any number of criteria. It keeps the root classes of
+        # the newest ROOT_CACHE_LIMIT and works the oldest out again.
+        def test_the_root_classes_kept_stay_within_the_limit_and_the_oldest_go_first
+          walked = []
+          resolver = build_resolver
+          limit = Resolver::ROOT_CACHE_LIMIT
+          colors = Array.new(limit + 1) { |index| Unlisted.new(index, walked) }
+          colors.each { |color| resolver.render(color: color, size: :lg) }
+          walked.clear
+          resolver.render(color: colors[1], size: :lg)
+          resolver.render(color: colors[limit], size: :lg)
+
+          assert_empty walked, "the newest #{limit} are still kept"
+
+          resolver.render(color: colors[0], size: :lg)
+
+          assert_equal [0], walked, "the oldest was dropped to make room"
+          assert_equal "inline-flex items-center text-red-600 text-lg font-bold",
+                       resolver.render(color: :red, size: :lg)
+        end
+
+        # A color no variant declares, equal to another of the same index.
+        # The compound's check compares it with ==, which it records, so a
+        # test sees each time the resolver works its classes out.
+        class Unlisted
+          attr_reader :index
+
+          def initialize(index, walked)
+            @index = index
+            @walked = walked
+          end
+
+          def hash = index.hash
+
+          def eql?(other) = other.is_a?(Unlisted) && other.index == index
+
+          def ==(other)
+            @walked << index
+            eql?(other)
+          end
+        end
+
         private
 
         # The usual resolver, owned by something whose merger records what

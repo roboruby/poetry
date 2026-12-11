@@ -36,6 +36,12 @@ module Poetry
         # Classes applied when several variant criteria match at once.
         Compound = Struct.new(:criteria, :classes)
 
+        # How many root class lists one dictionary keeps, the oldest dropped
+        # first. A page renders a component with few values, but a value no
+        # variant declares is rendered (and logged) all the same, so the
+        # criteria a resolver is asked about have no end of their own.
+        ROOT_CACHE_LIMIT = 256
+
         # The dictionary's bases, elements, variants and compounds.
         attr_reader :bases, :elements, :variants, :compounds
         # The Style class this dictionary belongs to; its mode decides the
@@ -48,8 +54,8 @@ module Poetry
           @elements = {}
           @variants = {}
           @compounds = []
-          # The dictionary walk per criteria, memoised: the variant space is
-          # finite, so this is bounded, and the merger caches the join.
+          # The dictionary walk per criteria, memoised up to
+          # ROOT_CACHE_LIMIT; the merger caches the join.
           @root_cache = {}
           @root_mutex = Mutex.new
         end
@@ -155,7 +161,15 @@ module Poetry
 
         # The root classes for the criteria, memoized under a mutex.
         def cached_root_classes(criteria)
-          @root_cache[criteria] || @root_mutex.synchronize { @root_cache[criteria] ||= root_classes(criteria).freeze }
+          @root_cache[criteria] || @root_mutex.synchronize { @root_cache[criteria] ||= kept_root_classes(criteria) }
+        end
+
+        # The root classes for criteria the cache does not hold yet, with
+        # room made for them: Hash keeps insertion order, so shift drops the
+        # oldest.
+        def kept_root_classes(criteria)
+          @root_cache.shift if @root_cache.size >= ROOT_CACHE_LIMIT
+          root_classes(criteria).freeze
         end
 
         # The root classes for the criteria: the bases, then each matching variant and compound.

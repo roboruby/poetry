@@ -13,7 +13,7 @@ guarded:
 # tell from the original, and a mutant a test does kill, in a process of its
 # own that a change made in this process does not reach.
 ignore:
-  - id: 3de5e8de7641
+  - id: e557b8afd40a
     reason: >-
       css/resolver.rb, cached_root_classes: the left operand reads the cache
       without the mutex. Without it every render takes the mutex and is handed
