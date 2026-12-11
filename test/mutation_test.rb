@@ -60,7 +60,7 @@ class MutationTest < Minitest::Test
   def test_a_bare_gem_is_the_whole_gem_as_a_report_in_a_tree_of_its_own
     request = Mutation.parse(%w[poetry-ui])
 
-    assert_equal ["poetry-ui", [], nil, false, false, []], request.to_a
+    assert_equal ["poetry-ui", [], nil, false, false, [], nil], request.to_a
     refute_predicate request, :held?
   end
 
