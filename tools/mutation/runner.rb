@@ -56,6 +56,8 @@ module Mutation
   # Seconds one mutant may take. A survivor runs every test that reaches
   # it, and a mutant cut short has no verdict.
   TIMEOUT = 120
+  # mutineer runs inside the gem's own bundle, with the caller's bundle settings dropped.
+  UNBUNDLED = { "BUNDLE_GEMFILE" => nil, "BUNDLE_LOCKFILE" => nil, "RUBYOPT" => nil, "RUBYLIB" => nil }.freeze
   # Seconds one test file may take when mutineer runs it alone to map what it
   # reaches. One that takes longer is dropped from the run, and then kills
   # nothing; the run is stopped when that happens (Reading).
@@ -165,8 +167,7 @@ module Mutation
     FileUtils.mkdir_p(File.dirname(report))
     FileUtils.rm_f(report)
     sources = sources(dir, request, settings)
-    env = { "RAILS_ENV" => "test", "COVERAGE" => "0", "POETRY_MUTATION_SOURCES" => files(dir, sources),
-            "BUNDLE_GEMFILE" => nil, "BUNDLE_LOCKFILE" => nil, "RUBYOPT" => nil, "RUBYLIB" => nil }
+    env = { "RAILS_ENV" => "test", "COVERAGE" => "0", "POETRY_MUTATION_SOURCES" => files(dir, sources), **UNBUNDLED }
     system(env, *command(sources, request, report), *(judges || tests(dir, request, settings)), chdir: dir)
     report if File.exist?(report)
   end

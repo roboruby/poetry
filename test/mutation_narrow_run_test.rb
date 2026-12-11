@@ -15,6 +15,7 @@ class MutationNarrowRunTest < Minitest::Test
   LINES = { "app/a.rb:3" => %w[test/a_test.rb test/shared_test.rb], "app/b.rb:7" => %w[test/shared_test.rb],
             "lib/c.rb:2" => %w[test/c_test.rb] }.freeze
   MAP = Narrow::Map.new({ "map" => LINES }, {})
+  RUN = Mutation.parse(%w[poetry-ui --guarded --narrow HEAD~1])
 
   # Each mutant gets some of the tests the whole guard would give it, so
   # what a narrowed run kills the whole guard kills.
@@ -97,6 +98,28 @@ class MutationNarrowRunTest < Minitest::Test
     end
   end
 
+  # mutineer calls an entry that matches no mutant of a run stale, and most
+  # of a gem's entries are of files outside a narrowed run.
+  def test_a_narrowed_run_is_given_only_the_ignore_entries_of_its_files
+    Dir.mktmpdir do |dir|
+      during = nil
+      _out, err = capture_io { Mutation::Ignores.cut(RUN, dir, own.drop(1)) { during = ignored(dir) } }
+
+      assert_equal own.first(1), during
+      assert_equal own, ignored(dir)
+      assert_includes err, "#{own.size - 1} ignore entries match no mutant of these files"
+    end
+  end
+
+  def test_the_gem_s_own_ignore_entries_are_written_back_when_a_narrowed_run_breaks
+    Dir.mktmpdir do |dir|
+      _out, err = capture_io { assert_raises(RuntimeError) { Mutation::Ignores.cut(RUN, dir, []) { raise "the run broke" } } }
+
+      assert_equal own, ignored(dir)
+      assert_empty err
+    end
+  end
+
   private
 
   def in_guard
@@ -107,6 +130,12 @@ class MutationNarrowRunTest < Minitest::Test
       yield dir
     end
   end
+
+  # @return [Array<String>] the ids of poetry-ui's own ignore entries
+  def own = Mutation::Settings.read("poetry-ui")["ignore"].map { |entry| entry["id"] }
+
+  # @return [Array<String>] the ids of the ignore entries written for a run in the directory
+  def ignored(dir) = YAML.safe_load_file(File.join(dir, ".mutineer.yml"))["ignore"].map { |entry| entry["id"] }
 
   # @return [Array<String>] the Ruby files under the globs the gem's Rake task runs, as absolute paths
   def tests_of(gem)

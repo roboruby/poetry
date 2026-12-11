@@ -5,6 +5,7 @@ require "English"
 require "json"
 require "time"
 require "yaml"
+require_relative "ignores"
 require_relative "reach"
 
 module Mutation
@@ -99,7 +100,7 @@ module Mutation
       warn "[poetry] the guard, narrowed to the #{files.size} guarded files the change since #{request.narrow} " \
            "reaches: #{files.join(", ")}"
       run = Request.new(request.gem, files, nil, true, request.here, request.extra, request.narrow)
-      status = Mutation.judge(run, dir, settings, judges: judges(map(dir), files))
+      status = Ignores.cut(run, dir) { Mutation.judge(run, dir, settings, judges: judges(map(dir), files)) }
       return status if status.zero?
 
       whole(request, dir, settings, "the narrowed guard did not hold, and what it kills the whole guard kills")
