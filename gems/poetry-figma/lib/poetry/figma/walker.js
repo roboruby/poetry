@@ -147,6 +147,8 @@
         node.children.push(read);
       }
     }
+    const drawnMarker = marker(el, cs, origin);
+    if (drawnMarker) node.marker = drawnMarker;
     // A scrolled container (a transcript at its latest message) shows a window
     // onto its content: what lies wholly outside the window is left out, and
     // where the window sits is noted.
@@ -167,6 +169,99 @@
       prune(node);
     }
     return node;
+  }
+
+  // A list item's marker (its bullet or number), which CSS draws outside the item with no element of its
+  // own: its text, look and box, placed as Chrome places one. A number with its ". " ends at the item's
+  // border edge; a bullet starts two-thirds of its font's ascent and 8 px before that edge (Chrome's
+  // list marker layout). It sits on the item's first line: the first text's line box.
+  const BULLETS = { disc: "•", circle: "◦", square: "▪" };
+  const COUNTERS = {
+    decimal: (n) => String(n),
+    "decimal-leading-zero": (n) => (n >= 0 && n < 10 ? "0" : "") + n,
+    "lower-alpha": (n) => alpha(n), "lower-latin": (n) => alpha(n),
+    "upper-alpha": (n) => alpha(n).toUpperCase(), "upper-latin": (n) => alpha(n).toUpperCase(),
+    "lower-roman": (n) => roman(n), "upper-roman": (n) => roman(n).toUpperCase()
+  };
+  const MARKER_STYLE = ["fontFamily", "fontSize", "fontWeight", "fontStyle", "lineHeight", "letterSpacing",
+    "fontVariantNumeric", "textTransform", "textDecorationLine"];
+
+  function marker(el, cs, origin) {
+    if (cs.display !== "list-item" || cs.listStylePosition !== "outside" || cs.listStyleImage !== "none") return null;
+    const bullet = BULLETS[cs.listStyleType];
+    const counter = COUNTERS[cs.listStyleType];
+    if (!bullet && !counter) return null;
+    const first = firstText(el);
+    if (!first) return null;
+    const ms = getComputedStyle(el, "::marker");
+    const text = bullet || counter(ordinal(el)) + ".";
+    const probe = document.createElement("span");
+    probe.style.cssText = "position:absolute;left:0;top:0;visibility:hidden;white-space:pre";
+    for (const p of ["fontFamily", "fontSize", "fontWeight", "fontStyle", "fontVariantNumeric", "letterSpacing"]) {
+      probe.style[p] = ms[p];
+    }
+    document.body.appendChild(probe);
+    probe.textContent = text + " ";
+    const full = probe.getBoundingClientRect().width;
+    probe.textContent = text;
+    const own = probe.getBoundingClientRect().width;
+    probe.remove();
+    const edge = el.getBoundingClientRect().left;
+    let left = edge - full;
+    if (bullet) {
+      const context = document.createElement("canvas").getContext("2d");
+      context.font = `${ms.fontStyle} ${ms.fontWeight} ${ms.fontSize} ${ms.fontFamily}`;
+      const ascent = Math.round(context.measureText(text).fontBoundingBoxAscent);
+      left = edge - (Math.floor((ascent * 2) / 3) + 8);
+    }
+    const range = document.createRange();
+    range.selectNodeContents(first);
+    const line = range.getClientRects()[0];
+    if (!line) return null;
+    const lineHeight = parseFloat(ms.lineHeight) || line.height;
+    const style = {};
+    for (const p of MARKER_STYLE) style[p] = ms[p];
+    return { text, color: ms.color, style, rect: { x: left - origin.left,
+      y: line.top - (lineHeight - line.height) / 2 - origin.top, w: own, h: lineHeight } };
+  }
+
+  function firstText(el) {
+    const texts = document.createTreeWalker(el, NodeFilter.SHOW_TEXT,
+      { acceptNode: (n) => (n.textContent.trim() ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP) });
+    return texts.nextNode();
+  }
+
+  // The item's number, as CSS counts list items: from the list's start (its length, reversed), a value
+  // attribute setting it anew.
+  function ordinal(li) {
+    const list = li.parentElement;
+    const ol = !!list && list.tagName === "OL";
+    const items = list ? [...list.children].filter((c) => getComputedStyle(c).display === "list-item") : [li];
+    const reversed = ol && list.reversed;
+    let n = ol && list.hasAttribute("start") ? list.start : (reversed ? items.length : 1);
+    for (const item of items) {
+      if (item.hasAttribute("value")) n = item.value;
+      if (item === li) return n;
+      n += reversed ? -1 : 1;
+    }
+    return n;
+  }
+
+  function alpha(n) {
+    if (n < 1) return String(n);
+    let out = "";
+    for (let left = n; left > 0; left = Math.floor((left - 1) / 26)) out = String.fromCharCode(97 + ((left - 1) % 26)) + out;
+    return out;
+  }
+
+  function roman(n) {
+    if (n < 1 || n > 3999) return String(n);
+    const steps = [[1000, "m"], [900, "cm"], [500, "d"], [400, "cd"], [100, "c"], [90, "xc"], [50, "l"], [40, "xl"],
+      [10, "x"], [9, "ix"], [5, "v"], [4, "iv"], [1, "i"]];
+    let out = "";
+    let left = n;
+    for (const [value, letters] of steps) while (left >= value) { out += letters; left -= value; }
+    return out;
   }
 
   // A closed panel (an accordion item's answer: [hidden], a *-content part)

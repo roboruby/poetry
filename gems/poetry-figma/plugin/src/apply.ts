@@ -7,10 +7,12 @@
 
 import type {
   Effect, FrameSpec, IconSpec, InstanceSpec, Layout, NodeSpec, Paint, Plan, PlanCollection, PlanComponent, PlanIcon,
-  PlanInteraction, PlanProperty, PlanScreen, PlanTextStyle, Sizing, TextSpec, NestedSpec, Underline, LayerOverride
+  PlanInteraction, PlanProperty, PlanScreen, PlanTextStyle, Sizing, TextRange, TextSpec, NestedSpec, Underline,
+  LayerOverride
 } from "./plan"
 import { libraryRefusal } from "./files"
 import { matchVariants } from "./variants"
+import { oneLineWidth } from "./lines"
 import { nearestStyle, pngName } from "./names"
 import { loadPages } from "./pages"
 import { scaleStrokes } from "./strokes"
@@ -71,7 +73,7 @@ export async function apply(plan: Plan, options: Options = {}): Promise<Report> 
   // The text pairs Poetry holds to AA, for the plugin's review to check a designer's color edits.
   if (plan.contrast) figma.root.setSharedPluginData(NS, "contrast", JSON.stringify(plan.contrast))
   const fonts = await familyFonts()
-  for (const style of plan.textStyles) await figma.loadFontAsync(fonts(style.family, style.weight))
+  for (const style of plan.textStyles) await figma.loadFontAsync(fonts(style.family, style.weight, style.italic))
   // A plan that builds components owns the file's variables and text styles. A
   // screen's plan (a page of an app) only uses them: it adds what the file
   // lacks and never rewrites a value, so a page read with another theme, or
@@ -142,14 +144,16 @@ export async function poetryPage(create = true): Promise<PageNode> {
 }
 
 // Each family's styles as this Figma has them, by weight: a family it lacks is drawn in Inter.
-async function familyFonts(): Promise<(family: string, weight: number) => FontName> {
+async function familyFonts(): Promise<(family: string, weight: number, italic?: boolean) => FontName> {
   const styles = new Map<string, string[]>()
   for (const { fontName } of await figma.listAvailableFontsAsync()) {
     styles.set(fontName.family, [...(styles.get(fontName.family) || []), fontName.style])
   }
-  return (family: string, weight: number) => {
+  // An italic the family lacks is drawn upright.
+  return (family: string, weight: number, italic = false) => {
     for (const name of [family || "Inter", "Inter"]) {
-      const style = nearestStyle(styles.get(name) || [], weight)
+      const style = (italic && nearestStyle(styles.get(name) || [], weight, true)) ||
+        nearestStyle(styles.get(name) || [], weight)
       if (style) return { family: name, style }
     }
     return { family: "Inter", style: "Regular" }
@@ -325,7 +329,8 @@ export async function tokenState() {
 
 // --- text styles -----------------------------------------------------------
 
-async function applyTextStyles(styles: PlanTextStyle[], fonts: (family: string, weight: number) => FontName,
+async function applyTextStyles(styles: PlanTextStyle[],
+  fonts: (family: string, weight: number, italic?: boolean) => FontName,
   report: Report, owns = true): Promise<Map<string, TextStyle>> {
   const out = new Map<string, TextStyle>()
   const existing = await figma.getLocalTextStylesAsync()
@@ -341,7 +346,7 @@ async function applyTextStyles(styles: PlanTextStyle[], fonts: (family: string, 
       style = figma.createTextStyle()
       style.setSharedPluginData(NS, "id", spec.id)
     }
-    const font = fonts(spec.family, spec.weight)
+    const font = fonts(spec.family, spec.weight, spec.italic)
     const lineHeight: LineHeight = spec.lineHeight ? { unit: "PIXELS", value: spec.lineHeight } : { unit: "AUTO" }
     const wanted = JSON.stringify([spec.name, font, spec.size, lineHeight, spec.letterSpacing])
     const changed = style.getSharedPluginData(NS, "state") !== wanted
@@ -1470,7 +1475,7 @@ async function styleText(text: TextNode, spec: TextSpec, parent: Parent, ctx: Co
   if (!spec.property || ctx.atDefault !== false) {
     const decoration = spec.decoration || "NONE"
     if (text.textDecoration !== decoration) text.textDecoration = decoration
-    if (decoration === "UNDERLINE") underline(text, spec.underline, ctx)
+    if (decoration !== "NONE") underline(text, spec.underline, ctx)
   }
   text.setSharedPluginData(NS, "property", spec.property || "")
   // As a frame does: a text a boolean shows is bound to it, and lets go when the plan stops asking.
@@ -1480,17 +1485,27 @@ async function styleText(text: TextNode, spec: TextSpec, parent: Parent, ctx: Co
     const style = range.style ? ctx.styles.get(range.style) : undefined
     if (style) await text.setRangeTextStyleIdAsync(range.start, range.end, style.id)
     if (range.fills) text.setRangeFills(range.start, range.end, paints(range.fills, ctx))
+    if (range.decoration) decorateRange(text, range, ctx)
+    // After its style, which sets a spacing of its own: an inline box's padding (Matt's "Space only").
+    if (range.letterSpacing !== undefined) {
+      text.setRangeLetterSpacing(range.start, range.end, { unit: "PIXELS", value: range.letterSpacing })
+    }
   }
   const sizing = spec.sizing || { h: "HUG", v: "HUG" }
   // A text that filled its row and no longer does (an update) lets go first.
   if (sizing.h !== "FILL" && isAuto(parent) && text.layoutSizingHorizontal === "FILL") text.layoutSizingHorizontal = "FIXED"
   if (sizing.h === "FIXED" && sizing.wrap === false) {
-    // One line at Chrome's width: Figma's wider glyphs run past it rather than wrap.
+    // One line at Chrome's width, or as wide as Figma's glyphs where they would wrap in it (see oneLineWidth).
     // Its height is the line's own (Chrome's run is the glyphs' box, shorter).
     text.textAutoResize = "WIDTH_AND_HEIGHT"
-    const line = spec.minHeight || spec.maxHeight || text.height
+    const natural = text.width
+    const oneLine = text.height
+    const line = spec.minHeight || spec.maxHeight || oneLine
+    text.textAutoResize = "HEIGHT"
+    text.resize(Math.max(spec.w, 1), oneLine)
+    const width = oneLineWidth(spec.w, natural, oneLine, text.height)
     text.textAutoResize = "NONE"
-    text.resize(Math.max(spec.w, 1), Math.max(line, 1))
+    text.resize(Math.max(width, 1), Math.max(line, 1))
   } else if (sizing.h === "FIXED") {
     text.textAutoResize = "HEIGHT"
     text.resize(Math.max(spec.w, 1), text.height)
@@ -1580,6 +1595,27 @@ function underline(text: TextNode, look: Underline | undefined, ctx: Context) {
     if (!sameMeasure(text.textDecorationThickness, thickness)) text.textDecorationThickness = thickness
   } catch (error) {
     ctx.report.warnings.push(`${text.name}: underline not drawn as planned (${message(error)})`)
+  }
+}
+
+// A run's line under or through it within its text (a link's underline in a paragraph, a deleted word's
+// line), with its color, offset and thickness as the plan draws them.
+function decorateRange(text: TextNode, range: TextRange, ctx: Context) {
+  try {
+    text.setRangeTextDecoration(range.start, range.end, range.decoration || "NONE")
+    const look = range.underline
+    if (look && look.color) {
+      text.setRangeTextDecorationColor(range.start, range.end, { value: { type: "SOLID",
+        color: { r: look.color.r, g: look.color.g, b: look.color.b }, opacity: look.color.opacity } })
+    }
+    if (look && look.offset !== undefined) {
+      text.setRangeTextDecorationOffset(range.start, range.end, { value: look.offset, unit: "PIXELS" })
+    }
+    if (look && look.thickness !== undefined) {
+      text.setRangeTextDecorationThickness(range.start, range.end, { value: look.thickness, unit: "PIXELS" })
+    }
+  } catch (error) {
+    ctx.report.warnings.push(`${text.name}: a run's line not drawn as planned (${message(error)})`)
   }
 }
 

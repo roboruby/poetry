@@ -11,7 +11,7 @@ export interface PlanCollection { id: string; name: string; modes: string[]; var
 
 export interface PlanTextStyle {
   id: string; name: string; family: string; weight: number; size: number; lineHeight: number | null
-  letterSpacing: number
+  letterSpacing: number; italic?: boolean
 }
 
 export interface PlanIcon { id: string; name: string; svg: string }
@@ -59,12 +59,14 @@ export interface FrameSpec extends Base {
 }
 export interface TextSpec extends Base {
   type: "TEXT"; characters: string; style: string; align: "LEFT" | "CENTER" | "RIGHT" | "JUSTIFIED"
-  case?: "UPPER"; decoration?: "UNDERLINE"; fills?: Paint[]; property?: string
+  case?: "UPPER"; decoration?: "UNDERLINE" | "STRIKETHROUGH"; fills?: Paint[]; property?: string
   // The boolean property that shows this text (an icon-size button's page number, hidden until asked).
   toggle?: string
   // An underline drawn unlike its text: a muted color, an offset, a thickness (px).
   underline?: Underline
-  ranges?: { start: number; end: number; style?: string; fills?: Paint[] }[]
+  // A run's look within the text: its style and color, the line under or through it, and the spacing
+  // after a character that stands for an inline box's padding (inline code's).
+  ranges?: TextRange[]
   // One line: a box shorter than Figma's (which rounds a fractional line up to a whole pixel) or
   // taller, so that the layer after it sits where Chrome draws it.
   maxHeight?: number
@@ -106,6 +108,10 @@ export interface LayerOverride {
 export interface PlanScreen { id: string; name: string; width: number; tree: FrameSpec }
 export type NodeSpec = FrameSpec | TextSpec | IconSpec | InstanceSpec
 export interface Underline { color?: Paint; offset?: number; thickness?: number }
+export interface TextRange {
+  start: number; end: number; style?: string; fills?: Paint[]
+  decoration?: "UNDERLINE" | "STRIKETHROUGH"; underline?: Underline; letterSpacing?: number
+}
 export interface NestedSpec {
   props?: Record<string, string>; texts?: Record<string, string>; swaps?: Record<string, string>
   toggles?: Record<string, boolean>; hidden?: string[]

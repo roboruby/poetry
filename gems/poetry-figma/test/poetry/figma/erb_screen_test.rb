@@ -106,6 +106,21 @@ class ErbScreenTest < Minitest::Test
     assert_includes page, %(<p class="text-sm leading-relaxed font-mono text-foreground">bin/dev</p>)
   end
 
+  def test_an_italic_style_comes_back_as_italic
+    aside = text("very").merge("style" => "text-sm/regular/italic")
+    page = Poetry::Figma::Erb.new(plan).render(frame("section", layout("VERTICAL"), [aside]))
+
+    assert_includes page, %(<p class="text-sm italic text-foreground">very</p>)
+  end
+
+  # A list item's bullet is the list's CSS: the browser draws it again.
+  def test_a_list_marker_is_left_to_the_lists_css
+    bullet = text("•").merge("name" => "::marker")
+    page = Poetry::Figma::Erb.new(plan).render(frame("section", layout("VERTICAL"), [bullet, text("It fits")]))
+
+    refute_includes page, "•"
+  end
+
   def test_a_hidden_layer_is_left_out
     refute_includes view, "gone"
   end

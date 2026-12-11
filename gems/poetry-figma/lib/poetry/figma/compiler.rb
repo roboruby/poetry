@@ -339,7 +339,27 @@ module Poetry
         frame["slot"] = role[:slot] if role&.key?(:slot)
         texts = frame["children"].select { |child| child["type"] == "TEXT" }
         texts.first["property"] ||= role[:text] if role&.key?(:text) && texts.length == 1
+        add_markers(frame, kids, child_ctx)
         frame
+      end
+
+      # A list item's bullet or number is drawn by CSS outside the item, with no element of its own: a text
+      # out of auto layout in the list, where the walker measured Chrome's (Matt's pick "List markers",
+      # 2026-12-10). Named "::marker", so the reverse writer leaves it to the list's CSS.
+      def add_markers(frame, kids, ctx)
+        kids.each do |kid|
+          marker = kid["kind"] == "element" && kid["marker"]
+          next unless marker
+
+          owner = { "style" => marker["style"], "colors" => { "color" => marker["color"] }, "declared" => {} }
+          run = { "text" => marker["text"], "lines" => 1, "rect" => marker["rect"] }
+          node = text(run, owner, ctx, "::marker", by_value: true)
+          node["sizing"] = { "h" => "HUG", "v" => "HUG" }
+          node.delete("maxHeight")
+          @lines&.delete(node)
+          node["absolute"] = true
+          frame["children"] << node
+        end
       end
 
       # A frame that hugs an axis on which every child fills (a block wrapper around
@@ -502,32 +522,36 @@ module Poetry
       # One text for an inline run, each inline element's look as a styled range.
       def rich_text(el, kids, ctx, name)
         segments = []
-        walk = lambda do |nodes, owner|
+        boxes = []
+        # A line under or through an element is drawn under or through all it holds (a link's code).
+        walk = lambda do |nodes, owner, decorator|
           nodes.each do |kid|
             if kid["kind"] == "text"
-              segments << [kid, kid["owner"] || owner]
+              segments << [kid, kid["owner"] || owner, decorator]
             else
-              walk.call(Array(kid["children"]), kid)
+              first = segments.length
+              walk.call(Array(kid["children"]), kid, decoration(kid["style"] || {}) ? kid : decorator)
+              boxes << [kid, first, segments.length - 1] if segments.length > first
             end
           end
         end
-        walk.call(kids, el)
+        walk.call(kids, el, nil)
         characters = +""
         spans = []
         previous = nil
-        segments.each do |run, owner|
+        segments.each do |run, owner, decorator|
           characters << " " if !characters.empty? && (run["spaceBefore"] || previous&.dig("spaceAfter"))
           start = characters.length
           characters << run["text"]
-          spans << [start, characters.length, owner]
+          spans << [start, characters.length, owner, decorator]
           previous = run
         end
         line = px(el.dig("style", "lineHeight")).to_f
         lines = line.positive? ? (el.dig("rect", "h").to_f / line).round.clamp(1, 1000) : 1
         run = { "text" => characters, "lines" => lines, "rect" => el["rect"] }
         node = text(run, el, ctx, name)
-        ranges = spans.filter_map do |start, finish, owner|
-          next if owner.equal?(el)
+        ranges = spans.filter_map do |start, finish, owner, decorator|
+          next if owner.equal?(el) && !decorator
 
           owner_line = owner.dig("style", "lineHeight")
           style = text_style(owner, px(owner.dig("style", "fontSize")).to_f, owner.dig("style", "fontWeight").to_i,
@@ -536,8 +560,14 @@ module Poetry
           range = { "start" => start, "end" => finish }
           range["style"] = style if style != node["style"]
           range["fills"] = [fill] if fill && fill != node.dig("fills", 0)
+          if decorator
+            range["decoration"] = decoration(decorator["style"])
+            look = underline_look(decorator["style"], owner)
+            range["underline"] = look if look
+          end
           range if range.length > 2
         end
+        ranges.concat(box_spacing(el, spans, boxes))
         node["ranges"] = ranges unless ranges.empty?
         # A run in another style can make the line taller than its owner's: no cap, nor a place.
         if ranges.any? { |range| range["style"] }
@@ -545,6 +575,33 @@ module Poetry
           @lines&.delete(node)
         end
         node
+      end
+
+      # An inline box's margin, border and padding (inline code's padding) stand between its text and the
+      # text beside it. Figma's text has no boxes, so they are letter spacing (Matt's pick "Space only",
+      # 2026-12-10): the inset before a box after the character before it, the inset after it after its
+      # last character, on top of the spacing the character's style has. Without it, every word after a
+      # code span sat left of Chrome's and Markdown's paragraph broke at another word.
+      def box_spacing(el, spans, boxes)
+        extra = Hash.new(0.0)
+        boxes.each do |box, first, last|
+          style = box["style"]
+          start = spans[first][0]
+          extra[start - 1] += inset(style, "Left") if start.positive?
+          extra[spans[last][1] - 1] += inset(style, "Right")
+        end
+        extra.sort.filter_map do |at, width|
+          next if width.abs < 0.01
+
+          owner = spans.find { |start, finish, _| at >= start && at < finish }&.dig(2) || el
+          letter = owner.dig("style", "letterSpacing")
+          base = letter == "normal" ? 0.0 : px(letter).to_f
+          { "start" => at, "end" => at + 1, "letterSpacing" => (base + width).round(2) }
+        end
+      end
+
+      def inset(style, side)
+        %W[margin#{side} border#{side}Width padding#{side}].sum { |key| px(style[key]).to_f }
       end
 
       # Out of the flow: absolute or fixed, or sticky and drawn away from where the
@@ -2045,8 +2102,9 @@ module Poetry
                  "h" => rect["h"].round(2), "style" => text_style(owner, size, weight, line),
                  "align" => TEXT_ALIGN.fetch(style["textAlign"], "LEFT") }
         node["case"] = "UPPER" if style["textTransform"] == "uppercase"
-        if style["textDecorationLine"].to_s.include?("underline")
-          node["decoration"] = "UNDERLINE"
+        drawn = decoration(style)
+        if drawn
+          node["decoration"] = drawn
           underline = underline_look(style, owner)
           node["underline"] = underline if underline
         end
@@ -2128,11 +2186,13 @@ module Poetry
         letter = owner.dig("style", "letterSpacing") == "normal" ? 0.0 : px(owner.dig("style", "letterSpacing")).to_f
         family = owner.dig("style", "fontFamily").to_s.split(",").first.to_s.delete("\"'").strip
         mono = MONO_FAMILIES.include?(family.downcase)
-        name = ["#{size_name}/#{weight_name}", leading, tracking_name(size, letter), ("font-mono" if mono)]
-               .compact.join("/")
+        italic = %w[italic oblique].include?(owner.dig("style", "fontStyle").to_s.split.first)
+        name = ["#{size_name}/#{weight_name}", leading, tracking_name(size, letter), ("font-mono" if mono),
+                ("italic" if italic)].compact.join("/")
         warn(name, "font #{family.inspect} is not #{FONT}; #{FONT} used") unless mono || family.casecmp?(FONT)
         @text_styles[name] ||= { "family" => mono ? MONO : FONT, "weight" => weight, "size" => size,
                                  "lineHeight" => line, "letterSpacing" => letter.round(3) }
+        @text_styles[name]["italic"] = true if italic
         name
       end
 
@@ -2404,8 +2464,17 @@ module Poetry
 
       # --- helpers ----------------------------------------------------------
 
+      # The line CSS draws through or under a text, as Figma names it: one only, the underline first.
+      def decoration(style)
+        line = style["textDecorationLine"].to_s
+        if line.include?("underline") then "UNDERLINE"
+        elsif line.include?("line-through") then "STRIKETHROUGH"
+        end
+      end
+
       # How an underline is drawn where it is not drawn as its text is: a link's
       # line in a muted color, set further below the text, thicker or thinner.
+      # A line through takes its color and thickness; the offset is an underline's.
       def underline_look(style, owner)
         look = {}
         color = Color.parse(style["textDecorationColor"].to_s)
@@ -2413,7 +2482,7 @@ module Poetry
         if color && !(text && Color.close?(color, text, tolerance: 1.0 / 255))
           look["color"] = { "r" => color["r"], "g" => color["g"], "b" => color["b"], "opacity" => color["a"] }
         end
-        offset = px(style["textUnderlineOffset"])
+        offset = decoration(style) == "UNDERLINE" && px(style["textUnderlineOffset"])
         look["offset"] = offset.round(2) if offset
         thickness = px(style["textDecorationThickness"])
         look["thickness"] = thickness.round(2) if thickness

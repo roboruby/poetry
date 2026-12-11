@@ -27,4 +27,11 @@ describe("nearestStyle", () => {
     expect(nearestStyle(["Italic", "Bold Italic"], 400)).toBeUndefined()
     expect(nearestStyle([], 400)).toBeUndefined()
   })
+
+  it("matches an italic among the family's italics", () => {
+    const inter = ["Regular", "Italic", "Medium", "Medium Italic", "Semi Bold", "Semi Bold Italic"]
+    expect([400, 500, 600].map((weight) => nearestStyle(inter, weight, true)))
+      .toEqual(["Italic", "Medium Italic", "Semi Bold Italic"])
+    expect(nearestStyle(["Regular", "Bold"], 400, true)).toBeUndefined()
+  })
 })

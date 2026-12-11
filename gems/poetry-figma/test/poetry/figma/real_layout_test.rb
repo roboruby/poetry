@@ -742,6 +742,64 @@ class RealLayoutTest < Minitest::Test
     assert_equal ["FIXED", 7.92], [text.dig("sizing", "h"), text["w"]]
   end
 
+  # A paragraph's runs keep their own lines and slant: a link's underline in its muted color, a deleted
+  # word's line through it, an emphasis in italics.
+  def test_a_paragraphs_runs_keep_their_lines_and_slant
+    text = each_text(compile(paragraph(inline("a", "guide", UNDERLINED), inline("del", "today", STRUCK),
+                                       inline("em", "very", "fontStyle" => "italic")))).first
+    looks = text["ranges"].to_h do |range|
+      [text["characters"][range["start"]...range["end"]], range.values_at("decoration", "style")]
+    end
+
+    assert_equal({ "guide" => ["UNDERLINE", nil], "today" => ["STRIKETHROUGH", nil],
+                   "very" => [nil, "#{text["style"]}/italic"] }, looks)
+    assert_in_delta 0.3, text["ranges"].first.dig("underline", "color", "opacity"), 0.001
+  end
+
+  # Inline code's padding stands between it and the words beside it. Figma's text has no boxes, so it is
+  # the spacing after the character before the code and after the code's last character.
+  def test_inline_codes_padding_is_the_spacing_around_it
+    padded = { "paddingLeft" => "4.3px", "paddingRight" => "4.3px" }
+    text = each_text(compile(paragraph(inline("code", "late?", padded)))).first
+    spacing = text["ranges"].select { it["letterSpacing"] }.map { it.values_at("start", "letterSpacing") }
+
+    assert_equal "See the late?", text["characters"]
+    assert_equal [[7, 4.3], [12, 4.3]], spacing
+  end
+
+  # A list item's bullet, drawn by CSS outside the item: a text out of auto layout in the list, where
+  # Chrome drew it, named so the reverse writer leaves it to the list's CSS.
+  def test_a_list_items_bullet_is_a_text_where_chrome_drew_it
+    face = { "fontFamily" => "Inter", "fontSize" => "16px", "fontWeight" => "400", "fontStyle" => "normal",
+             "lineHeight" => "28px", "letterSpacing" => "normal", "textTransform" => "none" }
+    bullet = { "text" => "•", "color" => "rgb(115, 115, 115)", "style" => face,
+               "rect" => { "x" => 6, "y" => 2, "w" => 5.6, "h" => 28 } }
+    shown = { "display" => "list-item", "paddingLeft" => "6.4px" }
+    item = el("li", { "x" => 24, "w" => 376, "h" => 28 }, style: shown, colors: ink("rgb(10, 10, 10)"),
+                                                          marker: bullet, children: [word("It fits", 30.4, 50)])
+    list = el("ul", { "w" => 400, "h" => 28 }, style: { "paddingLeft" => "24px" }, children: [item])
+    drawn = compile(list)["children"].find { it["name"] == "::marker" }
+
+    assert_equal ["•", true, "HUG", 6.0, 2.0], [drawn["characters"], drawn["absolute"], drawn.dig("sizing", "h"),
+                                                drawn["x"], drawn["y"]]
+  end
+
+  UNDERLINED = { "textDecorationLine" => "underline", "textDecorationColor" => "rgba(10, 10, 10, 0.3)" }.freeze
+  STRUCK = { "textDecorationLine" => "line-through" }.freeze
+
+  # "See the", then each inline element, as a paragraph of one line.
+  def paragraph(*inlines)
+    lead = word("See the", 0, 50).merge("spaceAfter" => true)
+    el("p", { "w" => 400, "h" => 24 }, style: { "lineHeight" => "24px" }, colors: ink("rgb(10, 10, 10)"),
+                                       children: [lead, *inlines])
+  end
+
+  def inline(tag, characters, style)
+    el(tag, { "x" => 60 }, style: { "display" => "inline", "lineHeight" => "24px" }.merge(style),
+                           colors: ink("rgb(10, 10, 10)"),
+                           children: [word(characters, 60, 40).merge("spaceBefore" => true)])
+  end
+
   # A button's label is centred in CSS, but its box hugs it. Figma widens a hugging box to the next
   # whole pixel, so the label is set from its left, where Chrome draws it.
   def test_a_centred_label_that_hugs_its_text_is_set_from_its_left

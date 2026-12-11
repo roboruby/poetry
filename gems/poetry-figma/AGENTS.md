@@ -227,9 +227,13 @@ Poetry notes (Components Library - Figma Integration Plan).
   applied last.
 - Figma draws no tabular figures (the plugin API reads OpenType features
   but cannot set them): a line set in `tabular-nums` keeps Chrome's width
-  (Citation's number). A single line at a fixed width does not wrap
-  (auto-resize NONE, at its own line height: Chrome's run height is the
-  glyphs' box, shorter, and rows shrank when it was used).
+  (Citation's number), auto-resize NONE at its own line height (Chrome's
+  run height is the glyphs' box, shorter, and rows shrank when it was
+  used). Figma wraps a line its box cannot hold even so, a word too, and
+  draws the rest below (measured 2026-12-10: Date Field's "dd" at
+  Chrome's 17.39 was "d" in the field and "d" under it; Typeset's
+  header "Cont" over "rol"). The plugin keeps Chrome's width unless the
+  line wraps there, and then gives it Figma's (`oneLineWidth`).
 - A box declared to fit its content (`w-fit`, or `max-content` /
   `min-content`) hugs under a block, a column that stretches its items and
   in a grid cell (`FITTED` in `sizing`). CSS stretches only a box whose
@@ -597,6 +601,34 @@ named stay in the file, unused. In all 19 files, no conflicts: Code
 Block 6.01-6.77% to 1.92-2.45, Clipboard Text 2.97-6.91 to 0.32-4.21,
 Markdown about half a point better, Trace 0.34-0.54, Typeset 0.06-0.07;
 Questionnaire, whose 500 weight Menlo lacks, moved 0.01 either way.
+
+A paragraph's runs keep their look within its one text (Matt's picks for
+Typeset and Markdown, 2026-12-10): a line under or through a run is drawn
+on it, with its color, offset and thickness (`decoration`, a range's
+`decoration` and `underline`; an element's line reaches all it holds, a
+link's code too), and an italic run has a style of its own, named with
+`italic` last, drawn in the family's nearest italic (`nearestStyle`).
+Links in a paragraph had no underline, `del` no line, `em` no slant. An
+inline box's margin, border and padding (inline code's `0.3em`) stand
+between its text and the text beside it, and Figma's text has no boxes:
+they are letter spacing after the character before the box and after its
+last character (`box_spacing`; "Space only", no grey chip behind it,
+which the score barely sees). Without it every word after inline code
+sat left of Chrome's, and Markdown's paragraph broke at another word. A
+list item's bullet or number, drawn by CSS outside the item with no
+element, is read by the walker (`marker`: its text, the `::marker` look,
+and its box, a number's ending at the item's border edge, a bullet's
+starting two-thirds of its font's ascent and 8 px before it, as Chrome
+lays one out) and drawn as a text out of auto layout in the list, named
+`::marker`, which the reverse writer leaves to the list's CSS. What stays:
+a table's figures (Chrome's tabular, Figma's proportional, a fifth of
+what Markdown and Typeset differ by), and glyph drawing. In all 19
+files, no conflicts: Markdown 2.79-3.43% to 2.18-2.89, Typeset 2.37-2.86
+to 2.07-2.56, and Citation, in the two files where it moved (default
+light, robosite light), focus 15.85 to 10.74 and 11.69 to 7.85, default
+and hover 6.28 to 5.99. Date Field and Date Time Field lost 0.22 to 0.60
+in 15 files: their "dd" no longer wraps, but at Figma's width, wider than
+Chrome's, it pushes "/ yyyy" about a pixel right.
 
 A box that clips is a window onto what it holds: one scrolled keeps its
 height (`scrolled`; the walker notes `scroll` only when a box is scrolled
