@@ -42,6 +42,9 @@ interface Base {
   absolute?: boolean
   // An absolute layer's pin to its parent's edges (a select's chevron: right, centered).
   constraints?: { h: ConstraintType; v: ConstraintType }
+  // An absolute layer placed where Figma lays its parent out, its hidden layers taking no room (an underline
+  // drawn as a layer): set again once the parent has its size, which would stretch it with the parent.
+  afterSizing?: boolean
   overlay?: boolean
   // false: a hidden layer (a closed accordion item's answer)
   visible?: boolean

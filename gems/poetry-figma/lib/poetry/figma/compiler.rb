@@ -60,6 +60,11 @@ module Poetry
       FLOW_KINDS = %w[element text].freeze
       # Positions that take an element out of the flow.
       OUT_OF_FLOW = %w[absolute fixed].freeze
+      # Inline boxes laid out as one piece: a line an ancestor draws under its text stops at them.
+      ATOMIC_INLINE = %w[inline-block inline-flex inline-grid inline-table].freeze
+      # Inter 3.19's ascent, a share of its size. Chrome rounds it and the descent (0.2421875) each to a whole
+      # pixel: every one-line run the library sets, 12 to 30 px, is a box of the two rounded.
+      ASCENT = 0.96875
 
       # Size variables found while compiling: name => {"value", "codeSyntax"}.
       attr_reader :sizes
@@ -143,6 +148,33 @@ module Poetry
         @origins = {}
         trace(tree, "")
         tree
+      end
+
+      # A set's underlines a text cannot carry. Figma gives a text bound to a TEXT property one decoration
+      # across its set (set in one variant, it is set in every one, measured), and the plugin lets the default
+      # variant's decide: Link's underline, always or on hover, and a link Button's on hover were never drawn.
+      # Where one property's texts differ in their underline across the set, none keeps it ("lined" says it
+      # had one, for a screen's instances), and each underlined one has its line drawn as a layer of its own,
+      # "::underline", where Chrome draws it: the baseline plus the offset, as wide as the text, stretching
+      # with its parent when a designer edits the label (Matt's pick "Link underlines", 2026-12-11).
+      #
+      # @param variants [Array<Hash>] props and tree
+      # @return [Array<Hash>] the variants, changed in place
+      def underline_layers(variants)
+        bound = Hash.new { |hash, key| hash[key] = [] }
+        variants.each { |variant| bound_texts(variant["tree"], nil, bound) }
+        bound.each_value do |texts|
+          looks = texts.map { |text, _| [text["decoration"], text["underline"]] }.uniq
+          next if looks.length < 2 || looks.any? { |drawn, _| drawn && drawn != "UNDERLINE" }
+
+          texts.each do |text, parent|
+            next unless text.delete("decoration")
+
+            text["lined"] = "UNDERLINE"
+            parent["children"] << underline_layer(text, parent)
+          end
+        end
+        variants
       end
 
       # A wrapping row Chrome filled to the pixel (Tag Group's tags, as wide as their fit-content box) has no
@@ -253,19 +285,21 @@ module Poetry
         return input(el, ctx) if %w[input textarea select].include?(el["tag"])
 
         kids = flatten(el)
+        lined = decorator(el, ctx)
         if kids.length == 1 && kids.first["kind"] == "text" && plain?(el)
-          return text(kids.first, kids.first["owner"] || el, ctx, name)
+          return text(kids.first, kids.first["owner"] || el, ctx, name, decorator: lined)
         end
 
         if inline_run?(el, kids)
-          return rich_text(el, kids, ctx, name) if plain?(el)
+          return rich_text(el, kids, ctx, name, lined) if plain?(el)
 
           # A decorated block of inline content: its box, holding the one text.
           frame = box(el, ctx, name)
           frame["layout"] = { "mode" => "VERTICAL", "primary" => "MIN", "counter" => "MIN", "gap" => { "value" => 0 },
                               "padding" => padding(el) }
-          inner = { mode: "VERTICAL", parent: el, stretch: true, flow: "block", parent_sizing: frame["sizing"] }
-          frame["children"] = [rich_text(el, kids, inner, "text")]
+          inner = { mode: "VERTICAL", parent: el, stretch: true, flow: "block", parent_sizing: frame["sizing"],
+                    decorator: lined }
+          frame["children"] = [rich_text(el, kids, inner, "text", lined)]
           return frame
         end
 
@@ -289,7 +323,7 @@ module Poetry
         child_ctx = { mode: layout["mode"], parent: el, stretch: layout.delete("stretch"), grid: layout["grid"],
                       flow: layout.delete("flow"), wrap: layout["wrap"], parent_sizing: frame["sizing"],
                       all_grow: all_grow?(shown), primary: layout["primary"], counter: layout["counter"],
-                      alone: shown.length == 1 }
+                      alone: shown.length == 1, decorator: lined }
         # Block flow stacks in visual order (a table's caption can sit below its rows).
         if child_ctx[:flow] && kids.all? { |kid| kid["kind"] == "element" }
           kids = kids.sort_by.with_index do |kid, i|
@@ -353,7 +387,7 @@ module Poetry
 
           owner = { "style" => marker["style"], "colors" => { "color" => marker["color"] }, "declared" => {} }
           run = { "text" => marker["text"], "lines" => 1, "rect" => marker["rect"] }
-          node = text(run, owner, ctx, "::marker", by_value: true)
+          node = text(run, owner, ctx, "::marker", by_value: true, decorator: nil)
           node["sizing"] = { "h" => "HUG", "v" => "HUG" }
           node.delete("maxHeight")
           @lines&.delete(node)
@@ -520,7 +554,7 @@ module Poetry
       end
 
       # One text for an inline run, each inline element's look as a styled range.
-      def rich_text(el, kids, ctx, name)
+      def rich_text(el, kids, ctx, name, lined)
         segments = []
         boxes = []
         # A line under or through an element is drawn under or through all it holds (a link's code).
@@ -549,7 +583,7 @@ module Poetry
         line = px(el.dig("style", "lineHeight")).to_f
         lines = line.positive? ? (el.dig("rect", "h").to_f / line).round.clamp(1, 1000) : 1
         run = { "text" => characters, "lines" => lines, "rect" => el["rect"] }
-        node = text(run, el, ctx, name)
+        node = text(run, el, ctx, name, decorator: lined)
         ranges = spans.filter_map do |start, finish, owner, decorator|
           next if owner.equal?(el) && !decorator
 
@@ -2091,7 +2125,7 @@ module Poetry
 
       # --- text -------------------------------------------------------------
 
-      def text(run, owner, ctx, name, by_value: false)
+      def text(run, owner, ctx, name, by_value: false, decorator: ctx && ctx[:decorator])
         style = owner["style"]
         rect = run["rect"]
         weight = style["fontWeight"].to_i
@@ -2102,10 +2136,13 @@ module Poetry
                  "h" => rect["h"].round(2), "style" => text_style(owner, size, weight, line),
                  "align" => TEXT_ALIGN.fetch(style["textAlign"], "LEFT") }
         node["case"] = "UPPER" if style["textTransform"] == "uppercase"
-        drawn = decoration(style)
+        # Its own line, or one an element around it draws through its text (a link Button's underline on hover,
+        # set on the button, its label a span of its own).
+        source = decoration(style) ? owner : decorator
+        drawn = source && decoration(source["style"] || {})
         if drawn
           node["decoration"] = drawn
-          underline = underline_look(style, owner)
+          underline = underline_look(source["style"], owner)
           node["underline"] = underline if underline
         end
         fill = paint(owner, "color", owner.dig("colors", "color"), by_value: by_value)
@@ -2472,6 +2509,17 @@ module Poetry
         end
       end
 
+      # The element whose line CSS draws under or through an element's text: its own, or the one around it
+      # that draws through it. CSS carries a line to the in-flow content of the box that sets it, a flex
+      # item's too, but not into an inline block's content or a box out of the flow.
+      def decorator(el, ctx)
+        style = el["style"] || {}
+        return el if decoration(style)
+        return nil if ATOMIC_INLINE.include?(style["display"]) || OUT_OF_FLOW.include?(style["position"])
+
+        ctx && ctx[:decorator]
+      end
+
       # How an underline is drawn where it is not drawn as its text is: a link's
       # line in a muted color, set further below the text, thicker or thinner.
       # A line through takes its color and thickness; the offset is an underline's.
@@ -2487,6 +2535,52 @@ module Poetry
         thickness = px(style["textDecorationThickness"])
         look["thickness"] = thickness.round(2) if thickness
         look.empty? ? nil : look
+      end
+
+      # Each text bound to a property, by property, with the frame it sits in (not an instance's: its
+      # main's are its own set's).
+      def bound_texts(node, parent, out)
+        out[node["property"]] << [node, parent] if node["type"] == "TEXT" && node["property"] && parent
+        return if node["type"] == "INSTANCE"
+
+        Array(node["children"]).each { |kid| bound_texts(kid, node, out) }
+      end
+
+      # The line Chrome draws under a text, out of its parent's auto layout: its top the baseline plus the
+      # offset (Link's, 4 px under a baseline 16 px into its box, at y 22, measured), as thick as set, or a
+      # pixel as Link's at 16 px, in the line's color or the text's. An auto offset is put a pixel under the
+      # baseline, unmeasured: no component in the library draws one.
+      def underline_layer(text, parent)
+        look = text["underline"] || {}
+        size = @text_styles.dig(text["style"], "size").to_f
+        top = text["y"].to_f + (ASCENT * size).round + (look["offset"] || 1)
+        fills = look["color"] ? [look["color"]] : Array(text["fills"])
+        { "type" => "FRAME", "name" => "::underline", "x" => laid_x(text, parent), "y" => top.round(2),
+          "w" => text["w"], "h" => look["thickness"] || 1, "sizing" => { "h" => "FIXED", "v" => "FIXED" },
+          "fills" => fills.map(&:dup), "clips" => false, "children" => [], "absolute" => true,
+          "constraints" => { "h" => "STRETCH", "v" => "MIN" }, "afterSizing" => true }
+      end
+
+      # Where Figma's auto layout sets a text in a row, which an absolute layer does not follow: a hidden layer
+      # takes no room there (a Button's icons, filled in for the capture and hidden until a designer shows
+      # one; Sera's link Button set its label 20 px right of its line without this).
+      def laid_x(text, parent)
+        layout = parent["layout"] || {}
+        return text["x"] unless layout["mode"] == "HORIZONTAL"
+
+        gap = layout.dig("gap", "value").to_f
+        index = parent["children"].index { |kid| kid.equal?(text) }
+        room = lambda do |kids|
+          kids.select { |kid| kid["visible"] == false && !kid["absolute"] }.sum { |kid| kid["w"].to_f + gap }
+        end
+        before = room.call(parent["children"][0...index])
+        after = room.call(parent["children"][(index + 1)..])
+        hugs = parent.dig("sizing", "h") == "HUG"
+        shift = if !hugs && layout["primary"] == "CENTER" then (before - after) / 2
+                elsif !hugs && layout["primary"] == "MAX" then -after
+                else before
+                end
+        (text["x"].to_f - shift).round(2)
       end
 
       def px(css)

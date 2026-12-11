@@ -233,7 +233,13 @@ Poetry notes (Components Library - Figma Integration Plan).
   draws the rest below (measured 2026-12-10: Date Field's "dd" at
   Chrome's 17.39 was "d" in the field and "d" under it; Typeset's
   header "Cont" over "rol"). The plugin keeps Chrome's width unless the
-  line wraps there, and then gives it Figma's (`oneLineWidth`).
+  line wraps there, and then gives it the least width that holds it, to
+  a hundredth (`oneLineWidth`; "Control", 56.36 in Chrome, holds from
+  56.375). Figma's natural width, rounded up to a whole pixel, pushed
+  Date Field's "/ yyyy" most of a pixel right (Matt's "Least width",
+  2026-12-11). Whether a text wraps at a width is read by resizing it
+  in NONE and switching to HEIGHT: within HEIGHT a second resize leaves
+  the height as it was set (a 40 px "Control" read one line).
 - A box declared to fit its content (`w-fit`, or `max-content` /
   `min-content`) hugs under a block, a column that stretches its items and
   in a grid cell (`FITTED` in `sizing`). CSS stretches only a box whose
@@ -629,6 +635,33 @@ light, robosite light), focus 15.85 to 10.74 and 11.69 to 7.85, default
 and hover 6.28 to 5.99. Date Field and Date Time Field lost 0.22 to 0.60
 in 15 files: their "dd" no longer wraps, but at Figma's width, wider than
 Chrome's, it pushes "/ yyyy" about a pixel right.
+
+A line under a text can come from the element around it (Matt's pick
+"Link underlines", 2026-12-11): a link Button sets `hover:underline` on
+the button, and its label is a span of its own, computed `none`. CSS
+carries a line to the in-flow content of the box that sets it, not into
+an inline block or a box out of the flow, and so does the compiler
+(`decorator`, passed down as the context's `decorator`). And Figma gives
+a text bound to a TEXT property one decoration across its set (set in
+one variant, it is set in every one), which the plugin lets the default
+variant decide: Link's underline, always or on hover, was never drawn.
+Where a property's texts differ in their underline across a set, none
+keeps it (`lined` says it had one, for a screen's instance), and each
+underlined one has its line as a layer of its own, `::underline`
+(`underline_layers`, run on each set by `script/library/compile.rb`):
+the baseline (the text's box top plus Inter's ascent, rounded as Chrome
+rounds it) plus the offset, the text's width, pinned to stretch with
+its parent when a designer edits the label. Its x is where Figma lays
+the row out (`laid_x`: a hidden icon takes no room there), and the
+plugin sets it again once its parent has its size (`afterSizing`): a
+frame is styled at Chrome's size and comes to hug only after its
+children, and the line, stretching with it, lost the width of the icons
+a Button hides. The reverse writer leaves `::underline` to the text's
+CSS. In default light: Link's four underlined pictures 10.72-10.82% to
+6.55-6.78, the link Button on hover 1.65 to 3.48 points better, Hover
+Card on hover 4.03 to 3.53; with the least width, Date Field 1.21 and
+0.64 to 0.61 and 0.04, Date Time Field 4.02 and 3.36 to 3.58 and 2.91;
+13 pictures better, none worse.
 
 A box that clips is a window onto what it holds: one scrolled keeps its
 height (`scrolled`; the walker notes `scroll` only when a box is scrolled

@@ -1081,6 +1081,7 @@ async function updateRoot(component: ComponentNode, tree: FrameSpec, ctx: Contex
   await reconcileChildren(component, tree.children || [], tree.layout, ctx, "")
   placeGrid(component, tree, ctx)
   size(component, tree.sizing, null)
+  placeAfterSizing(component, tree.children || [])
 }
 
 // The plan's children against a frame's: each kept node (found by its name
@@ -1183,6 +1184,7 @@ async function update(node: SceneNode, spec: NodeSpec, parent: Parent, layout: L
       await reconcileChildren(frame, spec.children || [], spec.layout, ctx, path)
       placeGrid(frame, spec, ctx)
       size(frame, spec.sizing, parent)
+      placeAfterSizing(frame, spec.children || [])
     }
   }
   placeNode(node, spec, layout, ctx, path)
@@ -1210,6 +1212,7 @@ async function buildRoot(component: ComponentNode, tree: FrameSpec, ctx: Context
   for (let i = 0; i < kids.length; i++) await buildNode(kids[i], component, tree.layout, ctx, String(i))
   placeGrid(component, tree, ctx)
   size(component, tree.sizing, null)
+  placeAfterSizing(component, kids)
 }
 
 // Each node keeps its path in the plan's tree ("0/2": the root's first child's third child), which
@@ -1346,7 +1349,21 @@ async function buildFrame(spec: FrameSpec, parent: Parent, ctx: Context, path: s
   for (let i = 0; i < kids.length; i++) await buildNode(kids[i], frame, spec.layout, ctx, `${path}/${i}`)
   placeGrid(frame, spec, ctx)
   size(frame, spec.sizing, parent)
+  placeAfterSizing(frame, kids)
   return frame
+}
+
+// A frame is styled at Chrome's size and takes its own sizing after its children: a layer the plan places
+// where Figma lays the frame out (see afterSizing) is set again then. Stretching with the frame as it came
+// to hug, a link Button's underline lost the width of the icons the button hides.
+function placeAfterSizing(frame: Parent, specs: NodeSpec[]) {
+  specs.forEach((spec, i) => {
+    const node = frame.children[i]
+    if (!spec.afterSizing || !node || node.name !== spec.name || !("resize" in node)) return
+    node.x = spec.x
+    node.y = spec.y
+    ;(node as FrameNode).resize(Math.max(spec.w, 0.01), Math.max(spec.h, 0.01))
+  })
 }
 
 function styleFrame(frame: FrameNode | ComponentNode | SlotNode, spec: FrameSpec, ctx: Context) {
@@ -1495,15 +1512,21 @@ async function styleText(text: TextNode, spec: TextSpec, parent: Parent, ctx: Co
   // A text that filled its row and no longer does (an update) lets go first.
   if (sizing.h !== "FILL" && isAuto(parent) && text.layoutSizingHorizontal === "FILL") text.layoutSizingHorizontal = "FIXED"
   if (sizing.h === "FIXED" && sizing.wrap === false) {
-    // One line at Chrome's width, or as wide as Figma's glyphs where they would wrap in it (see oneLineWidth).
+    // One line at Chrome's width, or the least width that holds it where it would wrap there (see oneLineWidth).
     // Its height is the line's own (Chrome's run is the glyphs' box, shorter).
     text.textAutoResize = "WIDTH_AND_HEIGHT"
     const natural = text.width
     const oneLine = text.height
     const line = spec.minHeight || spec.maxHeight || oneLine
-    text.textAutoResize = "HEIGHT"
-    text.resize(Math.max(spec.w, 1), oneLine)
-    const width = oneLineWidth(spec.w, natural, oneLine, text.height)
+    // Measured each time from NONE: within HEIGHT, a second resize leaves the height as it was set (a 40 px
+    // "Control" read one line), and the switch to HEIGHT lays the text out again, as NONE will draw it.
+    const wraps = (width: number) => {
+      text.textAutoResize = "NONE"
+      text.resize(Math.max(width, 1), oneLine)
+      text.textAutoResize = "HEIGHT"
+      return text.height > oneLine + 0.5
+    }
+    const width = oneLineWidth(spec.w, natural, wraps)
     text.textAutoResize = "NONE"
     text.resize(Math.max(width, 1), Math.max(line, 1))
   } else if (sizing.h === "FIXED") {

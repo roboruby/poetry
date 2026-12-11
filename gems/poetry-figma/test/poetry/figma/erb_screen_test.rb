@@ -121,6 +121,14 @@ class ErbScreenTest < Minitest::Test
     refute_includes page, "•"
   end
 
+  def test_an_underline_drawn_as_a_layer_is_left_to_the_texts_css
+    line = frame("::underline", layout("VERTICAL"), [])
+    erb = Poetry::Figma::Erb.new(plan)
+
+    assert_equal erb.render(frame("Links", layout("VERTICAL"), [text("Docs")])),
+                 erb.render(frame("Links", layout("VERTICAL"), [text("Docs"), line]))
+  end
+
   def test_a_hidden_layer_is_left_out
     refute_includes view, "gone"
   end

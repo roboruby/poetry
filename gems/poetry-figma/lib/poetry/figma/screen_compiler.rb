@@ -293,7 +293,8 @@ module Poetry
         look = {}
         look["style"] = drawn["style"] if drawn["style"] && drawn["style"] != layer["style"]
         look["case"] = drawn["case"] || "ORIGINAL" if (drawn["case"] || "ORIGINAL") != (layer["case"] || "ORIGINAL")
-        if (drawn["decoration"] || "NONE") != (layer["decoration"] || "NONE")
+        # A main's underline drawn as a layer of its own is its text's (see Compiler#underline_layers).
+        if (drawn["decoration"] || "NONE") != (layer["decoration"] || layer["lined"] || "NONE")
           look["decoration"] = drawn["decoration"] || "NONE"
         end
         # Drawn underlined, its line as the page draws it (a muted color, an offset).

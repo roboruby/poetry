@@ -64,6 +64,8 @@ module Poetry
         return if snap["hidden"]
         # A list item's bullet or number is the list's CSS, drawn by the browser.
         return if snap["kind"] == "text" && snap["name"] == "::marker"
+        # A text's underline drawn as a layer of its own is its CSS's too.
+        return if snap["name"] == "::underline"
 
         case snap["kind"]
         when "component" then component(snap, depth, lines, extra)

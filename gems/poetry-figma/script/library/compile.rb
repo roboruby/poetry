@@ -241,6 +241,7 @@ def compile_library(pages:, facts:, report:, library:, token_names:)
 
     give_icon_forms_text(variants, derived[path])
     unbind_other_texts(variants, derived[path])
+    compiler.underline_layers(variants)
     # Leaves first: an instance of this one in a later component shows what it draws of its own.
     compiler.main(path, component["axes"], variants)
 

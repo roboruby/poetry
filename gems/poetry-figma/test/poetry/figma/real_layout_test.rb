@@ -784,6 +784,62 @@ class RealLayoutTest < Minitest::Test
                                                 drawn["x"], drawn["y"]]
   end
 
+  # A link Button's underline is set on the button and drawn through its label, a span of its own. CSS
+  # carries no line into an inline block's content.
+  def test_a_line_set_around_a_text_is_drawn_through_it_but_not_into_an_inline_block
+    label = el("span", { "w" => 40 }, style: { "display" => "contents" }, children: [word("Save", 0, 40)])
+    hovered = { "display" => "inline-flex", "textUnderlineOffset" => "4px" }.merge(UNDERLINED)
+    button = el("button", { "w" => 40, "h" => 32 }, style: hovered, colors: ink("rgb(10, 10, 10)"), children: [label])
+    chip = el("span", { "w" => 40 }, style: { "display" => "inline-block" }, children: [word("Soon", 0, 40)])
+    note = el("p", { "w" => 40, "h" => 24 }, style: UNDERLINED, children: [chip])
+
+    label_text = each_text(compile(button)).first
+
+    assert_equal ["UNDERLINE", 4.0], [label_text["decoration"], label_text.dig("underline", "offset")]
+    assert_nil each_text(compile(note)).first["decoration"]
+  end
+
+  # Figma gives a text bound to a property one decoration across its set, the default variant's: where
+  # Link's variants differ, none keeps it, and the underlined one has its line as a layer of its own where
+  # Chrome draws it, the baseline (16 px into a 16 px Inter box) plus the offset.
+  def test_an_underline_some_variants_have_is_a_layer_of_its_own
+    figma = compiler
+    box = { "x" => 0, "y" => 2, "w" => 40.5, "h" => 20 }
+    face = { "display" => "inline-flex", "fontSize" => "16px", "lineHeight" => "24px" }
+    variants = [{}, UNDERLINED.merge("textUnderlineOffset" => "4px")].map do |look|
+      run = word("Docs", 0, 40.5).merge("rect" => box)
+      shown = face.merge(look)
+      link = el("a", { "w" => 40.5, "h" => 24 }, style: shown, colors: ink("rgb(10, 10, 10)"), children: [run])
+      { "props" => {}, "tree" => figma.variant(link, roles: { "text" => { text: "Label" } }) }
+    end
+    figma.underline_layers(variants)
+    plain, underlined = variants.map { it["tree"] }
+    line = underlined["children"].find { it["name"] == "::underline" }
+
+    assert_equal [nil, nil, "UNDERLINE"], [plain, underlined].map { each_text(it).first["decoration"] } +
+                                          [each_text(underlined).first["lined"]]
+    assert_equal [0, 22.0, 40.5, 1, true, { "h" => "STRETCH", "v" => "MIN" }, true],
+                 line.values_at("x", "y", "w", "h", "absolute", "constraints", "afterSizing")
+    assert_in_delta 0.3, line.dig("fills", 0, "opacity"), 0.001
+    refute(plain["children"].any? { it["name"] == "::underline" })
+  end
+
+  # A layer out of auto layout does not follow its text: a Button's icon, filled in for the capture and hidden
+  # in Figma, takes no room in its row there, so the line starts where Figma sets the label.
+  def test_an_underline_layer_starts_where_figma_sets_its_text_past_a_hidden_icon
+    variants = [nil, "UNDERLINE"].map do |drawn|
+      label = { "type" => "TEXT", "name" => "label", "x" => 45, "y" => 12, "w" => 108, "h" => 15,
+                "property" => "Label", "decoration" => drawn }.compact
+      icon = { "type" => "FRAME", "name" => "icon", "x" => 25, "w" => 14, "visible" => false }
+      row = { "type" => "FRAME", "sizing" => { "h" => "HUG", "v" => "FIXED" },
+              "layout" => { "mode" => "HORIZONTAL", "gap" => { "value" => 6 } }, "children" => [icon, label] }
+      { "props" => {}, "tree" => row }
+    end
+    compiler.underline_layers(variants)
+
+    assert_in_delta 25, variants.last.dig("tree", "children").last["x"], 0.001
+  end
+
   UNDERLINED = { "textDecorationLine" => "underline", "textDecorationColor" => "rgba(10, 10, 10, 0.3)" }.freeze
   STRUCK = { "textDecorationLine" => "line-through" }.freeze
 
