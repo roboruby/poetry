@@ -151,16 +151,18 @@ ignore:
       read, so map and each do the same.
   - id: 79895ac8c395
     reason: >-
-      agui_states.rb, start is a one-line def whose body is a hash literal. Ruby's line
-      coverage counts that line once, at load, and never for a call, so no test is seen to
-      reach it; agui_states_test.rb fails with start answering nil (3 errors, checked by
-      hand 2026-12-11).
+      agui_states.rb, start is a one-line method of a module_function module. Under
+      --boot mutineer credits a called one-line method from method coverage only where one
+      method starts on its line, and module_function's two copies share it, so no test is
+      seen to reach it (mutineer issue 743). agui_states_test.rb fails with start
+      answering nil (3 errors, checked by hand 2026-12-11).
   - id: dc8813e034cd
     reason: >-
-      agui_states.rb, finish is a one-line def whose body is a hash literal. Ruby's line
-      coverage counts that line once, at load, and never for a call, so no test is seen to
-      reach it; agui_states_test.rb fails with finish answering nil (3 errors, checked by
-      hand 2026-12-11).
+      agui_states.rb, finish is a one-line method of a module_function module. Under
+      --boot mutineer credits a called one-line method from method coverage only where one
+      method starts on its line, and module_function's two copies share it, so no test is
+      seen to reach it (mutineer issue 743). agui_states_test.rb fails with finish
+      answering nil (3 errors, checked by hand 2026-12-11).
   - id: 0600037d8233
     reason: >-
       api_reference.rb, page_objects falls back to no pins. Every entry of GEMS, the
