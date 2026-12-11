@@ -496,14 +496,17 @@ module Poetry
       end
 
       def text(snap, depth, lines, extra = [])
-        # A style's name is its classes: size, weight, then leading, tracking, font-mono and italic when it has them.
+        # A style's name is its classes: size, weight, then leading, tracking, font-mono, italic and uppercase when
+        # it has them.
         size, weight, *named = snap["style"].to_s.split("/")
         classes = []
         classes << size if size.to_s.start_with?("text-")
         classes << WEIGHTS[weight] if WEIGHTS[weight]
         leading = named.find { |part| part.start_with?("leading-") } || leading_class(snap["style"], size)
         classes << leading if leading
-        classes.concat(named.select { |part| part.start_with?("tracking-") || %w[font-mono italic].include?(part) })
+        classes.concat(named.select do |part|
+          part.start_with?("tracking-") || %w[font-mono italic uppercase].include?(part)
+        end)
         classes << "text-[#{snap["hex"]}]" if snap["hex"] && !snap["fill"]
         if snap["fill"]
           opacity = snap["opacity"].to_f

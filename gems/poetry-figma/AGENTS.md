@@ -576,18 +576,8 @@ letter wider, so they wrapped; Marker, Timeline, Progress, Meter, Tabs).
 About 370 texts in all (`letter_probe.rb` in the research tools records
 them from a recompile). A spaced style is renamed, so its variants
 rebuild even where the spacing was right (Sera's 240 Buttons, which did
-not move), and a style no text names any more stayed in the file, unused:
-13 of 57 in default light and 27 of 58 in Sera light by 2026-12-11. A
-library's apply now deletes a style Poetry made (it carries Poetry's id)
-that its plan no longer names, once no layer in the file uses it
-(`removeLeftoverStyles`, `leftoverStyle` in styles.ts; Matt's "The two
-open faults"). A designer's own style carries no id and is never deleted,
-nor is an old Poetry style a layer still uses (a screen drawn with an
-older plan). Applied to all 19 the same day: 111 styles deleted, none the
-plans name. Sera's two files keep 16 their plan names that no text uses,
-because their capitals have no style: Figma unlinks a text from its style
-when its case is set (`styleText`), and 353 of Sera's 881 texts are
-capitals. No other file sets a case.
+not move), and a style no text names any more stayed in the file, unused
+(below).
 Trial in Sera light (2026-12-09): Tag Group Chrome's size again (1.83%),
 19 pictures better by 34.9 points (Marker 8.83 to 1.42, Breadcrumb 13.36
 to 6.97, Progress 6.17 to 2.48), Marker's separator 0.03 worse, the
@@ -595,6 +585,31 @@ median 1.01 to 0.91. Rolled out to the other 18 the same day, no
 conflicts: 77 pictures better in all 19, Sera dark's median 1.38 to 1.35,
 Tag Group Chrome's size in every file, Sera dark's Marker separator 0.06
 worse.
+
+By 2026-12-11 those unused styles were 13 of 57 in default light and 27
+of 58 in Sera light. A library's apply now deletes a style Poetry made
+(it carries Poetry's id) that its plan no longer names, once no layer in
+the file uses it (`removeLeftoverStyles`, `leftoverStyle` in styles.ts;
+Matt's "The two open faults"). A designer's own style carries no id and
+is never deleted, nor is an old Poetry style a layer still uses (a
+screen drawn with an older plan). Applied to all 19 the same day: 111
+styles deleted, none the plans name.
+
+Capitals carry their case in their style (`…/uppercase`, `textCase` in
+the plan; Matt's "Case in the style", 2026-12-11), which the reverse
+writer gives back as `uppercase`. Figma unlinks a text from its style
+when its case is set (`styleText`), so 353 of the 881 texts in each Sera
+file were drawn with their style's values and linked to none, and their
+16 styles stood unused; no other theme sets a case. A text linked to a
+style that has the case is left alone. In Sera light: 334 capitals
+linked, 13 linked but for the one character a spacing range sits on
+(`trim_hug`, tabular figures), and 6 not at all: single tabular digits,
+their spacing over the whole text. Fieldset 2.65 to 1.82, and Context
+Menu 1.24 to 1.27: its "BACK", linked in parts, Figma draws with "CK"
+about a device pixel off at the same width (a forced rebuild of the
+same plan measured 1.27 again); Data Table 0.02 better; the median
+stays 0.86. Sera dark the same: 16 styles deleted, Fieldset 3.65 to 2.96,
+Data Table 1.02 to 1.00, Context Menu 1.92 to 1.94, the median 1.30.
 
 Monospace text (`font-mono`, `ui-monospace` first in its stack) is drawn
 in Menlo (`MONO`, Matt's pick, 2026-12-10) and its style is named with

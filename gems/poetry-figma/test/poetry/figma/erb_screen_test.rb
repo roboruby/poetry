@@ -99,6 +99,13 @@ class ErbScreenTest < Minitest::Test
     assert_includes page, %(<p class="text-xs font-medium leading-none tracking-widest text-foreground">Esc</p>)
   end
 
+  def test_an_uppercase_style_comes_back_as_uppercase
+    badge = text("New").merge("style" => "text-xs/medium/tracking-wider/uppercase")
+    page = Poetry::Figma::Erb.new(plan).render(frame("section", layout("VERTICAL"), [badge]))
+
+    assert_includes page, %(<p class="text-xs font-medium tracking-wider uppercase text-foreground">New</p>)
+  end
+
   def test_a_monospace_style_comes_back_as_font_mono
     code = text("bin/dev").merge("style" => "text-sm/regular/leading-relaxed/font-mono")
     page = Poetry::Figma::Erb.new(plan).render(frame("section", layout("VERTICAL"), [code]))

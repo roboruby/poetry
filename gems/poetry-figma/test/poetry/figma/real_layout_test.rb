@@ -226,6 +226,23 @@ class RealLayoutTest < Minitest::Test
     assert_equal([0.0, 1.2], names.map { |name| built.text_styles.dig(name, "letterSpacing") })
   end
 
+  # Capitals carry their case in their style (Sera's badges and titles): Figma unlinks a text from its style
+  # when its case is set, so a style without it left 353 of Sera's 881 texts with none.
+  def test_capitals_carry_their_case_in_their_style
+    plain = { "fontSize" => "12px", "fontWeight" => "500", "lineHeight" => "16px", "letterSpacing" => "normal" }
+    tag = el("span", { "w" => 27, "h" => 16 }, style: plain, children: [word("Rails", 0, 27)])
+    badge = el("span", { "x" => 40, "w" => 30, "h" => 16 }, style: plain.merge("textTransform" => "uppercase"),
+                                                            children: [word("New", 40, 30)])
+    row = el("div", { "w" => 70, "h" => 16 }, style: { "display" => "flex", "flexDirection" => "row" },
+                                              children: [tag, badge])
+    built = compiler
+    texts = each_text(built.variant(row))
+
+    assert_equal(%w[text-xs/medium text-xs/medium/uppercase], texts.map { |each| each["style"] })
+    assert_equal([nil, "UPPER"], texts.map { |each| built.text_styles.dig(each["style"], "textCase") })
+    assert_equal([nil, "UPPER"], texts.map { |each| each["case"] })
+  end
+
   # A code line under white-space: pre, its tokens colored spans and its indent and spaces kept as text: one
   # text with a range for each token, every space where it was, in Menlo (Figma cannot load Chrome's SF Mono).
   def test_a_code_line_is_one_monospace_text_with_its_spaces

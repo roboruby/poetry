@@ -12,6 +12,8 @@ export interface PlanCollection { id: string; name: string; modes: string[]; var
 export interface PlanTextStyle {
   id: string; name: string; family: string; weight: number; size: number; lineHeight: number | null
   letterSpacing: number; italic?: boolean
+  // Capitals carry their case in their style: Figma unlinks a text from its style when its case is set.
+  textCase?: "UPPER"
 }
 
 export interface PlanIcon { id: string; name: string; svg: string }

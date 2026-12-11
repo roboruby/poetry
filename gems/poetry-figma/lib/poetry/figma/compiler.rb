@@ -2281,7 +2281,7 @@ module Poetry
       end
 
       # The text style a run wears, named by the token its size came from
-      # and its weight: text-sm/medium, then its leading, tracking and font-mono when it has them.
+      # and its weight: text-sm/medium, then its leading, tracking, font-mono, italic and uppercase when it has them.
       def text_style(owner, size, weight, line)
         reference = Css.reference(owner.dig("declared", "font-size"))
         size_name = if reference && reference[:kind] == :token && reference[:name].start_with?("text-")
@@ -2295,12 +2295,16 @@ module Poetry
         family = owner.dig("style", "fontFamily").to_s.split(",").first.to_s.delete("\"'").strip
         mono = MONO_FAMILIES.include?(family.downcase)
         italic = %w[italic oblique].include?(owner.dig("style", "fontStyle").to_s.split.first)
+        upper = owner.dig("style", "textTransform") == "uppercase"
         name = ["#{size_name}/#{weight_name}", leading, tracking_name(size, letter), ("font-mono" if mono),
-                ("italic" if italic)].compact.join("/")
+                ("italic" if italic), ("uppercase" if upper)].compact.join("/")
         warn(name, "font #{family.inspect} is not #{FONT}; #{FONT} used") unless mono || family.casecmp?(FONT)
         @text_styles[name] ||= { "family" => mono ? MONO : FONT, "weight" => weight, "size" => size,
                                  "lineHeight" => line, "letterSpacing" => letter.round(3) }
         @text_styles[name]["italic"] = true if italic
+        # Figma unlinks a text from its style when its case is set, so capitals carry their case in their
+        # style: Sera's 353 capitals in each file had none (2026-12-11).
+        @text_styles[name]["textCase"] = "UPPER" if upper
         name
       end
 

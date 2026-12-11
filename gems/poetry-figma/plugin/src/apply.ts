@@ -350,7 +350,10 @@ async function applyTextStyles(styles: PlanTextStyle[],
     }
     const font = fonts(spec.family, spec.weight, spec.italic)
     const lineHeight: LineHeight = spec.lineHeight ? { unit: "PIXELS", value: spec.lineHeight } : { unit: "AUTO" }
-    const wanted = JSON.stringify([spec.name, font, spec.size, lineHeight, spec.letterSpacing])
+    const textCase = spec.textCase || "ORIGINAL"
+    // A style with no case keeps the state it had before styles carried one, so it is not rewritten.
+    const wanted = JSON.stringify([spec.name, font, spec.size, lineHeight, spec.letterSpacing,
+      ...(spec.textCase ? [spec.textCase] : [])])
     const changed = style.getSharedPluginData(NS, "state") !== wanted
     if (changed) {
       style.name = spec.name
@@ -358,6 +361,7 @@ async function applyTextStyles(styles: PlanTextStyle[],
       style.fontSize = spec.size
       style.lineHeight = lineHeight
       style.letterSpacing = { unit: "PIXELS", value: spec.letterSpacing }
+      style.textCase = textCase
       style.setSharedPluginData(NS, "state", wanted)
     }
     count(report, created, changed)
