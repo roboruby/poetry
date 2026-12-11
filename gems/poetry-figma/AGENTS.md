@@ -16,6 +16,14 @@ Poetry notes (Components Library - Figma Integration Plan).
   repainted the whole default light library black (restored by applying
   the library plan again). The page capture also refuses a page whose
   stylesheet defines no `--background`.
+- **`exe/poetry-figma` reads UTF-8 under any locale.** Plans, readings and
+  the files' names (`default·light`) hold non-ASCII text, and with no
+  locale set (a cron job, a tool that starts it with an empty environment)
+  Ruby read them as US-ASCII: `erb` stopped at the plan's first "·"
+  (2026-12-11, as `poetry` and `poetry-agent` did before `264f6d38`). The
+  executable sets the external encoding first, reads its words and
+  `POETRY_FIGMA_FILE` as UTF-8, and refuses one that is not by name
+  (`exe_test.rb` runs it under `LANG=C`).
 - A page's capture runs in the host's process (`script/screens/capture_page.rb`
   through `bin/rails runner`) for the host's own data, its sign-in and the
   icon names. A worktree of a host needs its Tailwind build
@@ -568,7 +576,18 @@ letter wider, so they wrapped; Marker, Timeline, Progress, Meter, Tabs).
 About 370 texts in all (`letter_probe.rb` in the research tools records
 them from a recompile). A spaced style is renamed, so its variants
 rebuild even where the spacing was right (Sera's 240 Buttons, which did
-not move), and a style no text names any more stays in the file, unused.
+not move), and a style no text names any more stayed in the file, unused:
+13 of 57 in default light and 27 of 58 in Sera light by 2026-12-11. A
+library's apply now deletes a style Poetry made (it carries Poetry's id)
+that its plan no longer names, once no layer in the file uses it
+(`removeLeftoverStyles`, `leftoverStyle` in styles.ts; Matt's "The two
+open faults"). A designer's own style carries no id and is never deleted,
+nor is an old Poetry style a layer still uses (a screen drawn with an
+older plan). Applied to all 19 the same day: 111 styles deleted, none the
+plans name. Sera's two files keep 16 their plan names that no text uses,
+because their capitals have no style: Figma unlinks a text from its style
+when its case is set (`styleText`), and 353 of Sera's 881 texts are
+capitals. No other file sets a case.
 Trial in Sera light (2026-12-09): Tag Group Chrome's size again (1.83%),
 19 pictures better by 34.9 points (Marker 8.83 to 1.42, Breadcrumb 13.36
 to 6.97, Progress 6.17 to 2.48), Marker's separator 0.03 worse, the

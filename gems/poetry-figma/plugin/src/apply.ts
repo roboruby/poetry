@@ -16,6 +16,7 @@ import { oneLineWidth } from "./lines"
 import { nearestStyle, pngName } from "./names"
 import { loadPages } from "./pages"
 import { scaleStrokes } from "./strokes"
+import { leftoverStyle } from "./styles"
 import { describe as describeValue, isAlias, reconcile, type Value } from "./variables"
 import {
   alike, forgetBuild, matchesBuilt, matchesKept, names, nodeState, readsAsEdited, stateDigest, type Names, type NodeState,
@@ -103,6 +104,7 @@ export async function apply(plan: Plan, options: Options = {}): Promise<Report> 
   }
   await rematchInstances(page)
   for (const screen of plan.screens || []) await applyScreen(screen, ctx)
+  if (owns) await removeLeftoverStyles(plan.textStyles, report)
   report.ms = Date.now() - started
   return report
 }
@@ -362,6 +364,21 @@ async function applyTextStyles(styles: PlanTextStyle[],
     out.set(spec.name, style)
   }
   return out
+}
+
+// Deletes the text styles an earlier plan named that nothing in the file uses any more (leftoverStyle), once
+// this apply's components have taken the plan's. Run after them: a style a component not yet rebuilt still
+// uses is kept, and goes in a later apply.
+async function removeLeftoverStyles(styles: PlanTextStyle[], report: Report) {
+  const named = new Set(styles.map((style) => style.id))
+  for (const style of await figma.getLocalTextStylesAsync()) {
+    const poetryId = style.getSharedPluginData(NS, "id")
+    // The cheap tests first: finding a style's layers reads the whole file.
+    if (!leftoverStyle(poetryId, named, false)) continue
+    if (!leftoverStyle(poetryId, named, (await style.getStyleConsumersAsync()).length > 0)) continue
+    report.warnings.push(`text style ${style.name} removed: no plan names it and no layer uses it`)
+    style.remove()
+  }
 }
 
 // --- icons -----------------------------------------------------------------

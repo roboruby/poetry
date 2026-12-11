@@ -35,6 +35,13 @@
 #                                                     a review from the plugin's Review panel, as the token
 #                                                     file, overrides and change requests (no Figma needed)
 
+# Plans, readings and the files' names (default·light) are UTF-8. Started with no locale (a cron job, a tool
+# that starts it with an empty environment), Ruby would read them as US-ASCII and stop at the first "·", and
+# the command line's words would arrive as bytes. Both are read as UTF-8; a word that is not is refused.
+Encoding.default_external = Encoding::UTF_8
+ARGV.map! { |word| String.new(word, encoding: Encoding::UTF_8) }
+ARGV.each { |word| abort "poetry-figma: #{word.dump} is not UTF-8 text" unless word.valid_encoding? }
+
 require_relative "../lib/poetry/figma"
 require "base64"
 require "fileutils"
@@ -95,7 +102,8 @@ end
 args = ARGV.dup
 # The file a send goes to, by the library it is marked with: needed once the
 # plugin is open in more than one file.
-TARGET = option(args, "--file", ENV.fetch("POETRY_FIGMA_FILE", nil))
+TARGET = option(args, "--file", ENV.fetch("POETRY_FIGMA_FILE", nil)&.then { String.new(it, encoding: Encoding::UTF_8) })
+abort "poetry-figma: #{TARGET.dump} is not UTF-8 text" if TARGET && !TARGET.valid_encoding?
 case args.shift
 when "bridge"
   port = Integer(option(args, "--port", port.to_s))
