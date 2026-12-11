@@ -840,6 +840,20 @@ class RealLayoutTest < Minitest::Test
     assert_in_delta 25, variants.last.dig("tree", "children").last["x"], 0.001
   end
 
+  # An icon-only Button hides its label behind a boolean; its line hides with it and is bound to the same boolean.
+  def test_an_underline_layer_shows_only_with_its_text
+    variants = [[nil, nil], ["UNDERLINE", false]].map do |drawn, shown|
+      label = { "type" => "TEXT", "name" => "label", "x" => 33, "y" => 9, "w" => 93, "h" => 17, "property" => "Label",
+                "decoration" => drawn, "visible" => shown, "toggle" => ("Text" if drawn) }.compact
+      row = { "type" => "FRAME", "sizing" => { "h" => "FIXED", "v" => "FIXED" },
+              "layout" => { "mode" => "HORIZONTAL", "gap" => { "value" => 8 } }, "children" => [label] }
+      { "props" => {}, "tree" => row }
+    end
+    compiler.underline_layers(variants)
+
+    assert_equal [false, "Text"], variants.last.dig("tree", "children").last.values_at("visible", "toggle")
+  end
+
   UNDERLINED = { "textDecorationLine" => "underline", "textDecorationColor" => "rgba(10, 10, 10, 0.3)" }.freeze
   STRUCK = { "textDecorationLine" => "line-through" }.freeze
 
@@ -1125,6 +1139,70 @@ class RealLayoutTest < Minitest::Test
     end
 
     assert_equal(%w[FIXED HUG], sizes.map { |field| field.dig("sizing", "v") })
+  end
+
+  # Figma cannot set tabular figures: a digit is as wide as Chrome draws it through letter spacing, half after
+  # the character before it and half after it, all after it when it starts the text.
+  def test_a_tabular_figure_is_made_as_wide_as_chromes_with_spacing
+    run = word("1 of 3", 0, 40).merge("figures" => [[0, 1.6], [5, 0.2]])
+    step = el("p", { "w" => 40, "h" => 20 }, style: { "fontVariantNumeric" => "tabular-nums" }, children: [run])
+    spacing = compile(step)["ranges"].map { it.values_at("start", "letterSpacing") }
+
+    assert_equal [[0, 1.6], [4, 0.1], [5, 0.1]], spacing
+  end
+
+  # Meter: a label, its value pushed to the line's end by an auto margin, and the track on a line of its own. Figma
+  # cannot hold the margin in a wrapping row, and spreads the row's lines instead; a value just past the gap keeps
+  # its row packed.
+  def test_a_wrapping_row_chrome_sets_end_to_end_is_spread
+    look = { "display" => "flex", "flexDirection" => "row", "flexWrap" => "wrap", "columnGap" => "12px",
+             "rowGap" => "12px" }
+    meter = lambda do |value_x|
+      label = el("span", { "x" => 0, "w" => 89.23, "h" => 20 }, children: [word("Storage used", 0, 89.23)])
+      value = el("span", { "x" => value_x, "w" => 29.52, "h" => 20 }, children: [word("62%", value_x, 29.52)])
+      track = el("div", { "x" => 0, "y" => 32, "w" => 448, "h" => 6 })
+      row = el("div", { "w" => 448, "h" => 38 }, style: look, children: [label, value, track])
+      compile(row).dig("layout", "primary")
+    end
+
+    assert_equal %w[SPACE_BETWEEN MIN], [meter.call(418.48), meter.call(101.23)]
+  end
+
+  # Figma rounds a hugging text's width up to a whole pixel and pushes what follows it: Trace's title, 142.25 px,
+  # draws the character before its last 0.31 px closer, so that Figma rounds to 142. Not past half a pixel, not the
+  # row's last layer, not a Button's label, not in a row its ends place.
+  def test_a_hugging_text_is_drawn_closer_so_that_figma_rounds_its_width_down
+    row = lambda do |title_w, slot: "trace-line", justify: "normal"|
+      said = word("Ran git status --short", 0, title_w)
+      title = el("span", { "x" => 0, "w" => title_w, "h" => 20 }, children: [said])
+      time = el("span", { "x" => title_w + 8, "w" => 29.31, "h" => 20 }, children: [word("0.4s", title_w + 8, 29.31)])
+      look = { "display" => "flex", "flexDirection" => "row", "columnGap" => "8px", "justifyContent" => justify }
+      line = el("span", { "w" => title_w + 37.31, "h" => 20 }, style: look, children: [title, time])
+      compile(line.merge("attrs" => { "data-slot" => slot }))["children"].map { it["ranges"] }
+    end
+    trimmed = [{ "start" => 20, "end" => 21, "letterSpacing" => -0.31 }]
+
+    assert_equal [[trimmed, nil], [nil, nil], [nil, nil], [nil, nil]],
+                 [row.call(142.25), row.call(142.6), row.call(142.25, slot: "button"),
+                  row.call(142.25, justify: "space-between")]
+  end
+
+  # Chrome draws a single-line input's baseline on the CSS pixel, rounding half up: Inter 14 on 20 at 21.5, drawn
+  # at 22, a pixel under Figma's (21.09, drawn at 21), so its box is 2 px taller, its text at the bottom. Its box on
+  # a half pixel, the two land together. Inter's only: a command in monospace sits where Figma sets it.
+  def test_an_inputs_text_sits_a_pixel_lower_than_in_flow
+    look = { "fontSize" => "14px", "lineHeight" => "20px", "paddingTop" => "4px", "paddingBottom" => "4px" }
+    empty = { "value" => "", "placeholder" => "Describe another feature" }
+    field = el("input", { "w" => 200, "h" => 32 }, style: look, input: empty).merge("attrs" => { "type" => "text" })
+    radio = field.merge("attrs" => { "type" => "radio" })
+    command = field.merge("style" => field["style"].merge(MONO.slice("fontFamily")))
+    half = field.merge("rect" => field["rect"].merge("y" => 0.5))
+    texts = [field, radio, command, half].map do |input|
+      compile(el("div", { "w" => 200, "h" => 32 }, children: [input]))["children"].first["children"].first
+    end
+
+    assert_equal([[22.0, "BOTTOM"], [nil, nil], [nil, nil], [nil, nil]],
+                 texts.map { it.values_at("minHeight", "alignVertical") })
   end
 
   # A Sheet's panel: its close button is absolute, and its footer's auto margin (694 px) sends it to

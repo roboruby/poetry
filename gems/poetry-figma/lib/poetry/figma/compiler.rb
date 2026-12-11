@@ -62,9 +62,14 @@ module Poetry
       OUT_OF_FLOW = %w[absolute fixed].freeze
       # Inline boxes laid out as one piece: a line an ancestor draws under its text stops at them.
       ATOMIC_INLINE = %w[inline-block inline-flex inline-grid inline-table].freeze
-      # Inter 3.19's ascent, a share of its size. Chrome rounds it and the descent (0.2421875) each to a whole
-      # pixel: every one-line run the library sets, 12 to 30 px, is a box of the two rounded.
+      # Inter 3.19's ascent and descent, shares of its size. Chrome rounds each to a whole pixel: every one-line
+      # run the library sets, 12 to 30 px, is a box of the two rounded.
       ASCENT = 0.96875
+      DESCENT = 0.2421875
+      # How far past Chrome's width Figma's own width of a hugging text can run (see #hug_widths).
+      HUG_MARGIN = 0.06
+      # The input types that show a line of text.
+      TEXT_INPUTS = %w[text search email password number tel url].freeze
 
       # Size variables found while compiling: name => {"value", "codeSyntax"}.
       attr_reader :sizes
@@ -141,6 +146,7 @@ module Poetry
         tree = element(root, nil)
         release_caps(tree, [])
         room_to_round(tree)
+        hug_widths(tree)
         # A panel the viewport places (a Dialog centred, a Sheet pinned to an edge) sits wherever
         # the page puts it, not on the whole pixel its own top is measured from: no places to aim at.
         place_texts(tree, tree["y"].to_f) unless root.dig("style", "position") == "fixed"
@@ -171,7 +177,11 @@ module Poetry
             next unless text.delete("decoration")
 
             text["lined"] = "UNDERLINE"
-            parent["children"] << underline_layer(text, parent)
+            # It shows with its text: an icon-only Button's label is hidden, and its line was drawn under the icon.
+            line = underline_layer(text, parent)
+            line["visible"] = false if text["visible"] == false
+            line["toggle"] = text["toggle"] if text["toggle"]
+            parent["children"] << line
           end
         end
         variants
@@ -315,6 +325,7 @@ module Poetry
         layout = layout(el, shown)
         frame["layout"] = layout
         scrolled(frame, el, layout) if el["scroll"] || overflowing?(el, shown)
+        justified_lines(el, shown, layout)
         packed(frame, layout)
         gaps = layout.delete("gaps") || measured_gaps(el, shown, layout)
         edges = layout.delete("edges")
@@ -601,7 +612,9 @@ module Poetry
           end
           range if range.length > 2
         end
-        ranges.concat(box_spacing(el, spans, boxes))
+        figures = Hash.new(0.0)
+        segments.each_with_index { |(run, _, _), index| figure_spacing(run, spans[index][0], figures) }
+        ranges.concat(box_spacing(el, spans, boxes, figures))
         node["ranges"] = ranges unless ranges.empty?
         # A run in another style can make the line taller than its owner's: no cap, nor a place.
         if ranges.any? { |range| range["style"] }
@@ -616,22 +629,43 @@ module Poetry
       # 2026-12-10): the inset before a box after the character before it, the inset after it after its
       # last character, on top of the spacing the character's style has. Without it, every word after a
       # code span sat left of Chrome's and Markdown's paragraph broke at another word.
-      def box_spacing(el, spans, boxes)
-        extra = Hash.new(0.0)
+      def box_spacing(el, spans, boxes, extra = Hash.new(0.0))
         boxes.each do |box, first, last|
           style = box["style"]
           start = spans[first][0]
           extra[start - 1] += inset(style, "Left") if start.positive?
           extra[spans[last][1] - 1] += inset(style, "Right")
         end
+        spacing_ranges(extra) { |at| spans.find { |start, finish, _| at >= start && at < finish }&.dig(2) || el }
+      end
+
+      # The spacing after each character given more room, on top of what its own style has (the owner the block
+      # names for it).
+      def spacing_ranges(extra)
         extra.sort.filter_map do |at, width|
           next if width.abs < 0.01
 
-          owner = spans.find { |start, finish, _| at >= start && at < finish }&.dig(2) || el
-          letter = owner.dig("style", "letterSpacing")
+          letter = yield(at).dig("style", "letterSpacing")
           base = letter == "normal" ? 0.0 : px(letter).to_f
           { "start" => at, "end" => at + 1, "letterSpacing" => (base + width).round(2) }
         end
+      end
+
+      # Tabular figures, which Figma cannot set (Matt's pick "Tabular figures as spacing", 2026-12-11): each digit
+      # as wide as Chrome draws it (the walker measures how much wider), half of what it lacks after the
+      # character before it and half after it, as a figure sits centred in its width; one that starts its text
+      # takes it all after. "Question 1 of 3" set " of 3" 2 px left of Chrome's without it.
+      def figure_spacing(run, start, extra)
+        Array(run["figures"]).each do |index, width|
+          at = start + index
+          if at.positive?
+            extra[at - 1] += width / 2.0
+            extra[at] += width / 2.0
+          else
+            extra[at] += width
+          end
+        end
+        extra
       end
 
       def inset(style, side)
@@ -2085,6 +2119,41 @@ module Poetry
         layout["primary"] = "MAX" if el.dig("scroll", "end") && layout["mode"] == "VERTICAL"
       end
 
+      # A wrapping row whose lines Chrome sets from end to end: an auto margin takes a line's spare room, and spacers
+      # cannot, wrapping with the layers they stand between. Meter's value, `ml-auto` beside its label above the
+      # track's line, was drawn against the label, 317 px left of Chrome's (Matt's pick "Fix it in this round",
+      # 2026-12-11). Figma spreads each line of a wrapping row apart (SPACE_BETWEEN), a lone layer at its start:
+      # where that puts every layer where Chrome does, and some line is spread wider than the gap, so is the row.
+      def justified_lines(el, kids, layout)
+        return unless layout["mode"] == "HORIZONTAL" && layout["wrap"] && layout["primary"] == "MIN"
+
+        flow = kids.reject { |kid| kid["kind"] == "element" && out_of_flow?(kid) }
+        return if flow.length < 2 || flow.any? { |kid| !kid["rect"] }
+
+        pad = padding(el)
+        start = el.dig("rect", "x").to_f + pad["l"].to_f
+        room = el.dig("rect", "w").to_f - pad["l"].to_f - pad["r"].to_f
+        lines = flow.slice_when { |before, after| after.dig("rect", "x").to_f < before.dig("rect", "x").to_f + 0.5 }
+                    .to_a
+        spread = lines.all? { |line| spread_line?(line, start, room) }
+        wider = lines.any? { |line| line.length > 1 && line_gap(line, room) > layout.dig("gap", "value").to_f + 0.5 }
+        layout["primary"] = "SPACE_BETWEEN" if spread && wider
+      end
+
+      def spread_line?(line, start, room)
+        gap = line.length > 1 ? line_gap(line, room) : 0.0
+        at = start
+        line.all? do |kid|
+          placed = (kid.dig("rect", "x").to_f - at).abs <= 0.5
+          at += kid.dig("rect", "w").to_f + gap
+          placed
+        end
+      end
+
+      def line_gap(line, room)
+        (room - line.sum { |kid| kid.dig("rect", "w").to_f }) / (line.length - 1)
+      end
+
       # A box that hugs along its main axis has no room to spread its children apart: Chrome packs a
       # space-between with its gap, and Figma spreads with no gap at all (its "Auto" spacing, which its own
       # panel refuses on a hugging axis). Select's trigger, w-fit, was 6 px narrow, its chevron against its
@@ -2165,6 +2234,8 @@ module Poetry
         # Its line, for the column it may sit in to place it (see #place_texts).
         one_line = line && run["lines"].to_i <= 1 && !node.dig("sizing", "wrap")
         (@lines ||= {}.compare_by_identity)[node] = line if one_line
+        spaced = spacing_ranges(figure_spacing(run, 0, Hash.new(0.0))) { owner }
+        node["ranges"] = spaced unless spaced.empty?
         role = @roles[name]
         node["property"] = role[:text] if role&.key?(:text)
         node
@@ -2283,10 +2354,93 @@ module Poetry
         # Chrome's height, the line centred in it as Chrome centres it.
         room = frame["h"].to_f - layout["padding"]["t"].to_f - layout["padding"]["b"].to_f
         frame["sizing"]["v"] = "FIXED" if frame.dig("sizing", "v") == "HUG" && node_height(node) > room + 0.5
+        # Its text lower by what Chrome sets it lower than a line in flow: the box taller by twice that, its text
+        # at the bottom, the input's padding untouched. A hugging input keeps its line where it is.
+        drop = input_drop(el, owner)
+        if drop.positive? && frame.dig("sizing", "v") == "FIXED" && !node["maxHeight"]
+          node["minHeight"] = (px(owner.dig("style", "lineHeight")).to_f + (2 * drop)).round(2)
+          node["alignVertical"] = "BOTTOM"
+        end
         # A select shows its chosen option: the Value property, not a placeholder.
         role = @roles[el["tag"] == "select" ? "value" : "placeholder"]
         node["property"] = role[:text] if role
         frame.merge("children" => [node])
+      end
+
+      # How much lower than Figma's centred line Chrome draws a single-line input's text. Chrome centres the line in the
+      # input's content box and its glyphs in the line, keeps the fractions, and draws the baseline on the CSS pixel,
+      # rounding half up, as it draws a box's edge; the placement pass puts the input's frame on that edge, and Figma
+      # draws its own baseline on a whole pixel too. Inter 14 on a 20 px line, its box on a whole pixel: Chrome's
+      # baseline at 23.5 is drawn at 24, Figma's at 23.09 at 23, a pixel apart (measured 2026-12-11, 2 device px in the
+      # 13 components with one). On a half pixel the edge rounds a half down and the two land together: Lyra's Fieldset
+      # and Questionnaire, 12 on 16 at 79.5 and 217.5, were drawn where Figma sets them, and lowered were 0.2 to 0.6
+      # worse. Lowered by the fraction alone (0.64 in Lyra) its Input was 0.85 worse than by the pixel. Nothing where
+      # the box is shorter than the line: Command's search, 16 px for 20, sat half a pixel low, and Combobox's, 11 px,
+      # where Figma sets it. Inter's only, whose metrics these are: Clipboard Text's command, in SF Mono, sat where
+      # Figma sets it, and lowered was 2.4 points worse.
+      def input_drop(el, owner)
+        return 0.0 unless el["tag"] == "input" && TEXT_INPUTS.include?(el.dig("attrs", "type") || "text")
+
+        style = owner["style"]
+        family = style["fontFamily"].to_s.split(",").first.to_s.delete("\"'").strip
+        return 0.0 if style["lineHeight"].to_s == "normal" || !family.casecmp?(FONT)
+
+        line = px(style["lineHeight"]).to_f
+        content = el.dig("rect", "h").to_f - %w[paddingTop paddingBottom borderTopWidth borderBottomWidth].sum do |key|
+          px(style[key]).to_f
+        end
+        return 0.0 if content < line - 0.01
+
+        size = px(style["fontSize"]).to_f
+        top = el.dig("rect", "y").to_f
+        inset = px(style["borderTopWidth"]).to_f + px(style["paddingTop"]).to_f + ((content - line) / 2.0)
+        ascent = (ASCENT * size).round
+        chrome = half_up(top + inset + ((line - ascent - (DESCENT * size).round) / 2.0) + ascent)
+        figma = half_up(half_up(top) + inset + ((line - ((ASCENT + DESCENT) * size)) / 2.0) + (ASCENT * size))
+        [chrome - figma, 0.0].max
+      end
+
+      # A CSS pixel's rounding, half up, as Chrome draws an edge or a baseline.
+      def half_up(value)
+        (value + 0.5 + 1e-6).floor.to_f
+      end
+
+      # Figma rounds a text that hugs its width up to a whole pixel, and pushes what follows it in its row by the
+      # rest: Trace's title, 142.25 px in Chrome, is 143, and the duration after it sat 0.75 px right (Matt's pick
+      # "Trailing spacing", 2026-12-11). Where Chrome's width is less than half a pixel past a whole one, the
+      # character before the last is drawn that much closer (and a little more, as Figma's own width can be a few
+      # hundredths past Chrome's: "Ran git status --short" holds one line from 142.203), so Figma rounds to the whole
+      # pixel under it; the label still hugs and grows when edited. Spacing after the last character does not count
+      # toward Figma's width (measured). Not a Button's label (Matt declined fixing those), nor in a row whose ends
+      # place its layers (SPACE_BETWEEN), nor in one that wraps: Meter's value is not placed by its label's width,
+      # and trimmed, the label alone moved (Matt's "Rows that don't wrap").
+      def hug_widths(node)
+        kids = Array(node["children"])
+        layout = node["layout"] || {}
+        if layout["mode"] == "HORIZONTAL" && layout["primary"] != "SPACE_BETWEEN" && !layout["wrap"] &&
+           node["name"] != "button"
+          flow = kids.reject { |kid| kid["absolute"] || kid["visible"] == false }
+          flow[0...-1].each { |kid| trim_hug(kid) if kid["type"] == "TEXT" && kid.dig("sizing", "h") == "HUG" }
+        end
+        kids.each { |kid| hug_widths(kid) }
+      end
+
+      def trim_hug(text)
+        width = text["w"].to_f
+        rest = width - width.floor
+        at = text["characters"].to_s.length - 2
+        return if rest >= 0.5 || at.negative?
+
+        ranges = (text["ranges"] ||= [])
+        spaced = ranges.find { |range| range["letterSpacing"] && range["start"] <= at && at < range["end"] }
+        if spaced && spaced["end"] - spaced["start"] == 1
+          spaced["letterSpacing"] = (spaced["letterSpacing"] - rest - HUG_MARGIN).round(2)
+        else
+          styled = ranges.reverse.find { |range| range["style"] && range["start"] <= at && at < range["end"] }
+          style = styled&.dig("style") || text["style"]
+          base = spaced&.dig("letterSpacing") || @text_styles.dig(style, "letterSpacing").to_f
+          ranges << { "start" => at, "end" => at + 1, "letterSpacing" => (base - rest - HUG_MARGIN).round(2) }
+        end
       end
 
       def icon(el, ctx)

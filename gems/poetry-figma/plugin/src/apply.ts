@@ -1486,6 +1486,8 @@ async function styleText(text: TextNode, spec: TextSpec, parent: Parent, ctx: Co
   // case is set at all, even to the value the style already has.
   const textCase = spec.case || "ORIGINAL"
   if (text.textCase !== textCase) text.textCase = textCase
+  const valign = spec.alignVertical || "TOP"
+  if (text.textAlignVertical !== valign) text.textAlignVertical = valign
   // A text bound to a TEXT property has one decoration across its set: setting it
   // in one variant sets it in every one (measured, a range too). The default
   // variant's decides; the others leave it.

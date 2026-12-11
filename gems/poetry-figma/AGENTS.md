@@ -226,7 +226,11 @@ Poetry notes (Components Library - Figma Integration Plan).
   (`ctx.atDefault`), so the result no longer depends on which variant was
   applied last.
 - Figma draws no tabular figures (the plugin API reads OpenType features
-  but cannot set them): a line set in `tabular-nums` keeps Chrome's width
+  but cannot set them): each digit of a run set in `tabular-nums` is made
+  as wide as Chrome draws it with letter spacing (the walker's `figures`
+  measures how much wider, per font; `figure_spacing` gives half after the
+  character before and half after the digit, all after a digit that
+  starts the text), and the line keeps Chrome's width
   (Citation's number), auto-resize NONE at its own line height (Chrome's
   run height is the glyphs' box, shorter, and rows shrank when it was
   used). Figma wraps a line its box cannot hold even so, a word too, and
@@ -656,12 +660,98 @@ the row out (`laid_x`: a hidden icon takes no room there), and the
 plugin sets it again once its parent has its size (`afterSizing`): a
 frame is styled at Chrome's size and comes to hug only after its
 children, and the line, stretching with it, lost the width of the icons
-a Button hides. The reverse writer leaves `::underline` to the text's
+a Button hides. The line shows with its text and is bound to the same
+boolean: an icon-only link Button hides its label, and the rollout drew
+its line under the icon (0.08 to 0.73 worse on hover in 11 files until
+fixed). The reverse writer leaves `::underline` to the text's
 CSS. In default light: Link's four underlined pictures 10.72-10.82% to
 6.55-6.78, the link Button on hover 1.65 to 3.48 points better, Hover
 Card on hover 4.03 to 3.53; with the least width, Date Field 1.21 and
 0.64 to 0.61 and 0.04, Date Time Field 4.02 and 3.36 to 3.58 and 2.91;
 13 pictures better, none worse.
+
+Questionnaire, studied on 2026-12-11: about 10.8k device pixels differ in
+each picture. About two-thirds is glyph drawing, and the A/B badges are
+SF Mono Medium in Chrome but Menlo in Figma; neither can be fixed. Two
+fixes came out of it (Matt's picks "Input text 1 px low" and "Tabular
+figures as spacing").
+
+- Chrome draws a single-line input's text lower than Figma's centred
+  line. It centres the line in the content box and the glyphs in the
+  line, keeps the fractions, and draws the baseline on the CSS pixel,
+  rounding half up, as it draws a box's edge. Inter 14 on 20, the box on
+  a whole pixel: the baseline at 23.5 is drawn at 24, 0.91 under Figma's.
+  The input's text box is taller by twice the difference, with its text
+  at the bottom (`input_drop`; `minHeight` and `alignVertical` in the
+  plan), so the input's padding and its variables are untouched.
+- On a half pixel the box's edge rounds a half down and the baseline
+  lands whole, where Figma sets it. The first rollout lowered every input
+  a whole pixel, and Lyra's Questionnaire and Popover, their inputs at
+  79.5 and 217.5, came out 0.2 to 0.3 worse; the drop is now worked out
+  from the rounding. A Field nested in a Fieldset keeps the drop its own
+  capture gave it (an instance cannot take another text box), so
+  Fieldset is 0.5 better to 0.65 worse by where its Fields land.
+- It applies only where the box holds the whole line, so it leaves
+  Command's 16 px box for a 20 px line (Chrome's text half a pixel
+  lower) and Combobox's 11 px box (no offset) alone. It also applies
+  only in Inter (Clipboard Text's command, in SF Mono, was 2.4 points
+  worse when lowered).
+- The tabular "1" in "Question 1 of 3" is 2.24 px wider than Inter's own
+  "1", which had moved " of 3" 2 px left of Chrome's.
+
+In default light: Input 2.68 to 0.81, Autocomplete 2.83 to 0.87, Search
+Field 1.20 to 0.33, Questionnaire 1.87 to 1.51, Stat 6.23 to 3.87,
+Markdown 2.25 to 1.99, Popover, Fieldset and Input Group about 0.35
+better. Trace was 0.02 worse: its "0.4s" now has Chrome's gaps between
+glyphs, but the whole run was already half a CSS pixel right of Chrome's.
+
+That half pixel is Figma's rounding (looked into at Matt's pick "Look
+into Trace first", 2026-12-11). Figma rounds a text that hugs its width
+up to a whole pixel and pushes what follows it in its row by the rest:
+"Ran git status --short", 142.25 px in Chrome, is 143 in Figma.
+
+- Spacing after a text's last character does not count toward its width
+  (measured: -1.3 px left it at 143).
+- Spacing before the last character does count: -0.25 makes it 142,
+  since Figma's own width of it is 142.203.
+- So where Chrome's width is less than half a pixel past a whole one,
+  `hug_widths` draws the character before the last that much closer,
+  plus `HUG_MARGIN` (0.06). The text still hugs and grows when edited.
+- It skips a Button's label (Matt declined fixing those), a row spread
+  end to end, and a row that wraps (Matt's "Rows that don't wrap"):
+  Meter's value is not placed by its label's width, and only the label
+  moved.
+- It does not take where Figma's own width runs past Chrome's by more
+  than the margin: Navigation Menu's "Products" and Calendar's "2026".
+
+In default light: Dropdown Menu 2.79 to 2.22, Breadcrumb 10.01 to 9.92,
+Context Menu 1.72 to 1.65. Trace is 0.02 worse again (1.34 to 1.36):
+its "0.4s" sits 1 device px left of Chrome's where it was 1 px right,
+because a leading tabular figure cannot take the half of its spacing
+that falls before it (Matt's "Roll out as is").
+
+The same trial found Meter's and Progress's value drawn against their
+label (x 102 and 132), 317 and 288 px left of Chrome's. An auto margin
+(`ml-auto`) in a wrapping row takes its line's spare room, and spacers
+cannot hold it: they wrap with the layers they stand between. Figma
+spreads each line of a wrapping row apart (SPACE_BETWEEN), with a lone
+layer at the line's start. Where that puts every layer where Chrome
+does, and some line is spread wider than the gap, `justified_lines`
+spreads the row. In default light: Meter 2.26 to 1.03, Progress 2.54 to
+1.29. With everything from the lines round on, 39 pictures are better
+and Trace (1.32 to 1.36) is worse.
+
+In all 19 files, against the pictures from before the round (with the
+two fixes above, Matt's "Roll the fixes out", 2026-12-11): 739 pictures
+better, 54 worse. Link's underlined pictures 10.65-13.04% to 6.49-8.98,
+Input 2.41-5.04 to 0.72-3.59, Autocomplete 1.6 to 2.2 points better,
+Stat 6.23-6.41 to 3.87-4.04, a link Button's underlined pictures 1.4 to
+3.5 better, Meter and Progress about a point each. Worse: Trace by 0.03
+to 0.05 in 17 files (above), Fieldset in Lyra and Sera by 0.49 to 0.65
+(its nested Fields), and, not yet studied, Lyra's open Popover by 0.16
+(the fixes took back half) and Sera's pressed Sources by 0.25 to 0.31;
+the rest by 0.04 or less. Each file's median is 0.86% (Sera light) to
+1.75% (Mira dark).
 
 A box that clips is a window onto what it holds: one scrolled keeps its
 height (`scrolled`; the walker notes `scroll` only when a box is scrolled

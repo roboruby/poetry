@@ -67,6 +67,8 @@ export interface TextSpec extends Base {
   toggle?: string
   // An underline drawn unlike its text: a muted color, an offset, a thickness (px).
   underline?: Underline
+  // Where the line sits in a box taller than it (an input's text, set lower as Chrome sets it): TOP unless said.
+  alignVertical?: "TOP" | "CENTER" | "BOTTOM"
   // A run's look within the text: its style and color, the line under or through it, and the spacing
   // after a character that stands for an inline box's padding (inline code's).
   ranges?: TextRange[]

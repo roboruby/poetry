@@ -126,9 +126,12 @@
         const r = range.getBoundingClientRect();
         // Whether CSS kept a space before or after the run, for joining runs into one text (a kept
         // run holds its spaces itself).
-        node.children.push({ kind: "text", text, lines: range.getClientRects().length,
+        const run = { kind: "text", text, lines: range.getClientRects().length,
           spaceBefore: !pre && /^\s/.test(child.textContent), spaceAfter: !pre && /\s$/.test(child.textContent),
-          rect: { x: r.left - origin.left, y: r.top - origin.top, w: r.width, h: r.height } });
+          rect: { x: r.left - origin.left, y: r.top - origin.top, w: r.width, h: r.height } };
+        const drawn = figures(cs, text);
+        if (drawn) run.figures = drawn;
+        node.children.push(run);
       } else if (child.nodeType === Node.ELEMENT_NODE) {
         const childStyle = getComputedStyle(child);
         if (childStyle.display === "none") {
@@ -169,6 +172,41 @@
       prune(node);
     }
     return node;
+  }
+
+  // A run set in tabular figures, which Figma cannot set: each digit's index and how much wider Chrome draws it
+  // than in the font's own figures (a "1" in Inter's tabular figures is wider than its own), measured once per
+  // font on a probe, ten of a digit at a time. The compiler makes it up with letter spacing (Matt's pick
+  // "Tabular figures as spacing", 2026-12-11).
+  const FIGURES = new Map();
+  function figures(cs, text) {
+    const numeric = cs.fontVariantNumeric || "normal";
+    if (!numeric.includes("tabular-nums") || !/\d/.test(text)) return null;
+    const font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily} ${cs.fontFeatureSettings}`;
+    let wider = FIGURES.get(font);
+    if (!wider) {
+      const probe = document.createElement("span");
+      probe.style.cssText = "position:absolute;left:-9999px;top:0;visibility:hidden;white-space:pre";
+      for (const p of ["fontFamily", "fontSize", "fontWeight", "fontStyle", "fontFeatureSettings"]) probe.style[p] = cs[p];
+      document.body.appendChild(probe);
+      const own = numeric.replace("tabular-nums", "").trim() || "normal";
+      wider = {};
+      for (const digit of "0123456789") {
+        probe.textContent = digit.repeat(10);
+        probe.style.fontVariantNumeric = numeric;
+        const tabular = probe.getBoundingClientRect().width;
+        probe.style.fontVariantNumeric = own;
+        wider[digit] = (tabular - probe.getBoundingClientRect().width) / 10;
+      }
+      probe.remove();
+      FIGURES.set(font, wider);
+    }
+    const out = [];
+    for (let i = 0; i < text.length; i++) {
+      const extra = wider[text[i]];
+      if (extra !== undefined && Math.abs(extra) >= 0.005) out.push([i, Math.round(extra * 1000) / 1000]);
+    }
+    return out.length ? out : null;
   }
 
   // A list item's marker (its bullet or number), which CSS draws outside the item with no element of its
