@@ -114,7 +114,8 @@ module Mutation
       settings = Settings.install(request.gem, dir, ignore: ignore)
       extra = [*request.extra, "--jobs", jobs(request.extra).to_s, "--cache-dir", CACHE]
       alone = Request.new(request.gem, files, request.since, false, request.here, extra)
-      Mutation.mutate(dir, alone, settings, report: File.join(dir, CACHE, "report.json"), judges: judges(dir, files))
+      Mutation.mutate(dir, alone, settings, report: File.join(dir, CACHE, "report.json"),
+                                            judges: judges(dir, files, request.cache))
     ensure
       Settings.install(request.gem, dir)
     end
@@ -126,9 +127,10 @@ module Mutation
     #
     # @param dir [String]
     # @param files [Array<String>]
+    # @param cache [String] the run's coverage cache, inside the gem's directory
     # @return [Array<String>, nil] flags for mutineer, or nil, for the run's own tests, when the cache names none
-    def judges(dir, files)
-      cache = File.join(dir, ".mutineer", "coverage.json")
+    def judges(dir, files, cache = Mutation::CACHE)
+      cache = File.join(dir, cache, "coverage.json")
       map = File.exist?(cache) ? JSON.parse(File.read(cache)).fetch("map", {}) : {}
       tests = map.select { |line, _| files.include?(line.sub(/:\d+\z/, "")) }.values.flatten.uniq.sort
       tests.flat_map { |test| ["--test", test] } unless tests.empty?

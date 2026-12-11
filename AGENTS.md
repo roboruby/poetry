@@ -101,14 +101,25 @@ tests and gates; read the gem's file before working in it.
   survivors.
   `bin/mutation --since <ref>`, with no gem, runs what a change owes in
   every gem: the changed lines of each gem whose Ruby sources changed,
-  and the guarded files of each gem that holds some when one of them, a
-  test of the gem or its settings changed (a test that changed may have
-  stopped killing what it killed). It ends with one line for each run,
-  held or not, and exits with the worst status. Run it on your own
-  commits before you report work on a gem's Ruby code or its tests as
-  done, with the commit your work started from as the ref. It reads
-  commits, not the working tree, and a guard takes minutes (poetry-ui's
-  about half an hour), so run it once, at the end.
+  and the guard of each gem that holds some when one of its guarded
+  files, a test of the gem or its settings changed (a test that changed
+  may have stopped killing what it killed). The guard is narrowed to the
+  guarded files the change reaches (`--guarded --narrow <ref>`): each
+  guarded file that changed, and each one that a changed or removed test
+  ran a line of in the coverage map of the gem's last whole guard. A new
+  test, a new ignore entry and the pictures owe nothing. The whole guard
+  runs instead when the narrowing cannot tell (a change under `test/`
+  that is not a test file, to the settings' test map, or a removed
+  ignore entry, or a map that does not match), once the map is a week
+  old, and when a narrowed guard does not hold: it is given only some of
+  the tests the whole guard would give, so what it kills the whole guard
+  kills, but what survives it may not survive the whole guard. It ends
+  with one line for each run, held or not, and exits with the worst
+  status. Run it on your own commits before you report work on a gem's
+  Ruby code or its tests as done, with the commit your work started from
+  as the ref. It reads commits, not the working tree, and a whole guard
+  takes minutes (poetry-ui's about half an hour; narrowed to one
+  component, about three), so run it once, at the end.
   The moves of poetry-ui's testers (`Poetry::Ui::Testing`) are judged on
   live pages by a run of its own, never by the guard: `bin/mutation
   poetry-ui lib/poetry/ui/testing.rb lib/poetry/ui/testing/*.rb -- --jobs
@@ -161,8 +172,9 @@ tests and gates; read the gem's file before working in it.
   has the shared settings and why; the runner's own decisions are tested
   in `test/mutation_test.rb`, `test/mutation_settings_test.rb`,
   `test/mutation_reading_test.rb`, `test/mutation_owed_test.rb`,
-  `test/mutation_tree_test.rb`, `test/mutation_alone_test.rb` and
-  `test/mutation_merge_test.rb`.
+  `test/mutation_tree_test.rb`, `test/mutation_alone_test.rb`,
+  `test/mutation_merge_test.rb`, `test/mutation_narrow_test.rb` and
+  `test/mutation_narrow_run_test.rb`.
 
 ## Releases
 

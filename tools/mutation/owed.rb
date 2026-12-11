@@ -6,13 +6,14 @@ module Mutation
   #
   # - the changed lines of every gem whose Ruby sources changed, where a
   #   survivor fails;
-  # - the guarded files of every gem that holds some, in full, when one of
-  #   them changed, or a test of the gem, or the gem's settings here. A test
-  #   that changed may have stopped killing what it killed.
+  # - the guard of every gem that holds some, when one of its guarded files
+  #   changed, or a test of the gem, or the gem's settings here. A test that
+  #   changed may have stopped killing what it killed. The guard is narrowed
+  #   to the guarded files the change reaches (narrow.rb).
   #
   # The runs are the ones `bin/mutation <gem> --since REF` and
-  # `bin/mutation <gem> --guarded` make; this only works out which, runs
-  # them one after another, and says at the end which held.
+  # `bin/mutation <gem> --guarded --narrow REF` make; this only works out
+  # which, runs them one after another, and says at the end which held.
   module Owed
     # A Ruby source of a gem, by its path inside the gem.
     SOURCE = %r{\A(lib|app)/.+\.rb\z}
@@ -62,7 +63,7 @@ module Mutation
     # @param kind [Symbol] :since or :guarded
     # @return [Array<String>] the command line of that one run
     def argv(request, gem, kind)
-      asked = kind == :since ? ["--since", request.since] : ["--guarded"]
+      asked = kind == :since ? ["--since", request.since] : ["--guarded", "--narrow", request.since]
       [gem, *asked, *("--here" if request.here), "--", *request.extra]
     end
 

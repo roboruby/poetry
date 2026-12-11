@@ -5,8 +5,10 @@ require "json"
 require "tmpdir"
 require_relative "alone"
 require_relative "merge"
+require_relative "narrow"
 require_relative "owed"
 require_relative "reading"
+require_relative "request"
 require_relative "settings"
 require_relative "tree"
 
@@ -21,6 +23,7 @@ require_relative "tree"
 #   bin/mutation poetry-core lib/poetry/core/cli.rb
 #   bin/mutation poetry-core --since HEAD~1       # changed lines; a survivor fails
 #   bin/mutation poetry-core --guarded            # the files held at no survivors
+#   bin/mutation poetry-ui --guarded --narrow HEAD~1  # those a change since the ref reaches (narrow.rb)
 #   bin/mutation --since HEAD~1                   # what a change owes, in every gem (owed.rb)
 #
 # A gem's own settings are in tools/mutation/gems/<gem>.yml (settings.rb).
@@ -59,14 +62,9 @@ module Mutation
   CAPTURE = 600
   ROOT = File.expand_path("../..", __dir__)
   BOOT = File.expand_path("boot.rb", __dir__)
-  USAGE = "usage: bin/mutation <gem> [source...] [--since REF] [--guarded] [--here] [-- flags for mutineer]\n       " \
+  USAGE = "usage: bin/mutation <gem> [source...] [--since REF] [--guarded [--narrow REF]] [--here] " \
+          "[-- flags for mutineer]\n       " \
           "bin/mutation --since REF [--here] [-- flags for mutineer]"
-
-  # What one command line asks for.
-  Request = Struct.new(:gem, :sources, :since, :guarded, :here, :extra) do
-    # @return [Boolean] whether a survivor fails the run
-    def held? = guarded || !since.nil?
-  end
 
   module_function
 
@@ -79,11 +77,13 @@ module Mutation
   def run(argv)
     request = parse(argv)
     return fail_with(USAGE) if request.gem.nil? && request.since.nil?
+    return fail_with(USAGE) if request.narrow && !request.guarded
 
     Tree.occupy(request, "bin/mutation #{argv.join(" ")}") { request.gem ? measure(request) : Owed.settle(request) }
   end
 
-  # Runs one gem.
+  # Runs one gem: a guard narrowed to what a change reaches decides first
+  # what it runs (narrow.rb).
   #
   # @param request [Request] with a gem
   # @return [Integer] the exit status
@@ -91,10 +91,26 @@ module Mutation
     dir = directory(request)
     return fail_with("no such gem: #{request.gem}") unless File.directory?(dir)
 
+    settings = Settings.install(request.gem, dir)
+    return Narrow.settle(request, dir, settings) if request.narrow
+
+    judge(request, dir, settings)
+  end
+
+  # Runs one request in the gem's directory and says what it means. A
+  # whole guard leaves its map for the narrowed ones (Narrow.record).
+  #
+  # @param request [Request]
+  # @param dir [String] the gem's directory
+  # @param settings [Settings::Gem]
+  # @param judges [Array<String>, nil] flags naming the tests, in the place of the gem's own
+  # @return [Integer] the exit status
+  def judge(request, dir, settings, judges: nil)
     report = nil
-    lost = Tree.lock_lost(dir) { report = mutate(dir, request, Settings.install(request.gem, dir)) }
+    lost = Tree.lock_lost(dir) { report = mutate(dir, request, settings, judges: judges) }
     return fail_with("#{request.gem}: mutineer wrote no report (it says why above)") unless report
 
+    Narrow.record(request.gem, dir) if request.guarded && request.narrow.nil?
     conclude(request, dir, report, lost)
   end
 
@@ -114,7 +130,7 @@ module Mutation
   # @param unlocked [Array<String>] the gems the run took out of the gem's lock
   # @return [Integer] the exit status
   def conclude(request, dir, report, unlocked)
-    dropped = Reading.dropped(dir)
+    dropped = Reading.dropped(dir, request.cache)
     judged = Alone.judge(request, dir, report, dropped: dropped, unlocked: unlocked)
     verdict = Reading.judge(judged, held: request.held?, dropped: dropped, unlocked: unlocked)
     puts "#{request.gem}: #{verdict.lines.join("\n")}", "report: #{report}"
@@ -123,14 +139,7 @@ module Mutation
 
   # @param argv [Array<String>]
   # @return [Request]
-  def parse(argv)
-    split = argv.index("--") || argv.size
-    words = argv.first(split)
-    since = words.index("--since")
-    ref = words.slice!(since, 2).last if since
-    guarded, here = %w[--guarded --here].map { |flag| !words.delete(flag).nil? }
-    Request.new(words.first, words.drop(1), ref, guarded, here, argv.drop(split + 1))
-  end
+  def parse(argv) = Request.parse(argv)
 
   # The test files mutineer may run: the ones the gem's own Rake task runs.
   # Some gems narrow them there, to leave out the apps their generator
@@ -167,6 +176,7 @@ module Mutation
   # @param settings [Settings::Gem]
   # @return [Array<String>] the named files, the guarded ones, or the whole gem
   def sources(dir, request, settings)
+    return request.sources if request.guarded && request.narrow
     return guarded(request, settings) if request.guarded
 
     request.sources.empty? ? whole(dir, settings) : request.sources
@@ -228,7 +238,7 @@ module Mutation
     ["bundle", "exec", "ruby", "-I#{File.join(tool, "lib")}", File.join(tool, "bin", "mutineer"), "run", *sources,
      "--boot", BOOT, "--strategy", "redefine", "--timeout", TIMEOUT.to_s, "--capture-timeout", CAPTURE.to_s,
      "--operators", OPERATORS.join(","), "--no-fail-fast", "--format", "json", "--output", report, *since,
-     *request.extra]
+     *request.cache_flags, *request.extra]
   end
 
   # @return [String] where the pinned mutineer is installed

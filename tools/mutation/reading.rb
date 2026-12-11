@@ -88,9 +88,10 @@ module Mutation
     # nothing, and the report itself does not name it; mutineer's cache does.
     #
     # @param dir [String] the gem's directory
+    # @param cache [String] the run's coverage cache, inside the gem's directory
     # @return [Array<String>]
-    def dropped(dir)
-      cache = File.join(dir, ".mutineer", "coverage.json")
+    def dropped(dir, cache = Mutation::CACHE)
+      cache = File.join(dir, cache, "coverage.json")
       File.exist?(cache) ? JSON.parse(File.read(cache)).fetch("failed_test_files", []) : []
     end
 

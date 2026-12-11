@@ -15,7 +15,7 @@ class MutationTest < Minitest::Test
   def test_a_command_line_names_the_gem_its_sources_and_the_changed_lines
     request = Mutation.parse(%w[poetry-core lib/a.rb app --since HEAD~1 --here -- --jobs 4])
 
-    assert_equal ["poetry-core", %w[lib/a.rb app], "HEAD~1", false, true, %w[--jobs 4]], request.to_a
+    assert_equal ["poetry-core", %w[lib/a.rb app], "HEAD~1", false, true, %w[--jobs 4], nil], request.to_a
     assert_predicate request, :held?
   end
 
@@ -23,10 +23,13 @@ class MutationTest < Minitest::Test
     request = Mutation.parse(%w[--since HEAD~1 --here -- --jobs 3])
     bare = Mutation.parse(%w[--since HEAD~1])
 
-    assert_equal [nil, [], "HEAD~1", false, true, %w[--jobs 3]], request.to_a
-    assert_equal([%w[poetry-ui --since HEAD~1 --here -- --jobs 3], %w[poetry-ui --guarded --here -- --jobs 3]],
+    assert_equal [nil, [], "HEAD~1", false, true, %w[--jobs 3], nil], request.to_a
+    asked = [%w[poetry-ui --since HEAD~1 --here -- --jobs 3],
+             %w[poetry-ui --guarded --narrow HEAD~1 --here -- --jobs 3]]
+
+    assert_equal(asked,
                  %i[since guarded].map { |kind| Mutation::Owed.argv(request, "poetry-ui", kind) })
-    assert_equal %w[poetry-ui --guarded --], Mutation::Owed.argv(bare, "poetry-ui", :guarded)
+    assert_equal %w[poetry-ui --guarded --narrow HEAD~1 --], Mutation::Owed.argv(bare, "poetry-ui", :guarded)
   end
 
   LOCK = "PATH\n  remote: /here/gems/poetry-core\n  specs:\n    poetry-core (0.2.0)\n\n" \
