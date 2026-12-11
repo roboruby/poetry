@@ -1,5 +1,34 @@
 # poetry-docs's own settings for bin/mutation (tools/mutation/settings.rb).
 #
+# The files held at no survivors: bin/mutation poetry-docs --guarded.
+guarded:
+  # The whole library, each file with a test of its own under
+  # test/lib/poetry/docs, named for it so mutineer runs it first.
+  - app/lib/poetry/docs/a2ui_showcase.rb
+  - app/lib/poetry/docs/agent_activity.rb
+  - app/lib/poetry/docs/agui_replay.rb
+  - app/lib/poetry/docs/agui_states.rb
+  - app/lib/poetry/docs/api_markdown.rb
+  - app/lib/poetry/docs/api_reference.rb
+  - app/lib/poetry/docs/beehiiv.rb
+  - app/lib/poetry/docs/chat_replay.rb
+  - app/lib/poetry/docs/community_browse.rb
+  - app/lib/poetry/docs/community_registry.rb
+  - app/lib/poetry/docs/docs_catalog.rb
+  - app/lib/poetry/docs/docs_markdown.rb
+  - app/lib/poetry/docs/eval_ledger.rb
+  - app/lib/poetry/docs/host_stylesheet.rb
+  - app/lib/poetry/docs/icon_sets.rb
+  - app/lib/poetry/docs/mcp_app_showcase.rb
+  - app/lib/poetry/docs/operator_register.rb
+  - app/lib/poetry/docs/plugin_bundle.rb
+  - app/lib/poetry/docs/poetry_link_renderer.rb
+  - app/lib/poetry/docs/prompts.rb
+  - app/lib/poetry/docs/registry_index.rb
+  - app/lib/poetry/docs/search_index.rb
+  - app/lib/poetry/docs/skill_archive.rb
+  - app/lib/poetry/docs/skill_catalog.rb
+
 # Which tests may judge each source. Only the library files (app/lib) are
 # mapped; a run of anything else in this gem says it was left out.
 tests:
@@ -20,3 +49,149 @@ tests:
 # Not mapped: the controllers, their concerns and the helpers. The whole-site
 # test is what judges them (measured 2026-12-02 on 37 controller mutants: 23
 # killed with it, 8 without, at three to seven minutes a mutant).
+
+# Mutants that change nothing a caller can see, each with why.
+ignore:
+  - id: ca7b76c895e3
+    reason: >-
+      agent_activity.rb, runs starts no run for a text part with nothing to say,
+      read through strip and then present?. present? already reads whitespace as
+      blank; only a text part made of NUL characters, which strip takes and
+      present? does not, reads differently without strip.
+  - id: 144c9380b95e
+    reason: >-
+      api_markdown.rb, render tells a blank line by line.strip.empty?. The line is the raw
+      line through rstrip already, and rstrip takes a line of whitespace to nothing, so
+      line.empty? reads the same lines as blank.
+  - id: d79105e66832
+    reason: >-
+      agui_replay.rb, surface_session walks the parts for what applying them does: the inner
+      loop's value is never read, so map and each do the same.
+  - id: 6dd9ad094b7c
+    reason: >-
+      agui_replay.rb, surface_session asks a part for its kind and its activity type. A
+      Transcript gives activity_type to activity parts alone (the three places in poetry-agent's agui/transcript.rb that set it build kind: :activity parts),
+      so the activity type by itself picks the same parts.
+  - id: 8b394c0c3806
+    reason: >-
+      agui_replay.rb, transcript_before applies each verified event; the loop's value is
+      never read, so map and each do the same.
+  - id: 36a1996c29b6
+    reason: >-
+      agui_states.rb, replay applies each verified event; its callers never read what it
+      returns (each state builds its transcript first and keeps it), so map and each do the
+      same.
+  - id: 303062c2c2f4
+    reason: >-
+      eval_ledger.rb, build sorts the runs it globs. Pathname#glob is Dir.glob, which
+      returns its matches in path order already (sort: true, its default since Ruby 3.0).
+  - id: 403c131f0cd5
+    reason: >-
+      eval_ledger.rb, checks adds each arm's counts in a loop whose value is never read, so
+      map and each do the same.
+  - id: 593d157a9545
+    reason: >-
+      eval_ledger.rb, checks has nothing to say when no arm was scored on a shared check.
+      Every brief adds the same number of shared checks to both arms, so both counts are
+      zero or neither is, and any? reads as all?.
+  - id: a5d4ab4d607f
+    reason: >-
+      community_browse.rb, shown returns every choice of a list no longer than LIMIT. A list
+      of exactly LIMIT cut to its first LIMIT is the whole list, the chosen ones among them,
+      so < reads as <=.
+  - id: 6a7e1c75cd5b
+    reason: >-
+      community_browse.rb, shown returns every choice of a short list before cutting. A list
+      no longer than LIMIT cut to its first LIMIT is the whole list with the chosen ones
+      among it; the size test only answers sooner.
+  - id: 712d0963cc11
+    reason: >-
+      community_browse.rb, matches? joins what an item says of itself after leaving out the
+      nils. A nil joins as an empty string, which only doubles a space between words, and a
+      search word holds no space, so it finds the same items.
+  - id: 3108cd04bbf2
+    reason: >-
+      poetry_link_renderer.rb, to_html splats the poetry: options or none. Ruby 3.4 and
+      later splat **nil as no keywords, which is what **{} passes.
+  - id: 432e0d65cd31
+    reason: >-
+      skill_catalog.rb, gem_template_files sorts the files it globs. Dir.glob returns its
+      matches in path order already (sort: true, its default since Ruby 3.0).
+  - id: 24599b8585ca
+    reason: >-
+      skill_catalog.rb, site_skill_files sorts the files it globs. Dir.glob returns its
+      matches in path order already (sort: true, its default since Ruby 3.0).
+  - id: d1f476eaf61a
+    reason: >-
+      skill_archive.rb, header_for ends a header with the prefix field, 155 NUL bytes. The
+      ljust(BLOCK, "\0") after it pads the header with the same NULs when the field is left
+      out.
+  - id: a5b34b097d89
+    reason: >-
+      skill_archive.rb, header_for sums the header's bytes for its checksum. String#sum is
+      that sum modulo 2**16, and a header's sum stays far under 65536 (100 name bytes of at
+      most 255 and the fixed fields' digits), so both give the same number.
+  - id: 302adcabfcd5
+    reason: >-
+      api_reference.rb, page_objects drops the gallery's classes when the gem names a skip
+      pattern. For a gem without one, o["path"] =~ nil is nil, so dropping by it always
+      keeps every object.
+  - id: 871b767491eb
+    reason: >-
+      api_reference.rb, reset! forgets the exports read. objects reads them again through
+      ||=, which takes false as it takes nil.
+  - id: 1fdfdb311d63
+    reason: >-
+      registry_index.rb, item ends with nil after asking every registry. It asks only for a
+      name in names, which is every registry's names, so a registry always answers first and
+      the closing nil is never reached.
+  - id: e4511c6cd661
+    reason: >-
+      agui_states.rb, replay's inner loop applies each verified event; its value is never
+      read, so map and each do the same.
+  - id: 79895ac8c395
+    reason: >-
+      agui_states.rb, start is a one-line def whose body is a hash literal. Ruby's line
+      coverage counts that line once, at load, and never for a call, so no test is seen to
+      reach it; agui_states_test.rb fails with start answering nil (3 errors, checked by
+      hand 2026-12-11).
+  - id: dc8813e034cd
+    reason: >-
+      agui_states.rb, finish is a one-line def whose body is a hash literal. Ruby's line
+      coverage counts that line once, at load, and never for a call, so no test is seen to
+      reach it; agui_states_test.rb fails with finish answering nil (3 errors, checked by
+      hand 2026-12-11).
+  - id: 0600037d8233
+    reason: >-
+      api_reference.rb, page_objects falls back to no pins. Every entry of GEMS, the
+      constant at the top of this file, names its pins, so the fallback is never taken.
+  - id: 85d1319762d4
+    reason: >-
+      community_browse.rb, values leaves the nils out of an item's answers. Array(nil) is
+      [], and the readers that answer a list (traits, needs) answer strings, so no nil is
+      left for compact to take.
+  - id: f9318464bf8f
+    reason: >-
+      docs_catalog.rb, blocks_meta falls back to no blocks. poetry-ui's
+      config/component_registry.yml always holds a blocks section, so the fallback is never
+      taken.
+  - id: e3207e4fedc4
+    reason: >-
+      operator_register.rb, component_values maps the registry's keys. Hash#to_h hands its
+      block the key and the value, and a block of one parameter takes the key, so the map
+      without .keys is the same.
+  - id: e9ca6fbae70c
+    reason: >-
+      search_index.rb, build names localhost as its host because development's host
+      authorization refuses example.com. The test environment lets every host in (the dummy
+      app sets no config.hosts), so the requests answer the same without it.
+  - id: 90c045eb23de
+    reason: >-
+      search_index.rb, build reads the status from session.response.
+      ActionDispatch::Integration::Session delegates status to its response, so
+      session.status is the same.
+  - id: b5134d192ff8
+    reason: >-
+      search_index.rb, build reads the page from session.response.
+      ActionDispatch::Integration::Session delegates body to its response, so session.body
+      is the same.

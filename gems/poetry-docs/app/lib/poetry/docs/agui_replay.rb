@@ -30,11 +30,11 @@ module Poetry
 
       class << self
         # The plans app's real result for a team of ten (text for the model, the
-        # plans as data, the table as a fragment), the same bytes every run.
+        # plans as data, the table as a fragment), the same plans every run.
         #
         # @return [Hash] the CallToolResult, string keys
         def plans_app_result
-          JSON.parse(JSON.generate(McpAppShowcase.plans_result(team_size: 10).to_response.to_h))
+          JSON.parse(JSON.generate(McpAppShowcase.plans_result(team_size: 10).to_h))
         end
 
         # The events of one run.

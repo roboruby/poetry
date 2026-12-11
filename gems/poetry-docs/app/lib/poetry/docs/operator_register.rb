@@ -95,7 +95,7 @@ module Poetry
             "This page documents the #{entry.title} (data-component=#{entry.slug.tr('-', '_')}_chart): " \
               "server-rendered SVG - hover for tooltips; interactive demos are separate pages. #{examples_line}"
           when "blocks"
-            components = DocsCatalog.block_meta(entry.slug)&.fetch("components", []) || []
+            components = DocsCatalog.block_meta(entry.slug).fetch("components", [])
             "This page previews the #{entry.title} block, composing: #{components.join(', ')}. " \
               "Operate the preview like a real screen."
           when "demos" then "#{entry.title} demo: #{entry.description}"

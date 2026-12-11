@@ -570,10 +570,6 @@ module Poetry
           end
         end
 
-        def registry_keys(root)
-          registry_components(root).keys
-        end
-
         def registry_components(root)
           YAML.safe_load_file(root.join("config/component_registry.yml")).fetch("components")
         end

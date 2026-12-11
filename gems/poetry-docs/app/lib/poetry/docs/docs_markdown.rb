@@ -699,11 +699,10 @@ Removing it: delete the installed views and the helper, revert the stylesheet, i
         end
 
         # Same discovery + ordering as the HTML gallery (docs_examples_for):
-        # the page's example partials, default first.
+        # the page's example partials, default first; none for a page
+        # without a folder of them, whose glob finds nothing.
         def examples_for(entry)
           dir = Poetry::Docs.root.join("app/views/examples/#{entry.section}/#{entry.slug}")
-          return [] unless dir.exist?
-
           dir.glob("_*.html.erb")
              .map { |f| [ f.basename.to_s.delete_prefix("_").delete_suffix(".html.erb"), f.read.strip ] }
              .sort_by { |name, _| [ name == "default" ? 0 : 1, name ] }

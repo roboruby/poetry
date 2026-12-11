@@ -145,11 +145,10 @@ module Poetry
         "#{JSON.pretty_generate(data)}\n"
       end
 
-      # Files in the plugin folder that the plugin no longer has.
+      # Files in the plugin folder that the plugin no longer has; none
+      # where there is no folder, whose glob finds nothing.
       def self.extra(root, expected)
         folder = Pathname(root).join(SOURCE)
-        return [] unless folder.directory?
-
         present = folder.glob("**/*", File::FNM_DOTMATCH).select(&:file?).map { |path| path.relative_path_from(root).to_s }
         present - expected.keys
       end

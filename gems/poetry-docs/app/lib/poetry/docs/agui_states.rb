@@ -108,7 +108,6 @@ module Poetry
       def replay(transcript, events)
         pipeline = Poetry::Agent::AGUI::Pipeline.new
         events.each { |event| pipeline.push(event).each { |verified| transcript.apply(verified) } }
-        transcript
       end
 
       def start = { "type" => "RUN_STARTED", "threadId" => "states", "runId" => "r" }

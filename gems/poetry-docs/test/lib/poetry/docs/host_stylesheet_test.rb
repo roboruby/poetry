@@ -113,4 +113,42 @@ class HostStylesheetTest < ActiveSupport::TestCase
   ensure
     Poetry::Docs.config.stylesheet = nil
   end
+
+  test "the warning names the first rule the build lost" do
+    compiler = ->(_input, output) { File.write(output, ".c{color:green}").positive? }
+
+    err = with_stub(Poetry::Docs::HostStylesheet, :engine_stylesheet, -> { ".a{color:red}.b{color:blue}.c{color:green}" }) do
+      Dir.mktmpdir do |root|
+        capture_io { Poetry::Docs::HostStylesheet.build(root: root, name: "poetry_docs_host", sources: SOURCES, compiler: compiler) }.last
+      end
+    end
+
+    assert_includes err, "built without 2 of the engine's rules (the first: .a {color:red) - building it again"
+  end
+
+  test "an install without the engine's Tailwind sources cannot build, and one without its build loses no rule" do
+    Dir.mktmpdir do |root|
+      with_stub(Poetry::Docs, :root, -> { Pathname(root) }) do
+        assert_nil Poetry::Docs::HostStylesheet.engine_stylesheet
+        assert_empty Poetry::Docs::HostStylesheet.lost_rules(".a{color:red}")
+        error = assert_raises(Poetry::Docs::HostStylesheet::Error) do
+          Poetry::Docs::HostStylesheet.build(root: root, name: "poetry_docs_host", sources: SOURCES, compiler: ->(*) { true })
+        end
+
+        assert_includes error.message, "the engine's Tailwind sources are not in this install"
+      end
+    end
+  end
+
+  private
+
+  # minitest 6 no longer bundles minitest/mock; swapping the singleton
+  # method directly keeps the stub dependency-free.
+  def with_stub(mod, name, replacement)
+    original = mod.method(name)
+    mod.define_singleton_method(name, replacement)
+    yield
+  ensure
+    mod.define_singleton_method(name, original)
+  end
 end

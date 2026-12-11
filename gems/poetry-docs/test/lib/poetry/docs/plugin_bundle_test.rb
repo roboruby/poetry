@@ -92,4 +92,28 @@ class PluginBundleTest < ActiveSupport::TestCase
       assert_equal [ "plugins/poetry/skills/poetry/SKILL.md" ], Bundle.stale(dir)
     end
   end
+
+  test "every manifest names the gem's first author" do
+    spec = Gem.loaded_specs.fetch("poetry-ui").dup.tap { |copy| copy.authors = [ "First Author", "Second Author" ] }
+
+    files = with_spec(spec) { Bundle.files }
+    portable = JSON.parse(files.fetch("plugins/poetry/plugin.json"))
+
+    assert_equal "First Author", JSON.parse(files.fetch(".claude-plugin/marketplace.json")).dig("owner", "name")
+    assert_equal "First Author", JSON.parse(files.fetch("plugins/poetry/.claude-plugin/plugin.json")).dig("author", "name")
+    assert_equal [ "First Author", "First Author" ],
+                 [ portable.dig("author", "name"), portable.dig("extensions", "com.openai", "interface", "developerName") ]
+  end
+
+  private
+
+  # The gem the manifests read, swapped for the block; private again after it.
+  def with_spec(spec)
+    original = Bundle.method(:spec)
+    Bundle.define_singleton_method(:spec) { spec }
+    yield
+  ensure
+    Bundle.define_singleton_method(:spec, original)
+    Bundle.private_class_method :spec
+  end
 end
