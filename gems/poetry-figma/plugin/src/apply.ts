@@ -11,7 +11,7 @@ import type {
 } from "./plan"
 import { libraryRefusal } from "./files"
 import { matchVariants } from "./variants"
-import { INTER_STYLES, pngName } from "./names"
+import { nearestStyle, pngName } from "./names"
 import { loadPages } from "./pages"
 import { scaleStrokes } from "./strokes"
 import { describe as describeValue, isAlias, reconcile, type Value } from "./variables"
@@ -70,8 +70,8 @@ export async function apply(plan: Plan, options: Options = {}): Promise<Report> 
   figma.root.setSharedPluginData(NS, "library", `${plan.theme}·${mode}`)
   // The text pairs Poetry holds to AA, for the plugin's review to check a designer's color edits.
   if (plan.contrast) figma.root.setSharedPluginData(NS, "contrast", JSON.stringify(plan.contrast))
-  const fonts = await interFonts()
-  for (const style of new Set(plan.textStyles.map((s) => s.weight))) await figma.loadFontAsync(fonts(style))
+  const fonts = await familyFonts()
+  for (const style of plan.textStyles) await figma.loadFontAsync(fonts(style.family, style.weight))
   // A plan that builds components owns the file's variables and text styles. A
   // screen's plan (a page of an app) only uses them: it adds what the file
   // lacks and never rewrites a value, so a page read with another theme, or
@@ -141,14 +141,18 @@ export async function poetryPage(create = true): Promise<PageNode> {
   return page
 }
 
-// Inter's styles as this Figma has them, by weight.
-async function interFonts(): Promise<(weight: number) => FontName> {
-  const available = (await figma.listAvailableFontsAsync()).filter((f) => f.fontName.family === "Inter")
-  const plain = (s: string) => s.toLowerCase().replace(/\s+/g, "")
-  return (weight: number) => {
-    const wanted = plain(INTER_STYLES[weight] || "Regular")
-    const found = available.find((f) => plain(f.fontName.style) === wanted)
-    return found ? found.fontName : { family: "Inter", style: "Regular" }
+// Each family's styles as this Figma has them, by weight: a family it lacks is drawn in Inter.
+async function familyFonts(): Promise<(family: string, weight: number) => FontName> {
+  const styles = new Map<string, string[]>()
+  for (const { fontName } of await figma.listAvailableFontsAsync()) {
+    styles.set(fontName.family, [...(styles.get(fontName.family) || []), fontName.style])
+  }
+  return (family: string, weight: number) => {
+    for (const name of [family || "Inter", "Inter"]) {
+      const style = nearestStyle(styles.get(name) || [], weight)
+      if (style) return { family: name, style }
+    }
+    return { family: "Inter", style: "Regular" }
   }
 }
 
@@ -321,7 +325,7 @@ export async function tokenState() {
 
 // --- text styles -----------------------------------------------------------
 
-async function applyTextStyles(styles: PlanTextStyle[], fonts: (w: number) => FontName,
+async function applyTextStyles(styles: PlanTextStyle[], fonts: (family: string, weight: number) => FontName,
   report: Report, owns = true): Promise<Map<string, TextStyle>> {
   const out = new Map<string, TextStyle>()
   const existing = await figma.getLocalTextStylesAsync()
@@ -337,7 +341,7 @@ async function applyTextStyles(styles: PlanTextStyle[], fonts: (w: number) => Fo
       style = figma.createTextStyle()
       style.setSharedPluginData(NS, "id", spec.id)
     }
-    const font = fonts(spec.weight)
+    const font = fonts(spec.family, spec.weight)
     const lineHeight: LineHeight = spec.lineHeight ? { unit: "PIXELS", value: spec.lineHeight } : { unit: "AUTO" }
     const wanted = JSON.stringify([spec.name, font, spec.size, lineHeight, spec.letterSpacing])
     const changed = style.getSharedPluginData(NS, "state") !== wanted

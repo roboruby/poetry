@@ -503,7 +503,10 @@ take the padding on that side as far as it gives (`bleed_into_padding`,
 its spacing variable dropped); what it cannot give puts the one child of a
 fixed box (a table cell) where Chrome drew it, out of auto layout
 (`place_bleeding`). A box that hugs keeps the rest of the bleed (Carousel's
-track, Sources' trigger); code lines bleed inside a grid, not touched.
+track, Sources' trigger). A child with no padding or border on a side,
+whose own children all bleed past it alike there, reaches as far as they
+do (`reach`): Code Block's lines, `-mx-3`, bleed through the code grid
+into the padding of the `pre` around it, and that padding gives way.
 A flex row's first or last child with a negative margin on its outer side
 does the same at that end (`row_ends`, 2026-12-09): Tag Group's remove
 button, `-mr-0.5`, had made every tag 2 px wider than Chrome's, and its
@@ -559,6 +562,41 @@ median 1.01 to 0.91. Rolled out to the other 18 the same day, no
 conflicts: 77 pictures better in all 19, Sera dark's median 1.38 to 1.35,
 Tag Group Chrome's size in every file, Sera dark's Marker separator 0.06
 worse.
+
+Monospace text (`font-mono`, `ui-monospace` first in its stack) is drawn
+in Menlo (`MONO`, Matt's pick, 2026-12-10) and its style is named with
+`font-mono` last (`text-sm/regular/leading-relaxed/font-mono`), which the
+reverse writer gives back as a class. Chrome draws `ui-monospace` in SF
+Mono on a Mac, which Figma cannot load; Menlo, third in the stack and on
+every Mac, is as wide a character (8.43 px at 14 px), so a line keeps
+Chrome's length, and only the glyphs differ a little. Designers without
+Menlo see a missing font. The plugin draws each style in its own family,
+at the style nearest its weight as CSS matches one (`nearestStyle`: Menlo
+has Regular and Bold alone, so Questionnaire's 500 is drawn Regular); a
+family it lacks is drawn in Inter. Every style had been Inter, so Code
+Block's code was proportional. Under `white-space: pre` the walker keeps
+every space as written, and a run of spaces alone (a code line's indent,
+the space between two tokens) where Chrome drew it; it had collapsed and
+trimmed them, so each code line was a row of token layers with one gap,
+its indent gone, some spaces doubled and some lost (`status: "settled"`).
+A block under `pre` whose inline elements hold text is now one text
+(`inline_run?`, `preserved?`), a range for each token's color. The
+readings changed, not Chrome's pictures: a capture of only the components
+that draw monospace text (Code Block, Markdown, Questionnaire, Trace,
+Typeset) writes a facts.json of those alone, so it went to a folder of
+its own and was merged into each file's readings
+(`mono_merge.rb` in the research tools). Clipboard Text's value, an
+input in `font-mono`, moved to Menlo with them. With the glyphs right,
+Code Block's lines showed 12 px right of Chrome's (the `pre`'s padding
+kept under their bleed, see `reach`), worse than before (6.53 to 6.99%)
+until that was fixed too. Trial in default light: Code Block 6.53 and
+6.75% to 2.06 and 2.33, Clipboard Text 5.31 and 4.69 to 1.80 and 0.99,
+Markdown 3.41 to 2.88, Trace 1.85 to 1.32, Typeset 2.43 to 2.37, none
+worse, no Inter style rewritten; three Inter styles only monospace text
+named stay in the file, unused. In all 19 files, no conflicts: Code
+Block 6.01-6.77% to 1.92-2.45, Clipboard Text 2.97-6.91 to 0.32-4.21,
+Markdown about half a point better, Trace 0.34-0.54, Typeset 0.06-0.07;
+Questionnaire, whose 500 weight Menlo lacks, moved 0.01 either way.
 
 A box that clips is a window onto what it holds: one scrolled keeps its
 height (`scrolled`; the walker notes `scroll` only when a box is scrolled

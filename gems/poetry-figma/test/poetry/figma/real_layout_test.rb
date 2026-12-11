@@ -226,6 +226,50 @@ class RealLayoutTest < Minitest::Test
     assert_equal([0.0, 1.2], names.map { |name| built.text_styles.dig(name, "letterSpacing") })
   end
 
+  # A code line under white-space: pre, its tokens colored spans and its indent and spaces kept as text: one
+  # text with a range for each token, every space where it was, in Menlo (Figma cannot load Chrome's SF Mono).
+  def test_a_code_line_is_one_monospace_text_with_its_spaces
+    runs = [word("  ", 12, 16.86), token("belongs_to", 28.86, "rgb(10, 10, 10)"), word(" ", 113.16, 8.43),
+            token(":customer", 121.59, "rgb(10, 48, 105)")]
+    content = el("span", { "x" => 12, "w" => 185.45, "h" => 16 }, style: MONO.merge("display" => "inline"),
+                                                                  colors: ink("rgb(10, 10, 10)"), children: runs)
+    padded = MONO.merge("paddingLeft" => "12px", "paddingRight" => "12px")
+    line = el("div", { "w" => 446, "h" => 22.75 }, style: padded, colors: ink("rgb(10, 10, 10)"), children: [content])
+    built = compiler
+    text = each_text(built.variant(line)).first
+    drawn = [text["characters"], text["style"], built.text_styles.dig(text["style"], "family"),
+             Array(text["ranges"]).map { it.values_at("start", "end") }]
+
+    assert_equal ["  belongs_to :customer", "text-sm/regular/leading-relaxed/font-mono", "Menlo", [[13, 22]]], drawn
+  end
+
+  # Code Block's lines bleed past the code grid (-mx-3), which has no padding to hold them, into the padding
+  # of the pre around it: that padding gives way, so the lines span the pre as in Chrome.
+  def test_lines_bleeding_through_a_box_without_padding_take_the_padding_around_it
+    lines = [13, 36].map do |y|
+      el("span", { "x" => 1, "y" => y, "w" => 446, "h" => 23 },
+         style: { "marginLeft" => "-12px", "marginRight" => "-12px" })
+    end
+    code = el("code", { "x" => 13, "y" => 13, "w" => 422, "h" => 46 }, children: lines)
+    padded = %w[paddingTop paddingRight paddingBottom paddingLeft].to_h { |side| [side, "12px"] }
+    pre = el("pre", { "x" => 1, "y" => 1, "w" => 446, "h" => 70 }, style: padded, children: [code])
+
+    assert_equal [12.0, 0.0, 12.0, 0.0], compile(pre).dig("layout", "padding").values_at("t", "r", "b", "l")
+  end
+
+  MONO = { "fontFamily" => "ui-monospace, SFMono-Regular, Menlo, monospace", "fontSize" => "14px",
+           "fontWeight" => "400", "lineHeight" => "22.75px", "letterSpacing" => "normal", "whiteSpace" => "pre" }.freeze
+
+  def ink(color)
+    facts.dig("cells", "card|default", "colors").transform_values { "rgba(0, 0, 0, 0)" }.merge("color" => color)
+  end
+
+  def token(text, x, color)
+    width = text.length * 8.43
+    el("span", { "x" => x, "w" => width, "h" => 16 }, style: MONO.merge("display" => "inline"), colors: ink(color),
+                                                      children: [word(text, x, width)])
+  end
+
   def each_text(node, out = [])
     out << node if node["type"] == "TEXT"
     Array(node["children"]).each { |child| each_text(child, out) }

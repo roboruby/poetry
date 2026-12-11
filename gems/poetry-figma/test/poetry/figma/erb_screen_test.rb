@@ -99,6 +99,13 @@ class ErbScreenTest < Minitest::Test
     assert_includes page, %(<p class="text-xs font-medium leading-none tracking-widest text-foreground">Esc</p>)
   end
 
+  def test_a_monospace_style_comes_back_as_font_mono
+    code = text("bin/dev").merge("style" => "text-sm/regular/leading-relaxed/font-mono")
+    page = Poetry::Figma::Erb.new(plan).render(frame("section", layout("VERTICAL"), [code]))
+
+    assert_includes page, %(<p class="text-sm leading-relaxed font-mono text-foreground">bin/dev</p>)
+  end
+
   def test_a_hidden_layer_is_left_out
     refute_includes view, "gone"
   end

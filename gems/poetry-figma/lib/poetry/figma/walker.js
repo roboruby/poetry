@@ -115,14 +115,19 @@
         continue;
       }
       if (child.nodeType === Node.TEXT_NODE) {
-        const text = child.textContent.replace(/\s+/g, " ").trim();
+        // Under white-space: pre every space is drawn, so a run keeps its spaces as written, and a run of
+        // spaces alone (a code line's indent, the space between two tokens) is kept where Chrome drew it.
+        const pre = ["preserve", "break-spaces"].includes(cs.whiteSpaceCollapse);
+        const text = pre ? child.textContent : child.textContent.replace(/\s+/g, " ").trim();
         if (!text) continue;
         const range = document.createRange();
         range.selectNodeContents(child);
+        if (pre && range.getClientRects().length === 0) continue;
         const r = range.getBoundingClientRect();
-        // Whether CSS kept a space before or after the run, for joining runs into one text.
+        // Whether CSS kept a space before or after the run, for joining runs into one text (a kept
+        // run holds its spaces itself).
         node.children.push({ kind: "text", text, lines: range.getClientRects().length,
-          spaceBefore: /^\s/.test(child.textContent), spaceAfter: /\s$/.test(child.textContent),
+          spaceBefore: !pre && /^\s/.test(child.textContent), spaceAfter: !pre && /\s$/.test(child.textContent),
           rect: { x: r.left - origin.left, y: r.top - origin.top, w: r.width, h: r.height } });
       } else if (child.nodeType === Node.ELEMENT_NODE) {
         const childStyle = getComputedStyle(child);

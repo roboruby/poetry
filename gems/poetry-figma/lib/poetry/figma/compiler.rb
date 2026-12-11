@@ -21,6 +21,11 @@ module Poetry
     class Compiler
       # The one font family the generated library uses where a theme names none (Matt, 2026-11-27).
       FONT = "Inter"
+      # Monospace text (font-mono, ui-monospace first): Chrome draws it in SF Mono on a Mac, which Figma
+      # cannot load. Menlo, third in the stack and on every Mac, is as wide a character (Matt, 2026-12-10).
+      MONO = "Menlo"
+      # The first families of a stack that mean monospace.
+      MONO_FAMILIES = ["ui-monospace", "sfmono-regular", "sf mono", "menlo", "monaco", "monospace"].freeze
       # CSS justify-content to Figma's primary-axis alignment.
       JUSTIFY = { "center" => "CENTER", "flex-end" => "MAX", "end" => "MAX", "flow-end" => "MAX", "right" => "MAX",
                   "space-between" => "SPACE_BETWEEN" }.freeze
@@ -470,9 +475,20 @@ module Poetry
       # flows as one text in CSS; stacked as separate layers it would not.
       def inline_run?(el, kids)
         return false unless %w[block list-item table-cell].include?(el.dig("style", "display"))
-        return false unless kids.any? { |kid| kid["kind"] == "text" } && kids.any? { |kid| kid["kind"] == "element" }
+        return false unless kids.all? { |kid| kid["kind"] == "text" || inline_element?(kid) }
+        return true if kids.any? { |kid| kid["kind"] == "text" } && kids.any? { |kid| kid["kind"] == "element" }
 
-        kids.all? { |kid| kid["kind"] == "text" || inline_element?(kid) }
+        # Under white-space: pre, a line of inline elements holding text is one text as well (a code line's
+        # tokens and the spaces between them): as layers in a row, its indent and spaces were lost to one gap.
+        preserved?(el) && kids.any? { |kid| kid["kind"] == "element" && texts?(kid) }
+      end
+
+      def preserved?(el)
+        %w[pre pre-wrap break-spaces].include?(el.dig("style", "whiteSpace"))
+      end
+
+      def texts?(el)
+        Array(el["children"]).any? { |kid| kid["kind"] == "text" || texts?(kid) }
       end
 
       def inline_element?(el)
@@ -717,13 +733,38 @@ module Poetry
       # child of a fixed box to be placed where Chrome drew it.
       def bleed_into_padding(el, elements, layout)
         left, right = content_box(el)
-        offsets = { "l" => elements.map { |kid| kid.dig("rect", "x").to_f - left },
-                    "r" => elements.map { |kid| right - kid.dig("rect", "x").to_f - kid.dig("rect", "w").to_f } }
+        reaches = elements.map { |kid| reach(kid) }
+        offsets = { "l" => reaches.map { |from, _| from - left }, "r" => reaches.map { |_, to| right - to } }
         offsets.each do |side, each|
           next unless each.all? { |offset| offset < -0.5 } && each.max - each.min < 0.5
 
           give_way(layout, side, -each.max)
         end
+      end
+
+      # How far a child reaches across: its box, or past it on a side where its own children all bleed alike
+      # by negative margins and it has no padding or border there to hold them. Code Block's lines, -mx-3,
+      # reach past the code grid into the padding of the pre around it, and that padding gives way: kept, it
+      # set every line 12 px right of Chrome's.
+      def reach(kid)
+        from = kid.dig("rect", "x").to_f
+        to = from + kid.dig("rect", "w").to_f
+        inner = Array(kid["children"]).select { |child| child["kind"] == "element" && !out_of_flow?(child) }
+        return [from, to] if inner.empty?
+
+        pad = padding(kid)
+        border = stroke_widths(kid)
+        lefts = inner.map { |child| child.dig("rect", "x").to_f }
+        rights = inner.map { |child| child.dig("rect", "x").to_f + child.dig("rect", "w").to_f }
+        edges = { "l" => ["marginLeft", lefts], "r" => ["marginRight", rights] }
+        edges.each do |side, (margin, ends)|
+          next unless pad[side].to_f.zero? && border[side].to_f.zero? && ends.max - ends.min < 0.5
+          next unless inner.all? { |child| px(child.dig("style", margin)).to_f.negative? }
+
+          from = [from, ends.min].min if side == "l"
+          to = [to, ends.max].max if side == "r"
+        end
+        [from, to]
       end
 
       # A row's first or last child whose margin on its outer side is negative bleeds past the content
@@ -2074,7 +2115,7 @@ module Poetry
       end
 
       # The text style a run wears, named by the token its size came from
-      # and its weight: text-sm/medium.
+      # and its weight: text-sm/medium, then its leading, tracking and font-mono when it has them.
       def text_style(owner, size, weight, line)
         reference = Css.reference(owner.dig("declared", "font-size"))
         size_name = if reference && reference[:kind] == :token && reference[:name].start_with?("text-")
@@ -2085,11 +2126,13 @@ module Poetry
         weight_name = WEIGHT_NAMES.fetch(weight, weight.to_s)
         leading = leading_name(size_name, size, line)
         letter = owner.dig("style", "letterSpacing") == "normal" ? 0.0 : px(owner.dig("style", "letterSpacing")).to_f
-        name = ["#{size_name}/#{weight_name}", leading, tracking_name(size, letter)].compact.join("/")
         family = owner.dig("style", "fontFamily").to_s.split(",").first.to_s.delete("\"'").strip
-        warn(name, "font #{family.inspect} is not #{FONT}; #{FONT} used") unless family.casecmp?(FONT)
-        @text_styles[name] ||= { "family" => FONT, "weight" => weight, "size" => size, "lineHeight" => line,
-                                 "letterSpacing" => letter.round(3) }
+        mono = MONO_FAMILIES.include?(family.downcase)
+        name = ["#{size_name}/#{weight_name}", leading, tracking_name(size, letter), ("font-mono" if mono)]
+               .compact.join("/")
+        warn(name, "font #{family.inspect} is not #{FONT}; #{FONT} used") unless mono || family.casecmp?(FONT)
+        @text_styles[name] ||= { "family" => mono ? MONO : FONT, "weight" => weight, "size" => size,
+                                 "lineHeight" => line, "letterSpacing" => letter.round(3) }
         name
       end
 
