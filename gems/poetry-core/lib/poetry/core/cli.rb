@@ -50,7 +50,7 @@ module Poetry
       RUNNER = "bin/poetry"
       # The files that add commands, one for each gem that has any, in the
       # order help lists them. One the bundle does not hold is passed over.
-      EXTENSIONS = %w[poetry/agent/cli poetry/ui/cli].freeze
+      EXTENSIONS = %w[poetry/agent/cli poetry/ui/cli poetry/figma/cli].freeze
       # Every code an error can carry, with what it means. Append-only: a
       # code that has shipped keeps its meaning and is never removed.
       ERROR_CODES = {

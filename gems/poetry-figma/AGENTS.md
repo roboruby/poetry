@@ -139,6 +139,46 @@ Poetry notes (Components Library - Figma Integration Plan).
   such a conflict from a real edit, look in the bridge's log for a failed
   result, then `connected`, then the conflict.
 
+## bin/poetry figma (the developer's way in)
+
+`lib/poetry/figma/cli.rb`, loaded by poetry-core's door (`EXTENSIONS`;
+passed over where poetry-figma is not in the bundle). Matt's picks "In
+the host app" and "status, bridge, push" (2026-12-11):
+
+- `status` reads the bridge's `/health`: the files the plugin is open in,
+  the library each holds, the app's last push. Never fails for a bridge
+  that is down; it says how to start one.
+- `bridge` starts `exe/poetry-figma bridge` in the background (the command
+  line never waits on a server), its pid and log under
+  `tmp/poetry-figma/`; `--stop` stops the one the app started.
+- `push [components...]` runs `script/library/capture.rb --host` through
+  the app's own `bin/rails runner`, then applies the plan with `send apply
+  --code` to the file marked `<name>·<mode>` (the name is the app's
+  folder, or `--name`), else to the one open file with no library (the
+  applier refuses a file holding another library, or an unmarked one).
+  `--dry-run` captures and compiles, and names the components a push
+  would add or rebuild against `tmp/poetry-figma/<library>.pushed.json`,
+  the record of the last push (`PlanDiff`), leaving Figma alone.
+- In host mode the capture renders the app's previews (ViewComponent's
+  route, no layout), compiles the app's own Tailwind entry with Poetry's
+  previews as sources (`HostStylesheet`: an app's build lacks the classes
+  only previews use), and starts Poetry's controllers from the app's
+  importmap (`HostPage`). In the trial host (a copy of a fresh Rails 8.1
+  app with Poetry by path) Button's and Badge's 201 pictures matched the
+  research capture's, all but the destructive Badge, which the app's own
+  copy of Poetry's theme draws solid (its install predates the pale one):
+  the capture shows what the app shows.
+- It runs in the app's test environment unless `RAILS_ENV` says
+  otherwise. In development the app rendered Button's 892 previews in 140
+  s against 4 (a reload check before each request, a log line for each
+  render, templates annotated with their file); host mode turns those off
+  too. Button and Badge: 452 s in development, 240 s in test, 107 s in
+  poetry-ui's test host. Chrome's part still takes about twice the test
+  host's, not yet studied.
+- The gem ships `script/library/` and the built plugin (`plugin/dist/`,
+  ignored by git, added to the gemspec's files): build the plugin before
+  a release.
+
 ## Figma behaviors measured here (2026-11-28, Starter plan)
 
 - `networkAccess.allowedDomains` rejects IP addresses; list `http://localhost:4141`.

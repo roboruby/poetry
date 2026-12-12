@@ -22,7 +22,9 @@ Gem::Specification.new do |spec|
   spec.metadata["rubygems_mfa_required"] = "true"
 
   gemspec = File.basename(__FILE__)
-  dev_only_dirs = %w[bin/ test/ script/ tmp/ plugin/node_modules/ plugin/src/ plugin/test/]
+  # script/library/ ships: `bin/poetry figma push` runs its capture inside the app. The rest of script/ is the
+  # research rig's.
+  dev_only_dirs = %w[bin/ test/ script/spike/ script/screens/ tmp/ plugin/node_modules/ plugin/src/ plugin/test/]
   dev_only_files = %w[Gemfile Gemfile.lock Rakefile AGENTS.md .gitignore .rubocop.yml]
   tracked = begin
     IO.popen(%w[git ls-files -z], chdir: __dir__, err: IO::NULL) { |ls| ls.readlines("\x0", chomp: true) }
@@ -32,6 +34,8 @@ Gem::Specification.new do |spec|
   spec.files = tracked.reject do |f|
     (f == gemspec) || f.start_with?(*dev_only_dirs) || dev_only_files.include?(File.basename(f))
   end
+  # The built plugin (npm run build; ignored by git): the applier a push sends, the reader and the panel.
+  spec.files += Dir.chdir(__dir__) { Dir["plugin/dist/*"] }.sort
   spec.bindir = "exe"
   spec.executables = ["poetry-figma"]
   spec.require_paths = ["lib"]

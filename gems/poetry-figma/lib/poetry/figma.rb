@@ -17,6 +17,9 @@ require_relative "figma/fonts"
 require_relative "figma/token_pull"
 require_relative "figma/component_pull"
 require_relative "figma/review"
+require_relative "figma/host_stylesheet"
+require_relative "figma/host_page"
+require_relative "figma/plan_diff"
 
 module Poetry
   # Poetry in Figma, both ways. The compiler renders each component through

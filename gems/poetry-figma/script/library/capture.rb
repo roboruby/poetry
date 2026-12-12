@@ -34,9 +34,20 @@
 # already there, without Chrome, and leaves chrome/*.png as they are: a
 # compiler change needs no new pictures (Chrome's change only when a
 # component or the theme does). The same options name the same directory.
+#
+# --host runs it inside an app, under the app's own `bin/rails runner`
+# (`bin/poetry figma push`): Rails is booted already, the previews are the
+# app's own (ViewComponent's route, rendered with no layout), the
+# stylesheet is the app's Tailwind entry compiled with Poetry's previews
+# as sources (Poetry::Figma::HostStylesheet), and the page boots the app's
+# importmap (Poetry::Figma::HostPage). The theme is the app's; --name and
+# --out are required.
 
-ENV["RAILS_ENV"] ||= "test"
-require_relative "../../../poetry-ui/test/dummy/config/environment"
+HOST = ARGV.delete("--host") ? true : false
+unless HOST
+  ENV["RAILS_ENV"] ||= "test"
+  require_relative "../../../poetry-ui/test/dummy/config/environment"
+end
 require_relative "../../lib/poetry/figma"
 require_relative "compile"
 require "capybara/cuprite"
@@ -49,12 +60,20 @@ FIGMA = File.expand_path("../..", __dir__)
 THEME = (index = ARGV.index("--theme")) ? ARGV.slice!(index, 2).last : "default"
 MODE = (index = ARGV.index("--mode")) ? ARGV.slice!(index, 2).last : "light"
 abort "--mode is light or dark" unless %w[light dark].include?(MODE)
-abort "unknown theme #{THEME}: #{Poetry::Ui::Themes.names.join(", ")}" unless Poetry::Ui::Themes.names.include?(THEME)
+unless HOST || Poetry::Ui::Themes.names.include?(THEME)
+  abort "unknown theme #{THEME}: #{Poetry::Ui::Themes.names.join(", ")}"
+end
 OVERRIDES = (index = ARGV.index("--overrides")) ? File.read(ARGV.slice!(index, 2).last) : nil
-LIBRARY_NAME = (index = ARGV.index("--name")) ? ARGV.slice!(index, 2).last : THEME
+LIBRARY_NAME = if (index = ARGV.index("--name")) then ARGV.slice!(index, 2).last
+               elsif HOST then abort("--host needs --name, the app's library")
+               else
+                 THEME
+               end
 RECOMPILE = ARGV.delete("--recompile") ? true : false
 OUT = if (index = ARGV.index("--out"))
         File.expand_path(ARGV.slice!(index, 2).last)
+      elsif HOST
+        abort "--host needs --out, a folder of the app's tmp"
       elsif THEME == "default" && MODE == "light"
         File.join(FIGMA, "tmp/library")
       else
@@ -65,22 +84,34 @@ unless RECOMPILE
   FileUtils.rm_f(Dir[File.join(OUT, "chrome/*.png")])
   FileUtils.rm_f(File.join(OUT, "background.json"))
 end
-FONTS = File.join(FIGMA, "tmp/fonts")
+# In an app, beside its libraries (tmp/poetry-figma/fonts): fetched once.
+FONTS = HOST ? File.join(File.dirname(OUT), "fonts") : File.join(FIGMA, "tmp/fonts")
 WHITE = [255, 255, 255].freeze
 Poetry::Figma::Fonts.install(FONTS)
 
-# The theme's own build, compiled as the test host compiles its stylesheet
-# (rake browser:assets), served in its place.
-require "rake"
-load Poetry::Ui.root.join("rakelib/css.rake").to_s
-# Every Style class loaded first, as the host's asset task boots: the safelist is built from them.
-Rails.application.eager_load!
 THEME_CSS = if RECOMPILE
               ""
+            elsif HOST
+              Poetry::Figma::HostStylesheet.compile(Rails.root) + (OVERRIDES ? "\n#{OVERRIDES}" : "")
             else
+              # The theme's own build, compiled as the test host compiles its stylesheet
+              # (rake browser:assets), served in its place.
+              require "rake"
+              load Poetry::Ui.root.join("rakelib/css.rake").to_s
+              # Every Style class loaded first, as the host's asset task boots: the safelist is built from them.
+              Rails.application.eager_load!
               poetry_ui_compile_tailwind(theme: THEME, extra_sources: poetry_ui_preview_sources) +
                 (OVERRIDES ? "\n#{OVERRIDES}" : "")
             end
+
+if HOST
+  # An app in development renders a preview in 40 to 60 ms against 2 in poetry-ui's test host (measured 2026-12-11): it
+  # checks every file for a reload before each request, logs every render, and annotates the markup with each
+  # template file. A capture makes thousands of requests and changes no file: none of that, about 16 ms each.
+  Rails.application.reloader.check = -> { false }
+  Rails.logger.level = :warn
+  ActionView::Base.annotate_rendered_view_with_filenames = false
+end
 
 # Components the library does not build (yet): icons are their own
 # components, and these render nothing a static frame can hold.
@@ -254,6 +285,12 @@ end
 # --- rendering previews in-process ------------------------------------------
 
 MOCK = Rack::MockRequest.new(Rails.application)
+# Where the previews are: poetry-ui's test host serves them at /previews in its preview layout; an app at
+# ViewComponent's route, in its own layout, which the capture leaves out (it reads the body alone). An app in
+# development answers only its own hosts.
+PREVIEWS = HOST ? ViewComponent::Base.config.previews.route : "/previews"
+ViewComponent::Base.config.previews.default_layout = false if HOST
+REQUEST = HOST ? { "HTTP_HOST" => "localhost" } : {}
 PSEUDO = Poetry::Figma::Library::PSEUDO_STATES
 
 # A preview's body, rendered with the options given (style values as
@@ -264,7 +301,7 @@ def render_preview(path, example, options = {})
   if $poetry_figma_target && !($poetry_figma_target < PoetryFigmaTargetState)
     $poetry_figma_target.prepend(PoetryFigmaTargetState)
   end
-  response = MOCK.get("/previews/#{path}/#{example}")
+  response = MOCK.get("#{PREVIEWS}/#{path}/#{example}", REQUEST)
   unless response.status == 200
     if ENV["PF_DEBUG"]
       warn "#{path} #{example}: HTTP #{response.status} #{response.body[/[A-Z][A-Za-z:]*Error[^<]{0,240}/]}"
@@ -272,7 +309,7 @@ def render_preview(path, example, options = {})
     return nil
   end
 
-  response.body[%r{<body[^>]*>(.*)</body>}m, 1]
+  response.body[%r{<body[^>]*>(.*)</body>}m, 1] || (response.body if HOST)
 rescue StandardError => e
   warn "#{path} #{example}: #{e.class}: #{e.message}" if ENV["PF_DEBUG"]
   nil
@@ -386,10 +423,8 @@ def cell_html(dir, index, variant, body, width)
 end
 
 def write_page(name, cells, open: false)
-  html = ApplicationController.render(
-    html: "#{FONT_CSS}<div class=\"pf-page#{" pf-open" if open}\">#{cells.join("\n")}</div>".html_safe,
-    layout: "component_preview"
-  )
+  page = "#{FONT_CSS}<div class=\"pf-page#{" pf-open" if open}\">#{cells.join("\n")}</div>".html_safe
+  html = HOST ? Poetry::Figma::HostPage.render(page) : ApplicationController.render(html: page, layout: "component_preview")
   # Dark mode is the .dark class on the root, as an app sets it.
   html = html.sub(/<html([^>]*)>/) { %(<html#{Regexp.last_match(1)} class="dark">) } if MODE == "dark"
   File.write(File.join(OUT, "pages/#{name}"), html)

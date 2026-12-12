@@ -1,0 +1,99 @@
+# frozen_string_literal: true
+
+require "test_helper"
+require "poetry/figma/cli"
+
+# `bin/poetry figma` (Matt's "status, bridge, push", 2026-12-11): which file a
+# push goes to, what a dry run names, the stylesheet and page an app's
+# library is captured with, and status with no bridge.
+class CliTest < Minitest::Test
+  CLI = Poetry::Figma::CLI
+
+  def file(name, open: true)
+    { "file" => name, "open" => open }
+  end
+
+  def test_a_push_goes_to_the_file_that_holds_the_library_first
+    files = [file(""), file("robosite·light"), file("default·light")]
+
+    assert_equal "robosite·light", CLI.target(files, "robosite·light")
+  end
+
+  def test_a_first_push_goes_to_the_one_open_file_with_no_library
+    assert_equal "", CLI.target([file(""), file("default·light")], "robosite·light")
+  end
+
+  def test_no_file_takes_a_push_when_none_is_free_or_the_librarys_is_closed
+    assert_nil CLI.target([file("default·light")], "robosite·light")
+    assert_nil CLI.target([file("robosite·light", open: false), file("default·light")], "robosite·light")
+  end
+
+  def plan(variants, collections = [{ "name" => "color" }])
+    { "theme" => "robosite", "mode" => "light", "collections" => collections,
+      "components" => variants.map do |id, hashes|
+        { "id" => id, "name" => id.split("/").last.capitalize,
+          "variants" => hashes.map { |key, hash| { "key" => key, "hash" => hash } } }
+      end }
+  end
+
+  def test_a_dry_run_names_the_components_added_and_changed
+    before = Poetry::Figma::PlanDiff.record(plan("poetry/ui/badge" => { "a" => "1", "b" => "2" },
+                                                 "poetry/ui/card" => { "c" => "3" }))
+    after = plan("poetry/ui/badge" => { "a" => "1", "b" => "9", "d" => "4" }, "poetry/ui/card" => { "c" => "3" },
+                 "poetry/ui/button" => { "e" => "5" })
+    diff = Poetry::Figma::PlanDiff.new(before, after)
+
+    assert_equal([["poetry/ui/badge", "update", 1, 1, 0], ["poetry/ui/button", "add"]],
+                 diff.changes.map { |change| change.values_at("id", "action", "changed", "added", "gone").compact })
+    assert_equal 1, diff.unchanged
+    refute_predicate diff, :variables_changed?
+  end
+
+  def test_before_the_first_push_everything_is_added_and_the_variables_set
+    diff = Poetry::Figma::PlanDiff.new(nil, plan("poetry/ui/badge" => { "a" => "1" }))
+
+    assert_equal(["add"], diff.changes.map { |change| change["action"] })
+    assert_predicate diff, :variables_changed?
+  end
+
+  def test_a_push_of_named_components_keeps_the_others_in_the_record
+    before = Poetry::Figma::PlanDiff.record(plan("poetry/ui/badge" => { "a" => "1" },
+                                                 "poetry/ui/card" => { "c" => "3" }))
+    record = Poetry::Figma::PlanDiff.record(plan("poetry/ui/badge" => { "a" => "2" }), before)
+
+    assert_equal({ "poetry/ui/badge" => { "a" => "2" }, "poetry/ui/card" => { "c" => "3" } }, record["components"])
+  end
+
+  def test_the_apps_entry_is_compiled_with_each_preview_as_a_source
+    css = Poetry::Figma::HostStylesheet.entry_css("/app/app/assets/tailwind/application.css",
+                                                  ["/gems/ui/button/preview.rb"])
+
+    assert_equal %(@import "/app/app/assets/tailwind/application.css";\n@source "/gems/ui/button/preview.rb";\n), css
+  end
+
+  def test_the_page_starts_poetrys_controllers_from_the_apps_importmap
+    page = Poetry::Figma::HostPage.render("<p>x</p>", importmap: '{"imports":{}}')
+
+    assert_includes page, %(<script type="importmap">{"imports":{}}</script>)
+    assert_includes page, "registerPoetryControllers(application)"
+    assert_includes page, %(<link rel="stylesheet" href="/assets/poetry.css">)
+  end
+
+  def test_an_app_with_no_importmap_is_read_as_drawn
+    page = Poetry::Figma::HostPage.render("<p>x</p>", importmap: nil)
+
+    refute_includes page, "importmap"
+    assert_includes page, %(document.documentElement.dataset.poetryReady = "true")
+  end
+
+  # The library is the app's folder unless named: the app is where the bundle's Gemfile is.
+  def test_status_with_no_bridge_says_how_to_start_one
+    result = CLI.run("action" => "status", "port" => 1, "mode" => "dark")
+
+    assert_includes result.text, "No bridge answers on port 1. Start it: bin/poetry figma bridge"
+    assert_includes result.text, "No push yet."
+    assert_equal "#{File.basename(Poetry::Core::CLI.app_root)}·dark", result.data["library"]
+    assert_equal "robosite·dark", CLI.run("action" => "status", "port" => 1, "mode" => "dark",
+                                          "name" => "robosite").data["library"]
+  end
+end
