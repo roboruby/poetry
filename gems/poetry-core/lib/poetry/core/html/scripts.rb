@@ -19,8 +19,11 @@ module Poetry
 
         module_function
 
+        # Whether an attribute's name is an inline event handler's: on and a
+        # word, as onclick, onload and every other the browser runs.
+        #
         # @param name [String] an attribute's name
-        # @return [Boolean] whether it is an inline event handler (onclick, onload, ...)
+        # @return [Boolean]
         def handler?(name)
           name.to_s.match?(/\Aon[a-z]+\z/i)
         end
