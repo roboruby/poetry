@@ -448,6 +448,39 @@ module Poetry
         refute_includes rules(%(<%= poetry_button(colspan: 2) { "x" } %>)), "unknown-option"
       end
 
+      # The render raises on an inline script in development and test - the error tier.
+      def test_an_inline_handler_is_an_error_with_the_stimulus_spelling
+        finding = first(%(<%= poetry_button(onclick: "steal()") { "x" } %>), "inline-script")
+
+        assert_equal :error, finding.severity
+        assert_equal "onclick: is an inline script - wire the behaviour with a Stimulus action " \
+                     "(data: { action: \"click->controller#method\" }), or pass it in trusted_attributes: " \
+                     "when the script is the app's own", finding.message
+      end
+
+      def test_a_javascript_address_is_an_error_wherever_an_address_is_read
+        finding = first(%(<%= poetry_button(href: " JavaScript:steal()") { "x" } %>), "inline-script")
+
+        assert_includes finding.message, "href: is a javascript: address"
+        assert_includes rules(%(<%= poetry_button(formaction: "javascript:x") { "x" } %>)), "inline-script"
+        refute_includes rules(%(<%= poetry_button(href: "/home", title: "javascript:x") { "x" } %>)), "inline-script"
+      end
+
+      def test_a_handler_s_name_declared_as_an_option_or_given_no_string_is_no_script
+        catalog = Check::Catalog.new({ "poetry/ui/tracker" => { "options" => [{ "name" => "onboarding" }] } })
+
+        refute_includes Check.lint(%(<%= poetry_tracker(onboarding: "steps") %>), catalog: catalog).map(&:rule),
+                        "inline-script"
+        refute_includes rules(%(<%= poetry_button(onclick: handler) { "x" } %>)), "inline-script"
+      end
+
+      def test_trusted_attributes_is_a_passthrough_keyword_whose_scripts_are_the_app_s
+        source = %(<%= poetry_button(trusted_attributes: { onclick: "track()" }) { "x" } %>)
+
+        refute_includes rules(source), "unknown-option"
+        refute_includes rules(source), "inline-script"
+      end
+
       # --- unknown variant ---
 
       def test_unknown_variant_errors_with_the_valid_set_and_a_suggestion

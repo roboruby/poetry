@@ -39,6 +39,7 @@ internals:
 - Poetry::Core::Check
 - Poetry::Core::DesignLint
 - Poetry::Core::DesignMd
+- Poetry::Core::HTML::Scripts
 - Poetry::Core::HostComponents
 - Poetry::Core::HostHelpers
 - Poetry::Core::Icons::Declared

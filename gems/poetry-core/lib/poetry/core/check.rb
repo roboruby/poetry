@@ -62,7 +62,7 @@ module Poetry
       #
       # @api private
       class Catalog
-        PASSTHROUGH = %w[class id key webmcp identity data aria role style if unless].freeze
+        PASSTHROUGH = %w[class id key webmcp identity trusted_attributes data aria role style if unless].freeze
         COLOR_FAMILIES = %w[
           slate gray zinc neutral stone red orange amber yellow lime green emerald
           teal cyan sky blue indigo violet purple fuchsia pink rose
@@ -742,7 +742,7 @@ module Poetry
             content_findings(path, helper, call, line, content_fed) +
             blockless_slot_findings(path, helper, call, pairs, line) +
             requires_any_findings(path, call, pairs, line, content_fed) +
-            passthrough_findings(pairs, base_line) + data_findings(call, base_line, helper)
+            passthrough_findings(pairs, base_line, @catalog.option_names(path)) + data_findings(call, base_line, helper)
         end
 
         # The requires_content tier: a component that raises without a
@@ -1695,8 +1695,9 @@ module Poetry
         end
 
         # The passthrough keywords that are markup in disguise: a literal
-        # class:/style: string lints like the attribute it becomes.
-        def passthrough_findings(pairs, base_line)
+        # class:/style: string lints like the attribute it becomes, and an
+        # inline script is refused as the render refuses it.
+        def passthrough_findings(pairs, base_line, options = [])
           pairs.flat_map do |key, value, kw_line|
             next [] unless value.is_a?(String)
 
@@ -1704,9 +1705,27 @@ module Poetry
             case key
             when "class" then class_findings(value, line)
             when "style" then style_findings(value, line)
-            else []
+            else script_findings(key, value, line, options)
             end
           end
+        end
+
+        # A script written into a helper call: an inline event handler given
+        # a string (onclick:), where the component declares no option of that
+        # name (once:), or a javascript: address as an href, src, action or
+        # formaction (HTML::Scripts). The render raises on either in
+        # development and test and leaves it out in production.
+        def script_findings(key, value, line, options)
+          handler = HTML::Scripts.handler?(key) && !options.include?(key)
+          address = HTML::Scripts::ADDRESSES.include?(key) && HTML::Scripts.address?(value)
+          return [] unless handler || address
+
+          what = handler ? "an inline script" : "a javascript: address"
+          [Finding.new(rule: "inline-script", severity: :error,
+                       message: "#{key}: is #{what} - wire the behaviour with a Stimulus action " \
+                                "(data: { action: \"click->controller#method\" }), or pass it in " \
+                                "trusted_attributes: when the script is the app's own",
+                       line: line)]
         end
 
         # --- Upload rules (FileInput's direct uploads) ---

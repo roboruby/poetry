@@ -64,6 +64,10 @@ module Poetry
       # Button's render when it ran through `valid?`.
       class_attribute :declared_values, instance_accessor: false, default: {}.freeze
 
+      # The options whose addresses the component checks itself
+      # ({.checks_its_addresses}); the script guard leaves them to it.
+      class_attribute :self_checked_addresses, instance_accessor: false, default: [].freeze
+
       # The caller-supplied semantic identity (key:), if any.
       #
       # @return [Object, nil]
@@ -243,11 +247,27 @@ module Poetry
 
           superclass.respond_to?(:required_content) ? superclass.required_content : nil
         end
+
+        # Names the options whose addresses the component reads through a
+        # check of its own: it is handed text that is not the host's (a
+        # model's reply, a tool's source) and keeps only what the page may
+        # carry. The script guard leaves those options to it.
+        #
+        # @param names [Array<Symbol, String>]
+        # @return [void]
+        # @example
+        #   class Citation::Component < Poetry::Core::Component
+        #     option :href, :string
+        #     checks_its_addresses :href
+        #   end
+        def checks_its_addresses(*names)
+          self.self_checked_addresses = (self_checked_addresses + names.map(&:to_s)).freeze
+        end
       end
 
       # Keywords that are never options and never typos - the passthrough
       # vocabulary the static check exempts too (Check::Catalog::PASSTHROUGH).
-      PASSTHROUGH_KEYS = %w[class id key webmcp identity data aria role style].freeze
+      PASSTHROUGH_KEYS = %w[class id key webmcp identity trusted_attributes data aria role style].freeze
 
       # HTML attribute names a caller passes through on purpose. Exempt from
       # the near-miss guard so `for:` never reads as a typo of a `form`
@@ -496,6 +516,12 @@ module Poetry
         @identity = attributes[:identity] || attributes["identity"]
         attributes = attributes.except(:identity, "identity")
 
+        # trusted_attributes: is the host saying an inline script is its own:
+        # written on the root as given, past the script guard (guard_scripts).
+        # Universal like key:, never an attribute itself.
+        trusted = attributes[:trusted_attributes] || attributes["trusted_attributes"]
+        attributes = attributes.except(:trusted_attributes, "trusted_attributes")
+
         # Initialize a fresh Set for this instance
         self.registered_styles = Set.new
         self.registered_options = Set.new
@@ -513,9 +539,10 @@ module Poetry
         end
 
         @attributes = self.class._default_attributes.deep_dup
-        given = attributes.with_indifferent_access
         names = attribute_names
+        given = guard_scripts(attributes.with_indifferent_access, names)
         @html_attributes = Poetry::Core::HTML::Attributes.new(guard_passthrough(given.except(*names)))
+        @html_attributes.merge!(trusted) if trusted
         # The root merges classes with the kit's merger (its CSS mode's).
         @html_attributes.classname_merger = classname_merger
 
@@ -566,6 +593,47 @@ module Poetry
 
         log_misuse(problems.join("; "))
         html_attrs
+      end
+
+      # The script guard (HTML::Scripts): an inline event handler passed
+      # through to the root (onclick:), and a javascript: address given as
+      # an href, src, action or formaction, an option's or an attribute's.
+      # Raised in development and test with the Stimulus spelling to write
+      # instead; left out in production, and logged, so a script that came
+      # in with data never reaches the page. An option named like a handler
+      # (once:) is an option, not a handler. trusted_attributes: is the way
+      # past it for a script the app means.
+      #
+      # @param given [ActiveSupport::HashWithIndifferentAccess] every keyword the caller gave
+      # @param names [Array<String>] the declared options and styles
+      # @return [ActiveSupport::HashWithIndifferentAccess] the keywords, without a refused one
+      def guard_scripts(given, names)
+        refused = given.keys.select { |key| refused_script?(key, given[key], names) }
+        return given if refused.empty?
+
+        message = refused.map { |key| script_problem(key) }.join("; ")
+        raise ArgumentError, message if strict_passthrough?
+
+        log_misuse(message)
+        given.except(*refused)
+      end
+
+      # A declared option is read for a script address only, and not when
+      # the component checks its addresses itself; any other keyword is an
+      # attribute, read for a handler's name or an address.
+      def refused_script?(key, value, names)
+        return HTML::Scripts.refused?(key, value) unless names.include?(key)
+
+        HTML::Scripts::ADDRESSES.include?(key) && HTML::Scripts.address?(value) &&
+          !self.class.self_checked_addresses.include?(key)
+      end
+
+      # The message a developer reads for a refused script.
+      def script_problem(key)
+        what = HTML::Scripts.handler?(key) ? "an inline script" : "a javascript: address"
+        "#{passthrough_owner} #{key}: is #{what} - wire the behaviour with a Stimulus action " \
+          "(data: { action: \"click->controller#method\" }), or pass it in trusted_attributes: " \
+          "when the script is the app's own"
       end
 
       # The did-you-mean against this component's declared options and
@@ -638,7 +706,8 @@ module Poetry
       end
 
       private :guard_passthrough, :option_suggestion, :passthrough_owner, :strict_passthrough?,
-              :guard_declared_values, :off_list_problem, :variant_suggestion, :log_misuse
+              :guard_declared_values, :off_list_problem, :variant_suggestion, :log_misuse,
+              :guard_scripts, :refused_script?, :script_problem
 
       # Returns all component attributes, ensuring proc defaults are evaluated.
       #

@@ -29,6 +29,7 @@ module Poetry
         option :href, :string,
                doc: "The source's address: the mark becomes a link to it. Only an http, https, mailto or tel " \
                     "address, or one on the host, is kept."
+        checks_its_addresses :href
         option :title, :string, doc: "The source's title - the link's accessible name and its tooltip."
 
         part "citation", "The mark itself, in the Badge's dress - a link (<a>) when href: holds an address " \

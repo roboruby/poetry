@@ -7,6 +7,7 @@ guarded:
   - lib/poetry/core/css/modes.rb
   - lib/poetry/core/css/resolver.rb
   - lib/poetry/core/css/tailwind_merger.rb
+  - lib/poetry/core/html/scripts.rb
   - lib/poetry/core/stimulus/merger.rb
 
 # Mutants left alone, each with the reason. Two kinds: a mutant no test can
