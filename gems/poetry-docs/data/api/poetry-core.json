@@ -2556,6 +2556,36 @@
       "file": "app/components/poetry/core/component.rb",
       "methods": [
         {
+          "name": "checks_its_addresses",
+          "scope": "class",
+          "group": null,
+          "signature": "checks_its_addresses(*names)",
+          "docstring": "Names the options whose addresses the component reads through a\ncheck of its own: it is handed text that is not the host's (a\nmodel's reply, a tool's source) and keeps only what the page may\ncarry. The script guard leaves those options to it.",
+          "params": [
+            {
+              "name": "names",
+              "types": [
+                "Array<Symbol, String>"
+              ],
+              "text": ""
+            }
+          ],
+          "return": {
+            "types": [
+              "void"
+            ],
+            "text": ""
+          },
+          "examples": [
+            {
+              "title": "",
+              "text": "class Citation::Component < Poetry::Core::Component\n  option :href, :string\n  checks_its_addresses :href\nend"
+            }
+          ],
+          "file": "app/components/poetry/core/component.rb",
+          "line": 263
+        },
+        {
           "name": "component_identifier",
           "scope": "class",
           "group": null,
@@ -2575,7 +2605,7 @@
             }
           ],
           "file": "app/components/poetry/core/component.rb",
-          "line": 207
+          "line": 211
         },
         {
           "name": "component_module",
@@ -2597,7 +2627,7 @@
             }
           ],
           "file": "app/components/poetry/core/component.rb",
-          "line": 196
+          "line": 200
         },
         {
           "name": "component_path",
@@ -2619,7 +2649,7 @@
             }
           ],
           "file": "app/components/poetry/core/component.rb",
-          "line": 187
+          "line": 191
         },
         {
           "name": "component_title",
@@ -2641,7 +2671,7 @@
             }
           ],
           "file": "app/components/poetry/core/component.rb",
-          "line": 217
+          "line": 221
         },
         {
           "name": "config",
@@ -2658,7 +2688,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/core/component.rb",
-          "line": 172
+          "line": 176
         },
         {
           "name": "helper",
@@ -2689,7 +2719,7 @@
             }
           ],
           "file": "app/components/poetry/core/component.rb",
-          "line": 151
+          "line": 155
         },
         {
           "name": "helper_name",
@@ -2707,7 +2737,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/core/component.rb",
-          "line": 164
+          "line": 168
         },
         {
           "name": "internal_component!",
@@ -2729,7 +2759,7 @@
             }
           ],
           "file": "app/components/poetry/core/component.rb",
-          "line": 81
+          "line": 85
         },
         {
           "name": "required_content",
@@ -2747,7 +2777,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/core/component.rb",
-          "line": 241
+          "line": 245
         },
         {
           "name": "requires_content",
@@ -2777,7 +2807,7 @@
             }
           ],
           "file": "app/components/poetry/core/component.rb",
-          "line": 234
+          "line": 238
         },
         {
           "name": "attributes",
@@ -2794,7 +2824,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/core/component.rb",
-          "line": 649
+          "line": 718
         },
         {
           "name": "classname_merger",
@@ -2811,7 +2841,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/core/component.rb",
-          "line": 717
+          "line": 786
         },
         {
           "name": "classnames",
@@ -2841,7 +2871,7 @@
             }
           ],
           "file": "app/components/poetry/core/component.rb",
-          "line": 709
+          "line": 778
         },
         {
           "name": "component_data_attributes",
@@ -2858,7 +2888,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/core/component.rb",
-          "line": 276
+          "line": 296
         },
         {
           "name": "content",
@@ -2876,7 +2906,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/core/component.rb",
-          "line": 418
+          "line": 438
         },
         {
           "name": "dom_id_token",
@@ -2902,7 +2932,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/core/component.rb",
-          "line": 751
+          "line": 820
         },
         {
           "name": "element_attributes",
@@ -2951,7 +2981,7 @@
             }
           ],
           "file": "app/components/poetry/core/component.rb",
-          "line": 353
+          "line": 373
         },
         {
           "name": "ensure_content!",
@@ -2968,7 +2998,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/core/component.rb",
-          "line": 384
+          "line": 404
         },
         {
           "name": "html_attributes",
@@ -2990,7 +3020,7 @@
             }
           ],
           "file": "app/components/poetry/core/component.rb",
-          "line": 667
+          "line": 736
         },
         {
           "name": "initialize",
@@ -3028,7 +3058,7 @@
             }
           ],
           "file": "app/components/poetry/core/component.rb",
-          "line": 477
+          "line": 497
         },
         {
           "name": "persisted?",
@@ -3045,7 +3075,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/core/component.rb",
-          "line": 449
+          "line": 469
         },
         {
           "name": "poetry_instance_id",
@@ -3070,7 +3100,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/core/component.rb",
-          "line": 686
+          "line": 755
         },
         {
           "name": "render_in",
@@ -3095,7 +3125,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/core/component.rb",
-          "line": 397
+          "line": 417
         },
         {
           "name": "root_attributes",
@@ -3129,7 +3159,7 @@
             }
           ],
           "file": "app/components/poetry/core/component.rb",
-          "line": 311
+          "line": 331
         },
         {
           "name": "root_slot",
@@ -3146,7 +3176,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/core/component.rb",
-          "line": 321
+          "line": 341
         },
         {
           "name": "script_json",
@@ -3172,7 +3202,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/core/component.rb",
-          "line": 737
+          "line": 806
         },
         {
           "name": "slot_data_attributes",
@@ -3198,7 +3228,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/core/component.rb",
-          "line": 285
+          "line": 305
         },
         {
           "name": "stable_key",
@@ -3216,7 +3246,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/core/component.rb",
-          "line": 70
+          "line": 74
         },
         {
           "name": "to_html",
@@ -3238,7 +3268,7 @@
             }
           ],
           "file": "app/components/poetry/core/component.rb",
-          "line": 764
+          "line": 833
         }
       ],
       "constants": [
@@ -3299,7 +3329,7 @@
         },
         {
           "name": "PASSTHROUGH_KEYS",
-          "value": "%w[class id key webmcp identity data aria role style].freeze",
+          "value": "%w[class id key webmcp identity trusted_attributes data aria role style].freeze",
           "docstring": "Keywords that are never options and never typos - the passthrough\nvocabulary the static check exempts too (Check::Catalog::PASSTHROUGH)."
         },
         {
