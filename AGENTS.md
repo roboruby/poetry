@@ -41,6 +41,8 @@ tests and gates; read the gem's file before working in it.
   `minify:clean` in `tools/releaser` produce and remove the trees locally.
 - `tools/mutation/` — mutation testing for any gem, run by `bin/mutation`
   (see Gates). No gem's bundle names the tool.
+- `tools/benchmark/` — what a change does to the speed of rendering, run by
+  `bin/benchmark` (see Gates). Never a gate.
 - The root: the umbrella gem (`poetry.gemspec`, `lib/`, `test/`) plus
   `VERSION`, the single source of truth for every gem in the family. One
   `gem "poetry"` installs core, ui and lucide as hard runtime dependencies,
@@ -91,6 +93,17 @@ tests and gates; read the gem's file before working in it.
   (`POETRY_THEME=<name>`), so each set stays complete. Nothing else runs
   the walk, CI included: a Linux runner draws text differently from the
   Mac that records the pictures.
+- Speed: `bin/benchmark [BASE] [HEAD]` renders poetry-ui's blocks in two
+  trees, in turn, with YJIT off and on, and prints each block's time and
+  objects side by side with the change. BASE is the last commit and HEAD
+  the working tree unless named; a ref is checked out as a worktree
+  outside the checkout, with this checkout's lockfiles, and removed after.
+  Each side keeps its best of the rounds (`--rounds`, `--renders`,
+  `--only`, `--no-yjit`, `--yjit-only`). It is never a gate: it exits 0
+  whatever the numbers say. The time is CPU time, and still moves on a
+  busy machine: the same code read up to 8% apart in all and 20% on one
+  block at the default seven rounds. The objects hold to a few in ten
+  thousand.
 - Mutation testing: `bin/mutation <gem>` runs mutineer on a gem. It makes
   one small change inside one method (a mutant) and runs the tests that
   reach it; a mutant every test passes on has survived, which marks a gap

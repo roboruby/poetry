@@ -1,0 +1,9 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# What a change does to the speed of rendering: poetry-ui's blocks in two
+# trees, side by side. tools/benchmark/compare.rb says how; it is never a gate.
+#   bin/benchmark [BASE] [HEAD] [--rounds N] [--renders N] [--only REGEXP] [--no-yjit | --yjit-only]
+require_relative "../tools/benchmark/compare"
+
+exit Bench.run(ARGV)
