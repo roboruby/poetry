@@ -1129,7 +1129,7 @@
         },
         {
           "name": "EXTENSIONS",
-          "value": "%w[poetry/agent/cli poetry/ui/cli].freeze",
+          "value": "%w[poetry/agent/cli poetry/ui/cli poetry/figma/cli].freeze",
           "docstring": "The files that add commands, one for each gem that has any, in the\norder help lists them. One the bundle does not hold is passed over."
         },
         {
@@ -2575,7 +2575,7 @@
             }
           ],
           "file": "app/components/poetry/core/component.rb",
-          "line": 203
+          "line": 207
         },
         {
           "name": "component_module",
@@ -2597,14 +2597,14 @@
             }
           ],
           "file": "app/components/poetry/core/component.rb",
-          "line": 192
+          "line": 196
         },
         {
           "name": "component_path",
           "scope": "class",
           "group": null,
           "signature": "component_path",
-          "docstring": "Returns the component name in underscored path format.\nRemoves the \"::Component\" or \"Component\" suffix and converts to snake_case.",
+          "docstring": "Returns the component name in underscored path format.\nRemoves the \"::Component\" or \"Component\" suffix and converts to snake_case.\nWorked out the first time it is asked for and kept on the class,\nas are the module, the identifier and the title below: a render\nasks for them again and again, and a class's name does not change.\nEach class keeps its own, so a subclass never reads its parent's.",
           "params": [],
           "return": {
             "types": [
@@ -2619,7 +2619,7 @@
             }
           ],
           "file": "app/components/poetry/core/component.rb",
-          "line": 183
+          "line": 187
         },
         {
           "name": "component_title",
@@ -2641,7 +2641,7 @@
             }
           ],
           "file": "app/components/poetry/core/component.rb",
-          "line": 213
+          "line": 217
         },
         {
           "name": "config",
@@ -2747,7 +2747,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/core/component.rb",
-          "line": 237
+          "line": 241
         },
         {
           "name": "requires_content",
@@ -2777,7 +2777,7 @@
             }
           ],
           "file": "app/components/poetry/core/component.rb",
-          "line": 230
+          "line": 234
         },
         {
           "name": "attributes",
@@ -2794,7 +2794,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/core/component.rb",
-          "line": 645
+          "line": 649
         },
         {
           "name": "classname_merger",
@@ -2811,7 +2811,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/core/component.rb",
-          "line": 713
+          "line": 717
         },
         {
           "name": "classnames",
@@ -2841,7 +2841,7 @@
             }
           ],
           "file": "app/components/poetry/core/component.rb",
-          "line": 705
+          "line": 709
         },
         {
           "name": "component_data_attributes",
@@ -2858,7 +2858,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/core/component.rb",
-          "line": 272
+          "line": 276
         },
         {
           "name": "content",
@@ -2876,7 +2876,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/core/component.rb",
-          "line": 414
+          "line": 418
         },
         {
           "name": "dom_id_token",
@@ -2902,7 +2902,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/core/component.rb",
-          "line": 747
+          "line": 751
         },
         {
           "name": "element_attributes",
@@ -2951,7 +2951,7 @@
             }
           ],
           "file": "app/components/poetry/core/component.rb",
-          "line": 349
+          "line": 353
         },
         {
           "name": "ensure_content!",
@@ -2968,7 +2968,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/core/component.rb",
-          "line": 380
+          "line": 384
         },
         {
           "name": "html_attributes",
@@ -2990,7 +2990,7 @@
             }
           ],
           "file": "app/components/poetry/core/component.rb",
-          "line": 663
+          "line": 667
         },
         {
           "name": "initialize",
@@ -3028,7 +3028,7 @@
             }
           ],
           "file": "app/components/poetry/core/component.rb",
-          "line": 473
+          "line": 477
         },
         {
           "name": "persisted?",
@@ -3045,7 +3045,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/core/component.rb",
-          "line": 445
+          "line": 449
         },
         {
           "name": "poetry_instance_id",
@@ -3070,7 +3070,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/core/component.rb",
-          "line": 682
+          "line": 686
         },
         {
           "name": "render_in",
@@ -3095,7 +3095,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/core/component.rb",
-          "line": 393
+          "line": 397
         },
         {
           "name": "root_attributes",
@@ -3129,7 +3129,7 @@
             }
           ],
           "file": "app/components/poetry/core/component.rb",
-          "line": 307
+          "line": 311
         },
         {
           "name": "root_slot",
@@ -3146,7 +3146,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/core/component.rb",
-          "line": 317
+          "line": 321
         },
         {
           "name": "script_json",
@@ -3172,7 +3172,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/core/component.rb",
-          "line": 733
+          "line": 737
         },
         {
           "name": "slot_data_attributes",
@@ -3198,7 +3198,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/core/component.rb",
-          "line": 281
+          "line": 285
         },
         {
           "name": "stable_key",
@@ -3238,7 +3238,7 @@
             }
           ],
           "file": "app/components/poetry/core/component.rb",
-          "line": 760
+          "line": 764
         }
       ],
       "constants": [
@@ -4227,7 +4227,42 @@
       "docstring": "The declared-attribute engine shared by the Styles and Options DSLs.\nEach DSL is one \"kind\" of declared attribute: registration lands in\nper-kind class-level collections (@_<kind>_attributes,\n@_<kind>_attributes_with_defaults, @_<kind>_proc_defaults), explicit\ninitialization is tracked per instance through the registered_<kind>s\nclass_attribute the owning concern declares, and hierarchy-wide\nqueries walk the ancestry up to the base component class.\nKind-specific surface - variants and CSS emission for styles,\nActiveModel types and value formats for options - stays in the\nowning concern.",
       "examples": [],
       "file": "app/components/poetry/core/concerns/declared_attributes.rb",
-      "methods": [],
+      "methods": [
+        {
+          "name": "declarations",
+          "scope": "class",
+          "group": null,
+          "signature": "declarations",
+          "docstring": "How many attributes have been declared so far, on any component\nclass. A class keeps the list it worked out for as long as this\nhas not moved: a declaration on any class, a parent's among them,\ncan change a list, and declarations stop once the app has loaded.",
+          "params": [],
+          "return": {
+            "types": [
+              "Integer"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "app/components/poetry/core/concerns/declared_attributes.rb",
+          "line": 29
+        },
+        {
+          "name": "declared!",
+          "scope": "class",
+          "group": null,
+          "signature": "declared!",
+          "docstring": "Counts one declaration.",
+          "params": [],
+          "return": {
+            "types": [
+              "Integer"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "app/components/poetry/core/concerns/declared_attributes.rb",
+          "line": 34
+        }
+      ],
       "constants": [
         {
           "name": "BASE_COMPONENT_CLASS",
