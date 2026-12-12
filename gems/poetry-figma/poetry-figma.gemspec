@@ -22,9 +22,9 @@ Gem::Specification.new do |spec|
   spec.metadata["rubygems_mfa_required"] = "true"
 
   gemspec = File.basename(__FILE__)
-  # script/library/ ships: `bin/poetry figma push` runs its capture inside the app. The rest of script/ is the
-  # research rig's.
-  dev_only_dirs = %w[bin/ test/ script/spike/ script/screens/ tmp/ plugin/node_modules/ plugin/src/ plugin/test/]
+  # script/library/ and script/screens/ ship: `bin/poetry figma push` and `capture` run them inside the app.
+  # script/spike/ is the research rig's.
+  dev_only_dirs = %w[bin/ test/ script/spike/ tmp/ plugin/node_modules/ plugin/src/ plugin/test/]
   dev_only_files = %w[Gemfile Gemfile.lock Rakefile AGENTS.md .gitignore .rubocop.yml]
   tracked = begin
     IO.popen(%w[git ls-files -z], chdir: __dir__, err: IO::NULL) { |ls| ls.readlines("\x0", chomp: true) }

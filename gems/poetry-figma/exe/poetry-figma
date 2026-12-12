@@ -249,6 +249,8 @@ when "send"
     out = args.shift || "tmp/figma-review-#{Time.now.utc.strftime("%Y%m%d-%H%M%S")}.json"
     FileUtils.mkdir_p(File.dirname(out))
     File.write(out, JSON.pretty_generate(reply["file"]))
+    # The panel's summary beside it (what bin/poetry figma diff and pull answer with).
+    File.write(out.sub(/(\.json)?\z/, ".summary.json"), JSON.pretty_generate(summary))
     puts "#{summary["tokens"].length} token edits, #{summary["components"].length} edited variants, " \
          "#{summary["strays"].length} new variables; #{summary["contrast"].count { |c| !c["pass"] }} text pairs fail AA"
     puts "  restored the opacity Figma dropped from #{summary["restored"]} paints" if summary["restored"].to_i.positive?

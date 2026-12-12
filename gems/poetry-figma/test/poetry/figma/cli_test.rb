@@ -64,6 +64,31 @@ class CliTest < Minitest::Test
     assert_equal({ "poetry/ui/badge" => { "a" => "2" }, "poetry/ui/card" => { "c" => "3" } }, record["components"])
   end
 
+  # What pull maps a designer's edits through after a push of some components: theirs replaced in place, the
+  # others kept, the new ones after.
+  def test_the_library_after_a_push_of_some_components
+    before = plan("poetry/ui/badge" => { "a" => "1" }, "poetry/ui/card" => { "c" => "3" })
+    merged = Poetry::Figma::PlanDiff.merge(before, plan("poetry/ui/badge" => { "a" => "2" },
+                                                        "poetry/ui/button" => { "b" => "4" }))
+
+    assert_equal(%w[poetry/ui/badge poetry/ui/card poetry/ui/button], merged["components"].map { it["id"] })
+    assert_equal "2", merged["components"].first.dig("variants", 0, "hash")
+  end
+
+  def test_capture_takes_a_page
+    error = assert_raises(Poetry::Core::CLI::Failure) { CLI.run("action" => "capture", "port" => 1) }
+
+    assert_equal "ERR_MISSING_ARGUMENT", error.code
+  end
+
+  def test_diff_and_pull_need_the_bridge_and_a_push
+    %w[diff pull].each do |action|
+      error = assert_raises(Poetry::Core::CLI::Failure) { CLI.run("action" => action, "port" => 1, "name" => "x") }
+
+      assert_match(/no bridge answers on port 1|was never pushed/, error.message)
+    end
+  end
+
   def test_the_apps_entry_is_compiled_with_each_preview_as_a_source
     css = Poetry::Figma::HostStylesheet.entry_css("/app/app/assets/tailwind/application.css",
                                                   ["/gems/ui/button/preview.rb"])

@@ -159,6 +159,25 @@ the host app" and "status, bridge, push" (2026-12-11):
   `--dry-run` captures and compiles, and names the components a push
   would add or rebuild against `tmp/poetry-figma/<library>.pushed.json`,
   the record of the last push (`PlanDiff`), leaving Figma alone.
+- `diff`, `pull` and `capture` (Matt's "pull, capture, diff",
+  2026-12-12) work on the file a push filled, and refuse until there is
+  one. `diff` is `send review` (the summary saved beside the review), its
+  edits listed, nothing written to the app. `pull` runs `Review` over the
+  library as pushed and writes the proposals under
+  `tmp/poetry-figma/<library>-pull/` (the token file for
+  `poetry:figma:import`, `figma-overrides.css`, `overrides.yml`, change
+  requests); the app changes only when the developer takes them. Each
+  push merges its plan and sources into `<library>.plan.json` and
+  `.sources.json` (`PlanDiff.merge`), so a push of named components
+  leaves the others mapped. `capture <path>` runs
+  `script/screens/capture_page.rb` in the app's development environment
+  (its data, its sign-in: `--user`), compiled against that library, and
+  applies the screen to the file's Screens page. Tried in the trial app:
+  a primary color and the default Badge's radius edited in Figma came
+  back as one token edit and one override rule
+  (`.cn-badge.cn-badge-variant-default { border-radius: 2px }`), a push
+  in between kept both edits waiting, and `/pointer` became a screen
+  0.82% from Chrome's page.
 - In host mode the capture renders the app's previews (ViewComponent's
   route, no layout), compiles the app's own Tailwind entry with Poetry's
   previews as sources (`HostStylesheet`: an app's build lacks the classes
@@ -175,7 +194,7 @@ the host app" and "status, bridge, push" (2026-12-11):
   too. Button and Badge: 452 s in development, 240 s in test, 107 s in
   poetry-ui's test host. Chrome's part still takes about twice the test
   host's, not yet studied.
-- The gem ships `script/library/` and the built plugin (`plugin/dist/`,
+- The gem ships `script/library/`, `script/screens/` and the built plugin (`plugin/dist/`,
   ignored by git, added to the gemspec's files): build the plugin before
   a release.
 - A first push, into a new file (tried live on 2026-12-11, Matt's "I open

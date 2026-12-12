@@ -31,6 +31,24 @@ module Poetry
           "variables" => variables(plan), "components" => components }
       end
 
+      # The library a file holds after a push of some of its components (what `pull` maps a designer's edits
+      # through and `capture` places instances from): the plan pushed before, each of its components the new
+      # plan has replaced in place and the new ones after; text styles and icons from both, the new plan's
+      # first; the rest (the variables, the theme) the new plan's.
+      #
+      # @param before [Hash, nil] the library after the last push
+      # @param plan [Hash] the plan just pushed
+      # @return [Hash]
+      def self.merge(before, plan)
+        return plan unless before
+
+        fresh = plan.fetch("components").to_h { |component| [component["id"], component] }
+        kept = before.fetch("components").map { |component| fresh.delete(component["id"]) || component }
+        plan.merge("components" => kept + fresh.values,
+                   "textStyles" => (plan["textStyles"].to_a + before["textStyles"].to_a).uniq { it["id"] },
+                   "icons" => (plan["icons"].to_a + before["icons"].to_a).uniq { it["id"] })
+      end
+
       # Each component's variants by key, with their hashes.
       #
       # @param plan [Hash]

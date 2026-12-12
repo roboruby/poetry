@@ -21,13 +21,23 @@ module Poetry
     #   that holds the app's library, or to a new file the plugin is open in.
     #   `--dry-run` captures and compiles, and names what would change against
     #   the last push without touching Figma.
+    # - `diff` reads the designer's edits in the library's file (the plugin's
+    #   Review panel) and writes nothing to the app (Matt's "pull, capture,
+    #   diff", 2026-12-12).
+    # - `pull` turns them into proposals under tmp/poetry-figma/: the token
+    #   file for `poetry:figma:import`, the component overrides, their
+    #   declarations and the change requests. The app changes only when the
+    #   developer takes them.
+    # - `capture <path>` reads a page of the running app, signed in as
+    #   `--user` when it needs one, and places it on the file's Screens page
+    #   as instances of the library.
     #
     # Everything a push writes stays under the app's tmp/poetry-figma/.
     # Loading this file loads the door and nothing of the gem; a command
     # loads what it needs when it runs.
     module CLI
       # The words after `bin/poetry figma`.
-      ACTIONS = %w[status bridge push].freeze
+      ACTIONS = %w[status bridge push diff pull capture].freeze
       # Where the app's Figma work is kept, from its root.
       HOME = "tmp/poetry-figma"
       # How long a started bridge has to answer.
@@ -37,7 +47,12 @@ module Poetry
                     "(--stop stops it). push captures the app's library inside the app (its own stylesheet, " \
                     "through bin/rails; cuprite and Chrome in its bundle) and applies it to the file that " \
                     "holds the app's library, or to a new file the plugin is open in; --dry-run names what " \
-                    "would change and leaves Figma alone. What it writes stays under #{HOME}/.".freeze
+                    "would change and leaves Figma alone. diff reads a designer's edits in the file; pull " \
+                    "turns them into proposals (tokens, overrides, change requests) and changes nothing in " \
+                    "the app. capture <path> places a page of the running app on the file's Screens page. " \
+                    "What it writes stays under #{HOME}/.".freeze
+      # Where the app keeps its design overrides (`poetry:install`).
+      OVERRIDES = "app/assets/tailwind/poetry/design-overrides.css"
 
       module_function
 
@@ -51,6 +66,9 @@ module Poetry
         when "status" then status(input)
         when "bridge" then input["stop"] ? stop_bridge : bridge(input)
         when "push" then push(input)
+        when "diff" then diff(input)
+        when "pull" then pull(input)
+        when "capture" then capture_page(input)
         end
       end
 
@@ -133,11 +151,11 @@ module Poetry
         mark = mark_of(input)
         dry = input["dry-run"] == true
         goal = dry ? nil : target!(port, mark)
-        out = File.join(home_dir, mark.tr("·", "-"))
+        out = File.join(home_dir, slug(mark))
         started = Time.now
         capture(out, input)
         plan = JSON.parse(File.read(File.join(out, "plan.json"), encoding: "UTF-8"))
-        record_file = File.join(home_dir, "#{mark.tr("·", "-")}.pushed.json")
+        record_file = File.join(home_dir, "#{slug(mark)}.pushed.json")
         before = File.exist?(record_file) ? JSON.parse(File.read(record_file, encoding: "UTF-8")) : nil
         diff = PlanDiff.new(before, plan)
         captured = "Captured #{plan["components"].size} components " \
@@ -147,6 +165,7 @@ module Poetry
         report = goal.empty? ? first_apply(File.join(out, "plan.json"), plan, port, mark) : nil
         report ||= apply(File.join(out, "plan.json"), goal, port)
         File.write(record_file, JSON.pretty_generate(PlanDiff.record(plan, before)))
+        keep_library(mark, plan, out)
         push_answer(captured, report, goal, mark)
       end
 
@@ -185,7 +204,7 @@ module Poetry
       # app rendered Button's 892 previews in 140 s against 4 (reloading, logging and template checks).
       def capture(out, input)
         words = ["runner", capture_script, "--host", "--name", library_of(input), "--mode", mode_of(input),
-                 "--out", out, *Array(input["components"])]
+                 "--out", out, *Array(input["names"])]
         env = { "RAILS_ENV" => ENV.fetch("RAILS_ENV", "test") }
         output, status = Open3.capture2e(env, "bin/rails", *words, chdir: root)
         return if status.success? && File.exist?(File.join(out, "plan.json"))
@@ -254,6 +273,165 @@ module Poetry
         open.one? { it["file"].empty? } ? "" : nil
       end
 
+      # The library the file holds after this push, for pull and capture: the plan and its sources, merged over
+      # the last push's (a push of named components replaces only theirs).
+      def keep_library(mark, plan, out)
+        plan_file, sources_file = library_files(mark)
+        before = File.exist?(plan_file) ? JSON.parse(File.read(plan_file, encoding: "UTF-8")) : nil
+        File.write(plan_file, JSON.generate(PlanDiff.merge(before, plan)))
+        sources = File.join(out, "sources.json")
+        kept = File.exist?(sources_file) ? JSON.parse(File.read(sources_file, encoding: "UTF-8")) : {}
+        fresh = File.exist?(sources) ? JSON.parse(File.read(sources, encoding: "UTF-8")) : {}
+        File.write(sources_file, JSON.generate(kept.merge(fresh)))
+      end
+
+      # --- diff and pull --------------------------------------------------
+
+      def diff(input)
+        mark = mark_of(input)
+        summary, path = review!(port_of(input), mark).values_at(:summary, :path)
+        result("figma diff", [*review_lines(summary, mark), "The review: #{relative(path)}"].join("\n"),
+               "library" => mark, "review" => relative(path), "summary" => summary)
+      end
+
+      def pull(input)
+        mark = mark_of(input)
+        plan, sources = pushed!(mark)
+        review, summary, path = review!(port_of(input), mark).values_at(:review, :summary, :path)
+        out = File.join(home_dir, "#{slug(mark)}-pull")
+        FileUtils.rm_rf(out)
+        overrides = File.join(root, OVERRIDES)
+        host_css = File.exist?(overrides) ? File.read(overrides) : nil
+        report = Review.new(review, plan: plan, sources: sources, host_css: host_css,
+                                    force: input["force"] == true).write(out)
+        files = Dir[File.join(out, "*")].map { relative(it) }
+        text = [*review_lines(summary, mark), "", report, "",
+                "Nothing in the app changed: the proposals are in #{relative(out)}/."].join("\n")
+        result("figma pull", text, "library" => mark, "review" => relative(path), "summary" => summary,
+                                   "files" => files)
+      end
+
+      def review_lines(summary, mark)
+        failing = summary["contrast"].to_a.reject { it["pass"] }
+        lines = ["In #{mark}: #{summary["tokens"].size} token edit(s), #{summary["components"].size} edited " \
+                 "variant(s), #{summary["strays"].size} new variable(s); #{failing.size} text pair(s) fail AA."]
+        lines += summary["tokens"].map { "  token #{it["name"]} (#{it["mode"]}): #{it["from"]} -> #{it["to"]}" }
+        lines += summary["components"].flat_map do |component|
+          component["changes"].map { "  #{component["component"]} · #{component["variant"]}: #{it}" }
+        end
+        lines + failing.map { "  fails AA: #{it["label"]} #{it["ratio"]}:1" }
+      end
+
+      # The designer's review of the library's file, as the plugin's Review panel shows it
+      # (`poetry-figma send review`).
+      def review!(port, mark)
+        held!(port, mark)
+        path = File.join(home_dir, "#{slug(mark)}.review.json")
+        summary = path.sub(/\.json\z/, ".summary.json")
+        FileUtils.rm_f([path, summary])
+        env = { "POETRY_FIGMA_FILE" => mark, "POETRY_FIGMA_PORT" => port.to_s }
+        _out, err, status = Open3.capture3(env, RbConfig.ruby, executable, "send", "review", path)
+        unless status.success? && File.exist?(summary)
+          raise Poetry::Core::CLI::Failure.new("the review stopped: #{err.lines.last(3).join.strip}",
+                                               code: "ERR_COMMAND_FAILED")
+        end
+
+        { review: JSON.parse(File.read(path, encoding: "UTF-8")),
+          summary: JSON.parse(File.read(summary, encoding: "UTF-8")), path: path }
+      end
+
+      # --- capture --------------------------------------------------------
+
+      # A page of the running app, in the app's own process and in development (its data, its sign-in), on the
+      # file's Screens page.
+      def capture_page(input)
+        port = port_of(input)
+        mark = mark_of(input)
+        page = Array(input["names"]).first
+        unless page
+          raise Poetry::Core::CLI::Failure.new("capture takes the page's path (/orders)",
+                                               code: "ERR_MISSING_ARGUMENT")
+        end
+
+        held!(port, mark)
+        pushed!(mark)
+        width = Integer(input["width"] || 1440)
+        name = page.delete_prefix("/").tr("/", "_").then { it.empty? ? "home" : it }
+        out = File.join(home_dir, "screens", "#{name}-#{width}")
+        words = ["runner", page_script, page, "--library", library_files(mark).first, "--out", out,
+                 "--fonts", File.join(home_dir, "fonts"), "--width", width.to_s, "--scheme", mode_of(input)]
+        words += ["--user", input["user"]] if input["user"]
+        output, status = Open3.capture2e("bin/rails", *words, chdir: root)
+        unless status.success? && File.exist?(File.join(out, "plan.json"))
+          raise Poetry::Core::CLI::Failure.new("the capture of #{page} stopped: #{output.lines.last(4).join.strip}",
+                                               code: "ERR_COMMAND_FAILED")
+        end
+
+        placed = JSON.parse(File.read(File.join(out, "report.json"), encoding: "UTF-8"))
+        applied = apply(File.join(out, "plan.json"), mark, port)
+        made = applied.slice("created", "updated").map { |key, count| "#{count} #{key}" }.join(", ")
+        text = "Captured #{page} at #{width} px: #{placed["placed"].values.sum} instances of " \
+               "#{placed["placed"].size} components, #{placed["layers"].values.sum} kept as layers. " \
+               "On the Screens page of #{mark}: #{made}."
+        result("figma capture", text, "library" => mark, "page" => page, "width" => width,
+                                      "placed" => placed["placed"], "layers" => placed["layers"],
+                                      "report" => applied.slice("created", "updated", "unchanged"))
+      end
+
+      # The library's file must be open: diff, pull and capture work on what a push put there.
+      def held!(port, mark)
+        return if target!(port, mark) == mark
+
+        push = suggest("bin/poetry figma push", "put the library in a file")
+        raise Poetry::Core::CLI::Failure.new("no open file holds #{mark} yet", code: "ERR_COMMAND_FAILED",
+                                                                               suggestions: [push])
+      end
+
+      # The library after the last push, and its sources.
+      def pushed!(mark)
+        plan_file, sources_file = library_files(mark)
+        unless File.exist?(plan_file)
+          raise Poetry::Core::CLI::Failure.new("#{mark} was never pushed from this app",
+                                               code: "ERR_COMMAND_FAILED",
+                                               suggestions: [suggest("bin/poetry figma push", "push it")])
+        end
+
+        [JSON.parse(File.read(plan_file, encoding: "UTF-8")),
+         File.exist?(sources_file) ? JSON.parse(File.read(sources_file, encoding: "UTF-8")) : {}]
+      end
+
+      def library_files(mark)
+        %w[plan sources].map { File.join(home_dir, "#{slug(mark)}.#{it}.json") }
+      end
+
+      def slug(mark)
+        mark.tr("·", "-")
+      end
+
+      # The words after the action.
+      def arguments
+        cli = Poetry::Core::CLI
+        [cli::Argument.new(name: "action", required: true, choices: ACTIONS, description: ACTIONS.join(", ")),
+         cli::Argument.new(name: "names", required: false, rest: true, list: true,
+                           description: "push: only these components (button dialog); capture: the page (/orders)")]
+      end
+
+      # The options, each for the actions that read it.
+      def options
+        {
+          "dry-run" => [:boolean, "push: capture and compile, name what would change, leave Figma alone"],
+          "mode" => [:string, "the color mode (light)", %w[light dark]],
+          "name" => [:string, "the library's name (the app's folder)"],
+          "port" => [:integer, "the bridge's port (4141)"],
+          "stop" => [:boolean, "bridge: stop the bridge this app started"],
+          "force" => [:boolean, "pull: take the file's token values where the app changed them too"],
+          "user" => [:string, "capture: sign this user in (an id or an email)"],
+          "width" => [:integer, "capture: the page's width (1440)"]
+        }.map do |name, (type, description, choices)|
+          Poetry::Core::CLI::Option.new(name: name, type: type, description: description, choices: choices)
+        end
+      end
+
       # --- the app, the bridge --------------------------------------------
 
       # The files the plugin is open in, or nil when no bridge answers.
@@ -265,7 +443,7 @@ module Poetry
       end
 
       def last_push(input)
-        file = File.join(root, HOME, "#{mark_of(input).tr("·", "-")}.pushed.json")
+        file = File.join(root, HOME, "#{slug(mark_of(input))}.pushed.json")
         File.exist?(file) ? JSON.parse(File.read(file, encoding: "UTF-8")) : nil
       end
 
@@ -302,6 +480,10 @@ module Poetry
         File.join(Poetry::Figma.root, "exe/poetry-figma")
       end
 
+      def page_script
+        File.join(Poetry::Figma.root, "script/screens/capture_page.rb")
+      end
+
       def capture_script
         File.join(Poetry::Figma.root, "script/library/capture.rb")
       end
@@ -318,26 +500,15 @@ module Poetry
 end
 
 Poetry::Core::CLI.command("figma") do |command|
-  cli = Poetry::Core::CLI
-  command.summary = "The app's library in Figma: the bridge's status, the bridge, and a push of the library"
+  command.summary = "The app's library in Figma: status, the bridge, push, a designer's edits (diff, pull), " \
+                    "a page as a screen (capture)"
   command.description = Poetry::Figma::CLI::DESCRIPTION
   command.writes = true
   command.app = true
-  command.arguments = [
-    cli::Argument.new(name: "action", required: true, choices: Poetry::Figma::CLI::ACTIONS,
-                      description: "status, bridge or push"),
-    cli::Argument.new(name: "components", required: false, rest: true, list: true,
-                      description: "push only these components (button dialog)")
-  ]
-  command.options = [
-    cli::Option.new(name: "dry-run", type: :boolean, description: "capture and compile, name what would change, " \
-                                                                  "leave Figma alone"),
-    cli::Option.new(name: "mode", type: :string, choices: %w[light dark], description: "the color mode (light)"),
-    cli::Option.new(name: "name", type: :string, description: "the library's name (the app's folder)"),
-    cli::Option.new(name: "port", type: :integer, description: "the bridge's port (4141)"),
-    cli::Option.new(name: "stop", type: :boolean, description: "bridge: stop the bridge this app started")
-  ]
+  command.arguments = Poetry::Figma::CLI.arguments
+  command.options = Poetry::Figma::CLI.options
   command.examples = ["bin/poetry figma status", "bin/poetry figma bridge", "bin/poetry figma push --dry-run",
-                      "bin/poetry figma push button dialog", "bin/poetry figma push --mode dark"]
+                      "bin/poetry figma push button dialog", "bin/poetry figma diff", "bin/poetry figma pull",
+                      "bin/poetry figma capture /orders --user ada@example.com"]
   command.run = ->(input) { Poetry::Figma::CLI.run(input) }
 end

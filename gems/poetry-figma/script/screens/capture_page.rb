@@ -42,9 +42,11 @@ SCHEME = option("--scheme", "light")
 PATH = ARGV.shift || abort("capture_page.rb <path> [--name n] [--width 1440] [--user email] [--library plan.json]")
 NAME = option("--name", PATH.delete_prefix("/").tr("/", "_").then { |name| name.empty? ? "home" : name })
 OUT = option("--out", File.join(FIGMA, "tmp/screens/#{NAME}-#{WIDTH}"))
+# Where Inter is kept: an app's push keeps it in its own tmp (bin/poetry figma capture), not in the gem.
+FONTS_DIR = option("--fonts", File.join(FIGMA, "tmp/fonts"))
 
 FileUtils.mkdir_p(File.join(OUT, "chrome"))
-FONTS = Poetry::Figma::Fonts.install(File.join(FIGMA, "tmp/fonts"))
+FONTS = Poetry::Figma::Fonts.install(FONTS_DIR)
 
 # Icons say their name, so a screen's icons are the library's (in this process only).
 if defined?(Poetry::Ui::Icon::Component)
