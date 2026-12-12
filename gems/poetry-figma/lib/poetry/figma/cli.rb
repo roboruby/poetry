@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "digest"
 require "fileutils"
 require "json"
 require "net/http"
@@ -27,7 +28,10 @@ module Poetry
     # - `pull` turns them into proposals under tmp/poetry-figma/: the token
     #   file for `poetry:figma:import`, the component overrides, their
     #   declarations and the change requests. The app changes only when the
-    #   developer takes them.
+    #   developer takes them; `--apply` takes them (Matt's "Take a pull into
+    #   the app", 2026-12-12): the token edits through poetry:figma:import,
+    #   the overrides as the app's figma-overrides.css, declared in
+    #   config/poetry_components.yml.
     # - `capture <path>` reads a page of the running app, signed in as
     #   `--user` when it needs one, and places it on the file's Screens page
     #   as instances of the library.
@@ -305,10 +309,94 @@ module Poetry
         report = Review.new(review, plan: plan, sources: sources, host_css: host_css,
                                     force: input["force"] == true).write(out)
         files = Dir[File.join(out, "*")].map { relative(it) }
-        text = [*review_lines(summary, mark), "", report, "",
-                "Nothing in the app changed: the proposals are in #{relative(out)}/."].join("\n")
+        taken = input["apply"] ? apply_pull(out, mark, input) : nil
+        text = [*review_lines(summary, mark), "", report, "", *pull_close(out, taken, input)].join("\n")
         result("figma pull", text, "library" => mark, "review" => relative(path), "summary" => summary,
-                                   "files" => files)
+                                   "files" => files, "applied" => taken&.fetch(:changes))
+      end
+
+      def pull_close(out, taken, input)
+        unless taken
+          return ["Nothing in the app changed: the proposals are in #{relative(out)}/. Take them: " \
+                  "bin/poetry figma pull --apply"]
+        end
+        return ["Nothing to take into the app."] if taken[:changes].empty?
+
+        head = input["dry-run"] ? "Dry run: nothing was written. It would:" : "Taken into the app:"
+        [head, *taken[:changes].map { |action, file| "  #{action.ljust(7)} #{file}" }, *taken[:output]]
+      end
+
+      # The proposals taken into the app: the token edits through `poetry:figma:import` (AA held at the door;
+      # --force ships failing pairs), the overrides as the app's figma-overrides.css imported after its theme, each
+      # rule declared in config/poetry_components.yml. A figma-overrides.css the app changed since a pull last wrote it
+      # is a refusal before anything is written, unless --force.
+      def apply_pull(out, mark, input)
+        dry = input["dry-run"] == true
+        tokens = File.join(out, "figma-tokens.json")
+        design = "app/assets/tailwind/poetry/design-overrides.css"
+        action = File.exist?(File.join(root, design)) ? "update" : "create"
+        changes = File.exist?(tokens) ? [[action, design]] : []
+        overrides = overrides_changes(out, mark, input["force"] == true)
+        changes += overrides.map { |change| change.first(2) }
+        return { changes: changes, output: [] } if dry
+
+        output = File.exist?(tokens) ? [token_import(tokens, input["force"] == true)] : []
+        # Read again after the import, which wires its own file into the same Tailwind entry.
+        overrides = overrides_changes(out, mark, input["force"] == true)
+        overrides.each { |_action, file, text| File.write(File.join(root, file), text) }
+        css = overrides.find { |_action, file| file == ComponentPull::OVERRIDES_FILE }
+        if css
+          File.write(File.join(home_dir, "#{slug(mark)}.applied.json"), JSON.generate("css" => Digest::SHA256.hexdigest(css.last)))
+        end
+        { changes: changes, output: output }
+      end
+
+      # The files the overrides change, with their new text: the overrides file, the entry's import of it and the
+      # declarations.
+      def overrides_changes(out, mark, force)
+        css = File.join(out, "figma-overrides.css")
+        return [] unless File.exist?(css)
+
+        wanted = File.read(css)
+        target = File.join(root, ComponentPull::OVERRIDES_FILE)
+        current = File.exist?(target) ? File.read(target) : nil
+        refuse_changed!(current, mark) if current && current != wanted && !force
+        changes = []
+        changes << [current ? "update" : "create", ComponentPull::OVERRIDES_FILE, wanted] unless current == wanted
+        entry = File.join(root, HostStylesheet::ENTRY)
+        entry_text = File.read(entry)
+        unless entry_text.include?(%("./figma-overrides.css"))
+          changes << ["update", HostStylesheet::ENTRY, "#{entry_text.chomp}\n@import \"./figma-overrides.css\";\n"]
+        end
+        config = File.join(root, "config/poetry_components.yml")
+        text = File.exist?(config) ? File.read(config) : ""
+        declared = Declarations.write(text, Declarations.parse(File.read(File.join(out, "overrides.yml"))),
+                                      file: ComponentPull::OVERRIDES_FILE)
+        changes << [text.empty? ? "create" : "update", "config/poetry_components.yml", declared] unless declared == text
+        changes
+      end
+
+      # The app's figma-overrides.css differs from what the last pull wrote: someone changed it there.
+      def refuse_changed!(current, mark)
+        record = File.join(home_dir, "#{slug(mark)}.applied.json")
+        written = File.exist?(record) ? JSON.parse(File.read(record))["css"] : nil
+        return if written == Digest::SHA256.hexdigest(current)
+
+        raise Poetry::Core::CLI::Failure.new(
+          "#{ComponentPull::OVERRIDES_FILE} changed in the app since a pull last wrote it; nothing was written",
+          code: "ERR_CONFLICT", suggestions: [suggest("bin/poetry figma pull --apply --force", "overwrite it"),
+                                              suggest("bin/poetry figma pull", "the proposals alone")]
+        )
+      end
+
+      # The token edits through the app's importer, which holds them to AA.
+      def token_import(tokens, force)
+        env = force ? { "POETRY_DESIGN_FORCE" => "1" } : {}
+        output, status = Open3.capture2e(env, "bin/rails", "poetry:figma:import[#{tokens}]", chdir: root)
+        return output.strip if status.success?
+
+        raise Poetry::Core::CLI::Failure.new("poetry:figma:import stopped: #{output.lines.last(3).join.strip}",
+                                             code: "ERR_COMMAND_FAILED")
       end
 
       def review_lines(summary, mark)
@@ -424,7 +512,8 @@ module Poetry
           "name" => [:string, "the library's name (the app's folder)"],
           "port" => [:integer, "the bridge's port (4141)"],
           "stop" => [:boolean, "bridge: stop the bridge this app started"],
-          "force" => [:boolean, "pull: take the file's token values where the app changed them too"],
+          "apply" => [:boolean, "pull: take the proposals into the app (with --dry-run: name the files)"],
+          "force" => [:boolean, "pull: take the file's values where the app changed them too"],
           "user" => [:string, "capture: sign this user in (an id or an email)"],
           "width" => [:integer, "capture: the page's width (1440)"]
         }.map do |name, (type, description, choices)|

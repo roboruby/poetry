@@ -178,6 +178,22 @@ the host app" and "status, bridge, push" (2026-12-11):
   (`.cn-badge.cn-badge-variant-default { border-radius: 2px }`), a push
   in between kept both edits waiting, and `/pointer` became a screen
   0.82% from Chrome's page.
+- `pull --apply` takes the proposals into the app (Matt's "Take a pull
+  into the app", 2026-12-12): the token edits through
+  `poetry:figma:import` (AA held at the door; `--force` ships failing
+  pairs), the overrides as `app/assets/tailwind/figma-overrides.css`
+  imported once at the end of the Tailwind entry, and each rule declared
+  in `config/poetry_components.yml` (`Declarations`: only the
+  `overrides:` list is written again, an earlier pull's entries give
+  way, the app's own stay). An overrides file the app changed since a
+  pull last wrote it (its digest in `<library>.applied.json`) is
+  `ERR_CONFLICT` before anything is written; `--dry-run` names the
+  files. The importer wires its own file into the same entry, so the
+  overrides' changes are read again after it runs: read before, the
+  entry written afterwards dropped the importer's import (found in the
+  trial). In the trial app: the primary color and the Badge radius taken
+  in, the next push updated 66 objects, and `diff` found no edit left in
+  the file.
 - In host mode the capture renders the app's previews (ViewComponent's
   route, no layout), compiles the app's own Tailwind entry with Poetry's
   previews as sources (`HostStylesheet`: an app's build lacks the classes

@@ -20,6 +20,7 @@ require_relative "figma/review"
 require_relative "figma/host_stylesheet"
 require_relative "figma/host_page"
 require_relative "figma/plan_diff"
+require_relative "figma/declarations"
 
 module Poetry
   # Poetry in Figma, both ways. The compiler renders each component through
