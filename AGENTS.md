@@ -31,7 +31,11 @@ tests and gates; read the gem's file before working in it.
   applies it, and the local bridge. Outside the family release and its
   `rake family` run until it is added; its gem's AGENTS.md has the rules.
 - `tools/releaser/` — versions, changelog dates, notes, build, sign, verify,
-  push; its own small bundle and tests.
+  push; its own small bundle and tests. `rake build install_check` installs
+  the built gems into a new Rails app, from the .gem files alone, runs
+  `poetry:install` and renders a page in production, which loads every file;
+  a file left out of a gem's file list fails it (tests run from the tree
+  and never would). `INSTALL_CHECK_DIR` keeps the app.
 - `tools/minifier/` — the release's JavaScript minifier (esbuild, pinned).
   The build turns each published gem's `app/javascript` into
   `dist/javascript`, one minified file and source map per source file, packs
@@ -58,7 +62,8 @@ tests and gates; read the gem's file before working in it.
 - CI (`.github/workflows/ci.yml`) runs every gem on Ruby 3.4 and 4.0 from
   its own directory, the JavaScript and Herb checks, `bundle-audit` per
   bundle, the docs engine's reference-data freshness check and the
-  releaser's tests; `all-green` is the one status for branch rules.
+  releaser's tests, its build and the install check of what it built;
+  `all-green` is the one status for branch rules.
 - The commit regenerates the controller manifests. `.githooks/pre-commit`
   runs a gem's `npm run manifest` when the commit touches its JavaScript
   (`app/javascript`, `test/javascript/support`) and stages what it wrote;

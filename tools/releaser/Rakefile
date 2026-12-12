@@ -62,6 +62,15 @@ task :checksums do
   sums.each { |file, sha| puts "#{sha}  #{file}" }
 end
 
+desc "Install the gems in pkg/ into a new Rails app, run poetry:install and render a page in production " \
+     "(INSTALL_CHECK_DIR keeps the app; RAILS_VERSION picks the Rails)"
+task :install_check do
+  require_relative "lib/install_check"
+  answer = Releaser::InstallCheck.run(gems_in_pkg, keep: ENV.fetch("INSTALL_CHECK_DIR", nil))
+  puts "install check: #{gems_in_pkg.size} gems installed; the page answered #{answer["status"]} with " \
+       "#{answer["pins"].size} modules in its importmap, every import resolved"
+end
+
 desc "Build a second time into a scratch directory and require byte-identical gems"
 task :reproducible do
   epoch = Releaser::Build.epoch(ROOT, ref)

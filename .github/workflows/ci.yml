@@ -409,6 +409,10 @@ jobs:
         run: bundle exec rake test
       - name: Build every published gem
         run: bundle exec rake build checksums
+      - name: Install the built gems in a new Rails app (poetry:install, a page in production)
+        run: |
+          gem install rails rubygems-generate_index --no-document
+          bundle exec rake install_check
 
   # One status for branch rules: green only when every job above is.
   all-green:

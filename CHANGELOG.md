@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.2.0]
+
+### Fixed
+
+- The README's icon example names the icon as `name:`, which is how `poetry_icon` takes it: `poetry_icon(:"circle-check")` raised `ArgumentError`.
+
 ## [0.1.13] - 2026-10-13
 
 ### Changed
