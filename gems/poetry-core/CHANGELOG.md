@@ -76,6 +76,7 @@
 
 ### Changed
 
+- A component class works out once, and keeps, what a render asks it for again and again: its names (`component_path`, `component_module`, `component_identifier`, `component_title`), the styles and options it declares, and the CSS pin it inherits. Poetry UI's eleven blocks allocate 27.9% fewer objects per render, and render the same markup. The names and the declared lists (`style_attributes`, `option_attributes`) now come back frozen: a caller that changes one in place raises `FrozenError` where it used to change a copy nobody else saw. A declaration on any class, a parent's among them, renews the lists; a pin made or taken off renews the inherited pin; a class a code reload replaces is let go.
 - The usage skill and the llms.txt usage rule name `bin/poetry check <the files you wrote>` as the last action, with `bin/rails poetry:check` for an app with no `bin/poetry` yet.
 - A registry file is parsed once for each state of it (its modification time, size and inode), and every reader gets a copy of its own. One command asked whether a root publishes a registry, then read it, then read it again for another surface, and poetry-ui's file is half a megabyte.
 - The tier of the check that reads a template's own Ruby (an icon named in its data, Ruby that cannot compile inside a template) loads Action View's compiler itself. It ran wherever something else had loaded Action View, and was silently off where nothing had.

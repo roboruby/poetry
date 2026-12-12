@@ -76,6 +76,27 @@ module Poetry
           assert_equal %i[color size], BasicComponent.style_attributes
         end
 
+        # Grows a style in the test below, after its subclass was asked.
+        class GrowingComponent < Poetry::Core::Component
+          style :tone, variants: %i[quiet loud]
+        end
+
+        class GrowingChildComponent < GrowingComponent; end
+
+        # A class keeps the list it worked out, frozen, until any class
+        # declares another style: a parent's new style is in its subclass's
+        # next list.
+        def test_a_style_a_parent_declares_after_its_subclass_was_asked_is_in_the_next_list
+          kept = GrowingChildComponent.style_attributes
+
+          assert_same kept, GrowingChildComponent.style_attributes
+          assert_predicate kept, :frozen?
+
+          GrowingComponent.class_eval { style :size, variants: %i[sm lg] }
+
+          assert_equal %i[size tone], GrowingChildComponent.style_attributes
+        end
+
         def test_style_attributes_with_defaults
           assert_equal %i[color size], BasicComponent.style_attributes_with_defaults
         end

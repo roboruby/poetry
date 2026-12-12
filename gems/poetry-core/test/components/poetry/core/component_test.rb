@@ -134,6 +134,31 @@ module Poetry
         assert_equal "poetry/core", Poetry::Core::Component.component_path
       end
 
+      NAMING = %i[component_path component_module component_identifier component_title].freeze
+
+      # A subclass, asked about only after its parent.
+      class ChildComponent < TestComponent; end
+
+      # A render asks for these again and again: the first answer is kept,
+      # frozen, on the class.
+      def test_the_naming_facts_are_worked_out_once_and_kept
+        kept = NAMING.map { |fact| TestComponent.public_send(fact) }
+
+        NAMING.zip(kept).each { |fact, first| assert_same first, TestComponent.public_send(fact), fact }
+        assert kept.all?(&:frozen?)
+      end
+
+      # Each class keeps its own: a subclass asked after its parent is named
+      # for itself.
+      def test_a_subclass_asked_after_its_parent_answers_for_itself
+        NAMING.each { |fact| TestComponent.public_send(fact) }
+
+        facts = NAMING.map { |fact| ChildComponent.public_send(fact) }
+
+        assert_equal ["poetry/core/component_test/child", "Poetry::Core::ComponentTest::ChildComponent",
+                      "poetry--core--component_test--child", "child"], facts
+      end
+
       # Test instance methods
 
       def test_persisted_returns_false

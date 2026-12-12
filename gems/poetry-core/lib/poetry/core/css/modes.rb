@@ -33,6 +33,7 @@ module Poetry
         # @param mode [Symbol] :tailwind or :bem
         # @return [Symbol] the mode
         def pin(namespace, mode)
+          inherited_pins.clear
           pins[namespace.to_s] = validate!(mode)
         end
 
@@ -41,6 +42,7 @@ module Poetry
         # @param namespace [String, Module]
         # @return [Symbol, nil] the mode that was pinned
         def unpin(namespace)
+          inherited_pins.clear
           pins.delete(namespace.to_s)
         end
 
@@ -63,9 +65,25 @@ module Poetry
         # an `Acme` BEM pin, while a host `Acme::Pill < Poetry::Core::Component`
         # takes the pin. A declaration (`css_mode :bem`) beats every pin.
         #
+        # Every render asks, so the answer is kept for each named class until
+        # a pin changes; a class with no name yet is walked each time, since
+        # the name it takes later decides its pin. The classes are held
+        # weakly: a class code reloading replaces is let go.
+        #
         # @param klass [Class] a component class (named)
         # @return [Symbol, nil]
         def inherited_for(klass)
+          return pinned_ancestor(klass) unless klass.name
+          return inherited_pins[klass] if inherited_pins.key?(klass)
+
+          inherited_pins[klass] = pinned_ancestor(klass)
+        end
+
+        # The pin of the root-most pinned ancestor, walked (see {.inherited_for}).
+        #
+        # @param klass [Class]
+        # @return [Symbol, nil]
+        def pinned_ancestor(klass)
           chain = klass.ancestors.grep(Class)
                        .take_while { |ancestor| ancestor != Poetry::Core::Component }
           chain.reverse_each do |ancestor|
@@ -79,6 +97,12 @@ module Poetry
         # @return [Hash{String => Symbol}] namespace => mode
         def pins
           @pins ||= {}
+        end
+
+        # Each named class's inherited pin, kept until a pin changes.
+        # @return [ObjectSpace::WeakKeyMap{Class => Symbol, nil}]
+        def inherited_pins
+          @inherited_pins ||= ObjectSpace::WeakKeyMap.new
         end
 
         # The class-name merger a component in `mode` merges with. Each mode

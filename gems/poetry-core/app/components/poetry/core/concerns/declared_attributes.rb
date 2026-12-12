@@ -20,6 +20,19 @@ module Poetry
         # class are nobody's.
         BASE_COMPONENT_CLASS = Poetry::Core::Component
 
+        # How many attributes have been declared so far, on any component
+        # class. A class keeps the list it worked out for as long as this
+        # has not moved: a declaration on any class, a parent's among them,
+        # can change a list, and declarations stop once the app has loaded.
+        #
+        # @return [Integer]
+        def self.declarations = @declarations ||= 0
+
+        # Counts one declaration.
+        #
+        # @return [Integer]
+        def self.declared! = @declarations = declarations + 1
+
         class_methods do
           private
 
@@ -35,6 +48,7 @@ module Poetry
           # @param name [Symbol, String] the attribute name
           # @param options [Hash] the attribute options
           def register_declared_attribute(kind, name, options)
+            DeclaredAttributes.declared!
             declared_ivar_set(:"@_#{kind}_attributes") << name.to_sym
 
             doc = options.delete(:doc)
@@ -125,12 +139,19 @@ module Poetry
             end
           end
 
-          # All declared attributes of a kind across the hierarchy.
+          # All declared attributes of a kind across the hierarchy, worked out
+          # once and kept on the class (frozen) until any class declares
+          # another attribute ({DeclaredAttributes.declarations}).
           #
           # @param kind [Symbol] :style or :option
           # @return [Array<Symbol>] sorted array of attribute names
           def declared_attributes(kind)
-            collect_declared_set(:"@_#{kind}_attributes")
+            kept = (@_declared_attributes ||= {})[kind]
+            return kept.last if kept&.first == DeclaredAttributes.declarations
+
+            list = collect_declared_set(:"@_#{kind}_attributes").freeze
+            @_declared_attributes[kind] = [DeclaredAttributes.declarations, list]
+            list
           end
 
           # Declared attributes of a kind with any default (static or proc).

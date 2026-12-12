@@ -175,13 +175,17 @@ module Poetry
 
         # Returns the component name in underscored path format.
         # Removes the "::Component" or "Component" suffix and converts to snake_case.
+        # Worked out the first time it is asked for and kept on the class,
+        # as are the module, the identifier and the title below: a render
+        # asks for them again and again, and a class's name does not change.
+        # Each class keeps its own, so a subclass never reads its parent's.
         #
         # @return [String] the component path (e.g., "poetry/core/dot")
         # @example
         #   Poetry::Core::Dot::Component.component_path # => "poetry/core/dot"
         #   Poetry::Core::Button::Component.component_path # => "poetry/core/button"
         def component_path
-          name.sub(/(::Component|Component)$/, "").underscore # poetry/core/dot
+          @component_path ||= name.sub(/(::Component|Component)$/, "").underscore.freeze # poetry/core/dot
         end
 
         # Returns the component module name without the "::Component" suffix.
@@ -190,7 +194,7 @@ module Poetry
         # @example
         #   Poetry::Core::Dot::Component.component_module # => "Poetry::Core::Dot"
         def component_module
-          name.sub(/::Component$/, "")
+          @component_module ||= name.sub(/::Component$/, "").freeze
         end
 
         # Returns the component identifier with path segments joined by double dashes.
@@ -201,7 +205,7 @@ module Poetry
         #   Poetry::Core::Dot::Component.component_identifier # => "poetry--core--dot"
         #   Poetry::Core::Button::Component.component_identifier # => "poetry--core--button"
         def component_identifier
-          component_path.split("/").join("--") # poetry--core--dot
+          @component_identifier ||= component_path.split("/").join("--").freeze # poetry--core--dot
         end
 
         # Returns the last segment of the component path as the title.
@@ -211,7 +215,7 @@ module Poetry
         #   Poetry::Core::Dot::Component.component_title # => "dot"
         #   Poetry::Core::Button::Component.component_title # => "button"
         def component_title
-          component_path.split("/").last # dot
+          @component_title ||= component_path.split("/").last.freeze # dot
         end
 
         # Declares that this component cannot render without a content block,
