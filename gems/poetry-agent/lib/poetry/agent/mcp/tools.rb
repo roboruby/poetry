@@ -248,6 +248,42 @@ module Poetry
           "annotations" => SAVES
         }
       ].freeze
+
+      # Tools another gem adds when the bundle holds it, each from a file of its own (poetry-figma's Figma
+      # tools). A gem the bundle does not hold is passed over; a fault inside a gem's file is not.
+      EXTENSIONS = %w[poetry/figma/mcp].freeze
+
+      @added = {}
+      @loaded = false
+
+      class << self
+        # Adds a tool: its definition, shaped as each of {TOOLS}, and what it answers. The block takes the
+        # arguments by name and returns the answer's text; an error it raises is answered as a tool error,
+        # with its message.
+        #
+        # @param definition [Hash]
+        # @yieldparam arguments [Hash{String => Object}]
+        # @yieldreturn [String]
+        # @return [void]
+        def add_tool(definition, &answer)
+          @added[definition.fetch("name")] = { "definition" => definition, "answer" => answer }
+        end
+
+        # The tools other gems added, by name, each gem's file required once.
+        #
+        # @return [Hash{String => Hash}]
+        def added_tools
+          unless @loaded
+            @loaded = true
+            EXTENSIONS.each do |file|
+              require file
+            rescue LoadError => e
+              raise unless e.path == file
+            end
+          end
+          @added
+        end
+      end
     end
   end
 end

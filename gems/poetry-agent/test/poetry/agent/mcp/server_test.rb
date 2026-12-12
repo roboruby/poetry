@@ -345,6 +345,27 @@ module Poetry
         assert_includes text, "- delete"
       end
 
+      # A gem the bundle holds adds tools of its own (poetry-figma's Figma tools): listed after the server's own,
+      # answered through its block, and an error it raises answered as a tool error.
+      def test_a_tool_another_gem_adds_is_listed_and_answers
+        definition = { "name" => "echo_back", "description" => "Says the word back.",
+                       "inputSchema" => { "type" => "object", "properties" => { "word" => { "type" => "string" } },
+                                          "required" => ["word"] },
+                       "annotations" => MCP::READS }
+        MCP.add_tool(definition) { |arguments| arguments["word"] == "fail" ? raise("no such word") : arguments["word"] }
+        tools = server.handle("jsonrpc" => "2.0", "id" => 2, "method" => "tools/list").dig("result", "tools")
+
+        assert_equal "echo_back", tools.last["name"]
+        assert_equal "hello", call("echo_back", "word" => "hello")
+        failed = tool_result(server, "echo_back", "word" => "fail")
+
+        assert failed["isError"]
+        assert_equal "echo_back: no such word", failed.dig("content", 0, "text")
+        assert_match(/missing required argument word/, call("echo_back", "word" => " "))
+      ensure
+        MCP.added_tools.delete("echo_back")
+      end
+
       def test_tools_list_advertises_the_read_only_tools_compose_first
         tools = server.handle("jsonrpc" => "2.0", "id" => 2, "method" => "tools/list").dig("result", "tools")
         names = tools.map { |tool| tool["name"] }

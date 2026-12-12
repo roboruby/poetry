@@ -382,7 +382,7 @@ module Poetry
         # with the arguments the gem validated against its schema.
         def tool_classes
           poetry = self
-          TOOLS.map do |tool|
+          (TOOLS + MCP.added_tools.values.map { |added| added["definition"] }).map do |tool|
             name = tool["name"]
             schema = JSON.parse(JSON.generate(tool["inputSchema"]), symbolize_names: true)
             hints = tool.fetch("annotations")
@@ -427,6 +427,7 @@ module Poetry
                                 "the schema)", error: true)
           end
           return screenshot(arguments) if name == "screenshot"
+          return added_tool(name, arguments) if MCP.added_tools.key?(name)
 
           text =
             case name
@@ -449,10 +450,17 @@ module Poetry
         # The tool's declared required arguments that are absent or blank -
         # a wrong key never reaches a tool as an empty value it would pass.
         def missing_arguments(name, arguments)
-          tool = TOOLS.find { |candidate| candidate["name"] == name }
+          tool = TOOLS.find { |candidate| candidate["name"] == name } || MCP.added_tools.dig(name, "definition")
           return [] unless tool
 
           Array(tool.dig("inputSchema", "required")).select { |key| arguments[key].to_s.strip.empty? }
+        end
+
+        # A tool another gem added (MCP.add_tool): its answer, or its error as a tool error.
+        def added_tool(name, arguments)
+          tool_content(MCP.added_tools.dig(name, "answer").call(arguments))
+        rescue StandardError => e
+          tool_content("#{name}: #{e.message}", error: true)
         end
 
         # --- the tools (project the built surfaces) ---

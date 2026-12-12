@@ -194,6 +194,24 @@ the host app" and "status, bridge, push" (2026-12-11):
   trial). In the trial app: the primary color and the Badge radius taken
   in, the next push updated 66 objects, and `diff` found no edit left in
   the file.
+- The same commands are poetry-agent MCP tools when the bundle holds both
+  gems (Matt's "The bridge as MCP tools", 2026-12-12): `figma_status`,
+  `figma_push`, `figma_diff`, `figma_pull`, `figma_capture`
+  (`Poetry::Figma::Tools`, registered by `poetry/figma/mcp`, which
+  poetry-agent's `MCP::EXTENSIONS` names). They answer with the command
+  line's text; a refusal is a tool error with its suggestions. Every one
+  is open world (Figma is outside the app). `figma_push` starts `bin/poetry
+  figma push` in the background (a Ruby of its own, `-rbundler/setup`,
+  the app's Gemfile) and answers at once ("Start, then poll"): its pid and
+  start in `push.job.json`, its answer in `push.result.json`, which
+  `figma_status` reads (runs, is done, failed, or stopped with no answer,
+  pointing at `push.log`); a second push waits for the first.
+  `figma_pull` takes `apply` ("Allow apply"), the one tool that writes the
+  app's files, marked destructive. Tried through the trial app's MCP
+  server: the five listed after poetry-agent's own, `figma_status`
+  answered, and a dry-run push of Badge started, ran and was read back.
+  A push of named components says it would set the variables though none
+  changed: its size collection holds only those components' sizes.
 - In host mode the capture renders the app's previews (ViewComponent's
   route, no layout), compiles the app's own Tailwind entry with Poetry's
   previews as sources (`HostStylesheet`: an app's build lacks the classes
