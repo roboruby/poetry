@@ -65,12 +65,14 @@ export async function apply(plan: Plan, options: Options = {}): Promise<Report> 
     restored: 0 }
   const mode = plan.mode || "light"
   holdsLibrary(`${plan.theme}·${mode}`, !!options.adopt)
+  // The file says which library it holds, so a tool moving between open files can tell them apart. Marked
+  // before the page is made: a first apply into a new file lost Figma's connection after making the page
+  // (2026-12-11), and the file, holding a library with no mark, refused the apply sent again.
+  figma.root.setSharedPluginData(NS, "library", `${plan.theme}·${mode}`)
   const page = await poetryPage()
   // A file per theme and mode (one variable mode on Starter): the page says which.
   const title = plan.theme === "default" && mode === "light" ? "Poetry" : `Poetry · ${plan.theme} · ${mode}`
   if (page.name !== title) page.name = title
-  // The file says which library it holds, so a tool moving between open files can tell them apart.
-  figma.root.setSharedPluginData(NS, "library", `${plan.theme}·${mode}`)
   // The text pairs Poetry holds to AA, for the plugin's review to check a designer's color edits.
   if (plan.contrast) figma.root.setSharedPluginData(NS, "contrast", JSON.stringify(plan.contrast))
   const fonts = await familyFonts()

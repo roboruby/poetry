@@ -144,7 +144,8 @@ module Poetry
                    "(#{plan["components"].sum { it["variants"].size }} variants) in #{(Time.now - started).round} s."
         return dry_answer(captured, diff, before, mark) if dry
 
-        report = apply(File.join(out, "plan.json"), goal, port)
+        report = goal.empty? ? first_apply(File.join(out, "plan.json"), plan, port, mark) : nil
+        report ||= apply(File.join(out, "plan.json"), goal, port)
         File.write(record_file, JSON.pretty_generate(PlanDiff.record(plan, before)))
         push_answer(captured, report, goal, mark)
       end
@@ -191,6 +192,23 @@ module Poetry
 
         raise Poetry::Core::CLI::Failure.new("the capture stopped (bin/rails #{words.first(3).join(" ")} ...): " \
                                              "#{output.lines.last(4).join.strip}", code: "ERR_COMMAND_FAILED")
+      end
+
+      # A first push, into a file with no library. Its first command marks the file, and from then on the
+      # plugin answers to the mark, not to the file with no library (the first live push stopped there,
+      # 2026-12-11): the variables, text styles and icons go alone, then the whole plan to the mark.
+      def first_apply(plan_path, plan, port, mark)
+        setup = File.join(File.dirname(plan_path), "setup.json")
+        File.write(setup, JSON.generate(plan.merge("components" => [], "screens" => [])))
+        apply(setup, "", port)
+        deadline = Time.now + (START_WAIT * 3)
+        sleep 0.5 until target(health(port) || [], mark) == mark || Time.now > deadline
+        unless target(health(port) || [], mark) == mark
+          raise Poetry::Core::CLI::Failure.new("the file was set up, and its plugin did not come back as #{mark}",
+                                               code: "ERR_COMMAND_FAILED")
+        end
+
+        apply(plan_path, mark, port)
       end
 
       # The plan applied through the bridge, sent as code a component at a time (`poetry-figma send apply --code`).

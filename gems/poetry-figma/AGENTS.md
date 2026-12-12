@@ -178,6 +178,20 @@ the host app" and "status, bridge, push" (2026-12-11):
 - The gem ships `script/library/` and the built plugin (`plugin/dist/`,
   ignored by git, added to the gemspec's files): build the plugin before
   a release.
+- A first push, into a new file (tried live on 2026-12-11, Matt's "I open
+  a new file"): its first command marks the file, and from then on the
+  plugin answers to the mark, not to the file with no library, so the
+  rest of the push reached nothing. `first_apply` sends the variables,
+  text styles and icons alone, waits for the bridge to list the mark,
+  then sends the whole plan to it. A new file also lost Figma's
+  connection on its first command, after the library's page was made
+  and before the file was marked, and the file, holding a library with
+  no mark, refused the command sent again: the applier now marks the
+  file before it makes the page. Two files with no library both poll as
+  "" and the bridge keeps both, so a first push wants the plugin closed
+  in every other unmarked file. Button and Badge pushed from the trial
+  app: 201 variants made, Figma's pictures 1.17% from the app's (median),
+  as the research's default light file is.
 
 ## Figma behaviors measured here (2026-11-28, Starter plan)
 
