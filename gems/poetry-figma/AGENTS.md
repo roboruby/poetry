@@ -249,6 +249,20 @@ the host app" and "status, bridge, push" (2026-12-11):
 ## Figma behaviors measured here (2026-11-28, Starter plan)
 
 - `networkAccess.allowedDomains` rejects IP addresses; list `http://localhost:4141`.
+- Ruby runs in the plugin's panel (Matt's "Spike Ruby in the panel",
+  2026-12-12). The plugin's main thread has no WebAssembly; the panel, a
+  browser frame, has it. ruby.wasm (the Ruby project's build, MIT:
+  `@ruby/3.4-wasm-wasi` and `@ruby/wasm-wasi` 2.10.1, Ruby 3.4.1) ran the
+  ERB writer, `lib/poetry/figma/erb.rb` unchanged, in the trial file's
+  panel: the checkout fixture's ERB byte for byte, the runtime compiled
+  in 33 ms, started in 156 ms, the writer loaded in 70 ms, a render in
+  41 ms (4 ms warm). The build without the standard library is 16.7 MB
+  (4.9 MB gzipped, 3.1 MB with brotli) and has no `json`: the panel hands
+  Ruby its data as literal source (single-quoted strings). With the
+  standard library it is 30.6 MB (9.0 MB gzipped). In Node both builds
+  wrote the pricing screen's ERB as native Ruby does. The spike's
+  scripts are in the research folder (`rubywasm-spike/`); its panel hook
+  was trial code, never committed.
 - A paint bound to a color variable takes the variable's alpha when first
   assigned; assign again with the opacity to keep it (`setPaints` in apply.ts).
   It is drawn at the paint's opacity, never the variable's alpha, so the
