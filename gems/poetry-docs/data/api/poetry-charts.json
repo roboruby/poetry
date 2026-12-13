@@ -3084,7 +3084,7 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/charts/container/component.rb",
-          "line": 84
+          "line": 104
         }
       ],
       "constants": [
