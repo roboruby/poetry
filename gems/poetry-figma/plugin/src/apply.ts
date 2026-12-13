@@ -17,6 +17,7 @@ import { nearestStyle, pngName } from "./names"
 import { loadPages } from "./pages"
 import { scaleStrokes } from "./strokes"
 import { leftoverStyle } from "./styles"
+import { erbRecord } from "./export"
 import { describe as describeValue, isAlias, reconcile, type Value } from "./variables"
 import {
   alike, forgetBuild, matchesBuilt, matchesKept, names, nodeState, readsAsEdited, stateDigest, type Names, type NodeState,
@@ -97,6 +98,9 @@ export async function apply(plan: Plan, options: Options = {}): Promise<Report> 
   for (const component of plan.components) {
     const placed = page.children.some((n) => n.getSharedPluginData(NS, "id") === component.id)
     const node = await applyComponent(component, page, ctx)
+    // What Export selection's writer reads of the component (export.ts), kept on it: a file holds no plan.
+    const record = JSON.stringify(erbRecord(component as PlanComponent & { code?: unknown }))
+    if (node.getSharedPluginData(NS, "erb") !== record) node.setSharedPluginData(NS, "erb", record)
     if (!placed) {
       // A new component goes below everything on the page; one that was there keeps its place.
       const others = page.children.filter((n) => n !== node)

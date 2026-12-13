@@ -17,6 +17,24 @@ class BridgeTest < Minitest::Test
     assert_equal [200, true], [status, JSON.parse(body)["ok"]]
   end
 
+  # The designer's panel lists what it can take from the bridge (Matt's "Designer's way in", 2026-12-12): the
+  # libraries an app pushed and the screens it captured, then fetches one, a screen's by its folder.
+  def test_the_panel_lists_the_plans_it_can_take
+    Dir.mktmpdir do |dir|
+      FileUtils.mkdir_p(File.join(dir, "screens/orders-1440"))
+      File.write(File.join(dir, "robosite-light.plan.json"), "{}")
+      File.write(File.join(dir, "robosite-light.sources.json"), "{}")
+      File.write(File.join(dir, "screens/orders-1440/plan.json"), %({"screens":[]}))
+      subject = bridge(dir)
+      _, _, body = subject.respond("GET", "/plans", "")
+
+      assert_equal({ "ok" => true, "plans" => ["robosite-light.plan.json"],
+                     "screens" => ["screens/orders-1440/plan.json"] }, JSON.parse(body))
+      assert_equal %({"screens":[]}), subject.respond("GET", "/files/screens/orders-1440/plan.json", "").last
+      assert_equal 404, subject.respond("GET", "/files/../outside.json", "").first
+    end
+  end
+
   def test_a_command_waits_for_the_plugins_result
     subject = bridge
     caller = Thread.new { subject.respond("POST", "/command", JSON.generate("op" => "status", "wait" => 5)) }

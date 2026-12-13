@@ -24,11 +24,16 @@
       summary { cursor: pointer; }
       #state.on { color: var(--good); }
       #state.off { color: var(--bad); }
+      select { font: inherit; max-width: 150px; padding: 4px; border: 1px solid var(--line); border-radius: 6px; }
+      textarea { width: 100%; box-sizing: border-box; height: 180px; font: 11px/1.4 ui-monospace, Menlo, monospace;
+                 border: 1px solid var(--line); border-radius: 6px; padding: 8px; }
+      section { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 10px; }
       #log { height: 100px; overflow: auto; background: var(--soft); border-radius: 6px; padding: 8px; margin-top: 6px;
              font: 11px/1.4 ui-monospace, Menlo, monospace; white-space: pre-wrap; }
     </style>
   </head>
   <body>
+    <h2>Review</h2>
     <div class="muted">What you changed in this file since Poetry last built it, for the developer to bring into code.</div>
     <div class="row">
       <button id="check" class="primary">Check for changes</button>
@@ -40,6 +45,37 @@
       <button id="copy" disabled>Copy review</button>
     </div>
     <div id="sent" class="muted"></div>
+    <section>
+      <h2>Library</h2>
+      <div class="muted">Bring this file's components up to the app's library: a plan the developer shared, or the one their bridge has.</div>
+      <div class="row">
+        <button id="sync-file">Sync from a file...</button>
+        <select id="sync-plans" disabled></select>
+        <button id="sync-bridge" disabled>Sync</button>
+      </div>
+      <div id="sync-status" class="muted"></div>
+    </section>
+    <section>
+      <h2>Screens</h2>
+      <div class="muted">A page of the app as a screen of this library's components: a screen the developer captured and shared, or one their bridge has.</div>
+      <div class="row">
+        <button id="screen-file">Import from a file...</button>
+        <select id="screen-plans" disabled></select>
+        <button id="screen-bridge" disabled>Import</button>
+      </div>
+      <div id="screen-status" class="muted"></div>
+    </section>
+    <section>
+      <h2>Export</h2>
+      <div class="muted">The selected frame as poetry_* ERB, written here by Poetry's own writer.</div>
+      <div class="row">
+        <button id="export" class="primary">Export selection</button>
+        <button id="copy-erb" disabled>Copy ERB</button>
+      </div>
+      <div id="export-status" class="muted"></div>
+      <textarea id="erb" readonly hidden></textarea>
+    </section>
+    <input type="file" id="pick" accept=".json,application/json" hidden>
     <details>
       <summary><span id="state" class="off">Starting...</span></summary>
       <div id="log"></div>

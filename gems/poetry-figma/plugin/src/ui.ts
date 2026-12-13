@@ -11,6 +11,16 @@
 // changed since Poetry last built the file, shows it, and hands the review
 // to the developer, through the bridge when one is running or as a file
 // copied to the clipboard.
+//
+// And it is the designer's way in (Matt's "Designer's way in", 2026-12-12): Sync library and Import screen
+// apply a plan the developer shared as a file or that their bridge has, and Export selection writes the
+// selected frame as ERB with Poetry's own Ruby writer, run here as WebAssembly (export.ts).
+
+import { DefaultRubyVM } from "@ruby/wasm-wasi/dist/browser"
+import { RUNTIME, toRuby } from "./export"
+
+// lib/poetry/figma/erb.rb, built in (build.mjs).
+declare const POETRY_ERB_WRITER: string
 
 const BRIDGE = "http://localhost:4141"
 const state = document.getElementById("state") as HTMLElement
@@ -40,6 +50,7 @@ function say(line: string) {
 }
 
 function show(text: string, on: boolean) {
+  if (on && !connected) void listPlans()
   connected = on
   sendButton.disabled = !on || !reviewed
   state.className = on ? "on" : "off"
@@ -83,6 +94,15 @@ function toMain(id: string, op: string, payload: unknown): Promise<unknown> {
 
 async function handle(command: { id: string; op: string; payload: any }) {
   say(`${command.op} ...`)
+  // Asked through the bridge for the selection as ERB, the panel writes it as its Export button does.
+  if (command.op === "erb-selection") {
+    const answer = await exportSelection().then((done) => ({ ok: true, ...done }),
+      (error) => ({ ok: false, error: error instanceof Error ? error.message : String(error) }))
+    await request(`${BRIDGE}/result/${command.id}`, { method: "POST", body: JSON.stringify(answer),
+      headers: { "Content-Type": "text/plain" } }, 60)
+    say(answer.ok ? "erb-selection done" : `erb-selection failed: ${(answer as { error: string }).error}`)
+    return
+  }
   let payload = command.payload || {}
   if (typeof payload.plan === "string") {
     const response = await request(payload.plan, {}, 60)
@@ -233,6 +253,153 @@ copyButton.onclick = () => {
   sent.textContent = copied
     ? `Copied (${Math.round(text.length / 1024)} kB): save it as a .json file for the developer's poetry-figma review.`
     : "The clipboard refused the copy."
+}
+
+// --- the designer's way in ------------------------------------------------------
+
+const byId = (id: string) => document.getElementById(id) as HTMLElement
+const pick = byId("pick") as HTMLInputElement
+const syncPlans = byId("sync-plans") as HTMLSelectElement
+const screenPlans = byId("screen-plans") as HTMLSelectElement
+const syncBridge = byId("sync-bridge") as HTMLButtonElement
+const screenBridge = byId("screen-bridge") as HTMLButtonElement
+const exportButton = byId("export") as HTMLButtonElement
+const copyErbButton = byId("copy-erb") as HTMLButtonElement
+const erbArea = byId("erb") as HTMLTextAreaElement
+
+function tell(target: HTMLElement, text: string, className = "muted") {
+  target.className = className
+  target.textContent = text
+}
+
+// A plan file the designer picks: the developer's push or capture left it, and shared it.
+function pickPlan(): Promise<any> {
+  return new Promise((resolve, reject) => {
+    pick.value = ""
+    pick.onchange = async () => {
+      const file = pick.files && pick.files[0]
+      if (!file) return reject(new Error("no file was picked"))
+      try {
+        resolve(JSON.parse(await file.text()))
+      } catch (error) {
+        reject(new Error(`${file.name} is not a plan (${error instanceof Error ? error.message : error})`))
+      }
+    }
+    pick.click()
+  })
+}
+
+// A plan applied to this file, by the same applier the bridge's pushes use.
+async function applyPlan(plan: any, kind: "library" | "screen", status: HTMLElement) {
+  const screens = Array.isArray(plan && plan.screens) ? plan.screens.length : 0
+  const components = Array.isArray(plan && plan.components) ? plan.components.length : 0
+  if (!plan || plan.format !== 1) return tell(status, "That is not a Poetry plan.", "bad")
+  if (kind === "library" && components === 0) return tell(status, "That plan holds no library: import it as a screen.", "bad")
+  if (kind === "screen" && screens === 0) return tell(status, "That plan holds no screen: sync it as the library.", "bad")
+  tell(status, kind === "library" ? `Syncing ${components} components...` : "Importing the screen...")
+  const result: any = await toMain(`${kind}-${Date.now()}`, "apply", { plan })
+  if (!result || result.ok === false) return tell(status, `Stopped: ${result ? result.error : "no answer"}`, "bad")
+  const report = result.report
+  const kept = [report.pending.length ? `${report.pending.length} of your edits kept, waiting for the developer` : "",
+    report.conflicts.length ? `${report.conflicts.length} changed on both sides, yours kept` : ""].filter(Boolean)
+  tell(status, `Done: ${report.created} created, ${report.updated} updated, ${report.unchanged} unchanged` +
+    (kept.length ? `; ${kept.join("; ")}.` : "."), "good")
+}
+
+// The plans the developer's bridge has: its app's libraries and captured screens.
+async function listPlans() {
+  try {
+    const response = await fetch(`${BRIDGE}/plans`, { cache: "no-store" })
+    const answer = await response.json()
+    fill(syncPlans, syncBridge, answer.plans || [], `${library.replace(/·/g, "-")}.plan.json`)
+    fill(screenPlans, screenBridge, answer.screens || [], "")
+  } catch {
+    fill(syncPlans, syncBridge, [], "")
+    fill(screenPlans, screenBridge, [], "")
+  }
+}
+
+function fill(select: HTMLSelectElement, button: HTMLButtonElement, names: string[], preferred: string) {
+  select.textContent = ""
+  for (const name of names) {
+    const option = document.createElement("option")
+    option.value = name
+    option.textContent = name.replace(/^screens\//, "").replace(/(\/plan)?\.plan\.json$|\/plan\.json$/, "")
+    option.selected = name === preferred
+    select.append(option)
+  }
+  select.disabled = names.length === 0
+  button.disabled = names.length === 0
+}
+
+async function fromBridge(select: HTMLSelectElement, kind: "library" | "screen", status: HTMLElement) {
+  try {
+    const response = await fetch(`${BRIDGE}/files/${select.value}`, { cache: "no-store" })
+    await applyPlan(await response.json(), kind, status)
+  } catch (error) {
+    tell(status, `The bridge did not answer: ${error instanceof Error ? error.message : error}`, "bad")
+  }
+}
+
+byId("sync-file").onclick = () => pickPlan().then((plan) => applyPlan(plan, "library", byId("sync-status")),
+  (error) => tell(byId("sync-status"), error.message, "bad"))
+byId("screen-file").onclick = () => pickPlan().then((plan) => applyPlan(plan, "screen", byId("screen-status")),
+  (error) => tell(byId("screen-status"), error.message, "bad"))
+syncBridge.onclick = () => fromBridge(syncPlans, "library", byId("sync-status"))
+screenBridge.onclick = () => fromBridge(screenPlans, "screen", byId("screen-status"))
+
+// Ruby, loaded once, the first time a selection is exported: the runtime from the CDN, then the writer.
+let ruby: Promise<any> | null = null
+
+function loadRuby(): Promise<any> {
+  if (!ruby) {
+    ruby = (async () => {
+      const response = await fetch(RUNTIME)
+      if (!response.ok) throw new Error(`Ruby did not load (${response.status} from the CDN)`)
+      const module = await WebAssembly.compile(await response.arrayBuffer())
+      const { vm } = await DefaultRubyVM(module, { consolePrint: false })
+      vm.eval(POETRY_ERB_WRITER)
+      return vm
+    })()
+    // A load that failed is tried again on the next export.
+    ruby.catch(() => { ruby = null })
+  }
+  return ruby
+}
+
+async function exportSelection(): Promise<{ name: string; erb: string; warnings: string[] }> {
+  const selected: any = await toMain(`selection-${Date.now()}`, "selection", {})
+  if (!selected || selected.ok === false) throw new Error(selected ? selected.error : "no answer")
+  if (selected.components === 0) throw new Error("this file holds no Poetry library: sync it first")
+  const vm = await loadRuby()
+  vm.eval(`$poetry_erb = Poetry::Figma::Erb.new(${toRuby(selected.plan)})`)
+  const erb = vm.eval(`$poetry_erb.render(${toRuby(selected.snapshot.root)})`).toString()
+  const warnings = vm.eval(`$poetry_erb.warnings.join("\\n")`).toString().split("\n").filter(Boolean)
+  return { name: selected.name, erb, warnings }
+}
+
+exportButton.onclick = async () => {
+  const status = byId("export-status")
+  exportButton.disabled = true
+  tell(status, ruby ? "Writing..." : "Loading Ruby (the first time, a few MB)...")
+  try {
+    const { name, erb, warnings } = await exportSelection()
+    erbArea.value = erb
+    erbArea.hidden = false
+    copyErbButton.disabled = false
+    tell(status, `${name}: ${erb.trimEnd().split("\n").length} lines of ERB` +
+      (warnings.length ? `. Check: ${warnings.join("; ")}` : "."), warnings.length ? "muted" : "good")
+  } catch (error) {
+    tell(status, error instanceof Error ? error.message : String(error), "bad")
+  } finally {
+    exportButton.disabled = false
+  }
+}
+
+copyErbButton.onclick = () => {
+  erbArea.select()
+  const copied = document.execCommand("copy")
+  tell(byId("export-status"), copied ? "Copied the ERB." : "The clipboard refused the copy.", copied ? "good" : "bad")
 }
 
 say("started")

@@ -33,6 +33,8 @@ module Poetry
     #   POST /result/:id      (plugin) a command's result
     #   POST /command         (caller) {op, payload, file?}; answers with the result
     #   GET  /files/:name     a file from the bridge's directory (a large plan)
+    #   GET  /plans           (plugin) the library and screen plans in the directory, for the panel's
+    #                         Sync library and Import screen
     #   POST /review          (plugin) a designer's review, saved in the bridge's directory
     #                         as figma-review-<time>.json for `poetry-figma review`
     #
@@ -125,6 +127,7 @@ module Poetry
         return result(route.delete_prefix("/result/"), body) if method == "POST" && route.start_with?("/result/")
         return command(body) if method == "POST" && route == "/command"
         return file(route.delete_prefix("/files/")) if method == "GET" && route.start_with?("/files/")
+        return plans if method == "GET" && route == "/plans"
         return review(body) if method == "POST" && route == "/review"
 
         json(404, "error" => "no route #{method} #{route}")
@@ -318,6 +321,15 @@ module Poetry
         end
         say "result #{id}: #{body.bytesize} bytes#{" #{body}" if body.bytesize < 2000}"
         json(200, "ok" => true)
+      end
+
+      # The plans a designer's panel can take from here (Matt's "Designer's way in", 2026-12-12): each library
+      # an app pushed (`bin/poetry figma push` leaves <library>.plan.json, with `bin/poetry figma bridge` serving
+      # its tmp/poetry-figma/) and each screen it captured (screens/<name>/plan.json).
+      def plans
+        libraries = Dir[File.join(@dir, "*.plan.json")].map { |path| File.basename(path) }.sort
+        screens = Dir[File.join(@dir, "screens", "*", "plan.json")].map { |path| path.delete_prefix("#{@dir}/") }.sort
+        json(200, "ok" => true, "plans" => libraries, "screens" => screens)
       end
 
       def file(name)

@@ -12,6 +12,7 @@
   },
   "devDependencies": {
     "@figma/plugin-typings": "1.143.0",
+    "@ruby/wasm-wasi": "2.10.1",
     "esbuild": "0.28.2",
     "typescript": "7.0.2",
     "vitest": "5.1.2"

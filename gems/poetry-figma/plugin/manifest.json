@@ -10,11 +10,12 @@
   "documentAccess": "dynamic-page",
   "networkAccess": {
     "allowedDomains": [
-      "http://localhost:4141"
+      "http://localhost:4141",
+      "https://cdn.jsdelivr.net"
     ],
     "devAllowedDomains": [
       "http://localhost:4141"
     ],
-    "reasoning": "Reaches the Poetry bridge on this machine (poetry-figma bridge), which hands the plugin a build plan and takes back what the plugin built."
+    "reasoning": "Reaches the Poetry bridge on this machine (poetry-figma bridge), which hands the plugin a build plan and takes back what the plugin built; and downloads Ruby compiled to WebAssembly (the npm package @ruby/3.4-wasm-wasi, pinned) from jsDelivr the first time a selection is exported, to run Poetry's ERB writer in the panel. Nothing is sent to jsDelivr."
   }
 }

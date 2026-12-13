@@ -7,18 +7,21 @@
 //   read     the file's Poetry objects and their hashes, as a snapshot
 //   eval     Plugin API code an agent sends (the agent-built route)
 //   review   what a designer changed since Poetry last built the file (see review.ts)
+//   selection  the selected frame as the ERB writer reads it, with its plan (see export.ts)
 //
 // The window's own Review panel asks for the same review directly.
 
 import { apply, exportVariants, message, type Options, poetryPage, variantNodes } from "./apply"
 import { review } from "./review"
+import { read as readDesign } from "./read"
+import { erbPlan, type ErbRecord } from "./export"
 import { pngName } from "./names"
 import { loadPages } from "./pages"
 import type { Plan } from "./plan"
 
 const NS = "poetry"
 
-figma.showUI(__html__, { width: 400, height: 560, title: "Poetry" })
+figma.showUI(__html__, { width: 400, height: 660, title: "Poetry" })
 
 // The library this file is marked with, which the window polls the bridge
 // with: the plugin can be open in many files at once, and a command that
@@ -72,9 +75,32 @@ async function run(op: string, payload: { plan?: Plan; options?: Options }): Pro
     }
     case "eval":
       return evaluate(String((payload as { code?: string }).code || ""))
+    case "selection":
+      return selection()
     default:
       throw new Error(`no such command: ${op}`)
   }
+}
+
+// Export selection: the selected frame as the ERB writer reads it, and the plan it is written against, made of
+// what each apply left on its components and of the file's text styles (export.ts). The panel runs the writer.
+async function selection() {
+  const { root, name } = await readDesign()
+  // The library's page, found without turning to it: the designer stays where the selection is.
+  await loadPages()
+  const page = figma.root.children.find((candidate) => candidate.getSharedPluginData(NS, "id") === "page/library")
+  if (page) await page.loadAsync()
+  const components: { id: string; name: string; record: ErbRecord }[] = []
+  for (const node of page ? page.children : []) {
+    const id = node.getSharedPluginData(NS, "id")
+    const record = node.getSharedPluginData(NS, "erb")
+    if (id && record) components.push({ id, name: node.name, record: JSON.parse(record) })
+  }
+  const styles = (await figma.getLocalTextStylesAsync()).map((style) => ({
+    name: style.name, size: style.fontSize,
+    lineHeight: style.lineHeight.unit === "PIXELS" ? style.lineHeight.value : null
+  }))
+  return { name, snapshot: { root }, plan: erbPlan(components, styles), components: components.length }
 }
 
 // The agent-built route: Plugin API code an agent sends through the bridge,

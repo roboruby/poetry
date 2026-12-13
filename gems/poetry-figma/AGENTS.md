@@ -246,6 +246,42 @@ the host app" and "status, bridge, push" (2026-12-11):
   app: 201 variants made, Figma's pictures 1.17% from the app's (median),
   as the research's default light file is.
 
+## The designer's panel
+
+The plugin's panel is the designer's way in (Matt's "Designer's way in",
+2026-12-12): Review (Check for changes, Send to developer, Copy review),
+then three actions.
+
+- **Sync library** applies a library plan, **Import screen** a screen
+  plan, each from a file the designer picks (the developer shared what
+  `bin/poetry figma push` or `capture` left) or from the developer's
+  bridge: `GET /plans` lists the `<library>.plan.json` and
+  `screens/<name>/plan.json` in the bridge's folder, the one marked for
+  the file's library chosen first. Both go through the same apply a push
+  makes, so a designer's edits stay waiting or kept as on a push. A plan
+  of the other kind is refused by name.
+- **Export selection** writes the selected frame as `poetry_*` ERB in the
+  panel, with the gem's own writer: `lib/poetry/figma/erb.rb`, built into
+  the panel unchanged (`POETRY_ERB_WRITER`, build.mjs), run by Ruby
+  compiled to WebAssembly (the main thread has none; the panel does). The
+  runtime (`@ruby/3.4-wasm-wasi` 2.10.1's `ruby.wasm`, 16.7 MB, 3 to 5 MB
+  as served) comes from jsDelivr the first time (Matt's "CDN on first
+  use"; the manifest allows that one domain) and is kept by the browser;
+  the glue (`@ruby/wasm-wasi`) is bundled. A file holds no plan, so each
+  apply leaves on every component what the writer reads of it
+  (`erbRecord`: its code hints and each slot's layout, shared plugin data
+  `erb`), and the export gathers those and the file's text styles into
+  the writer's plan (`erbPlan`, the `selection` command). It finds the
+  library's page without turning to it, so the designer stays put. The
+  runtime has no standard library, so no JSON: the data goes in as Ruby
+  literals, single-quoted (`toRuby`, checked against real Ruby in the
+  plugin's tests). The bridge's `erb-selection` command asks a panel for
+  its selection's ERB the same way. Tried in the trial file: the
+  `/pointer` screen's ERB from the panel was native Ruby's with the full
+  plan, byte for byte. Sync and Import's buttons were not clicked in the
+  trial; their pieces are the bridge's tested `/plans` and the apply.
+- THIRD_PARTY_NOTICES.md lists what the panel bundles and downloads.
+
 ## Figma behaviors measured here (2026-11-28, Starter plan)
 
 - `networkAccess.allowedDomains` rejects IP addresses; list `http://localhost:4141`.
