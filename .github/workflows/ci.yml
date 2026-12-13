@@ -82,6 +82,14 @@ jobs:
         if: matrix.gem.npm
         working-directory: ${{ matrix.gem.npm }}
         run: npm ci
+      # The eval's shell host runs the command line in poetry-agent's
+      # bundle (eval/benchmark.rb), which no other step installs.
+      - name: Install the bundle the eval's shell host borrows
+        if: matrix.gem.name == 'poetry-ui'
+        working-directory: gems/poetry-agent
+        env:
+          BUNDLE_GEMFILE: ${{ github.workspace }}/gems/poetry-agent/Gemfile
+        run: bundle install --quiet
       - name: Run the default task
         run: bundle exec rake
 
@@ -226,6 +234,14 @@ jobs:
       - name: Install the package the behaviour tier reads
         working-directory: ${{ matrix.gem.npm }}
         run: npm ci
+      # The eval's shell host runs the command line in poetry-agent's
+      # bundle (eval/benchmark.rb), which no other step installs.
+      - name: Install the bundle the eval's shell host borrows
+        if: matrix.gem.name == 'poetry-ui'
+        working-directory: gems/poetry-agent
+        env:
+          BUNDLE_GEMFILE: ${{ github.workspace }}/gems/poetry-agent/Gemfile
+        run: bundle install --quiet
       - name: Run the suite and the behaviour tier under ReActionView
         env:
           POETRY_REACTIONVIEW_MODES: ${{ matrix.mode }}
@@ -273,6 +289,14 @@ jobs:
       - name: Install the package the behaviour tier reads
         working-directory: ${{ matrix.gem.npm }}
         run: npm ci
+      # The eval's shell host runs the command line in poetry-agent's
+      # bundle (eval/benchmark.rb), which no other step installs.
+      - name: Install the bundle the eval's shell host borrows
+        if: matrix.gem.name == 'poetry-ui'
+        working-directory: gems/poetry-agent
+        env:
+          BUNDLE_GEMFILE: ${{ github.workspace }}/gems/poetry-agent/Gemfile
+        run: bundle install --quiet
       - name: Run the suite and the behaviour tier on Rails main
         run: bundle exec rake test test:dommy
 

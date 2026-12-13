@@ -26,7 +26,8 @@ module Poetry
             "engine" => defined?(Poetry::Ui::Engine) ? true : false, "rails" => defined?(Rails) ? true : false
           )
         SCRIPT
-        out, err, status = Open3.capture3({ "BUNDLE_GEMFILE" => Poetry::Ui.root.join("Gemfile").to_s },
+        gemfile = ENV.fetch("BUNDLE_GEMFILE", Poetry::Ui.root.join("Gemfile").to_s)
+        out, err, status = Open3.capture3({ "BUNDLE_GEMFILE" => gemfile },
                                           "ruby", "-e", script, chdir: Poetry::Ui.root.to_s)
 
         assert_predicate status, :success?, err

@@ -216,7 +216,7 @@ module Poetry
           end
 
           assert_equal 1, status.exitstatus, err
-          assert_includes out, "app/views/eval/pricing.html.erb:1: variant: \"nope\" is not a poetry_button variant"
+          assert_includes out, "app/views/eval/pricing.html.erb:1: variant: \"nope\" is not a poetry_button variant", err
         end
       end
 
