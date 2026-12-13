@@ -69,8 +69,8 @@ guarded:
 # Raising it is routine; lowering it is a commit of its own that says why.
 floor:
   files: 37
-  mutants: 3047
-  ignores: 131
+  mutants: 3056
+  ignores: 134
 
 # Mutants no test can tell from the original, each with the reason.
 ignore:
@@ -686,6 +686,24 @@ ignore:
       ActionView::Helpers::CspHelper through ActionView::Base, so in each host
       the tests can build the answer is yes; the guard is for a view context
       built without Action View's helpers.
+  - id: 4ae0b3951705
+    reason: >-
+      container, disabled_session_error: false in place of asking whether
+      ActionDispatch::Http::Session is defined. Rails 8.1 keeps the class in
+      ActionDispatch::Request, so on the Rails the run loads (8.1) the
+      answer is already false; only a Rails after 8.1 takes the branch (CI's
+      Rails main job runs the frame test there).
+  - id: 792ab33f3ec0
+    reason: >-
+      container, disabled_session_error: nil returned in place of
+      ActionDispatch::Http::Session's error, on the branch only a Rails after
+      8.1 takes; on 8.1, the Rails the run loads, the class is
+      ActionDispatch::Request's.
+  - id: eb201f370811
+    reason: >-
+      container, disabled_session_error: the line for a Rails after 8.1
+      removed. On 8.1, the Rails the run loads, the class is
+      ActionDispatch::Request's, which the next line returns either way.
   - id: 77ea69a7e1df
     reason: >-
       charts.rb, registry_descriptions: true in place of nil when the
