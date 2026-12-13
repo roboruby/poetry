@@ -18127,8 +18127,56 @@
       "docstring": "The MCP server projecting the component contract\nover Model Context Protocol so an agent in Claude Code / Cursor queries\nthe LIVE registry and runs the linter as a tool. Thin - it projects the\nsurfaces already built (Registry + LlmsText + Check), never a second\nsource. Read-only, progressive-disclosure (brief|detailed|full), and\nverdict-returning (check returns per-finding pass/fail).\n\nTwo transports, one server, on the official `mcp` gem: the gem speaks\nJSON-RPC 2.0, negotiates the protocol version, validates a call's\narguments against the tool's schema and serves Streamable HTTP; this\nclass owns the roster and the tools. Newline-delimited JSON-RPC over\nstdio is the `poetry-agent` exe ({Server#serve}); POST JSON-RPC over\nHTTP is {HTTP}, for the same-origin `/mcp` mount in-page bridges read.\n{Server#handle} is a pure request->response function (testable without\neither transport); {Bundled} is the one assembly both transports share;\n{Server#mcp} is the gem's server, open to a host's own tools.\n\nv1 is the read/verify surface. The heavier roadmap - verify_screen\nrunning the eval gate array, component:// artifact resources, tag\nbrowsing, SSE streaming - is maturity-gated and NOT in this cut.",
       "examples": [],
       "file": "lib/poetry/agent/mcp/server.rb",
-      "methods": [],
+      "methods": [
+        {
+          "name": "add_tool",
+          "scope": "class",
+          "group": null,
+          "signature": "add_tool(definition, &answer)",
+          "docstring": "Adds a tool: its definition, shaped as each of {TOOLS}, and what it answers. The block takes the\narguments by name and returns the answer's text; an error it raises is answered as a tool error,\nwith its message.",
+          "params": [
+            {
+              "name": "definition",
+              "types": [
+                "Hash"
+              ],
+              "text": ""
+            }
+          ],
+          "return": {
+            "types": [
+              "void"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/agent/mcp/tools.rb",
+          "line": 268
+        },
+        {
+          "name": "added_tools",
+          "scope": "class",
+          "group": null,
+          "signature": "added_tools",
+          "docstring": "The tools other gems added, by name, each gem's file required once.",
+          "params": [],
+          "return": {
+            "types": [
+              "Hash{String => Hash}"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/agent/mcp/tools.rb",
+          "line": 275
+        }
+      ],
       "constants": [
+        {
+          "name": "EXTENSIONS",
+          "value": "%w[poetry/figma/mcp].freeze",
+          "docstring": "Tools another gem adds when the bundle holds it, each from a file of its own (poetry-figma's Figma\ntools). A gem the bundle does not hold is passed over; a fault inside a gem's file is not."
+        },
         {
           "name": "PROTOCOL_VERSION",
           "value": "::MCP::Configuration::LATEST_HANDSHAKE_PROTOCOL_VERSION",
