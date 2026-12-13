@@ -61,6 +61,16 @@ module Poetry
           Poetry::Charts::ThemeStyle.new(id: chart_id, config: chart_config).css
         end
 
+        # The frame's <style> block, or nil when the config carries no
+        # color. Its CSS goes out unescaped: ThemeStyle writes it from a
+        # Config that validated every key and color, and from the chart's
+        # id token.
+        # @api private
+        def theme_style
+          css = theme_css
+          element_tag(:style, css.html_safe, nonce: style_nonce) if css
+        end
+
         # The nonce of the page's Content Security Policy, for the frame's
         # <style> block. A policy with a nonce in its style-src refuses a
         # style block that does not carry it, and the chart then draws with
@@ -75,8 +85,18 @@ module Poetry
         # @api private
         def style_nonce
           helpers.content_security_policy_nonce if helpers.respond_to?(:content_security_policy_nonce)
-        rescue ActionDispatch::Request::Session::DisabledSessionError
+        rescue disabled_session_error
           nil
+        end
+
+        # Rails' error for a session the app has switched off. Rails after
+        # 8.1 keeps the session's class in ActionDispatch::Http; before, in
+        # ActionDispatch::Request.
+        # @api private
+        def disabled_session_error
+          return ActionDispatch::Http::Session::DisabledSessionError if defined?(ActionDispatch::Http::Session)
+
+          ActionDispatch::Request::Session::DisabledSessionError
         end
 
         # The frame div's attributes: part self-identification plus the

@@ -55,7 +55,8 @@ module Poetry
       # rendered in a job has none to write to: the chart still renders.
       def test_a_render_with_no_session_to_hold_the_nonce_still_renders_the_chart
         vc_test_request.set_header(NONCE_GENERATOR, ->(request) { request.session[:nonce] ||= "n0nce" })
-        vc_test_request.set_header("rack.session", ActionDispatch::Request::Session.disabled(vc_test_request))
+        session = defined?(ActionDispatch::Http::Session) ? ActionDispatch::Http::Session : ActionDispatch::Request::Session
+        vc_test_request.set_header("rack.session", session.disabled(vc_test_request))
 
         style = render_inline(Container::Component.new(config: CONFIG, id: "revenue")).css("style").first
 
