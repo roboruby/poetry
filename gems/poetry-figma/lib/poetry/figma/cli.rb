@@ -32,6 +32,10 @@ module Poetry
     #   the app", 2026-12-12): the token edits through poetry:figma:import,
     #   the overrides as the app's figma-overrides.css, declared in
     #   config/poetry_components.yml.
+    # - `sync` goes both ways in one run (Matt's "--sync", 2026-12-13): the
+    #   designer's edits into the app, then the library, with them, into the
+    #   file. A value both sides changed since the last push stops it before
+    #   anything is written, named; it is never settled here.
     # - `capture <path>` reads a page of the running app, signed in as
     #   `--user` when it needs one, and places it on the file's Screens page
     #   as instances of the library.
@@ -41,7 +45,7 @@ module Poetry
     # loads what it needs when it runs.
     module CLI
       # The words after `bin/poetry figma`.
-      ACTIONS = %w[status bridge push diff pull capture].freeze
+      ACTIONS = %w[status bridge push diff pull capture sync].freeze
       # Where the app's Figma work is kept, from its root.
       HOME = "tmp/poetry-figma"
       # How long a started bridge has to answer.
@@ -54,6 +58,8 @@ module Poetry
                     "would change and leaves Figma alone. diff reads a designer's edits in the file; pull " \
                     "turns them into proposals (tokens, overrides, change requests) and changes nothing in " \
                     "the app. capture <path> places a page of the running app on the file's Screens page. " \
+                    "sync takes a designer's edits into the app and pushes, and stops on a value both sides " \
+                    "changed. " \
                     "What it writes stays under #{HOME}/.".freeze
       # Where the app keeps its design overrides (`poetry:install`).
       OVERRIDES = "app/assets/tailwind/poetry/design-overrides.css"
@@ -73,6 +79,7 @@ module Poetry
         when "diff" then diff(input)
         when "pull" then pull(input)
         when "capture" then capture_page(input)
+        when "sync" then sync(input)
         end
       end
 
@@ -168,8 +175,7 @@ module Poetry
 
         report = goal.empty? ? first_apply(File.join(out, "plan.json"), plan, port, mark) : nil
         report ||= apply(File.join(out, "plan.json"), goal, port)
-        File.write(record_file, JSON.pretty_generate(PlanDiff.record(plan, before)))
-        keep_library(mark, plan, out)
+        record_push(mark, plan, out)
         push_answer(captured, report, goal, mark)
       end
 
@@ -287,6 +293,94 @@ module Poetry
         kept = File.exist?(sources_file) ? JSON.parse(File.read(sources_file, encoding: "UTF-8")) : {}
         fresh = File.exist?(sources) ? JSON.parse(File.read(sources, encoding: "UTF-8")) : {}
         File.write(sources_file, JSON.generate(kept.merge(fresh)))
+      end
+
+      # What a push leaves: the record its dry runs and syncs compare with, and the library as the file now holds it.
+      def record_push(mark, plan, out)
+        record_file = File.join(home_dir, "#{slug(mark)}.pushed.json")
+        before = File.exist?(record_file) ? JSON.parse(File.read(record_file, encoding: "UTF-8")) : nil
+        File.write(record_file, JSON.pretty_generate(PlanDiff.record(plan, before)))
+        keep_library(mark, plan, out)
+      end
+
+      # --- sync -----------------------------------------------------------
+
+      # The designer's edits into the app (as `pull --apply`), then the library into the file (as `push`),
+      # captured again when edits were taken so the push carries them and nothing is left waiting in the file.
+      def sync(input)
+        port = port_of(input)
+        mark = mark_of(input)
+        held!(port, mark)
+        base, sources = pushed!(mark)
+        out = File.join(home_dir, slug(mark))
+        capture(out, input)
+        plan = JSON.parse(File.read(File.join(out, "plan.json"), encoding: "UTF-8"))
+        reviewed = review!(port, mark)
+        overrides = File.join(root, OVERRIDES)
+        host_css = File.exist?(overrides) ? File.read(overrides) : nil
+        clashes = conflicts(reviewed[:review], plan, host_css)
+        refuse_conflicts!(clashes, mark) unless clashes.empty?
+        summary = reviewed[:summary]
+        edits = summary["tokens"].size + summary["components"].size
+        return sync_dry(summary, plan, mark, edits) if input["dry-run"]
+
+        lines = review_lines(summary, mark)
+        if edits.positive?
+          pulled = File.join(home_dir, "#{slug(mark)}-pull")
+          FileUtils.rm_rf(pulled)
+          Review.new(reviewed[:review], plan: base, sources: sources, host_css: host_css).write(pulled)
+          taken = apply_pull(pulled, mark, input)
+          lines += ["Taken into the app:", *taken[:changes].map { |action, file| "  #{action.ljust(7)} #{file}" }]
+          capture(out, input)
+          plan = JSON.parse(File.read(File.join(out, "plan.json"), encoding: "UTF-8"))
+        end
+        report = apply(File.join(out, "plan.json"), mark, port)
+        record_push(mark, plan, out)
+        counts = report.slice("created", "updated", "unchanged", "removed")
+        lines << "Pushed to #{mark}: #{counts.map { |key, value| "#{value} #{key}" }.join(", ")}."
+        result("figma sync", lines.join("\n"), "library" => mark, "edits" => edits, "applied" => taken&.fetch(:changes),
+                                               "report" => counts, "pending" => Array(report["pending"]))
+      end
+
+      # What a sync would do, with nothing written.
+      def sync_dry(summary, plan, mark, edits)
+        record_file = File.join(home_dir, "#{slug(mark)}.pushed.json")
+        before = File.exist?(record_file) ? JSON.parse(File.read(record_file, encoding: "UTF-8")) : nil
+        changed = PlanDiff.new(before, plan).changes.map { |change| "  #{change["action"].ljust(7)} #{change["id"]}" }
+        lines = [*review_lines(summary, mark), "Dry run: nothing was written. No value changed on both sides. A sync " \
+                                               "would take #{edits} edit(s) into the app, then push, changing in code:",
+                 *(changed.empty? ? ["  nothing"] : changed)]
+        result("figma sync", lines.join("\n"), "library" => mark, "dry_run" => true, "edits" => edits)
+      end
+
+      # The values both sides changed since the last push: each variant the designer edited whose code has changed it
+      # since (its hash when built is not its hash now; a component this run did not capture is left alone), and each
+      # token the app's overrides and the file both changed (TokenPull's conflicts).
+      def conflicts(review, plan, host_css)
+        hashes = PlanDiff.index(plan)
+        variants = Array(review["components"]).flat_map do |component|
+          next [] unless hashes.key?(component["id"])
+
+          Array(component["edited"]).filter_map do |edited|
+            next if hashes[component["id"]][edited["key"]] == edited["hash"]
+
+            "#{component["id"]} · #{edited["key"]}: edited in the file, and changed in code since the last push"
+          end
+        end
+        pull = TokenPull.new(review.fetch("tokens"), host_css: host_css)
+        tokens = pull.changes.select { it.status == :conflict }
+        named = tokens.map { "token #{it.name} (#{it.mode}): #{pull.show(it.to)} in the file, #{it.note}" }
+        variants + named
+      end
+
+      def refuse_conflicts!(clashes, mark)
+        raise Poetry::Core::CLI::Failure.new(
+          "#{clashes.size} value(s) changed in code and in #{mark} since the last push; nothing was written:\n" \
+          "#{clashes.map { "  #{it}" }.join("\n")}",
+          code: "ERR_CONFLICT", suggestions: [suggest("bin/poetry figma pull", "the designer's edits as proposals"),
+                                              suggest("bin/poetry figma push",
+                                                      "the code's, the edits kept in the file")]
+        )
       end
 
       # --- diff and pull --------------------------------------------------
@@ -598,6 +692,6 @@ Poetry::Core::CLI.command("figma") do |command|
   command.options = Poetry::Figma::CLI.options
   command.examples = ["bin/poetry figma status", "bin/poetry figma bridge", "bin/poetry figma push --dry-run",
                       "bin/poetry figma push button dialog", "bin/poetry figma diff", "bin/poetry figma pull",
-                      "bin/poetry figma capture /orders --user ada@example.com"]
+                      "bin/poetry figma capture /orders --user ada@example.com", "bin/poetry figma sync"]
   command.run = ->(input) { Poetry::Figma::CLI.run(input) }
 end

@@ -194,6 +194,19 @@ the host app" and "status, bridge, push" (2026-12-11):
   trial). In the trial app: the primary color and the Badge radius taken
   in, the next push updated 66 objects, and `diff` found no edit left in
   the file.
+- `sync` goes both ways in one run (Matt's "--sync", 2026-12-13; the
+  plan note's `--sync`): capture, the file's review, then the designer's
+  edits into the app as `pull --apply`, captured again when it took any,
+  then a push, so the file is left with nothing waiting. A value both
+  sides changed since the last push stops it before anything is written,
+  named (`conflicts`, `ERR_CONFLICT`): a variant the designer edited whose
+  hash when built is not its hash in this capture (a component the run did
+  not capture is left alone), and a token the app's overrides and the file
+  both moved (`TokenPull`'s `:conflict`; its `show` formats the value).
+  It never settles one: `pull` and `push` do, by hand. Tried in the trial
+  app: `primary` changed in Figma and in `design-overrides.css` was
+  refused and named, nothing written; changed in Figma alone, a sync took
+  it in and pushed, and `diff` found nothing left. Not an MCP tool yet.
 - The same commands are poetry-agent MCP tools when the bundle holds both
   gems (Matt's "The bridge as MCP tools", 2026-12-12): `figma_status`,
   `figma_push`, `figma_diff`, `figma_pull`, `figma_capture`

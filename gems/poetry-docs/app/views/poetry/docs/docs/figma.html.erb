@@ -172,6 +172,16 @@
         <code>--force</code>. The next push builds the edits from code, and
         the file has nothing left to pull.
       </p>
+      <p>
+        <code>bin/poetry figma sync</code> does both in one run: it takes the
+        designer's edits into your app as <code>pull --apply</code> does,
+        then pushes, so the file holds your changes and theirs with nothing
+        left waiting. A value both sides changed since the last push (a
+        variant edited in Figma that your code also changed, a token your
+        overrides and the file both moved) stops it before anything is
+        written, and it names each one: settle them with <code>pull</code>
+        and <code>push</code>. <code>--dry-run</code> says what it would do.
+      </p>
     <% end %>
     <%= poetry_code_block(code: edits_source, language: "shell", label: "Reading and taking the edits") %>
   </section>
@@ -255,6 +265,7 @@
           <tr><td><code>pull</code></td><td>nothing</td><td>proposals in <code>tmp/poetry-figma/</code></td></tr>
           <tr><td><code>pull --apply</code></td><td>nothing</td><td>the design overrides, <code>figma-overrides.css</code>, its import, <code>config/poetry_components.yml</code></td></tr>
           <tr><td><code>capture</code></td><td>a screen on the Screens page</td><td>the capture in <code>tmp/poetry-figma/screens/</code></td></tr>
+          <tr><td><code>sync</code></td><td>as <code>push</code></td><td>as <code>pull --apply</code>, then as <code>push</code>; nothing when a value changed on both sides</td></tr>
         </tbody>
       </table></div>
     <% end %>

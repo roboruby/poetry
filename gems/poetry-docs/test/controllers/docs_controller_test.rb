@@ -291,6 +291,7 @@ class DocsControllerTest < ActionDispatch::IntegrationTest
     %w[what status setup push edits capture panel agents writes limits].each { |id| assert_select "h2[id=?]", id }
     %w[figma_status figma_push figma_diff figma_pull figma_capture].each { |tool| assert_select "code", text: tool }
     assert_select "td code", text: "pull --apply"
+    assert_select "td code", text: "sync"
 
     get "/figma.md"
 

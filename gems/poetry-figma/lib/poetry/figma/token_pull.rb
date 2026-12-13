@@ -116,6 +116,20 @@ module Poetry
         lines.join("\n")
       end
 
+      # A token's value as the report shows it: a color in hex (with its alpha), a size in px.
+      #
+      # @param value [Hash, Numeric, nil]
+      # @return [String]
+      def show(value)
+        case value
+        when Numeric then "#{format("%g", value.round(2))}px"
+        when Hash
+          hex = "##{value.values_at("r", "g", "b").map { |x| format("%02x", (x * 255).round) }.join}"
+          value.fetch("a", 1.0) < 1.0 ? "#{hex} at #{(value["a"] * 100).round}%" : hex
+        else "nothing"
+        end
+      end
+
       private
 
       def read_changes
@@ -217,16 +231,6 @@ module Poetry
         text = "#{change.name}#{mode}"
         text += ": #{show(change.from)} -> #{show(change.to)}" if change.from || change.to
         change.note ? "#{text} (#{change.note})" : text
-      end
-
-      def show(value)
-        case value
-        when Numeric then "#{format("%g", value.round(2))}px"
-        when Hash
-          hex = "##{value.values_at("r", "g", "b").map { |x| format("%02x", (x * 255).round) }.join}"
-          value.fetch("a", 1.0) < 1.0 ? "#{hex} at #{(value["a"] * 100).round}%" : hex
-        else "nothing"
-        end
       end
 
       # The importer's verdict on the pairs the file's edits touch: failing

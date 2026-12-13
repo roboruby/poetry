@@ -89,6 +89,25 @@ class CliTest < Minitest::Test
     end
   end
 
+  # A sync stops on a variant the designer edited that code has changed since the last push (its hash when built is
+  # not its hash now); one code left alone, or a component the run did not capture, goes through (Matt's "--sync").
+  def test_a_sync_stops_on_a_variant_both_sides_changed
+    plan = plan("poetry/ui/badge" => { "default" => "new", "outline" => "same" })
+    review = { "tokens" => { "variables" => [] },
+               "components" => [{ "id" => "poetry/ui/badge", "edited" => [{ "key" => "default", "hash" => "old" },
+                                                                          { "key" => "outline", "hash" => "same" }] },
+                                { "id" => "poetry/ui/card", "edited" => [{ "key" => "default", "hash" => "x" }] }] }
+
+    assert_equal ["poetry/ui/badge · default: edited in the file, and changed in code since the last push"],
+                 CLI.conflicts(review, plan, nil)
+  end
+
+  def test_sync_needs_the_bridge
+    error = assert_raises(Poetry::Core::CLI::Failure) { CLI.run("action" => "sync", "port" => 1, "name" => "x") }
+
+    assert_match(/no bridge answers on port 1/, error.message)
+  end
+
   def test_the_apps_entry_is_compiled_with_each_preview_as_a_source
     css = Poetry::Figma::HostStylesheet.entry_css("/app/app/assets/tailwind/application.css",
                                                   ["/gems/ui/button/preview.rb"])
