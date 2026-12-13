@@ -108,6 +108,36 @@ class CliTest < Minitest::Test
     assert_match(/no bridge answers on port 1/, error.message)
   end
 
+  def sized(values)
+    { "theme" => "robosite", "mode" => "light", "components" => [],
+      "collections" => [{ "name" => "Poetry size",
+                          "variables" => values.map { |id, px| { "id" => id, "values" => { "default" => px } } } }] }
+  end
+
+  # A push of named components carries only the sizes they use: the variables it lacks are not changes, and the
+  # ones it carries are compared one by one (Matt's "Fix the partial-push variables", 2026-12-13).
+  def test_a_push_of_some_components_sets_only_the_variables_that_changed
+    full = Poetry::Figma::PlanDiff.record(sized("size/spacing/1" => 4, "size/spacing/2" => 8, "size/radius-md" => 6))
+
+    refute_predicate Poetry::Figma::PlanDiff.new(full, sized("size/spacing/2" => 8)), :variables_changed?
+    changed = Poetry::Figma::PlanDiff.new(full, sized("size/spacing/2" => 8, "size/radius-md" => 10))
+
+    assert_equal ["size/radius-md"], changed.changed_variables
+    record = Poetry::Figma::PlanDiff.record(sized("size/radius-md" => 10), full)
+
+    assert_equal %w[size/spacing/1 size/spacing/2 size/radius-md], record["variables"].keys
+    assert_predicate Poetry::Figma::PlanDiff.new(full.merge("variables" => "0123abcd"), sized({})), :variables_changed?
+  end
+
+  def test_the_library_keeps_the_variables_a_push_of_some_components_left_out
+    library = Poetry::Figma::PlanDiff.merge(sized("size/spacing/1" => 4, "size/radius-md" => 6),
+                                            sized("size/radius-md" => 10, "size/spacing/3" => 12))
+    variables = library["collections"].first["variables"]
+
+    assert_equal(%w[size/spacing/1 size/radius-md size/spacing/3], variables.map { it["id"] })
+    assert_equal 10, variables[1].dig("values", "default")
+  end
+
   def test_the_apps_entry_is_compiled_with_each_preview_as_a_source
     css = Poetry::Figma::HostStylesheet.entry_css("/app/app/assets/tailwind/application.css",
                                                   ["/gems/ui/button/preview.rb"])

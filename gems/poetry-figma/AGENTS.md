@@ -225,8 +225,18 @@ the host app" and "status, bridge, push" (2026-12-11):
   the app's files, marked destructive. Tried through the trial app's MCP
   server: the five listed after poetry-agent's own, `figma_status`
   answered, and a dry-run push of Badge started, ran and was read back.
-  A push of named components says it would set the variables though none
-  changed: its size collection holds only those components' sizes.
+  A push of named components said it would set the variables though none
+  changed: its size collection holds only those components' sizes, and the
+  record kept one digest of them all. The record now keeps each variable's
+  values by id, merged over the last push's as components are, and a push
+  sets only the ones it carries whose values differ, named in a dry run
+  (`changed_variables`; Matt's "Fix the partial-push variables",
+  2026-12-13). The library a pull and a capture read keeps every
+  collection's variables the same way (`PlanDiff.collections`): it had
+  taken a partial push's collections whole, losing the sizes of the
+  components left out. A record from before keeps one digest and reads as
+  changed once. In the trial app a dry run of Badge alone now leaves the
+  variables as they are.
 - In host mode the capture renders the app's previews (ViewComponent's
   route, no layout), compiles the app's own Tailwind entry with Poetry's
   previews as sources (`HostStylesheet`: an app's build lacks the classes

@@ -191,9 +191,20 @@ module Poetry
         end
         text = [captured, "Dry run: Figma was not touched. A push to #{mark}, #{since}, would:", *lines,
                 "  leave   #{diff.unchanged} components as they are",
-                "  #{diff.variables_changed? ? "set the variables" : "leave the variables as they are"}"].join("\n")
+                "  #{variables_line(diff)}"].join("\n")
         result("figma push", text, "dry_run" => true, "library" => mark, "changes" => diff.changes,
-                                   "unchanged" => diff.unchanged, "variables" => diff.variables_changed?)
+                                   "unchanged" => diff.unchanged, "variables" => diff.changed_variables)
+      end
+
+      # What the push would do to the variables: the ones it would set, by name, a few at most.
+      def variables_line(diff)
+        return "leave the variables as they are" unless diff.variables_changed?
+
+        changed = diff.changed_variables
+        return "set the variables" if changed.empty?
+
+        shown = changed.first(5).join(", ")
+        "set #{changed.size} variable(s): #{shown}#{", ..." if changed.size > 5}"
       end
 
       def push_answer(captured, report, goal, mark)
