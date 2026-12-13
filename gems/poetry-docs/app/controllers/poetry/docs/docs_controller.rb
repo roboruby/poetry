@@ -76,6 +76,9 @@ module Poetry
       def mcp
       end
 
+      def figma
+      end
+
       # The WebMCP guide carries a live GET tool: search_docs (a declarative
       # form an agent may autosubmit) answers with catalog matches.
       def webmcp
@@ -248,6 +251,7 @@ module Poetry
         when "stable_ids" then DocsMarkdown.stable_ids(guide_entry("stable-ids"))
         when "data_table" then DocsMarkdown.data_table(guide_entry("data-table"))
         when "cli" then DocsMarkdown.cli(guide_entry("cli"))
+        when "figma" then DocsMarkdown.figma(guide_entry("figma"))
         when "mcp" then DocsMarkdown.mcp(guide_entry("mcp-server"))
         when "webmcp" then DocsMarkdown.webmcp(guide_entry("webmcp"))
         when "agui" then DocsMarkdown.agui(guide_entry("ag-ui"))

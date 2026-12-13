@@ -283,6 +283,21 @@ class DocsControllerTest < ActionDispatch::IntegrationTest
     assert_includes response.body, "`bin/poetry manifest --json`"
   end
 
+  test "the Figma guide covers the commands, the designer's panel and the MCP tools" do
+    get "/figma"
+
+    assert_response :success
+    assert_select "h1", text: "Figma"
+    %w[what status setup push edits capture panel agents writes limits].each { |id| assert_select "h2[id=?]", id }
+    %w[figma_status figma_push figma_diff figma_pull figma_capture].each { |tool| assert_select "code", text: tool }
+    assert_select "td code", text: "pull --apply"
+
+    get "/figma.md"
+
+    assert_response :success
+    assert_includes response.body, "`pull --apply` takes them in"
+  end
+
   test "the installation guide documents the upgrade path and the ownership tiers" do
     get "/installation"
 

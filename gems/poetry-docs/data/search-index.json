@@ -1740,6 +1740,72 @@
     "path": "/mcp-apps#try"
   },
   {
+    "title": "Figma",
+    "page": "Figma",
+    "section": "docs",
+    "path": "/figma"
+  },
+  {
+    "title": "What reaches Figma",
+    "page": "Figma",
+    "section": "docs",
+    "path": "/figma#what"
+  },
+  {
+    "title": "Where it stands",
+    "page": "Figma",
+    "section": "docs",
+    "path": "/figma#status"
+  },
+  {
+    "title": "Setting up",
+    "page": "Figma",
+    "section": "docs",
+    "path": "/figma#setup"
+  },
+  {
+    "title": "Pushing the library",
+    "page": "Figma",
+    "section": "docs",
+    "path": "/figma#push"
+  },
+  {
+    "title": "A designer's edits",
+    "page": "Figma",
+    "section": "docs",
+    "path": "/figma#edits"
+  },
+  {
+    "title": "Pages as screens",
+    "page": "Figma",
+    "section": "docs",
+    "path": "/figma#capture"
+  },
+  {
+    "title": "The designer's panel",
+    "page": "Figma",
+    "section": "docs",
+    "path": "/figma#panel"
+  },
+  {
+    "title": "For agents",
+    "page": "Figma",
+    "section": "docs",
+    "path": "/figma#agents"
+  },
+  {
+    "title": "What each command writes",
+    "page": "Figma",
+    "section": "docs",
+    "path": "/figma#writes"
+  },
+  {
+    "title": "Limits",
+    "page": "Figma",
+    "section": "docs",
+    "path": "/figma#limits"
+  },
+  {
     "title": "Accordion",
     "page": "Accordion",
     "section": "components",

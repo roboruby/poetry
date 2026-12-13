@@ -179,7 +179,12 @@ module Poetry
                   description: "Your screens inside Claude's chat: serve Poetry-rendered documents " \
                            "as the ui:// resources of your app's own MCP server, answer tool calls " \
                            "with server-rendered fragments the page applies by region, and let the " \
-                           "page call your tools, post to the chat and follow the host's theme.")
+                           "page call your tools, post to the chat and follow the host's theme."),
+        Entry.new(slug: "figma", title: "Figma", section: "docs", icon: :"pen-tool",
+                  description: "Your app's components in Figma as real component sets and variables, " \
+                           "and a designer's work back as token edits, overrides and ERB: " \
+                           "bin/poetry figma and the MCP tools for the developer, the plugin's panel " \
+                           "for the designer.")
       ].freeze
 
       # The interaction demos are the one hand-curated section: full-page
@@ -291,7 +296,7 @@ module Poetry
           "Community" => %w[community community-items community-updates community-publishing],
           "Advanced" => %w[accessibility forms uploads pagination data-table deferred optimistic-forms caching stable-ids
                            engines
-                           herb],
+                           herb figma],
           "AI Native" => %w[mcp-server cli webmcp agent-skills recipes ag-ui a2ui mcp-apps page-agent]
         }.freeze
 

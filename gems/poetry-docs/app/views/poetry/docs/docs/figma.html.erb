@@ -1,0 +1,283 @@
+<% content_for :title, "Figma" %>
+<% content_for :breadcrumb do %>
+  <%= poetry_breadcrumb do |crumb| %>
+    <% crumb.with_item("Docs", href: introduction_path) %>
+    <% crumb.with_item("Figma") %>
+  <% end %>
+<% end %>
+<%
+  # Heredocs live inside ONE scriptlet tag; keep ERB delimiters out of them.
+  gemfile_source = <<~CODE
+    # Gemfile: the gem from Poetry's repository, at the tag your other Poetry gems are at
+    gem "poetry-figma", github: "roboruby/poetry", tag: "vX.Y.Z", glob: "gems/poetry-figma/*.gemspec"
+
+    group :development, :test do
+      gem "cuprite" # Chrome, for reading your components as the browser draws them
+    end
+  CODE
+  plugin_source = <<~CODE
+    cd "$(bundle show poetry-figma)/plugin"
+    npm install
+    npm run build
+    # then, in Figma's desktop app: Plugins > Development > Import plugin from manifest...
+    # and choose plugin/manifest.json in that folder
+  CODE
+  first_source = <<~CODE
+    bin/poetry figma bridge             # start the bridge the plugin talks to (in the background)
+    bin/poetry figma status             # the files the plugin is open in, and the library each holds
+    bin/poetry figma push --dry-run     # what a push would add or rebuild; Figma is not touched
+    bin/poetry figma push               # your library into Figma
+    bin/poetry figma push --mode dark   # its dark mode, into a file of its own
+  CODE
+  push_source = <<~CODE
+    $ bin/poetry figma push button badge
+    Captured 2 components (201 variants) in 182 s.
+    Applied to orders·light: 0 created, 66 updated, 288 unchanged, 0 removed.
+    2 edit(s) in the file wait to be pulled.
+  CODE
+  edits_source = <<~CODE
+    $ bin/poetry figma diff
+    In orders·light: 1 token edit(s), 1 edited variant(s), 0 new variable(s); 0 text pair(s) fail AA.
+      token primary (light): #171717 -> #1f59d9
+      Badge · variant=default: corner radius radius-md → 2
+
+    $ bin/poetry figma pull --apply --dry-run
+    Dry run: nothing was written. It would:
+      create  app/assets/tailwind/poetry/design-overrides.css
+      create  app/assets/tailwind/figma-overrides.css
+      update  app/assets/tailwind/application.css
+      update  config/poetry_components.yml
+  CODE
+  capture_source = <<~CODE
+    bin/poetry figma capture /orders                              # a page as the browser draws it
+    bin/poetry figma capture /orders --user ada@example.com       # signed in as one of your users
+    bin/poetry figma capture /orders --width 390                  # at a phone's width
+  CODE
+%>
+
+<div class="flex flex-col gap-8">
+  <header class="flex flex-col gap-3">
+    <h1 class="text-4xl font-semibold tracking-tight">Figma</h1>
+    <p class="max-w-2xl text-lg text-muted-foreground">
+      Your app's Poetry components in Figma, as real component sets with
+      properties and variables, and a designer's work back as code: token
+      edits, overrides and <code>poetry_*</code> ERB. The developer works
+      from <code>bin/poetry figma</code>, or an agent through the MCP
+      server; the designer works from the Poetry plugin's panel.
+    </p>
+  </header>
+
+  <section class="flex flex-col gap-4">
+    <%= poetry_typeset(preset: "docs", class: "max-w-2xl") do %>
+      <h2 id="what">What reaches Figma</h2>
+      <p>
+        A push reads your components as Chrome draws them in your own app,
+        with your stylesheet, theme and overrides, and builds each one in
+        Figma: one variant per combination of its style axes and states,
+        its text and slots as properties, its colors and sizes bound to
+        variables named after your tokens. Figma's picture of a variant is
+        within about one percent of the browser's (the median share of
+        pixels that differ, measured over nineteen libraries). Each file
+        holds one library in one color mode.
+      </p>
+      <p>
+        Nothing a designer changes in Figma is lost to a push: a component
+        they edited is kept as they left it and reported as waiting to be
+        pulled, and a pull turns their edits into code you review.
+      </p>
+    <% end %>
+  </section>
+
+  <section class="flex flex-col gap-4">
+    <%= poetry_typeset(preset: "docs", class: "max-w-2xl") do %>
+      <h2 id="status">Where it stands</h2>
+      <p>
+        The <code>poetry-figma</code> gem comes from Poetry's repository and
+        is not on RubyGems yet, and the plugin is not on Figma Community
+        yet: you build it and import it as a development plugin. Figma's
+        free Starter plan is enough. Code Connect and Dev Mode's code
+        generation, which need a paid seat, are not used.
+      </p>
+    <% end %>
+  </section>
+
+  <section class="flex flex-col gap-4">
+    <%= poetry_typeset(preset: "docs", class: "max-w-2xl") do %>
+      <h2 id="setup">Setting up</h2>
+      <p>
+        Add the gem, with cuprite and Chrome for the capture, and build the
+        plugin once. The capture and every file it writes stay under your
+        app's <code>tmp/poetry-figma/</code>.
+      </p>
+    <% end %>
+    <%= poetry_code_block(code: gemfile_source, language: "ruby", label: "Gemfile") %>
+    <%= poetry_code_block(code: plugin_source, language: "shell", label: "The plugin") %>
+    <%= poetry_typeset(preset: "docs", class: "max-w-2xl") do %>
+      <p>
+        In a Figma file, run Poetry from Plugins &gt; Development. The plugin
+        talks to a bridge on your machine, which <code>bin/poetry figma</code>
+        starts and stops.
+      </p>
+    <% end %>
+    <%= poetry_code_block(code: first_source, language: "shell", label: "A first push") %>
+  </section>
+
+  <section class="flex flex-col gap-4">
+    <%= poetry_typeset(preset: "docs", class: "max-w-2xl") do %>
+      <h2 id="push">Pushing the library</h2>
+      <p>
+        <code>bin/poetry figma push</code> renders every component's
+        previews inside your app, through its own <code>bin/rails</code>,
+        reads them in Chrome, compiles them and applies the result to the
+        file that holds your library. The library is named after your app's
+        folder (<code>--name</code> changes it) and its mode
+        (<code>--mode dark</code>); a first push goes into the one open file
+        that holds no library and marks it. Name components to push only
+        those. A whole library takes a while, tens of minutes, so push the
+        components you changed.
+      </p>
+      <p>
+        <code>--dry-run</code> captures and compiles, then names each
+        component the push would add or rebuild against the last push, and
+        leaves Figma alone. The capture runs in your app's test environment
+        unless <code>RAILS_ENV</code> says otherwise: in development each
+        preview took about thirty-five times as long.
+      </p>
+    <% end %>
+    <%= poetry_code_block(code: push_source, language: "shell", label: "A push of two components") %>
+  </section>
+
+  <section class="flex flex-col gap-4">
+    <%= poetry_typeset(preset: "docs", class: "max-w-2xl") do %>
+      <h2 id="edits">A designer's edits</h2>
+      <p>
+        <code>bin/poetry figma diff</code> lists what a designer changed in
+        the library's file since the last push: token values, edited
+        variants, new variables, and any text pair that no longer meets
+        WCAG AA. It writes nothing.
+      </p>
+      <p>
+        <code>bin/poetry figma pull</code> turns the edits into proposals
+        under <code>tmp/poetry-figma/</code> and changes nothing in your app:
+        a token file for <code>poetry:figma:import</code>, the component
+        edits as override rules with their declarations, and change requests
+        for what a theme cannot carry (a layer added or removed).
+        <code>--apply</code> takes them in: the token edits through the
+        importer, which holds every pair to AA (<code>--force</code> ships
+        failing ones), the rules as <code>app/assets/tailwind/figma-overrides.css</code>,
+        imported once after your theme, and each rule declared under
+        <code>overrides:</code> in <code>config/poetry_components.yml</code>.
+        If you changed that overrides file since a pull last wrote it, the
+        pull refuses before writing anything, unless you pass
+        <code>--force</code>. The next push builds the edits from code, and
+        the file has nothing left to pull.
+      </p>
+    <% end %>
+    <%= poetry_code_block(code: edits_source, language: "shell", label: "Reading and taking the edits") %>
+  </section>
+
+  <section class="flex flex-col gap-4">
+    <%= poetry_typeset(preset: "docs", class: "max-w-2xl") do %>
+      <h2 id="capture">Pages as screens</h2>
+      <p>
+        <code>bin/poetry figma capture /orders</code> reads a page of your
+        running app in development, with its own data, and places it on the
+        file's Screens page as instances of your library, laid out as the
+        browser drew it. <code>--user</code> signs one of your users in, by id
+        or email, the way your system tests do. Push the library first: a
+        screen is built from its components.
+      </p>
+    <% end %>
+    <%= poetry_code_block(code: capture_source, language: "shell", label: "Capturing a page") %>
+  </section>
+
+  <section class="flex flex-col gap-4">
+    <%= poetry_typeset(preset: "docs", class: "max-w-2xl") do %>
+      <h2 id="panel">The designer's panel</h2>
+      <p>The Poetry plugin's panel is the designer's way in. It needs no terminal.</p>
+      <ul>
+        <li>
+          <strong>Review.</strong> Check for changes lists what the designer
+          changed since Poetry last built the file. Send to developer hands it
+          to the developer's bridge; Copy review copies it as a file to send.
+        </li>
+        <li>
+          <strong>Library.</strong> Sync brings the file's components up to a
+          library plan: one the developer shared as a file
+          (<code>tmp/poetry-figma/&lt;library&gt;.plan.json</code>), or the one
+          their bridge has. The designer's own edits are kept, as on a push.
+        </li>
+        <li>
+          <strong>Screens.</strong> Import places a screen the developer
+          captured, from a file or from their bridge.
+        </li>
+        <li>
+          <strong>Export.</strong> Export selection writes the selected frame
+          as <code>poetry_*</code> ERB, to copy. Poetry's own ERB writer does
+          it, running in the panel as Ruby compiled to WebAssembly: the panel
+          downloads Ruby the first time, a few megabytes from jsDelivr, and
+          the browser keeps it. Nothing of the design leaves the machine.
+        </li>
+      </ul>
+    <% end %>
+  </section>
+
+  <section class="flex flex-col gap-4">
+    <%= poetry_typeset(preset: "docs", class: "max-w-2xl") do %>
+      <h2 id="agents">For agents</h2>
+      <p>
+        With <code>poetry-agent</code> in the same bundle, its
+        <%= link_to "MCP server", mcp_path %> carries the same work as tools:
+        <code>figma_status</code>, <code>figma_push</code>,
+        <code>figma_diff</code>, <code>figma_pull</code> and
+        <code>figma_capture</code>. A push takes minutes, longer than some
+        clients wait for one tool call, so <code>figma_push</code> starts it
+        and answers at once, and <code>figma_status</code> says when it is
+        done and what it did. <code>figma_pull</code> with
+        <code>apply</code> is the one tool that writes your app's files.
+      </p>
+    <% end %>
+  </section>
+
+  <section class="flex flex-col gap-4">
+    <%= poetry_typeset(preset: "docs", class: "max-w-3xl") do %>
+      <h2 id="writes">What each command writes</h2>
+      <div class="overflow-x-auto"><table class="min-w-[40rem]">
+        <thead>
+          <tr><th>Command</th><th>In Figma</th><th>In your app</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>status</code></td><td>nothing</td><td>nothing</td></tr>
+          <tr><td><code>bridge</code></td><td>nothing</td><td>its pid and log in <code>tmp/poetry-figma/</code></td></tr>
+          <tr><td><code>push</code></td><td>the library's components, variables and text styles</td><td>the capture and a record of the push in <code>tmp/poetry-figma/</code></td></tr>
+          <tr><td><code>push --dry-run</code></td><td>nothing</td><td>the capture in <code>tmp/poetry-figma/</code></td></tr>
+          <tr><td><code>diff</code></td><td>nothing</td><td>the review in <code>tmp/poetry-figma/</code></td></tr>
+          <tr><td><code>pull</code></td><td>nothing</td><td>proposals in <code>tmp/poetry-figma/</code></td></tr>
+          <tr><td><code>pull --apply</code></td><td>nothing</td><td>the design overrides, <code>figma-overrides.css</code>, its import, <code>config/poetry_components.yml</code></td></tr>
+          <tr><td><code>capture</code></td><td>a screen on the Screens page</td><td>the capture in <code>tmp/poetry-figma/screens/</code></td></tr>
+        </tbody>
+      </table></div>
+    <% end %>
+  </section>
+
+  <section class="flex flex-col gap-4">
+    <%= poetry_typeset(preset: "docs", class: "max-w-2xl") do %>
+      <h2 id="limits">Limits</h2>
+      <ul>
+        <li>
+          Figma draws text its own way, so glyphs differ slightly from the
+          browser's, and it rounds a label's width up to a whole pixel, so a
+          hugging button can be a pixel wider.
+        </li>
+        <li>
+          Starter allows one variable mode per collection, so each theme and
+          mode is a file of its own.
+        </li>
+        <li>
+          A Community copy of a file does not update itself, and the plugin
+          has no update channel yet: sync from a plan your developer shares.
+        </li>
+      </ul>
+    <% end %>
+  </section>
+</div>

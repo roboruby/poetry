@@ -217,6 +217,23 @@ module Poetry
           MD
         end
 
+        # The Figma page's mirror.
+        def figma(entry)
+          <<~MD
+            #{header(entry)}
+
+            Add `gem "poetry-figma", github: "roboruby/poetry", tag: "vX.Y.Z", glob: "gems/poetry-figma/*.gemspec"` with `cuprite` (Chrome) in development and test; neither the gem nor the plugin is published yet. Build the plugin once (`npm install && npm run build` in the gem's `plugin/`) and import `plugin/manifest.json` in Figma's desktop app (Plugins > Development > Import plugin from manifest). Figma's Starter plan is enough; each file holds one library in one color mode.
+
+            `bin/poetry figma bridge` starts the bridge the plugin talks to; `status` lists the files the plugin is open in and the library each holds. `push` renders your components' previews inside your app with its own stylesheet, reads them in Chrome and applies them to the file marked for your library (named after the app's folder, or `--name`; `--mode dark` for dark), or to the one open file with no library. Name components to push only those; `--dry-run` names what would be added or rebuilt and leaves Figma alone. A designer's edits are kept by a push and reported as waiting.
+
+            `diff` lists a designer's edits (tokens, edited variants, new variables, text pairs failing AA) and writes nothing. `pull` writes proposals under `tmp/poetry-figma/` (a token file for `poetry:figma:import`, override rules with their declarations, change requests). `pull --apply` takes them in: the tokens through the importer (AA held; `--force` ships failing pairs), the rules as `app/assets/tailwind/figma-overrides.css` imported after the theme, each declared under `overrides:` in `config/poetry_components.yml`; an overrides file you changed since the last pull is refused unless `--force`. `capture /orders` places a page of the running app on the file's Screens page as instances (`--user` signs a user in, `--width` sets the width).
+
+            The plugin's panel is the designer's way in: Review (Check for changes, Send to developer, Copy review), Sync library and Import screen (from a plan file the developer shared, or from their bridge), and Export selection, which writes the selected frame as `poetry_*` ERB with Poetry's own writer running in the panel as Ruby compiled to WebAssembly (downloaded once from jsDelivr; nothing of the design leaves the machine).
+
+            With `poetry-agent` in the bundle its MCP server carries the same work: `figma_status`, `figma_push` (started in the background; `figma_status` reports it), `figma_diff`, `figma_pull` (with `apply`, the one tool that writes the app's files) and `figma_capture`. Everything else a command writes stays under `tmp/poetry-figma/`.
+          MD
+        end
+
         def mcp(entry)
           <<~MD
             #{header(entry)}
