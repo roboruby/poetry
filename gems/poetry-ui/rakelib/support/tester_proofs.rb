@@ -875,9 +875,11 @@ class PoetryTesterProofs
   # Visits a preview and waits for the network to go idle: data-poetry-ready
   # flips when Stimulus boots, but the compiled stylesheet can still be in
   # flight, and a click aimed at pre-CSS geometry lands outside the settled
-  # layout (Cuprite hit-tests the real point).
+  # layout (Cuprite hit-tests the real point). Ferrum 1.0 names the wait
+  # wait_idle; before it, wait_for_idle (Cuprite 1.0 dropped its own).
   def visit(url)
     poetry_ui_visit_preview(@session, url)
-    @session.driver.wait_for_network_idle
+    network = @session.driver.browser.network
+    network.respond_to?(:wait_idle) ? network.wait_idle : network.wait_for_idle
   end
 end
