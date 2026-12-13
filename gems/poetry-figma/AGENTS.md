@@ -206,21 +206,23 @@ the host app" and "status, bridge, push" (2026-12-11):
   It never settles one: `pull` and `push` do, by hand. Tried in the trial
   app: `primary` changed in Figma and in `design-overrides.css` was
   refused and named, nothing written; changed in Figma alone, a sync took
-  it in and pushed, and `diff` found nothing left. Not an MCP tool yet.
+  it in and pushed, and `diff` found nothing left. Its MCP tool is
+  `figma_sync` (below).
 - The same commands are poetry-agent MCP tools when the bundle holds both
   gems (Matt's "The bridge as MCP tools", 2026-12-12): `figma_status`,
-  `figma_push`, `figma_diff`, `figma_pull`, `figma_capture`
+  `figma_push`, `figma_diff`, `figma_pull`, `figma_capture`, `figma_sync`
   (`Poetry::Figma::Tools`, registered by `poetry/figma/mcp`, which
   poetry-agent's `MCP::EXTENSIONS` names). They answer with the command
   line's text; a refusal is a tool error with its suggestions. Every one
   is open world (Figma is outside the app). `figma_push` starts `bin/poetry
   figma push` in the background (a Ruby of its own, `-rbundler/setup`,
   the app's Gemfile) and answers at once ("Start, then poll"): its pid and
-  start in `push.job.json`, its answer in `push.result.json`, which
+  start in `job.json`, its answer in `job.result.json`, which
   `figma_status` reads (runs, is done, failed, or stopped with no answer,
-  pointing at `push.log`); a second push waits for the first.
-  `figma_pull` takes `apply` ("Allow apply"), the one tool that writes the
-  app's files, marked destructive. Tried through the trial app's MCP
+  pointing at `job.log`); `figma_sync` starts `sync` the same way (Matt's
+  "sync as an MCP tool", 2026-12-13), and one job waits for the other.
+  `figma_pull` takes `apply` ("Allow apply"); it and `figma_sync` write
+  the app's files, marked destructive. Tried through the trial app's MCP
   server: the five listed after poetry-agent's own, `figma_status`
   answered, and a dry-run push of Badge started, ran and was read back.
   A push of named components says it would set the variables though none

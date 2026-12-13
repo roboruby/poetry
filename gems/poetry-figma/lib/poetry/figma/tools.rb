@@ -15,15 +15,18 @@ module Poetry
     # A push takes minutes, longer than some clients wait for a tool, so
     # figma_push starts it in the background and answers at once, and
     # figma_status says when it is done and what it did (Matt's "Start, then
-    # poll"). figma_pull takes the proposals into the app when asked (Matt's
-    # "Allow apply"): the one tool here that writes the app's files.
+    # poll"); figma_sync, a capture or two and a push, runs the same way
+    # (Matt's "sync as an MCP tool", 2026-12-13), one job at a time.
+    # figma_pull takes the proposals into the app when asked (Matt's "Allow
+    # apply"), and figma_sync takes the edits in: the two tools that write the
+    # app's files.
     module Tools
       # Figma is outside the app, so every tool is open world. These read.
       LOOKS = { "readOnlyHint" => true, "destructiveHint" => false, "idempotentHint" => true,
                 "openWorldHint" => true }.freeze
       # A push rebuilds the file's components, a capture places a screen: they change the Figma file, not the app.
       CHANGES = LOOKS.merge("readOnlyHint" => false).freeze
-      # A pull with apply writes the app's files over what a pull wrote before.
+      # A pull with apply, or a sync, writes the app's files over what a pull wrote before.
       WRITES = CHANGES.merge("destructiveHint" => true).freeze
       # The options every tool takes: which of the app's libraries.
       LIBRARY = {
@@ -34,8 +37,8 @@ module Poetry
       DEFINITIONS = [
         { "name" => "figma_status",
           "description" => "What the Figma bridge sees: whether it runs, the files the Poetry plugin is open in " \
-                           "and the library each holds, this app's last push, and the push figma_push started " \
-                           "(running, done or failed, with what it did).",
+                           "and the library each holds, this app's last push, and the push or sync figma_push " \
+                           "or figma_sync started (running, done or failed, with what it did).",
           "inputSchema" => { "type" => "object", "properties" => LIBRARY },
           "annotations" => LOOKS },
         { "name" => "figma_push",
@@ -77,9 +80,23 @@ module Poetry
             "user" => { "type" => "string", "description" => "sign this user in: an id or an email" },
             "width" => { "type" => "integer", "description" => "the page's width in pixels (default 1440)" }
           ), "required" => ["path"] },
-          "annotations" => CHANGES }
+          "annotations" => CHANGES },
+        { "name" => "figma_sync",
+          "description" => "Both ways in one run: designers' edits in this app's Figma file into the app (as " \
+                           "figma_pull with apply), then the library, with them, into the file (as figma_push). " \
+                           "A value both sides changed since the last push stops it before anything is written, " \
+                           "named; settle it with figma_pull or figma_push. It takes minutes: this starts it and " \
+                           "answers at once; call figma_status to see when it is done and what it did. dry_run " \
+                           "says what it would do and writes nothing.",
+          "inputSchema" => { "type" => "object", "properties" => LIBRARY.merge(
+            "components" => { "type" => "array", "items" => { "type" => "string" },
+                              "description" => "only these components (button, dialog); default: all" },
+            "dry_run" => { "type" => "boolean", "description" => "say what it would do, write nothing" }
+          ) },
+          "annotations" => WRITES }
       ].freeze
-      # The push started in the background: `bin/poetry figma push` run whole, its answer kept for figma_status.
+      # The job started in the background: `bin/poetry figma push` or `sync` run whole, its answer kept for
+      # figma_status.
       RUNNER = <<~RUBY
         require "json"
         require "stringio"
@@ -105,7 +122,8 @@ module Poetry
       def call(name, arguments)
         case name
         when "figma_status" then [CLI.run(input_of(arguments, "status")).text, *job_lines].join("\n")
-        when "figma_push" then start_push(arguments)
+        when "figma_push" then start_job("push", arguments)
+        when "figma_sync" then start_job("sync", arguments)
         when "figma_diff" then CLI.run(input_of(arguments, "diff")).text
         when "figma_pull" then CLI.run(input_of(arguments, "pull")).text
         when "figma_capture" then CLI.run(input_of(arguments, "capture")).text
@@ -128,24 +146,24 @@ module Poetry
           "user" => arguments["user"], "width" => arguments["width"], "port" => arguments["port"] }.compact
       end
 
-      # Starts `bin/poetry figma push` in the background, in the app, unless one still runs.
-      def start_push(arguments)
+      # Starts `bin/poetry figma push` or `sync` in the background, in the app, unless a job still runs.
+      def start_job(action, arguments)
         job = read(job_file)
         if job && running?(job["pid"]) && !File.exist?(result_file)
-          raise Error, "a push started at #{job["started"]} still runs (pid #{job["pid"]}); figma_status says when " \
-                       "it is done"
+          raise Error, "#{job["line"]}, started at #{job["started"]}, still runs (pid #{job["pid"]}); " \
+                       "figma_status says when it is done"
         end
 
         FileUtils.rm_f(result_file)
-        words = ["figma", "push", *Array(arguments["components"]), *flags(arguments)]
+        words = ["figma", action, *Array(arguments["components"]), *flags(arguments)]
         env = { "POETRY_FIGMA_RESULT" => result_file, "BUNDLE_GEMFILE" => File.join(CLI.root, "Gemfile") }
         pid = Process.spawn(env, RbConfig.ruby, "-rbundler/setup", "-e", RUNNER, *words,
                             chdir: CLI.root, %i[out err] => [log_file, "w"], pgroup: true)
         Process.detach(pid)
         line = "bin/poetry #{words.join(" ")}"
         File.write(job_file, JSON.generate("pid" => pid, "started" => Time.now.utc.iso8601, "line" => line))
-        "Started #{line} (pid #{pid}). A push takes minutes: call figma_status to see when it is done and what " \
-          "it did."
+        "Started #{line} (pid #{pid}). It takes minutes: call figma_status to see when it is done and what it " \
+          "did."
       end
 
       def flags(arguments)
@@ -156,7 +174,7 @@ module Poetry
         words
       end
 
-      # The push figma_push started: running, done, or stopped with no answer.
+      # The job figma_push or figma_sync started: running, done, or stopped with no answer.
       #
       # @return [Array<String>]
       def job_lines
@@ -166,12 +184,13 @@ module Poetry
         result = read(result_file)
         if result && result["finished"].to_s >= job["started"].to_s
           verdict = result["exit"].to_i.zero? ? "is done" : "failed"
-          ["", "The push started at #{job["started"]} (#{job["line"]}) #{verdict}, at #{result["finished"]}:",
+          ["", "#{job["line"]}, started at #{job["started"]}, #{verdict}, at #{result["finished"]}:",
            result["text"].to_s.strip]
         elsif running?(job["pid"])
-          ["", "A push runs: #{job["line"]}, started at #{job["started"]} (pid #{job["pid"]})."]
+          ["", "Running: #{job["line"]}, started at #{job["started"]} (pid #{job["pid"]})."]
         else
-          ["", "The push started at #{job["started"]} stopped with no answer; its log: #{CLI.relative(log_file)}"]
+          ["", "#{job["line"]}, started at #{job["started"]}, stopped with no answer; its log: " \
+               "#{CLI.relative(log_file)}"]
         end
       end
 
@@ -185,11 +204,11 @@ module Poetry
         File.exist?(path) ? JSON.parse(File.read(path, encoding: "UTF-8")) : nil
       end
 
-      def job_file = File.join(CLI.home_dir, "push.job.json")
+      def job_file = File.join(CLI.home_dir, "job.json")
 
-      def result_file = File.join(CLI.home_dir, "push.result.json")
+      def result_file = File.join(CLI.home_dir, "job.result.json")
 
-      def log_file = File.join(CLI.home_dir, "push.log")
+      def log_file = File.join(CLI.home_dir, "job.log")
     end
   end
 end

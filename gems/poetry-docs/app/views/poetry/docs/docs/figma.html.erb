@@ -239,12 +239,13 @@
         With <code>poetry-agent</code> in the same bundle, its
         <%= link_to "MCP server", mcp_path %> carries the same work as tools:
         <code>figma_status</code>, <code>figma_push</code>,
-        <code>figma_diff</code>, <code>figma_pull</code> and
-        <code>figma_capture</code>. A push takes minutes, longer than some
-        clients wait for one tool call, so <code>figma_push</code> starts it
-        and answers at once, and <code>figma_status</code> says when it is
-        done and what it did. <code>figma_pull</code> with
-        <code>apply</code> is the one tool that writes your app's files.
+        <code>figma_diff</code>, <code>figma_pull</code>,
+        <code>figma_capture</code> and <code>figma_sync</code>. A push or a
+        sync takes minutes, longer than some clients wait for one tool call,
+        so <code>figma_push</code> and <code>figma_sync</code> start it and
+        answer at once, and <code>figma_status</code> says when it is done and
+        what it did. <code>figma_pull</code> with <code>apply</code>, and
+        <code>figma_sync</code>, are the tools that write your app's files.
       </p>
     <% end %>
   </section>

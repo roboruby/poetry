@@ -22,13 +22,13 @@ class ToolsTest < Minitest::Test
     ENV["BUNDLE_GEMFILE"] = gemfile
   end
 
-  def test_every_tool_is_open_world_and_only_pull_writes_the_app
+  def test_every_tool_is_open_world_and_only_pull_and_sync_write_the_app
     hints = TOOLS::DEFINITIONS.to_h { |tool| [tool["name"], tool["annotations"]] }
 
-    assert_equal %w[figma_status figma_push figma_diff figma_pull figma_capture], hints.keys
+    assert_equal %w[figma_status figma_push figma_diff figma_pull figma_capture figma_sync], hints.keys
     assert(hints.values.all? { it["openWorldHint"] })
     assert_equal(%w[figma_status figma_diff], hints.select { |_, hint| hint["readOnlyHint"] }.keys)
-    assert_equal(["figma_pull"], hints.select { |_, hint| hint["destructiveHint"] }.keys)
+    assert_equal(%w[figma_pull figma_sync], hints.select { |_, hint| hint["destructiveHint"] }.keys)
   end
 
   def test_a_tools_arguments_become_the_command_lines_input
@@ -52,13 +52,13 @@ class ToolsTest < Minitest::Test
     in_app do |home|
       FileUtils.mkdir_p(home)
       job = { "pid" => Process.pid, "started" => "2026-12-12T10:00:00Z", "line" => "bin/poetry figma push button" }
-      File.write(File.join(home, "push.job.json"), JSON.generate(job))
+      File.write(File.join(home, "job.json"), JSON.generate(job))
 
-      assert_includes TOOLS.call("figma_status", "port" => 1), "A push runs: bin/poetry figma push button"
-      error = assert_raises(TOOLS::Error) { TOOLS.call("figma_push", "port" => 1) }
+      assert_includes TOOLS.call("figma_status", "port" => 1), "Running: bin/poetry figma push button"
+      error = assert_raises(TOOLS::Error) { TOOLS.call("figma_sync", "port" => 1) }
 
       assert_includes error.message, "still runs (pid #{Process.pid})"
-      File.write(File.join(home, "push.result.json"),
+      File.write(File.join(home, "job.result.json"),
                  JSON.generate("exit" => 0, "text" => "Applied to robosite·light: 3 updated.",
                                "finished" => "2026-12-12T10:07:00Z"))
       status = TOOLS.call("figma_status", "port" => 1)
@@ -71,11 +71,11 @@ class ToolsTest < Minitest::Test
     in_app do |home|
       FileUtils.mkdir_p(home)
       gone = Process.spawn("true").tap { Process.wait(it) }
-      File.write(File.join(home, "push.job.json"),
+      File.write(File.join(home, "job.json"),
                  JSON.generate("pid" => gone, "started" => "2026-12-12T10:00:00Z", "line" => "bin/poetry figma push"))
 
       assert_includes TOOLS.call("figma_status", "port" => 1),
-                      "stopped with no answer; its log: tmp/poetry-figma/push.log"
+                      "stopped with no answer; its log: tmp/poetry-figma/job.log"
     end
   end
 end

@@ -230,7 +230,7 @@ module Poetry
 
             The plugin's panel is the designer's way in: Review (Check for changes, Send to developer, Copy review), Sync library and Import screen (from a plan file the developer shared, or from their bridge), and Export selection, which writes the selected frame as `poetry_*` ERB with Poetry's own writer running in the panel as Ruby compiled to WebAssembly (downloaded once from jsDelivr; nothing of the design leaves the machine).
 
-            With `poetry-agent` in the bundle its MCP server carries the same work: `figma_status`, `figma_push` (started in the background; `figma_status` reports it), `figma_diff`, `figma_pull` (with `apply`, the one tool that writes the app's files) and `figma_capture`. Everything else a command writes stays under `tmp/poetry-figma/`.
+            With `poetry-agent` in the bundle its MCP server carries the same work: `figma_status`, `figma_push` (started in the background; `figma_status` reports it), `figma_diff`, `figma_pull` (with `apply`, it writes the app's files), `figma_capture` and `figma_sync` (started in the background like a push; it writes the app's files). Everything else a command writes stays under `tmp/poetry-figma/`.
           MD
         end
 

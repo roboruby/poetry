@@ -289,7 +289,9 @@ class DocsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "h1", text: "Figma"
     %w[what status setup push edits capture panel agents writes limits].each { |id| assert_select "h2[id=?]", id }
-    %w[figma_status figma_push figma_diff figma_pull figma_capture].each { |tool| assert_select "code", text: tool }
+    %w[figma_status figma_push figma_diff figma_pull figma_capture figma_sync].each do |tool|
+      assert_select "code", text: tool
+    end
     assert_select "td code", text: "pull --apply"
     assert_select "td code", text: "sync"
 
