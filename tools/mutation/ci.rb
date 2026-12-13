@@ -5,15 +5,11 @@ require_relative "runner"
 
 module Mutation
   # What the mutation workflow (.github/workflows/mutation.yml) asks of a
-  # fresh runner before it runs bin/mutation: which gems hold a guard (the
-  # weekly run's matrix), which gems a change owes a run in, their bundles and
-  # the npm packages their tests read, and the mutineer release every run
-  # uses. A pull request's gem names never reach a shell line: the workflow
-  # hands over the base commit, and this works the names out.
+  # fresh runner before it runs a gem's whole guard: which gems hold a guard
+  # (its matrix), the gem's bundle and the npm package its tests read, and
+  # the mutineer release every run uses.
   #
   #   ruby tools/mutation/ci.rb guarded       # the gems that hold a guard, as JSON
-  #   ruby tools/mutation/ci.rb owed REF      # the gems the change since REF owes a run in, one a line
-  #   ruby tools/mutation/ci.rb setup REF     # their bundles, and the packages their tests read
   #   ruby tools/mutation/ci.rb install GEM   # one gem's bundle and package
   #   ruby tools/mutation/ci.rb mutineer      # the release to install
   module CI
@@ -22,13 +18,11 @@ module Mutation
     # (the same as the CI workflow's ruby job).
     NPM = { "poetry-charts" => "gems/poetry-charts", "poetry-motion" => "gems/poetry-motion",
             "poetry-island" => "gems/poetry-island", "poetry-ui" => "gems/poetry-core" }.freeze
-    USAGE = "usage: ruby tools/mutation/ci.rb guarded | owed REF | setup REF | install GEM | mutineer"
+    USAGE = "usage: ruby tools/mutation/ci.rb guarded | install GEM | mutineer"
     # Each command, by its name and how many words follow it: what it does,
     # answering whether it succeeded.
     COMMANDS = {
       ["guarded", 0] => -> { puts JSON.generate(Settings.guarded.keys.sort) or true },
-      ["owed", 1] => ->(ref) { puts CI.owed(ref) or true },
-      ["setup", 1] => ->(ref) { CI.install(CI.owed(ref)) },
       ["install", 1] => ->(name) { CI.install([name]) },
       ["mutineer", 0] => -> { puts VERSION or true }
     }.freeze
@@ -40,12 +34,6 @@ module Mutation
     def main(argv)
       command = COMMANDS[[argv.first, argv.size - 1]] or return Mutation.fail_with(USAGE)
       command.call(*argv.drop(1)) ? 0 : 1
-    end
-
-    # @param ref [String] the commit the change is measured from
-    # @return [Array<String>] each gem the change owes a run in, once
-    def owed(ref)
-      Owed.existing(Owed.runs(Owed.paths(ref), Settings.guarded)).map(&:first).uniq
     end
 
     # Installs each gem's bundle, and each package its tests read, once.

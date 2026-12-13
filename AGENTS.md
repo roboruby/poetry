@@ -64,13 +64,13 @@ tests and gates; read the gem's file before working in it.
   bundle, the docs engine's reference-data freshness check and the
   releaser's tests, its build and the install check of what it built;
   `all-green` is the one status for branch rules.
-- The mutation workflow (`.github/workflows/mutation.yml`) is apart from
-  `all-green`: on a pull request it runs what the change owes
-  (`bin/mutation --since <base> --here`), narrowed with the maps of the
-  weekly run, which runs each gem's whole guard on `main` and keeps its
-  map a week. `tools/mutation/ci.rb` says which gems and installs their
-  bundles; a gem that gains a guard needs a restore step there
-  (`test/mutation_ci_test.rb` says so).
+- Mutation testing is gated locally: a change runs what it owes
+  (`bin/mutation --since <the last head>`) before it lands. The mutation
+  workflow (`.github/workflows/mutation.yml`), apart from `all-green`,
+  runs each gem's whole guard on `main` once a week and by hand, never on
+  a pull request: a backstop for drift from new releases of the gems the
+  tests use, read against each guard's floor. `tools/mutation/ci.rb` says
+  which gems hold a guard and installs a gem's bundle.
 - The commit regenerates the controller manifests. `.githooks/pre-commit`
   runs a gem's `npm run manifest` when the commit touches its JavaScript
   (`app/javascript`, `test/javascript/support`) and stages what it wrote;

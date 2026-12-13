@@ -2,16 +2,15 @@ name: Mutation
 
 # Mutation testing (bin/mutation, tools/mutation/runner.rb): one small change
 # inside one method at a time, and the tests that reach it run. A change
-# every test passes on has survived, which marks a gap in the tests. Not
-# part of CI's all-green: it becomes a required check on Matt's word.
+# every test passes on has survived, which marks a gap in the tests.
+#
+# The gate is local: each change runs what it owes (bin/mutation --since the
+# last head) before it lands (AGENTS.md). Here, once a week on main and by
+# hand, each gem's whole guard runs on a runner of its own: a backstop that
+# needs no laptop, which catches drift from new releases of the gems the
+# tests use and reads each guard against its floor (tools/mutation/floor.rb).
+# Not part of CI's all-green.
 on:
-  # What a pull request owes (tools/mutation/owed.rb): the changed lines of
-  # each gem whose Ruby sources changed, and the guard of each gem whose
-  # guarded files, tests or settings changed, narrowed to the guarded files
-  # the change reaches with the maps the weekly run left. A survivor fails.
-  pull_request:
-  # Each gem's whole guard, once a week on main. It makes the maps the pull
-  # requests narrow with; a map a week old no longer narrows anything.
   schedule:
     - cron: "41 3 * * 1"
   workflow_dispatch:
@@ -24,78 +23,9 @@ permissions:
   contents: read
 
 jobs:
-  owed:
-    name: What the change owes
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    timeout-minutes: 330
-    env:
-      BASE: ${{ github.event.pull_request.base.sha }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          fetch-depth: 0
-      - name: Set up Ruby
-        uses: ruby/setup-ruby@de492cf36cbab201753d720ce4f4e336cd688c94 # v1.336.0
-        with:
-          ruby-version: "4.0"
-      - name: Set up Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: "26"
-      # The gems are worked out from the base commit in Ruby, so no path of
-      # the pull request's reaches a shell line.
-      - name: The bundles and packages of the gems the change owes a run in
-        run: ruby tools/mutation/ci.rb setup "$BASE"
-      - name: Install mutineer
-        run: gem install mutineer -v "$(ruby tools/mutation/ci.rb mutineer)" --no-document
-      # One map per gem that holds a guard (ruby tools/mutation/ci.rb
-      # guarded); a gem left out here runs its whole guard when it owes one.
-      - name: The weekly map of poetry-agent's guard
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: gems/poetry-agent/.mutineer/guard
-          key: mutation-map-poetry-agent-${{ github.run_id }}
-          restore-keys: mutation-map-poetry-agent-
-      - name: The weekly map of poetry-charts' guard
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: gems/poetry-charts/.mutineer/guard
-          key: mutation-map-poetry-charts-${{ github.run_id }}
-          restore-keys: mutation-map-poetry-charts-
-      - name: The weekly map of poetry-core's guard
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: gems/poetry-core/.mutineer/guard
-          key: mutation-map-poetry-core-${{ github.run_id }}
-          restore-keys: mutation-map-poetry-core-
-      - name: The weekly map of poetry-docs' guard
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: gems/poetry-docs/.mutineer/guard
-          key: mutation-map-poetry-docs-${{ github.run_id }}
-          restore-keys: mutation-map-poetry-docs-
-      - name: The weekly map of poetry-ui's guard
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: gems/poetry-ui/.mutineer/guard
-          key: mutation-map-poetry-ui-${{ github.run_id }}
-          restore-keys: mutation-map-poetry-ui-
-      - name: bin/mutation --since the base
-        run: bin/mutation --since "$BASE" --here
-      - name: The reports
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: mutation-owed
-          path: gems/*/.mutineer/report.json
-          if-no-files-found: ignore
-          retention-days: 30
-
   guards:
     name: The gems that hold a guard
-    if: github.event_name != 'pull_request' && github.repository == 'roboruby/poetry'
+    if: github.repository == 'roboruby/poetry'
     runs-on: ubuntu-latest
     outputs:
       gems: ${{ steps.guarded.outputs.gems }}
@@ -142,15 +72,6 @@ jobs:
         run: gem install mutineer -v "$(ruby tools/mutation/ci.rb mutineer)" --no-document
       - name: bin/mutation --guarded
         run: bin/mutation "$GEM" --guarded --here
-      # The map is recorded once mutineer has written its report, before the
-      # survivors are judged, so a guard that found one still leaves a map
-      # the pull requests can narrow with.
-      - name: Keep the map for the pull requests
-        if: always() && hashFiles(format('gems/{0}/.mutineer/guard/made.json', matrix.gem)) != ''
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: gems/${{ matrix.gem }}/.mutineer/guard
-          key: mutation-map-${{ matrix.gem }}-${{ github.run_id }}
       - name: The report
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
