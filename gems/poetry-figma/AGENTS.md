@@ -226,8 +226,24 @@ the host app" and "status, bridge, push" (2026-12-11):
   s against 4 (a reload check before each request, a log line for each
   render, templates annotated with their file); host mode turns those off
   too. Button and Badge: 452 s in development, 240 s in test, 107 s in
-  poetry-ui's test host. Chrome's part still takes about twice the test
-  host's, not yet studied.
+  poetry-ui's test host. Then (Matt's "Faster Chrome in the app",
+  2026-12-13) two finds. In an app every preview had rendered inside the
+  app's own layout (its `<main class="container ...">` around every cell):
+  ViewComponent reads a default preview layout of `false` as none set, so
+  host mode tells each preview class `layout(false)`; that was a third of
+  the app's read (317 s to 238 s for Button). And nearly the whole capture,
+  in an app or in the test host, is Chrome matching each element's rules
+  (`CSS.getMatchedStylesForNode`, 140 to 200 ms an element, 1,080 on
+  Button's page), which a tab does on one thread: the read now shares it
+  with helper tabs on the same page (`Capture#read(helpers:)`,
+  `POETRY_FIGMA_TABS`, four in all unless set), each in a browser context
+  of its own (a second tab in the same one hides the first, whose animation
+  frames stop, and its overlays were read unplaced). Four tabs matched 240
+  elements in 12 s where one took 47, and a capture with four reads what
+  one reads (facts and plan the same but for each render's made-up ids).
+  Button and Badge pushed with `--dry-run` from the trial app: 147 s, the
+  plan unchanged. The app's elements still cost about 45% more each than the
+  test host's (its own CSS: a universal `* *` rule among others).
 - The gem ships `script/library/`, `script/screens/` and the built plugin (`plugin/dist/`,
   ignored by git, added to the gemspec's files): build the plugin before
   a release.

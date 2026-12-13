@@ -286,10 +286,11 @@ end
 
 MOCK = Rack::MockRequest.new(Rails.application)
 # Where the previews are: poetry-ui's test host serves them at /previews in its preview layout; an app at
-# ViewComponent's route, in its own layout, which the capture leaves out (it reads the body alone). An app in
-# development answers only its own hosts.
+# ViewComponent's route. An app would render each one inside its own layout (its <main class="container
+# ..."> around every cell, found 2026-12-13): every preview is told to take none, as a preview class may (a
+# default layout of false is read as none set). An app in development answers only its own hosts.
 PREVIEWS = HOST ? ViewComponent::Base.config.previews.route : "/previews"
-ViewComponent::Base.config.previews.default_layout = false if HOST
+ViewComponent::Preview.all.each { |preview| preview.layout(false) } if HOST
 REQUEST = HOST ? { "HTTP_HOST" => "localhost" } : {}
 PSEUDO = Poetry::Figma::Library::PSEUDO_STATES
 
@@ -539,8 +540,18 @@ end
 Capybara.server = :puma, { Silent: true }
 session = Capybara::Session.new(:poetry_figma, app)
 browser = session.driver.browser
-browser.page.command("Emulation.setEmulatedMedia",
-                     features: [{ "name" => "prefers-reduced-motion", "value" => "reduce" }])
+REDUCED_MOTION = [{ "name" => "prefers-reduced-motion", "value" => "reduce" }].freeze
+browser.page.command("Emulation.setEmulatedMedia", features: REDUCED_MOTION)
+# Other tabs that share each read's work (Poetry::Figma::Capture#read): POETRY_FIGMA_TABS in all, four unless
+# set, each shown every page as the first tab is, at its size and with its media. Each in a browser context of
+# its own: a second tab in the same one hides the first, whose animation frames stop, and its overlays were
+# read before their controllers placed them (2026-12-13).
+HELPERS = Array.new([Integer(ENV.fetch("POETRY_FIGMA_TABS", "4")), 1].max - 1) do
+  browser.create_page(new_context: true).tap do |tab|
+    tab.set_viewport(width: 1440, height: 900, scale_factor: 1)
+    tab.command("Emulation.setEmulatedMedia", features: REDUCED_MOTION)
+  end
+end
 token_names = Poetry::Figma::Tokens.color_names(File.read(File.join(Poetry::Core.root, "tokens/tokens.css")))
 
 # A cell's look, for telling whether a forced state changed anything:
@@ -626,7 +637,18 @@ pages.each do |component|
     end
     # Anchored panels are placed a frame or two after their controllers connect.
     sleep 0.4 if open
-    read = Poetry::Figma::Capture.new(page).read(token_names.map { |entry| entry[:name] })
+    HELPERS.map do |tab|
+      Thread.new do
+        tab.go_to(session.current_url)
+        tab.execute("document.fonts.load('16px Inter'); document.fonts.load('500 16px Inter')")
+        50.times do
+          sleep 0.1
+          break if tab.evaluate("document.fonts.check('16px Inter') && !!document.documentElement.dataset.poetryReady")
+        end
+        sleep 0.4 if open
+      end
+    end.each(&:join)
+    read = Poetry::Figma::Capture.new(page).read(token_names.map { |entry| entry[:name] }, helpers: HELPERS)
     # A filled-in icon is read, then taken away: Chrome's picture is the component as it renders.
     browser.execute("document.querySelectorAll('[data-figma-optional]').forEach((svg) => { svg.parentElement.style.display = 'none' })")
     # The page's color, which parity puts Figma's transparent pixels on (white in light mode).

@@ -86,19 +86,23 @@ module Poetry
 
       # The page's facts with each element's declared values merged in.
       #
+      # Nearly all of a read is Chrome matching each element's rules (CSS.getMatchedStylesForNode, 140 to 200
+      # ms an element; Button's page has 1,080), and a tab does that on one thread. Other tabs on the same page
+      # share the work: each is put in the same states and numbered by the same walker, then asked for its
+      # share of the elements, all at once. Four tabs matched 240 elements in 12 s where one took 47
+      # (measured 2026-12-13); the facts are the same.
+      #
       # @param token_names [Array<String>] the color tokens to resolve in light and dark
       # @param hidden [Boolean] read closed panels too, marked hidden (a screen's accordion answers)
+      # @param helpers [Array<Ferrum::Page>] other tabs on the same page, loaded and settled as this one is
       # @return [Hash] {"cells" => [...], "tokens" => {...}}
-      def read(token_names, hidden: false)
-        command("DOM.enable")
-        command("CSS.enable")
-        document = command("DOM.getDocument", depth: 0).dig("root", "nodeId")
-        force_states(document)
-        walker = WALKER.strip.delete_suffix(";")
-        arguments = [token_names, { hidden: }].map { |argument| JSON.generate(argument) }.join(", ")
-        json = @page.evaluate("JSON.stringify((#{walker})(#{arguments}))")
-        facts = JSON.parse(json)
-        declared = declarations(document)
+      def read(token_names, hidden: false, helpers: [])
+        readers = [self] + helpers.map { |tab| Capture.new(tab) }
+        walked = at_once(readers) { |reader| reader.send(:walk, token_names, hidden) }
+        declared = at_once(readers.each_with_index.to_a) do |reader, share|
+          reader.send(:declarations, walked[share].first, share, readers.size)
+        end.reduce({}, :merge)
+        facts = walked.first.last
         facts.fetch("cells").each { |cell| merge(cell.fetch("root"), declared) }
         facts
       end
@@ -122,13 +126,34 @@ module Poetry
         end
       end
 
-      # data-pf-id => {longhand => [value, inherited?]} for every element the walker numbered.
-      def declarations(root)
+      # Each item on a thread of its own, the answers in the items' order.
+      def at_once(items, &)
+        return items.map(&) if items.size == 1
+
+        items.map { |item| Thread.new { yield(*item) } }.map(&:value)
+      end
+
+      # The page put in its states and numbered: its document, and the walker's facts.
+      def walk(token_names, hidden)
+        command("DOM.enable")
+        command("CSS.enable")
+        document = command("DOM.getDocument", depth: 0).dig("root", "nodeId")
+        force_states(document)
+        walker = WALKER.strip.delete_suffix(";")
+        arguments = [token_names, { hidden: }].map { |argument| JSON.generate(argument) }.join(", ")
+        [document, JSON.parse(@page.evaluate("JSON.stringify((#{walker})(#{arguments}))"))]
+      end
+
+      # data-pf-id => {longhand => [value, inherited?]} for the elements the walker numbered: every one, or a
+      # tab's share of them (by their place in the document, the same in every tab).
+      def declarations(root, share = 0, shares = 1)
         ids = command("DOM.querySelectorAll", nodeId: root, selector: "[data-pf-id]").fetch("nodeIds")
-        ids.to_h do |node_id|
+        ids.each_with_index.filter_map do |node_id, place|
+          next unless place % shares == share
+
           attributes = command("DOM.getAttributes", nodeId: node_id).fetch("attributes").each_slice(2).to_h
           [attributes.fetch("data-pf-id").to_i, winners(command("CSS.getMatchedStylesForNode", nodeId: node_id))]
-        end
+        end.to_h
       end
 
       # The winning declared value for each longhand, own rules first and,
