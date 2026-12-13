@@ -302,7 +302,12 @@ then three actions.
   makes, so a designer's edits stay waiting or kept as on a push. A plan
   of the other kind is refused by name.
 - **Export selection** writes the selected frame as `poetry_*` ERB in the
-  panel, with the gem's own writer: `lib/poetry/figma/erb.rb`, built into
+  panel. A Poetry component selected where it is defined (a variant on the
+  library page, or its whole set) is read as a copy of it placed with its
+  defaults (`readMain` in read.ts: the variant's values, each property's
+  default), so it comes out as its helper call, not as the layers it
+  draws; a main icon has no color (black there, the text's color in
+  code). The writer is the gem's own: `lib/poetry/figma/erb.rb`, built into
   the panel unchanged (`POETRY_ERB_WRITER`, build.mjs), run by Ruby
   compiled to WebAssembly (the main thread has none; the panel does). The
   runtime (`@ruby/3.4-wasm-wasi` 2.10.1's `ruby.wasm`, 16.7 MB, 3 to 5 MB

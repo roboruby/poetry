@@ -223,7 +223,9 @@
         </li>
         <li>
           <strong>Export.</strong> Export selection writes the selected frame
-          as <code>poetry_*</code> ERB, to copy. Poetry's own ERB writer does
+          as <code>poetry_*</code> ERB, to copy; a component picked on the
+          library page comes out as its helper call, with that variant's
+          options. Poetry's own ERB writer does
           it, running in the panel as Ruby compiled to WebAssembly: the panel
           downloads Ruby the first time, a few megabytes from jsDelivr, and
           the browser keeps it. Nothing of the design leaves the machine.

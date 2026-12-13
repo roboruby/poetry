@@ -55,19 +55,19 @@ export async function read(target?: string): Promise<{ root: Snap; name: string 
 async function readNode(node: SceneNode): Promise<Snap> {
   if (node.type === "INSTANCE") {
     const main = await node.getMainComponentAsync()
-    const owner = main && main.parent && main.parent.type === "COMPONENT_SET" ? main.parent : main
-    const id = owner ? owner.getSharedPluginData(NS, "id") : ""
-    if (id.startsWith("icon/")) {
-      // The icon's drawing carries its color; its box, its size.
-      const vector = node.findOne((n) => "fills" in n && Array.isArray((n as GeometryMixin).fills) &&
-        ((n as GeometryMixin).fills as Paint[]).length > 0) as GeometryMixin | null
-      const strokeOnly = node.findOne((n) => "strokes" in n && Array.isArray((n as GeometryMixin).strokes) &&
-        ((n as GeometryMixin).strokes as Paint[]).length > 0) as GeometryMixin | null
-      const color = (vector && await paintOf(vector.fills)) || (strokeOnly && await paintOf(strokeOnly.strokes)) || undefined
-      return { kind: "icon", name: id.slice(5), size: Math.round(node.width), color }
-    }
+    const id = main ? poetryId(main) : ""
+    if (id.startsWith("icon/")) return readIcon(node, id)
     if (id) return readInstance(node, id)
     return { kind: "unknown", type: "INSTANCE", name: node.name }
+  }
+  // A Poetry component selected where it is defined (a Badge variant on the library page, or the whole set) is
+  // read as a copy of it placed with its defaults: exporting it means its helper call, not the layers it draws.
+  if (node.type === "COMPONENT" || node.type === "COMPONENT_SET") {
+    const main = node.type === "COMPONENT_SET" ? node.defaultVariant : node
+    const id = poetryId(main)
+    // An icon as it is drawn here is black; in code it takes the color of the text around it.
+    if (id.startsWith("icon/")) return { kind: "icon", name: id.slice(5), size: Math.round(main.width) }
+    if (id) return readMain(main, id)
   }
   if (node.type === "TEXT") {
     const style = typeof node.textStyleId === "string" && node.textStyleId
@@ -82,6 +82,52 @@ async function readNode(node: SceneNode): Promise<Snap> {
       children: await readChildren(node) }
   }
   return { kind: "unknown", type: node.type, name: node.name }
+}
+
+// The Poetry id a component carries: its set's, for a variant.
+function poetryId(main: ComponentNode): string {
+  const owner = main.parent && main.parent.type === "COMPONENT_SET" ? main.parent : main
+  return owner.getSharedPluginData(NS, "id")
+}
+
+// The icon's drawing carries its color; its box, its size.
+async function readIcon(node: InstanceNode, id: string): Promise<Snap> {
+  const vector = node.findOne((n) => "fills" in n && Array.isArray((n as GeometryMixin).fills) &&
+    ((n as GeometryMixin).fills as Paint[]).length > 0) as GeometryMixin | null
+  const strokeOnly = node.findOne((n) => "strokes" in n && Array.isArray((n as GeometryMixin).strokes) &&
+    ((n as GeometryMixin).strokes as Paint[]).length > 0) as GeometryMixin | null
+  const color = (vector && await paintOf(vector.fills)) || (strokeOnly && await paintOf(strokeOnly.strokes)) || undefined
+  return { kind: "icon", name: id.slice(5), size: Math.round(node.width), color }
+}
+
+// A main component as a copy placed with its defaults would read: its variant, and the default of each text,
+// boolean and swap property; its slots hold what the component shows in them.
+async function readMain(node: ComponentNode, id: string): Promise<Snap> {
+  const set = node.parent && node.parent.type === "COMPONENT_SET" ? node.parent : null
+  const variant: Record<string, string> = { ...(set ? node.variantProperties || {} : {}) }
+  const texts: Record<string, string> = {}
+  const swaps: Record<string, string> = {}
+  const booleans: Record<string, boolean> = {}
+  for (const [key, definition] of Object.entries((set || node).componentPropertyDefinitions)) {
+    const name = key.split("#")[0]
+    if (definition.type === "BOOLEAN") booleans[name] = Boolean(definition.defaultValue)
+    else if (definition.type === "TEXT") texts[name] = String(definition.defaultValue)
+    else if (definition.type === "INSTANCE_SWAP" && drawsSwap(node, key)) {
+      const swapped = await figma.getNodeByIdAsync(String(definition.defaultValue))
+      const swappedId = swapped && "getSharedPluginData" in swapped ? swapped.getSharedPluginData(NS, "id") : ""
+      swaps[name] = swappedId.startsWith("icon/") ? swappedId.slice(5) : (swapped ? swapped.name : "")
+    }
+  }
+  const slots: Record<string, SlotSnap> = {}
+  for (const slot of ownSlots(node)) slots[slot.name] = { layout: await layoutOf(slot), children: await readChildren(slot) }
+  const nested: Record<string, Snap> = {}
+  const held = node.findAll((n) => n.type === "INSTANCE" && !inSlot(n, node) && !insideHeld(n, node)) as InstanceNode[]
+  for (const inner of held) {
+    const snap = await readNode(inner)
+    if (snap.kind === "component") nested[inner.name] = snap
+  }
+  return { kind: "component", id, name: set ? set.name : node.name, variant, texts, swaps, slots, booleans, nested,
+    sizing: sizingOf(node), width: node.width }
 }
 
 async function readInstance(node: InstanceNode, id: string): Promise<Snap> {
@@ -146,7 +192,7 @@ function insideHeld(layer: BaseNode, top: BaseNode): boolean {
   return false
 }
 
-function drawsSwap(node: InstanceNode, key: string): boolean {
+function drawsSwap(node: InstanceNode | ComponentNode, key: string): boolean {
   return !!node.findOne((n) => drawn(n, node) && n.type === "INSTANCE" &&
     !!(n as unknown as { componentPropertyReferences: Record<string, string> | null }).componentPropertyReferences &&
     (n as unknown as { componentPropertyReferences: Record<string, string> }).componentPropertyReferences.mainComponent === key)
@@ -188,7 +234,7 @@ async function grows(slot: SlotNode): Promise<boolean> {
 }
 
 // The slots that belong to this instance, not to an instance nested in it.
-function ownSlots(node: InstanceNode): SlotNode[] {
+function ownSlots(node: InstanceNode | ComponentNode): SlotNode[] {
   const out: SlotNode[] = []
   const walk = (parent: BaseNode & ChildrenMixin) => {
     for (const child of parent.children) {
