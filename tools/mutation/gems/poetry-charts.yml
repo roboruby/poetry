@@ -64,6 +64,14 @@ guarded:
   # for the pictures to judge (rake test:visual, one baseline per example),
   # which run by hand.
 
+# The guard's floor (tools/mutation/floor.rb): its files and ignore entries
+# exactly, and one in a hundred under the mutants a whole guard measured.
+# Raising it is routine; lowering it is a commit of its own that says why.
+floor:
+  files: 37
+  mutants: 3047
+  ignores: 131
+
 # Mutants no test can tell from the original, each with the reason.
 ignore:
   - id: f966b5f1d18b

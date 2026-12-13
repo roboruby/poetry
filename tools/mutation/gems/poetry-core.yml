@@ -10,6 +10,14 @@ guarded:
   - lib/poetry/core/html/scripts.rb
   - lib/poetry/core/stimulus/merger.rb
 
+# The guard's floor (tools/mutation/floor.rb): its files and ignore entries
+# exactly, and one in a hundred under the mutants a whole guard measured.
+# Raising it is routine; lowering it is a commit of its own that says why.
+floor:
+  files: 7
+  mutants: 934
+  ignores: 19
+
 # Mutants left alone, each with the reason. Two kinds: a mutant no test can
 # tell from the original, and a mutant a test does kill, in a process of its
 # own that a change made in this process does not reach.

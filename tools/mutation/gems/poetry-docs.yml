@@ -29,6 +29,14 @@ guarded:
   - app/lib/poetry/docs/skill_archive.rb
   - app/lib/poetry/docs/skill_catalog.rb
 
+# The guard's floor (tools/mutation/floor.rb): its files and ignore entries
+# exactly, and one in a hundred under the mutants a whole guard measured.
+# Raising it is routine; lowering it is a commit of its own that says why.
+floor:
+  files: 24
+  mutants: 1546
+  ignores: 30
+
 # Which tests may judge each source. Only the library files (app/lib) are
 # mapped; a run of anything else in this gem says it was left out.
 tests:

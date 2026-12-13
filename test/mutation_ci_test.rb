@@ -59,9 +59,11 @@ class MutationCITest < Minitest::Test
   def with_paths(paths)
     owed = Mutation::Owed.singleton_class
     owed.alias_method(:read_paths, :paths)
+    owed.remove_method(:paths)
     owed.define_method(:paths) { |_ref| paths }
     yield
   ensure
+    owed.remove_method(:paths)
     owed.alias_method(:paths, :read_paths)
     owed.remove_method(:read_paths)
   end

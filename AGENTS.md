@@ -154,6 +154,12 @@ tests and gates; read the gem's file before working in it.
   that runs it, takes about 25 minutes, and is given one job: a proof
   that times out on a loaded machine reads as a kill. Run it when a
   tester or its proofs change.
+  Each guard has a floor under `floor:` in the gem's settings: its
+  files and ignore entries exactly (a root test reads them on every
+  rake), and the mutants a whole guard holds, one in a hundred under
+  the measured count (the whole guard fails under it and says when it
+  can be raised). A file or an ignore entry in or out changes the floor
+  in the same commit; lowering it is a commit of its own that says why.
   Settle a survivor with a test that asserts behaviour through the public
   surface, never by reading an instance variable, and never edit the
   source only to make a mutant go away. A run happens in a clone of its

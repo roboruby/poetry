@@ -6,18 +6,19 @@ module Mutation
   # A gem's own settings for its mutation runs, in tools/mutation/gems/<gem>.yml.
   # Most gems have none. The file is mutineer's config (its `tests:` map of
   # sources to the tests that may judge them, its `ignore:` entries, each
-  # with an id and a reason) and three keys of ours. `guarded` is the files the
+  # with an id and a reason) and four keys of ours. `guarded` is the files the
   # gem holds at no survivors (bin/mutation <gem> --guarded). `copied` is the
   # files its generators copy into an app: an app's code, which the gem's own
   # process cannot load, so a run of the whole gem leaves them out. `rest: true`
   # on an entry of the map makes it judge only what no other entry names.
+  # `floor` is what the guard must hold (floor.rb).
   #
   # The settings live here and not in the gem, so no gem packages them. For a
   # run they are written into the gem's directory as .mutineer.yml, which is
   # where mutineer looks and which git ignores.
   module Settings
     # A gem's settings, as a run uses them.
-    Gem = Struct.new(:guarded, :mapped, :copied)
+    Gem = Struct.new(:guarded, :mapped, :copied, :floor)
 
     module_function
 
@@ -39,12 +40,18 @@ module Mutation
     def install(gem, dir, ignore: nil)
       own = read(gem)
       own["ignore"] = ignore if ignore
-      guarded, copied = %w[guarded copied].map { |key| Array(own.delete(key)) }
+      guarded, copied, floor = ours!(own)
       spell_out_the_rest(Array(own["tests"]), dir)
       target = File.join(dir, ".mutineer.yml")
       own.empty? ? FileUtils.rm_f(target) : File.write(target, YAML.dump(own))
-      Gem.new(guarded, own.key?("tests"), copied)
+      Gem.new(guarded, own.key?("tests"), copied, floor)
     end
+
+    # Takes our own keys out of a gem's settings, which leaves mutineer's.
+    #
+    # @param own [Hash] changed in place
+    # @return [Array(Array<String>, Array<String>, Hash)] the guarded files, the copied ones and the floor
+    def ours!(own) = [Array(own.delete("guarded")), Array(own.delete("copied")), own.delete("floor")]
 
     # @return [Hash{String => Array<String>}] the guarded files of each gem that holds some
     def guarded

@@ -23,11 +23,13 @@ class MutationSettingsTest < Minitest::Test
 
   def test_a_gem_s_settings_are_written_where_mutineer_reads_them_without_our_own_keys
     own = "guarded:\n  - lib/a.rb\ncopied:\n  - lib/templates/**/*.rb\n" \
+          "floor:\n  files: 1\n  mutants: 9\n  ignores: 1\n" \
           "ignore:\n  - id: abc123abc123\n    reason: the two forms are equal\n"
     with_settings(own) do |dir|
       settings = Settings.install("fake", dir)
 
-      assert_equal [%w[lib/a.rb], false, %w[lib/templates/**/*.rb]], settings.to_a
+      assert_equal [%w[lib/a.rb], false, %w[lib/templates/**/*.rb], { "files" => 1, "mutants" => 9, "ignores" => 1 }],
+                   settings.to_a
       assert_equal({ "ignore" => [{ "id" => "abc123abc123", "reason" => "the two forms are equal" }] },
                    YAML.safe_load_file(File.join(dir, ".mutineer.yml")))
     end
@@ -53,7 +55,7 @@ class MutationSettingsTest < Minitest::Test
     Dir.mktmpdir do |dir|
       File.write(File.join(dir, ".mutineer.yml"), "ignore: []\n")
 
-      assert_equal [[], false, []], Settings.install("no-such-gem", dir).to_a
+      assert_equal [[], false, [], nil], Settings.install("no-such-gem", dir).to_a
       refute_path_exists File.join(dir, ".mutineer.yml")
     end
   end

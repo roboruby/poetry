@@ -4,6 +4,7 @@ require "fileutils"
 require "json"
 require "tmpdir"
 require_relative "alone"
+require_relative "floor"
 require_relative "merge"
 require_relative "narrow"
 require_relative "owed"
@@ -100,7 +101,8 @@ module Mutation
   end
 
   # Runs one request in the gem's directory and says what it means. A
-  # whole guard leaves its map for the narrowed ones (Narrow.record).
+  # whole guard leaves its map for the narrowed ones (Narrow.record), and
+  # is read against the gem's floor (Floor.held).
   #
   # @param request [Request]
   # @param dir [String] the gem's directory
@@ -112,8 +114,10 @@ module Mutation
     lost = Tree.lock_lost(dir) { report = mutate(dir, request, settings, judges: judges) }
     return fail_with("#{request.gem}: mutineer wrote no report (it says why above)") unless report
 
-    Narrow.record(request.gem, dir) if request.guarded && request.narrow.nil?
-    conclude(request, dir, report, lost)
+    whole = request.guarded && request.narrow.nil?
+    Narrow.record(request.gem, dir) if whole
+    status = conclude(request, dir, report, lost)
+    whole ? [status, Floor.held(request.gem, settings.floor, report)].max : status
   end
 
   # @param request [Request]

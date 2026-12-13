@@ -135,6 +135,14 @@ guarded:
   - lib/poetry/ui/upstream_watch.rb
   - lib/poetry/ui/webmcp.rb
 
+# The guard's floor (tools/mutation/floor.rb): its files and ignore entries
+# exactly, and one in a hundred under the mutants a whole guard measured.
+# Raising it is routine; lowering it is a commit of its own that says why.
+floor:
+  files: 130
+  mutants: 9306
+  ignores: 160
+
 # What the generators copy into an app: an app's code, not the gem's. The
 # gem's own process cannot load it (a recipe's job inherits from the app's
 # ApplicationJob) and no test of the gem runs it, so a run of the whole gem

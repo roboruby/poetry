@@ -9,6 +9,14 @@ guarded:
   - lib/poetry/agent/mcp/search.rb
   - lib/poetry/agent/webmcp/origin_trial.rb
 
+# The guard's floor (tools/mutation/floor.rb): its files and ignore entries
+# exactly, and one in a hundred under the mutants a whole guard measured.
+# Raising it is routine; lowering it is a commit of its own that says why.
+floor:
+  files: 6
+  mutants: 564
+  ignores: 9
+
 # Mutants left alone, each with the reason. Two kinds: a mutant a test does
 # kill, in a process of its own that a change made in this process does not
 # reach; and a mutant no test can tell from the original.
