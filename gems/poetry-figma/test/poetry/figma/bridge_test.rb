@@ -97,10 +97,10 @@ class BridgeTest < Minitest::Test
 
     [%w[POST /health], %w[POST /poll], %w[GET /result/1], %w[GET /command], %w[POST /files/plan.json],
      %w[POST /plans], %w[GET /review], %w[GET /nowhere], %w[POST /nowhere]].each do |method, path|
-      assert_equal([404, { "Content-Type" => "application/json" },
-                    JSON.generate("error" => "no route #{method} #{path}")], within do
-                                                                               subject.respond(method, path, "")
-                                                                             end)
+      answered = within { subject.respond(method, path, "") }
+
+      assert_equal [404, { "Content-Type" => "application/json" },
+                    JSON.generate("error" => "no route #{method} #{path}")], answered
     end
   end
 
@@ -198,8 +198,9 @@ class BridgeTest < Minitest::Test
     with_clock do |clock|
       clock[:at] = Time.now
 
-      assert_equal 504, within(1) { subject.respond("POST", "/command", JSON.generate("op" => "status", "wait" => 0)) }
-        .first
+      status, = within(1) { subject.respond("POST", "/command", JSON.generate("op" => "status", "wait" => 0)) }
+
+      assert_equal 504, status
     end
   end
 
