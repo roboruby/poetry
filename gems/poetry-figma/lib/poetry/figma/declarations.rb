@@ -36,6 +36,9 @@ module Poetry
         return "#{text}#{"\n" unless text.empty? || text.end_with?("\n")}#{block}" unless start
 
         finish = ((start + 1)...lines.length).find { |index| lines[index].match?(/\A[^\s#-]/) } || lines.length
+        # Comments at column 0 and blank lines after the list's last entry head
+        # what follows, so they stay. The walk stops at the overrides: line itself.
+        finish -= 1 while lines[finish - 1].match?(/\A(#|\s*\z)/)
         (lines[0...start] + [block] + lines[finish..]).join
       end
 

@@ -61,6 +61,20 @@ class DeclarationsTest < Minitest::Test
     assert_equal "a: 1\n#{block(ENTRY)}", write(last)
   end
 
+  # The rest of the file is left as it was: a comment at column 0 after the list's last entry heads what follows,
+  # with any blank lines around it, wherever the list stands.
+  def test_a_comment_after_the_list_stays_with_what_follows
+    earlier = { "cn" => "cn-card", "files" => ["brand.css"] }
+    comment = "# The components the app ships:\ncomponents: {}\n"
+
+    assert_equal "#{block(earlier, ENTRY)}#{comment}", write("#{block(earlier)}#{comment}")
+    assert_equal "#{block(earlier, ENTRY)}\n#{comment}", write("#{block(earlier)}\n#{comment}")
+    assert_equal "#{block(earlier, ENTRY)}\n# Two lines\n\n#{comment}",
+                 write("#{block(earlier)}\n# Two lines\n\n#{comment}")
+    assert_equal "#{block(earlier, ENTRY)}# The last line\n", write("#{block(earlier)}# The last line\n")
+    assert_equal "#{block(ENTRY)}#{comment}", write("overrides:\n#{comment}")
+  end
+
   def test_an_empty_list_is_written_as_one
     text = "#{block(ENTRY)}components: {}\n"
 
