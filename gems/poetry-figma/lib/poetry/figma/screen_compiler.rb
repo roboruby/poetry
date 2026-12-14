@@ -498,14 +498,15 @@ module Poetry
       end
 
       # The part a text property reads, by its data-slot, or nil when the
-      # component itself draws the text (its content, a field's own text).
-      # A slot's part is named for the slot. An option drawn in a part of its
-      # own (an empty state's title) has its layer named for that part, which
-      # need not be the option's name (a meter's value_text in meter-value).
+      # component itself draws the text (a button's label, a field's own text).
+      # A slot's part is named for the slot. An option or content drawn in a
+      # part of its own (an empty state's title, an alert's description) has
+      # its layer named for that part, which need not be the hint's name (a
+      # meter's value_text in meter-value).
       def text_part(prefix, hint, layer)
         return "#{prefix}-#{hint["name"]}" if hint["to"] == "slot"
 
-        layer["name"] if hint["to"] == "option" && layer && layer["name"].start_with?("#{prefix}-")
+        layer["name"] if layer && layer["name"].start_with?("#{prefix}-")
       end
 
       # The page element whose children fill a slot: the named part, or for

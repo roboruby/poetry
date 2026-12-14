@@ -170,6 +170,38 @@ class ScreenPartsTest < Minitest::Test
     refute found.key?("hidden")
   end
 
+  # An alert or a toast: its title a slot part, its content (Description) drawn in a part of its own beside it
+  # (Library#derive's content part), the layer for it named for that part.
+  def titled(id)
+    layers = [text_layer("#{id}-title", "Title"), text_layer("#{id}-description", "Description")]
+    library_entry(id, layer("FRAME", id, children: layers),
+                  code: { "texts" => { "Title" => { "to" => "slot", "name" => "title" },
+                                       "Description" => { "to" => "content" } } })
+  end
+
+  def titled_part(tag, slot, text, y)
+    el(tag, [0, y, 100, 20], [words(text, [0, y, 60, 20])], attrs: { "data-slot" => slot })
+  end
+
+  # Content drawn in a part is read from that part: the title's part beside it is not structure in the content.
+  def test_content_drawn_in_a_part_is_read_from_it
+    kids = [titled_part("div", "alert-title", "Heads up", 0), titled_part("div", "alert-description", "Disk full", 20)]
+    found, misses = compiled(titled("alert"), part("alert", [0, 0, 100, 40], kids))
+
+    assert_empty misses
+    assert_equal({ "Title" => "Heads up", "Description" => "Disk full" }, found["texts"])
+  end
+
+  # Content whose part the page leaves out (a toast without a description) is hidden, not read from the title.
+  def test_content_whose_part_is_left_out_is_hidden
+    found, misses = compiled(titled("toast"),
+                             part("toast", [0, 0, 100, 20], [titled_part("span", "toast-title", "Saved", 0)]))
+
+    assert_empty misses
+    assert_equal ["toast-description"], found["hidden"]
+    assert_equal({ "Title" => "Saved" }, found["texts"])
+  end
+
   def card_titled
     library_entry("card", layer("FRAME", "card", children: [text_layer("title", "Title")]),
                   code: { "texts" => { "Title" => { "to" => "slot", "name" => "title" } } })
