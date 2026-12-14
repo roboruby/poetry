@@ -134,7 +134,8 @@ class ErbInlineTest < Minitest::Test
 
   # A layer the design hides is not in the paragraph.
   def test_a_hidden_item_is_left_out
-    block = frame("div", [row([text("Hi"), badge("A").merge("hidden" => true), badge("B")])])
+    block = frame("div", [row([text("Hi"), badge("A").merge("hidden" => true), text("there").merge("hidden" => true),
+                               badge("B")])])
 
     assert_equal [%(<p class="text-sm text-foreground">Hi <%= poetry_badge { "B" } %></p>)], written(block)
   end

@@ -28,6 +28,9 @@ module Poetry
       TEXT_ALIGN = { "CENTER" => "text-center", "MAX" => "text-right" }.freeze
       # The layers a paragraph holds: its texts, and instances and icons inline among them.
       INLINE_KINDS = %w[text component icon].freeze
+      # The layers that come back as one paragraph: a row of a block's line items, its lines gathered, and a line
+      # left on its own.
+      PARAGRAPHS = %w[::inline ::lines ::line].freeze
       # Text style weights to Tailwind's font classes (regular is the default).
       WEIGHTS = { "medium" => "font-medium", "semibold" => "font-semibold", "bold" => "font-bold",
                   "light" => "font-light" }.freeze
@@ -324,13 +327,14 @@ module Poetry
 
       def frame(snap, depth, lines, root: false, extra: [])
         # A block's line items (a label and its tags, an icon in a sentence), which the compiler gathered into a
-        # row of their own, come back as the one paragraph they were: in the block's place when the block is that
-        # row alone, else inside its box.
-        row = snap["name"] == "::inline" ? snap : lone_row(snap, root)
+        # row of their own, or set line by line where its text broke beside a box, come back as the one paragraph
+        # they were: in the block's place when the block is that paragraph alone, else inside its box.
+        snap = gathered(snap)
+        row = PARAGRAPHS.include?(snap["name"]) ? snap : lone_row(snap, root)
         return paragraph(row, depth, lines, extra) if row && joinable?(row)
 
-        if snap["name"] == "::inline"
-          warn("::inline holds a layer that is not a text, an instance or an icon: written as frames, " \
+        if PARAGRAPHS.include?(snap["name"])
+          warn("#{snap["name"]} holds a layer that is not a text, an instance or an icon: written as frames, " \
                "not one paragraph")
         end
         layout = snap["layout"]
@@ -372,23 +376,55 @@ module Poetry
         return nil if root || snap["fill"] || !surface_classes(snap["surface"] || {}).empty?
         return nil unless (snap.dig("layout", "padding") || {}).values.all? { |value| value.to_f.zero? }
 
-        row, *others = Array(snap["children"]).reject { |child| child["hidden"] }
-        row if others.empty? && row && row["kind"] == "frame" && row["name"] == "::inline"
+        row, *others = shown(snap)
+        row if others.empty? && row && row["kind"] == "frame" && PARAGRAPHS.include?(row["name"])
       end
 
-      # Whether every item a row shows can sit in a paragraph: a text, an instance, an icon, or a spacer.
+      # Whether every item a row or its lines show can sit in a paragraph: a text, an instance, an icon, or a
+      # spacer.
       def joinable?(row)
-        row["children"].reject { |child| child["hidden"] }.all? do |child|
-          INLINE_KINDS.include?(child["kind"]) || spacer?(child)
-        end
+        items_of(row).all? { |child| INLINE_KINDS.include?(child["kind"]) || spacer?(child) }
       end
 
-      # One paragraph of a row's items: its first text's classes, each text's characters as they are (the spaces
-      # Chrome drew are its own), each instance or icon as its helper call. A space stands where the row's gap
-      # (the one space the compiler measured between the items: more than half a pixel, as it measures one) or a
-      # spacer does; one before the first item goes with the paragraph's ends.
+      # The items a paragraph's layer shows, a line's in its place.
+      def items_of(row)
+        shown(row).flat_map { |child| line?(child) ? shown(child) : [child] }
+      end
+
+      def shown(snap)
+        Array(snap["children"]).reject { |child| child["hidden"] }
+      end
+
+      def line?(snap)
+        snap["kind"] == "frame" && snap["name"] == "::line"
+      end
+
+      # A block whose lines the compiler set one by one (each line holding a box a "::line" row, each stretch of
+      # lines with none a text), its lines and the texts between them gathered into one layer, "::lines", in
+      # the place of the first, set as its rows are. A line holding what no paragraph can is left a frame.
+      def gathered(snap)
+        return snap if PARAGRAPHS.include?(snap["name"])
+
+        shown = shown(snap)
+        rows = shown.select { |child| line?(child) }
+        return snap if rows.empty? || !rows.all? { |child| joinable?(child) }
+
+        run = shown.each_index.select { |index| line?(shown[index]) || shown[index]["kind"] == "text" }
+        return snap unless run.each_cons(2).all? { |one, other| other == one + 1 }
+
+        layout = rows.first["layout"].merge("mode" => "VERTICAL", "counter" => "MIN", "gap" => 0,
+                                            "padding" => { "t" => 0, "r" => 0, "b" => 0, "l" => 0 })
+        lined = { "kind" => "frame", "name" => "::lines", "layout" => layout, "surface" => {},
+                  "sizing" => { "h" => "FILL", "v" => "HUG" }, "children" => shown.values_at(*run) }
+        snap.merge("children" => shown[0...run.first] + [lined] + shown[(run.last + 1)..])
+      end
+
+      # One paragraph of a row's items, a line's in its place: its first text's classes, each text's characters
+      # as they are (the spaces Chrome drew are its own), each instance or icon as its helper call. A space
+      # stands where the row's gap (the one space the compiler measured between the items: more than half a
+      # pixel, as it measures one) or a spacer does; one before the first item goes with the paragraph's ends.
       def paragraph(row, depth, lines, extra)
-        items = row["children"].reject { |child| child["hidden"] }
+        items = items_of(row)
         first = items.find { |child| child["kind"] == "text" }
         classes = first ? text_classes(first) : []
         aligned = TEXT_ALIGN[row.dig("layout", "primary")]
