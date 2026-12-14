@@ -432,7 +432,6 @@ module Poetry
 
       def keep_filling_children(frame)
         flow = frame["children"].reject { |child| child["absolute"] || child["visible"] == false }
-        return if flow.empty?
 
         %w[h v].each do |axis|
           next unless frame.dig("sizing", axis) == "HUG" && flow.all? { |child| child.dig("sizing", axis) == "FILL" }
