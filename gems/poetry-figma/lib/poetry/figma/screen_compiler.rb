@@ -272,11 +272,6 @@ module Poetry
         clean.call(left) != clean.call(right)
       end
 
-      # The fills of the text a part draws, as the page colors it.
-      def text_fills_of(part, ctx)
-        text_node_of(part, ctx)&.dig("fills")
-      end
-
       # The text a page part draws, compiled as the page has it.
       def text_node_of(part, ctx)
         bare = part.merge("attrs" => (part["attrs"] || {}).except("data-component", "data-slot"))
