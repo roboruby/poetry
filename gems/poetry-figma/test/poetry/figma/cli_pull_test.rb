@@ -127,7 +127,7 @@ class CliPullTest < Minitest::Test
       text = pull(bridge).text
 
       assert_includes text, "From shop·light: 0 edits to import."
-      assert_includes text, "Carried over from the host's design-overrides.css: 1 values."
+      assert_match(/^Carried over from the host's design-overrides\.css: 1 value/, text)
       assert_includes pull(bridge, force: true).text, "From shop·light: 1 edit to import."
     end
   end
