@@ -85,7 +85,8 @@ class CompilerElementTest < Minitest::Test
     tag = el("span", { "y" => 2, "w" => 30 }, style: { "display" => "inline-block" })
     tree = compile(el("p", { "w" => 200, "h" => 24 }, children: [tag, words("Tags", { "x" => 34 })]))
 
-    assert_equal %w[span text], names(tree)
+    assert_equal %w[::inline], names(tree)
+    assert_equal %w[span text], names(tree["children"].first)
   end
 
   def test_a_child_out_of_the_flow_keeps_its_width_instead_of_filling

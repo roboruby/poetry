@@ -33,8 +33,9 @@ class CompilerInlineTest < Minitest::Test
     icon = el("svg", { "x" => 40, "w" => 16, "h" => 16 }, style: { "display" => "inline" }, svg: "<svg></svg>")
     badge = inline("span", [words("New", { "x" => 40, "w" => 20 })], attrs: { "data-component" => "badge" })
 
-    assert_includes types(compile(line(words("Click"), icon, words("here", { "x" => 60 })))), "ICON"
-    assert_includes types(compile(line(words("Status"), badge))), "INSTANCE"
+    # Each in the row of the line's items (see CompilerInlineRowTest).
+    assert_includes types(compile(line(words("Click"), icon, words("here", { "x" => 60 })))["children"].first), "ICON"
+    assert_includes types(compile(line(words("Status"), badge))["children"].first), "INSTANCE"
   end
 
   # In a flex box every child is a flex item, an inline span too.

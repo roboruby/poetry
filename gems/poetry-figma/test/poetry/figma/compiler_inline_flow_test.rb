@@ -55,34 +55,43 @@ class CompilerInlineFlowTest < Minitest::Test
     assert_equal({ "value" => 0 }, flow([chip(0, 0), chip(38, 15, 30, 40)], 55)["crossGap"])
   end
 
-  # A line of text with boxes in it (a label and its tags), as Chrome draws it: a row of the run and the
-  # boxes, spaced by the smallest space between them. It had been a column with a gap of -22, each box under
-  # the text.
-  def test_a_line_of_text_with_boxes_in_it_is_a_row
-    tree = compiler.variant(el("p", { "w" => 200, "h" => 24 }, children: [words("Tags:"), chip(44, 2), chip(78, 2)]))
+  # The row a block's line items are gathered into, a layer of its own (Matt's "Inline comes back inline").
+  def row(children, height = 24)
+    tree = compiler.variant(el("p", { "w" => 200, "h" => height }, children: children))
 
-    assert_equal({ "mode" => "HORIZONTAL", "primary" => "MIN", "counter" => "BASELINE", "gap" => { "value" => 4 } },
-                 tree["layout"].except("padding"))
-    assert_equal(%w[TEXT FRAME FRAME], tree["children"].map { |child| child["type"] })
+    assert_equal "::inline", names(tree).first
+    tree["children"].first
   end
 
-  # One box is enough, and so is an icon between two runs; a space wider than the rest is a spacer.
+  # A line of text with boxes in it (a label and its tags), as Chrome draws it: a row of the run and the
+  # boxes, spaced by the space between them, that wraps as the line would. It had been a column with a gap
+  # of -22, each box under the text.
+  def test_a_line_of_text_with_boxes_in_it_is_a_row
+    line = row([words("Tags:"), chip(44, 2), chip(78, 2)])
+
+    assert_equal({ "mode" => "HORIZONTAL", "primary" => "MIN", "counter" => "BASELINE", "gap" => { "value" => 4 },
+                   "wrap" => true, "crossGap" => { "value" => 0 } }, line["layout"].except("padding"))
+    assert_equal(%w[TEXT FRAME FRAME], line["children"].map { |child| child["type"] })
+  end
+
+  # One box is enough, and so is an icon between two runs; a space wider than the rest is a spacer, in a row
+  # that does not wrap.
   def test_a_line_of_text_with_one_box_or_an_icon_in_it_is_a_row
     icon = el("svg", { "x" => 50, "y" => 4, "w" => 16, "h" => 16 }, style: { "display" => "inline" },
                                                                     svg: "<svg></svg>")
-    sentence = compiler.variant(el("p", { "w" => 200, "h" => 24 },
-                                   children: [words("Press"), icon, words("to go", { "x" => 70 })]))
+    sentence = row([words("Press"), icon, words("to go", { "x" => 70 })])
 
-    assert_equal "HORIZONTAL", flow([words("Status"), chip(44, 2)], 24)["mode"]
+    assert_equal "HORIZONTAL", row([words("Status"), chip(44, 2)])["layout"]["mode"]
     assert_equal [:layer, 2.0, :layer, :layer], stack(sentence, "w")
     assert_equal({ "value" => 4 }, sentence.dig("layout", "gap"))
+    refute sentence.dig("layout", "wrap")
   end
 
-  # A badge set out of the flow (absolute, at the corner) is no part of the line.
+  # A badge set out of the flow (absolute, at the corner) is no part of the line: it stays beside the row.
   def test_a_box_out_of_the_flow_takes_no_part_in_a_line_of_text
     corner = el("span", { "x" => 190, "y" => -6, "w" => 10, "h" => 10 }, style: { "position" => "absolute" })
 
-    assert_equal "HORIZONTAL", flow([words("Tags:"), chip(44, 2), corner], 24)["mode"]
+    assert_equal "HORIZONTAL", row([words("Tags:"), chip(44, 2), corner])["layout"]["mode"]
   end
 
   # A box holding a run of text alone stays a column, in which the run wraps as Chrome's does.

@@ -68,6 +68,20 @@ module Poetry
       HUG_MARGIN = 0.06
       # The input types that show a line of text.
       TEXT_INPUTS = %w[text search email password number tel url].freeze
+      # The row a block's line items are gathered into (see #inline_layer) keeps its block's text style, which its
+      # runs are set in, and draws no box: these replace the block's box properties.
+      ROW_STYLE = { "display" => "block", "position" => "static", "alignSelf" => "auto", "flexGrow" => "0",
+                    "aspectRatio" => "auto", "backgroundImage" => "none", "boxShadow" => "none", "opacity" => "1",
+                    "overflowX" => "visible", "overflowY" => "visible", "width" => "auto", "height" => "auto",
+                    "minWidth" => "auto", "maxWidth" => "none", "minHeight" => "auto", "maxHeight" => "none" }
+                  .merge(%w[Top Right Bottom Left].to_h { |side| ["padding#{side}", "0px"] })
+                  .merge(%w[Top Right Bottom Left].to_h { |side| ["margin#{side}", "0px"] })
+                  .merge(%w[Top Right Bottom Left].to_h { |side| ["border#{side}Style", "none"] })
+                  .merge(%w[Top Right Bottom Left].to_h { |side| ["border#{side}Width", "0px"] })
+                  .merge(%w[TopLeft TopRight BottomRight BottomLeft].to_h { |corner| ["border#{corner}Radius", "0px"] })
+                  .freeze
+      # The declarations a run's text takes from its block: its colors, font and spacing of letters and lines.
+      ROW_DECLARED = /\A(color|font|line-height|letter-spacing|text-|white-space|word-|-webkit-text)/
 
       # Size variables found while compiling: name => {"value", "codeSyntax"}.
       attr_reader :sizes
@@ -275,8 +289,11 @@ module Poetry
         node
       end
 
-      # The slot a part's filled-in icon stands for, when that icon is all it holds.
+      # The slot a part's filled-in icon stands for, when that icon is all it holds. A row of a block's line items
+      # is no part: an icon in it sits among the block's text.
       def optional_icon(el)
+        return nil if el["row"]
+
         kids = Array(el["children"]).select { |kid| kid["kind"] == "element" }
         kids.length == 1 && kids.first["tag"] == "svg" ? kids.first.dig("attrs", "data-figma-optional") : nil
       end
@@ -313,6 +330,7 @@ module Poetry
 
         frame = box(el, ctx, name)
         mark_displaced(kids)
+        kids = inline_layer(el, kids)
         # An image's pixels fill its frame, cropped as object-fit: cover (and fill) crop, contain fits.
         if el["image"]
           frame["image"] = { "data" => el.dig("image", "data").sub(%r{\Adata:image/[a-z+]+;base64,}, ""),
@@ -333,8 +351,9 @@ module Poetry
                       flow: layout.delete("flow"), wrap: layout["wrap"], parent_sizing: frame["sizing"],
                       all_grow: all_grow?(shown), primary: layout["primary"], counter: layout["counter"],
                       alone: shown.length == 1, decorator: lined }
-        # Block flow stacks in visual order (a table's caption can sit below its rows).
-        if child_ctx[:flow] && kids.all? { |kid| kid["kind"] == "element" }
+        # Block flow stacks in visual order (a table's caption can sit below its rows). A row of line items keeps
+        # its text's place, before a badge set over its corner.
+        if child_ctx[:flow] && kids.all? { |kid| kid["kind"] == "element" && !kid["row"] }
           kids = kids.sort_by.with_index do |kid, i|
             [kid.dig("rect", "y").to_f, i]
           end
@@ -1062,7 +1081,9 @@ module Poetry
 
       # An element's children with display: contents ones dissolved into
       # it: their children join the element directly, each text run
-      # remembering the element whose font and color it wears.
+      # remembering the element whose font and color it wears. A run of a
+      # block's line items (see #inline_layer) was dissolved once already and
+      # keeps the element it remembered.
       def flatten(el, owner = nil)
         Array(el["children"]).flat_map do |kid|
           if kid["kind"] == "element" && kid.dig("style", "display") == "contents"
@@ -1070,7 +1091,7 @@ module Poetry
               inner["role"] ||= kid.dig("attrs", "data-slot") if inner["kind"] == "text"
             end
           elsif kid["kind"] == "text"
-            [kid.merge("owner" => owner)]
+            [kid.merge("owner" => owner || kid["owner"])]
           else
             [kid]
           end
@@ -1119,6 +1140,9 @@ module Poetry
       # --- layout -----------------------------------------------------------
 
       def layout(el, kids)
+        # The row a block's line items were gathered into (see #inline_layer) was laid out with them.
+        return el["row"] if el["row"]
+
         style = el["style"]
         case style["display"]
         when "flex", "inline-flex" then column_ends(el, kids, row_ends(el, kids, column_edges(el, kids, flex(el))))
@@ -1280,8 +1304,7 @@ module Poetry
             after.dig("rect", "x") - (before.dig("rect", "x") + before.dig("rect", "w"))
           end
         end
-        primary = { "center" => "CENTER", "right" => "MAX", "end" => "MAX" }.fetch(el.dig("style", "textAlign"), "MIN")
-        layout = { "mode" => "HORIZONTAL", "primary" => primary, "counter" => "BASELINE",
+        layout = { "mode" => "HORIZONTAL", "primary" => line_align(el), "counter" => "BASELINE",
                    "gap" => { "value" => (gaps.min || 0).round(2).clamp(0, Float::INFINITY) }, "padding" => padding(el) }
         if rows.length > 1
           layout["wrap"] = true
@@ -1304,18 +1327,10 @@ module Poetry
         # Measured in the order they are drawn, as boxes alone will be stacked (a caption written
         # first sits below its table's rows).
         elements = elements.sort_by.with_index { |kid, index| [kid.dig("rect", "y").to_f, index] }
-        # Inline-level children (two links in a table cell) flow in a row, not a stack.
+        # Inline-level children (two links in a table cell) flow in a row, not a stack. Text among them is
+        # gathered with them into a row of its own (#inline_layer).
         if boxes && elements.length > 1 && elements.all? { |kid| INLINE.include?(kid.dig("style", "display")) }
           return inline_flow(el, elements)
-        end
-
-        # So does a line of text with boxes in it (a label and its badges, an icon in a sentence), the runs
-        # measured with the boxes: stacked, each box sat under the text, a gap less than nothing apart. Over
-        # more than one line they still stack, as Figma cannot break a text around a box.
-        line = kids.reject { |kid| kid["kind"] == "element" && out_of_flow?(kid) }
-        if !boxes && elements.any? && line.none? { |kid| kid["lines"].to_i > 1 }
-          row = inline_flow(el, line)
-          return row unless row["wrap"]
         end
 
         gaps = elements.each_cons(2).map do |above, below|
@@ -1355,6 +1370,188 @@ module Poetry
         layout["counter"] = "MAX" if flush_right && !centered
         bleed_into_padding(el, elements, layout) if elements.any?
         layout
+      end
+
+      # Where a line's items go along it, as text-align says.
+      def line_align(el)
+        { "center" => "CENTER", "right" => "MAX", "end" => "MAX" }.fetch(el.dig("style", "textAlign"), "MIN")
+      end
+
+      # Text runs and inline boxes that share a block's lines (a label and its tags, an icon in a sentence) flow
+      # as Chrome laid them out, in a row of their own: a layer named "::inline" in the block, which the reverse
+      # writer joins back into one paragraph with the boxes inline (Matt's "Inline comes back inline", decision
+      # 61). Stacked, each box had sat under the text, a gap less than nothing apart. The kids, with the row in
+      # the place of the items it holds; as they were where nothing shares a line, or a run breaks across lines.
+      def inline_layer(el, kids)
+        return kids if el["row"] || %w[flex inline-flex grid inline-grid table-row].include?(el.dig("style", "display"))
+
+        # A line break draws nothing: where it broke a line, Figma's wrapping does not, and no row is made.
+        flow = kids.reject { |kid| kid["hidden"] || (kid["kind"] == "element" && out_of_flow?(kid)) }
+        items = flow.reject { |kid| kid["tag"] == "br" }
+        boxes = items.reject { |kid| text_item?(kid) }
+        return kids if boxes.empty? || boxes.length == items.length
+        return kids unless boxes.all? { |kid| INLINE.include?(kid.dig("style", "display")) }
+        return kids if items.any? { |kid| text_item?(kid) && broken?(kid) }
+
+        lines = chrome_lines(items)
+        row = lines && inline_row(el, items, lines)
+        return kids unless row
+
+        kids.filter_map do |kid|
+          next kid unless flow.any? { |item| item.equal?(kid) }
+
+          row if kid.equal?(flow.first)
+        end
+      end
+
+      # A run of text, or an inline element holding text alone (a strong, a link): a piece of the line's text.
+      def text_item?(kid)
+        kid["kind"] == "text" || (inline_element?(kid) && texts?(kid))
+      end
+
+      # A text item Chrome broke across lines, or whose runs it drew in no reading order.
+      def broken?(item)
+        runs = item["kind"] == "text" ? [item] : text_runs(item)
+        lines = chrome_lines(runs)
+        runs.any? { |run| run["lines"].to_i > 1 } || lines.nil? || lines.length > 1
+      end
+
+      # Items in reading order, gathered into the lines Chrome drew: one follows another on its line while they
+      # overlap by more than half the shorter, so a 36 px button is on the line of its 17 px text, whose tops are
+      # more than half a line apart. Nil when the order is not one line after another, left to right.
+      def chrome_lines(items)
+        lines = items.chunk_while { |before, after| same_line?(before["rect"], after["rect"]) }.to_a
+        down = lines.each_cons(2).all? { |above, below| below.first.dig("rect", "y") > above.first.dig("rect", "y") }
+        across = lines.all? do |line|
+          line.each_cons(2).all? { |before, after| after.dig("rect", "x") > before.dig("rect", "x") }
+        end
+        lines if down && across
+      end
+
+      # The row the items of a block's lines make, as an element of facts (#layout takes its layout as it is),
+      # over the block's content box. The spaces between items: where every pair on a line is a space apart
+      # (a label and its tags), the row's gap is that space, measured between two items no space of a run's own
+      # stands between, and a run's own space at an edge comes off its box. Where every pair touches, a run keeps
+      # the spaces Chrome drew at its edges as characters and the row has no gap. Either way it wraps, when
+      # Figma's wrapping at Chrome's widths and at the widths Figma rounds a text up to puts every item on its
+      # line. Otherwise a single line is a row that does not wrap, its uneven spaces spacers, and more lines
+      # are no row.
+      def inline_row(el, items, lines)
+        line_of = {}.compare_by_identity
+        lines.each_with_index { |line, index| line.each { |item| line_of[item] = index } }
+        pairs = items.each_cons(2).map { |before, after| line_of[before] == line_of[after] }
+        # A space a run ends with is drawn in its box before what follows on its line; at a line's end it hangs,
+        # outside the box. One a run begins with is drawn after a box on its line, never after a space.
+        trail = items.each_cons(2).map.with_index do |(before, _), index|
+          pairs[index] && edge_space(before, "spaceAfter")
+        end
+        lead = items.each_cons(2).map.with_index do |(_, after), index|
+          pairs[index] && !trail[index] && edge_space(after, "spaceBefore")
+        end
+        gaps = items.each_cons(2).map do |before, after|
+          after.dig("rect", "x") - before.dig("rect", "x") - before.dig("rect", "w")
+        end
+        between = pairs.each_index.select { |index| pairs[index] }
+        # The space between two items no run's own space stands between (two tags, a whitespace the walker
+        # drops), when it is about a space wide: at most half the block's font size.
+        bare = between.reject { |index| trail[index] || lead[index] }.map { |index| gaps[index] }
+        trim = bare.any? && bare.min > 0.5 && bare.min <= px(el.dig("style", "fontSize")).to_f / 2 ? bare.min : 0.0
+        even = between.all? { |index| (gaps[index] + (trail[index] || lead[index] ? trim : 0) - trim).abs <= 0.5 }
+        trim = 0.0 unless even
+        placed = items.each_with_index.map do |item, index|
+          item = item.merge("owner" => el) if item["kind"] == "text" && !item["owner"]
+          spaced(item, index.positive? && lead[index - 1], index < trail.length && trail[index], trim)
+        end
+        left, right = content_box(el)
+        layout = { "mode" => "HORIZONTAL", "primary" => line_align(el), "counter" => "BASELINE",
+                   "gap" => { "value" => trim.round(2) }, "padding" => { "t" => 0, "r" => 0, "b" => 0, "l" => 0 } }
+        chrome = items.map { |item| line_of[item] }
+        widths = placed.map { |item| item.dig("rect", "w") }
+        # Figma draws a hugging text a whole pixel wide: up from a little past Chrome's width, or down to it where
+        # a layer follows on its line (see #hug_widths).
+        low = widths.each_with_index.map do |width, index|
+          text_item?(placed[index]) && pairs[index] ? width.floor : width
+        end
+        high = widths.map { |width| (width + HUG_MARGIN).ceil }
+        if even && [widths, low, high].all? { |drawn| wraps_alike?(drawn, trim, right - left, chrome) }
+          layout["wrap"] = true
+          layout["crossGap"] = { "value" => line_gap_across(lines, el) }
+        elsif lines.length > 1
+          return nil
+        elsif !even
+          layout["gap"] = { "value" => between.map { |index| gaps[index] }.min.round(2).clamp(0, Float::INFINITY) }
+        end
+        pad = padding(el)
+        border = stroke_widths(el)
+        top = el.dig("rect", "y") + pad["t"] + border["t"]
+        { "kind" => "element", "tag" => "::inline", "attrs" => {}, "children" => placed, "row" => layout,
+          "style" => el["style"].merge(ROW_STYLE),
+          "declared" => el["declared"].to_h.select { |property, _| property.match?(ROW_DECLARED) },
+          "colors" => el["colors"].to_h.slice("color"),
+          "rect" => { "x" => left, "y" => top, "w" => right - left,
+                      "h" => el.dig("rect", "y") + el.dig("rect", "h") - pad["b"] - border["b"] - top } }
+      end
+
+      # Whether the text item has a space at that edge ("spaceBefore" or "spaceAfter"): its run's, or the run
+      # at that edge of an element.
+      def edge_space(item, key)
+        return item[key] == true if item["kind"] == "text"
+
+        edge = key == "spaceBefore" ? Array(item["children"]).first : Array(item["children"]).last
+        !edge.nil? && edge_space(edge, key)
+      end
+
+      # A line item with the spaces Chrome drew at its edges: characters of its text, or, given the row's gap
+      # that stands for them (trim), taken off its box.
+      def spaced(item, lead, trail, trim)
+        return item unless lead || trail
+
+        rect = item["rect"]
+        if trim.positive?
+          rect = rect.merge("x" => (rect["x"] + (lead ? trim : 0)).round(2),
+                            "w" => (rect["w"] - ([lead, trail].count(true) * trim)).round(2))
+        end
+        if item["kind"] == "text"
+          text = item["text"]
+          text = "#{" " if lead}#{text}#{" " if trail}" unless trim.positive?
+          return item.merge("text" => text, "rect" => rect)
+        end
+
+        kids = Array(item["children"]).dup
+        kids[0] = spaced(kids[0], lead, false, trim) if lead
+        kids[-1] = spaced(kids[-1], false, trail, trim) if trail
+        item.merge("rect" => rect, "children" => kids)
+      end
+
+      # Whether Figma's wrapping (each item on the line it fits on, at these widths and this gap) puts every
+      # item on the line Chrome did.
+      def wraps_alike?(widths, gap, room, chrome)
+        line = 0
+        used = nil
+        widths.zip(chrome).all? do |width, wanted|
+          if used && used + gap + width > room + 0.01
+            line += 1
+            used = nil
+          end
+          used = used ? used + gap + width : width
+          line == wanted
+        end
+      end
+
+      # The space between the lines of a wrapping row: from the bottom of one line's tallest layer (a text's is
+      # its line) to the top of the next's, the least of them.
+      def line_gap_across(lines, el)
+        spans = lines.map do |line|
+          ends = line.map do |item|
+            # A text element's box is its glyphs', as a run's is: its line is what it takes.
+            run = item["kind"] == "element" ? { "kind" => "text", "rect" => item["rect"], "owner" => item } : item
+            at, length = text_item?(item) ? flow_span(run, el, "VERTICAL") : item["rect"].values_at("y", "h")
+            [at, at + length]
+          end
+          [ends.map(&:first).min, ends.map(&:last).max]
+        end
+        gaps = spans.each_cons(2).map { |(_, bottom), (top, _)| top - bottom }
+        (gaps.min || 0).round(2).clamp(0, Float::INFINITY)
       end
 
       # A grid child's row and column, read from where Chrome placed it.
@@ -2123,6 +2320,8 @@ module Poetry
       # 2026-12-11). Figma spreads each line of a wrapping row apart (SPACE_BETWEEN), a lone layer at its start:
       # where that puts every layer where Chrome does, and some line is spread wider than the gap, so is the row.
       def justified_lines(el, kids, layout)
+        # A block's line items are never set end to end (text-align: justify spreads words, not boxes).
+        return if el["row"]
         return unless layout["mode"] == "HORIZONTAL" && layout["wrap"] && layout["primary"] == "MIN"
 
         flow = kids.reject { |kid| kid["kind"] == "element" && out_of_flow?(kid) }
@@ -2419,12 +2618,24 @@ module Poetry
       def hug_widths(node)
         kids = Array(node["children"])
         layout = node["layout"] || {}
-        if layout["mode"] == "HORIZONTAL" && layout["primary"] != "SPACE_BETWEEN" && !layout["wrap"] &&
-           node["name"] != "button"
+        if layout["mode"] == "HORIZONTAL" && layout["primary"] != "SPACE_BETWEEN" && node["name"] != "button"
           flow = kids.reject { |kid| kid["absolute"] || kid["visible"] == false }
-          flow[0...-1].each { |kid| trim_hug(kid) if kid["type"] == "TEXT" && kid.dig("sizing", "h") == "HUG" }
+          # A block's line items wrap as text does (see #inline_layer): there a text pushes what follows it on
+          # its own line, as in a row that does not wrap.
+          flow.each_cons(2) do |kid, after|
+            next unless !layout["wrap"] || (node["name"] == "::inline" && same_line?(kid, after))
+
+            trim_hug(kid) if kid["type"] == "TEXT" && kid.dig("sizing", "h") == "HUG"
+          end
         end
         kids.each { |kid| hug_widths(kid) }
+      end
+
+      # Whether two layers sit on one line of a wrapping row: they overlap by more than half the shorter.
+      def same_line?(one, other)
+        top = [one["y"], other["y"]].max
+        bottom = [one["y"] + one["h"], other["y"] + other["h"]].min
+        bottom - top > [one["h"], other["h"]].min / 2.0
       end
 
       def trim_hug(text)
