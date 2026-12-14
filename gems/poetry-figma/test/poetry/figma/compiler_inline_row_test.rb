@@ -111,12 +111,12 @@ class CompilerInlineRowTest < Minitest::Test
   end
 
   # Where a wrap by width would not break where Chrome did (a <br> after the label), the row would draw another
-  # picture: it is not made.
+  # picture: it is not made, and each line is set as Chrome set it, the line holding the tags a row of its own.
   def test_a_line_broken_before_the_width_runs_out_is_no_wrapping_row
     tree = block(200, 42, [words("Filed under", { "y" => 1, "w" => 74.03, "h" => 17 }), badge(0, 20, 44.98),
                            badge(48.92, 20, 62.91)])
 
-    refute_equal %w[::inline], names(tree)
+    assert_equal %w[text ::line], names(tree)
   end
 
   # Wider in Figma than in Chrome (a text that hugs is drawn a whole pixel wide), the tags would not fit: no row.
@@ -124,7 +124,7 @@ class CompilerInlineRowTest < Minitest::Test
     tree = block(124, 44, [words("Filed under", { "y" => 1, "w" => 77.97, "h" => 17 }, "spaceAfter" => true),
                            badge(77.97, 0, 44.98), badge(0, 22, 62.91)])
 
-    refute_equal %w[::inline], names(tree)
+    assert_equal %w[::line ::line], names(tree)
   end
 
   # Narrower in Figma (a text followed on its line is drawn to its whole pixels, 74 for 74.45), the tag Chrome
@@ -133,7 +133,15 @@ class CompilerInlineRowTest < Minitest::Test
     tree = block(200, 44, [words("Filed under", { "y" => 1, "w" => 78.39, "h" => 17 }, "spaceAfter" => true),
                            badge(78.39, 0, 44.98), badge(127.31, 0, 20), badge(0, 22, 49)])
 
-    refute_equal %w[::inline], names(tree)
+    assert_equal %w[::line ::line], names(tree)
+  end
+
+  # Tags a different space apart on a line, over two lines: no one gap would wrap them where Chrome did.
+  def test_items_spaced_unevenly_over_two_lines_are_no_wrapping_row
+    tree = block(200, 44, [words("Filed under", { "y" => 1, "w" => 77.97, "h" => 17 }, "spaceAfter" => true),
+                           badge(77.97, 0, 44.98), badge(130.89, 0, 50), badge(0, 22, 49)])
+
+    assert_equal %w[::line ::line], names(tree)
   end
 
   # A link Chrome broke across lines (its words on two, its box the union of both) breaks as a run does: no
@@ -142,10 +150,11 @@ class CompilerInlineRowTest < Minitest::Test
     em = inline("em", { "y" => 21, "w" => 30, "h" => 17 }, [text_at("full", 0, 21, 30)])
     link = inline("a", { "y" => 1, "w" => 200, "h" => 37 }, [text_at("Read the", 140, 1, 60), em])
 
-    refute_equal %w[::inline], names(block(200, 42, [link, badge(34, 20, 50)]))
+    assert_equal %w[text ::line], names(block(200, 42, [link, badge(34, 20, 50)]))
   end
 
-  # Lines Chrome drew right to left (Hebrew, Arabic) would run the other way in Figma's row: no row.
+  # Lines Chrome drew right to left (Hebrew, Arabic) would run the other way in Figma's row: no row, and the
+  # block keeps Chrome's places.
   def test_items_drawn_right_to_left_are_no_row
     rtl = { "direction" => "rtl", "textAlign" => "right" }
     items = block(200, 22, [text_at("שלום", 160, 1, 40), badge(100, 0, 56)], style: rtl)
@@ -153,13 +162,14 @@ class CompilerInlineRowTest < Minitest::Test
                   [text_at("עולם", 160, 1, 40), text_at("טוב", 120, 1, 36)])
     runs = block(200, 22, [badge(0, 0, 56), link], style: rtl)
 
-    refute_equal %w[::inline], names(items)
-    refute_equal %w[::inline], names(runs)
+    assert_equal(%w[NONE NONE], [items, runs].map { |tree| tree.dig("layout", "mode") })
   end
 
+  # A label and its tags on one line in a centred block.
   def test_a_centred_block_centres_its_row
-    tree = block(420, 41, [text_at("This is the public homepage.", 116, 1, 188, "spaceAfter" => true),
-                           badge(84.67, 21, 250.64, 20)], style: { "textAlign" => "center" })
+    tree = block(300, 22, [words("Filed under", { "x" => 46.04, "y" => 1, "w" => 77.97, "h" => 17 },
+                                 "spaceAfter" => true), badge(124.01, 0, 44.98), badge(172.93, 0, 81.03)],
+                 style: { "textAlign" => "center" })
 
     assert_equal "CENTER", row(tree).dig("layout", "primary")
   end

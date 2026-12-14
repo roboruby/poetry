@@ -133,7 +133,12 @@ class CompilerBlockTest < Minitest::Test
     link = el("a", { "x" => 150, "y" => 24, "w" => 50 }, style: { "display" => "inline-flex" })
     right = { "textAlign" => "right" }
 
-    assert_equal "MAX", compile(column([words("Total", { "x" => 160 }), link], style: right)).dig("layout", "counter")
+    text, line = compile(column([words("Total", { "x" => 160 }), link], style: right))["children"]
+
+    # Its lines are set as Chrome set them: the text across the block, aligned right, and the line holding the
+    # link a row across the block that sets it at its right.
+    assert_equal [%w[RIGHT FILL], %w[MAX FILL]],
+                 [[text["align"], text.dig("sizing", "h")], [line.dig("layout", "primary"), line.dig("sizing", "h")]]
     assert_equal "MAX", compile(column([link], style: { "textAlign" => "end" })).dig("layout", "counter")
   end
 

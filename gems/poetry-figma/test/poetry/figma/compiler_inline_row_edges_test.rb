@@ -75,7 +75,7 @@ class CompilerInlineRowEdgesTest < Minitest::Test
     tree = block(200, 42, [text_at("Tags", 0, 1, 34.44, "spaceAfter" => true), badge(34.44, 0, 40),
                            el("div", { "y" => 22, "w" => 200, "h" => 20 })])
 
-    refute_includes names(tree), "::inline"
+    assert_empty names(tree) & %w[::inline ::line]
   end
 
   # A button whose own label takes two lines is one box on the line: its label's lines are not the block's.
@@ -356,6 +356,14 @@ class CompilerInlineRowEdgesTest < Minitest::Test
 
   # Figma draws a box as wide as Chrome does: only a text is drawn to its whole pixels, so three tags of 30.9
   # leave no room for a 22 px one.
+  # A line Chrome filled to the pixel: Figma draws its text a whole pixel wider and would break the line, so its
+  # row does not wrap.
+  def test_a_line_filled_to_the_pixel_is_a_row_that_does_not_wrap
+    inline = row(block(200, 22, [text_at("Shipping", 0, 1, 100), badge(100, 0, 100)]))
+
+    assert_nil inline.dig("layout", "wrap")
+  end
+
   def test_figmas_wrap_keeps_a_boxs_width
     tags = [40, 74.84, 109.68, 144.52].map { |x| badge(x, 0, 30.9) }
     inline = row(block(200, 44, [text_at("Tags:", 0, 1, 40, "spaceAfter" => true), *tags, badge(0, 22, 22)]))

@@ -104,11 +104,29 @@ class CompilerInlineFlowTest < Minitest::Test
 
   # Over two lines they are no row: a label above its tags, or a sentence over two lines with a tag on its
   # first. Each line would need a row of its own, as Figma cannot break a text around a box.
+  # Each line is set as Chrome set it: the text, then its chips a row of their own; a sentence broken beside a
+  # chip, in a capture that did not read each line's text, as Chrome drew it.
+  # An inline-block is no block, so its run between two links is not one text (#inline_run?), and with no box
+  # among them no row of line items is made. The links are not laid out as a row of their own either: its
+  # gap would be the run between them.
+  def test_two_links_in_an_inline_block_with_a_run_between_are_no_row_of_links
+    link = lambda do |x, text|
+      el("a", { "x" => x, "y" => 0, "w" => 40, "h" => 20 },
+         style: { "display" => "inline" }, children: [words(text, { "x" => x, "w" => 40, "h" => 20 })])
+    end
+    run = words("and", { "x" => 44, "w" => 26, "h" => 20 }, "spaceBefore" => true, "spaceAfter" => true)
+    held = [link.call(0, "Terms"), run, link.call(74, "Privacy")]
+    span = el("span", { "w" => 200, "h" => 20 }, style: { "display" => "inline-block" }, children: held)
+
+    refute_equal "HORIZONTAL", compiler.variant(span).dig("layout", "mode")
+  end
+
   def test_text_and_boxes_over_two_lines_are_no_row
-    above = flow([words("Tags"), chip(0, 26), chip(38, 26)], 46)
+    above = compiler.variant(el("div", { "w" => 200, "h" => 46 }, children: [words("Tags"), chip(0, 26),
+                                                                             chip(38, 26)]))
     around = flow([words("A sentence over two lines", { "w" => 200, "h" => 48 }, "lines" => 2), chip(150, 2)], 48)
 
-    refute_equal "HORIZONTAL", above["mode"]
-    refute_equal "HORIZONTAL", around["mode"]
+    assert_equal ["VERTICAL", %w[text ::line]], [above.dig("layout", "mode"), names(above)]
+    assert_equal "NONE", around["mode"]
   end
 end

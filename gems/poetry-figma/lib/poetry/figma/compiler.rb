@@ -41,6 +41,8 @@ module Poetry
                        600 => "semibold", 700 => "bold", 800 => "extrabold", 900 => "black" }.freeze
       # Displays that lay their children out inline, so the element hugs them.
       INLINE = %w[inline inline-flex inline-block inline-grid].freeze
+      # Displays that lay their children out themselves, on no lines of text.
+      LAID_OUT = %w[flex inline-flex grid inline-grid table-row].freeze
       # Widths that size a box to its content (w-fit): CSS never stretches it to its column.
       FITTED = %w[fit-content max-content min-content].freeze
       # Tailwind's text scale, for naming a size no token declared.
@@ -311,6 +313,9 @@ module Poetry
 
         kids = flatten(el)
         lined = decorator(el, ctx)
+        # The text a line holds between two boxes, or a stretch of lines with none (see #line_layers): one text,
+        # named as a block's loose run is.
+        return rich_text(el, kids, ctx, "text", lined) if el["joined"]
         if kids.length == 1 && kids.first["kind"] == "text" && plain?(el)
           return text(kids.first, kids.first["owner"] || el, ctx, name, decorator: lined)
         end
@@ -332,7 +337,7 @@ module Poetry
 
         frame = box(el, ctx, name)
         mark_displaced(kids)
-        kids = inline_layer(el, kids)
+        kids, frozen = inline_layer(el, kids)
         # An image's pixels fill its frame, cropped as object-fit: cover (and fill) crop, contain fits.
         if el["image"]
           frame["image"] = { "data" => el.dig("image", "data").sub(%r{\Adata:image/[a-z+]+;base64,}, ""),
@@ -340,7 +345,7 @@ module Poetry
         end
         # A hidden child (a closed panel, read open) takes no part in how its parent lays out.
         shown = kids.reject { |kid| kid["hidden"] }
-        layout = layout(el, shown)
+        layout = frozen || layout(el, shown)
         frame["layout"] = layout
         scrolled(frame, el, layout) if el["scroll"] || overflowing?(el, shown)
         justified_lines(el, shown, layout)
@@ -1380,30 +1385,38 @@ module Poetry
       end
 
       # Text runs and inline boxes that share a block's lines (a label and its tags, an icon in a sentence) flow
-      # as Chrome laid them out, in a row of their own: a layer named "::inline" in the block, which the reverse
-      # writer joins back into one paragraph with the boxes inline (Matt's "Inline comes back inline", decision
-      # 61). Stacked, each box had sat under the text, a gap less than nothing apart. The kids, with the row in
-      # the place of the items it holds; as they were where nothing shares a line, or a run breaks across lines.
+      # as Chrome laid them out (Matt's "Inline comes back inline", decision 61). Stacked, each box had sat under
+      # the text, a gap less than nothing apart. Where every break falls between whole items they are a row of
+      # their own, a layer named "::inline" in the block, which the reverse writer joins back into one paragraph
+      # (see #inline_row); otherwise each line holding a box is a row (see #line_layers). The kids, with those
+      # in the place of the items, and the layout of a block frozen as Chrome drew it; as they were, and nil,
+      # where no line holds both.
       def inline_layer(el, kids)
-        return kids if el["row"] || %w[flex inline-flex grid inline-grid table-row].include?(el.dig("style", "display"))
+        return [kids, nil] if el["row"] || LAID_OUT.include?(el.dig("style", "display"))
 
-        # A line break draws nothing: where it broke a line, Figma's wrapping does not, and no row is made.
+        # A line break draws nothing (where it broke a line, Figma's wrapping does not, and no row is made), and a
+        # float stands beside the lines.
         flow = kids.reject { |kid| kid["hidden"] || out_of_flow?(kid) }
-        items = flow.reject { |kid| kid["tag"] == "br" }
+        items = flow.reject { |kid| kid["tag"] == "br" || floated?(kid) }
         boxes = items.reject { |kid| text_item?(kid) }
-        return kids if boxes.empty? || boxes.length == items.length
-        return kids unless boxes.all? { |kid| INLINE.include?(kid.dig("style", "display")) }
-        return kids if items.any? { |kid| text_item?(kid) && broken?(kid) }
+        return [kids, nil] if boxes.empty? || boxes.length == items.length
+        return [kids, nil] unless boxes.all? { |kid| INLINE.include?(kid.dig("style", "display")) }
 
-        lines = chrome_lines(items)
+        whole = flow.none? { |kid| floated?(kid) } && items.none? { |kid| text_item?(kid) && broken?(kid) }
+        lines = whole && chrome_lines(items)
         row = lines && inline_row(el, items, lines)
-        return kids unless row
+        layers, frozen = row ? [[row], nil] : line_layers(el, items, flow)
+        kept = kids.flat_map do |kid|
+          next [kid] unless flow.any? { |item| item.equal?(kid) }
 
-        kids.filter_map do |kid|
-          next kid unless flow.any? { |item| item.equal?(kid) }
-
-          row if kid.equal?(flow.first)
+          kid.equal?(flow.first) ? layers : []
         end
+        [kept, frozen]
+      end
+
+      # A capture from before the walker read floats has none.
+      def floated?(kid)
+        ![nil, "none"].include?(kid.dig("style", "float"))
       end
 
       # A run of text, or an inline element holding text alone (a strong, a link): a piece of the line's text.
@@ -1475,7 +1488,10 @@ module Poetry
           text_item?(placed[index]) && pairs[index] ? width.floor : width
         end
         high = widths.map { |width| (width + HUG_MARGIN).ceil }
-        if even && [widths, low, high].all? { |drawn| wraps_alike?(drawn, trim, right - left, chrome) }
+        # Over more lines its gap must be the space Chrome drew between two items on one: none measured, the
+        # row's wrapping could not be checked, nor the space at a break written back.
+        if even && (trim.positive? || lines.length == 1) &&
+           [widths, low, high].all? { |drawn| wraps_alike?(drawn, trim, right - left, chrome) }
           layout["wrap"] = true
           layout["crossGap"] = { "value" => line_gap_across(lines, el) }
         elsif lines.length > 1
@@ -1486,12 +1502,199 @@ module Poetry
         pad = padding(el)
         border = stroke_widths(el)
         top = el.dig("rect", "y") + pad["t"] + border["t"]
-        { "kind" => "element", "tag" => "::inline", "attrs" => {}, "children" => placed, "row" => layout,
+        bottom = el.dig("rect", "y") + el.dig("rect", "h") - pad["b"] - border["b"]
+        line_layer(el, "::inline", placed, { "x" => left, "y" => top, "w" => right - left, "h" => bottom - top },
+                   "row" => layout)
+      end
+
+      # A block's line items where a run breaks across lines beside a box (a sentence citing its sources), or
+      # whose breaks Figma's wrapping would not make, as Chrome set them (Matt's "Option B", decision 61): each
+      # line holding a box a row of its own, "::line", that does not wrap, the text between two boxes one text
+      # with its spaces as characters; each stretch of lines with no box one text, which wraps as Chrome's did.
+      # The layers, and nil; or, where the lines cannot be trusted, the items as Chrome placed them (a broken
+      # run's lines each where Chrome drew it) and the layout of a frame with none, which keeps them there.
+      def line_layers(el, items, flow)
+        leaves = items.flat_map { |item| leaves_of(item) }
+        reason = unsettled(el, items, flow)
+        lines = reason ? nil : chrome_lines(leaves.map(&:first))
+        return frozen(el, flow, reason || "lines out of reading order") unless lines
+
+        # Each leaf's inline elements, by the leaf itself: two runs alike are still two.
+        chain_of = {}.compare_by_identity
+        leaves.each { |leaf, chain| chain_of[leaf] = chain }
+        lines = spelled(lines, chain_of)
+        bands = line_bands(lines, el)
+        left, right = content_box(el)
+        groups = lines.each_index.slice_when do |above, below|
+          boxed?(lines[above]) || boxed?(lines[below])
+        end
+        layers = groups.map do |indices|
+          leaves = indices.flat_map { |index| lines[index] }
+          parts = nested(leaves.map { |leaf| [leaf, chain_of[leaf]] })
+          # A stretch takes the block's width and the lines between the rows above and below it, as a row does:
+          # the column stacks them with nothing between, and its text's alignment sets its lines as Chrome's.
+          span = { "x" => left, "y" => bands[indices.first], "w" => right - left,
+                   "h" => bands[indices.last + 1] - bands[indices.first] }
+          boxed?(leaves) ? line_row(el, parts, span) : joined(el, parts, span)
+        end
+        [layers, nil]
+      end
+
+      # Why a block's lines cannot be set as rows: nil when they can.
+      def unsettled(el, items, flow)
+        return "right-to-left text" if el.dig("style", "direction") == "rtl"
+        return "a float" if flow.any? { |kid| floated?(kid) }
+
+        runs = items.flat_map { |item| item["kind"] == "text" ? [item] : text_runs(item) }
+        broken = runs.select { |run| run["lines"].to_i > 1 }
+        return "a run without each line's text: recapture" if broken.any? { |run| run["pieces"].nil? }
+
+        "a run whose lines do not match its text" unless broken.all? do |run|
+          [run["pieces"].length, Array(run["lineRects"]).length].all?(run["lines"].to_i)
+        end
+      end
+
+      # The block frozen as Chrome drew it: each item where Chrome placed it, a broken run's lines each where
+      # Chrome drew it, in a frame of no auto layout.
+      def frozen(el, flow, reason)
+        warn(el.dig("attrs", "data-slot") || el["tag"], "its lines are kept where Chrome drew them (#{reason})")
+        placed = flow.reject { |kid| kid["tag"] == "br" }.flat_map { |kid| pieces_of(kid) || [kid] }
+        [placed, { "mode" => "NONE", "primary" => "MIN", "counter" => "MIN", "gap" => { "value" => 0 },
+                   "padding" => padding(el) }]
+      end
+
+      # An item's leaves in reading order, each with the inline elements around it (a strong, a link): a box, or
+      # a run on one line (a piece of a broken one, see #pieces_of).
+      def leaves_of(item, chain = [])
+        return (pieces_of(item) || [item]).map { |piece| [piece, chain] } if item["kind"] == "text"
+        return [[item, chain]] unless text_item?(item)
+
+        Array(item["children"]).flat_map { |child| leaves_of(child, chain + [item]) }
+      end
+
+      # A run as Chrome set it on its lines: a run for each line's text, in that line's box, remembering the run
+      # it is a piece of; nil for one whose lines the capture did not read (the walker reads them only for a run
+      # over more than one line beside a box), or read wrongly. Each piece's figures would count from the run's
+      # start: it has none.
+      def pieces_of(run)
+        pieces = run["pieces"]
+        return nil unless pieces && pieces.length == Array(run["lineRects"]).length
+
+        pieces.zip(run["lineRects"]).map do |text, rect|
+          run.except("pieces", "lineRects", "figures").merge("text" => text, "rect" => rect, "lines" => 1,
+                                                             "spaceBefore" => false, "spaceAfter" => false,
+                                                             "piece_of" => run)
+        end
+      end
+
+      def boxed?(line)
+        line.any? { |leaf| leaf["kind"] == "element" }
+      end
+
+      # Each line's runs with the spaces Chrome drew at their edges as characters, as a line's items stand
+      # nothing apart: a space at a line's start is not drawn, nor one CSS collapsed into the space before it,
+      # nor one at the block's end. One at the start of a line after a box hangs at the end of the box's line:
+      # it stays there, a text of one space, so the paragraph written back keeps it. A run left with no
+      # characters is dropped.
+      def spelled(lines, chain_of)
+        [nil, *lines].each_cons(2) do |above, line|
+          line.each_with_index do |leaf, index|
+            next unless leaf["kind"] == "text"
+
+            last = line.equal?(lines.last) && index == line.length - 1
+            text = "#{" " if leaf["spaceBefore"]}#{leaf["text"]}#{" " if leaf["spaceAfter"]}"
+            text = text.rstrip if last
+            before = index.positive? ? line[index - 1] : nil
+            if text.start_with?(" ") && (before.nil? || before["text"].to_s.end_with?(" "))
+              text = text[1..]
+              hang(above, leaf, chain_of) if above && before.nil?
+            end
+            line[index] = leaf.merge("text" => text, "spaceBefore" => false, "spaceAfter" => false)
+            chain_of[line[index]] = chain_of[leaf]
+          end
+          # A run of nothing but spaces is gone; a box has no text.
+          line.reject! { |leaf| leaf["text"]&.empty? }
+        end
+        lines
+      end
+
+      # The space at a break kept at the end of the line before, unless that line ends with one: a text of one
+      # space after its last item, in the font of the run it came from (not a strong's before it).
+      def hang(line, leaf, chain_of)
+        last = line.last
+        return if last["kind"] == "text" && last["text"].end_with?(" ")
+
+        rect = last["rect"]
+        space = leaf.merge("text" => " ", "rect" => rect.merge("x" => rect["x"] + rect["w"], "w" => 0))
+        line << space
+        chain_of[space] = chain_of[leaf]
+      end
+
+      # Where each line starts down the block and where the last ends: line boxes stack with nothing between,
+      # so two lines meet halfway between the last of one and the first of the next (a text's line is its
+      # line-height, a box its own).
+      def line_bands(lines, el)
+        spans = lines.map do |line|
+          ends = line.map do |leaf|
+            at, length = flow_span(leaf, el, "VERTICAL")
+            [at, at + length]
+          end
+          [ends.map(&:first).min, ends.map(&:last).max]
+        end
+        inner = spans.each_cons(2).map { |(_, bottom), (top, _)| ((bottom + top) / 2.0).round(2) }
+        [spans.first.first, *inner, spans.last.last]
+      end
+
+      # Leaves back into what they came from: the pieces of one run side by side in one run again, each in a
+      # copy of the inline elements around it (rich text reads each run's elements, not which runs share one).
+      # A copy spans what it holds across its line; down the lines its text is set by the layer holding it (see
+      # #joined).
+      def nested(leaves)
+        leaves.chunk_while { |(one, _), (other, _)| one["piece_of"]&.equal?(other["piece_of"]) }.map do |group|
+          run = group.map(&:first).reduce do |one, other|
+            one.merge("text" => one["text"] + other["text"], "rect" => across(one["rect"], [one, other]))
+          end
+          group.dig(0, 1).reverse.reduce(run) do |inner, outer|
+            outer.merge("children" => [inner], "rect" => across(outer["rect"], [inner]))
+          end
+        end
+      end
+
+      # A box from the left of the leftmost of these to the right of the rightmost.
+      def across(rect, nodes)
+        left = nodes.map { |node| node.dig("rect", "x") }.min
+        rect.merge("x" => left, "w" => nodes.map { |node| node.dig("rect", "x") + node.dig("rect", "w") }.max - left)
+      end
+
+      # A line holding a box, as a row that does not wrap: the text between two boxes one text, a space Chrome
+      # drew between two items where no run holds one (a whitespace the walker drops) a spacer.
+      def line_row(el, parts, span)
+        items = parts.chunk { |part| text_item?(part) || :_alone }.flat_map do |kind, group|
+          kind == :_alone ? group : [joined(el, group, across(span, group))]
+        end
+        # The spaces between its items are measured here: a layer's own measuring would take them for margins.
+        gaps = items.each_cons(2).map do |before, after|
+          (after.dig("rect", "x") - before.dig("rect", "x") - before.dig("rect", "w")).round(2)
+        end
+        layout = { "mode" => "HORIZONTAL", "primary" => line_align(el), "counter" => "BASELINE",
+                   "gap" => { "value" => 0 }, "padding" => { "t" => 0, "r" => 0, "b" => 0, "l" => 0 }, "gaps" => gaps }
+        line_layer(el, "::line", items, span, "row" => layout)
+      end
+
+      # Runs and the inline elements around them, between two boxes on a line or over a stretch of lines with
+      # none, as one text in this box (see #built_element). It is the block's text, and says so in a warning
+      # about its paint, as a loose run of the block does.
+      def joined(el, parts, rect)
+        line_layer(el, el["tag"], parts, rect, "joined" => true)
+      end
+
+      # An element of facts the compiler makes among a block's lines: set in the block's text style, drawing no
+      # box of its own.
+      def line_layer(el, tag, children, rect, extra)
+        { "kind" => "element", "tag" => tag, "attrs" => {}, "children" => children, "rect" => rect,
           "style" => el["style"].merge(ROW_STYLE),
           "declared" => el["declared"].to_h.select { |property, _| property.match?(ROW_DECLARED) },
-          "colors" => el["colors"].to_h.slice("color"),
-          "rect" => { "x" => left, "y" => top, "w" => right - left,
-                      "h" => el.dig("rect", "y") + el.dig("rect", "h") - pad["b"] - border["b"] - top } }
+          "colors" => el["colors"].to_h.slice("color") }.merge(extra)
       end
 
       # Whether the text item has a space at that edge ("spaceBefore" or "spaceAfter"): its run's, or the run
