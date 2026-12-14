@@ -1,0 +1,16 @@
+#!/bin/sh
+# Stands in for Tailwind in poetry-figma's tests: writes its input (-i) to its output (-o) after the folder it ran
+# in, or fails, saying four lines, when the input names a source called fail.rb.
+input=""
+output=""
+previous=""
+for word in "$@"; do
+  if [ "$previous" = "-i" ]; then input="$word"; fi
+  if [ "$previous" = "-o" ]; then output="$word"; fi
+  previous="$word"
+done
+if grep -q "fail.rb" "$input"; then
+  printf 'one\ntwo\nthree\nfour\n'
+  exit 1
+fi
+{ echo "/* compiled in $(pwd -P) */"; cat "$input"; } > "$output"

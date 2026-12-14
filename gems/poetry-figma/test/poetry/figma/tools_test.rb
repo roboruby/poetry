@@ -48,6 +48,16 @@ class ToolsTest < Minitest::Test
     end
   end
 
+  def test_pull_and_capture_refuse_through_the_command_line
+    in_app do
+      pull = assert_raises(TOOLS::Error) { TOOLS.call("figma_pull", {}) }
+      capture = assert_raises(TOOLS::Error) { TOOLS.call("figma_capture", "port" => 1, "path" => "/orders") }
+
+      assert_match(%r{ was never pushed from this app\n  bin/poetry figma push  \(push it\)\z}, pull.message)
+      assert_includes capture.message, "no bridge answers on port 1"
+    end
+  end
+
   def test_status_tells_a_push_that_runs_then_what_it_did
     in_app do |home|
       FileUtils.mkdir_p(home)
