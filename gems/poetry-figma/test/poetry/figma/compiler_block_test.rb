@@ -37,6 +37,24 @@ class CompilerBlockTest < Minitest::Test
     refute(@compiler.warnings.any? { |warning| warning.include?("uneven") })
   end
 
+  # Chrome draws the second box at 64, right under the first and its gap: the spacer for the 30 px before the
+  # third goes after the second, counting the text as a layer of the stack. It sat after the first.
+  def test_a_text_before_unevenly_spaced_boxes_puts_each_spacer_before_the_box_it_spaces
+    kids = [words("Intro"), el("div", { "y" => 34 }), el("div", { "y" => 64 }), el("div", { "y" => 114 })]
+    tree = compile(el("div", { "w" => 200, "h" => 134 }, children: kids))
+
+    assert_equal({ "value" => 10.0 }, tree.dig("layout", "gap"))
+    assert_equal [:layer, :layer, :layer, 10.0, :layer], stack(tree)
+  end
+
+  def test_boxes_spaced_evenly_are_spaced_by_the_gap_alone
+    tree = compile(column([el("div"), el("div", { "y" => 30 }), el("div", { "y" => 60 })]))
+
+    assert_equal({ "value" => 10 }, tree.dig("layout", "gap"))
+    assert_equal %i[layer layer layer], stack(tree)
+    assert_empty @compiler.warnings
+  end
+
   def test_uneven_spacing_is_named_by_the_slot_or_else_the_tag
     kids = [el("div"), el("div", { "y" => 30 }), el("div", { "y" => 80 })]
     compile(column(kids, style: {}).merge("attrs" => { "data-slot" => "list" }))

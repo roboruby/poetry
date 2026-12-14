@@ -1297,11 +1297,10 @@ module Poetry
                    "flow" => "block", "padding" => padding(el) }
         # Only what is in the flow stacks: a fixed toast region or an absolute badge sits elsewhere.
         elements = kids.select { |kid| kid["kind"] == "element" && !out_of_flow?(kid) }
-        # Measured in the order they are drawn, as they will be stacked (a caption written
+        boxes = kids.all? { |kid| kid["kind"] == "element" }
+        # Measured in the order they are drawn, as boxes alone will be stacked (a caption written
         # first sits below its table's rows).
-        if kids.all? { |kid| kid["kind"] == "element" }
-          elements = elements.sort_by.with_index { |kid, index| [kid.dig("rect", "y").to_f, index] }
-        end
+        elements = elements.sort_by.with_index { |kid, index| [kid.dig("rect", "y").to_f, index] }
         # Inline-level children (two links in a table cell) flow in a row, not a stack.
         if elements.length > 1 && kids.none? { |kid| kid["kind"] == "text" } &&
            elements.all? { |kid| INLINE.include?(kid.dig("style", "display")) }
@@ -1313,14 +1312,16 @@ module Poetry
         end
         unless gaps.empty?
           layout["gap"] = { "value" => gaps.min.round(2).clamp(0, Float::INFINITY) }
-          layout["gaps"] = gaps if gaps.uniq.length > 1
-          if gaps.uniq.length > 1
+          # A spacer goes after a layer of the stack (#add_spacers), and a text among the boxes is one: there
+          # the gaps are #measured_gaps', which counts it. The boxes' alone put each spacer a place early.
+          if boxes && gaps.uniq.length > 1
+            layout["gaps"] = gaps
             warn(el.dig("attrs", "data-slot") || el["tag"],
                  "uneven spacing between children: the smallest is the gap, the rest are spacer layers")
           end
         end
         layout["gap"] ||= { "value" => 0 }
-        edges = edge_margins(el, elements) if elements.any? && kids.all? { |kid| kid["kind"] == "element" }
+        edges = edge_margins(el, elements) if elements.any? && boxes
         layout["edges"] = edges if edges
         # Every child centered in the content box (mx-auto columns): the column centers them.
         left, right = content_box(el)
