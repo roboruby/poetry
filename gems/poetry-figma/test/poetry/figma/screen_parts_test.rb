@@ -80,4 +80,98 @@ class ScreenPartsTest < Minitest::Test
     assert_equal 2, found["slots"]["Items"].length
     assert_equal ["List: draws content outside its properties (text \"Recent\")"], misses
   end
+
+  # A table: its caption a text property, its sections content at the root.
+  def table(hint, caption: true)
+    texts = caption ? { "Caption" => { "to" => "slot", "name" => "caption" } } : {}
+    layers = caption ? [text_layer("caption", "Caption")] : []
+    content = { "to" => "content", "at" => "root" }.merge(hint)
+    library_entry("table", layer("FRAME", "table", children: layers),
+                  code: { "texts" => texts, "slots" => { "Content" => content } })
+  end
+
+  def section(slot, y, **attrs)
+    el("div", [0, y, 100, 20], [el("p", [0, y, 100, 20], [words("Row", [0, y, 30, 20])])],
+       attrs: { "data-slot" => slot }.merge(attrs))
+  end
+
+  def root_content(hint, *kids)
+    caption = el("caption", [0, 0, 100, 20], [words("Plans", [0, 0, 40, 20])],
+                 attrs: { "data-slot" => "table-caption" })
+    captioned = hint.key?("parts")
+    found, misses = compiled(table(hint, caption: captioned),
+                             part("table", [0, 0, 100, 80], (captioned ? [caption] : []) + kids))
+
+    assert_empty misses
+    found["slots"]["Content"].first["children"].map { |kid| kid["name"] }
+  end
+
+  # The root's content is what a capture marked as content, else the parts the library's content held, else all of it
+  # (a typeset's prose, which held no named parts).
+  def test_root_content_is_the_marked_elements_first
+    marked = section("table-header", 20, "data-figma-content" => "")
+
+    assert_equal ["table-header"], root_content({ "parts" => ["table-body"] }, marked)
+    assert_equal %w[table-header table-body], root_content({}, section("table-header", 20), section("table-body", 40))
+  end
+
+  def alert(*layers)
+    library_entry("alert", layer("FRAME", "alert", children: layers),
+                  code: { "texts" => { "Title" => { "to" => "slot", "name" => "title" } } })
+  end
+
+  # A part the page leaves out hides the main's frame for it, not just its text.
+  def test_a_part_left_out_hides_its_frame
+    framed = layer("FRAME", "alert-title", children: [text_layer("title", "Title")])
+    found, = compiled(alert(layer("FRAME", "alert-body", children: [framed])), part("alert", [0, 0, 100, 40]))
+
+    assert_equal ["alert-title"], found["hidden"]
+  end
+
+  def card_titled
+    library_entry("card", layer("FRAME", "card", children: [text_layer("title", "Title")]),
+                  code: { "texts" => { "Title" => { "to" => "slot", "name" => "title" } } })
+  end
+
+  def title(text) = el("div", [0, 0, 100, 20], [words(text, [0, 0, 40, 20])], attrs: { "data-slot" => "card-title" })
+
+  # A card inside a card: the inner one's title is not the outer one's.
+  def test_a_nested_components_parts_are_its_own
+    inner = part("card", [0, 0, 100, 20], [title("Inner")])
+    _, misses = compiled(card_titled, part("card", [0, 0, 100, 40], [inner]))
+
+    assert_equal ["Card: draws content outside its properties (text \"Inner\")"], misses
+  end
+
+  # A part is named for its component: a bare "content" is no card's content.
+  def test_a_part_without_the_components_prefix_is_not_its_part
+    card = library_entry("card", layer("FRAME", "card", children: [layer("FRAME", "content", "slot" => "Content")]),
+                         code: { "slots" => { "Content" => { "to" => "content" } } })
+    body = el("div", [0, 0, 100, 20], [el("p", [0, 0, 100, 20], [words("Body", [0, 0, 30, 20])])],
+              attrs: { "data-slot" => "content" })
+    _, misses = compiled(card, part("card", [0, 0, 100, 40], [body]))
+
+    assert_equal ["Card: draws content outside its properties (text \"Body\")"], misses
+  end
+
+  # A label's text as a reader sees it, its spaces collapsed.
+  def test_a_label_collapses_its_spaces
+    found, = compiled(button, part("button", [0, 0, 80, 20], [words("Save\n   draft", [0, 0, 60, 20])]))
+
+    assert_equal({ "Label" => "Save draft" }, found["texts"])
+  end
+
+  # A component's state, open and checked axes are not style values read from data-<axis>.
+  def test_only_style_axes_are_read_from_the_page
+    axes = [{ "name" => "size", "values" => %w[default sm], "default" => "default" },
+            { "name" => "state", "values" => %w[off on], "default" => "off" }]
+    variants = %w[default sm].product(%w[off on]).map do |size, state|
+      { "props" => { "size" => size, "state" => state }, "key" => "#{size}/#{state}",
+        "tree" => layer("FRAME", "toggle") }
+    end
+    toggle = library_entry("toggle", nil, axes: axes, variants: variants)
+    found, = compiled(toggle, part("toggle", [0, 0, 40, 20], attrs: { "data-size" => "sm", "data-state" => "on" }))
+
+    assert_equal({ "size" => "sm" }, found["props"])
+  end
 end

@@ -56,6 +56,13 @@ class ScreenTextTest < Minitest::Test
     refute same.key?("textFills")
   end
 
+  # A padded part is a frame around its text: the text inside it is the one compared.
+  def test_a_text_inside_a_padded_part_carries_its_fills
+    padded = labelled("New", style: { "paddingLeft" => "4px", "paddingRight" => "4px" })
+
+    assert_equal ["label"], instance_of(badge, padded)["textFills"].keys
+  end
+
   def test_a_control_drawing_no_text_carries_no_fills
     colored = [{ "r" => 1.0, "g" => 0.0, "b" => 0.0, "opacity" => 1.0 }]
 

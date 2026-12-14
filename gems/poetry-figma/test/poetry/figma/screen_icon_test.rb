@@ -58,4 +58,13 @@ class ScreenIconTest < Minitest::Test
     assert_equal({ "Icon" => "icon/plus" }, found["swaps"])
     refute found.key?("toggles")
   end
+
+  # An icon the main draws for itself (no property swaps it) is no layer for the page's icon to go to.
+  def test_an_icon_no_property_swaps_takes_no_page_icon
+    drawn = { "type" => "ICON", "name" => "icon/plus", "icon" => "plus" }
+    found, misses = placed(link({ "Icon" => { "name" => "trailing" } }, drawn), trailing)
+
+    assert_nil found
+    assert_equal ["Link: Label holds more than text in this page (a svg)"], misses
+  end
 end

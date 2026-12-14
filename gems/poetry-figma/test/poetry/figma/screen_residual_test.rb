@@ -126,4 +126,18 @@ class ScreenResidualTest < Minitest::Test
     assert_empty misses
     refute found.key?("at")
   end
+
+  def texts(*characters) = characters.map { |each| layer("TEXT", each.downcase, characters: each) }
+
+  def runs(*characters) = characters.each_with_index.map { |each, i| words(each, [0, i * 20, 40, 20]) }
+
+  # The reason names the first text the page draws that the main does not, else the first the main draws that the
+  # page does not.
+  def test_the_reason_names_the_first_text_that_differs
+    more = placed([holder(*texts("Shared"))], holder_on_page(*runs("Shared", "Extra", "Later"))).last
+    fewer = placed([holder(*texts("Shared", "Gone", "Lost"))], holder_on_page(*runs("Shared"), svg("plus"))).last
+
+    assert_equal outside('text "Extra"'), more
+    assert_equal outside('text "Gone"'), fewer
+  end
 end
