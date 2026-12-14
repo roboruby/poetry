@@ -72,7 +72,6 @@ module Poetry
       # @param edits [Array<Hash, nil>] PoetryApplier.componentEdits() for each component
       # @param library [String, nil] the file's library mark, for the notes
       def initialize(plan:, sources:, edits:, library: nil)
-        @plan = plan
         @sources = sources
         @library = library
         @components = plan.fetch("components").to_h { |component| [component["id"], component] }
