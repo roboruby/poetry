@@ -157,7 +157,8 @@ module Poetry
       #
       # @return [String]
       def report
-        lines = ["#{@edits.count(&:selector)} value edits become #{rules.length} override " \
+        edits = @edits.count(&:selector)
+        lines = ["#{edits} value #{edits == 1 ? "edit becomes" : "edits become"} #{rules.length} override " \
                  "#{rules.length == 1 ? "rule" : "rules"}; #{@requests.length} change " \
                  "#{@requests.length == 1 ? "request" : "requests"}."]
         rules.each do |rule|

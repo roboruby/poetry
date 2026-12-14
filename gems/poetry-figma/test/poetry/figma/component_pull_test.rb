@@ -319,6 +319,13 @@ class ComponentPullTest < Minitest::Test
     assert_equal "0 value edits become 0 override rules; 0 change requests.", pull(edited("default", state)).report
   end
 
+  def test_the_report_agrees_with_one_value_edit
+    left = state.merge("padding" => [8, 16, 8, 20], "vars" => state["vars"].except("paddingLeft"))
+
+    assert_equal "1 value edit becomes 1 override rule; 0 change requests.",
+                 pull(edited("default", left)).report.lines.first.chomp
+  end
+
   # --- reading the variants ------------------------------------------------------
 
   def test_a_variant_is_found_by_its_id_or_else_by_its_key
