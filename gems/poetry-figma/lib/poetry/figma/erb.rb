@@ -367,14 +367,13 @@ module Poetry
 
       # The row of a block's line items, when the block draws nothing around it: no fill, surface or padding,
       # nothing else shown, and not the design's root, which keeps its width. The reader sends every frame's
-      # surface, empty where it draws none.
+      # surface and padding, empty where they draw none; a snapshot written by hand may leave them out.
       def lone_row(snap, root)
-        shown = Array(snap["children"]).reject { |child| child["hidden"] }
-        row = shown.first
-        return nil if root || shown.length != 1 || row["kind"] != "frame" || row["name"] != "::inline"
-        return nil if snap["fill"] || !surface_classes(snap["surface"] || {}).empty?
+        return nil if root || snap["fill"] || !surface_classes(snap["surface"] || {}).empty?
+        return nil unless (snap.dig("layout", "padding") || {}).values.all? { |value| value.to_f.zero? }
 
-        row if (snap.dig("layout", "padding") || {}).values.all? { |value| value.to_f.zero? }
+        row, *others = Array(snap["children"]).reject { |child| child["hidden"] }
+        row if others.empty? && row && row["kind"] == "frame" && row["name"] == "::inline"
       end
 
       # Whether every item a row shows can sit in a paragraph: a text, an instance, an icon, or a spacer.
@@ -386,27 +385,26 @@ module Poetry
 
       # One paragraph of a row's items: its first text's classes, each text's characters as they are (the spaces
       # Chrome drew are its own), each instance or icon as its helper call. A space stands where the row's gap
-      # (the one space the compiler measured between the items) or a spacer does.
+      # (the one space the compiler measured between the items: more than half a pixel, as it measures one) or a
+      # spacer does; one before the first item goes with the paragraph's ends.
       def paragraph(row, depth, lines, extra)
         items = row["children"].reject { |child| child["hidden"] }
         first = items.find { |child| child["kind"] == "text" }
         classes = first ? text_classes(first) : []
         aligned = TEXT_ALIGN[row.dig("layout", "primary")]
         classes << aligned if aligned
-        spaced = row.dig("layout", "gap").to_f >= 0.5
-        apart = false
-        words = items.each_with_object(+"") do |child, out|
-          if spacer?(child)
-            apart = true
-            next
-          end
+        classes += extra
+        spaced = row.dig("layout", "gap").to_f > 0.5
+        words = items.each_with_index.with_object(+"") do |(child, index), out|
+          next if spacer?(child)
 
           piece = child["kind"] == "text" ? escape(child["characters"]) : inline_call(child)
-          out << " " if (spaced || apart) && !out.empty? && !out.end_with?(" ") && !piece.start_with?(" ")
+          apart = spaced || spacer?(items[index - 1])
+          out << " " if apart && !out.end_with?(" ") && !piece.start_with?(" ")
           out << piece
-          apart = false
         end
-        lines << %(#{pad(depth)}<p class="#{(classes + extra).join(" ")}">#{words.strip}</p>)
+        attribute = classes.empty? ? "" : %( class="#{classes.join(" ")}")
+        lines << %(#{pad(depth)}<p#{attribute}>#{words.strip}</p>)
       end
 
       # An instance's or an icon's call, on one line.
