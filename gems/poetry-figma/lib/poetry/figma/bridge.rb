@@ -88,7 +88,6 @@ module Poetry
         @abandoned = {}
         @lock = Mutex.new
         @arrived = ConditionVariable.new
-        @last_poll = nil
         @sequence = 0
       end
 
