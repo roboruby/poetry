@@ -43,4 +43,35 @@ class DeclarationsTest < Minitest::Test
 
     assert_equal [entry], Poetry::Figma::Declarations.parse(yaml)
   end
+
+  def block(*entries) = "overrides:\n#{YAML.dump(entries).delete_prefix("---\n")}"
+
+  def test_the_list_is_written_after_the_file_on_a_line_of_its_own
+    assert_equal block(ENTRY), write("")
+    assert_equal "a: 1\n#{block(ENTRY)}", write("a: 1")
+    assert_equal "a: 1\n#{block(ENTRY)}", write("a: 1\n")
+  end
+
+  def test_the_list_is_rewritten_in_place_wherever_it_stands
+    earlier = ENTRY.merge("cn" => "cn-badge-variant-outline")
+    middle = "a: 1\n#{block(earlier)}components: {}\n"
+    last = "a: 1\n#{block(earlier)}"
+
+    assert_equal "a: 1\n#{block(ENTRY)}components: {}\n", write(middle)
+    assert_equal "a: 1\n#{block(ENTRY)}", write(last)
+  end
+
+  def test_an_empty_list_is_written_as_one
+    text = "#{block(ENTRY)}components: {}\n"
+
+    assert_equal "overrides: []\ncomponents: {}\n", Poetry::Figma::Declarations.write(text, [], file: FILE)
+  end
+
+  def test_an_entry_that_is_not_a_mapping_stays
+    assert_equal block(7, ENTRY), write("overrides:\n- 7\n")
+  end
+
+  def test_a_file_that_is_not_a_mapping_has_no_list_to_keep
+    assert_equal "- stray\n#{block(ENTRY)}", write("- stray\n")
+  end
 end
