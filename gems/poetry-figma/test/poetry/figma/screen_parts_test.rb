@@ -128,6 +128,48 @@ class ScreenPartsTest < Minitest::Test
     assert_equal ["alert-title"], found["hidden"]
   end
 
+  # An empty state whose options are drawn in parts of their own (Library#derive's option_parts): each option's
+  # layer is named for its part, which need not be the option's name (a meter's value_text in meter-value).
+  def empty_state
+    layers = [text_layer("empty-title", "Title"), text_layer("empty-text", "Description")]
+    texts = { "Title" => { "to" => "option", "name" => "title" },
+              "Description" => { "to" => "option", "name" => "description" } }
+    library_entry("empty", layer("FRAME", "empty", children: layers), code: { "texts" => texts })
+  end
+
+  def empty_part(slot, text, y)
+    el("span", [0, y, 100, 20], [words(text, [0, y, 60, 20])], attrs: { "data-slot" => slot })
+  end
+
+  # An option drawn in a part is read from that part, and the part is no content outside the properties.
+  def test_an_option_drawn_in_a_part_is_read_from_it
+    kids = [empty_part("empty-title", "Nothing here", 0), empty_part("empty-text", "Add one", 20)]
+    found, misses = compiled(empty_state, part("empty", [0, 0, 100, 40], kids))
+
+    assert_empty misses
+    assert_equal({ "Title" => "Nothing here", "Description" => "Add one" }, found["texts"])
+    refute found.key?("at")
+  end
+
+  # An option whose part the page leaves out is hidden, as a named part is.
+  def test_an_option_whose_part_is_left_out_is_hidden
+    found, = compiled(empty_state, part("empty", [0, 0, 100, 40], [empty_part("empty-text", "Add one", 20)]))
+
+    assert_equal ["empty-title"], found["hidden"]
+    assert_equal({ "Description" => "Add one" }, found["texts"])
+  end
+
+  # An option its main draws no layer for (a questionnaire's next label, inside its held Button) names no part:
+  # it is read from the whole component, not hidden.
+  def test_an_option_without_a_layer_is_read_from_the_whole_component
+    note = library_entry("note", layer("FRAME", "note"),
+                         code: { "texts" => { "Hint" => { "to" => "option", "name" => "hint" } } })
+    found, = compiled(note, part("note", [0, 0, 100, 20]))
+
+    assert_equal({ "Hint" => "" }, found["texts"])
+    refute found.key?("hidden")
+  end
+
   def card_titled
     library_entry("card", layer("FRAME", "card", children: [text_layer("title", "Title")]),
                   code: { "texts" => { "Title" => { "to" => "slot", "name" => "title" } } })

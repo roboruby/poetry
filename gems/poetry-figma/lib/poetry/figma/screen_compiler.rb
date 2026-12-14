@@ -157,9 +157,10 @@ module Poetry
             next
           end
 
-          part = hint["to"] == "slot" ? parts["#{prefix}-#{hint["name"]}"] : el
+          named = text_part(prefix, hint, layers[property])
+          part = named ? parts[named] : el
           if part.nil?
-            hidden << hidden_layer(tree, "#{prefix}-#{hint["name"]}", layers[property])
+            hidden << hidden_layer(tree, named, layers[property])
             next
           end
           # A part that is a component placed in its own right carries its own text.
@@ -301,7 +302,7 @@ module Poetry
       # The page parts the instance's properties carry: named parts, and the
       # items of an items slot that sits in the component itself.
       def parts_used(el, parts, prefix, code, layers)
-        used = (code["texts"] || {}).filter_map { |_, hint| parts["#{prefix}-#{hint["name"]}"] if hint["to"] == "slot" }
+        used = (code["texts"] || {}).filter_map { |property, hint| parts[text_part(prefix, hint, layers[property])] }
         used + (code["slots"] || {}).filter_map do |property, hint|
           part = slot_part(el, parts, prefix, hint, layers[property])
           if part.equal?(el) && hint["at"] == "root"
@@ -491,6 +492,17 @@ module Poetry
           own_parts(kid, prefix, out) unless kid.dig("attrs", "data-component")
         end
         out
+      end
+
+      # The part a text property reads, by its data-slot, or nil when the
+      # component itself draws the text (its content, a field's own text).
+      # A slot's part is named for the slot. An option drawn in a part of its
+      # own (an empty state's title) has its layer named for that part, which
+      # need not be the option's name (a meter's value_text in meter-value).
+      def text_part(prefix, hint, layer)
+        return "#{prefix}-#{hint["name"]}" if hint["to"] == "slot"
+
+        layer["name"] if hint["to"] == "option" && layer && layer["name"].start_with?("#{prefix}-")
       end
 
       # The page element whose children fill a slot: the named part, or for
