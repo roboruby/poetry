@@ -67,6 +67,33 @@ class ReviewTest < Minitest::Test
     end
   end
 
+  # A component the plan does not have is a change request, and no value edit: the request is written all the same.
+  def test_a_review_with_only_change_requests_writes_them_into_a_folder_it_makes
+    Dir.mktmpdir do |dir|
+      out = File.join(dir, "pull")
+      unknown = [{ "id" => "poetry/ui/card", "edited" => [{ "key" => "default", "hash" => "x" }] }]
+      quiet = review(components: unknown).merge("tokens" => tokens.merge("variables" => []))
+      report = Poetry::Figma::Review.new(quiet, plan: plan, sources: sources).write(out)
+
+      assert_equal %w[change-requests.md figma-overrides.css overrides.yml], Dir.children(out).sort
+      assert_equal ["Review of default·light sent 2026-11-29T21:00:00Z.", "", "No token edits.", "",
+                    "0 value edits become 0 override rules; 1 change request.",
+                    "  request: Card · all: not in this plan",
+                    "Wrote #{out}: figma-overrides.css (for app/assets/tailwind/figma-overrides.css, imported after " \
+                    "the theme), overrides.yml (for config/poetry_components.yml), change-requests.md"],
+                   report.lines(chomp: true)
+    end
+  end
+
+  def test_a_review_with_value_edits_and_no_requests_names_no_change_requests
+    Dir.mktmpdir do |out|
+      report = Poetry::Figma::Review.new(review(components: edited_badge), plan: plan, sources: sources).write(out)
+
+      refute_includes Dir.children(out), "change-requests.md"
+      assert_equal "overrides.yml (for config/poetry_components.yml)", report[-48..]
+    end
+  end
+
   def test_refuses_a_file_that_is_not_a_review
     assert_raises(ArgumentError) { Poetry::Figma::Review.new({ "tokens" => tokens }, plan: plan, sources: sources) }
   end
