@@ -83,6 +83,30 @@ class CompilerHeldTest < Minitest::Test
     assert_equal({ "t" => 0.0, "r" => 0.0, "b" => 16.0, "l" => 0.0 }, tree.dig("layout", "padding"))
   end
 
+  # A header bleeding across the sides with a margin above it (mt-2): the spacer for that margin comes first,
+  # and the header is still the stack's first part, so the part below it is held in. It had filled the 384
+  # the sides gave, where Chrome draws it 352 wide at 16.
+  def test_the_parts_below_a_bleeding_header_with_a_margin_above_it_are_held_in
+    header = el("header", { "y" => 24, "w" => 384, "h" => 40 }, style: SIDES.merge("marginTop" => "8px"))
+    body = el("div", { "x" => 16, "y" => 64, "w" => 352 })
+    tree = compile(flex({ "w" => 384, "h" => 100 }, [header, body], direction: "column", style: PADDED))
+
+    assert_equal %w[spacer header inset], names(tree)
+    assert_equal %w[div], names(inset(tree))
+    assert_equal({ "t" => 0, "r" => 16.0, "b" => 0, "l" => 16.0 }, inset(tree).dig("layout", "padding"))
+  end
+
+  # The same at the bottom: a footer with a margin below it (mb-2) is still the last part, and the margins
+  # at both ends stay outside the inset.
+  def test_the_parts_above_a_bleeding_footer_with_a_margin_below_it_are_held_in
+    body = el("div", { "x" => 16, "y" => 24, "w" => 352 }, style: { "marginTop" => "8px" })
+    footer = el("footer", { "y" => 44, "w" => 384, "h" => 40 }, style: SIDES.merge("marginBottom" => "8px"))
+    tree = compile(flex({ "w" => 384, "h" => 108 }, [body, footer], direction: "column", style: PADDED))
+
+    assert_equal %w[spacer inset footer spacer], names(tree)
+    assert_equal %w[div], names(inset(tree))
+  end
+
   def test_a_hidden_part_takes_no_height_in_the_inset
     hidden = { "h" => 30, "hidden" => true }
 

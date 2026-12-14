@@ -1206,9 +1206,12 @@ module Poetry
       def inset_frame(frame, el, held, hold, layout)
         children = frame["children"]
         at = children.index { |child| child.equal?(held) }
+        # The held child is the stack's first or its last (#hold_in). A spacer at either end is an end child's
+        # outer margin (#add_edge_spacers), not one of the children: a header with a margin above it is still
+        # the first, and the margin stays outside what is held in.
+        edge = ->(index) { children[index]["name"] == "spacer" }
         flow = children.each_index.reject { |index| children[index]["absolute"] }
-        return unless at && [flow.first, flow.last].include?(at)
-
+                       .drop_while(&edge).reverse.drop_while(&edge).reverse
         run = at == flow.last ? flow.select { |index| index < at } : flow.select { |index| index > at }
         beside = at == flow.last ? run.last : run.first
         run.delete(beside) if beside && children[beside]["name"] == "spacer"
