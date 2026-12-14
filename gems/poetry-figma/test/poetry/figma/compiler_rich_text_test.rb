@@ -119,4 +119,50 @@ class CompilerRichTextTest < Minitest::Test
     assert_nil line.call(bold)
     assert_nil line.call(red, bold)
   end
+
+  def code(text, style = {})
+    el("code", { "x" => 60, "w" => 30 }, style: { "display" => "inline" }.merge(style),
+                                         children: [words(text, { "x" => 60, "w" => 30 })])
+  end
+
+  def spacing(tree)
+    tree["ranges"].select { |range| range["letterSpacing"] }.map { |range| range.values_at("start", "letterSpacing") }
+  end
+
+  PADDED = { "paddingLeft" => "4px", "paddingRight" => "4px" }.freeze
+
+  # A box's padding is spacing after the character before it and after its last, on top of that character's own.
+  def test_an_inline_boxs_padding_is_spacing_around_its_text
+    tree = compile(paragraph([words("See", spaceAfter: true), code("x", PADDED.merge("letterSpacing" => "1px"))]))
+
+    assert_equal [[3, 4.0], [4, 5.0]], spacing(tree)
+  end
+
+  def test_a_box_that_starts_the_text_has_nowhere_to_put_its_left_padding
+    tree = compile(paragraph([code("x", PADDED), words("y", spaceBefore: true)]))
+
+    assert_equal [[0, 4.0]], spacing(tree)
+  end
+
+  # The space between a styled word and the box after it is the paragraph's own character.
+  def test_the_space_before_a_box_wears_the_paragraphs_spacing
+    bold = el("b", { "w" => 40 }, style: { "display" => "inline", "letterSpacing" => "2px" },
+                                  children: [words("Bold", spaceAfter: true)])
+    tree = compile(paragraph([words("See", spaceAfter: true), bold, code("x", PADDED)]))
+
+    assert_equal [[8, 4.0], [9, 4.0]], spacing(tree)
+  end
+
+  def test_spacing_runs_in_the_order_of_the_characters
+    figures = words("of 3", spaceBefore: true, figures: [[3, 1.0]])
+    tree = compile(paragraph([code("x", "paddingRight" => "4px"), figures]))
+
+    assert_equal [[0, 4.0], [4, 0.5], [5, 0.5]], spacing(tree)
+  end
+
+  def test_a_hundredth_of_a_pixel_of_spacing_is_kept
+    tree = compile(el("p", { "w" => 40, "h" => 24 }, children: [words("a1", figures: [[1, 0.02]])]))
+
+    assert_equal [[0, 0.01], [1, 0.01]], spacing(tree)
+  end
 end

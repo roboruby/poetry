@@ -398,7 +398,6 @@ module Poetry
           run = { "text" => marker["text"], "lines" => 1, "rect" => marker["rect"] }
           node = text(run, owner, ctx, "::marker", by_value: true, decorator: nil)
           node["sizing"] = { "h" => "HUG", "v" => "HUG" }
-          node.delete("maxHeight")
           @lines&.delete(node)
           node["absolute"] = true
           frame["children"] << node
