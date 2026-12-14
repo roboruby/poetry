@@ -947,8 +947,6 @@ module Poetry
       # padding what was given, so they stay where Chrome drew them. Nova's footer had been 32 px narrower,
       # its right-aligned buttons 16 px left of Chrome's.
       def hold_in(el, flow, layout)
-        return if flow.length < 2
-
         bleeds = flow.map { |kid| side_bleed(el, kid) }
         ends = [0, flow.length - 1].select { |index| bleeds[index].values.any?(&:positive?) }
         return unless ends.length == 1
@@ -1000,8 +998,6 @@ module Poetry
 
         child = flowing.first
         child["absolute"] = true
-        return unless child["sizing"]
-
         child["sizing"] = child["sizing"].transform_values { |value| value == "FILL" ? "FIXED" : value }
       end
 
