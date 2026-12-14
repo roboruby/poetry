@@ -24,6 +24,10 @@ module Poetry
       JUSTIFY = { "CENTER" => "justify-center", "MAX" => "justify-end", "SPACE_BETWEEN" => "justify-between" }.freeze
       # Figma's counter-axis alignment to Tailwind's.
       ITEMS = { "CENTER" => "items-center", "MAX" => "items-end", "BASELINE" => "items-baseline" }.freeze
+      # How a paragraph's lines are set, by how the row of its items is aligned (left is the default).
+      TEXT_ALIGN = { "CENTER" => "text-center", "MAX" => "text-right" }.freeze
+      # The layers a paragraph holds: its texts, and instances and icons inline among them.
+      INLINE_KINDS = %w[text component icon].freeze
       # Text style weights to Tailwind's font classes (regular is the default).
       WEIGHTS = { "medium" => "font-medium", "semibold" => "font-semibold", "bold" => "font-bold",
                   "light" => "font-light" }.freeze
@@ -319,6 +323,16 @@ module Poetry
       # --- frames and text --------------------------------------------------
 
       def frame(snap, depth, lines, root: false, extra: [])
+        # A block's line items (a label and its tags, an icon in a sentence), which the compiler gathered into a
+        # row of their own, come back as the one paragraph they were: in the block's place when the block is that
+        # row alone, else inside its box.
+        row = snap["name"] == "::inline" ? snap : lone_row(snap, root)
+        return paragraph(row, depth, lines, extra) if row && joinable?(row)
+
+        if snap["name"] == "::inline"
+          warn("::inline holds a layer that is not a text, an instance or an icon: written as frames, " \
+               "not one paragraph")
+        end
         layout = snap["layout"]
         children = snap["children"]
         children = children.reject { |child| child["hidden"] }
@@ -349,6 +363,57 @@ module Poetry
           node(child, depth + 1, lines, extra: inner)
         end
         lines << "#{pad(depth)}</div>"
+      end
+
+      # The row of a block's line items, when the block draws nothing around it: no fill, surface or padding,
+      # nothing else shown, and not the design's root, which keeps its width. The reader sends every frame's
+      # surface, empty where it draws none.
+      def lone_row(snap, root)
+        shown = Array(snap["children"]).reject { |child| child["hidden"] }
+        row = shown.first
+        return nil if root || shown.length != 1 || row["kind"] != "frame" || row["name"] != "::inline"
+        return nil if snap["fill"] || !surface_classes(snap["surface"] || {}).empty?
+
+        row if (snap.dig("layout", "padding") || {}).values.all? { |value| value.to_f.zero? }
+      end
+
+      # Whether every item a row shows can sit in a paragraph: a text, an instance, an icon, or a spacer.
+      def joinable?(row)
+        row["children"].reject { |child| child["hidden"] }.all? do |child|
+          INLINE_KINDS.include?(child["kind"]) || spacer?(child)
+        end
+      end
+
+      # One paragraph of a row's items: its first text's classes, each text's characters as they are (the spaces
+      # Chrome drew are its own), each instance or icon as its helper call. A space stands where the row's gap
+      # (the one space the compiler measured between the items) or a spacer does.
+      def paragraph(row, depth, lines, extra)
+        items = row["children"].reject { |child| child["hidden"] }
+        first = items.find { |child| child["kind"] == "text" }
+        classes = first ? text_classes(first) : []
+        aligned = TEXT_ALIGN[row.dig("layout", "primary")]
+        classes << aligned if aligned
+        spaced = row.dig("layout", "gap").to_f >= 0.5
+        apart = false
+        words = items.each_with_object(+"") do |child, out|
+          if spacer?(child)
+            apart = true
+            next
+          end
+
+          piece = child["kind"] == "text" ? escape(child["characters"]) : inline_call(child)
+          out << " " if (spaced || apart) && !out.empty? && !out.end_with?(" ") && !piece.start_with?(" ")
+          out << piece
+          apart = false
+        end
+        lines << %(#{pad(depth)}<p class="#{(classes + extra).join(" ")}">#{words.strip}</p>)
+      end
+
+      # An instance's or an icon's call, on one line.
+      def inline_call(snap)
+        written = []
+        node(snap, 0, written)
+        written.map(&:strip).join(" ")
       end
 
       def shows_width?(snap)
@@ -496,6 +561,11 @@ module Poetry
       end
 
       def text(snap, depth, lines, extra = [])
+        classes = text_classes(snap) + extra
+        lines << %(#{pad(depth)}<p class="#{classes.join(" ")}">#{escape(snap["characters"])}</p>)
+      end
+
+      def text_classes(snap)
         # A style's name is its classes: size, weight, then leading, tracking, font-mono, italic and uppercase when
         # it has them.
         size, weight, *named = snap["style"].to_s.split("/")
@@ -513,9 +583,8 @@ module Poetry
           base = "text-#{snap["fill"]}"
           classes << (opacity.positive? && opacity < 0.995 ? "#{base}/#{(opacity * 100).round}" : base)
         end
-        classes.concat(extra)
         warn("text #{snap["characters"].inspect} has no text style") unless snap["style"]
-        lines << %(#{pad(depth)}<p class="#{classes.join(" ")}">#{escape(snap["characters"])}</p>)
+        classes
       end
 
       # A text style carries its line height; when it is not Tailwind's
