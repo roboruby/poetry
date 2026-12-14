@@ -54,6 +54,23 @@ class ScreenNestedTest < Minitest::Test
     assert_equal({ "status" => "New" }, nested(library, page_button("New", component: "badge")))
   end
 
+  # A held component carries its own content at any depth of its main (a menu's trigger Button in a frame of
+  # the menu): the main is placed the same way as when it holds the component at its top.
+  def test_a_held_component_in_a_frame_of_its_main_is_placed_as_at_its_top
+    trigger = layer("INSTANCE", "trigger", "component" => "poetry/ui/button", "texts" => { "Label" => "Open" })
+    placed = lambda do |tree, kid|
+      compiler = screen_compiler_of(library_entry("menu", tree), button)
+      found = instances(compiler.screen(page(part("menu", [0, 0, 200, 20], [kid])))).first
+      [found["component"], found["nested"], compiler.misses]
+    end
+    on_top = placed.call(layer("FRAME", "menu", children: [trigger]), page_button("Open", slot: "trigger"))
+    wrapped = placed.call(layer("FRAME", "menu", children: [layer("FRAME", "wrap", children: [trigger])]),
+                          el("div", [0, 0, 100, 20], [page_button("Open", slot: "trigger")]))
+
+    assert_equal ["poetry/ui/menu", { "trigger" => { "props" => {}, "texts" => { "Label" => "Open" } } }, []], on_top
+    assert_equal on_top, wrapped
+  end
+
   # A held component that does not fit its own instance is kept as layers, and so is what holds it.
   def test_a_held_component_that_misses_keeps_its_holder_as_layers
     compiler = screen_compiler_of(pager(*held("next")), button)

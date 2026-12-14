@@ -351,7 +351,9 @@ module Poetry
           when "TEXT" then texts << child["characters"].to_s.gsub(/\s+/, " ").strip unless content
           when "ICON" then drawings << (child["icon"] || self.class.shape(child["svg"]))
           when "INSTANCE" then texts.concat(Array(child["texts"]&.values).map(&:to_s)) unless content
-          else tree_residual(child, texts, drawings, content, swaps)
+          # place_nested finds held components at any depth, so one inside a frame (a menu's trigger in
+          # a wrapper) carries its own content there too.
+          else tree_residual(child, texts, drawings, content, swaps, nested)
           end
         end
         [texts.reject(&:empty?), drawings.sort]
