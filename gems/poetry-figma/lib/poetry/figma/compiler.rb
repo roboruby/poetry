@@ -1305,9 +1305,17 @@ module Poetry
         # first sits below its table's rows).
         elements = elements.sort_by.with_index { |kid, index| [kid.dig("rect", "y").to_f, index] }
         # Inline-level children (two links in a table cell) flow in a row, not a stack.
-        if elements.length > 1 && kids.none? { |kid| kid["kind"] == "text" } &&
-           elements.all? { |kid| INLINE.include?(kid.dig("style", "display")) }
+        if boxes && elements.length > 1 && elements.all? { |kid| INLINE.include?(kid.dig("style", "display")) }
           return inline_flow(el, elements)
+        end
+
+        # So does a line of text with boxes in it (a label and its badges, an icon in a sentence), the runs
+        # measured with the boxes: stacked, each box sat under the text, a gap less than nothing apart. Over
+        # more than one line they still stack, as Figma cannot break a text around a box.
+        line = kids.reject { |kid| kid["kind"] == "element" && out_of_flow?(kid) }
+        if !boxes && elements.any? && line.none? { |kid| kid["lines"].to_i > 1 }
+          row = inline_flow(el, line)
+          return row unless row["wrap"]
         end
 
         gaps = elements.each_cons(2).map do |above, below|

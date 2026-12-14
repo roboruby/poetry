@@ -47,6 +47,18 @@ class CompilerBlockTest < Minitest::Test
     assert_equal [:layer, :layer, :layer, 10.0, :layer], stack(tree)
   end
 
+  # Among texts the layers keep the order they are written in, the one their spaces were measured in: a box
+  # pulled 4 px above the one before it (-mt-6) stays after it, the gap -24 and the 58 px spacer landing each
+  # where Chrome draws it.
+  def test_a_box_pulled_above_the_one_before_it_stays_after_it_among_texts
+    pulled = el("div", { "x" => 50, "y" => 30 }, attrs: { "data-slot" => "pulled" }, style: { "marginTop" => "-24px" })
+    tree = compile(el("div", { "w" => 200, "h" => 54 }, children: [words("Intro"), el("div", { "y" => 34 }), pulled]))
+
+    assert_equal %w[text spacer div pulled], names(tree)
+    assert_equal [:layer, 58.0, :layer, :layer], stack(tree)
+    assert_equal({ "value" => -24.0 }, tree.dig("layout", "gap"))
+  end
+
   def test_boxes_spaced_evenly_are_spaced_by_the_gap_alone
     tree = compile(column([el("div"), el("div", { "y" => 30 }), el("div", { "y" => 60 })]))
 
