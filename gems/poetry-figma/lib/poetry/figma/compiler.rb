@@ -56,8 +56,6 @@ module Poetry
                          0.05 => "tracking-wider", 0.1 => "tracking-widest" }.freeze
       # Displays whose box CSS sizes around a line strut no auto layout has.
       STRUT = %w[inline inline-block].freeze
-      # What a flex row lays out: its elements, and bare text runs between them.
-      FLOW_KINDS = %w[element text].freeze
       # Positions that take an element out of the flow.
       OUT_OF_FLOW = %w[absolute fixed].freeze
       # Inline boxes laid out as one piece: a line an ancestor draws under its text stops at them.
@@ -370,7 +368,7 @@ module Poetry
         held = at && frame["children"][at]
         wrap_side_margins(frame, kids, el) if layout["mode"] == "VERTICAL"
         place_bleeding(frame, bleed)
-        add_spacers(frame, kids, gaps, layout) if gaps
+        add_spacers(frame, gaps, layout) if gaps
         add_edge_spacers(frame, edges, layout) if edges
         inset_frame(frame, el, held, hold, layout) if held
         keep_filling_children(frame)
@@ -501,10 +499,9 @@ module Poetry
         # A layer out of the flow is passed over: a Sheet's close button, absolute in its panel, had
         # kept the footer's auto margin (694 px) from making a spacer, and the footer sat under the body.
         kids = kids.reject { |kid| kid["kind"] == "element" && out_of_flow?(kid) }
-        # A bare text run in a flex row is a flex item too (a menu trigger's label beside its chevron).
-        return nil unless kids.length > 1 && kids.all? { |kid| FLOW_KINDS.include?(kid["kind"]) }
         return nil if el.dig("style", "flexDirection").to_s.end_with?("reverse")
 
+        # A bare text run in a flex row is a flex item too (a menu trigger's label beside its chevron).
         spans = kids.map { |kid| flow_span(kid, el, layout["mode"]) }
         gaps = spans.each_cons(2).map { |before, after| (after[0] - before[0] - before[1]).round(2) }
         declared = layout.dig("gap", "value").to_f
@@ -720,10 +717,7 @@ module Poetry
 
       # Where block children sit at different distances, an invisible spacer
       # layer makes up each difference over the smallest gap.
-      def add_spacers(frame, kids, gaps, layout)
-        # A bare text run is a flex item too (a Sheet's body), its spacer placed like an element's.
-        return unless kids.all? { |kid| FLOW_KINDS.include?(kid["kind"]) } && kids.length == frame["children"].length
-
+      def add_spacers(frame, gaps, layout)
         base = layout.dig("gap", "value").to_f
         extras = gaps.map { |gap| (gap.to_f - base).round(2) }
         # A spacer sits between two gaps, so it is the extra less one gap. An extra
@@ -731,7 +725,7 @@ module Poetry
         # gap goes to zero and every space is a spacer.
         if extras.any? { |extra| extra > 0.5 && extra < base - 0.5 }
           layout["gap"] = { "value" => 0 }
-          spaces = gaps.map { |gap| gap.to_f > 0.5 ? gap.to_f.round(2) : nil }
+          spaces = gaps.map { |gap| gap.to_f.round(2) }
         else
           spaces = extras.map { |extra| [(extra - base).round(2), 0.01].max if extra > 0.5 }
         end
@@ -788,8 +782,6 @@ module Poetry
 
       # Those margins as spacers at the stack's ends: less the gap the spacer brings with it.
       def add_edge_spacers(frame, edges, layout)
-        return unless layout["mode"] == "VERTICAL"
-
         gap = layout.dig("gap", "value").to_f
         spacer = lambda do |space|
           { "type" => "FRAME", "name" => "spacer", "x" => 0, "y" => 0, "w" => 1, "h" => (space - gap).round(2),
@@ -819,9 +811,8 @@ module Poetry
         frame["sizing"]["v"] = "FIXED" if el.dig("rect", "h").to_f - content > 2
       end
 
+      # A text layer is at least its line tall; a frame, with no text style, is its box.
       def node_height(node)
-        return node["h"].to_f unless node["type"] == "TEXT"
-
         [node["h"].to_f, @text_styles.dig(node["style"], "lineHeight").to_f].max
       end
 
