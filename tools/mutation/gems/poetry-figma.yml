@@ -1,0 +1,1978 @@
+# poetry-figma's own settings for bin/mutation (tools/mutation/settings.rb).
+
+# The files held at no survivors: bin/mutation poetry-figma --guarded.
+guarded:
+  - lib/poetry/figma.rb
+  - lib/poetry/figma/capture.rb
+  - lib/poetry/figma/color.rb
+  - lib/poetry/figma/component_pull.rb
+  - lib/poetry/figma/css.rb
+  - lib/poetry/figma/declarations.rb
+  - lib/poetry/figma/erb.rb
+  - lib/poetry/figma/fonts.rb
+  - lib/poetry/figma/host_page.rb
+  - lib/poetry/figma/host_stylesheet.rb
+  - lib/poetry/figma/library.rb
+  - lib/poetry/figma/mcp.rb
+  - lib/poetry/figma/overrides.rb
+  - lib/poetry/figma/parity.rb
+  - lib/poetry/figma/plan.rb
+  - lib/poetry/figma/plan_diff.rb
+  - lib/poetry/figma/review.rb
+  - lib/poetry/figma/token_pull.rb
+  - lib/poetry/figma/tokens.rb
+  - lib/poetry/figma/tools.rb
+
+# The guard's floor (tools/mutation/floor.rb): its files and ignore entries
+# exactly, and one in a hundred under the mutants a whole guard measured.
+# Raising it is routine; lowering it is a commit of its own that says why.
+floor:
+  files: 20
+  mutants: 3459
+  ignores: 351
+
+# Mutants left alone, each with the reason: a mutant no test can tell from
+# the original.
+ignore:
+  - id: ffa3922a583d
+    reason: >-
+      bridge.rb, run joins the accept threads with map instead of each: the
+      value of the join is never used, and both block until every thread ends.
+  - id: ced1e7542eeb
+    reason: >-
+      bridge.rb, handle reads Content-Length's length even when the request
+      has no Content-Length: nil.to_i is 0 and socket.read(0) returns "" at
+      once without reading, the body the original gives such a request.
+  - id: d9b6d8ae81d3
+    reason: >-
+      bridge.rb, handle closes the socket with . instead of &.: handle is only
+      called from accept with the socket server.accept returned, which is
+      never nil.
+  - id: f07d89f6426a
+    reason: >-
+      bridge.rb, write returns true instead of nil when the peer has gone:
+      write's value is never used (it is handle's last call, and handle runs
+      in a thread nobody joins).
+  - id: 68f54f89a797
+    reason: >-
+      capture.rb, force_states walks the node ids with map instead of each:
+      its value is never used (walk calls it for its effect on the page).
+  - id: 2520c672fc72
+    reason: >-
+      capture.rb, winners no longer resets value to nil before the ancestor
+      loop: value then holds the element's own deferred value, and after the
+      loop it is only read through deferred?, which is true for that value as
+      for nil; any ancestor the loop reads replaces it.
+  - id: 531a6a3a2d9c
+    reason: >-
+      capture.rb, winners marks an inherited value as not inherited: the flag
+      (the entry's second element) is never read; merge keeps the entry's
+      first and third elements only, and declarations is private to read.
+  - id: ecc49f0c18cc
+    reason: >-
+      capture.rb, winners marks an own value as inherited: the flag (the
+      entry's second element) is never read; merge keeps the entry's first and
+      third elements only.
+  - id: 2b2acc619ab7
+    reason: >-
+      capture.rb, winners marks the placeholder color as inherited: the flag
+      (the entry's second element) is never read; merge keeps the entry's
+      first element and its (absent) third.
+  - id: 1dd79a0bcb45
+    reason: >-
+      capture.rb, properties no longer skips names outside KEPT: KEPT is every
+      name SOURCES lists, and Css.winning skips a name no source of the
+      longhand lists, so the extra properties never win anything.
+  - id: 50a01f305fb3
+    reason: >-
+      capture.rb, properties keeps every property, not only KEPT's: KEPT is
+      every name SOURCES lists, and Css.winning skips a name no source of the
+      longhand lists, so the extra properties never win anything.
+  - id: 2c4b6556f45c
+    reason: >-
+      capture.rb, merge walks an element's children with map instead of each:
+      the value is never used (merge changes the nodes in place and read
+      returns the facts).
+  - id: 49cb4a3f1b2a
+    reason: >-
+      cli.rb, push: on a dry run goal is set to nil (the mutant: true), and
+      the only reads of goal come after `return dry_answer(...) if dry`, so a
+      dry run never reads it and a push that is not dry never takes that
+      branch.
+  - id: 4991f871a7c3
+    reason: >-
+      cli.rb, sync: with no design-overrides.css host_css is nil (the mutant:
+      true). TokenPull reads it through TokenImport.css_vars, which takes true
+      as the text "true" and finds no variables, so conflicts and the token
+      file come out as with nil (colors empty in both modes, no radius). The
+      one difference is Review#write's report line "Carried over from the
+      host's design-overrides.css: 0 values.", and sync discards that report:
+      it keeps only the files Review#write leaves in the pull folder.
+  - id: f485ef3bf5fb
+    reason: >-
+      cli.rb, refuse_changed!: with no applied.json, written is nil (the
+      mutant: true), then compared with Digest::SHA256.hexdigest(current), a
+      String, which equals neither, so both refuse.
+  - id: 3c42a1f6d78a
+    reason: >-
+      cli.rb, review!: the mutant refuses only on the exe's exit status,
+      dropping the check that the summary exists. `poetry-figma send review
+      <path>` writes `<path less .json>.summary.json` (exe/poetry-figma, the
+      review branch) before anything that can exit 0, and review! passes a
+      path ending in .json whose summary it has just removed, so on success
+      the summary always exists.
+  - id: 5f2a2269cb72
+    reason: >-
+      color.rb, number no longer returns 0.0 for "none" itself: "none" does
+      not end with "%", and "none".to_f is 0.0, the value the check returns.
+  - id: c8efa8ce71bf
+    reason: >-
+      color.rb, rgb_args converts every channel instead of the first three:
+      pack destructures r, g, b from the first three and drops the rest, so
+      any extra channel never reaches the result.
+  - id: 0a8f4861ba7e
+    reason: >-
+      compiler.rb, underline_layers: The inner loop's return value is
+      discarded (the enclosing each_value block's value is unused), so map
+      instead of each changes nothing.
+  - id: 2a097393d259
+    reason: >-
+      compiler.rb, room_to_round: The block's return value is discarded (the
+      statement is the method's last, and its callers ignore what it returns),
+      so map instead of each changes nothing.
+  - id: cdf753234389
+    reason: >-
+      compiler.rb, rounding_past_slack: Only a wrapping HORIZONTAL layout gets
+      past the first guard, and both producers of one (flex and inline_flow)
+      always set "padding", so the `|| {}` fallback is never taken.
+  - id: ad98778b696e
+    reason: >-
+      compiler.rb, Compiler.portable_svg: Color.parse("none") is nil ("none"
+      is neither transparent, nor a hex, nor a color function), which the
+      "none" branch gives too.
+  - id: 94d1cce62310
+    reason: >-
+      compiler.rb, optional_icon: kids.length == 1 is checked first, so
+      kids.first and kids.last are the same element.
+  - id: 78e04481a714
+    reason: >-
+      compiler.rb, optional_icon: The ternary is reached only when kids.length
+      == 1, so kids.first and kids.last are the same element.
+  - id: 244f652d94c5
+    reason: >-
+      compiler.rb, built_element: The line checks `kids.length == 1` first, so
+      kids.first and kids.last are the same kid.
+  - id: 3ed736a50f9f
+    reason: >-
+      compiler.rb, built_element: Reached only when kids.length == 1, where
+      kids.last is kids.first.
+  - id: 42a52defccf8
+    reason: >-
+      compiler.rb, built_element: Reached only when kids.length == 1, where
+      kids.last is kids.first.
+  - id: 287520ad6b27
+    reason: >-
+      compiler.rb, built_element: A text fact has no "style" and is never
+      marked "displaced" (mark_displaced skips non-elements), so out_of_flow?
+      is falsy for it and the kind check changes nothing.
+  - id: 7b5ba76f41a1
+    reason: >-
+      compiler.rb, built_element: The pin also requires position "absolute",
+      and a kid with that position is out_of_flow?, so node["absolute"] is
+      already true on the line above.
+  - id: 72e39c3e2f67
+    reason: >-
+      compiler.rb, built_element: Every node element() returns has "sizing":
+      box (frames and inputs), text, icon and instance all set it, so
+      `node["sizing"]` is always truthy here.
+  - id: f0092c3e3da8
+    reason: >-
+      compiler.rb, built_element: With held nil, inset_frame finds no child
+      equal? to nil (children are hashes), so `at` is nil and it returns
+      before changing anything.
+  - id: 67a116c33719
+    reason: >-
+      compiler.rb, built_element: The line requires texts.length == 1, where
+      texts.last is texts.first.
+  - id: b7ab1226e3ec
+    reason: >-
+      compiler.rb, add_markers: The loop's return value is discarded
+      (add_markers is called as a statement), so map instead of each changes
+      nothing.
+  - id: fa00acf03974
+    reason: >-
+      compiler.rb, add_markers: Only element facts carry "marker" (walker.js
+      sets it on an element's node); a text fact has none, so the kind check
+      changes nothing.
+  - id: 6a23a241af11
+    reason: >-
+      compiler.rb, add_markers: add_markers runs inside built_element, reached
+      only from variant (or as_own inside it), and variant sets @lines first,
+      so @lines is never nil here.
+  - id: 7eb7fe65afb6
+    reason: >-
+      compiler.rb, keep_filling_children: The loop's return value is discarded
+      (the method is called as a statement), so map instead of each changes
+      nothing.
+  - id: ac3d8dbb741c
+    reason: >-
+      compiler.rb, keep_filling_children: The block's return value is
+      discarded, so map instead of each changes nothing.
+  - id: 5a43e6d6b796
+    reason: >-
+      compiler.rb, keep_filling_cells: A layout has a "grid" key only when
+      grid() returns mode GRID, so `mode == "GRID" || grid` is false exactly
+      when `mode == "GRID" && grid` is.
+  - id: de011d5c1c6a
+    reason: >-
+      compiler.rb, keep_filling_cells: A GRID layout always carries "grid"
+      (grid() sets both), so the `grid` operand is always truthy once the mode
+      is GRID.
+  - id: 80d45668f60c
+    reason: >-
+      compiler.rb, keep_filling_cells: Only grid()'s GRID layout has a "grid"
+      key, so `grid` alone is truthy exactly when the mode is GRID.
+  - id: ccfa14119003
+    reason: >-
+      compiler.rb, keep_filling_cells: With held empty the each that follows
+      does nothing, so `held.empty? ||` changes nothing.
+  - id: 636f8ae673f0
+    reason: >-
+      compiler.rb, keep_filling_cells: The block's return value is discarded,
+      so map instead of each changes nothing.
+  - id: fb8a0fbde5ac
+    reason: >-
+      compiler.rb, stretch_lone_row: Only grid()'s GRID layout has a "grid"
+      key, so `grid` alone is truthy exactly when the mode is GRID.
+  - id: c1679b1eeaff
+    reason: >-
+      compiler.rb, stretch_lone_row: A GRID layout always carries "grid"
+      (grid() sets both), so dropping the `grid` operand changes nothing.
+  - id: e020418ba20e
+    reason: >-
+      compiler.rb, stretch_lone_row: grid() makes every row {"type" => "HUG"}
+      and stretch_lone_row, run once per frame, is the only writer of rows, so
+      rows.first["type"] == "HUG" is always true here.
+  - id: c8e3e24e1c2a
+    reason: >-
+      compiler.rb, stretch_lone_row: The guard above requires
+      grid["rows"].length == 1, so rows.last is rows.first.
+  - id: dfee2088575a
+    reason: >-
+      compiler.rb, stretch_lone_row: rowSizes has one entry when rows has one
+      (both map the same gridTemplateRows tracks), so rowSizes.last is
+      rowSizes.first.
+  - id: 071305f052c9
+    reason: >-
+      compiler.rb, remember: remember runs only under element, which is
+      reached only from variant and as_own (and the private paths inside
+      them); both set @built before building, so it is never nil there.
+  - id: 12bccacd55d5
+    reason: >-
+      compiler.rb, measured_gaps: A text fact has no "style" and is never
+      marked "displaced" (mark_displaced skips non-elements), so out_of_flow?
+      is falsy for a text run and the `kid["kind"] == "element"` operand
+      changes nothing.
+  - id: 1ff8c228fbe6
+    reason: >-
+      compiler.rb, flow_span: When box == length the original returns [at,
+      length] and the mutant [at - ((box - length) / 2.0).floor, box], which
+      is [at - 0, length]: the same span.
+  - id: 65756cb7dcc0
+    reason: >-
+      compiler.rb, flow_span: A line height that is not positive (0 for
+      "normal", which px reads as nil) makes box 0, never more than a rect's
+      length, so `box > length` alone returns early as well.
+  - id: 98c119ffca25
+    reason: >-
+      compiler.rb, inline_run?: Its one caller, built_element, reads it as `if
+      inline_run?(...)`, where nil and false are the same.
+  - id: f2dfe0805973
+    reason: >-
+      compiler.rb, inline_run?: Its one caller, built_element, reads it as `if
+      inline_run?(...)`, where nil and false are the same.
+  - id: 8a85913f6602
+    reason: >-
+      compiler.rb, inline_run?: A text kid has no "children", so texts?(text)
+      is false, just as `kid["kind"] == "element"` is; for an element kid the
+      kind check is true. texts?(kid) alone gives the same answer for every
+      kid.
+  - id: 0cc5ef6f4604
+    reason: >-
+      compiler.rb, inline_element?: Its callers (inline_run?'s and its own
+      all? blocks) use it only as a condition, where nil and false are the
+      same.
+  - id: 78fae5102b25
+    reason: >-
+      compiler.rb, inline_element?: Used only as a condition (inside all? in
+      inline_run? and inline_element?), where nil and false are the same.
+  - id: 98758ca4a0d6
+    reason: >-
+      compiler.rb, inline_element?: Used only as a condition (inside all? in
+      inline_run? and inline_element?), where nil and false are the same.
+  - id: ec89d7bba35a
+    reason: >-
+      compiler.rb, rich_text: The walk lambda's return value is never used
+      (walk.call is a statement), so iterating with map instead of each
+      changes nothing.
+  - id: 0eeca2997c16
+    reason: >-
+      compiler.rb, rich_text: Only element kids reach this branch, and the
+      walker gives every element a "style" hash (walker.js, `style: {}`), so
+      `kid["style"] || {}` is always kid["style"].
+  - id: 811053350e67
+    reason: >-
+      compiler.rb, rich_text: previous is read only when characters is not
+      empty, which is after the first segment has set it to that run; its
+      starting value is never read (and the variable must exist outside the
+      block).
+  - id: e314cf93c6be
+    reason: >-
+      compiler.rb, rich_text: previous&.dig is evaluated only when characters
+      is not empty, by when previous is already a run, so the safe navigation
+      never meets nil.
+  - id: 82c5bfa2c146
+    reason: >-
+      compiler.rb, rich_text: A segment owned by el is a top-level text,
+      walked with decorator nil (`walk.call(kids, el, nil)`); nested texts are
+      owned by their element. So `!decorator` is always true where
+      `owner.equal?(el)` is.
+  - id: 4cc729eadcce
+    reason: >-
+      compiler.rb, rich_text: rich_text is reached only through element,
+      called from variant (or as_own inside it, or ScreenCompiler#screen
+      through variant), and variant sets @lines first, so @lines is never nil
+      here.
+  - id: f7c7b0f67df6
+    reason: >-
+      compiler.rb, spacing_ranges: px("normal") is nil (Tokens.pixels reads no
+      number), whose to_f is 0.0, the value the "normal" branch gives; px of
+      any other value is the same in both.
+  - id: efffd36a419d
+    reason: >-
+      compiler.rb, mark_displaced: The loop's return value is discarded
+      (mark_displaced is called as a statement), so map instead of each
+      changes nothing.
+  - id: bde172302f09
+    reason: >-
+      compiler.rb, add_spacers: spaces has gaps.length entries, so
+      spaces[index] is nil once index reaches gaps.length; `next unless extra`
+      skips exactly what `index < gaps.length && extra` skips.
+  - id: 139e9b505a37
+    reason: >-
+      compiler.rb, add_spacers: spaces is mapped from gaps (or from extras,
+      mapped from gaps), so spaces[index] is nil for every index at or past
+      gaps.length; `extra` alone already skips them, and `index <=
+      gaps.length` adds only index == gaps.length, where extra is nil.
+  - id: 231d92cde422
+    reason: >-
+      compiler.rb, edge_margins: Returning {} instead of nil: column_edges and
+      block store it, built_element hands it to add_edge_spacers, where
+      edges["t"] and edges["b"] are nil and nothing is added, the same as when
+      no edges are passed.
+  - id: 97eea5d680a9
+    reason: >-
+      compiler.rb, on_line?: Both callers in edge_margins read it as `unless
+      on_line?(...)`, where nil and false are the same.
+  - id: 5adce63399e8
+    reason: >-
+      compiler.rb, keep_root_height: A root's vertical sizing is "FIXED" or
+      "HUG" (sizing, the `when nil` branch) and no pass before
+      keep_root_height sets it otherwise, so dropping the HUG check only lets
+      a FIXED root be set to "FIXED" again.
+  - id: cdf22a9c33a6
+    reason: >-
+      compiler.rb, wrap_items: `layout["counter"] || "MIN"` without its
+      fallback. wrap_items runs only on a VERTICAL or HORIZONTAL layout, and
+      every such layout has a counter: flex sets it from ALIGN.fetch(...,
+      "MIN"), block and a one-column grid set "MIN", a table row "MIN",
+      inline_flow "BASELINE", and cell only overwrites it; nothing deletes it,
+      so the fallback is never taken.
+  - id: 442be84cc77a
+    reason: >-
+      compiler.rb, wrap_items: `layout["gap"] || { "value" => 0 }` without its
+      fallback. Every VERTICAL or HORIZONTAL layout has a gap: flex and a
+      one-column grid set it from gap(), a table row and inline_flow set it,
+      block sets it with ||=, and measured_gaps and add_spacers only replace
+      it with another hash; nothing deletes it, so the fallback is never
+      taken.
+  - id: f13b803f33d6
+    reason: >-
+      compiler.rb, bleed_into_padding: `offsets.map` for `offsets.each`; the
+      block runs for its give_way calls alone, and the method's return value
+      is never used (block calls it as a statement).
+  - id: e40b8d660687
+    reason: >-
+      compiler.rb, row_ends: `kids.reject { |kid| out_of_flow?(kid) }` without
+      the element check; a text run has no "style" and no "displaced", so
+      out_of_flow? is false for it either way.
+  - id: 2f2de8ee653f
+    reason: >-
+      compiler.rb, row_ends: the side test without `kid["kind"] == "element"`;
+      a text run has no "style", so its margin is px(nil), 0.0, never
+      negative, and it gives no padding either way.
+  - id: 5269ca94ee40
+    reason: >-
+      compiler.rb, column_ends: `kids.reject { |kid| out_of_flow?(kid) }`
+      without the element check. A text run has no "style" and no "displaced",
+      so out_of_flow? is false for it and it stays in the flow either way.
+  - id: 3c82ad3fc664
+    reason: >-
+      compiler.rb, column_ends: the side test without `kid["kind"] ==
+      "element"`. A text run has no "style", so its margin is px(nil), 0.0,
+      never negative, and it gives no padding either way.
+  - id: 333a685d4768
+    reason: >-
+      compiler.rb, hold_in: `index = ends.last` for `ends.first`; the line
+      before returns unless ends.length == 1, so first and last are the same
+      entry.
+  - id: d70b1f1e6c7a
+    reason: >-
+      compiler.rb, side_bleed: the condition without `kid["kind"] ==
+      "element"`. A text run has no "style", so px(kid.dig("style", margin))
+      is px(nil), nil.to_f is 0.0, never negative, and the side is 0 either
+      way.
+  - id: 85b191e87f69
+    reason: >-
+      compiler.rb, give_way: `(give + taken)` as the bleed's amount.
+      layout["bleed"] is only taken out by built_element and handed to
+      place_bleeding, which reads it as a flag (`bleed &&`); the amount is
+      never read, and the condition that sets it is unchanged.
+  - id: 3ba5a6a04702
+    reason: >-
+      compiler.rb, place_bleeding: `.all?` for `&.all?` after values_at;
+      values_at returns an Array, never nil, so the safe navigation is never
+      taken.
+  - id: d495de58663e
+    reason: >-
+      compiler.rb, place_bleeding: `frame["sizing"].values_at` for
+      `&.values_at`; the frame is built by box, which always sets sizing to
+      the Hash sizing() returns.
+  - id: 68ce6d33c2af
+    reason: >-
+      compiler.rb, place_bleeding: `flowing.last` for `flowing.first`; the
+      line before returns unless flowing.length == 1.
+  - id: 45e27db5f457
+    reason: >-
+      compiler.rb, inset_background: Any opacity within a factor of two of
+      0.01 subtracts 0.01 exactly (Sterbenz), so the difference equals the
+      double 0.001 only for 0.01 +/- 0.001 exactly, and neither is a double
+      (0.001's mantissa reaches below 0.01's last bit, 2**-59); < and <= agree
+      on every opacity.
+  - id: 55b235853708
+    reason: >-
+      compiler.rb, wrap_content: `layout["counter"] || "MIN"` without its
+      fallback; as in wrap_items, every VERTICAL or HORIZONTAL layout (flex,
+      block, one-column grid, table row, inline_flow, cell) carries a counter
+      and nothing deletes it.
+  - id: 7d3a0bb27b06
+    reason: >-
+      compiler.rb, wrap_content: `layout["gap"] || { "value" => 0 }` without
+      its fallback; as in wrap_items, every VERTICAL or HORIZONTAL layout
+      carries a gap hash and nothing deletes it.
+  - id: 58e50092aac0
+    reason: >-
+      compiler.rb, flatten: A text fact has no "style", so its display dig is
+      nil and never "contents"; the element check changes nothing.
+  - id: b681720a03e0
+    reason: >-
+      compiler.rb, plain?: Its callers in built_element read it as a condition
+      (`&& plain?(el)`, `if plain?(el)`), where nil and false are the same.
+  - id: 31b728e304b5
+    reason: >-
+      compiler.rb, plain?: Read only as a condition by built_element, where
+      nil and false are the same.
+  - id: 737782b89cf5
+    reason: >-
+      compiler.rb, plain?: Read only as a condition by built_element, where
+      nil and false are the same.
+  - id: 61e4768d4f62
+    reason: >-
+      compiler.rb, cell: cell is only called on block's layout, whose VERTICAL
+      form always has "primary" => "MIN" (block sets it once; inline_flow, its
+      only other return, is HORIZONTAL), so setting primary to MIN on a
+      top-aligned stack changes nothing and the mode test adds nothing to
+      align == "MIN".
+  - id: 90d517c91091
+    reason: >-
+      compiler.rb, column_edges: kids are fact hashes, never nil or false, so
+      kids.all? is true; for no kids it passes the guard, elements is empty,
+      edge_margins is not called and the layout comes back unchanged, as the
+      original's early return gives it.
+  - id: 423421ea3631
+    reason: >-
+      compiler.rb, column_edges: Without `kids.any?` an empty list passes the
+      guard, but then elements is empty, `edges` stays nil and the same layout
+      is returned unchanged.
+  - id: f184b8a81c92
+    reason: >-
+      compiler.rb, column_edges: A nil "edges" key is read once, by
+      `layout.delete("edges")` in built_element, which gives nil either way,
+      so the spacers are skipped as when the key is absent.
+  - id: d5e4c048a25a
+    reason: >-
+      compiler.rb, wrap_side_margins: the test without `!node["absolute"]`.
+      The children map turns every absolute node's FILL into FIXED before
+      wrap_side_margins runs (place_bleeding, which makes another absolute,
+      runs after it), so an absolute node never passes the FILL test.
+  - id: 09b487af72ef
+    reason: >-
+      compiler.rb, wrap_side_margins: only `node.dig("sizing", "h") == "FILL"`
+      kept. It runs right after frame["children"] = kids.map, so kids[index]
+      is never nil; a text run has no "style", so both its margins are
+      px(nil), 0.0, and before and after are at most 0 (no wrap); and an
+      absolute node is never FILL here, since the children map turns an
+      absolute node's FILL into FIXED first.
+  - id: ebc2ca12aa76
+    reason: >-
+      compiler.rb, wrap_side_margins: the test without `kid && kid["kind"] ==
+      "element"`. kids[index] is never nil (the children were just mapped from
+      kids), and a text run has no "style", so its margins are 0.0 and before
+      and after are at most 0: it is never wrapped.
+  - id: f217893bc905
+    reason: >-
+      compiler.rb, wrap_side_margins: the test without `kid["kind"] ==
+      "element"`; a text run has no "style", so its margins are px(nil), 0.0,
+      before and after are at most 0, and it is never wrapped.
+  - id: d5f9192a90f7
+    reason: >-
+      compiler.rb, wrap_side_margins: the test without `kid &&`; it runs right
+      after frame["children"] = kids.map, so every index has its kid.
+  - id: a91707c5ff8c
+    reason: >-
+      compiler.rb, inset_frame: `return unless [flow.first,
+      flow.last].include?(at)` without `at &&`. A nil `at` is in [flow.first,
+      flow.last] only when flow is empty, and then run is empty and the method
+      returns at `return if run.empty?` before using at; with at non-nil the
+      two conditions agree.
+  - id: 7adc384d1f00
+    reason: >-
+      compiler.rb, inset_frame: `gap = layout["gap"]&.dup` without the `|| {
+      "value" => 0 }` fallback. inset_frame runs only on a VERTICAL stack
+      (hold_in is called from column_ends), and every VERTICAL layout (flex,
+      block, one-column grid, cell) carries a gap hash that nothing deletes.
+  - id: 51ed221bb59b
+    reason: >-
+      compiler.rb, inset_frame: `layout["gap"].dup` for `layout["gap"]&.dup`;
+      the gap of a VERTICAL layout is never nil (flex, block, one-column grid
+      and cell all set it), so the safe navigation is never taken.
+  - id: 291f1531b875
+    reason: >-
+      compiler.rb, inset_frame: `layout["counter"]` without its "MIN"
+      fallback; every VERTICAL layout sets counter (flex from ALIGN.fetch(...,
+      "MIN"), block and a one-column grid "MIN", cell only overwrites it) and
+      nothing deletes it.
+  - id: 3fdb0a832564
+    reason: >-
+      compiler.rb, grid: A layout's "stretch" becomes ctx[:stretch], read only
+      for HORIZONTAL and VERTICAL children (sizing's two branches and
+      text_sizing's VERTICAL one); a GRID child's sizing and text sizing never
+      read it, so the GRID layout's value changes nothing.
+  - id: dad5701200af
+    reason: >-
+      compiler.rb, block: setting layout["edges"] when edge_margins gave nil
+      only adds a key that holds nil; built_element takes it out with
+      layout.delete("edges") and reads nil as no edges, column_ends and cell
+      never read it, and stretched_align reads only mode, primary and counter,
+      so no output differs.
+  - id: 4c8651a150f7
+    reason: >-
+      compiler.rb, grid_position: Every fact the walker emits, element or text
+      run, carries a "rect", so the `|| {}` fallback is never taken.
+  - id: d745486ce309
+    reason: >-
+      compiler.rb, release_caps: Deleting "maxHeight" from a node without one
+      changes nothing, and moves_others? only reads the tree (no writes, no
+      warnings, nothing it can raise on), so testing for the cap first only
+      saves the call.
+  - id: a5278972ebc9
+    reason: >-
+      compiler.rb, moves_others? answers nil instead of false for a layer out
+      of the flow: its one caller, release_caps, reads it only through `!`,
+      and the method's own recursive returns pass it on to that same `!`.
+  - id: 401cfc0b6140
+    reason: >-
+      compiler.rb, moves_others? drops the `|| {}` after the parent's layout:
+      the parent is a node release_caps found children in, and every node the
+      compiler gives children is built with a "layout" (built_element, input,
+      fitted, the spacers, margin, inset, wrapper and background frames), so
+      the fallback is never taken.
+  - id: 01b142db6feb
+    reason: >-
+      compiler.rb, moves_others? compares a column's primary alignment against
+      ["MIN", true] instead of ["MIN", nil]: every layout built with children
+      sets "primary" to a string (layout, block, flex, grid, cell,
+      inline_flow, input, fitted, margin, inset and the wrappers), so it is
+      never nil or true.
+  - id: 6e303f8c11ca
+    reason: >-
+      compiler.rb, moves_others? answers nil instead of false for a text in a
+      row that does not hug: read only through release_caps's `!`, nil and
+      false are the same.
+  - id: 5aa34d16c0ed
+    reason: >-
+      compiler.rb, moves_others? answers nil instead of false when a box in
+      the row is as tall as the text: read only through release_caps's `!`,
+      nil and false are the same.
+  - id: 5663418f108a
+    reason: >-
+      compiler.rb, settle drops `node["type"] == "TEXT"` before carries?:
+      carries? needs the node to be a key of @lines, and only #text adds keys
+      there (a text node it built), so carries? alone admits only texts.
+  - id: ac1742b9c9c7
+    reason: >-
+      compiler.rb, settle asks only whether the node has a layout: only FRAMEs
+      are built with a "layout" (an INSTANCE, ICON or TEXT never is), so the
+      type test never decides.
+  - id: 36640ada22bd
+    reason: >-
+      compiler.rb, settle hands back [nil, offset, true] instead of [nil,
+      offset, nil] for a layer that is not a frame: an ending's third element
+      (a drawn box's bottom) is read only with its text (close_end returns at
+      once without one; settle_column and settle_row read ending[0] and
+      ending[1]; settle's own test returns an ending without a text as it is),
+      and this one has none.
+  - id: c2b73f60a4ba
+    reason: >-
+      compiler.rb, settle asks FRAME || layout instead of FRAME && layout:
+      every FRAME the compiler builds is given a "layout" before placement
+      (box's frames in built_element, input, fitted, the spacers, margin,
+      inset, wrapper and background frames; only underline_layers' lines lack
+      one, and they are made after variant), and no other node type has one.
+  - id: cde516b89d4e
+    reason: >-
+      compiler.rb, settle asks only whether the node is a FRAME: every FRAME
+      built before placement has a "layout" (see c2b73f60a4ba), so the second
+      test never decides.
+  - id: 55b3b95f31bd
+    reason: >-
+      compiler.rb, settle compares a column's primary alignment against
+      ["MIN", true] instead of ["MIN", nil]: every layout built with children
+      sets "primary" to a string (see 01b142db6feb), and a frame without
+      children settles to the same [nil, offset, nil] either way.
+  - id: f4d258f9824c
+    reason: >-
+      compiler.rb, settle sends a hugging grid to settle_grid without asking
+      hugging_rows?: a grid's rows are all HUG when it has more than one (only
+      stretch_lone_row changes them, for one row), so the test fails only for
+      one row, where settle_grid's loop over the rows after the first does
+      nothing and each layer is closed at the grid's offset, as the else
+      branch does, returning nil as it does.
+  - id: b8f2f2e0a972
+    reason: >-
+      compiler.rb, settle drops the GRID test before hugging_rows?: only a
+      GRID layout carries a "grid" (grid builds one only for two columns or
+      more), so hugging_rows?(nil) is nil for every other layout.
+  - id: e11a3753681f
+    reason: >-
+      compiler.rb, settle hands back [nil, offset, true] instead of [nil,
+      offset, nil] for a frame whose layers end nothing: an edge without a
+      text is never read (see 36640ada22bd).
+  - id: 195805858d82
+    reason: >-
+      compiler.rb, settle hands back [nil, offset, true] instead of [nil,
+      offset, nil] for a frame that does not hug: an edge without a text is
+      never read (see 36640ada22bd).
+  - id: e48e4388a857
+    reason: >-
+      compiler.rb, settle drops `!ending[0]`: a drawn frame that hugs and ends
+      in no open text then hands up [nil, at, its bottom] instead of [nil, at,
+      nil], and an edge without a text is never read (see 36640ada22bd).
+  - id: 121663d1512b
+    reason: >-
+      compiler.rb, settle_column sets `at` from the ending even when the box
+      is open: when open, `at` is next read only by the next layer's `if open`
+      branch, which first sets it to wanted(kid), or not at all (the column
+      then returns `open`, not `at`); the line after it reads `at` only when
+      not open.
+  - id: 1e9f2ea22c51
+    reason: >-
+      compiler.rb, settle_column holds an instance whether or not `open` is
+      set: holds_height? is true only for an INSTANCE, and settle gives an
+      INSTANCE [nil, offset, nil] (it is no TEXT and no FRAME), so `open` is
+      always nil there.
+  - id: e506a83ec1f2
+    reason: >-
+      compiler.rb, settle_column marks a held instance's ending third element
+      true: that ending is set only when a layer follows (index < length - 1),
+      whose `if open` branch reads only open[0] and open[1] and whose own
+      ending then replaces `open`, so the third element is never read.
+  - id: aadb5fad826a
+    reason: >-
+      compiler.rb, settle_column ends a fixed column with [nil, at, true]: the
+      third element is read only in settle's `return ending if ending[2] ||
+      !ending[0] || ...`, which returns the same ending either way when the
+      first is nil, and in close_end after `return ending unless text`;
+      nothing else reads it (place_texts' value is unused).
+  - id: 4c50fdb0b957
+    reason: >-
+      compiler.rb, spacer_before drops `index&.positive?`: its only caller,
+      settle_column, calls it for a layer at a positive in-flow index, and
+      every in-flow layer before it is also in spacer_before's list (which
+      keeps all but absolute and hidden layers), so the layer's index there is
+      positive too.
+  - id: 97bbaf77e696
+    reason: >-
+      compiler.rb, spacer_before calls `index.positive?` without the safe
+      navigation: the layer comes from in_flow(node), a subset of the list it
+      is looked up in, so the index is never nil.
+  - id: 9088f33a573a
+    reason: >-
+      compiler.rb, spacer_before drops `before &&`: with a positive index (see
+      4c50fdb0b957) `before` is kids[index - 1], a node hash, always truthy.
+  - id: b82fc17a53cc
+    reason: >-
+      compiler.rb, settle_row settles a text as it does a frame: settle gives
+      a text [text, offset, nil] or [nil, offset, nil], and close_end with
+      keep: true returns it unchanged when its offset is the home it is given,
+      which is the same `offset`; so nothing is held, as when the text is
+      passed over.
+  - id: eb322630ba1c
+    reason: >-
+      compiler.rb, settle_row hands up tied texts from a row that does not
+      hug: settle then closes the ending with close_end(ending, offset, snap:
+      false, keep: true), whose offset is the same `offset` (a row that does
+      not wrap never changes it), so it returns without holding, and settle
+      returns [nil, offset, nil] either way.
+  - id: c898b9b29921
+    reason: >-
+      compiler.rb, settle_row looks for tied texts though the row has a
+      tallest layer: setter makes every other layer shorter than the tallest
+      by more than 0.01, so tied_texts finds only the tallest at the row's
+      height (one layer) and gives nil, as the original's `!tallest` does.
+  - id: 29e1d1e5a1d0
+    reason: >-
+      compiler.rb, settle_row drops `hugs && !tallest`: with a tallest layer
+      tied_texts is nil (see c898b9b29921), and in a row that does not hug the
+      tied texts are never held (see eb322630ba1c).
+  - id: 4098548409c9
+    reason: >-
+      compiler.rb, settle_row ends with [false, offset, nil] where the
+      original has [nil, offset, nil]: the first element is read only for
+      truth (settle's `!ending[0]`, close_end's `return ending unless text`,
+      settle_column's `ending[0] && ending`, settle_row's `if centred[0]`), so
+      false and nil act alike.
+  - id: 02918e2cdc47
+    reason: >-
+      compiler.rb, settle_lines drops the check that a text hugs its height:
+      settle_lines runs on a HORIZONTAL row's layers, and every text built in
+      a HORIZONTAL context gets "v" => "HUG" from text_sizing (only a "NONE"
+      context gives FIXED); nothing later changes a text's vertical sizing
+      (keep_filling_children and the FILL-to-FIXED passes touch FILL only).
+  - id: 8e162497a3e3
+    reason: >-
+      compiler.rb, hugging_rows? drops the check that every row hugs.
+      Equivalent: settle asks hugging_rows? only of a GRID frame that hugs its
+      height, whose layout always has "grid" (grid builds it) and whose rows
+      are all HUG (grid makes every row HUG; only stretch_lone_row, for a
+      FIXED frame, and settle_grid, after this check and once per grid, change
+      them). And a grid of one row placed by settle_grid is placed as settle's
+      fallback places it: no row loop, a last shift of 0, and each layer
+      settled at offset + 0 with the same close_end.
+  - id: 4e4a8193cc79
+    reason: >-
+      compiler.rb, hugging_rows? drops `grid &&`. Equivalent: settle asks
+      hugging_rows? only of a GRID frame that hugs its height, whose layout
+      always has "grid" (grid builds it) and whose rows are all HUG (grid
+      makes every row HUG; only stretch_lone_row, for a FIXED frame, and
+      settle_grid, after this check and once per grid, change them). And a
+      grid of one row placed by settle_grid is placed as settle's fallback
+      places it: no row loop, a last shift of 0, and each layer settled at
+      offset + 0 with the same close_end.
+  - id: b9ed70d8a823
+    reason: >-
+      compiler.rb, hugging_rows? takes a grid of one row too. Equivalent:
+      settle asks hugging_rows? only of a GRID frame that hugs its height,
+      whose layout always has "grid" (grid builds it) and whose rows are all
+      HUG (grid makes every row HUG; only stretch_lone_row, for a FIXED frame,
+      and settle_grid, after this check and once per grid, change them). And a
+      grid of one row placed by settle_grid is placed as settle's fallback
+      places it: no row loop, a last shift of 0, and each layer settled at
+      offset + 0 with the same close_end.
+  - id: d5083541a7c1
+    reason: >-
+      compiler.rb, hugging_rows? asks any row to hug, not all. Equivalent:
+      settle asks hugging_rows? only of a GRID frame that hugs its height,
+      whose layout always has "grid" (grid builds it) and whose rows are all
+      HUG (grid makes every row HUG; only stretch_lone_row, for a FIXED frame,
+      and settle_grid, after this check and once per grid, change them). And a
+      grid of one row placed by settle_grid is placed as settle's fallback
+      places it: no row loop, a last shift of 0, and each layer settled at
+      offset + 0 with the same close_end.
+  - id: 5680f3839784
+    reason: >-
+      compiler.rb, hugging_rows? reads `grid || ...`: true also for one row.
+      Equivalent: settle asks hugging_rows? only of a GRID frame that hugs its
+      height, whose layout always has "grid" (grid builds it) and whose rows
+      are all HUG (grid makes every row HUG; only stretch_lone_row, for a
+      FIXED frame, and settle_grid, after this check and once per grid, change
+      them). And a grid of one row placed by settle_grid is placed as settle's
+      fallback places it: no row loop, a last shift of 0, and each layer
+      settled at offset + 0 with the same close_end.
+  - id: 742b235fbfd8
+    reason: >-
+      compiler.rb, hugging_rows? reads `(grid && rows > 1) || all HUG`: true
+      also for one row. Equivalent: settle asks hugging_rows? only of a GRID
+      frame that hugs its height, whose layout always has "grid" (grid builds
+      it) and whose rows are all HUG (grid makes every row HUG; only
+      stretch_lone_row, for a FIXED frame, and settle_grid, after this check
+      and once per grid, change them). And a grid of one row placed by
+      settle_grid is placed as settle's fallback places it: no row loop, a
+      last shift of 0, and each layer settled at offset + 0 with the same
+      close_end.
+  - id: 0d3801b675c9
+    reason: >-
+      compiler.rb, hugging_rows? drops the count of rows (as 5e7b99acc706).
+      Equivalent: settle asks hugging_rows? only of a GRID frame that hugs its
+      height, whose layout always has "grid" (grid builds it) and whose rows
+      are all HUG (grid makes every row HUG; only stretch_lone_row, for a
+      FIXED frame, and settle_grid, after this check and once per grid, change
+      them). And a grid of one row placed by settle_grid is placed as settle's
+      fallback places it: no row loop, a last shift of 0, and each layer
+      settled at offset + 0 with the same close_end.
+  - id: 5e7b99acc706
+    reason: >-
+      compiler.rb, hugging_rows? only asks every row to hug (one row, or none:
+      then the one layer row, -1, gets shifts[-1], 0.0). Equivalent: settle
+      asks hugging_rows? only of a GRID frame that hugs its height, whose
+      layout always has "grid" (grid builds it) and whose rows are all HUG
+      (grid makes every row HUG; only stretch_lone_row, for a FIXED frame, and
+      settle_grid, after this check and once per grid, change them). And a
+      grid of one row placed by settle_grid is placed as settle's fallback
+      places it: no row loop, a last shift of 0, and each layer settled at
+      offset + 0 with the same close_end.
+  - id: 7ba652d77acc
+    reason: >-
+      compiler.rb, top_of_row? reads kid["grid"] without a default: it runs on
+      a hugging GRID frame's layers in flow, and the compiler gives every
+      child of a GRID frame "grid" (grid_position, compiler.rb in the children
+      loop); the layers it adds later are absolute or spacers (out of the
+      flow), and wrap_items, wrap_content and inset_frame act on rows and
+      columns only.
+  - id: 62ec2ec83942
+    reason: >-
+      compiler.rb, top_of_row? drops `!row.nil?`: the row it is asked of is a
+      loop index or kid["grid"]["row"], which grid_position sets from locate,
+      always an integer (see 7ba652d77acc).
+  - id: f105265e33b2
+    reason: >-
+      compiler.rb, boxed_top? drops `return false unless layer["type"] ==
+      "FRAME"`: as 1fcf73486c9b says, a TEXT or ICON then finds no top and
+      gives false.
+  - id: 1fcf73486c9b
+    reason: >-
+      compiler.rb, boxed_top? goes on past a layer that is not a FRAME: the
+      only node types are FRAME, TEXT, ICON and INSTANCE (every "type" =>
+      literal in compiler.rb), the INSTANCE has returned true, and a TEXT or
+      ICON has no children, so in_flow finds no top and the method returns
+      false.
+  - id: e943a1c54597
+    reason: >-
+      compiler.rb, boxed_top? returns nil rather than false for a layer that
+      is not a FRAME: its value is read only as a truth value
+      (`!boxed_top?(kid)` in wanted, `!top.nil? && boxed_top?(top)` returned
+      to the same).
+  - id: a0e2907be796
+    reason: >-
+      compiler.rb, first_text_of never returns a TEXT node's own y: no TEXT
+      without an @built entry reaches that line. Every text in the placed tree
+      is remembered (element and built_element's line 346) except the one an
+      input frame or a decorated rich-text frame holds, and those frames are
+      remembered, so first_text_of returns at @built before recursing into
+      them; and wanted is never asked of those texts (each is the only layer
+      of a column, or in an input's row, where only a VERTICAL kid is wanted),
+      nor settle_grid or settle_lines (they sit in no grid and no wrapping
+      row).
+  - id: fd26ddbfb1a0
+    reason: >-
+      compiler.rb, first_text_of returns nil for a TEXT without @built: that
+      line is never reached with a TEXT, as a0e2907be796 says.
+  - id: cd09554bcbe7
+    reason: >-
+      compiler.rb, first_text_of drops its TEXT line: never reached with a
+      TEXT, as a0e2907be796 says (a TEXT then walks no children and returns
+      nil, unreachable alike).
+  - id: 354f9b4fb0f6
+    reason: >-
+      compiler.rb, first_text returns true for a nil element: it is never
+      given one. first_text_of calls it only with @built[node] when that is
+      truthy, and first_text recurses only into a child element from
+      el["children"].
+  - id: 80a6bea078fa
+    reason: >-
+      compiler.rb, first_text never returns early for a nil element: el is
+      never nil, as 354f9b4fb0f6 says.
+  - id: 6df352157b9a
+    reason: >-
+      compiler.rb, first_text drops `return nil unless el`: el is never nil,
+      as 354f9b4fb0f6 says.
+  - id: ac0446cfa91b
+    reason: >-
+      compiler.rb, first_text drops the memo read: the same as d1880b92a420.
+  - id: d1880b92a420
+    reason: >-
+      compiler.rb, first_text never reads its memo: the value is a function of
+      the element's facts alone (kind, rect, text, hidden, invisible and
+      children, none of which the compile changes; mark_displaced sets
+      "displaced", flatten copies runs), so computing it again gives the value
+      stored.
+  - id: 173a5db1c259
+    reason: >-
+      compiler.rb, first_text walks the children with map instead of each: a
+      break gives the same value from either, and without one both give an
+      Array, which the next line turns into nil.
+  - id: 8d99806d9bce
+    reason: >-
+      compiler.rb, first_text drops `kid["rect"] &&` for a text run: the
+      walker builds every run with a rect (walker.js, `const run = { kind:
+      "text", ..., rect: ... }`, the only place runs are made), so the check
+      always holds.
+  - id: 3ca9eb718637
+    reason: >-
+      compiler.rb, first_text drops `kid["kind"] == "element"` in the elsif:
+      the walker makes only kinds "element" and "text" (walker.js lines 65 and
+      129, a closed panel being an element), and the if before takes "text",
+      so the elsif sees only elements.
+  - id: 4f758e166ba1
+    reason: >-
+      compiler.rb, setter drops `tallest &&`: tallest is nil only for an empty
+      flow, where the `all?` is true and the method returns tallest, nil,
+      either way.
+  - id: 56abd9f49c25
+    reason: >-
+      compiler.rb, tied_texts drops the check that a text hugs its height: it
+      runs on the layers of HORIZONTAL frames (settle_row, open_end?), whose
+      texts text_sizing makes "v" => "HUG" (see 02918e2cdc47).
+  - id: c3adeeb689d8
+    reason: >-
+      compiler.rb, row_height reads @lines for any layer: @lines holds only
+      TEXT nodes (text records them), so a layer of another type gets nil and
+      falls to its height, as the original's TEXT check gives.
+  - id: c3d9f3613cb3
+    reason: >-
+      compiler.rb, open_end? goes on for any layer that hugs its height, not
+      only a FRAME: a TEXT returns on the line before, and an INSTANCE or ICON
+      node has no "layout", so the case falls to `else false`.
+  - id: cddcf8f37782
+    reason: >-
+      compiler.rb, open_end? returns nil for false: every caller reads it for
+      truth only (settle_column's `||`, settle_row's `&&`, its own `&&`).
+  - id: 5b1a3d2b440d
+    reason: >-
+      compiler.rb, drawn? drops `paint.is_a?(Hash) &&`: every fill and stroke
+      is a Hash (paint returns a Hash or nil, and every literal fill or stroke
+      in compiler.rb is a Hash), so the check always holds.
+  - id: eb5670804d93
+    reason: >-
+      compiler.rb, carried_text drops `kid["type"] == "FRAME"` before asking
+      for a horizontal layout: the kid is not a TEXT (returned above), and of
+      the other nodes only a FRAME carries a "layout" (an INSTANCE and an ICON
+      are built without one), so the layout test alone admits the same kids.
+  - id: 166e9498991f
+    reason: >-
+      compiler.rb, carried_text asks whether texts.last carries instead of
+      texts.first: the `&&` reads it only when texts.one?, and the first and
+      last of one text are the same.
+  - id: d0b9abf645a3
+    reason: >-
+      compiler.rb, carried_text reads the line of texts.last instead of
+      texts.first: the line before returned unless texts.one?, so they are the
+      same text.
+  - id: 4a4f97087c7c
+    reason: >-
+      compiler.rb, carried_text hands back texts.last instead of texts.first:
+      only reached when texts.one?, so they are the same text.
+  - id: d3808afa20a5
+    reason: >-
+      compiler.rb, carries? calls @lines.key? without the safe navigation:
+      carries? runs only while placing texts, after variant sets @lines to a
+      hash.
+  - id: 6ab9c48dcd47
+    reason: >-
+      compiler.rb, carries? drops the check that a text hugs its height: a
+      text whose width hugs hugs its height (text_sizing gives "h" => "HUG"
+      only with "v" => "HUG"; the NONE context gives FIXED for both).
+  - id: 13d1c897f668
+    reason: >-
+      compiler.rb, hold maps the texts tied for a row instead of iterating
+      them: hold's value is never used (every caller, settle_column,
+      settle_row, settle_lines and close_end, calls it as a statement).
+  - id: 74ecaee93abb
+    reason: >-
+      compiler.rb, hold leaves a minHeight it finds: each text is held at most
+      once per variant (an open box is held by the one layer after it, or
+      closed once), and the only other minHeight, an input's text (input), is
+      never held (its frame is a HORIZONTAL row whose one text fills, so
+      carries? is false, and the frame is FIXED when it has one, so no tied
+      texts).
+  - id: 4a3a2b875ad1
+    reason: >-
+      compiler.rb, hold keeps the natural height within 0.005 inclusive: the
+      height is rounded to hundredths and the natural height is a whole number
+      (a text's line rounded up) or an instance's height (rounded to
+      hundredths when built), so they differ by whole hundredths and never by
+      0.005.
+  - id: fb1ed28d0f2d
+    reason: >-
+      compiler.rb, hold's branch for a natural height gives true instead of
+      nil: hold's value is never used (see 13d1c897f668).
+  - id: af9f4236e5ce
+    reason: >-
+      compiler.rb, hold caps a height equal to the natural one: an equal
+      height takes the first branch (within 0.005), so `elsif height <=
+      natural` sees the same heights as `<`.
+  - id: e8b709decc01
+    reason: >-
+      compiler.rb, relativize maps its children instead of iterating them: the
+      value is never used (variant calls it as a statement).
+  - id: f6faba31360f
+    reason: >-
+      compiler.rb, same_size? answers nil instead of false for a component
+      taller or shorter than its main: its one caller, built_element, reads it
+      as the condition of an `if` (ScreenCompiler overrides it), where nil and
+      false are the same.
+  - id: 5ab4fbe6aeb6
+    reason: >-
+      compiler.rb, tracks drops its check for an empty value: Css.split("")
+      and Css.split(nil) are both [], so the map gives [] as the early return
+      does.
+  - id: 4f8d5aac945e
+    reason: >-
+      compiler.rb, sizing drops the check that ctx carries a parent's sizing
+      before reading it: every ctx handed to sizing is built_element's
+      child_ctx or rich_text's inner (both set :parent_sizing to the frame's
+      sizing, which box always sets), or nil at the root, where `ctx &&` stops
+      first; ScreenCompiler passes the same ctx on (place_component,
+      overrides, text_node_of, slot_content).
+  - id: 8b81a52afb4c
+    reason: >-
+      compiler.rb, capped? returns nil for false: its only caller, sizing,
+      reads it for truth only (`!capped`, `|| capped`, and fixed_w, which only
+      conditions read).
+  - id: 354c428465ef
+    reason: >-
+      compiler.rb, capped? drops `ctx[:parent]`: the context sizing is given
+      is nil at the root and otherwise one built in built_element (the child
+      context and the inline block's inner one), both of which set parent: el.
+  - id: 3781b890326b
+    reason: >-
+      compiler.rb, bind_dimensions maps the axes instead of iterating them:
+      its value is never used (box calls it as a statement).
+  - id: 0cad9a2d501e
+    reason: >-
+      compiler.rb, value_match takes names.last: it runs only when exactly one
+      name matched, so first and last are the same.
+  - id: 1bcc960a97b7
+    reason: >-
+      compiler.rb, radius maps its corners instead of iterating them: radius's
+      value is never used (box calls it as a statement).
+  - id: ab04e677df17
+    reason: >-
+      compiler.rb, shadows returns early only for an empty value. The walker
+      reports every element's computed boxShadow (walker.js lists boxShadow in
+      STYLE and copies cs[p] for each), which Chrome gives as "none" or a
+      list, never empty or missing; and "none" goes through the loop to []:
+      one part, "none", whose color Color.parse cannot read (nil), so it is
+      skipped.
+  - id: 041c049045f4
+    reason: >-
+      compiler.rb, shadows never returns early. The walker reports every
+      element's computed boxShadow (walker.js lists boxShadow in STYLE and
+      copies cs[p] for each), which Chrome gives as "none" or a list, never
+      empty or missing; and "none" goes through the loop to []: one part,
+      "none", whose color Color.parse cannot read (nil), so it is skipped.
+  - id: f080dfbb01fd
+    reason: >-
+      compiler.rb, shadows returns early only for a value both empty and
+      "none". The walker reports every element's computed boxShadow (walker.js
+      lists boxShadow in STYLE and copies cs[p] for each), which Chrome gives
+      as "none" or a list, never empty or missing; and "none" goes through the
+      loop to []: one part, "none", whose color Color.parse cannot read (nil),
+      so it is skipped.
+  - id: ff49e5b8260d
+    reason: >-
+      compiler.rb, shadows drops its early return. The walker reports every
+      element's computed boxShadow (walker.js lists boxShadow in STYLE and
+      copies cs[p] for each), which Chrome gives as "none" or a list, never
+      empty or missing; and "none" goes through the loop to []: one part,
+      "none", whose color Color.parse cannot read (nil), so it is skipped.
+  - id: 51ab09ff6599
+    reason: >-
+      compiler.rb, shadows returns early only for "none". The walker reports
+      every element's computed boxShadow (walker.js lists boxShadow in STYLE
+      and copies cs[p] for each), which Chrome gives as "none" or a list,
+      never empty or missing; and "none" goes through the loop to []: one
+      part, "none", whose color Color.parse cannot read (nil), so it is
+      skipped.
+  - id: 95edb0b578a7
+    reason: >-
+      compiler.rb, top_level_commas keeps an empty last part: skipped by
+      shadows as 52fe35d5e39e says.
+  - id: 52fe35d5e39e
+    reason: >-
+      compiler.rb, top_level_commas keeps a last part of blanks: its only
+      caller, shadows, splits that part to nothing, finds no color
+      (Color.parse(nil) is nil) and skips it, as if it were not there.
+  - id: 795cb56adb6d
+    reason: >-
+      compiler.rb, overflowing? returns nil for false when the box does not
+      clip: its only caller tests `el["scroll"] || overflowing?(el, shown)` in
+      an `if`, for truth only.
+  - id: 1a6da39b0a68
+    reason: >-
+      compiler.rb, overflowing? returns nil for false when no layer is in the
+      flow: read for truth only, as 795cb56adb6d says.
+  - id: e5cb57d16513
+    reason: >-
+      compiler.rb, justified_lines asks out_of_flow? of text runs too: a run
+      has no style (so no position) and is never marked displaced
+      (mark_displaced reads position and transform styles, which runs lack),
+      so out_of_flow? is false for it, as the original's `kind == "element"
+      &&` gives.
+  - id: b4579b52224b
+    reason: >-
+      compiler.rb, justified_lines goes on with fewer than two layers: every
+      fact the walker makes has a rect (walker.js builds elements with rect:
+      box(...) and runs with rect), so `any? { !rect }` is false; and with no
+      layer or one, no line holds more than one, so `wider` is false and the
+      primary is left as it was.
+  - id: 4bcec9d24c1f
+    reason: >-
+      compiler.rb, justified_lines drops its early return: the same as
+      99d5cec23994.
+  - id: 1f60ad78199d
+    reason: >-
+      compiler.rb, justified_lines returns when every layer lacks a rect
+      rather than any: no layer lacks one (see b4579b52224b), so for two
+      layers or more both are false, and for none both return.
+  - id: 99d5cec23994
+    reason: >-
+      compiler.rb, justified_lines never returns early: as b4579b52224b says,
+      with fewer than two layers no line is wider and nothing changes.
+  - id: 37a13a1f8f2d
+    reason: >-
+      compiler.rb, justified_lines drops `flow.any? { !rect }`: it is always
+      false (see b4579b52224b).
+  - id: a8d4ca1d7108
+    reason: >-
+      compiler.rb, justified_lines drops `flow.length < 2`: the rest is always
+      false and fewer than two layers change nothing (see b4579b52224b).
+  - id: ab6a0155075f
+    reason: >-
+      compiler.rb, spread_line? always works out the gap: as 98c69350077a for
+      a line of one; for longer lines the original does the same.
+  - id: 98c69350077a
+    reason: >-
+      compiler.rb, spread_line? works out the gap of a line of one layer:
+      line_gap divides by zero (a Float, so Infinity or NaN, no error), and
+      the gap only moves where the next layer should be, and a line of one has
+      none.
+  - id: 584528cab4c5
+    reason: >-
+      compiler.rb, packed drops `main &&`: with no main axis (a GRID or no
+      layout) frame.dig("sizing", nil) is nil, never "HUG", so nothing
+      changes.
+  - id: 7c2505cb3d6d
+    reason: >-
+      compiler.rb, radius_var always writes "var(--#{name})": for the name
+      "radius" that is "var(--radius)", the original's value, and for any
+      other name the original writes it too.
+  - id: a070125f37e6
+    reason: >-
+      compiler.rb, text drops `|| {}` after source["style"]: source is the
+      owner only when decoration(owner's style) held, so that style is a Hash;
+      otherwise it is the decorator, which #decorator returns only for an
+      element whose style draws a line (or passes on from the ctx, set the
+      same way), so its style is a Hash too.
+  - id: f14cad001da2
+    reason: >-
+      compiler.rb, text fixes a tabular text that does not wrap whatever its
+      width sizing: text_sizing gives a text that does not wrap either HUG or
+      FIXED (the "NONE" mode's one line), and merging "h" => "FIXED" into a
+      FIXED sizing changes nothing.
+  - id: e1f7d0841f17
+    reason: >-
+      compiler.rb, text drops `run["lines"].to_i <= 1` from the one-line cap:
+      a text of more than one line always wraps (text_sizing's every branch
+      sets wrap for multi: VERTICAL `stretch || multi`, GRID true, NONE and
+      the rest `multi`, and the tabular merge keeps wrap), so `!wrap` already
+      excludes it.
+  - id: 6fd6ac773641
+    reason: >-
+      compiler.rb, text drops `line &&` from the several-lines cap: with no
+      line (lineHeight normal) lines is (nil.to_f * n).round(2) = 0.0, and
+      (0.0 % 1).nonzero? is nil, so no cap is set either way.
+  - id: 42d5b11544db
+    reason: >-
+      compiler.rb, text records a one-line text that wraps in @lines too: such
+      a text is FILL (text_sizing wraps one line only in a stretching column
+      or a grid, both FILL), and no reader of @lines takes it. carries? asks h
+      HUG; row_height (setter, tied_texts) and settle_lines read the kids of
+      rows, whose texts never wrap on one line (HORIZONTAL is text_sizing's
+      else branch, wrap = multi); hold is called only on texts carried, tied
+      or of a wrapping row's line; carried_text reads only HORIZONTAL frames'
+      texts.
+  - id: 5ff558e760eb
+    reason: >-
+      compiler.rb, text drops `run["lines"].to_i <= 1` from one_line: as
+      e1f7d0841f17 says, a text of several lines always wraps, so `!wrap`
+      excludes it already.
+  - id: ca5f75673ef8
+    reason: >-
+      compiler.rb, stretched_align drops `sizing.nil? ||`: both callers
+      (instance here, ScreenCompiler's instance) pass node["sizing"], set from
+      sizing(el, ctx), whose every branch returns a Hash
+      (ScreenCompiler#sizing returns super or super merged), so sizing is
+      never nil.
+  - id: 2234fd4ec7e6
+    reason: >-
+      compiler.rb, stretched_align sets alone to the opposite: hugging_align
+      reads ctx[:alone] only as `ctx[:alone] && parent_sizing["h"] == "HUG"`,
+      and stretched_align has already returned when sizing["h"] is "HUG", so
+      the conjunction is false whatever alone holds.
+  - id: 9bba524cd62b
+    reason: >-
+      compiler.rb, text_style reads a letter spacing of "normal" through px:
+      Tokens.pixels gives nil for "normal" (no px, rem or bare number), and
+      nil.to_f is 0.0, the original's value.
+  - id: bfcc469c1d84
+    reason: >-
+      compiler.rb, tracking_name takes a step 0.002 off inclusive: as
+      7a770b5ea7d1, a ratio within 0.002 of a step (0.025 to 0.1) subtracts
+      exactly to a multiple of 2^-58 or coarser, and the double 0.002 is not
+      one (its last hex digit is C), so the difference is never exactly 0.002.
+  - id: 7a770b5ea7d1
+    reason: >-
+      compiler.rb, leading_name takes a step 0.02 off inclusive: every step (1
+      to 2) is within a factor of two of a ratio within 0.02 of it, so the
+      subtraction is exact (Sterbenz) and its result is a multiple of 2^-53;
+      the double 0.02 is an odd multiple of 2^-58, so the difference is never
+      exactly 0.02 (a search of sizes to 0.0001 px and lines to 0.01 px finds
+      none).
+  - id: 429c87ece8cf
+    reason: >-
+      compiler.rb, input sets the text's minHeight from 2 / drop rather than 2
+      * drop: the branch runs only when drop is positive, and input_drop's
+      drop is never more than 1. It is half_up(X) - half_up(Y) floored at 0,
+      with X - Y = (top - half_up(top)) + (A - B), where top - half_up(top) is
+      in [-0.5, 0.5) and A - B = ((ascent rounded - ASCENT * size) - (descent
+      rounded - DESCENT * size)) / 2 is in [-0.5, 0.5]; so X - Y < 1 and the
+      two roundings differ by at most 1. With drop 1, 2 / 1 == 2 * 1.
+  - id: 2af47c7b151e
+    reason: >-
+      compiler.rb, hug_widths trims every hugging layer, not only texts: only
+      TEXT nodes carry "characters" (set at the one place a TEXT node is
+      built), so for any other layer trim_hug finds at = -2 and returns before
+      changing anything.
+  - id: 801262cd2348
+    reason: >-
+      compiler.rb, hug_widths maps its children instead of iterating them: the
+      value is never used (variant calls it as a statement, and so does its
+      own recursion).
+  - id: ffeffe80d7c5
+    reason: >-
+      compiler.rb, trim_hug drops `spaced["end"] - spaced["start"] == 1`:
+      every range with a letterSpacing is one character wide (spacing_ranges
+      builds each as at to at + 1, and trim_hug's own push is the same;
+      rich_text's ranges carry none), so any spaced range found spans one
+      character.
+  - id: 13a85d55e406
+    reason: >-
+      compiler.rb, trim_hug looks for the styled range covering the character
+      from the front rather than the back: in the else branch no letterSpacing
+      range covers it, and the other ranges are rich_text's, one per span over
+      the span's own characters, which never overlap, so at most one range
+      covers the character.
+  - id: e6929ec9659f
+    reason: >-
+      compiler.rb, trim_hug drops `range["style"] &&` from the styled search:
+      at most one range covers the character (as 13a85d55e406 says); when it
+      has no style the mutant finds it and `styled&.dig("style") ||
+      text["style"]` falls back to the text's style, as the original does with
+      no range found.
+  - id: 0332cfa41892
+    reason: >-
+      compiler.rb, trim_hug's else branch drops `spaced&.dig("letterSpacing")
+      ||`: as ffeffe80d7c5 says, a spaced range is always one character wide,
+      so the else branch runs only when spaced is nil and the dig is nil.
+  - id: 0fbecfe8af24
+    reason: >-
+      compiler.rb, icon drops the safe navigation on ctx[:parent]: every ctx a
+      child is compiled with carries parent: el (the two ctx hashes built in
+      built_element, lines 310 and 334, which ScreenCompiler passes on), and
+      the root is compiled with a nil ctx, which `ctx &&` stops first.
+  - id: 0e4a5eef9f9a
+    reason: >-
+      compiler.rb, icon looks up "icon:<part>:" when the icon is not marked
+      optional: the only role keys of that shape are Library's
+      "icon:<parent>:<slot name>", and a slot name is never empty, so the key
+      read is absent and the lookup falls through to "icon:<part>" as before.
+  - id: 127d154a39ed
+    reason: >-
+      compiler.rb, instance drops `|| {}` after el["attrs"]: built_element
+      calls instance only for an element whose attrs name a data-component
+      (its one caller; ScreenCompiler places its own nodes), so attrs is a
+      Hash.
+  - id: fbcd53533993
+    reason: >-
+      compiler.rb, nested_content keeps the last of the component's own icons
+      instead of the first: `icon` is read only as a truth value (`!icon` and
+      `return unless icon`), and the first is nil exactly when the last is.
+  - id: 84b9b48fd814
+    reason: >-
+      compiler.rb, nested_content goes on to the swaps without an icon: with
+      no own icon, own_icons(el).first and sided_icon (a find among own_icons)
+      are both nil, so every hint is skipped by `next unless placed` and
+      nothing is set.
+  - id: c82571a89f76
+    reason: >-
+      compiler.rb, nested_content drops `return unless icon`: with no own icon
+      every swap hint finds no placed icon and is skipped, as 84b9b48fd814
+      says.
+  - id: 4b6aae53197a
+    reason: >-
+      compiler.rb, nested_content walks the swap hints with map instead of
+      each: the block's value is dropped, and the method's own value is never
+      read (instance calls it as a statement).
+  - id: efefb7262ccc
+    reason: >-
+      compiler.rb, nested_content turns a slot's boolean on when the form is
+      not icon-only, without asking for hint["toggle"]: the line before skips
+      every hint where neither icon_only nor hint["toggle"] holds, so when
+      !icon_only holds here hint["toggle"] does too.
+  - id: d22f0cfe2d38
+    reason: >-
+      compiler.rb, as_own keeps the variant's @built map instead of a fresh
+      one while it compiles the element as its own: the nodes it builds are
+      new objects, so remember adds keys the variant's tree never holds (trace
+      and place_texts walk only "children", and the overrides it returns sit
+      under "at"), every read during the compile finds the same element either
+      way, and the ensure puts the same map back.
+  - id: bd3845426603
+    reason: >-
+      compiler.rb, own_icons drops `next unless kid["kind"] == "element"`: a
+      text run is then visited and adds nothing, as 6d6bab5ef06f says.
+  - id: 6d6bab5ef06f
+    reason: >-
+      compiler.rb, own_icons visits text runs too: a run has no "tag" and no
+      "children", so it adds nothing and walks nothing (here and in
+      ScreenCompiler's callers).
+  - id: 2dedd46819f8
+    reason: >-
+      compiler.rb, own_controls adds every element, not only input, textarea
+      and select: every caller keeps only the controls whose tag it names
+      (nested_content's and ScreenCompiler#field_control's find over tags of
+      those three, ScreenCompiler's any? over "select"), so an element of
+      another tag is never kept.
+  - id: 14cfc9b93748
+    reason: >-
+      compiler.rb, own_controls walks text runs too: a run has no tag and no
+      children, so it adds nothing.
+  - id: c8550284432a
+    reason: >-
+      compiler.rb, collect_text maps the children instead of iterating them:
+      the value is never used; it fills the runs array it is given (instance
+      calls it as a statement, and so does its own recursion).
+  - id: 599713f8bd90
+    reason: >-
+      compiler.rb, decorator reads el["style"] without a default: an element
+      reported with no style (a nested component, the only such facts) is
+      compiled as an instance, an icon or an input before decorator is called;
+      any other styleless element raises NoMethodError further on in the
+      original too (plain? and stroke_widths read its style without a
+      default), so the mutant only raises the same error earlier.
+  - id: 12b0aa7cf763
+    reason: >-
+      compiler.rb, underline_look drops the `text &&` guard: Color.close?
+      returns false when either color is nil (color.rb, `return false unless
+      left && right`), so `!(Color.close?(color, text))` is what `!(text &&
+      Color.close?(color, text))` is for every text.
+  - id: 4a796fab7c94
+    reason: >-
+      compiler.rb, bound_texts maps its children instead of iterating them:
+      the value is never used; it fills the hash it is given.
+  - id: 5349681c52f6
+    reason: >-
+      component_pull.rb, initialize reads each component's edits with map
+      instead of each: the block's results are dropped, since new returns the
+      object and not what initialize's last expression gave.
+  - id: 508094d98397
+    reason: >-
+      component_pull.rb, declarations writes a one-class rule's cn with the
+      last class instead of the first: the branch runs only when the rule
+      names exactly one class, so the first and the last are the same class.
+  - id: ffb09c498c69
+    reason: >-
+      component_pull.rb, read_component walks the edited variants with map
+      instead of each: read_component's value is never read (initialize calls
+      it for its edits and requests only).
+  - id: 74bca81b6051
+    reason: >-
+      component_pull.rb, read_component keeps nil as the variant's sources
+      when the capture has none: the only reader, record, digs into them only
+      after rule_for found a selector, and rule_for finds one only in that
+      same @sources.dig(component, variant), which is then not nil.
+  - id: 2e8e5c1d04cd
+    reason: >-
+      component_pull.rb, fixed_size_edits walks the two axes with map instead
+      of each: compare_frame calls it as a statement and never reads its
+      value.
+  - id: 369cf49f5b65
+    reason: >-
+      component_pull.rb, fixed_size_edits no longer skips an axis the reading
+      did not report: the plugin (nodeState in plugin/src/state.ts) gives w
+      and h only as numbers or leaves them out, and size_edit returns at once
+      when the new size is nil, which is the only thing the dropped state[key]
+      test let through.
+  - id: 8dd698869a24
+    reason: >-
+      component_pull.rb, size_edit takes any bound variable as rebound without
+      comparing it to the planned one: it already returned when the two are
+      equal, so a variable that reaches this line is always a different one.
+  - id: c8dee86af860
+    reason: >-
+      component_pull.rb, paint_edit records a removed paint's longhands with
+      map instead of each: the method returns that value, and its callers
+      (compare_frame, compare_text) call it as a statement and never read it.
+  - id: 5f4230b706a5
+    reason: >-
+      component_pull.rb, paint_edit records the paint's longhands with map
+      instead of each: its callers (compare_frame, compare_text) never read
+      what it returns.
+  - id: 325b5bff66ad
+    reason: >-
+      component_pull.rb, compare_instance walks the planned props with map
+      instead of each: compare never reads what compare_instance returns.
+  - id: 6e9c96f9edc2
+    reason: >-
+      component_pull.rb, compare_children walks the read children with map
+      instead of each: compare never reads what compare_children returns.
+  - id: db2a60889bad
+    reason: >-
+      component_pull.rb, notes marks each longhand false instead of true
+      before folding: shorthand and fold only compare the values for presence
+      and equality, and false is present and equal to false, so the same keys
+      come back.
+  - id: f19ad7d01f0e
+    reason: >-
+      component_pull.rb, scoped no longer requires another variant's edit to
+      share the rule's selector: every variant it then counts is one whose
+      rule_for at the same component, path and longhand is the edit's selector
+      (sharing), and record gave that variant's edit the selector rule_for
+      returns for exactly those, so the selectors already match.
+  - id: 5517b8d08b7e
+    reason: >-
+      component_pull.rb, fold writes the shorthand with the last side's value
+      instead of the first: it folds only when every side has the same value.
+  - id: ce7bd3561f36
+    reason: >-
+      component_pull.rb, snap no longer checks that a spacing base exists:
+      spacing_base always returns a number (it falls back to 4.0), so the
+      check is always true.
+  - id: 775bacbb64a7
+    reason: >-
+      declarations.rb, write no longer falls back to {} when the file parses
+      to nothing: the next line reads the list only when config is a Hash, so
+      false or nil gives the same empty list the {} does.
+  - id: a9385e813d40
+    reason: >-
+      erb.rb, node passes true where an icon's size had no spacing variable:
+      spacing reads a variable only when its to_s starts with "spacing/", and
+      "true" does not, so the size is taken from its pixels as before.
+  - id: a5915da2b0da
+    reason: >-
+      erb.rb, component walks an items slot's children with map instead of
+      each: the loop is a statement inside the slots loop's block, whose value
+      is dropped, so the list map builds is never read.
+  - id: f5508375a1a6
+    reason: >-
+      erb.rb, component writes the last content text inline instead of the
+      first: the inline form is taken only when content holds at most one
+      part, so with one the first is the last.
+  - id: 52b0ceb09400
+    reason: >-
+      erb.rb, item_call reads the content keyword's text even when the hint
+      has no content keyword: that text is only read after the return a hint
+      without a content keyword takes (the open flag before it comes from
+      panel, not content), and the capture adds a keyword only when it found
+      its part, so a content keyword is never present and nil.
+  - id: 520d2e1512d3
+    reason: >-
+      erb.rb, item_call looks for the panel even when the hint has no content
+      keyword: find_named then looks for a layer named nil, and every snapshot
+      node has a String name (read.ts gives each kind a name), so panel is nil
+      and the item is not open, as before.
+  - id: d53f3d0e5d05
+    reason: >-
+      erb.rb, held_call reads the label's text even when the held component
+      has no content text: it digs texts for the key nil, which no reading has
+      (read.ts keys texts by property name), so the text is "" as before.
+  - id: 700343b4aacf
+    reason: >-
+      erb.rb, slot_children walks a slot's children with map instead of each:
+      its value is slot_children's, and both callers (component's blocks and
+      content) call it as a statement.
+  - id: c6d8dee0f70e
+    reason: >-
+      erb.rb, frame passes true where a spacer's margin had no spacing
+      variable: spacing reads a variable only when its to_s starts with
+      "spacing/", and "true" does not.
+  - id: 478690d7a4e0
+    reason: >-
+      erb.rb, shows_width? says a text, icon or unknown layer shows its width:
+      frame asks only about a child whose sizing h is HUG, and in a reading
+      only components and frames carry sizing (read.ts's Snap type), so the
+      else branch is never asked.
+  - id: ae79e6a58a5d
+    reason: >-
+      erb.rb, border_classes takes a weight exactly 0.01 from 1 as 1: no Float
+      is exactly that far from 1.0 (w - 1.0 is a multiple of 2**-53 near 1,
+      and the Float 0.01 is an odd multiple of 2**-59), so < and <= agree on
+      every weight.
+  - id: 41af73d656e9
+    reason: >-
+      erb.rb, layout_classes appends JUSTIFY's class even when the primary
+      alignment has none: that pushes nil, and the method returns
+      classes.compact, which drops it.
+  - id: 503a41e76cda
+    reason: >-
+      erb.rb, layout_classes appends ITEMS's class even when the counter
+      alignment has none: that pushes nil, and the method returns
+      classes.compact, which drops it.
+  - id: 79dd3104050b
+    reason: >-
+      erb.rb, grid_classes passes true where the grid's one gap had no spacing
+      variable: spacing reads a variable only when its to_s starts with
+      "spacing/", and "true" does not.
+  - id: dd22d9a4aaee
+    reason: >-
+      erb.rb, grid_classes passes true where the grid's column gap had no
+      spacing variable: spacing reads a variable only when its to_s starts
+      with "spacing/", and "true" does not.
+  - id: 9da85bb3ee92
+    reason: >-
+      erb.rb, grid_classes passes true where the grid's row gap had no spacing
+      variable: spacing reads a variable only when its to_s starts with
+      "spacing/", and "true" does not.
+  - id: a1d2cac7765a
+    reason: >-
+      erb.rb, spacing without its early answer for zero pixels: zero (and
+      -0.0, and nil's 0.0) gives steps 0.0 and snapped 0.0, within 0.01 of
+      each other, so the scale branch returns "#{prefix}-0" (format("%g", 0.0)
+      is "0") with no warning, the same class.
+  - id: e010ca8ce672
+    reason: >-
+      erb.rb, spacing with its early answer for zero pixels removed: the scale
+      branch returns "#{prefix}-0" for zero with no warning, the same class
+      (steps and snapped are both 0.0, format("%g", 0.0) is "0").
+  - id: 3d2555d9ecae
+    reason: >-
+      library.rb, index describes an element with no data-slot too, under the
+      key nil: every reader of the named parts looks one up by a String (a
+      slot's name from the registry, an option's part as the capture scanned
+      it from data-slot="...", the content block's three names), never by nil.
+  - id: 0f07fa91bcce
+    reason: >-
+      library.rb, index walks a text run as it walks an element: the walker
+      (walker.js) gives a run only kind, text, lines, spaces, rect and
+      figures, no attrs, input, tag or children, so the walk of one names no
+      part, reads no placeholder or value, finds no icon and goes no deeper.
+  - id: e3bf7437d9b5
+    reason: >-
+      library.rb, index walks the children with map instead of each: the
+      walk's value is thrown away at every call (the root's call is a
+      statement, and each child's call sits in a block whose result is
+      dropped), so the list map builds is never read.
+  - id: ee038f241231
+    reason: >-
+      library.rb, root_content takes a root child as marked without asking
+      whether it is an element: a text run carries no attrs (walker.js), so
+      its data-figma-content is nil and it is never taken.
+  - id: 1856ced012af
+    reason: >-
+      library.rb, held_layer without its skip of text runs: a run has no attrs
+      and no children (walker.js), so nothing is found in it and the stack
+      gains nothing.
+  - id: b3af1ccd361a
+    reason: >-
+      library.rb, held_layer looks at a text run as at an element: a run has
+      no attrs, so its data-component is nil and never the title, and no
+      children to put on the stack.
+  - id: 58afbb069583
+    reason: >-
+      library.rb, held_layer returns the part named for the slot without
+      asking for a name: its one caller, hold, always passes the slot's name,
+      a String key of the slots hash, so name is never nil.
+  - id: 6aeb8aa7b179
+    reason: >-
+      library.rb, held_layer asks for the last found layer where it asked for
+      the first: found holds Strings (each data-slot.to_s), so first and last
+      are both nil when it is empty and both truthy when it is not.
+  - id: 2cc566d29a3f
+    reason: >-
+      library.rb, only_text gives a display: contents child's text whether or
+      not it has one: when it has none, only_text(kid) is nil and the list
+      holds [nil], what the else branch gave.
+  - id: bf051046ac60
+    reason: >-
+      library.rb, own_text takes every root child's text, not only a run's: an
+      element from the walker has no "text" key, so its nil is dropped by
+      filter_map and the texts are the runs' as before.
+  - id: f2507e0d214b
+    reason: >-
+      overrides.rb, boxed_icon takes the box's last child instead of its
+      first: boxed_icon is only reached when boxes_icon? holds, which requires
+      exactly one child, so first and last are the same.
+  - id: 880a163bc71a
+    reason: >-
+      overrides.rb, children records nil instead of false for a place where no
+      alignment is left: the value is only tested for truth (rest, skip, and
+      best.call(0, 0) || nil), where nil and false read alike, and memo.fetch
+      returns a stored nil as it does false.
+  - id: 51a6e8396ae6
+    reason: >-
+      parity.rb, decode starts header at true instead of nil: an IHDR chunk
+      replaces it; without one, true spreads to width true and depth nil, so
+      decode raises the same "only 8-bit non-interlaced PNGs are read" that
+      nil gives.
+  - id: 5edda68a4a50
+    reason: >-
+      parity.rb, decode no longer sets header to nil first: the assignment
+      inside the loop already makes header a local, nil until an IHDR chunk
+      sets it, so the value read after the loop is the same.
+  - id: 8a82e2d93338
+    reason: >-
+      parity.rb, unfilter starts out with height / stride zeros instead of
+      height * stride: each row is written into out[row * stride, stride] in
+      order, which grows the array as needed, so out ends with the same height
+      * stride values.
+  - id: 0332c2fb56df
+    reason: >-
+      parity.rb, paeth returns a only when pa < pb (not pa <= pb): with pa ==
+      pb, |b - c| == |a - c|, so either a == b (b is the same value) or a + b
+      == 2c, where p == c and pc == 0, so pa <= pc means pa == 0 and a == b ==
+      c.
+  - id: b7232e11246d
+    reason: >-
+      screen_compiler.rb, built_element placing a target without checking the
+      library has it: nested_target returns a key of @components, which
+      ScreenCompiler#initialize builds from the library's own keys, so every
+      target is in @library.
+  - id: b7bdd8a77288
+    reason: >-
+      screen_compiler.rb, built_element checking only the library entry: a nil
+      target finds no entry (@library[nil] is nil), and a found target is
+      always in @library.
+  - id: 0b8eb9aa891b
+    reason: >-
+      screen_compiler.rb, same_size? returning nil in place of false: its one
+      caller, Compiler#built_element, uses it only as an if condition, where
+      nil and false are the same.
+  - id: ba816addefbc
+    reason: >-
+      screen_compiler.rb, place keeping the last miss without checking there
+      is one: place_component returns nil only through miss, which pushes its
+      reason after the mark, so the last miss is always a String.
+  - id: dc3294874b7a
+    reason: >-
+      screen_compiler.rb, place_component reading el["attrs"] without its
+      fallback: place is called only from built_element, for an element whose
+      attrs gave its data-component, and from place_nested, for an element
+      own_components took by its attrs' data-component, so attrs is never nil.
+  - id: fd24d1621641
+    reason: >-
+      screen_compiler.rb, text_node_of compiling the part with empty attrs:
+      the same reason as c02701af5047.
+  - id: c02701af5047
+    reason: >-
+      screen_compiler.rb, text_node_of compiling the part with no attrs at
+      all, not only without data-component and data-slot: its TEXT is read
+      only for fills, style, case, decoration and underline, which
+      Compiler#text takes from the owner's style, colors and declared values;
+      of a part's other attrs the compile reads only data-icon and data-name
+      (an svg part, which gives no TEXT) and an input's type (its text's
+      minHeight and alignVertical, which are not read).
+  - id: 956750643f0d
+    reason: >-
+      screen_compiler.rb, text_node_of reading a part's attrs without its
+      fallback: walker.js gives every element an attrs object, and a part is
+      the component's element or one of its elements.
+  - id: 5d325397b92c
+    reason: >-
+      screen_compiler.rb, text_look without its check that the drawn text has
+      a style: text_node_of returns only a TEXT node Compiler#text built, and
+      text sets "style" to text_style's name, always a String, so the check is
+      always true.
+  - id: 61a133c8f924
+    reason: >-
+      screen_compiler.rb, parts_used taking a slot's root content without
+      checking the part is the component itself: slot_part returns the
+      component itself for every hint at the root, so a hint at the root
+      always has part equal to el.
+  - id: 8afce20aa896
+    reason: >-
+      screen_compiler.rb, residual without its check that no text was found
+      yet before answering for an svg: place_component calls it with empty
+      lists, and it recurses only into children that are not text runs, svg or
+      img, so an svg node is only ever the root, with both lists empty.
+  - id: e3dff618e522
+    reason: >-
+      screen_compiler.rb, residual without its check that no drawing was found
+      yet before answering for an svg: the same reason, an svg node is only
+      ever the root, reached with empty lists.
+  - id: 37a88a33cb1b
+    reason: >-
+      screen_compiler.rb, tree_residual without its check that no text was
+      found yet before answering for an ICON: place_component calls it with an
+      empty texts list, and it recurses only into children that are not TEXT,
+      ICON or INSTANCE, so an ICON is only ever the root, with texts still
+      empty.
+  - id: b2f8433eff80
+    reason: >-
+      screen_compiler.rb, tree_residual taking a held instance's text values
+      with each(&:to_s) in place of map(&:to_s): the values are already
+      Strings (Compiler#instance sets them from a joined run list, an
+      aria-label or field_text's to_s), so both give the same list.
+  - id: 7cc4e332225e
+    reason: >-
+      screen_compiler.rb, icon_layer matching any layer whose swap is the
+      property, not only an ICON: only Compiler#icon sets a layer's swap, on
+      the ICON it builds (fitted's box frame does not carry it), so a layer
+      with that swap is always an ICON.
+  - id: 59ee1d4d5e72
+    reason: >-
+      screen_compiler.rb, place_nested collecting the main's instance layers
+      with map in place of each: the walk's return value is never used, only
+      the layers it fills.
+  - id: 309c1dc1360d
+    reason: >-
+      screen_compiler.rb, place_nested going on for a component it has no
+      target for (an icon, a component the library lacks): the candidates are
+      the main's INSTANCE layers whose component is nil, and every INSTANCE
+      layer carries one (Compiler#instance sets it from a nested_target that
+      built_element checked), so no layer is found and it skips the same.
+  - id: 969bce886cf6
+    reason: >-
+      screen_compiler.rb, place_nested checking only the library entry: for a
+      nil target @library[nil] is nil, so it skips as the original does, and a
+      found target is always in @library.
+  - id: 5e2663278845
+    reason: >-
+      screen_compiler.rb, place_nested without its check that the library has
+      the target: the same reason, a target nested_target finds is always a
+      key of @library.
+  - id: d8ea6b3fcfa4
+    reason: >-
+      screen_compiler.rb, place_nested going on when there is a target or a
+      library entry: nested_target returns a key of @components, which
+      ScreenCompiler#initialize builds from the library's own keys, so a
+      target is always in @library, and a nil target finds no library entry.
+  - id: 3875b7ae5fad
+    reason: >-
+      screen_compiler.rb, place_nested without its skip of a component it has
+      no target for: the same reason, no INSTANCE layer has a nil component.
+  - id: fe88be0403b7
+    reason: >-
+      screen_compiler.rb, own_components without its skip of text runs: the
+      same reason.
+  - id: f914b047450f
+    reason: >-
+      screen_compiler.rb, own_components looking at text runs too: a run has
+      no attrs and no children, so it is no component and holds none.
+  - id: 32fa58ad185d
+    reason: >-
+      screen_compiler.rb, icon_form_text walking the tree with map in place of
+      each: the walk's return value is never used, only the layers it fills.
+  - id: e19e54174f7d
+    reason: >-
+      screen_compiler.rb, icon_form_text without stripping the page's text:
+      text_of already strips what it returns, so stripping again changes
+      nothing.
+  - id: 2d9b7b5b5c86
+    reason: >-
+      screen_compiler.rb, icon_form_text asking whether the texts hash has any
+      entry in place of any truthy value: every value place_component puts in
+      texts is a String (text_of, an aria-label, field_text), and every String
+      is truthy, so both are true exactly when texts is not empty.
+  - id: 275d6ece8424
+    reason: >-
+      screen_compiler.rb, toggle_of matching any layer whose swap is the
+      property, not only an ICON: the same reason, only ICONs carry a swap.
+  - id: fda6d97c6f6a
+    reason: >-
+      screen_compiler.rb, layers_by_property also keeping a layer without a
+      property under the nil key: the result is read only by code property
+      names (the Strings of the plan's texts and slots), never by nil.
+  - id: 2ff99eee9847
+    reason: >-
+      screen_compiler.rb, layers_by_property also keeping a layer without a
+      slot under the nil key: the same reason, nil is never looked up.
+  - id: 80e925acf347
+    reason: >-
+      screen_compiler.rb, own_parts looking at text runs too: a run has no
+      attrs (its data-slot is "", which starts with no prefix) and no
+      children, so it adds no part.
+  - id: cacf54b51b5d
+    reason: >-
+      screen_compiler.rb, own_parts without its skip of text runs: the same
+      reason, a run adds no part.
+  - id: 801948db5324
+    reason: >-
+      screen_compiler.rb, icon_images taking any node whose only child is an
+      ICON as a box, not only a FRAME: in a variant tree only FRAMEs have
+      children (Compiler builds TEXT and ICON nodes without them, and
+      Compiler#instance builds INSTANCE nodes without them), so the type check
+      is always true where boxes_icon? is.
+  - id: d06eedff8959
+    reason: >-
+      screen_compiler.rb, icon_images walking the tree with map in place of
+      each: the walk's return value is never used, only the boxes it fills.
+  - id: 9f87afce7913
+    reason: >-
+      screen_compiler.rb, icon_images seeking images with map in place of
+      each: the seek's return value is never used, only the images it fills.
+  - id: 513a95072265
+    reason: >-
+      screen_compiler.rb, icon_images seeking into text runs too: a run has no
+      attrs, no tag and no children (walker.js), so it is neither skipped as a
+      component nor found as an img, and seeking into it finds nothing.
+  - id: f30f426b9bfb
+    reason: >-
+      screen_compiler.rb, icon_images without its skip of text runs: the same
+      reason, a run seeks into nothing.
+  - id: fbe3e4cf80bc
+    reason: >-
+      screen_compiler.rb, structured? without its skip of text runs: the same
+      reason, a run answers false.
+  - id: 05a98087307b
+    reason: >-
+      screen_compiler.rb, structured? looking at text runs too: a run is not a
+      swapped icon, has no attrs and no tag, and has no children to recurse
+      into, so it answers false as the skip does.
+  - id: 720bc6d13cf9
+    reason: >-
+      screen_compiler.rb, structured? counting a component as structure
+      without checking it is not the root: the part is the component itself or
+      one of its parts, so the root is never among its descendants.
+  - id: b42953ae1e2b
+    reason: >-
+      screen_compiler.rb, inner searching until it finds something without
+      stopping at an empty stack: inner is called only after structured? found
+      a component or a STRUCTURE tag reachable through other elements, and
+      inner's breadth-first search covers every element structured? walks, so
+      it finds one before the stack empties.
+  - id: aa71eb9a564e
+    reason: >-
+      screen_compiler.rb, inner without its skip of text runs: the same
+      reason, a run names nothing and adds nothing.
+  - id: ae4c99d5e64a
+    reason: >-
+      screen_compiler.rb, inner looking at text runs too: a run has no attrs,
+      no tag and no children (walker.js), so it names nothing and adds nothing
+      to the stack.
+  - id: 8132be8d7f64
+    reason: >-
+      screen_compiler.rb, inner searching inside the root too: the part is the
+      component itself or one of its parts, so the root is never among the
+      part's descendants and the check is always true.
+  - id: f8d7d6680822
+    reason: >-
+      screen_compiler.rb, inner without its "markup" fallback: the same
+      reason, inner always finds a component or a structure tag.
+  - id: 5e8eb20ed89a
+    reason: >-
+      screen_compiler.rb, slot_content reading a part's attrs without its
+      fallback: a part is the component's element or one of its elements
+      (own_parts, root_content), and walker.js gives every element an attrs
+      object, so attrs is never nil.
+  - id: 1897cc21cec0
+    reason: >-
+      screen_compiler.rb, slot_content zeroing a FRAME's padding without
+      checking it has a layout: every FRAME Compiler#built_element returns has
+      one (the box path, the decorated inline path and input all set it, and a
+      fitted icon's box is built with one).
+  - id: 95810bfa0ddf
+    reason: >-
+      screen_compiler.rb, sizing fixing a grid cell's height whether or not it
+      hugs: in a GRID context Compiler#sizing gives v as FIXED or HUG only
+      (its table-cell answer is FIXED too), and fixing a FIXED height gives
+      the same sizing.
+  - id: 4082f450dd70
+    reason: >-
+      screen_compiler.rb, sizing reading the grid's alignItems without safe
+      navigation: the only GRID context is the child context Compiler#built
+      element makes for a grid's children, which always sets parent: el.
+  - id: 0bbac4ee1bc4
+    reason: >-
+      token_pull.rb, changes_in no longer checks the base before comparing:
+      same?(value, nil) is false for every value (nil is neither Numeric nor a
+      Hash), as the base check is.
+  - id: b1fa2f69998b
+    reason: >-
+      token_pull.rb, conflict? returns nil instead of false when forced:
+      conflict? is private and only used as a condition in classify, where nil
+      and false both fall through to :import.
+  - id: c70b1f2b3a57
+    reason: >-
+      token_pull.rb, conflict? returns nil instead of false when the host has
+      no override: conflict? is private and only used as a condition in
+      classify, where nil and false both fall through to :import.
+  - id: 88c4f262b498
+    reason: >-
+      token_pull.rb, base_for parses the CSS without checking it is there:
+      Color.parse(nil) reads "" and returns nil, the value the check gives.
+  - id: 3088dd82e0b3
+    reason: >-
+      token_pull.rb, same? takes its numeric branch only when the left side is
+      a number: with only the right a number the other branch is false because
+      a number is not a Hash, as the numeric branch is false for a pair that
+      is not two numbers.
+  - id: b7eaaff5df0f
+    reason: >-
+      token_pull.rb, same? takes its numeric branch only when both sides are
+      numbers: with one side a number the other branch is taken, which is
+      false because a number is not a Hash, as the numeric branch is false for
+      a pair that is not two numbers.
+  - id: 038e253a4bf7
+    reason: >-
+      token_pull.rb, same? takes its numeric branch only when the right side
+      is a number: with only the left a number the other branch is false
+      because a number is not a Hash, as the numeric branch is false for a
+      pair that is not two numbers.
+  - id: 8939038cd2a3
+    reason: >-
+      token_pull.rb, section writes its lines with map instead of each: the
+      value is never used (section appends to the report's lines).
+  - id: 6b0ca244b1bd
+    reason: >-
+      token_pull.rb, line shows from and to only when there is a from: a
+      change with a to and no from is always :no_base (classify), and report
+      counts those without listing their lines, so line never sees one.
+  - id: 906a54ba1b7c
+    reason: >-
+      tokens.rb, color_names checks the value's start without stripping it:
+      the pattern's \s* after the colon has already taken the leading
+      whitespace (a value of spaces alone starts with none of the color
+      prefixes either way), and trailing space does not change what a value
+      starts with.
+  - id: a007dc91ff84
+    reason: >-
+      tokens.rb, contrast_pairs no longer requires poetry/core:
+      poetry/figma.rb loads token_pull.rb, which requires poetry/core at load,
+      before Tokens can be called (tokens.rb alone does not stand:
+      color_collection needs Color), and a mutant runs in a process where
+      poetry/core is already loaded.
+  - id: 38bedc48b48f
+    reason: >-
+      tokens.rb, sort_key ranks every family 1: the sizes the compiler names
+      (compiler.rb, spacing and radius_var) are "radius",
+      "radius/<expression>", "radius-<step>" and "spacing/<step>", and the
+      family "radius" already sorts before "radius-<step>" and "spacing" by
+      name.
+  - id: 928aaa492536
+    reason: >-
+      tokens.rb, sort_key ranks every family 0: the sizes the compiler names
+      (compiler.rb, spacing and radius_var) are "radius",
+      "radius/<expression>", "radius-<step>" and "spacing/<step>", and the
+      family "radius" already sorts before "radius-<step>" and "spacing" by
+      name.
