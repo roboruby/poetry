@@ -44,6 +44,20 @@ class ScreenResidualTest < Minitest::Test
     assert_equal ["Sparkline: draws content outside its properties (drawings)"], misses
   end
 
+  # A component that is a named icon (a spinner drawing its glyph as its own svg) is that icon, by name on both sides,
+  # as an icon inside a component is.
+  def test_a_component_that_is_a_named_icon_is_that_icon
+    spinner = library_entry("spinner", { "type" => "ICON", "name" => "icon/plus", "icon" => "plus",
+                                         "svg" => facts.dig("cells", "icons|icon=plus", "svg") })
+    root = svg("plus").merge("attrs" => { "data-component" => "spinner", "data-slot" => "spinner" })
+    found, misses = placed([spinner], root)
+    named, = placed([spinner], svg("plus").merge("attrs" => root["attrs"].merge("data-icon" => "plus")))
+
+    assert_empty misses
+    assert_equal "poetry/ui/spinner", found["component"]
+    assert_equal "poetry/ui/spinner", named["component"]
+  end
+
   def test_a_drawing_the_main_lacks_is_content_outside_the_properties
     avatar = el("img", [0, 0, 16, 16], image: { "data" => "data:image/png;base64,AAAA", "fit" => "cover" })
 

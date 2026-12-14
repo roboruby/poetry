@@ -318,8 +318,11 @@ module Poetry
       # What the page draws in a component outside the parts its properties
       # carry: its text, and its drawings (an icon by name, other SVG by shape).
       def residual(node, used, texts, drawings, content)
-        # A component that is a drawing (a sparkline) is its drawing.
-        return [[], [self.class.shape(node["svg"])]] if node["tag"] == "svg" && drawings.empty? && texts.empty?
+        # A component that is a drawing (a sparkline) is its drawing, and one that is a named
+        # icon (a spinner's glyph) is that icon, as tree_residual answers for an ICON root.
+        if node["tag"] == "svg" && drawings.empty? && texts.empty?
+          return [[], [icon_name(node) || self.class.shape(node["svg"])]]
+        end
 
         Array(node["children"]).each do |kid|
           next if used.any? { |part| part.equal?(kid) }
