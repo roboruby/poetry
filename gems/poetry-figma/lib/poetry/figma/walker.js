@@ -21,7 +21,7 @@
     "borderBottomLeftRadius", "backgroundImage", "backgroundClip", "opacity", "boxShadow", "fontFamily", "fontSize",
     "fontWeight", "fontStyle", "lineHeight", "letterSpacing", "textAlign", "textTransform", "verticalAlign", "transform", "translate",
     "textDecorationLine", "textDecorationColor", "textUnderlineOffset", "textDecorationThickness", "fontVariantNumeric", "whiteSpace", "overflowX", "overflowY", "width", "height", "minWidth",
-    "minHeight", "visibility", "textOverflow", "aspectRatio"
+    "minHeight", "visibility", "textOverflow", "aspectRatio", "direction", "float"
   ];
   const COLORS = ["backgroundColor", "color", "borderTopColor", "borderRightColor", "borderBottomColor",
     "borderLeftColor"];
@@ -126,9 +126,18 @@
         const r = range.getBoundingClientRect();
         // Whether CSS kept a space before or after the run, for joining runs into one text (a kept
         // run holds its spaces itself).
-        const run = { kind: "text", text, lines: range.getClientRects().length,
+        const rects = range.getClientRects();
+        const run = { kind: "text", text, lines: rects.length,
           spaceBefore: !pre && /^\s/.test(child.textContent), spaceAfter: !pre && /\s$/.test(child.textContent),
           rect: { x: r.left - origin.left, y: r.top - origin.top, w: r.width, h: r.height } };
+        // Over more than one line, each line's box; beside a badge or an icon in its block's lines, the text
+        // each line holds too, so the compiler can set each line as Chrome did.
+        if (rects.length > 1 && !pre) {
+          const lines = lineBoxes(rects);
+          run.lineRects = lines.map((line) => ({ x: line.left - origin.left, y: line.top - origin.top,
+            w: line.right - line.left, h: line.bottom - line.top }));
+          if (holdsBox(blockOf(el))) run.pieces = pieces(child, lines);
+        }
         const drawn = figures(cs, text);
         if (drawn) run.figures = drawn;
         node.children.push(run);
@@ -172,6 +181,95 @@
       prune(node);
     }
     return node;
+  }
+
+  // A text's rects gathered into its lines: rects that overlap down the page are one line (a line split by a
+  // change of direction is still one), in reading order.
+  function lineBoxes(rects) {
+    const lines = [];
+    for (const rect of rects) {
+      const line = lines.find((each) => Math.min(each.bottom, rect.bottom) - Math.max(each.top, rect.top) >
+        Math.min(each.bottom - each.top, rect.height) / 2);
+      if (line) {
+        line.left = Math.min(line.left, rect.left);
+        line.right = Math.max(line.right, rect.right);
+        line.top = Math.min(line.top, rect.top);
+        line.bottom = Math.max(line.bottom, rect.bottom);
+      } else {
+        lines.push({ left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom });
+      }
+    }
+    return lines.sort((a, b) => a.top - b.top);
+  }
+
+  // The block whose lines a text is set in: the nearest element around it that is not inline.
+  function blockOf(el) {
+    let at = el;
+    while (at.parentElement && ["inline", "contents"].includes(getComputedStyle(at).display)) at = at.parentElement;
+    return at;
+  }
+
+  // Whether a block's own lines hold a box (a badge, a citation, an icon, an image, a field): its children and
+  // those of the inline elements in it, not those of a block it holds, nor one out of the flow.
+  const ATOMIC = ["inline-block", "inline-flex", "inline-grid", "inline-table"];
+  const REPLACED = ["svg", "img", "input", "select", "textarea", "button", "video", "canvas"];
+  const BOXED = new Map();
+  function holdsBox(block) {
+    if (BOXED.has(block)) return BOXED.get(block);
+    let found = false;
+    for (const child of block.children) {
+      const cs = getComputedStyle(child);
+      if (cs.display === "none" || ["absolute", "fixed"].includes(cs.position) || cs.float !== "none") continue;
+      const tag = child.tagName.toLowerCase();
+      if (ATOMIC.includes(cs.display) || (cs.display === "inline" && REPLACED.includes(tag)) ||
+          (["inline", "contents"].includes(cs.display) && holdsBox(child))) {
+        found = true;
+        break;
+      }
+    }
+    BOXED.set(block, found);
+    return found;
+  }
+
+  // The line a character of a text node is drawn on, by its middle; -1 for one not drawn (a space collapsed
+  // away).
+  function lineOf(node, at, lines) {
+    const range = document.createRange();
+    range.setStart(node, at);
+    range.setEnd(node, at + 1);
+    const rect = [...range.getClientRects()].find((each) => each.width > 0);
+    if (!rect) return -1;
+    const middle = (rect.top + rect.bottom) / 2;
+    return lines.findIndex((line) => middle >= line.top && middle <= line.bottom);
+  }
+
+  // A text node's text as each of its lines holds it, its spaces collapsed to one. Where each line starts is
+  // found by halving on the characters, about ten reads a line. A space at a break is drawn at the end of the
+  // line before (where it hangs), so it ends that line's piece.
+  function pieces(node, lines) {
+    const text = node.textContent;
+    const starts = [0];
+    for (let k = 1; k < lines.length; k++) {
+      let lo = starts[k - 1] + 1;
+      let hi = text.length;
+      while (lo < hi) {
+        const mid = (lo + hi) >> 1;
+        let at = mid;
+        let line = -1;
+        while (at < hi && (line = lineOf(node, at, lines)) === -1) at++;
+        if (line === -1 || line >= k) hi = mid;
+        else lo = at + 1;
+      }
+      starts.push(lo);
+    }
+    const out = starts.map((start, k) => text.slice(start, starts[k + 1]).replace(/\s+/g, " "));
+    for (let k = 1; k < out.length; k++) {
+      if (out[k].startsWith(" ")) {
+        out[k] = out[k].slice(1);
+        if (!out[k - 1].endsWith(" ")) out[k - 1] += " ";
+      }
+    }
+    return out;
   }
 
   // A run set in tabular figures, which Figma cannot set: each digit's index and how much wider Chrome draws it
