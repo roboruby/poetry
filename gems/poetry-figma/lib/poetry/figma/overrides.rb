@@ -154,9 +154,13 @@ module Poetry
         { "path" => path, "name" => main["name"], "visible" => false }
       end
 
-      def shown?(node) = node["visible"] != false
+      def shown?(node)
+        node["visible"] != false
+      end
 
-      def carried?(node) = node["type"] == "TEXT" && !node["property"].nil?
+      def carried?(node)
+        node["type"] == "TEXT" && !node["property"].nil?
+      end
     end
   end
 end
