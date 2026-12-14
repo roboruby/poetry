@@ -5,6 +5,7 @@ guarded:
   - lib/poetry/figma.rb
   - lib/poetry/figma/capture.rb
   - lib/poetry/figma/color.rb
+  - lib/poetry/figma/compiler.rb
   - lib/poetry/figma/component_pull.rb
   - lib/poetry/figma/css.rb
   - lib/poetry/figma/declarations.rb
@@ -27,8 +28,8 @@ guarded:
 # exactly, and one in a hundred under the mutants a whole guard measured.
 # Raising it is routine; lowering it is a commit of its own that says why.
 floor:
-  files: 20
-  mutants: 3459
+  files: 21
+  mutants: 7923
   ignores: 351
 
 # Mutants left alone, each with the reason: a mutant no test can tell from
@@ -53,6 +54,12 @@ ignore:
       bridge.rb, write returns true instead of nil when the peer has gone:
       write's value is never used (it is handle's last call, and handle runs
       in a thread nobody joins).
+  - id: 41644b377b0f
+    reason: >-
+      bridge.rb, result stores a result whose caller stopped waiting: no one
+      reads it, since command reads only the id it issued and the sequence
+      never issues an id twice in a run, and the mark stays either way (key?
+      does not clear it), so take still drops the queued command.
   - id: 68f54f89a797
     reason: >-
       capture.rb, force_states walks the node ids with map instead of each:
@@ -185,11 +192,6 @@ ignore:
       compiler.rb, built_element: Every node element() returns has "sizing":
       box (frames and inputs), text, icon and instance all set it, so
       `node["sizing"]` is always truthy here.
-  - id: f0092c3e3da8
-    reason: >-
-      compiler.rb, built_element: With held nil, inset_frame finds no child
-      equal? to nil (children are hashes), so `at` is nil and it returns
-      before changing anything.
   - id: 67a116c33719
     reason: >-
       compiler.rb, built_element: The line requires texts.length == 1, where
@@ -538,13 +540,6 @@ ignore:
     reason: >-
       compiler.rb, wrap_side_margins: the test without `kid &&`; it runs right
       after frame["children"] = kids.map, so every index has its kid.
-  - id: a91707c5ff8c
-    reason: >-
-      compiler.rb, inset_frame: `return unless [flow.first,
-      flow.last].include?(at)` without `at &&`. A nil `at` is in [flow.first,
-      flow.last] only when flow is empty, and then run is empty and the method
-      returns at `return if run.empty?` before using at; with at non-nil the
-      two conditions agree.
   - id: 7adc384d1f00
     reason: >-
       compiler.rb, inset_frame: `gap = layout["gap"]&.dup` without the `|| {
@@ -568,6 +563,12 @@ ignore:
       for HORIZONTAL and VERTICAL children (sizing's two branches and
       text_sizing's VERTICAL one); a GRID child's sizing and text sizing never
       read it, so the GRID layout's value changes nothing.
+  - id: 11a7bce60f0e
+    reason: >-
+      compiler.rb, block: `line = kids.reject { |kid| out_of_flow?(kid) }`
+      without the element check. A text run has no "style" and is never marked
+      "displaced" (mark_displaced skips non-elements), so out_of_flow? is
+      falsy for it and it stays in the line either way.
   - id: dad5701200af
     reason: >-
       compiler.rb, block: setting layout["edges"] when edge_margins gave nil
