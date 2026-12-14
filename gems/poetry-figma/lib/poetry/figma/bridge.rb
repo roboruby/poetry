@@ -3,6 +3,7 @@
 require "fileutils"
 require "io/wait"
 require "json"
+require "securerandom"
 require "socket"
 require "time"
 require "uri"
@@ -88,7 +89,12 @@ module Poetry
         @abandoned = {}
         @lock = Mutex.new
         @arrived = ConditionVariable.new
-        @sequence = 0
+        # Ids count up from a random base, a new one each run: a plugin still
+        # working on a command when the bridge restarted posts its result to
+        # the new run, and an id that run also gave out would be answered with
+        # it. Under a billion, the ids stay whole numbers that JavaScript (exact
+        # up to 2^53) reads without loss, should a plugin ever read one as a number.
+        @sequence = SecureRandom.random_number(1_000_000_000)
       end
 
       # Serves until interrupted.
@@ -316,9 +322,9 @@ module Poetry
           end
           # A result its caller stopped waiting for has no one to read it. Its
           # mark stays: the result may be another command's of the same id (one
-          # a plugin took from the bridge before a restart; ids start at 1 on
-          # every run) while this one is still queued, and take must still drop
-          # it. Only take clears a mark; the others are a few bytes for the run.
+          # a plugin took from another run of the bridge whose ids happened to
+          # meet this run's) while this one is still queued, and take must still
+          # drop it. Only take clears a mark; the others are a few bytes for the run.
           @results[id] = body unless @abandoned.key?(id)
           @arrived.broadcast
         end

@@ -79,6 +79,9 @@ class BridgeTest < Minitest::Test
 
   def files(subject) = JSON.parse(subject.respond("GET", "/health", "").last)["files"]
 
+  # The id the bridge gave its first command, from its log: each run numbers its commands from a base of its own.
+  def first_id(log) = log.string[/^command (\d+):/, 1]
+
   def lines(log) = log.string.lines(chomp: true)
 
   # --- routes ------------------------------------------------------------------------
@@ -184,7 +187,7 @@ class BridgeTest < Minitest::Test
                  [status, JSON.parse(body)]
     # A plugin opening later (in another file) is handed nothing.
     assert_equal 204, poll_raw(subject, "", "").first
-    assert_includes lines(log), "dropped 1: its caller stopped waiting"
+    assert_includes lines(log), "dropped #{first_id(log)}: its caller stopped waiting"
 
     # A command still waited on is handed over as before.
     caller = post_command(subject, wait: 5)
@@ -193,18 +196,51 @@ class BridgeTest < Minitest::Test
     assert_equal 200, within { caller.value }.first
   end
 
-  # A result can arrive for a command given up on while it still waited in the queue: from a plugin still working
-  # on command 1 of the bridge before a restart, say (ids start at 1 on every run). The result is dropped, and so
-  # is the command: no plugin is handed it later, in whatever file it has open.
+  # A result can arrive for a command given up on while it still waited in the queue: from a plugin working on a
+  # command of another run of the bridge that had the same id, say. The result is dropped, and so is the command:
+  # no plugin is handed it later, in whatever file it has open.
   def test_a_command_given_up_on_stays_dropped_when_a_result_for_it_arrives
     log = StringIO.new
     subject = bridge(log: log)
 
     assert_equal 504, within { subject.respond("POST", "/command", JSON.generate("op" => "eval", "wait" => 0)) }.first
-    assert_equal 200, within { subject.respond("POST", "/result/1", JSON.generate("ok" => true)) }.first
+    id = first_id(log)
+
+    assert_equal 200, within { subject.respond("POST", "/result/#{id}", JSON.generate("ok" => true)) }.first
     assert_equal 204, poll_raw(subject, "", "").first
-    assert_equal ["command 1: eval", 'result 1: 11 bytes {"ok":true}', "first poll",
-                  "dropped 1: its caller stopped waiting"], lines(log)
+    assert_equal ["command #{id}: eval", %(result #{id}: 11 bytes {"ok":true}), "first poll",
+                  "dropped #{id}: its caller stopped waiting"], lines(log)
+  end
+
+  # A plugin can still be working on a command when the bridge restarts, and post its result to the new run
+  # before that run has given any command the same id. Each run numbers its commands from a random base of its
+  # own, so the result matches none of them: the next command waits for the plugin it is handed to, and gets that
+  # plugin's answer.
+  def test_a_result_from_before_a_restart_is_not_handed_to_a_later_command
+    before = bridge
+    post_command(before, wait: 1)
+    working = take(before, "", "a")
+    subject = bridge
+
+    assert_equal 200, answer(subject, working, JSON.generate("ok" => true, "from" => "the run before")).first
+    caller = post_command(subject, wait: 5)
+    answer(subject, take(subject, "", "a"), JSON.generate("ok" => true, "from" => "this run"))
+    status, _, body = within { caller.value }
+
+    assert_equal [200, "this run"], [status, JSON.parse(body)["from"]]
+  end
+
+  # Each run's ids start somewhere of their own, and are whole numbers that a plugin reading one as a number
+  # (JavaScript's, exact up to 2^53) would keep whole.
+  def test_each_run_numbers_its_commands_from_a_base_of_its_own
+    firsts = Array.new(3) do
+      log = StringIO.new
+      within { bridge(log: log).respond("POST", "/command", JSON.generate("op" => "status", "wait" => 0)) }
+      lines(log).first[/\Acommand (\d+): status\z/, 1]
+    end
+
+    assert_equal 3, firsts.compact.uniq.length
+    firsts.each { assert_operator Integer(it), :<, 2**53 }
   end
 
   def test_a_command_with_no_time_left_gives_up_at_once
@@ -536,11 +572,13 @@ class BridgeTest < Minitest::Test
     poll(subject, "vega·light", "a")
     poll(subject, "vega·light", "a")
     caller = post_command(subject, file: "vega·light", wait: 5)
-    answer(subject, take(subject, "vega·light", "a"))
+    command = take(subject, "vega·light", "a")
+    answer(subject, command)
     within { caller.value }
+    id = command["id"]
 
-    assert_equal ["first poll", "plugin open in vega·light", "command 1: status for vega·light",
-                  "handed 1 to vega·light", 'result 1: 11 bytes {"ok":true}'], lines(log)
+    assert_equal ["first poll", "plugin open in vega·light", "command #{id}: status for vega·light",
+                  "handed #{id} to vega·light", %(result #{id}: 11 bytes {"ok":true})], lines(log)
   end
 
   def test_the_log_names_the_file_with_no_library
@@ -548,16 +586,20 @@ class BridgeTest < Minitest::Test
     subject = bridge(log: log)
     poll(subject, "", "new")
     named = post_command(subject, operation: "apply", file: "", wait: 5)
-    answer(subject, take(subject, "", "new"))
+    one = take(subject, "", "new")["id"]
+    answer(subject, "id" => one)
     within { named.value }
     unnamed = post_command(subject, wait: 5)
-    answer(subject, take(subject, "", "new"))
+    two = take(subject, "", "new")["id"]
+    answer(subject, "id" => two)
     within { unnamed.value }
 
-    assert_equal ["first poll", "command 1: apply for the file with no library",
-                  "handed 1 to the file with no library", 'result 1: 11 bytes {"ok":true}',
-                  "command 2: status", "handed 2 to the file with no library", 'result 2: 11 bytes {"ok":true}'],
-                 lines(log)
+    # A run counts up by one from its base.
+    assert_equal Integer(one) + 1, Integer(two)
+    assert_equal ["first poll", "command #{one}: apply for the file with no library",
+                  "handed #{one} to the file with no library", %(result #{one}: 11 bytes {"ok":true}),
+                  "command #{two}: status", "handed #{two} to the file with no library",
+                  %(result #{two}: 11 bytes {"ok":true})], lines(log)
   end
 
   def test_the_log_notes_a_poll_after_more_than_half_a_minute_idle
