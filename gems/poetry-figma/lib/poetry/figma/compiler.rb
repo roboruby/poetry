@@ -315,7 +315,9 @@ module Poetry
           return text(kids.first, kids.first["owner"] || el, ctx, name, decorator: lined)
         end
 
-        if inline_run?(el, kids)
+        # A row of a block's line items holds a box (see #inline_layer), an empty <i> of an icon font among them:
+        # it is a row, never one text.
+        if !el["row"] && inline_run?(el, kids)
           return rich_text(el, kids, ctx, name, lined) if plain?(el)
 
           # A decorated block of inline content: its box, holding the one text.
@@ -1386,7 +1388,7 @@ module Poetry
         return kids if el["row"] || %w[flex inline-flex grid inline-grid table-row].include?(el.dig("style", "display"))
 
         # A line break draws nothing: where it broke a line, Figma's wrapping does not, and no row is made.
-        flow = kids.reject { |kid| kid["hidden"] || (kid["kind"] == "element" && out_of_flow?(kid)) }
+        flow = kids.reject { |kid| kid["hidden"] || out_of_flow?(kid) }
         items = flow.reject { |kid| kid["tag"] == "br" }
         boxes = items.reject { |kid| text_item?(kid) }
         return kids if boxes.empty? || boxes.length == items.length
@@ -1418,14 +1420,14 @@ module Poetry
 
       # Items in reading order, gathered into the lines Chrome drew: one follows another on its line while they
       # overlap by more than half the shorter, so a 36 px button is on the line of its 17 px text, whose tops are
-      # more than half a line apart. Nil when the order is not one line after another, left to right.
+      # more than half a line apart. Nil when the order is not one line after another, left to right: each item
+      # to the right of the one before it on its line, or below it, starting the next.
       def chrome_lines(items)
-        lines = items.chunk_while { |before, after| same_line?(before["rect"], after["rect"]) }.to_a
-        down = lines.each_cons(2).all? { |above, below| below.first.dig("rect", "y") > above.first.dig("rect", "y") }
-        across = lines.all? do |line|
-          line.each_cons(2).all? { |before, after| after.dig("rect", "x") > before.dig("rect", "x") }
+        ordered = items.each_cons(2).all? do |before, after|
+          axis = same_line?(before["rect"], after["rect"]) ? "x" : "y"
+          after.dig("rect", axis) > before.dig("rect", axis)
         end
-        lines if down && across
+        items.chunk_while { |before, after| same_line?(before["rect"], after["rect"]) }.to_a if ordered
       end
 
       # The row the items of a block's lines make, as an element of facts (#layout takes its layout as it is),
@@ -1437,16 +1439,14 @@ module Poetry
       # line. Otherwise a single line is a row that does not wrap, its uneven spaces spacers, and more lines
       # are no row.
       def inline_row(el, items, lines)
-        line_of = {}.compare_by_identity
-        lines.each_with_index { |line, index| line.each { |item| line_of[item] = index } }
-        pairs = items.each_cons(2).map { |before, after| line_of[before] == line_of[after] }
+        # The lines are the items in order, so each item's line is counted off them.
+        chrome = lines.each_with_index.flat_map { |line, index| [index] * line.length }
+        pairs = chrome.each_cons(2).map { |above, below| above == below }
         # A space a run ends with is drawn in its box before what follows on its line; at a line's end it hangs,
         # outside the box. One a run begins with is drawn after a box on its line, never after a space.
-        trail = items.each_cons(2).map.with_index do |(before, _), index|
-          pairs[index] && edge_space(before, "spaceAfter")
-        end
-        lead = items.each_cons(2).map.with_index do |(_, after), index|
-          pairs[index] && !trail[index] && edge_space(after, "spaceBefore")
+        trail = pairs.map.with_index { |pair, index| pair && edge_space(items[index], "spaceAfter") }
+        lead = pairs.map.with_index do |pair, index|
+          pair && !trail[index] && edge_space(items[index + 1], "spaceBefore")
         end
         gaps = items.each_cons(2).map do |before, after|
           after.dig("rect", "x") - before.dig("rect", "x") - before.dig("rect", "w")
@@ -1455,17 +1455,19 @@ module Poetry
         # The space between two items no run's own space stands between (two tags, a whitespace the walker
         # drops), when it is about a space wide: at most half the block's font size.
         bare = between.reject { |index| trail[index] || lead[index] }.map { |index| gaps[index] }
-        trim = bare.any? && bare.min > 0.5 && bare.min <= px(el.dig("style", "fontSize")).to_f / 2 ? bare.min : 0.0
+        space = bare.min
+        trim = space && space > 0.5 && space <= px(el.dig("style", "fontSize")).to_f / 2 ? space : 0.0
         even = between.all? { |index| (gaps[index] + (trail[index] || lead[index] ? trim : 0) - trim).abs <= 0.5 }
         trim = 0.0 unless even
+        # A run the block holds itself is set in its font; only a run's owner is read (an element's own style is
+        # its own).
         placed = items.each_with_index.map do |item, index|
-          item = item.merge("owner" => el) if item["kind"] == "text" && !item["owner"]
-          spaced(item, index.positive? && lead[index - 1], index < trail.length && trail[index], trim)
+          item = item.merge("owner" => el) unless item["owner"]
+          spaced(item, index.positive? && lead[index - 1], trail[index], trim)
         end
         left, right = content_box(el)
         layout = { "mode" => "HORIZONTAL", "primary" => line_align(el), "counter" => "BASELINE",
                    "gap" => { "value" => trim.round(2) }, "padding" => { "t" => 0, "r" => 0, "b" => 0, "l" => 0 } }
-        chrome = items.map { |item| line_of[item] }
         widths = placed.map { |item| item.dig("rect", "w") }
         # Figma draws a hugging text a whole pixel wide: up from a little past Chrome's width, or down to it where
         # a layer follows on its line (see #hug_widths).
@@ -1497,8 +1499,10 @@ module Poetry
       def edge_space(item, key)
         return item[key] == true if item["kind"] == "text"
 
+        # A box draws the spaces it holds inside it: a tag's template writes its label between line breaks, and
+        # those are not the line's.
         edge = key == "spaceBefore" ? Array(item["children"]).first : Array(item["children"]).last
-        !edge.nil? && edge_space(edge, key)
+        inline_element?(item) && !edge.nil? && edge_space(edge, key)
       end
 
       # A line item with the spaces Chrome drew at its edges: characters of its text, or, given the row's gap
@@ -1506,20 +1510,18 @@ module Poetry
       def spaced(item, lead, trail, trim)
         return item unless lead || trail
 
-        rect = item["rect"]
-        if trim.positive?
-          rect = rect.merge("x" => (rect["x"] + (lead ? trim : 0)).round(2),
-                            "w" => (rect["w"] - ([lead, trail].count(true) * trim)).round(2))
-        end
+        rect = item["rect"].merge("x" => (item.dig("rect", "x") + (lead ? trim : 0)).round(2),
+                                  "w" => (item.dig("rect", "w") - ([lead, trail].count(true) * trim)).round(2))
         if item["kind"] == "text"
           text = item["text"]
           text = "#{" " if lead}#{text}#{" " if trail}" unless trim.positive?
           return item.merge("text" => text, "rect" => rect)
         end
 
+        # Only an inline element holding text has a space at an edge (see #edge_space): its first and last runs.
         kids = Array(item["children"]).dup
-        kids[0] = spaced(kids[0], lead, false, trim) if lead
-        kids[-1] = spaced(kids[-1], false, trail, trim) if trail
+        kids[0] = spaced(kids[0], lead, false, trim)
+        kids[-1] = spaced(kids[-1], false, trail, trim)
         item.merge("rect" => rect, "children" => kids)
       end
 
