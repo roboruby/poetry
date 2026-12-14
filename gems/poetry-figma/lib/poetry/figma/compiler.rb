@@ -1098,8 +1098,8 @@ module Poetry
         bind_dimensions(node, el)
         fill = paint(el, "background-color", el.dig("colors", "backgroundColor"))
         node["fills"] = fill ? [fill] : []
-        warn(name, "a background image is not translated (#{el.dig("style", "backgroundImage")})") if
-          el.dig("style", "backgroundImage").to_s.start_with?("linear", "radial", "url")
+        image = el.dig("style", "backgroundImage").to_s
+        warn(name, "a background image is not translated (#{image})") if image.start_with?("linear", "radial", "url")
         strokes(node, el)
         radius(node, el)
         effects = shadows(el.dig("style", "boxShadow"))
