@@ -204,11 +204,17 @@ module Poetry
         File.exist?(path) ? JSON.parse(File.read(path, encoding: "UTF-8")) : nil
       end
 
-      def job_file = File.join(CLI.home_dir, "job.json")
+      def job_file
+        File.join(CLI.home_dir, "job.json")
+      end
 
-      def result_file = File.join(CLI.home_dir, "job.result.json")
+      def result_file
+        File.join(CLI.home_dir, "job.result.json")
+      end
 
-      def log_file = File.join(CLI.home_dir, "job.log")
+      def log_file
+        File.join(CLI.home_dir, "job.log")
+      end
     end
   end
 end
