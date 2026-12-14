@@ -141,6 +141,65 @@ class ScreenResidualTest < Minitest::Test
     refute found.key?("at")
   end
 
+  # A checkbox's check, in its box: shown, or kept in place but not drawn (an unchecked box's).
+  def check_layers(shown: true)
+    indicator = layer("FRAME", "checkbox-indicator", children: [layer("ICON", "icon/plus", "icon" => "plus")])
+    indicator["visible"] = false unless shown
+    layer("FRAME", "checkbox", children: [indicator])
+  end
+
+  def checkbox
+    axes = [{ "name" => "checked", "values" => %w[false true], "default" => "false" }]
+    variants = %w[false true].map do |on|
+      { "props" => { "checked" => on }, "key" => "checked=#{on}", "tree" => check_layers(shown: on == "true") }
+    end
+    library_entry("checkbox", nil, axes: axes, variants: variants)
+  end
+
+  # A horizontal field: its main drew the preview's checked box as layers of its own, not a Checkbox instance.
+  def field
+    tree = layer("FRAME", "field", children: [check_layers, text_layer("field-description", "Description")])
+    library_entry("field", tree, code: { "texts" => { "Description" => { "to" => "content" } } })
+  end
+
+  # The page's box as the walker reads it: an unchecked box's check is kept in place, marked invisible.
+  def box_on_page(checked)
+    check = el("span", [0, 0, 16, 16], [svg("plus")], attrs: { "data-slot" => "checkbox-indicator" })
+    check["invisible"] = true unless checked
+    part("checkbox", [0, 0, 16, 16], [check], attrs: { "aria-checked" => checked.to_s })
+  end
+
+  def field_on_page(checked)
+    hint = el("p", [24, 0, 76, 20], [words("Sent weekly", [24, 0, 60, 20])],
+              attrs: { "data-slot" => "field-description" })
+    part("field", [0, 0, 100, 20], [box_on_page(checked), hint])
+  end
+
+  # A check the page does not draw is not what the main draws: a field holding an unchecked box is kept as layers,
+  # since no override can take the main's checked box (its fill, its border) back to an unchecked one, and its
+  # Checkbox is placed in its own right, unchecked. A checked box is the main's.
+  def test_a_check_the_page_does_not_draw_keeps_a_checked_main_as_layers
+    compiler = screen_compiler_of(field, checkbox)
+    unchecked = instances(compiler.screen(page(field_on_page(false))))
+    checked, = placed([field, checkbox], field_on_page(true))
+
+    assert_equal ["Field: draws content outside its properties (drawings)"], compiler.misses
+    assert_equal([["poetry/ui/checkbox", { "checked" => "false" }]],
+                 unchecked.map { |node| node.values_at("component", "props") })
+    assert_equal "poetry/ui/field", checked["component"]
+    refute checked.key?("at")
+  end
+
+  # A layer the main does not draw (an unchecked box's check) is not its content either: an unchecked box is its
+  # unchecked main.
+  def test_a_layer_the_main_does_not_draw_is_not_its_content
+    found, misses = placed([checkbox], box_on_page(false))
+
+    assert_empty misses
+    assert_equal({ "checked" => "false" }, found["props"])
+    refute found.key?("at")
+  end
+
   def texts(*characters) = characters.map { |each| layer("TEXT", each.downcase, characters: each) }
 
   def runs(*characters) = characters.each_with_index.map { |each, i| words(each, [0, i * 20, 40, 20]) }

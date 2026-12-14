@@ -326,6 +326,8 @@ module Poetry
 
         Array(node["children"]).each do |kid|
           next if used.any? { |part| part.equal?(kid) }
+          # What is kept in place but not drawn (an unchecked box's check) is not what the page draws.
+          next if kid["invisible"]
 
           if kid["kind"] == "text"
             texts << kid["text"].to_s.gsub(/\s+/, " ").strip unless content
@@ -350,6 +352,9 @@ module Poetry
           # instance the page's own component fills carries its own content.
           next if child["property"] || child["slot"] || child["toggle"] || swaps.include?(child["swap"])
           next if child["type"] == "INSTANCE" && nested.include?(child["name"])
+          # Nor is a hidden layer what the main draws (an unchecked box's check), as the page leaves out what it
+          # does not draw.
+          next if child["visible"] == false
 
           case child["type"]
           when "TEXT" then texts << child["characters"].to_s.gsub(/\s+/, " ").strip unless content
