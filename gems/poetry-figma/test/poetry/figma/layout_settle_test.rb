@@ -144,4 +144,17 @@ class LayoutSettleTest < Minitest::Test
 
     assert_equal({ "maxHeight" => 19.75 }, compile(panel).dig("children", 0, "children", 0).slice("maxHeight"))
   end
+
+  # A drawn column holding one line: its edge (19.5 down, drawn at 20) is read from the component's top, so
+  # wherever the page puts the component its line keeps Figma's box. Read twice, it was capped at 19.25 at
+  # a top of 100.25 and at 19.5 at 100.5.
+  def test_a_drawn_box_ends_alike_wherever_the_component_sits
+    held = [0, 100.25, 100.5].map do |top|
+      column = el("div", { "y" => top, "w" => 100, "h" => 19.5 }, style: LayoutFacts::COLUMN, colors: filled,
+                                                                  children: [line("Title", top)])
+      compile(column).dig("children", 0).slice("maxHeight", "minHeight")
+    end
+
+    assert_equal [{}, {}, {}], held
+  end
 end

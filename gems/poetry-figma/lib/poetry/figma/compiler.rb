@@ -1472,7 +1472,8 @@ module Poetry
         return close_end(ending, offset, snap: false, keep: true) && [nil, offset, nil] unless hugs
         return ending if ending[2] || !ending[0] || !drawn?(node)
 
-        [ending[0], ending[1], (node["y"].to_f + node["h"].to_f - @top).round(3)]
+        # Measured as every position is, from the page: #close_end reads its rounding from the component's top.
+        [ending[0], ending[1], (node["y"].to_f + node["h"].to_f).round(3)]
       end
 
       # A column's layers in turn: each one after an open text box is placed where Chrome draws
