@@ -13,6 +13,9 @@ sibling = lambda do |name|
 end
 
 gem "poetry-core", **sibling.call("poetry-core")
+# poetry-agent's MCP server takes poetry-figma's tools (lib/poetry/figma/mcp.rb
+# registers them), so the tests load poetry-agent to read them there.
+gem "poetry-agent", **sibling.call("poetry-agent")
 
 gem "irb"
 gem "minitest", "~> 6.0.6"
