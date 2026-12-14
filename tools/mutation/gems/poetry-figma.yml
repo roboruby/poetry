@@ -20,6 +20,7 @@ guarded:
   - lib/poetry/figma/plan.rb
   - lib/poetry/figma/plan_diff.rb
   - lib/poetry/figma/review.rb
+  - lib/poetry/figma/screen_compiler.rb
   - lib/poetry/figma/token_pull.rb
   - lib/poetry/figma/tokens.rb
   - lib/poetry/figma/tools.rb
@@ -28,8 +29,8 @@ guarded:
 # exactly, and one in a hundred under the mutants a whole guard measured.
 # Raising it is routine; lowering it is a commit of its own that says why.
 floor:
-  files: 21
-  mutants: 7923
+  files: 22
+  mutants: 8799
   ignores: 351
 
 # Mutants left alone, each with the reason: a mutant no test can tell from
