@@ -36,6 +36,11 @@ class LayoutSpreadTest < Minitest::Test
     assert_equal "SPACE_BETWEEN", primary(piece(0.5, 89.23), piece(418.48, 29.52))
   end
 
+  # Three layers set end to end share the line's spare room between their two gaps.
+  def test_three_layers_set_end_to_end_share_the_room_between_them
+    assert_equal "SPACE_BETWEEN", primary(piece(0, 100), piece(174, 100), piece(348, 100))
+  end
+
   # A row that does not wrap, packs from its end or is a column (here of fixed height, which a spread would not
   # pack back) keeps its alignment.
   def test_only_a_row_that_wraps_from_its_start_is_spread

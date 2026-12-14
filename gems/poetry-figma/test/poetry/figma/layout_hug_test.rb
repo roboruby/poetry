@@ -5,7 +5,8 @@ require_relative "layout_facts"
 
 # The spacing that draws a hugging text's character before its last closer, so Figma rounds its width down to
 # Chrome's whole pixel: on top of the spacing that character has already, whether its own, its span's or a
-# tabular figure's.
+# tabular figure's. Only the hugging texts of a row that packs and does not wrap, at any depth, and not the
+# last layer of its flow.
 class LayoutHugTest < Minitest::Test
   include LayoutFacts
 
@@ -75,5 +76,48 @@ class LayoutHugTest < Minitest::Test
     assert_equal(spaced(2, 0.69), trim.call(ranges(40.25, "ab", tracked, later)))
     assert_equal(spaced(2, -0.31),
                  trim.call(ranges(40.25, "a", span("b", fontWeight: "700", letterSpacing: "1px"), "cd")))
+  end
+
+  # Which texts are trimmed: "trim" for a text given the spacing, "-" for one left alone.
+  def trimmed(node)
+    node["children"].map do |kid|
+      if kid["type"] == "TEXT"
+        kid["ranges"] ? "trim" : "-"
+      else
+        kid["type"]
+      end
+    end
+  end
+
+  # A paragraph of four characters 40.25 px wide at x, in this style.
+  def para(x, style: {})
+    run = run_of("abcd").tap { it["rect"].merge!("x" => x, "w" => 40.25) }
+    el("p", { "x" => x, "w" => 40.25, "h" => 20 }, style: PLAIN.merge("display" => "block").merge(style),
+                                                   children: [run])
+  end
+
+  def row_of(*kids, style: {})
+    el("div", { "w" => 200, "h" => 20 }, style: LayoutFacts::ROW.merge(style), children: kids)
+  end
+
+  # In a row, the texts before its last layer in the flow: a layer laid over it or hidden is not the last.
+  def test_the_last_layer_of_the_flow_is_left_alone
+    over = el("div", { "x" => 150, "w" => 10, "h" => 10 }, style: { "position" => "absolute" }, colors: filled)
+    hidden = el("div", { "x" => 96, "w" => 10, "h" => 10 }, colors: filled, hidden: true)
+
+    assert_equal([%w[trim - FRAME]] * 2, [over, hidden].map { trimmed(compile(row_of(para(0), para(48), it))) })
+  end
+
+  # A column, a row that wraps and a text of fixed width (tabular figures) are left alone; a row inside a
+  # column is trimmed as one at the root.
+  def test_only_hugging_texts_of_a_packed_row_that_does_not_wrap_are_trimmed
+    column = el("div", { "w" => 200, "h" => 40 }, style: LayoutFacts::COLUMN.merge("alignItems" => "flex-start"),
+                                                  children: [para(0), para(0).tap { it["rect"]["y"] = 20 }])
+    wrapping = row_of(para(0), para(48), style: { "flexWrap" => "wrap", "columnGap" => "8px" })
+    tabular = row_of(para(0, style: { "fontVariantNumeric" => "tabular-nums" }), para(48))
+    nested = el("div", { "w" => 200, "h" => 20 }, style: LayoutFacts::COLUMN, children: [row_of(para(0), para(48))])
+
+    assert_equal([%w[- -]] * 3, [column, wrapping, tabular].map { trimmed(compile(it)) })
+    assert_equal %w[trim -], trimmed(compile(nested)["children"].first)
   end
 end

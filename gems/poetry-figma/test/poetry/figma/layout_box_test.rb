@@ -3,10 +3,12 @@
 require "test_helper"
 require_relative "layout_facts"
 
-# A box's corners, sizes, padding, shadows and overflow: corners as Figma radii (a pill's as 9999), bound to the
-# theme's radius or a radius named for its expression when its value is what Chrome drew; a fixed size, a
-# padding or a gap declared as a spacing step bound to that step when it is; box shadows as effects, the empty
-# rings left out; and a box that clips what runs past its bottom kept at Chrome's height.
+# A box's corners, sizes, borders, padding, shadows, overflow and place: corners as Figma radii (a pill's as
+# 9999), bound to the theme's radius or a radius named for its expression when its value is what Chrome drew; a
+# fixed size, a padding or a gap declared as a spacing step bound to that step when it is; a max-width that
+# holds it narrower than its parent's content keeping its width; box shadows as effects, the empty rings left
+# out; a box that clips or scrolls what runs past its bottom kept at Chrome's height, one scrolled to its end
+# showing its end; and each layer placed from its parent's corner.
 class LayoutBoxTest < Minitest::Test
   include LayoutFacts
 
@@ -80,11 +82,14 @@ class LayoutBoxTest < Minitest::Test
                                                 colors: filled)
     column, = built(style: COLUMN, declared: { "height" => "40px" }, children: [grow])
     pixels, = built(declared: { "width" => "100px", "height" => "40px" })
+    # Facts reported before their declarations are merged in.
+    bare = compiler.variant(el("div", { "w" => 100, "h" => 40 }, colors: filled).except("declared"))
 
     assert_equal({ "w" => "spacing/25", "h" => "spacing/10" }, both["vars"])
     assert_equal({ "value" => 100.0, "codeSyntax" => "calc(var(--spacing) * 25)" }, sizes["spacing/25"])
     assert_equal({ "w" => "spacing/25" }, column.dig("children", 0, "vars"))
     assert_nil pixels["vars"]
+    assert_equal [{ "h" => "FIXED", "v" => "FIXED" }, nil], bare.values_at("sizing", "vars")
   end
 
   # Padding binds its steps within half a pixel: a step of a half named 1_5, the unit itself var(--spacing).
@@ -137,5 +142,57 @@ class LayoutBoxTest < Minitest::Test
     assert_equal(%w[HUG HUG HUG], [[words("Long", { "h" => 130 }), tall.call(100)], [over, tall.call(100)],
                                    [words("Long", { "h" => 130 }), over]].map { sizing.call(hidden, *it) })
     assert_equal(%w[FIXED HUG], [95, 94.5].map { sizing.call(inset, tall.call(it)) })
+  end
+
+  # A border of no style draws nothing, however wide it is said to be.
+  def test_a_border_of_no_style_draws_nothing
+    styleless = { "borderTopWidth" => "2px", "borderTopStyle" => "none", "borderRightStyle" => "none",
+                  "borderBottomStyle" => "none", "borderLeftStyle" => "none" }
+
+    assert_nil built(style: styleless).first["strokes"]
+  end
+
+  # A max-width box narrower than its parent's content box (inside its border) by more than half a pixel
+  # keeps its width; as wide, or within half a pixel, it fills. A root with a max-width has no parent to fill.
+  def test_a_box_a_max_width_holds_narrower_than_its_parents_content_keeps_its_width
+    border = { "borderLeftWidth" => "2px", "borderLeftStyle" => "solid", "borderRightWidth" => "2px",
+               "borderRightStyle" => "solid", "borderTopStyle" => "none", "borderBottomStyle" => "none" }
+    capped = { "max-width" => "40rem" }
+    widths = [196, 195.5, 195.25].map do |width|
+      kid = el("div", { "x" => 102, "w" => width, "h" => 20 }, declared: capped, colors: filled)
+      built(rect: { "x" => 100, "w" => 200, "h" => 20 }, style: COLUMN.merge(border), children: [kid])
+        .first.dig("children", 0, "sizing", "h")
+    end
+
+    assert_equal %w[FILL FILL FIXED], widths
+    assert_equal({ "h" => "FIXED", "v" => "FIXED" }, built(declared: capped).first["sizing"])
+  end
+
+  # A scrolled box keeps its height, unless it fills; scrolled to its end, a column shows its end, a row does
+  # not move.
+  def test_a_scrolled_box_keeps_its_height_and_shows_its_end
+    scrolled = lambda do |style, at_end, outer: nil|
+      box = el("div", { "w" => 100, "h" => 50 }, style: style.merge("overflowY" => "auto"),
+                                                 scroll: { "top" => 10, "left" => 0, "end" => at_end },
+                                                 children: [el("div", { "w" => 100, "h" => 60 }, colors: filled)])
+      tree = outer ? compile(outer.merge("children" => [box]))["children"].first : compile(box)
+      [tree.dig("sizing", "v"), tree.dig("layout", "primary")]
+    end
+    holder = el("div", { "w" => 100, "h" => 50 }, style: COLUMN, declared: { "height" => "50px" })
+
+    assert_equal([%w[FIXED MIN], %w[FIXED MAX], %w[FIXED MIN]],
+                 [[COLUMN, false], [COLUMN, true], [ROW, true]].map { |style, at_end| scrolled.call(style, at_end) })
+    assert_equal %w[FILL MIN], scrolled.call(COLUMN.merge("flexGrow" => "1"), false, outer: holder)
+  end
+
+  # Each layer's x and y are measured from its parent's corner, at any depth.
+  def test_each_layer_is_placed_from_its_parents_corner
+    deepest = el("div", { "x" => 15, "y" => 15, "w" => 20 }, colors: filled)
+    inner = el("div", { "x" => 10, "y" => 10, "w" => 50, "h" => 30 }, style: COLUMN, colors: filled,
+                                                                      children: [deepest])
+    tree, = built(rect: { "h" => 50 }, style: COLUMN, children: [inner])
+    places = [tree["children"][0], tree.dig("children", 0, "children", 0)].map { it.values_at("x", "y") }
+
+    assert_equal [[10.0, 10.0], [5.0, 5.0]], places
   end
 end
