@@ -106,10 +106,14 @@ module Poetry
         section(lines, :new,
                 "New variables in Poetry's collections (not Poetry tokens; add them in code or remove them):")
         legacy = @changes.count { |change| change.status == :no_base }
-        lines << "#{legacy} variables have no base yet; apply the plan once to record them." if legacy.positive?
+        if legacy == 1
+          lines << "1 variable has no base yet; apply the plan once to record it."
+        elsif legacy.positive?
+          lines << "#{legacy} variables have no base yet; apply the plan once to record them."
+        end
         if @host
           carried = MODES.sum { |mode| @host.dig("colors", mode).to_h.length } + (@host["radius"] ? 1 : 0)
-          lines << "Carried over from the host's design-overrides.css: #{carried} values."
+          lines << "Carried over from the host's design-overrides.css: #{carried} #{carried == 1 ? "value" : "values"}."
         end
         lines.concat(verdict_lines)
         lines << "" << "Wrote #{path}. To import it: bin/rails \"poetry:figma:import[#{path}]\""

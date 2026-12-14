@@ -151,7 +151,7 @@ class TokenPullTest < Minitest::Test
         accent (light): #171717 -> nothing (an alias to Other/blue)
       New variables in Poetry's collections (not Poetry tokens; add them in code or remove them):
         brand-accent (in Poetry color)
-      1 variables have no base yet; apply the plan once to record them.
+      1 variable has no base yet; apply the plan once to record it.
       Carried over from the host's design-overrides.css: 3 values.
       The importer's AA check: 1 of 2 pairs these edits touch pass.
         [light] muted-foreground on muted: 1.04:1 (AA needs >= 4.5) FAILED - dropped
@@ -193,10 +193,21 @@ class TokenPullTest < Minitest::Test
       report.lines.grep(/\ACarried over/)
     end
 
-    assert_equal ["Carried over from the host's design-overrides.css: 1 values.\n"],
+    assert_equal ["Carried over from the host's design-overrides.css: 1 value.\n"],
                  carried.call(":root {\n  --accent: oklch(0.6 0.1 200);\n}\n")
     assert_equal ["Carried over from the host's design-overrides.css: 2 values.\n"],
                  carried.call(":root {\n  --accent: oklch(0.6 0.1 200);\n  --radius: 0.5rem;\n}\n")
+  end
+
+  def test_the_report_says_how_many_variables_have_no_base_in_words_that_agree_with_the_count
+    legacy = lambda do |*names|
+      variables = names.map { |name| color(name, light: ORANGE, base: nil, css: {}) }
+      Poetry::Figma::TokenPull.new(state(*variables)).report("x.json").lines.grep(/no base/)
+    end
+
+    assert_equal ["1 variable has no base yet; apply the plan once to record it.\n"], legacy.call("chart-1")
+    assert_equal ["2 variables have no base yet; apply the plan once to record them.\n"],
+                 legacy.call("chart-1", "chart-2")
   end
 
   # --- the token file ------------------------------------------------------------------------
