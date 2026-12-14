@@ -77,6 +77,17 @@ class CliSyncTest < Minitest::Test
     end
   end
 
+  # A library pushed before pushes were recorded: every component it captures is new to the record.
+  def test_a_dry_run_with_no_record_of_the_last_push_would_add_what_it_captures
+    in_app(files: library_open, plugin: plugin(edited: false)) do |app, bridge|
+      pushed(app)
+      captured(app)
+
+      assert_equal "  add     poetry/ui/badge", sync(bridge, "dry-run": true).text.lines(chomp: true).last
+      refute app.exist?("tmp/poetry-figma/shop-light.pushed.json")
+    end
+  end
+
   def test_a_dry_run_with_nothing_changed_in_code_says_so
     in_app(files: library_open, plugin: plugin(edited: false)) do |app, bridge|
       pushed(app)

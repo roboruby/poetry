@@ -16,7 +16,7 @@ module CliFakeFigma
   # A Rails app in a folder of its own. Its bin/rails writes down every call (rails.log, "[RAILS_ENV] words"), then
   # fails with rails/fail's text when that file is there; else a `runner` (a capture) copies rails/out/ into its
   # --out, and anything else (poetry:figma:import) writes the design overrides, wires them into the Tailwind entry,
-  # as the real importer does, and says so.
+  # as the real importer does, and says so. With rails/fail-late, it fails with that text after doing its work.
   class App
     RAILS = <<~SH
       #!/bin/sh
@@ -37,6 +37,7 @@ module CliFakeFigma
         printf '@import "./poetry/design-overrides.css";\\n' >> "$app/app/assets/tailwind/application.css"
         echo "Imported the token edits${POETRY_DESIGN_FORCE:+, forced}."
       fi
+      if [ -f "$app/rails/fail-late" ]; then cat "$app/rails/fail-late"; exit 1; fi
     SH
 
     attr_reader :root
@@ -88,6 +89,9 @@ module CliFakeFigma
 
     # bin/rails fails from now on, saying this.
     def rails_fails(text) = write("rails/fail", text)
+
+    # bin/rails does its work, then fails, saying this.
+    def rails_fails_late(text) = write("rails/fail-late", text)
 
     # The calls bin/rails took, one line each.
     def rails_calls = exist?("rails.log") ? read("rails.log").lines(chomp: true) : []

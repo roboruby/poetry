@@ -118,6 +118,19 @@ class CliPushTest < Minitest::Test
     end
   end
 
+  # The capture wrote its plan, then failed: it is not taken.
+  def test_a_capture_that_fails_after_writing_its_plan_stops_the_push
+    in_app do |app, _bridge|
+      app.captures("plan.json" => plan("poetry/ui/badge" => { "a" => "1" }))
+      app.rails_fails_late("one\ntwo\n")
+      error = assert_raises(Poetry::Core::CLI::Failure) do
+        CLI.run("action" => "push", "dry-run" => true, "name" => "shop", "port" => 1)
+      end
+
+      assert_equal "#{STOPPED} one\ntwo", error.message
+    end
+  end
+
   # In the environment the app runs in, when it names one; a capture that wrote no plan stopped too.
   def test_a_capture_that_writes_no_plan_stops_the_push
     in_app do |app, _bridge|
@@ -148,6 +161,8 @@ class CliPushTest < Minitest::Test
       assert_equal "ERR_COMMAND_FAILED", error.code
       assert_equal 1, app.rails_calls.size
       refute app.exist?("tmp/poetry-figma/shop-light.pushed.json")
+      # The library's own file is not set up as a new one.
+      refute app.exist?("tmp/poetry-figma/shop-light/setup.json")
     end
   end
 
@@ -156,8 +171,12 @@ class CliPushTest < Minitest::Test
     in_app(files: [open_file(""), open_file("blog·dark")]) do |app, bridge|
       full = plan({ "poetry/ui/badge" => { "a" => "1" } }, "size/spacing/1" => 4).merge("screens" => [{ "id" => "s" }])
       app.captures("plan.json" => full)
-      assert_raises(Poetry::Core::CLI::Failure) { CLI.run("action" => "push", "name" => "shop", "port" => bridge.port) }
+      error = assert_raises(Poetry::Core::CLI::Failure) do
+        CLI.run("action" => "push", "name" => "shop", "port" => bridge.port)
+      end
 
+      # The setup's apply is the one that stopped: the file was never waited on.
+      assert_match(/\Athe apply stopped: \S/, error.message)
       assert_equal full.merge("components" => [], "screens" => []),
                    JSON.parse(app.read("tmp/poetry-figma/shop-light/setup.json"))
       refute app.exist?("tmp/poetry-figma/shop-light.pushed.json")

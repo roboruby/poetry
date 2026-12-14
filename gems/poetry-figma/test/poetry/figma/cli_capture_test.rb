@@ -65,6 +65,17 @@ class CliCaptureTest < Minitest::Test
     end
   end
 
+  def test_a_capture_that_failed_after_writing_its_screen_stops_too
+    in_app(files: [open_file("shop·light")]) do |app, bridge|
+      app.write("tmp/poetry-figma/shop-light.plan.json", "{}")
+      screen(app)
+      app.rails_fails_late("one\n")
+      error = assert_raises(Poetry::Core::CLI::Failure) { capture(bridge, "/orders") }
+
+      assert_equal "the capture of /orders stopped: one", error.message
+    end
+  end
+
   def test_a_capture_that_wrote_no_screen_stops_too
     in_app(files: [open_file("shop·light")]) do |app, bridge|
       app.write("tmp/poetry-figma/shop-light.plan.json", "{}")

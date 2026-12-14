@@ -49,6 +49,19 @@ class CliPullTest < Minitest::Test
     end
   end
 
+  # The plugin answered with a summary the command line could not read: it wrote the summary, then stopped.
+  def test_a_review_that_stopped_after_writing_its_summary_stops_too
+    broken = ->(_command) { { "ok" => true, "summary" => {}, "file" => {} } }
+    in_app(files: library_open, plugin: broken) do |app, bridge|
+      error = assert_raises(Poetry::Core::CLI::Failure) do
+        CLI.run("action" => "diff", "name" => "shop", "port" => bridge.port)
+      end
+
+      assert_match(/\Athe review stopped: \S/, error.message)
+      assert_equal "{}", app.read("tmp/poetry-figma/shop-light.review.summary.json")
+    end
+  end
+
   # A free file would take a push, but diff, pull and capture work on the file a push filled.
   def test_diff_needs_the_file_that_holds_the_library
     in_app(files: [open_file("")], plugin: plugin) do |_app, bridge|
@@ -90,6 +103,7 @@ class CliPullTest < Minitest::Test
       assert_includes app.read("tmp/poetry-figma/shop-light-pull/figma-overrides.css"), ".cn-badge {"
       refute app.exist?(OVERRIDES)
       assert_empty app.rails_calls
+      refute_includes result.text, "Carried over from the host's design-overrides.css"
     end
   end
 
@@ -110,7 +124,10 @@ class CliPullTest < Minitest::Test
       pushed(app)
       app.write("app/assets/tailwind/poetry/design-overrides.css", ":root {\n  --primary: oklch(0.5 0.2 260);\n}\n")
 
-      assert_includes pull(bridge).text, "From shop·light: 0 edits to import."
+      text = pull(bridge).text
+
+      assert_includes text, "From shop·light: 0 edits to import."
+      assert_includes text, "Carried over from the host's design-overrides.css: 1 values."
       assert_includes pull(bridge, force: true).text, "From shop·light: 1 edit to import."
     end
   end
@@ -181,6 +198,30 @@ class CliPullTest < Minitest::Test
       assert_equal "Nothing to take into the app.", result.text.lines(chomp: true).last
       assert_equal [], result.data["applied"]
       assert_empty app.rails_calls
+    end
+  end
+
+  # Token edits alone: the importer takes them, and no overrides file is written or wired in.
+  def test_a_pull_with_only_token_edits_takes_them_and_writes_no_overrides
+    in_app(files: library_open, plugin: plugin(edited: false, tokens_edited: true)) do |app, bridge|
+      pushed(app)
+
+      assert_equal [["create", DESIGN]], pull(bridge, apply: true).data["applied"]
+      refute app.exist?(OVERRIDES)
+      refute app.exist?("config/poetry_components.yml")
+    end
+  end
+
+  # The app's overrides file already says what the file proposes, with no pull on record: nothing to refuse.
+  def test_pull_apply_leaves_an_overrides_file_that_already_says_the_same
+    in_app(files: library_open, plugin: plugin) do |app, bridge|
+      pushed(app)
+      pull(bridge)
+      app.write(OVERRIDES, app.read("tmp/poetry-figma/shop-light-pull/figma-overrides.css"))
+      applied = pull(bridge, apply: true).data["applied"]
+
+      assert_equal [["create", DESIGN], ["update", "app/assets/tailwind/application.css"],
+                    ["create", "config/poetry_components.yml"]], applied
     end
   end
 
