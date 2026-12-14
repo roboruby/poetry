@@ -204,13 +204,6 @@ module Poetry
           end
         end
 
-        # Slots whose components share one layer name (an alert dialog's three buttons) cannot be told apart.
-        if code["held"]
-          shared = code["held"].values.map { |hint| hint["layer"] }.tally.select { |_, count| count > 1 }.keys
-          code["held"].reject! { |_, hint| shared.include?(hint["layer"]) }
-          code.delete("held") if code["held"].empty?
-        end
-
         (component["option_parts"] || {}).each do |option, slot|
           property = title(option)
           if slot == "placeholder"
