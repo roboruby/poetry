@@ -60,6 +60,16 @@ class LayoutGridTest < Minitest::Test
     assert_equal [20.0, 19.0], rows(grid([19.5, 19.5], line_at("A", 0), line_at("B", 31.5), cell))
   end
 
+  # A cell spanning rows (a Field's input) does not start the row it starts in: with no other text at the
+  # second row's top, the rows keep hugging.
+  def test_a_cell_spanning_rows_starts_none
+    tall = el("div", { "x" => 212, "y" => 31.5, "w" => 200, "h" => 51 }, style: COLUMN,
+                                                                         children: [line_at("Span", 31.5, x: 212),
+                                                                                    box(51, x: 212)])
+
+    assert_equal %w[HUG HUG HUG], rows(grid([19.5, 19.5, 19.5], line_at("A", 0), tall, line_at("C", 63)))
+  end
+
   # A thousandth is no move: the rows keep hugging.
   def test_a_thousandth_of_a_pixel_moves_no_row
     assert_equal %w[HUG HUG], rows(grid([20.001, 21], line_at("A", 0, 20.001), line_at("B", 32.001, 21)))
@@ -94,7 +104,10 @@ class LayoutGridTest < Minitest::Test
     card = el("div", { "w" => 200, "h" => 52.25 }, style: COLUMN.merge("paddingBottom" => "0.25px"), colors: filled,
                                                    children: [box(0), box(14), line_at("Card", 32.5)])
 
+    shifted = el("div", { "y" => 31.5, "w" => 200, "h" => 19.5 }, style: ROW, children: [line_at("Below", 31.5)])
+
     assert_nil max_height(grid([19.5, 21], row_cell, line_at("B", 31.5, 21)), "Kept")
+    assert_nil max_height(grid([19.5, 19.5], line_at("A", 0), shifted), "Below")
     assert_in_delta 19.0, max_height(grid([52.25, 21], card, line_at("B", 64.25, 21)), "Card"), 0.001
   end
 

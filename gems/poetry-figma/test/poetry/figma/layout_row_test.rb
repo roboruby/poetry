@@ -140,6 +140,27 @@ class LayoutRowTest < Minitest::Test
     assert_equal([19.5, 19.5], %w[One Two].map { caps(tree, it)["maxHeight"] })
   end
 
+  # A hugging row is set by its tallest layer, a text by its line, not its glyphs (a 17 px box beside a 19.5 px
+  # line), or by texts tied for its height (a 10 px box beside them): the row hands them up, and the box after
+  # it holds them. A line a hundredth shorter than another, or a box a hundredth shorter than the line, ties
+  # with no text: nothing is handed up.
+  def test_a_hugging_row_is_set_by_its_tallest_text_or_texts_tied_for_it
+    after = lambda do |*kids|
+      row = el("div", { "w" => 200, "h" => 19.5 }, style: ROW.merge("alignItems" => "flex-start"), children: kids)
+      compile(el("div", { "w" => 200, "h" => 29.75 }, style: COLUMN, children: [row, box(19.75)]))
+    end
+    glyphs = after.call(line_at("Line", 0), box(0, 17, x: 72))
+    tied = after.call(line_at("One", 0), line_at("Two", 0, x: 60), box(0, 10, x: 130, w: 20))
+    near = after.call(line_at("Even", 0), line_at("Less", 0, 19.49, x: 72))
+    boxed = after.call(line_at("Boxed", 0), box(0, 19.49, x: 72))
+
+    assert_in_delta 19.75, caps(glyphs, "Line")["maxHeight"], 0.001
+    assert_equal([19.75, 19.75], %w[One Two].map { caps(tied, it)["maxHeight"] })
+    held = [caps(near, "Even"), caps(near, "Less"), caps(boxed, "Boxed")]
+
+    assert_equal([19.5, 19.49, 19.5], held.map { it["maxHeight"] })
+  end
+
   private
 
   def shifted(name, x)

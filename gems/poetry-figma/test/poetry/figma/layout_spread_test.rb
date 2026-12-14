@@ -31,6 +31,11 @@ class LayoutSpreadTest < Minitest::Test
     assert_equal "SPACE_BETWEEN", primary(piece(0, 89.23), piece(418.48, 29.52))
   end
 
+  # A layer half a pixel from where the spread would put it is set there all the same.
+  def test_a_layer_within_half_a_pixel_of_its_place_is_spread
+    assert_equal "SPACE_BETWEEN", primary(piece(0.5, 89.23), piece(418.48, 29.52))
+  end
+
   # A row that does not wrap, packs from its end or is a column (here of fixed height, which a spread would not
   # pack back) keeps its alignment.
   def test_only_a_row_that_wraps_from_its_start_is_spread
