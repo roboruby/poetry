@@ -193,6 +193,20 @@ class BridgeTest < Minitest::Test
     assert_equal 200, within { caller.value }.first
   end
 
+  # A result can arrive for a command given up on while it still waited in the queue: from a plugin still working
+  # on command 1 of the bridge before a restart, say (ids start at 1 on every run). The result is dropped, and so
+  # is the command: no plugin is handed it later, in whatever file it has open.
+  def test_a_command_given_up_on_stays_dropped_when_a_result_for_it_arrives
+    log = StringIO.new
+    subject = bridge(log: log)
+
+    assert_equal 504, within { subject.respond("POST", "/command", JSON.generate("op" => "eval", "wait" => 0)) }.first
+    assert_equal 200, within { subject.respond("POST", "/result/1", JSON.generate("ok" => true)) }.first
+    assert_equal 204, poll_raw(subject, "", "").first
+    assert_equal ["command 1: eval", 'result 1: 11 bytes {"ok":true}', "first poll",
+                  "dropped 1: its caller stopped waiting"], lines(log)
+  end
+
   def test_a_command_with_no_time_left_gives_up_at_once
     subject = bridge
     with_clock do |clock|

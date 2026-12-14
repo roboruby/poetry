@@ -314,8 +314,12 @@ module Poetry
             plugin["busy"] = nil
             @active[plugin["file"]] = Time.now if @active.key?(plugin["file"])
           end
-          # A result its caller stopped waiting for has no one to read it.
-          @results[id] = body unless @abandoned.delete(id)
+          # A result its caller stopped waiting for has no one to read it. Its
+          # mark stays: the result may be another command's of the same id (one
+          # a plugin took from the bridge before a restart; ids start at 1 on
+          # every run) while this one is still queued, and take must still drop
+          # it. Only take clears a mark; the others are a few bytes for the run.
+          @results[id] = body unless @abandoned.key?(id)
           @arrived.broadcast
         end
         say "result #{id}: #{body.bytesize} bytes#{" #{body}" if body.bytesize < 2000}"
