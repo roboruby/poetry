@@ -42,8 +42,13 @@ module Poetry
     # @example
     #   Poetry::Figma::Bridge.new(port: 4141, dir: "tmp").run
     class Bridge
-      # The port the plugin's manifest allows.
+      # The port the plugin's manifest allows (plugin/manifest.json, networkAccess): Figma fixes a plugin's
+      # addresses when it is built, so the plugin reaches http://localhost:4141 and nothing else, and the bridge
+      # listens on no other port.
       PORT = 4141
+      # The variable the gem's own tests point the bridge and its callers at a free port with, to run bridges of
+      # their own. Not a setting: a bridge anywhere else is one the plugin never reaches.
+      TEST_PORT = "POETRY_FIGMA_TEST_PORT"
       # How long a poll waits for a command before answering 204.
       POLL_WAIT = 15
       # How long a command waits for the plugin's result.
@@ -65,6 +70,14 @@ module Poetry
       # null origin, so the bridge answers any origin on the loopback.
       CORS = { "Access-Control-Allow-Origin" => "*", "Access-Control-Allow-Methods" => "GET, POST, OPTIONS",
                "Access-Control-Allow-Headers" => "Content-Type" }.freeze
+
+      # The port the bridge listens on and its callers reach it on: PORT, or under the gem's tests the one
+      # TEST_PORT names.
+      #
+      # @return [Integer]
+      def self.port
+        Integer(ENV.fetch(TEST_PORT, PORT))
+      end
 
       # @param port [Integer]
       # @param dir [String] the directory /files serves

@@ -76,14 +76,14 @@ class CliTest < Minitest::Test
   end
 
   def test_capture_takes_a_page
-    error = assert_raises(Poetry::Core::CLI::Failure) { CLI.run("action" => "capture", "port" => 1) }
+    error = assert_raises(Poetry::Core::CLI::Failure) { CLI.run("action" => "capture") }
 
     assert_equal "ERR_MISSING_ARGUMENT", error.code
   end
 
   def test_diff_and_pull_need_the_bridge_and_a_push
     %w[diff pull].each do |action|
-      error = assert_raises(Poetry::Core::CLI::Failure) { CLI.run("action" => action, "port" => 1, "name" => "x") }
+      error = assert_raises(Poetry::Core::CLI::Failure) { CLI.run("action" => action, "name" => "x") }
 
       assert_match(/no bridge answers on port 1|was never pushed/, error.message)
     end
@@ -103,7 +103,7 @@ class CliTest < Minitest::Test
   end
 
   def test_sync_needs_the_bridge
-    error = assert_raises(Poetry::Core::CLI::Failure) { CLI.run("action" => "sync", "port" => 1, "name" => "x") }
+    error = assert_raises(Poetry::Core::CLI::Failure) { CLI.run("action" => "sync", "name" => "x") }
 
     assert_match(/no bridge answers on port 1/, error.message)
   end
@@ -162,12 +162,12 @@ class CliTest < Minitest::Test
 
   # The library is the app's folder unless named: the app is where the bundle's Gemfile is.
   def test_status_with_no_bridge_says_how_to_start_one
-    result = CLI.run("action" => "status", "port" => 1, "mode" => "dark")
+    result = CLI.run("action" => "status", "mode" => "dark")
 
     assert_includes result.text, "No bridge answers on port 1. Start it: bin/poetry figma bridge"
     assert_includes result.text, "No push yet."
     assert_equal "#{File.basename(Poetry::Core::CLI.app_root)}·dark", result.data["library"]
-    assert_equal "robosite·dark", CLI.run("action" => "status", "port" => 1, "mode" => "dark",
+    assert_equal "robosite·dark", CLI.run("action" => "status", "mode" => "dark",
                                           "name" => "robosite").data["library"]
   end
 end

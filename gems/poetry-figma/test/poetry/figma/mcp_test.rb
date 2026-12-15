@@ -18,7 +18,7 @@ class MCPTest < Minitest::Test
 
   def test_the_server_answers_a_figma_tool_with_poetry_figmas_answer
     answer = Poetry::Agent::MCP.added_tools.fetch("figma_diff")["answer"]
-    error = assert_raises(TOOLS::Error) { answer.call("port" => 1) }
+    error = assert_raises(TOOLS::Error) { answer.call({}) }
 
     assert_includes error.message, "no bridge answers on port 1"
   end

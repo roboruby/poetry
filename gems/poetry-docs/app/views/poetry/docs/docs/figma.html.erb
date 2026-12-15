@@ -120,8 +120,9 @@
         update the gem, since each version has a folder of its own. In a
         Figma file, run Poetry from Plugins &gt; Development. The plugin
         talks to a bridge on your machine at <code>localhost:4141</code>,
-        the one address its manifest allows; <code>bin/poetry figma
-        bridge</code> starts it and <code>bridge --stop</code> stops it.
+        the one address its manifest allows, so the bridge always uses port
+        4141, which must be free; <code>bin/poetry figma bridge</code>
+        starts it and <code>bridge --stop</code> stops it.
       </p>
     <% end %>
     <%= poetry_code_block(code: first_source, language: "shell", label: "A first push") %>

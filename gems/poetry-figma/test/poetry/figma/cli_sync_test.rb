@@ -27,13 +27,13 @@ class CliSyncTest < Minitest::Test
                                   "components" => components })
   end
 
-  def sync(bridge, **options)
-    CLI.run({ "action" => "sync", "name" => "shop", "port" => bridge.port }.merge(options.transform_keys(&:to_s)))
+  def sync(**options)
+    CLI.run({ "action" => "sync", "name" => "shop" }.merge(options.transform_keys(&:to_s)))
   end
 
   def test_sync_needs_a_push_from_this_app_and_captures_nothing_before_it
-    in_app(files: library_open, plugin: plugin) do |app, bridge|
-      error = assert_raises(Poetry::Core::CLI::Failure) { sync(bridge) }
+    in_app(files: library_open, plugin: plugin) do |app, _bridge|
+      error = assert_raises(Poetry::Core::CLI::Failure) { sync }
 
       assert_equal "shop·light was never pushed from this app", error.message
       assert_empty app.rails_calls
@@ -41,11 +41,11 @@ class CliSyncTest < Minitest::Test
   end
 
   def test_sync_stops_on_values_both_sides_changed_and_writes_nothing
-    in_app(files: library_open, plugin: plugin) do |app, bridge|
+    in_app(files: library_open, plugin: plugin) do |app, _bridge|
       pushed(app)
       captured(app, badge: "new")
       app.write("app/assets/tailwind/poetry/design-overrides.css", ":root {\n  --primary: oklch(0.5 0.2 260);\n}\n")
-      error = assert_raises(Poetry::Core::CLI::Failure) { sync(bridge) }
+      error = assert_raises(Poetry::Core::CLI::Failure) { sync }
 
       assert_equal "2 value(s) changed in code and in shop·light since the last push; nothing was written:\n  " \
                    "poetry/ui/badge · default: edited in the file, and changed in code since the last push\n  " \
@@ -60,12 +60,12 @@ class CliSyncTest < Minitest::Test
   end
 
   def test_a_dry_run_says_what_a_sync_would_take_and_change_against_the_last_push
-    in_app(files: library_open, plugin: plugin) do |app, bridge|
+    in_app(files: library_open, plugin: plugin) do |app, _bridge|
       pushed(app)
       captured(app, button: true)
       record = { "pushed" => "2026-12-13T08:00:00Z", "components" => { "poetry/ui/badge" => { "default" => "old" } } }
       app.write("tmp/poetry-figma/shop-light.pushed.json", JSON.generate(record))
-      result = sync(bridge, "dry-run": true)
+      result = sync("dry-run": true)
 
       assert_equal [*review_lines,
                     "Dry run: nothing was written. No value changed on both sides. A sync would take 2 edit(s) into " \
@@ -79,22 +79,22 @@ class CliSyncTest < Minitest::Test
 
   # A library pushed before pushes were recorded: every component it captures is new to the record.
   def test_a_dry_run_with_no_record_of_the_last_push_would_add_what_it_captures
-    in_app(files: library_open, plugin: plugin(edited: false)) do |app, bridge|
+    in_app(files: library_open, plugin: plugin(edited: false)) do |app, _bridge|
       pushed(app)
       captured(app)
 
-      assert_equal "  add     poetry/ui/badge", sync(bridge, "dry-run": true).text.lines(chomp: true).last
+      assert_equal "  add     poetry/ui/badge", sync("dry-run": true).text.lines(chomp: true).last
       refute app.exist?("tmp/poetry-figma/shop-light.pushed.json")
     end
   end
 
   def test_a_dry_run_with_nothing_changed_in_code_says_so
-    in_app(files: library_open, plugin: plugin(edited: false)) do |app, bridge|
+    in_app(files: library_open, plugin: plugin(edited: false)) do |app, _bridge|
       pushed(app)
       captured(app)
       app.write("tmp/poetry-figma/shop-light.pushed.json",
                 JSON.generate("components" => { "poetry/ui/badge" => { "default" => "h" } }))
-      result = sync(bridge, "dry-run": true)
+      result = sync("dry-run": true)
 
       assert_equal(["A sync would take 0 edit(s) into the app, then push, changing in code:", "  nothing"],
                    result.text.lines(chomp: true).last(2).map { it.sub(/\A.* No value changed on both sides\. /, "") })
@@ -104,11 +104,11 @@ class CliSyncTest < Minitest::Test
   # The edits go into the app first (a fresh pull folder, the importer, the overrides), the library is captured again
   # with them, then pushed: here the file refuses the push (the fake plugin, or a checkout with no built plugin).
   def test_a_sync_takes_the_edits_into_the_app_and_captures_again_before_it_pushes
-    in_app(files: library_open, plugin: plugin) do |app, bridge|
+    in_app(files: library_open, plugin: plugin) do |app, _bridge|
       pushed(app)
       captured(app)
       app.write("tmp/poetry-figma/shop-light-pull/stale.md", "old")
-      error = assert_raises(Poetry::Core::CLI::Failure) { sync(bridge) }
+      error = assert_raises(Poetry::Core::CLI::Failure) { sync }
 
       assert_match(/\Athe apply stopped: \S/, error.message)
       calls = app.rails_calls.map { it.sub(/\A\[\w*\] /, "").split.first }
@@ -122,11 +122,11 @@ class CliSyncTest < Minitest::Test
   end
 
   def test_a_sync_with_no_edits_pushes_the_capture_it_has
-    in_app(files: library_open, plugin: plugin(edited: false)) do |app, bridge|
+    in_app(files: library_open, plugin: plugin(edited: false)) do |app, _bridge|
       pushed(app)
       captured(app)
 
-      assert_raises(Poetry::Core::CLI::Failure) { sync(bridge) }
+      assert_raises(Poetry::Core::CLI::Failure) { sync }
       assert_equal 1, app.rails_calls.size
       refute app.exist?("tmp/poetry-figma/shop-light-pull")
     end

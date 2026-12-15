@@ -59,8 +59,9 @@ bundle info poetry-figma --path   # the gem's folder
 
 Then, in a design file, run Poetry (development) from Plugins > Development.
 The plugin talks to a bridge on your machine at `localhost:4141`, the one
-address its manifest allows. After you update the gem, import the manifest
-again from the new version's folder.
+address its manifest allows, so the bridge always uses port 4141, which must
+be free. After you update the gem, import the manifest again from the new
+version's folder.
 
 ## Commands
 

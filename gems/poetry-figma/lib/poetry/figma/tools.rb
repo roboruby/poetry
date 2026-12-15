@@ -26,7 +26,8 @@ module Poetry
       CHANGES = LOOKS.merge("readOnlyHint" => false).freeze
       # A pull with apply, or a sync, writes the app's files over what a pull wrote before.
       WRITES = CHANGES.merge("destructiveHint" => true).freeze
-      # The options every tool takes: which of the app's libraries.
+      # The options every tool takes: which of the app's libraries. None names a port: the bridge is on
+      # Bridge::PORT, the one port the plugin reaches.
       LIBRARY = {
         "name" => { "type" => "string", "description" => "the library's name (default: the app's folder)" },
         "mode" => { "type" => "string", "enum" => %w[light dark], "description" => "the color mode (default light)" }
@@ -141,7 +142,7 @@ module Poetry
         names = action == "capture" ? [arguments["path"]].compact : Array(arguments["components"])
         { "action" => action, "names" => names, "name" => arguments["name"], "mode" => arguments["mode"],
           "dry-run" => arguments["dry_run"], "apply" => arguments["apply"], "force" => arguments["force"],
-          "user" => arguments["user"], "width" => arguments["width"], "port" => arguments["port"] }.compact
+          "user" => arguments["user"], "width" => arguments["width"] }.compact
       end
 
       # Starts `bin/poetry figma push` or `sync` in the background, in the app, unless a job still runs.
@@ -168,7 +169,6 @@ module Poetry
         words = arguments["dry_run"] ? ["--dry-run"] : []
         words += ["--name", arguments["name"]] if arguments["name"]
         words += ["--mode", arguments["mode"]] if arguments["mode"]
-        words += ["--port", arguments["port"].to_s] if arguments["port"]
         words
       end
 

@@ -11,6 +11,7 @@
 
 require "json"
 require "net/http"
+require_relative "../../lib/poetry/figma/bridge"
 
 plan_path, *names = ARGV
 abort "geometry.rb <plan.json> <variant or component> ..." if plan_path.nil? || names.empty?
@@ -51,7 +52,7 @@ READ = <<~JS
   return found
 JS
 
-http = Net::HTTP.new("127.0.0.1", Integer(ENV.fetch("POETRY_FIGMA_PORT", "4141")))
+http = Net::HTTP.new("127.0.0.1", Poetry::Figma::Bridge::PORT)
 http.read_timeout = 120
 code = READ.sub("IDS", JSON.generate(wanted.map { |_, variant| variant["id"] }))
 reply = JSON.parse(http.post("/command", JSON.generate("op" => "eval", "payload" => { "code" => code }, "wait" => 110),

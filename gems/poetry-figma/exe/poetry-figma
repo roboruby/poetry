@@ -4,7 +4,8 @@
 # poetry-figma: the bridge to a running Poetry plugin in Figma, and the
 # commands that drive it.
 #
-#   poetry-figma bridge [--port 4141] [--dir tmp]     serve the bridge (foreground)
+#   poetry-figma bridge [--dir tmp]                   serve the bridge on port 4141, the one the plugin reaches
+#                                                     (foreground; the port must be free)
 #   poetry-figma send --file vega·dark <command>      any send to the file marked with that library, when the
 #                                                     plugin is open in several (or POETRY_FIGMA_FILE=vega·dark)
 #   poetry-figma send status                          what the plugin sees in its file
@@ -48,7 +49,12 @@ require "fileutils"
 require "json"
 require "net/http"
 
-port = Integer(ENV.fetch("POETRY_FIGMA_PORT", Poetry::Figma::Bridge::PORT.to_s))
+# The plugin reaches the bridge at localhost:4141 alone, since Figma fixes a plugin's addresses when it is built
+# (plugin/manifest.json): the bridge listens there and every command reaches it there.
+port = Poetry::Figma::Bridge.port
+NO_PORT = "poetry-figma: the bridge takes no --port. The Figma plugin reaches it at " \
+          "localhost:#{Poetry::Figma::Bridge::PORT} alone (Figma fixes a plugin's addresses when it is built), so " \
+          "it always listens on that port: free it if something else holds it.".freeze
 
 def option(args, flag, default)
   index = args.index(flag)
@@ -104,9 +110,9 @@ args = ARGV.dup
 # plugin is open in more than one file.
 TARGET = option(args, "--file", ENV.fetch("POETRY_FIGMA_FILE", nil)&.then { String.new(it, encoding: Encoding::UTF_8) })
 abort "poetry-figma: #{TARGET.dump} is not UTF-8 text" if TARGET && !TARGET.valid_encoding?
+abort NO_PORT if args.include?("--port")
 case args.shift
 when "bridge"
-  port = Integer(option(args, "--port", port.to_s))
   dir = option(args, "--dir", Dir.pwd)
   Poetry::Figma::Bridge.new(port: port, dir: dir).run
 when "send"

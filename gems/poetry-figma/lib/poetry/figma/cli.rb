@@ -50,7 +50,8 @@ module Poetry
       START_WAIT = 10
       # What `bin/poetry help figma` says it does.
       DESCRIPTION = "status reads the bridge the Figma plugin talks to. bridge starts it in the background " \
-                    "(--stop stops it). push captures the app's library inside the app (its own stylesheet, " \
+                    "on port 4141, the one port the plugin reaches, which must be free (--stop stops it). " \
+                    "push captures the app's library inside the app (its own stylesheet, " \
                     "through bin/rails; cuprite and Chrome in its bundle) and applies it to the file that " \
                     "holds the app's library, or to a new file the plugin is open in; --dry-run names what " \
                     "would change and leaves Figma alone. diff reads a designer's edits in the file; pull " \
@@ -72,7 +73,7 @@ module Poetry
         require_relative "../figma"
         case input["action"]
         when "status" then status(input)
-        when "bridge" then input["stop"] ? stop_bridge : bridge(input)
+        when "bridge" then input["stop"] ? stop_bridge : bridge
         when "push" then push(input)
         when "diff" then diff(input)
         when "pull" then pull(input)
@@ -84,7 +85,7 @@ module Poetry
       # --- status ---------------------------------------------------------
 
       def status(input)
-        port = port_of(input)
+        port = Bridge.port
         mark = mark_of(input)
         files = health(port)
         record = last_push(input)
@@ -114,8 +115,8 @@ module Poetry
 
       # --- bridge ---------------------------------------------------------
 
-      def bridge(input)
-        port = port_of(input)
+      def bridge
+        port = Bridge.port
         if health(port)
           return result("figma bridge", "The bridge already answers on port #{port}.",
                         "port" => port, "started" => false)
@@ -123,7 +124,8 @@ module Poetry
 
         home = home_dir
         log = File.join(home, "bridge.log")
-        pid = Process.spawn(RbConfig.ruby, executable, "bridge", "--port", port.to_s, "--dir", home,
+        # On Bridge::PORT, the one port the plugin reaches: the executable takes no other.
+        pid = Process.spawn(RbConfig.ruby, executable, "bridge", "--dir", home,
                             %i[out err] => [log, "a"], pgroup: true)
         Process.detach(pid)
         File.write(File.join(home, "bridge.pid"), "#{pid}\n")
@@ -156,7 +158,7 @@ module Poetry
       # --- push -----------------------------------------------------------
 
       def push(input)
-        port = port_of(input)
+        port = Bridge.port
         mark = mark_of(input)
         dry = input["dry-run"] == true
         goal = dry ? nil : target!(port, mark)
@@ -172,7 +174,7 @@ module Poetry
         return dry_answer(captured, diff, before, mark) if dry
 
         report = goal.empty? ? first_apply(File.join(out, "plan.json"), plan, port, mark) : nil
-        report ||= apply(File.join(out, "plan.json"), goal, port)
+        report ||= apply(File.join(out, "plan.json"), goal)
         record_push(mark, plan, out)
         push_answer(captured, report, goal, mark)
       end
@@ -238,7 +240,7 @@ module Poetry
       def first_apply(plan_path, plan, port, mark)
         setup = File.join(File.dirname(plan_path), "setup.json")
         File.write(setup, JSON.generate(plan.merge("components" => [], "screens" => [])))
-        apply(setup, "", port)
+        apply(setup, "")
         deadline = Time.now + (START_WAIT * 3)
         sleep 0.5 until target(health(port) || [], mark) == mark || Time.now > deadline
         unless target(health(port) || [], mark) == mark
@@ -246,12 +248,12 @@ module Poetry
                                                code: "ERR_COMMAND_FAILED")
         end
 
-        apply(plan_path, mark, port)
+        apply(plan_path, mark)
       end
 
       # The plan applied through the bridge, sent as code a component at a time (`poetry-figma send apply --code`).
-      def apply(plan_path, goal, port)
-        env = { "POETRY_FIGMA_FILE" => goal, "POETRY_FIGMA_PORT" => port.to_s }
+      def apply(plan_path, goal)
+        env = { "POETRY_FIGMA_FILE" => goal }
         out, err, status = Open3.capture3(env, RbConfig.ruby, executable, "send", "apply", plan_path, "--code")
         reply = JSON.parse(out[/^\{.*\}/m] || "{}")
         return reply.fetch("report") if status.success? && reply["ok"]
@@ -317,7 +319,7 @@ module Poetry
       # The designer's edits into the app (as `pull --apply`), then the library into the file (as `push`),
       # captured again when edits were taken so the push carries them and nothing is left waiting in the file.
       def sync(input)
-        port = port_of(input)
+        port = Bridge.port
         mark = mark_of(input)
         held!(port, mark)
         base, sources = pushed!(mark)
@@ -343,7 +345,7 @@ module Poetry
           capture(out, input)
           plan = JSON.parse(File.read(File.join(out, "plan.json"), encoding: "UTF-8"))
         end
-        report = apply(File.join(out, "plan.json"), mark, port)
+        report = apply(File.join(out, "plan.json"), mark)
         record_push(mark, plan, out)
         counts = report.slice("created", "updated", "unchanged", "removed")
         lines << "Pushed to #{mark}: #{counts.map { |key, value| "#{value} #{key}" }.join(", ")}."
@@ -396,7 +398,7 @@ module Poetry
 
       def diff(input)
         mark = mark_of(input)
-        summary, path = review!(port_of(input), mark).values_at(:summary, :path)
+        summary, path = review!(Bridge.port, mark).values_at(:summary, :path)
         result("figma diff", [*review_lines(summary, mark), "The review: #{relative(path)}"].join("\n"),
                "library" => mark, "review" => relative(path), "summary" => summary)
       end
@@ -404,7 +406,7 @@ module Poetry
       def pull(input)
         mark = mark_of(input)
         plan, sources = pushed!(mark)
-        review, summary, path = review!(port_of(input), mark).values_at(:review, :summary, :path)
+        review, summary, path = review!(Bridge.port, mark).values_at(:review, :summary, :path)
         out = File.join(home_dir, "#{slug(mark)}-pull")
         FileUtils.rm_rf(out)
         overrides = File.join(root, OVERRIDES)
@@ -520,7 +522,7 @@ module Poetry
         path = File.join(home_dir, "#{slug(mark)}.review.json")
         summary = path.sub(/\.json\z/, ".summary.json")
         FileUtils.rm_f([path, summary])
-        env = { "POETRY_FIGMA_FILE" => mark, "POETRY_FIGMA_PORT" => port.to_s }
+        env = { "POETRY_FIGMA_FILE" => mark }
         _out, err, status = Open3.capture3(env, RbConfig.ruby, executable, "send", "review", path)
         unless status.success? && File.exist?(summary)
           raise Poetry::Core::CLI::Failure.new("the review stopped: #{err.lines.last(3).join.strip}",
@@ -536,7 +538,7 @@ module Poetry
       # A page of the running app, in the app's own process and in development (its data, its sign-in), on the
       # file's Screens page.
       def capture_page(input)
-        port = port_of(input)
+        port = Bridge.port
         mark = mark_of(input)
         page = Array(input["names"]).first
         unless page
@@ -559,7 +561,7 @@ module Poetry
         end
 
         placed = JSON.parse(File.read(File.join(out, "report.json"), encoding: "UTF-8"))
-        applied = apply(File.join(out, "plan.json"), mark, port)
+        applied = apply(File.join(out, "plan.json"), mark)
         made = applied.slice("created", "updated").map { |key, count| "#{count} #{key}" }.join(", ")
         text = "Captured #{page} at #{width} px: #{placed["placed"].values.sum} instances of " \
                "#{placed["placed"].size} components, #{placed["layers"].values.sum} kept as layers. " \
@@ -613,7 +615,6 @@ module Poetry
           "dry-run" => [:boolean, "push: capture and compile, name what would change, leave Figma alone"],
           "mode" => [:string, "the color mode (light)", %w[light dark]],
           "name" => [:string, "the library's name (the app's folder)"],
-          "port" => [:integer, "the bridge's port (4141)"],
           "stop" => [:boolean, "bridge: stop the bridge this app started"],
           "apply" => [:boolean, "pull: take the proposals into the app (with --dry-run: name the files)"],
           "force" => [:boolean, "pull: take the file's values where the app changed them too"],
@@ -637,10 +638,6 @@ module Poetry
       def last_push(input)
         file = File.join(root, HOME, "#{slug(mark_of(input))}.pushed.json")
         File.exist?(file) ? JSON.parse(File.read(file, encoding: "UTF-8")) : nil
-      end
-
-      def port_of(input)
-        Integer(input["port"] || ENV.fetch("POETRY_FIGMA_PORT", Bridge::PORT))
       end
 
       # The app's library: --name, else the app's folder.

@@ -5,6 +5,11 @@ require "poetry/figma"
 require "minitest/autorun"
 require "json"
 
+# The bridge's callers reach it on Poetry::Figma::Bridge.port, which only the gem's tests move: no test reaches a
+# bridge on 4141, where a real one may run. Port 1 answers nothing; a test's own bridge listens on a free port
+# (CliFakeFigma#on_port), and every command line a test starts inherits it.
+ENV[Poetry::Figma::Bridge::TEST_PORT] = "1"
+
 module FigmaFixtures
   FIXTURES = File.expand_path("fixtures", __dir__)
 

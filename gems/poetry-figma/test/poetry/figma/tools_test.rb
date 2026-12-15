@@ -39,9 +39,18 @@ class ToolsTest < Minitest::Test
     assert_equal ["button"], TOOLS.input_of({ "components" => ["button"] }, "push")["names"]
   end
 
+  # The plugin reaches the bridge at localhost:4141 alone: no tool takes a port, and one an agent sends anyway is
+  # not passed on.
+  def test_no_tool_takes_a_port
+    TOOLS::DEFINITIONS.each do |tool|
+      refute_includes tool["inputSchema"]["properties"].keys, "port", tool["name"]
+    end
+    assert_equal({ "action" => "status", "names" => [] }, TOOLS.input_of({ "port" => 5000 }, "status"))
+  end
+
   def test_a_refusal_comes_with_the_commands_that_would_work
     in_app do
-      error = assert_raises(TOOLS::Error) { TOOLS.call("figma_diff", "port" => 1) }
+      error = assert_raises(TOOLS::Error) { TOOLS.call("figma_diff", {}) }
 
       assert_includes error.message, "no bridge answers on port 1"
       assert_includes error.message, "bin/poetry figma bridge  (start it)"
@@ -51,7 +60,7 @@ class ToolsTest < Minitest::Test
   def test_pull_and_capture_refuse_through_the_command_line
     in_app do
       pull = assert_raises(TOOLS::Error) { TOOLS.call("figma_pull", {}) }
-      capture = assert_raises(TOOLS::Error) { TOOLS.call("figma_capture", "port" => 1, "path" => "/orders") }
+      capture = assert_raises(TOOLS::Error) { TOOLS.call("figma_capture", "path" => "/orders") }
 
       assert_match(%r{ was never pushed from this app\n  bin/poetry figma push  \(push it\)\z}, pull.message)
       assert_includes capture.message, "no bridge answers on port 1"
@@ -64,14 +73,14 @@ class ToolsTest < Minitest::Test
       job = { "pid" => Process.pid, "started" => "2026-12-12T10:00:00Z", "line" => "bin/poetry figma push button" }
       File.write(File.join(home, "job.json"), JSON.generate(job))
 
-      assert_includes TOOLS.call("figma_status", "port" => 1), "Running: bin/poetry figma push button"
-      error = assert_raises(TOOLS::Error) { TOOLS.call("figma_sync", "port" => 1) }
+      assert_includes TOOLS.call("figma_status", {}), "Running: bin/poetry figma push button"
+      error = assert_raises(TOOLS::Error) { TOOLS.call("figma_sync", {}) }
 
       assert_includes error.message, "still runs (pid #{Process.pid})"
       File.write(File.join(home, "job.result.json"),
                  JSON.generate("exit" => 0, "text" => "Applied to robosite·light: 3 updated.",
                                "finished" => "2026-12-12T10:07:00Z"))
-      status = TOOLS.call("figma_status", "port" => 1)
+      status = TOOLS.call("figma_status", {})
 
       assert_includes status, "is done, at 2026-12-12T10:07:00Z:\nApplied to robosite·light: 3 updated."
     end
@@ -84,7 +93,7 @@ class ToolsTest < Minitest::Test
       File.write(File.join(home, "job.json"),
                  JSON.generate("pid" => gone, "started" => "2026-12-12T10:00:00Z", "line" => "bin/poetry figma push"))
 
-      assert_includes TOOLS.call("figma_status", "port" => 1),
+      assert_includes TOOLS.call("figma_status", {}),
                       "stopped with no answer; its log: tmp/poetry-figma/job.log"
     end
   end

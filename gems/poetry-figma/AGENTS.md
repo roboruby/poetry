@@ -151,6 +151,16 @@ passed over where poetry-figma is not in the bundle), from 2026-12-11:
 - `bridge` starts `exe/poetry-figma bridge` in the background (the command
   line never waits on a server), its pid and log under
   `tmp/poetry-figma/`; `--stop` stops the one the app started.
+- The bridge is always on `Bridge::PORT` (4141), which must be free: the
+  plugin reaches `http://localhost:4141` alone (`plugin/manifest.json`
+  `networkAccess`, `plugin/src/ui.ts` `BRIDGE`, fixed when the plugin is
+  built), so a bridge on any other port is one it never reaches. No command
+  or tool takes a port (2026-12-15); `exe/poetry-figma ... --port` is refused
+  saying so. `Bridge.port` is what everything reads: the gem's tests move it
+  with `POETRY_FIGMA_TEST_PORT` (`Bridge::TEST_PORT`) to bridges of their
+  own, test_helper sets it to 1 so no test reaches a real bridge, and the
+  commands a test starts inherit it. It is not a setting: keep it out of the
+  README and the docs.
 - `push [components...]` runs `script/library/capture.rb --host` through
   the app's own `bin/rails runner`, then applies the plan with `send apply
   --code` to the file marked `<name>·<mode>` (the name is the app's

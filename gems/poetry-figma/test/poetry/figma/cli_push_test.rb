@@ -31,7 +31,7 @@ class CliPushTest < Minitest::Test
     in_app do |app, _bridge|
       components = { "poetry/ui/badge" => { "a" => "1", "b" => "2" }, "poetry/ui/card" => { "c" => "3" } }
       app.captures("plan.json" => plan(components, "size/spacing/1" => 4))
-      result = CLI.run("action" => "push", "dry-run" => true, "name" => "shop", "port" => 1)
+      result = CLI.run("action" => "push", "dry-run" => true, "name" => "shop")
       lines = result.text.lines(chomp: true)
 
       assert_match(/\ACaptured 2 components \(3 variants\) in \d s\.\z/, lines.first)
@@ -54,7 +54,7 @@ class CliPushTest < Minitest::Test
       app.captures("plan.json" => plan({ "poetry/ui/badge" => { "a" => "1", "b" => "9", "d" => "4" },
                                          "poetry/ui/card" => { "c" => "3" }, "poetry/ui/button" => { "e" => "5" } },
                                        "size/spacing/1" => 4, "size/radius-md" => 10))
-      result = CLI.run("action" => "push", "dry-run" => true, "name" => "shop", "mode" => "dark", "port" => 1,
+      result = CLI.run("action" => "push", "dry-run" => true, "name" => "shop", "mode" => "dark",
                        "names" => %w[badge button])
 
       assert_equal ["Dry run: Figma was not touched. A push to shop·dark, against the last push " \
@@ -82,7 +82,7 @@ class CliPushTest < Minitest::Test
 
   def test_a_push_with_no_bridge_says_how_to_start_one_and_captures_nothing
     in_app do |app, _bridge|
-      error = assert_raises(Poetry::Core::CLI::Failure) { CLI.run("action" => "push", "name" => "shop", "port" => 1) }
+      error = assert_raises(Poetry::Core::CLI::Failure) { on_port(1) { CLI.run("action" => "push", "name" => "shop") } }
 
       assert_equal ["no bridge answers on port 1", "ERR_COMMAND_FAILED", [["bin/poetry figma bridge", "start it"]]],
                    [error.message, error.code, suggested(error)]
@@ -92,9 +92,9 @@ class CliPushTest < Minitest::Test
 
   def test_a_push_with_no_file_free_for_the_library_names_the_open_ones
     in_app(files: [open_file("blog·dark"), open_file("shop·light").merge("open" => false),
-                   open_file("x·light")]) do |app, bridge|
+                   open_file("x·light")]) do |app, _bridge|
       error = assert_raises(Poetry::Core::CLI::Failure) do
-        CLI.run("action" => "push", "name" => "shop", "port" => bridge.port)
+        CLI.run("action" => "push", "name" => "shop")
       end
 
       assert_equal "the plugin is open in no file that holds shop·light or no library (open: blog·dark, shop·light, " \
@@ -109,7 +109,7 @@ class CliPushTest < Minitest::Test
     in_app do |app, _bridge|
       app.rails_fails("one\ntwo\nthree\nfour\nfive\n")
       error = assert_raises(Poetry::Core::CLI::Failure) do
-        CLI.run("action" => "push", "dry-run" => true, "name" => "shop", "port" => 1)
+        CLI.run("action" => "push", "dry-run" => true, "name" => "shop")
       end
 
       assert_equal "#{STOPPED} " \
@@ -124,7 +124,7 @@ class CliPushTest < Minitest::Test
       app.captures("plan.json" => plan("poetry/ui/badge" => { "a" => "1" }))
       app.rails_fails_late("one\ntwo\n")
       error = assert_raises(Poetry::Core::CLI::Failure) do
-        CLI.run("action" => "push", "dry-run" => true, "name" => "shop", "port" => 1)
+        CLI.run("action" => "push", "dry-run" => true, "name" => "shop")
       end
 
       assert_equal "#{STOPPED} one\ntwo", error.message
@@ -137,7 +137,7 @@ class CliPushTest < Minitest::Test
       saved = ENV.fetch("RAILS_ENV", nil)
       ENV["RAILS_ENV"] = "development"
       error = assert_raises(Poetry::Core::CLI::Failure) do
-        CLI.run("action" => "push", "dry-run" => true, "name" => "shop", "port" => 1)
+        CLI.run("action" => "push", "dry-run" => true, "name" => "shop")
       end
 
       assert_equal "#{STOPPED} ",
@@ -151,10 +151,10 @@ class CliPushTest < Minitest::Test
   # The file refused it (the fake plugin answers every command with an error, and a checkout with no built plugin
   # cannot send one): the push stops there, and the last push's record stays as it was.
   def test_a_push_the_file_did_not_take_leaves_no_record
-    in_app(files: [open_file("shop·light")]) do |app, bridge|
+    in_app(files: [open_file("shop·light")]) do |app, _bridge|
       app.captures("plan.json" => plan("poetry/ui/badge" => { "a" => "1" }))
       error = assert_raises(Poetry::Core::CLI::Failure) do
-        CLI.run("action" => "push", "name" => "shop", "port" => bridge.port)
+        CLI.run("action" => "push", "name" => "shop")
       end
 
       assert_match(/\Athe apply stopped: \S/, error.message)
@@ -168,11 +168,11 @@ class CliPushTest < Minitest::Test
 
   # A first push sets up a new file before its components: the variables, text styles and icons alone.
   def test_a_first_push_sets_up_the_new_file_with_no_components_first
-    in_app(files: [open_file(""), open_file("blog·dark")]) do |app, bridge|
+    in_app(files: [open_file(""), open_file("blog·dark")]) do |app, _bridge|
       full = plan({ "poetry/ui/badge" => { "a" => "1" } }, "size/spacing/1" => 4).merge("screens" => [{ "id" => "s" }])
       app.captures("plan.json" => full)
       error = assert_raises(Poetry::Core::CLI::Failure) do
-        CLI.run("action" => "push", "name" => "shop", "port" => bridge.port)
+        CLI.run("action" => "push", "name" => "shop")
       end
 
       # The setup's apply is the one that stopped: the file was never waited on.

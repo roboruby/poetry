@@ -159,11 +159,21 @@ module CliFakeFigma
   # One open file the plugin polls for.
   def open_file(mark) = { "file" => mark, "open" => true }
 
-  # A test's app and bridge, closed after it; plugin answers each command the bridge takes.
+  # Runs the block with the bridge, and every command that reaches it, on this port (Poetry::Figma::Bridge.port).
+  def on_port(port)
+    saved = ENV.fetch(Poetry::Figma::Bridge::TEST_PORT, nil)
+    ENV[Poetry::Figma::Bridge::TEST_PORT] = port.to_s
+    yield
+  ensure
+    ENV[Poetry::Figma::Bridge::TEST_PORT] = saved
+  end
+
+  # A test's app and bridge, closed after it; plugin answers each command the bridge takes. The commands the test
+  # runs reach this bridge (on_port).
   def in_app(files: [], plugin: nil)
     app = App.new
     bridge = Bridge.new(files, &plugin)
-    app.within { yield app, bridge }
+    app.within { on_port(bridge.port) { yield app, bridge } }
   ensure
     bridge&.close
     app&.close
