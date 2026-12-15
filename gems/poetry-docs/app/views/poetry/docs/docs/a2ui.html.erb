@@ -35,6 +35,16 @@
       end
     end
   CODE
+  binding_source = <<~CODE
+    # Poetry's catalog under an id of your own, beside the bindings a session starts with
+    own = "https://shop.example/a2ui/v1_0/catalog.json"
+    session = Poetry::Agent::A2UI::Session.new(
+      catalogs: Poetry::Agent::A2UI.catalogs.merge(own => Poetry::Agent::A2UI::Catalogs::Native.new(id: own))
+    )
+
+    # In a binding of your own, read a component's envelope through its version
+    checks = component[dialect.envelope_key("checks")]   # "@checks" on v1.0, "checks" on v0.9
+  CODE
   versions_source = <<~CODE
     { "version": "1.0",  "updateDataModel": { "surfaceId": "signin", "path": "/email", "value": "ada@example.com" } }
     { "version": "1.0",  ... "text": { "@path": "/email" } ... "condition": { "@call": "required", "args": { ... } } }
@@ -118,12 +128,17 @@
 
       streams = Poetry::Agent::A2UI::Streams.new(session: session, render: ->(surface) { render_surface(surface) })
       streams.mark_seen(*session.surfaces.keys)
-      if action.valid?
+      while action.pending? && (calls = session.agent_calls.shift(session.agent_calls.size)).any?
+        session.apply_all(agent.answer(calls))            # it waits on the agent's functions first (Calling the agent, below)
+      end
+      if action.local?                                    # a functionCall ran here: nothing goes to the agent
+        render body: streams.stream_for(action.surface.id), content_type: "text/vnd.turbo-stream.html"
+      elsif action.valid?
         reply = agent.reply(action.to_h)                  # the spec's action message; the agent answers with A2UI messages
         render body: streams.apply_all(reply), content_type: "text/vnd.turbo-stream.html"
       else
         html = render_surface(action.surface, errors: action.errors)
-        render body: Poetry::Agent::AGUI::TurboStream.vreplace("a2ui-\#{action.surface.id}", html, morph: true),
+        render body: Poetry::Agent::AGUI::TurboStream.vreplace(Poetry::Agent::A2UI::Renderer.element_id(action.surface), html, morph: true),
                content_type: "text/vnd.turbo-stream.html", status: :unprocessable_entity
       end
     end
@@ -192,8 +207,8 @@
         is the catalog, and its renderer draws surfaces on the server as forms,
         delivered as Turbo Streams that keep their state. The
         <%= link_to "A2UI Surface demo", "/demos/a2ui-surface" %> renders both
-        catalogs and streams a third surface progressively; this guide is the
-        recipe behind it.
+        catalogs and a v0.9 surface beside the v1.0 ones, and streams a fourth
+        surface progressively; this guide is the recipe behind it.
       </p>
     <% end %>
   </section>
@@ -205,12 +220,17 @@
         A surface names its catalog, and the renderer binds each catalog to the
         library differently. The spec's basic catalog, the one Google's examples and
         the AG-UI middleware default to, maps onto Poetry components: Text renders a
-        Markdown subset, Row, Column, and List are flex layouts, Card, Tabs, and
-        Button are the components of the same name, Modal is a Dialog, TextField is
-        a Field with an Input or Textarea, CheckBox, Slider, and DateTimeInput are
-        the bound controls, ChoicePicker is a radio group, a checkbox list, chips,
-        or a Combobox when filterable, Divider is a Separator, and Image, Icon,
-        Video, and AudioPlayer render natively.
+        Markdown subset, and a v0.9 Text's <code>h1</code> to <code>h5</code>
+        variant renders as a heading; Row and Column are flex layouts, and so is
+        List, unless a v0.9 List names a <code>listStyle</code>
+        (<code>ordered</code> or <code>unordered</code>, a numbered or bulleted
+        list); Card, Tabs, and Button are the components of the same name, Modal
+        is a Dialog, TextField is a Field with an Input or Textarea (a v0.9
+        TextField's <code>validationRegexp</code> becomes the input's
+        <code>pattern</code>), CheckBox, Slider, and DateTimeInput are the bound
+        controls, ChoicePicker is a radio group, a checkbox list, chips, or a
+        Combobox when filterable, Divider is a Separator, and Image, Icon, Video,
+        and AudioPlayer render natively.
       </p>
       <p>
         Poetry's own catalog is the registry projected into A2UI's schema: every
@@ -233,6 +253,26 @@
       </p>
     <% end %>
     <%= poetry_code_block(code: catalog_source, language: "ruby", label: "Serving the catalog") %>
+    <%= poetry_typeset(preset: "docs", class: "max-w-3xl") do %>
+      <h3 id="own-catalog">A catalog of your own</h3>
+      <p>
+        A session holds its catalogs as bindings by id
+        (<code>Session.new(catalogs:)</code>, <code>Poetry::Agent::A2UI.catalogs</code>
+        by default: the basic catalog and Poetry's, each in both versions). A
+        binding is any object that answers <code>id</code>, <code>dialect</code>
+        (the protocol version it is built for), <code>functions</code>,
+        <code>references</code>, <code>reference_fields</code>,
+        <code>inputs</code> and <code>render</code>, and <code>document</code>
+        when it should take part in strict validation and in inline capabilities.
+        A binding that answers no <code>dialect</code> is read as v1.0, so one
+        written for v0.9 surfaces before 0.2.0 now has its surfaces refused until
+        it answers <code>Poetry::Agent::A2UI::Dialect::V0_9</code>. Read a
+        component's envelope keys through the dialect
+        (<code>envelope_key</code>, <code>envelope_keys</code>,
+        <code>envelope</code>) rather than as literal keys.
+      </p>
+    <% end %>
+    <%= poetry_code_block(code: binding_source, language: "ruby", label: "Catalog bindings") %>
   </section>
 
   <section class="flex flex-col gap-4">
@@ -259,7 +299,10 @@
         and refuses the <code>@</code> keys. A v1.0 surface still reads a bare
         key from v1.0's earlier drafts when the component's catalog declares no
         property of that name, and keeps it under its <code>@</code> key; a
-        component that gives both spellings of one is refused.
+        component that gives both spellings of one is refused. So in Ruby a v1.0
+        component's checks are <code>surface.component(id)["@checks"]</code>
+        whichever spelling arrived; on a v0.9 surface they stay
+        <code>["checks"]</code>.
       </p>
       <p>
         Every message names its version. v1.0's is the bare <code>"1.0"</code>;
@@ -348,7 +391,12 @@
         version. Without one it renders a plain container. Rendering never raises
         for an agent's mistake: an unknown component, a dangling reference, a
         component the library refuses to build, or a function it cannot run renders
-        nothing and lands in the renderer's warnings.
+        nothing and lands in the renderer's warnings. A component's
+        accessibility envelope becomes ARIA on what it renders: its label
+        (<code>aria-label</code>), its description
+        (<code>aria-description</code>), a live region's politeness
+        (<code>aria-live</code>, <code>polite</code> or <code>assertive</code>),
+        and <code>aria-hidden</code> when it is hidden from assistive technology.
       </p>
     <% end %>
     <%= poetry_code_block(code: render_source, language: "erb", label: "Rendering") %>
@@ -383,11 +431,23 @@
         <code>functionCall</code> action sends no action message: it runs a catalog
         function on the renderer, under the user's gesture, and the surface's data
         may have changed, so <code>action.local?</code> means re-render the surface
-        and send nothing (a function no catalog implements is another matter, see
+        and send nothing; what the function answered is <code>action.value</code>
+        (a function no catalog implements is another matter, see
         <a href="#agent-functions">Functions the agent runs</a>). A v1.0 action carries what you pass as
         <code>metadata:</code> (an attestation, an audit tag) as its
         <code>metadata.extensions</code>, each key an identifier; a component's
-        <code>@metadata</code> is held to the same rule when it arrives.
+        <code>@metadata</code>, and a v1.0 <code>createSurface</code>'s
+        <code>metadata</code>, are held to the same rule when they arrive.
+      </p>
+      <p>
+        An event's <code>userMessage</code> is resolved like its context and
+        sent when it is not empty; it must resolve to a string
+        (<code>INVALID_ACTION</code> otherwise). A context entry that cannot be
+        read ends the action with an error naming it, in
+        <code>session.errors</code>. A refused function is an
+        <code>EXPRESSION_ERROR</code>, one that raised an
+        <code>EXECUTION_ERROR</code>, and an unresolved catalog a
+        <code>CATALOG_ERROR</code>.
       </p>
     <% end %>
     <%= poetry_code_block(code: action_source, language: "ruby", label: "The action endpoint") %>
@@ -444,11 +504,14 @@
         The basic catalog's functions ship implemented: <code>formatString</code>
         interpolation with paths, literals, and nested calls, the formatters
         <code>formatNumber</code>, <code>formatCurrency</code>,
-        <code>formatDate</code>, and <code>pluralize</code>, the validators
+        <code>formatDate</code> (the pattern <code>"ISO"</code> gives an ISO 8601
+        UTC instant), and <code>pluralize</code>, the validators
         <code>required</code>, <code>regex</code>, <code>length</code>,
         <code>numeric</code>, and <code>email</code>, the combinators
         <code>and</code>, <code>or</code>, and <code>not</code>, and
-        <code>openUrl</code>, which validates the scheme and renders as a link; it
+        <code>openUrl</code>, which opens only <code>http</code>,
+        <code>https</code>, <code>mailto:</code> and <code>tel:</code> links and
+        renders as a link; it
         runs only from a user's gesture, so a button's action may call it and a
         binding may not. <code>@index</code> is available inside a list template.
         Poetry's own catalog declares the same set, so agents against either
@@ -466,6 +529,11 @@
         could backtrack without bound (<code>(a+)+$</code>,
         <code>\d+\s*\d+</code>) fails as an expression error instead of running,
         as does a pattern past 256 characters; a value past 4,096 does not match.
+        Ruby-only syntax is refused as well: <code>\p{...}</code>,
+        <code>\A</code> and <code>\z</code> are not in the dialect. A
+        refusal names the protocol's token (<code>UNSUPPORTED_SYNTAX</code>,
+        <code>PATTERN_TOO_LONG</code>, <code>NESTED_QUANTIFIER</code>,
+        <code>OVERLAPPING_ALTERNATION</code> or <code>ADJACENT_OVERLAP</code>).
         The browser's copy applies the same dialect and the same check. A boolean
         argument (<code>and</code>, <code>or</code>, <code>not</code>, a check's
         condition) reads by the protocol's coercion, alike in every version: a
@@ -490,6 +558,11 @@
         function declared <code>callers: "agentOnly"</code> is the agent's alone:
         on a v1.0 surface a binding or an action that names it is refused, in
         strict validation and again when it would run.
+        <code>Functions.basic.define</code> adds the function to the set every
+        bundled catalog shares, and to the catalog document you serve. For a set
+        of its own, define on <code>Functions.basic.dup</code> and hand it out from
+        a <a href="#own-catalog">catalog binding</a> whose <code>functions</code>
+        returns it.
       </p>
     <% end %>
     <%= poetry_code_block(code: function_source, language: "ruby", label: "A function of your own") %>
@@ -546,6 +619,19 @@
         middleware does not carry these messages; send them to your agent over
         your own endpoint.
       </p>
+      <p>
+        A handler that takes two arguments receives the call as the second (its
+        id, name and surface), and a value that has no JSON form fails the call
+        as an <code>EXECUTION_ERROR</code>. <code>session.cancel_agent_calls(surface_id)</code>
+        drops a surface's waiting calls without an error (a binding asks again
+        when it is next rendered, and an action that waited is dropped);
+        <code>session.dispose_agent_calls</code> ends them all, and a call made
+        afterwards fails as <code>DISPOSED</code>.
+        <code>session.call_agent_function(surface_id:, catalog_id:, name:, args:)</code>
+        calls one of the agent's functions outside any surface: the message
+        joins <code>session.agent_calls</code>, and the call settles when its
+        answer is applied.
+      </p>
     <% end %>
     <%= poetry_code_block(code: agent_function_source, language: "ruby", label: "Calling the agent") %>
   </section>
@@ -558,7 +644,8 @@
         picked or text they typed. Two things prevent that. Every rendered component
         carries a render-stable key, so two renders of a surface are byte-identical
         and Turbo morph pairs the same element across them. And Poetry's morph guard
-        keeps what the server cannot know while a morph runs: the tab selection,
+        (installed by <code>registerPoetryControllers</code>) keeps what the server
+        cannot know while a morph runs: the tab selection,
         dialog state and expanded popups the reader changed, and any control whose
         value differs from what the server last rendered. Pass <code>morph: false</code> to
         Streams if you want plain swaps.
@@ -581,7 +668,9 @@
         While the AG-UI middleware's agent is still building a surface, its activity
         carries only a status; the session keeps it as <code>session.status</code>
         (<code>{ "status" =&gt; "building", "progressTokens" =&gt; 20 }</code>) for a
-        placeholder. To tell an agent what you render, send
+        placeholder. A build that failed says why:
+        <code>{ "status" =&gt; "failed", "error" =&gt; "Invalid A2UI components: ...", "errors" =&gt; [...] }</code>.
+        To tell an agent what you render, send
         <code>session.capabilities</code>, the catalogs the session holds for each
         version (<code>inline: true</code> adds each catalog's definition, for an
         agent that cannot fetch one by its id);
@@ -600,8 +689,13 @@
     <%= poetry_typeset(preset: "docs", class: "max-w-3xl") do %>
       <p>
         The runtime registers the surface controller that runs checks as the user
-        types, installs the versioned replace stream action, and installs the morph
-        guard. Everything else is Ruby on the server.
+        types and installs the versioned replace stream action. The morph guard
+        that keeps a reader's state is core's, installed by
+        <code>registerPoetryControllers</code>, so register both;
+        <code>bin/rails g poetry:install</code> writes the two lines when the gem
+        is bundled. The install also vendors <code>agent.css</code>, which holds
+        the rules a surface's chips need; run it again after upgrading Poetry.
+        Everything else is Ruby on the server.
       </p>
     <% end %>
   </section>

@@ -26,7 +26,7 @@
       include ActionController::Live
 
       SCROLLER = "assistant-scroller-messages" # MessageScroller renders "<id>-messages"
-      CONFIRM = %w[poetry.checkout.pay].freeze  # frontend tools that ask before they run
+      CONFIRM = %w[poetry.sections.set_value].freeze  # frontend tools that ask before they run
 
       def stream
         response.headers["Content-Type"] = "text/event-stream"
@@ -35,8 +35,8 @@
         transcript = Poetry::Agent::AGUI::Transcript.new(client_tools: client_tools)
         relay = Poetry::Agent::AGUI::Relay.new(
           transcript: transcript, container: SCROLLER, morph: true,
-          render: ->(message, version) { render_to_string(partial: "assistant/row", locals: { message:, version: }) },
-          append_render: ->(message, version) { render_to_string(partial: "assistant/item", locals: { message:, version: }) },
+          render: ->(message, version) { render_to_string(partial: "assistant/row", locals: { message:, version:, transcript: }) },
+          append_render: ->(message, version) { render_to_string(partial: "assistant/item", locals: { message:, version:, transcript: }) },
           remove_targets: ->(id) { %([data-message-id="item-\#{id}"]) },  # a row a snapshot drops comes off the page
           pipeline: nil                                                   # the client hands it verified events
         )
@@ -88,7 +88,7 @@
 
     #{o}= poetry_message_scroller(id: "assistant-scroller", class: "h-96 rounded-lg border") do #{e}
       #{o} @transcript.messages.each do |message| #{e}
-        #{o}= render "assistant/item", message: message, version: message.version #{e}
+        #{o}= render "assistant/item", message: message, version: message.version, transcript: @transcript #{e}
       #{o} end #{e}
     #{o} end #{e}
     <turbo-stream-source src="#{o}= assistant_stream_path(thread: @thread, q: @question) #{e}"></turbo-stream-source>
@@ -96,20 +96,33 @@
   item_source = <<~CODE
     #{o}# app/views/assistant/_item.html.erb - the first appearance: a scroller item around the row #{e}
     #{o}= poetry_message_scroller_item(id: "item-\#{message.id}") do #{e}
-      #{o}= render "assistant/row", message: message, version: version #{e}
+      #{o}= render "assistant/row", message: message, version: version, transcript: transcript #{e}
     #{o} end #{e}
 
     #{o}# app/views/assistant/_row.html.erb - every later change replaces this element #{e}
     #{o} steps = ->(part) { %i[reasoning tool].include?(part[:kind]) } #{e}
+    #{o} together = ->(a, b) { (steps.(a) && steps.(b)) || (a[:kind] == :media && b[:kind] == :media) } #{e}
+    #{o} stopped = %i[cancelled truncated].include?(transcript.run[:status]) #{e}
     <div id="row-#{o}= message.id #{e}" data-version="#{o}= version #{e}">
       #{o}= poetry_message(align: message.role == "user" ? :end : :start) do #{e}
-        #{o} message.parts.chunk_while { |a, b| steps.(a) && steps.(b) }.each_with_index do |run, index| #{e}
+        #{o} message.parts.chunk_while(&together).each_with_index do |run, index| #{e}
           #{o} if steps.(run.first) #{e}
-            #{o}= render "assistant/trace", parts: run, id: "trace-\#{message.id}-\#{index}" #{e}
+            #{o}= render "assistant/trace", parts: run, id: "trace-\#{message.id}-\#{index}", stopped: stopped #{e}
           #{o} elsif run.first[:kind] == :text #{e}
             #{o}= poetry_bubble { run.first[:text] } #{e}
+          #{o} elsif run.first[:kind] == :media #{e}
+            #{o}= poetry_attachment_group do #{e}
+              #{o} run.each do |media| #{e}
+                #{o} part = media[:part]; source = part["source"] || {} #{e}
+                #{o} href = { "url" => source["value"], "data" => "data:\#{source["mimeType"]};base64,\#{source["value"]}" }[source["type"]] #{e}
+                #{o}= poetry_attachment(orientation: :vertical) do |chip| #{e}
+                  #{o} chip.with_media(variant: :image) { image_tag(href, alt: "") } if part["type"] == "image" && href #{e}
+                  #{o} chip.with_title { part.dig("metadata", "filename") || part["type"].capitalize } #{e}
+                #{o} end #{e}
+              #{o} end #{e}
+            #{o} end #{e}
           #{o} else #{e}
-            #{o}= render "assistant/activity", part: run.first #{e}
+            #{o}= render "assistant/activity", part: run.first, message: message, transcript: transcript #{e}
           #{o} end #{e}
         #{o} end #{e}
       #{o} end #{e}
@@ -124,8 +137,11 @@
             <p class="whitespace-pre-wrap">#{o}= part[:text] #{e}</p>
           #{o} end #{e}
         #{o} else #{e}
-          #{o}# :loading, :awaiting_client, :done, :error, :denied #{e}
-          #{o} case part[:state] #{e}
+          #{o}# :loading, :awaiting_client, :done, :error, :denied; a waiting call in a run that stopped waits no more #{e}
+          #{o} waiting = %i[loading awaiting_client].include?(part[:state]) #{e}
+          #{o} case stopped && waiting ? :stopped : part[:state] #{e}
+          #{o} when :stopped #{e}
+            #{o} trace.with_step("Stopped: \#{part[:name]}", icon: :wrench) #{e}
           #{o} when :loading #{e}
             #{o} trace.with_step("Running \#{part[:name]}", icon: :wrench, status: :running) #{e}
           #{o} when :awaiting_client #{e}
@@ -149,15 +165,20 @@
     pipeline = Poetry::Agent::AGUI::Pipeline.new(
       on_warning: ->(warning) { Rails.logger.warn("[AG-UI \#{warning.kind}] \#{warning.message}") },
       mode: Rails.env.development? ? :lenient : :strict, # lenient drops and warns
+      middleware: [->(event) { event["type"] == "RAW" ? [] : [event] }], # (event) -> [events], before enforcement
       max_protocol_version: nil                          # "0.0.57" for an older agent
     )
     begin
       client.run(input, pipeline: pipeline) { |event| relay.apply(event).each { |html| write(html) } }
     rescue Poetry::Agent::AGUI::ProtocolError => error
       # error.stage: :transport, :enforcement, :expansion or :verification
+      # (RunInput.build raises one with stage :input, before anything is sent)
       write(Poetry::Agent::AGUI::TurboStream.append(SCROLLER, render_to_string(partial: "assistant/failed")))
     end
     pipeline.truncated? # broke off without RUN_FINISHED, which is never invented
+
+    pipeline = client.run(input) { |event| ... } # with no pipeline given, the run answers the one it held
+    pipeline.warnings
   CODE
   continue_source = <<~CODE
     # POST /assistant/continue - the bridge's { toolCallId, name, content, error } JSON,
@@ -196,7 +217,7 @@
   approval_source = <<~CODE
     #{o}# app/views/assistant/_approval.html.erb - the prompt a tool that asks first waits inside #{e}
     #{o}= poetry_item(variant: :outline, size: :sm) do |item| #{e}
-      #{o} item.with_title { "Pay \#{pending[:input]["amount"]}?" } #{e}
+      #{o} item.with_title { "Switch to \#{pending[:input]["value"]}?" } #{e}
       #{o} item.with_actions do #{e}
         #{o}= poetry_button(size: :sm, variant: :outline, data: { action: "poetry--agent--agui-client-tool#deny" }) { "Deny" } #{e}
         #{o}= poetry_button(size: :sm, data: { action: "poetry--agent--agui-client-tool#approve" }) { "Approve" } #{e}
@@ -221,6 +242,27 @@
     end
     transcript.truncate if pipeline.truncated? # :truncated, never a RUN_FINISHED it did not receive
   CODE
+  upgrade_source = <<~CODE
+    # 0.1: resume_entry(id, status: "approved", payload: ...) and "rejected"
+    Poetry::Agent::AGUI::RunInput.resume_entry(id, status: "resolved", payload: { "approved" => true })
+    Poetry::Agent::AGUI::RunInput.resume_entry(id, status: "cancelled")
+
+    # 0.1: client.run answered the SSE parser
+    pipeline = client.run(input) { |event| relay.apply(event).each { |html| write(html) } }
+    pipeline.warnings
+    pipeline.truncated?
+
+    # A relay the client feeds: the events arrive checked
+    relay = Poetry::Agent::AGUI::Relay.new(transcript: transcript, render: row, pipeline: nil)
+
+    # Events you feed by hand (a recorded run) go through a pipeline first
+    pipeline = Poetry::Agent::AGUI::Pipeline.new
+    recorded.each { |raw| pipeline.push(raw).each { |event| transcript.apply(event) } }
+    pipeline.finish
+
+    # 0.1: transcript.unknown_events
+    transcript.warnings
+  CODE
   surface_source = <<~CODE
     #{o}# app/views/assistant/_activity.html.erb #{e}
     #{o} if part[:activity_type] == "a2ui-surface" #{e}
@@ -231,9 +273,18 @@
       #{o} end #{e}
     #{o} elsif Poetry::Agent::Apps::Activity.activity?(part) #{e}
       #{o} app = Poetry::Agent::Apps::Activity.from(part[:content]) #{e}
-      #{o}= poetry_trace do |trace| #{e}
-        #{o} trace.with_step("Ran the app's tool", icon: :"app-window", description: "app not shown") do #{e}
-          #{o}= poetry_code_block(code: app.text.to_s, size: :sm, wrap: true) #{e}
+      #{o} if app.resource_uri && host.servers.key?(app.server_id) #{e}   #{o}# host: your Poetry::Agent::Apps::Host #{e}
+        #{o}# the activity names no call: the tool is the latest call with its input, else the latest call #{e}
+        #{o} tools = transcript.messages.flat_map(&:parts).select { |held| held[:kind] == :tool }.reverse #{e}
+        #{o} called = tools.find { |held| held[:input] == app.tool_input } || tools.first #{e}
+        #{o} call = Poetry::Agent::Apps::Host::Call.new(server: app.server_id, tool: called&.dig(:name), input: app.tool_input,
+                                                      result: app.result, resource_uri: app.resource_uri) #{e}
+        #{o}= tag.div(id: "app-\#{message.id}", data: host.frame_data(call)) #{e}
+      #{o} else #{e}
+        #{o}= poetry_trace do |trace| #{e}
+          #{o} trace.with_step("Ran the app's tool", icon: :"app-window", description: "app not shown") do #{e}
+            #{o}= poetry_code_block(code: app.text.to_s, size: :sm, wrap: true) #{e}
+          #{o} end #{e}
         #{o} end #{e}
       #{o} end #{e}
     #{o} else #{e}
@@ -279,7 +330,7 @@
         <code>Poetry::Agent::AGUI</code> is that client, in three pieces:
       </p>
       <ul>
-        <li><code>Client</code> runs an agent endpoint over Net::HTTP and yields each event as it arrives, once a <code>Pipeline</code> has checked it against AG-UI 1.0. <code>RunInput</code> builds what it sends: the AG-UI version it speaks (<code>protocolVersion: "1.0"</code>), the messages, and the tools the page offers. A user or tool message takes plain text or a list of content parts: text, image, audio, video and document parts with a <code>data</code>, <code>url</code> or provider <code>file</code> source.</li>
+        <li><code>Client</code> runs an agent endpoint over Net::HTTP and yields each event as it arrives, once a <code>Pipeline</code> has checked it against AG-UI 1.0. <code>RunInput</code> builds what it sends: the AG-UI version it speaks (<code>protocolVersion: "1.0"</code>; <code>protocol_version: nil</code> leaves it out for an agent that predates the field), the messages, and the tools the page offers. A user or tool message takes plain text or a list of content parts: text, image, audio, video and document parts with a <code>data</code>, <code>url</code> or provider <code>file</code> source, as in <code>RunInput.user_message([{ "type" =&gt; "text", "text" =&gt; params[:q] }, { "type" =&gt; "image", "source" =&gt; { "type" =&gt; "url", "value" =&gt; url } }])</code>.</li>
         <li><code>Transcript</code> folds events into chat-shaped messages. Each message's <code>parts</code> are text, reasoning, tool calls carrying their state and their answer, media parts, or activities, and each message keeps its metadata and the subagent that built it. It keeps every run on the stream in <code>runs</code>, a cancelled one marked <code>:cancelled</code>, and every subagent invocation in <code>subagents</code>; it also holds the shared <code>state</code>, the <code>interrupts</code>, the tool calls waiting on the browser, and <code>messages_for_input</code> for the next run.</li>
         <li><code>Relay</code> turns each change into a Turbo Stream through your own partials: an append into the scroller when a message first appears, a versioned replace after. Every frame carries <code>data-version</code> and the runtime applies only strictly newer frames, so an out-of-order delivery never paints an older state over a newer one.</li>
       </ul>
@@ -309,10 +360,14 @@
         survives the row re-rendering around it. The relay needs to know which rows
         the page already holds: after rendering history server-side, call
         <code>relay.mark_seen(transcript.messages.map(&amp;:id))</code> so those rows
-        replace instead of appending twice. A <code>MESSAGES_SNAPSHOT</code> can rename
-        or drop a message the page shows; the relay then sends a remove, and
-        <code>remove_targets:</code> names what it removes (the scroller item around the
-        row, here).
+        replace instead of appending twice. A <code>MESSAGES_SNAPSHOT</code>
+        reconciles by id: a message it carries replaces the copy with that id in
+        place, a new one is appended, and one it leaves out is dropped. Activity
+        and reasoning messages are the exception: a snapshot that carries none of
+        that role leaves them in place, so a surface or a reasoning step survives
+        a closing snapshot. When a snapshot renames or drops a message the page
+        shows, the relay sends a remove, and <code>remove_targets:</code> names
+        what it removes (the scroller item around the row, here).
       </p>
     <% end %>
   </section>
@@ -324,7 +379,9 @@
         AG-UI 1.0 asks a client to check a stream before application code sees
         it, and <code>Poetry::Agent::AGUI::Pipeline</code> does that in the order
         the protocol fixes. Retired shapes from older agents are converted, with
-        a warning. Your middleware runs next. Then anything the protocol does not
+        a warning. Your <code>middleware:</code> runs next, on what the producer
+        sent: callables that take an event and answer a list of events (none to
+        drop it, several to split it). Then anything the protocol does not
         describe is stripped, with a warning; a malformed known field fails the run.
         A value outside a closed set the protocol names, such as a message
         role it does not list, counts as unrecognised too and is stripped; where
@@ -338,9 +395,12 @@
       </p>
       <p>
         <code>Client#run</code> holds one pipeline per run (strict unless you pass
-        one) and also checks the input on the way out, so a malformed field fails
-        before anything is sent. A frame that is not JSON fails the run too. A
-        relay fed by the client takes its events as they come
+        one) and answers it when the run ends, so
+        <code>pipeline = client.run(input) { ... }</code> works without passing
+        one. It also checks the input on the way out, so a malformed field fails
+        before anything is sent; a transport of your own sends
+        <code>pipeline.outgoing(input)</code> for the same. A frame that is not
+        JSON fails the run too. A relay fed by the client takes its events as they come
         (<code>pipeline: nil</code>); a relay fed from anywhere else, a recorded
         run or your own transport, keeps the strict pipeline it holds by default.
       </p>
@@ -352,7 +412,8 @@
         a <code>ProtocolWarning</code> (<code>kind</code>, <code>message</code>), and
         none is silent: log them through <code>on_warning:</code>, or read
         <code>pipeline.warnings</code> after the run. A state patch that does not
-        apply leaves the state as it was and lands in <code>transcript.warnings</code>.
+        apply leaves the state as it was and lands in <code>transcript.warnings</code>,
+        which <code>Transcript.new(on_warning:)</code> reports as it happens.
       </p>
       <p>
         <code>mode: :lenient</code> is for developing against an agent that is not
@@ -377,10 +438,12 @@
         above. Two partials do the rendering: the item wraps a row in a scroller
         item on its first appearance, and the row is what every later change
         replaces. A row reads <code>message.parts</code> and renders each kind with
-        the chat components: text in a bubble, and each run of reasoning and tool
-        calls as one Trace, a step per part, its detail in a small CodeBlock.
-        The trace's <code>id:</code> keeps its disclosures stable across the
-        row's re-renders.
+        the chat components: text in a bubble, each run of reasoning and tool
+        calls as one Trace, a step per part, its detail in a small CodeBlock,
+        and each run of media parts (the images and files a message carried) as
+        Attachments. The trace's <code>id:</code> keeps its disclosures stable
+        across the row's re-renders. The row reads the transcript too, so a
+        run that stopped before its end shows its waiting calls as stopped.
       </p>
     <% end %>
     <%= poetry_code_block(code: view_source, language: "erb", label: "The page") %>
@@ -467,7 +530,9 @@
         <code>transcript.decline_client_tool</code> answers it as declined, so the
         agent hears the person said no and the call reads <code>:denied</code>,
         never as run. A tool that only changes what the page shows, such as a
-        tab, needs no prompt; the demo's asks anyway, to show it.
+        tab, needs no prompt; this recipe and the demo ask anyway, to show it.
+        Keep the prompt for a tool whose effect the person would want to
+        approve, such as one a component declares <code>consequential: true</code>.
       </p>
     <% end %>
     <%= poetry_code_block(code: approval_source, language: "erb", label: "The approval prompt") %>
@@ -503,7 +568,9 @@
         <code>RunInput.build</code> holds the resume list to the protocol's rules
         before anything is sent: every open interrupt needs an entry (leaving one
         out is not cancelling it), and one whose <code>expiresAt</code> has passed
-        can only be cancelled. Either mistake raises <code>ProtocolError</code>.
+        can only be cancelled (<code>RunInput.expired?(interrupt)</code> says
+        which). Either mistake raises <code>ProtocolError</code>, stage
+        <code>:input</code>.
       </p>
     <% end %>
     <%= poetry_code_block(code: interrupt_source, language: "ruby", label: "Pause and resume") %>
@@ -554,13 +621,15 @@
         <code>mcp-apps</code>, whose content carries the tool's MCP result, the
         app's <code>resourceUri</code>, the server and the tool's input;
         <code>Poetry::Agent::Apps::Activity.from(part[:content])</code> reads it.
-        Showing the app is a host's work (a sandbox on its own origin, the bridge,
-        and <code>resources/read</code> proxied through the run), which Poetry does
-        not do yet. The fallback renders the result's text in a Trace step that
-        says the app was not shown; the model read that same text, so the
-        conversation loses the picture and nothing else. The relay demo's plans
-        tool has an app, and its row shows the step. The
-        <%= link_to "MCP Apps guide", mcp_apps_path %> covers the author's side.
+        When your page hosts the app's server (a
+        <code>Poetry::Agent::Apps::Host</code> that knows it), render the app
+        itself in the row: the frame the <code>poetry--agent--mcp-app-host</code>
+        controller fills, which the runtime keeps through the relay's morphs.
+        Otherwise fall back to the result's text in a Trace step that says the
+        app was not shown; the model read that same text, so the conversation
+        loses the picture and nothing else. The relay demo's plans tool has an
+        app, and its row shows the app. The
+        <%= link_to "MCP Apps guide", mcp_apps_path %> covers both sides.
       </p>
     <% end %>
     <%= poetry_code_block(code: surface_source, language: "erb", label: "The activity partial") %>
@@ -586,6 +655,23 @@
 
   <section class="flex flex-col gap-4">
     <%= poetry_typeset(preset: "docs", class: "max-w-3xl") do %>
+      <h2 id="upgrading">Upgrading from 0.1</h2>
+      <p>
+        Five changes in 0.2.0 break code written for 0.1, each to follow AG-UI 1.0:
+      </p>
+      <ul>
+        <li><code>RunInput.resume_entry</code> takes the protocol's two statuses only, and any other raises: <code>"resolved"</code> with the answer in the payload, where 0.1 took <code>"approved"</code>, and <code>"cancelled"</code>, where it took <code>"rejected"</code>.</li>
+        <li><code>client.run</code> answers its <code>Pipeline</code>, no longer the SSE parser, and a frame that is not JSON fails the run (<code>ProtocolError</code>, stage <code>:transport</code>) instead of being skipped.</li>
+        <li><code>Transcript#apply</code> takes only checked events: a chunk or a retired <code>THINKING_*</code> event fed to it by hand raises, naming the pipeline. <code>unknown_events</code> is gone; read <code>transcript.warnings</code>.</li>
+        <li>A <code>Relay</code> checks raw events itself, so one the client feeds takes <code>pipeline: nil</code>, or each event is checked twice.</li>
+        <li>A snapshot message without a <code>role</code>, or an outcome whose <code>type</code> is null, fails the run (<code>ProtocolError</code>, stage <code>:enforcement</code>), where 0.1 passed over it.</li>
+      </ul>
+    <% end %>
+    <%= poetry_code_block(code: upgrade_source, language: "ruby", label: "From 0.1") %>
+  </section>
+
+  <section class="flex flex-col gap-4">
+    <%= poetry_typeset(preset: "docs", class: "max-w-3xl") do %>
       <h2 id="setup">Setup</h2>
     <% end %>
     <%= poetry_code_block(code: gemfile_source, language: "ruby", label: "Gemfile") %>
@@ -594,8 +680,12 @@
       <p>
         That is the whole integration. The runtime registers the client-tool
         bridge, installs the versioned replace stream action the relay emits, and
-        installs the guard that keeps a surface's local state through morphs.
-        The gem is a client only: the agent runs wherever AG-UI agents run.
+        keeps an MCP App's frame through morphs. The state a reader changed inside
+        a row (a tab, an open dialog, an edited input) is kept by Poetry's morph
+        guard in core, which <code>registerPoetryControllers</code> installs, so
+        register both. <code>bin/rails g poetry:install</code> writes the two
+        lines when the gem is bundled. The gem is a client only: the agent runs
+        wherever AG-UI agents run.
       </p>
     <% end %>
   </section>

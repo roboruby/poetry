@@ -172,7 +172,8 @@ module Poetry
               "_sleep" => 700 },
             # The plans tool has an app (the MCP App demo's plan picker), which
             # AG-UI's MCP Apps middleware sends as an activity after the result;
-            # with no host to show it, the relay's fallback step shows the text.
+            # the relay page hosts the app's server, so the row shows the app
+            # (a page without a host falls back to a step with the text).
             { "type" => "ACTIVITY_SNAPSHOT", "messageId" => "a1", "activityType" => Poetry::Agent::Apps::Activity::TYPE,
               "content" => { "result" => plans_app_result, "resourceUri" => "ui://poetry-docs/plans", "serverId" => "poetry-docs",
                              "serverHash" => "5b2f0d9c4e7a1b8d3f6c2a9e0d4b7c15", "toolInput" => { "team_size" => 10 } },

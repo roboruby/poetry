@@ -1,8 +1,9 @@
 # frozen_string_literal: true
 
-# The A2UI surface demo's scripted agent: two surfaces rendered on the
-# server (the spec's basic catalog and Poetry's own catalog), a third
-# streamed progressively, and the reply to each user action - all fixed
+# The A2UI surface demo's scripted agent: three surfaces rendered on the
+# server (the spec's basic catalog and Poetry's own catalog in v1.0, and
+# a v0.9 surface as AG-UI's A2UI middleware sends it), a fourth streamed
+# progressively, and the reply to each user action - all fixed
 # messages, so every render is byte-identical and every answer derives
 # from the action message alone. No model, no key.
 module Poetry
