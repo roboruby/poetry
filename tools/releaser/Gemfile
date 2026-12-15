@@ -6,10 +6,14 @@ gem "minitest", "~> 6.1"
 gem "rake", "~> 13.0"
 
 # Signs and verifies the sigstore bundles that go up as attestations. sigstore
-# 0.2.3 reads its trust root through protobug, which still passes options that
-# json 3.0 dropped, so json stays below 3 until sigstore-ruby moves.
+# 0.3.0 signs with the services in the signing config Sigstore publishes
+# through TUF: Rekor v1 and an RFC 3161 timestamp from timestamp.sigstore.dev
+# as of 2026-12. It reads its trust root through protobug 0.2.0, which still
+# passes options json 3.0 dropped (allow_blank, create_additions,
+# allow_infinity) and json 3 refuses unknown options, so json stays below 3
+# until sigstore-ruby moves (sigstore/sigstore-ruby#309).
 gem "json", "< 3"
-gem "sigstore-cli", "= 0.2.3"
+gem "sigstore-cli", "= 0.3.0"
 
 # Waits until a pushed version is installable; in the bundle, because a
 # gem exec under bundle exec is refused by Bundler's activation guard.
