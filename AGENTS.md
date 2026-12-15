@@ -1,6 +1,6 @@
 # AGENTS.md — poetry
 
-This repository is the Poetry family: the umbrella gem at the root, the eight
+This repository is the Poetry family: the umbrella gem at the root, the
 published gems and the docs engine under `gems/`, and the release tooling
 under `tools/releaser/`. Each gem keeps its own AGENTS.md, bundle,
 tests and gates; read the gem's file before working in it.
@@ -26,10 +26,11 @@ tests and gates; read the gem's file before working in it.
   private Jumpstart Pro checkout from `JUMPSTART_PRO_PATH` and skip without
   one. Jumpstart Pro is commercial: never copy its markup, view code or
   comments into the tree (the gem's AGENTS.md has the rule).
-- `gems/poetry-figma` — the Figma integration's S0 spike: the compiler from
-  rendered components to a Figma build plan, the TypeScript plugin that
-  applies it, and the local bridge. Outside the family release and its
-  `rake family` run until it is added; its gem's AGENTS.md has the rules.
+- `gems/poetry-figma` — the Figma integration: `bin/poetry figma`, the
+  compiler from rendered components to a Figma build plan, the TypeScript
+  plugin that applies it (`plugin/`, built into the gem at release: its
+  `dist/` is ignored by git), the local bridge and the MCP tools. In the
+  family release; its gem's AGENTS.md has the rules.
 - `tools/releaser/` — versions, changelog dates, notes, build, sign, verify,
   push; its own small bundle and tests. `rake build install_check` installs
   the built gems into a new Rails app, from the .gem files alone, runs
@@ -215,10 +216,10 @@ tests and gates; read the gem's file before working in it.
   carries the version. `changelog:date` dates each gem's `## [X]`
   heading or inserts a no-changes section.
 - The train tags `vX` (annotated) and opens a draft GitHub release with
-  notes assembled from the ten changelogs; the docs engine is in the
+  notes assembled from every gem's changelog; the docs engine is in the
   family for versions and notes and out of the publish list. Publishing that release is the
   word: `release.yml` builds every published gem reproducibly from the tag's commit
-  time with their JavaScript minified, signs each with sigstore, verifies, then exchanges one trusted
+  time with their JavaScript minified and the Figma plugin built, signs each with sigstore, verifies, then exchanges one trusted
   publishing credential and pushes in order, idempotently (a version already
   on RubyGems with the same checksum is skipped, a different checksum stops
   the run). A manual dispatch of `release.yml` is always a dry run.

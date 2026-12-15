@@ -13,6 +13,16 @@ class BuildTest < Minitest::Test
     assert Releaser::Build.check_umbrella!(Releaser::ROOT)
   end
 
+  def test_each_published_gem_comes_after_the_family_gems_it_depends_on
+    Releaser::PUBLISHED.each_with_index do |name, index|
+      dir = Releaser.gem_dir(name, Releaser::ROOT)
+      spec = Gem::Specification.load(File.join(dir, "#{name}.gemspec"))
+      family = spec.runtime_dependencies.map(&:name) & Releaser::GEMS
+
+      family.each { |dependency| assert_operator Releaser::PUBLISHED.index(dependency), :<, index, "#{name} needs #{dependency}" }
+    end
+  end
+
   def test_epoch_is_the_commit_time_of_the_ref
     assert_kind_of Integer, Releaser::Build.epoch(Releaser::ROOT, "HEAD")
     assert_raises(Releaser::Error) { Releaser::Build.epoch(Releaser::ROOT, "no-such-ref") }

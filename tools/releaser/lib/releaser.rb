@@ -16,14 +16,19 @@ module Releaser
   ROOT = File.expand_path("../../..", __dir__)
   # The family, in publish order: dependencies first, the umbrella last.
   # Versions, changelog dates and release notes cover all of it.
+  # poetry-figma needs only poetry-core; it follows poetry-agent, whose MCP
+  # server its Figma tools join.
   GEMS = %w[poetry-core poetry-lucide poetry-tabler poetry-hugeicons poetry-phosphor poetry-heroicons
             poetry-simple_icons poetry-solar poetry-blode poetry-charts poetry-motion poetry-island poetry-extract poetry-ui
-            poetry-agent poetry-simple_form poetry-jumpstart_pro poetry-docs poetry].freeze
+            poetry-agent poetry-figma poetry-simple_form poetry-jumpstart_pro poetry-docs poetry].freeze
   # What the release builds, signs and pushes: the family without the docs
   # engine, which a host takes from this repository at the tag instead.
   PUBLISHED = (GEMS - %w[poetry-docs]).freeze
-  # The package.json trees the family versions in lockstep.
-  PACKAGES = %w[gems/poetry-core gems/poetry-charts gems/poetry-motion gems/poetry-island gems/poetry-agent].freeze
+  # The package.json trees the family versions in lockstep. The Figma
+  # plugin's is private and nothing reads its version; it moves with the
+  # gem that ships the plugin, so the two never disagree.
+  PACKAGES = %w[gems/poetry-core gems/poetry-charts gems/poetry-motion gems/poetry-island gems/poetry-agent
+                gems/poetry-figma/plugin].freeze
   # What the umbrella gem may ship, and nothing else.
   UMBRELLA_DOCS = %w[README.md CHANGELOG.md LICENSE.txt].freeze
   ISSUER = "https://token.actions.githubusercontent.com"
@@ -173,18 +178,24 @@ module Releaser
       out
     end
 
-    # Minifies first, so each gem with JavaScript ships its dist/ tree, checks
-    # every built gem carries a minified twin of each source file, and always
+    # Minifies first, so each gem with JavaScript ships its dist/ tree, and
+    # builds the Figma plugin; checks every built gem carries a minified twin
+    # of each source file and poetry-figma carries its plugin, and always
     # removes dist/ again so the repository keeps serving source.
     def self.all(root, version, out_dir, epoch:)
       FileUtils.mkdir_p(out_dir)
       Minify.gems(root).each { |name| Minify.run(root, name) }
+      Plugin.run(root)
       files = PUBLISHED.map { |name| build(root, name, version, out_dir, epoch: epoch) }
       Minify.gems(root).each do |name|
         packed = Gem::Package.new(File.join(out_dir, Releaser.gem_file(name, version))).spec.files
         missing = Minify.missing(root, name, packed)
         raise Error, "#{name} would ship without minified #{missing.join(', ')}" unless missing.empty?
       end
+      packed = Gem::Package.new(File.join(out_dir, Releaser.gem_file(Plugin::GEM, version))).spec.files
+      missing = Plugin.missing(packed)
+      raise Error, "#{Plugin::GEM} would ship without its plugin's #{missing.join(', ')}" unless missing.empty?
+
       files
     ensure
       Minify.clean(root)
@@ -244,6 +255,37 @@ module Releaser
       expected = Dir.glob("**/*.js", base: source).map { |path| "dist/javascript/#{path}" }
       expected - packed
     end
+  end
+
+  # The Figma plugin poetry-figma ships built. Its plugin/dist is ignored by
+  # git; the gemspec packs whatever is there, so each build writes it again
+  # from nothing with the plugin's own esbuild, pinned by its lockfile
+  # (`npm ci --ignore-scripts` in the plugin first). The tree is left built:
+  # it is what a developer imports into Figma, and the repository serves
+  # nothing from it.
+  module Plugin
+    GEM = "poetry-figma"
+    DIR = File.join("gems", GEM, "plugin")
+    # What the gem needs of the build: the manifest's main and ui, and the
+    # applier and reader the executable sends as code.
+    OUTPUTS = %w[code.js ui.html applier.js reader.js].freeze
+
+    def self.dist(root) = File.join(root, DIR, "dist")
+
+    def self.run(root)
+      dir = File.join(root, DIR)
+      unless File.directory?(File.join(dir, "node_modules", "esbuild"))
+        raise Error, "#{DIR} has no esbuild; run `npm ci --ignore-scripts` there first"
+      end
+
+      FileUtils.rm_rf(dist(root))
+      raise Error, "building the Figma plugin failed" unless system("node", "build.mjs", chdir: dir)
+
+      dist(root)
+    end
+
+    # The outputs that are not among the gem's packed files.
+    def self.missing(packed) = OUTPUTS.map { |file| "plugin/dist/#{file}" } - packed
   end
 
   # sigstore bundles, signed with the workflow's OIDC identity and verified
