@@ -16,7 +16,7 @@ guarded:
 floor:
   files: 7
   mutants: 934
-  ignores: 19
+  ignores: 22
 
 # Mutants left alone, each with the reason. Two kinds: a mutant no test can
 # tell from the original, and a mutant a test does kill, in a process of its
@@ -108,3 +108,15 @@ ignore:
       where no locale is set". In this process the first test to name a word
       that is no command loads them by another way, and no test after it can
       tell. Which test that is depends on the order they run in.
+  - id: 887a97a426b7
+    reason: >-
+      api_internals.rb, own_line_comments: each or map, the value of the loop
+      over a comment's lines is not used.
+  - id: aaf64527b644
+    reason: >-
+      api_internals.rb, Visitor#initialize: Prism::Visitor takes initialize
+      from BasicObject, so super() does nothing (prism 1.2 to 2.3).
+  - id: 77e6717dfadb
+    reason: >-
+      api_internals.rb, tagged?: false or nil, the answer is only read as a
+      condition (with_namespace, visit_constant_write_node).

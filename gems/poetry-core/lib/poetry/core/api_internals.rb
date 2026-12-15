@@ -43,6 +43,7 @@ module Poetry
       # @param source [String] the file's text
       # @param comments [Array<Prism::Comment>] every comment prism read from the file, after-code ones included
       # @return [Hash{Integer => String}] each line number to its comment, stripped
+      # @api private
       def self.own_line_comments(source, comments)
         lines = source.lines
         comments.each_with_object({}) do |comment, found|
@@ -57,6 +58,7 @@ module Poetry
       #
       # @param source [String] the file's text
       # @return [Set<Integer>]
+      # @api private
       def self.blank_lines(source)
         source.lines.each_with_index.filter_map { |text, index| index + 1 if text.strip.empty? }.to_set
       end
@@ -118,7 +120,7 @@ module Poetry
         # lines of their own between the node and the code before it, blank
         # lines among them.
         def tagged?(node)
-          line = node.location.start_line - 1
+          line = node.start_line - 1
           while @comments.key?(line) || @blank.include?(line)
             return true if @comments[line] == TAG
 

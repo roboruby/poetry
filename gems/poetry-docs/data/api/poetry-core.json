@@ -321,7 +321,7 @@
           },
           "examples": [],
           "file": "lib/poetry/core/api_internals.rb",
-          "line": 43
+          "line": 72
         },
         {
           "name": "scan",
