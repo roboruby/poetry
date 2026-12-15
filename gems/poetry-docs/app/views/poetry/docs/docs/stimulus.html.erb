@@ -6,11 +6,7 @@
   <% end %>
 <% end %>
 <% snippets = stimulus_guide_snippets %>
-<%
-  # The counts follow poetry-core's committed controllers manifest.
-  core_controllers = Poetry::Core::Stimulus::Manifest.catalog.select { |identifier, _| identifier.start_with?("poetry--core--") }
-  dispatching = core_controllers.count { |_, definition| Array(definition["events"]).any? }
-%>
+<% controller_counts = Poetry::Docs::DocsCatalog.core_controller_counts %>
 
 <div class="flex flex-col gap-8">
   <header class="flex flex-col gap-3">
@@ -86,7 +82,7 @@
     <%= poetry_typeset(preset: "docs", class: "max-w-2xl") do %>
       <h2 id="listen">2. React to what a component does</h2>
       <p>
-        Of the <%= core_controllers.size %> controllers, <%= dispatching %> dispatch namespaced events
+        Of the <%= controller_counts[:total] %> controllers, <%= controller_counts[:dispatching] %> dispatch namespaced events
         (<code>poetry:tabs:change</code>, <code>poetry:combobox:select</code>,
         <code>poetry:calendar:change</code>, <code>poetry:clipboard-text:copied</code>,
         and so on; each component page lists its own). Listen on the root

@@ -6,18 +6,7 @@
   <% end %>
 <% end %>
 <%
-  # Heredocs live inside ONE scriptlet tag, never inside an output tag. ERB
-  # delimiters are assembled by interpolation so none appear literally inside
-  # a heredoc.
-  o = "<" + "%"
-  eo = "<" + "%="
-  ce = "%" + ">"
-  color_scheme_toggle_source = <<~CODE
-    #{eo} poetry_button(variant: :ghost, size: :icon, label: "Toggle dark mode",
-                      data: { controller: "color-scheme", action: "color-scheme#toggle" }) do #{ce}
-      #{eo} poetry_icon(name: :"sun-moon") #{ce}
-    #{o} end #{ce}
-  CODE
+  # Heredocs live inside ONE scriptlet tag, never inside an output tag.
   install_theme_source = <<~CODE
     bin/rails g poetry:install --charts --theme vega
     # app/assets/tailwind/poetry/style-default.css  <- vega's bytes land here
@@ -386,15 +375,13 @@
         the OS live, including mid-session switches. Because the class lives
         on <code>&lt;html&gt;</code>, Turbo visits and back-button restores
         keep the mode with no re-application. The script also installs a
-        switch API, and a control reaches it through a Stimulus action of
-        your own. A component refuses an inline handler such as
-        <code>onclick:</code> (the <%= link_to "Stimulus guide", stimulus_path(anchor: "inline-scripts") %>
-        says why), so the toggle is a button wired to a one-action
-        controller whose <code>toggle</code> calls
-        <code>Poetry.colorScheme.toggle()</code>:
+        switch API; wire any control to it. A component refuses an inline
+        handler passed to it (the <%= link_to "Stimulus guide", stimulus_path(anchor: "inline-scripts") %>
+        says why), and <code>trusted_attributes:</code> marks this one as
+        the app's own:
       </p>
     <% end %>
-    <%= poetry_code_block(code: color_scheme_toggle_source, language: "erb", label: "A toggle control") %>
+    <%= poetry_code_block(code: theming_guide_snippets[:color_scheme_toggle], language: "erb", label: "A toggle control") %>
     <%= poetry_typeset(preset: "docs", class: "max-w-2xl") do %>
       <p>
         <code>Poetry.colorScheme.current()</code> reads the active mode,

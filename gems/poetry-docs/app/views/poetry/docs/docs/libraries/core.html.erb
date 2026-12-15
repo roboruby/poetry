@@ -11,7 +11,7 @@
   e = "%" + ">"
   o = "<" + "%"
   # The controller count follows poetry-core's committed controllers manifest.
-  core_controller_count = Poetry::Core::Stimulus::Manifest.catalog.count { |identifier, _| identifier.start_with?("poetry--core--") }
+  core_controller_count = Poetry::Docs::DocsCatalog.core_controller_counts[:total]
   gemfile_source = <<~CODE
     gem "poetry-core"
   CODE
