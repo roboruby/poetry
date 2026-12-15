@@ -14,7 +14,7 @@ gem "poetry-ui", path: "gems/poetry-ui"
 
 gem "bundler-audit", require: false
 gem "irb"
-gem "minitest", "~> 6.0.6"
+gem "minitest", "~> 6.1"
 gem "rake", "~> 13.0"
 gem "rubocop", "~> 1.21"
 gem "rubocop-minitest", require: false
