@@ -200,6 +200,8 @@ Slots: reference_lines (many; with_reference_line keywords: x:, y:, label:, stro
 
 ## container (`poetry_container`)
 
+The frame every chart sits inside: it scopes the chart's id, sets each series' color from the config, and sizes the chart.
+
 Class: Poetry::Charts::Container::Component - BEM block `poetry-charts-container`.
 - `config:` () - required - The series config - key => { label:, color: } - driving the per-series color emission.
 - `id:` (string) - Explicit DOM id token, stable across renders; otherwise the frame gets a unique per-render id.
@@ -210,6 +212,8 @@ Class: Poetry::Charts::Container::Component - BEM block `poetry-charts-container
 - RULE: Give charts an explicit id: when the page renders more than one of the same chart.
 
 ## legend_content (`poetry_legend_content`)
+
+A chart legend: a centered row of swatch and label pairs, from the config's series or the items you pass.
 
 Class: Poetry::Charts::LegendContent::Component - BEM block `poetry-charts-legend_content`.
 - `align:` (symbol) - one of top|bottom, default "bottom", required - Which chart edge the legend sits on: :top pads below it, :bottom (the default) pads above. A style axis, not an option - options silently drop the dictionary's variant classes.
@@ -447,6 +451,8 @@ Slots: reference_lines (many; with_reference_line keywords: x:, y:, label:, stro
 
 ## tooltip_content (`poetry_tooltip_content`)
 
+A chart tooltip's box: an optional label, then one row per series with its swatch, name and value.
+
 Class: Poetry::Charts::TooltipContent::Component - BEM block `poetry-charts-tooltip_content`.
 - `config:` () - required - The series config - key => { label:, color: } - resolving row names and colors.
 - `hide_indicator:` (boolean) - default false - Hides the row swatches.
@@ -465,6 +471,8 @@ Class: Poetry::Charts::TooltipContent::Component - BEM block `poetry-charts-tool
 - RULE: Numeric values render delimited (1,234) in the mono tabular column automatically.
 
 ## tooltip_layer (`poetry_tooltip_layer`)
+
+The hidden tooltip box a chart renders for with_tooltip, which the tooltip controller places and fills; charts render it, views never compose it.
 
 Class: Poetry::Charts::TooltipLayer::Component - BEM block `poetry-charts-tooltip_layer`.
 - `config:` () - required - The series config - key => { label:, color: } - resolving row names and colors.

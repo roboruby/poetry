@@ -1,6 +1,6 @@
 # Documentation standard
 
-poetry components carry two kinds of documentation, and they have
+Poetry components carry two kinds of documentation, and they have
 different readers. YARD comments serve the person or agent reading the
 source; projected strings (part descriptions, agent rules, option
 metadata) are published verbatim through the registry, the agent

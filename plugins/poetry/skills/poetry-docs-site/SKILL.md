@@ -1,13 +1,13 @@
 ---
 name: poetry-docs-site
-description: Navigate the poetry documentation site as an agent - where the machine-readable catalog, markdown mirrors, registry, and skills live, and how to install components from here.
+description: Navigate the Poetry documentation site as an agent - where the machine-readable catalog, markdown mirrors, registry, and skills live, and how to install components from here.
 ---
 
-# Using the poetry docs site
+# Using the Poetry docs site
 
 ## Summary
 
-This site documents poetry, an AI-native, Rails-first component library. Every surface below is machine-readable; prefer them over scraping HTML.
+This site documents Poetry, an AI-native, Rails-first component library. Every surface below is machine-readable; prefer them over scraping HTML.
 
 ## Discovery
 
@@ -19,7 +19,7 @@ This site documents poetry, an AI-native, Rails-first component library. Every s
 ## Registry
 
 - Index: `/r/registry.json` (shadcn-schema items; directory of registries at `/r/registries.json`).
-- Install into a Rails app with poetry installed: `bin/rails g poetry:add <name>`.
+- Install into a Rails app with Poetry installed: `bin/rails g poetry:add <name>`.
 - Or with the shadcn CLI: register the namespace in components.json (`"@poetry": "<this site>/r/{name}.json"`), then `npx shadcn add @poetry/<name>`.
 
 ## Skills
@@ -29,8 +29,8 @@ This site documents poetry, an AI-native, Rails-first component library. Every s
 - `/agent-skills` is the human catalog page: per-skill install commands (npx skills, dependency-free curl) with the payloads served under the same prefix.
 - In a Rails app, `bin/rails g poetry:skill` installs the same skills locally.
 
-## Working in an app that has poetry
+## Working in an app that has Poetry
 
 - Compose with `poetry_*` helpers; never hand-write `cn-*` classes or raw colors.
-- Run `bin/rails poetry:check` as the FINAL action after edits - it verifies components, slots, variants, and wiring.
+- Run `bin/poetry check <the files you changed>` as the FINAL action after edits - it verifies components, slots, variants, and wiring. With no `bin/poetry` in the app, or no poetry-agent in its bundle, run `bin/rails poetry:check`.
 - The poetry MCP server (`bundle exec poetry-agent`) serves compose/check/describe tools with no app boot; `bin/rails g poetry:editor` wires it into editors.

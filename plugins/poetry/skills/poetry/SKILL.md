@@ -1,16 +1,16 @@
 ---
 name: poetry
 description: >-
-  Build Rails views with the poetry component library: helper
+  Build Rails views with the Poetry component library: helper
   contracts, options, slots, blocks, and the check workflow. Use
-  whenever writing or editing ERB/UI in an app that has poetry
+  whenever writing or editing ERB/UI in an app that has Poetry
   installed.
 ---
 
 # poetry - component usage
 
-Generated from the poetry registry (94 components + 13 chart components + 21 motion effects + 1 island components + 11 blocks). After updating
-poetry gems, regenerate with `bin/rails g poetry:skill`.
+Generated from the Poetry registry (94 components + 13 chart components + 21 motion effects + 1 island components + 11 blocks). After updating
+Poetry gems, regenerate with `bin/rails g poetry:skill`.
 
 ## Guardrails
 
@@ -20,7 +20,8 @@ poetry gems, regenerate with `bin/rails g poetry:skill`.
   known winning path for screens) or to the right components for
   single-component work. No MCP? `bin/poetry start <the task>`
   gives the same answer from a shell, and `bin/poetry` lists what
-  else it has; with no `bin/poetry` in the app, open
+  else it has (both come with the poetry-agent gem); with no
+  `bin/poetry` in the app or no poetry-agent in its bundle, open
   `references/blocks.md` and `bin/rails g poetry:block --list`.
   Composing a screen from scratch when a block matched is the
   known losing path.
@@ -44,14 +45,14 @@ poetry gems, regenerate with `bin/rails g poetry:skill`.
   tokens, never restate them.
 - Browser agents (WebMCP): opt a rendered component into the user's
   own agent with `webmcp: "name"` on the call - only components that
-  declare tools (Combobox, Dialog, Sheet, Drawer, Tabs; `describe_component`
+  declare tools (Combobox, Composer, Dialog, Sheet, Drawer, Tabs; `describe_component`
   at `full` lists them); a form becomes a tool with
   `poetry_webmcp_form(tool: { name:, description: })` (autosubmit is
   GET-only). Needs the poetry-agent gem; check gates the opt-ins.
 - Check comes LAST: run `bin/poetry check <the files you wrote>` (or
   the poetry MCP `check` tool; neither boots the app) as the FINAL action, after
-  your last edit. No `bin/poetry` in the app yet:
-  `bin/rails poetry:check`. An edit made after your last check is
+  your last edit. No `bin/poetry` in the app yet, or no poetry-agent
+  in its bundle: `bin/rails poetry:check`. An edit made after your last check is
   unverified markup - re-run check before finishing, every time.
 
 ## Find your component

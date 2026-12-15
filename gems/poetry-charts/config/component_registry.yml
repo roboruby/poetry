@@ -1569,6 +1569,8 @@ components:
         gets a unique per-render id.
     slots: []
     helper: poetry_container
+    description: 'The frame every chart sits inside: it scopes the chart''s id, sets
+      each series'' color from the config, and sizes the chart.'
     elements: []
     capsule: 7b90eeaff974
     agent_rules:
@@ -1630,6 +1632,8 @@ components:
         series through the live controller (the host chart guards that live: is on).'
     slots: []
     helper: poetry_legend_content
+    description: 'A chart legend: a centered row of swatch and label pairs, from the
+      config''s series or the items you pass.'
     elements:
     - item
     - swatch
@@ -3369,6 +3373,8 @@ components:
       description: The category label above the rows, resolved through the config.
     slots: []
     helper: poetry_tooltip_content
+    description: 'A chart tooltip''s box: an optional label, then one row per series
+      with its swatch, name and value.'
     elements:
     - label
     - inner
@@ -3447,6 +3453,8 @@ components:
       description: The series keys to pre-render rows for.
     slots: []
     helper: poetry_tooltip_layer
+    description: The hidden tooltip box a chart renders for with_tooltip, which the
+      tooltip controller places and fills; charts render it, views never compose it.
     elements: []
     capsule: 3aa9cd90e2e1
     controllers:

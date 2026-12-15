@@ -97,7 +97,7 @@ directly for a quick route or a lone component.
 ## Iterate against the render
 
 Look at what you built before calling it done: the MCP `screenshot` tool (or
-`bin/rails poetry:screenshot[/orders]`) takes a picture of a page of the
+`bin/rails "poetry:screenshot[/orders]"`) takes a picture of a page of the
 running app, and a taller `height` shows further down. A render that
 passes `check` can still read badly - then run the audit pass (`references/audit.md`). The linters read both
 ERB source and rendered HTML; what they can't see, the critique checklist

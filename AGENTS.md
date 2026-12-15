@@ -8,9 +8,10 @@ tests and gates; read the gem's file before working in it.
 ## Layout
 
 - `gems/poetry-core`, `poetry-lucide`, `poetry-charts`, `poetry-extract`,
-  `poetry-ui`, `poetry-agent`, `poetry-simple_form`, `poetry-jumpstart_pro`,
-  and the icon sets `poetry-tabler`, `poetry-hugeicons`, `poetry-phosphor`,
-  `poetry-heroicons`, `poetry-simple_icons`, `poetry-solar`, `poetry-blode`
+  `poetry-ui`, `poetry-motion`, `poetry-island`, `poetry-agent`,
+  `poetry-simple_form`, `poetry-jumpstart_pro`, and the icon sets
+  `poetry-tabler`, `poetry-hugeicons`, `poetry-phosphor`, `poetry-heroicons`,
+  `poetry-simple_icons`, `poetry-solar`, `poetry-blode`
   — one directory per gem;
   siblings resolve by relative path (`../poetry-core`) inside the tree.
 - `gems/poetry-solar` — the one CC BY 4.0 member: 480 Design's icons, credited

@@ -5,7 +5,7 @@ MIT, per LICENSE.txt. The icons themselves are third-party material.
 
 ## Blode Icons
 
-- Source: https://github.com/mblode/blode-icons (MIT, Copyright (c) 2026 Matthew Blode)
+- Source: https://github.com/mblode/icons (MIT, Copyright (c) 2026 Matthew Blode)
 - Vendored: every icon under icons/, at the commit recorded in icons/VENDORED_COMMIT (`Poetry::Blode.vendored_commit`), sanitized at vendor time
 - License text: LICENSE-BLODE.txt, shipped in the gem beside the icons
 

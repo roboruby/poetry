@@ -85,8 +85,8 @@ module Poetry
             entry written by hand in the same file is kept across regenerations.
           - Machine catalog: `/poetry/llms.txt` (index + blocks) and `/poetry/llms-full.txt`
             (full contracts + Stimulus wiring: targets / values / actions / events)
-            for the components and blocks; the charts, motion and island contracts
-            are in the `poetry` skill's references.
+            for every component counted above: the charts, motion and island
+            components follow poetry-ui's when those gems are bundled.
           - Check comes LAST: `bin/poetry check <the files you wrote>` as the FINAL
             action, after the last edit (unknown components/slots/variants/wiring,
             icon names, enum values, typed-slot props, helper + setter arity,

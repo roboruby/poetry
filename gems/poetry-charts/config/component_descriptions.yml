@@ -1,4 +1,4 @@
-# Per-chart one-line descriptions (editorial, hand-authored).
+# Per-component one-line descriptions (editorial, hand-authored): the charts and their chrome.
 # Merged into the generated chart registry by Poetry::Charts.registry ->
 # Registry.new(descriptions:), so the docs site and the usage skill's charts
 # reference read a single source. Keyed by component_path.
@@ -12,3 +12,7 @@ poetry/charts/pie_chart: "A pie chart for showing parts of a whole."
 poetry/charts/radar_chart: "A radar chart for comparing several variables on radial axes."
 poetry/charts/radial_bar_chart: "A radial bar chart with bars wrapped around a circular axis."
 poetry/charts/scatter_chart: "A scatter chart for the relationship between two variables."
+poetry/charts/container: "The frame every chart sits inside: it scopes the chart's id, sets each series' color from the config, and sizes the chart."
+poetry/charts/legend_content: "A chart legend: a centered row of swatch and label pairs, from the config's series or the items you pass."
+poetry/charts/tooltip_content: "A chart tooltip's box: an optional label, then one row per series with its swatch, name and value."
+poetry/charts/tooltip_layer: "The hidden tooltip box a chart renders for with_tooltip, which the tooltip controller places and fills; charts render it, views never compose it."
