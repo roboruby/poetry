@@ -12,7 +12,7 @@
 // to the developer, through the bridge when one is running or as a file
 // copied to the clipboard.
 //
-// And it is the designer's way in (Matt's "Designer's way in", 2026-12-12): Sync library and Import screen
+// And it is the designer's way in (2026-12-12): Sync library and Import screen
 // apply a plan the developer shared as a file or that their bridge has, and Export selection writes the
 // selected frame as ERB with Poetry's own Ruby writer, run here as WebAssembly (export.ts).
 

@@ -1,5 +1,5 @@
 // Which library a file holds. Each theme and mode is its own file (one
-// variable mode on Starter), marked with its library ("robosite·light").
+// variable mode on Starter), marked with its library ("orders·light").
 
 // Why a plan for `library` may not be applied in a file with this mark, or
 // null when it may. A file marked for another library refuses it: an apply

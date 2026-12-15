@@ -19,10 +19,10 @@ module Poetry
     #   compiler = Poetry::Figma::Compiler.new(colors:, spacing: 4.0, radius: 10.0, radius_names:)
     #   tree = compiler.variant(cell["root"], roles: { "label" => { text: "Label" } })
     class Compiler
-      # The one font family the generated library uses where a theme names none (Matt, 2026-11-27).
+      # The one font family the generated library uses where a theme names none (2026-11-27).
       FONT = "Inter"
       # Monospace text (font-mono, ui-monospace first): Chrome draws it in SF Mono on a Mac, which Figma
-      # cannot load. Menlo, third in the stack and on every Mac, is as wide a character (Matt, 2026-12-10).
+      # cannot load. Menlo, third in the stack and on every Mac, is as wide a character (2026-12-10).
       MONO = "Menlo"
       # The first families of a stack that mean monospace.
       MONO_FAMILIES = ["ui-monospace", "sfmono-regular", "sf mono", "menlo", "monaco", "monospace"].freeze
@@ -176,7 +176,7 @@ module Poetry
       # Where one property's texts differ in their underline across the set, none keeps it ("lined" says it
       # had one, for a screen's instances), and each underlined one has its line drawn as a layer of its own,
       # "::underline", where Chrome draws it: the baseline plus the offset, as wide as the text, stretching
-      # with its parent when a designer edits the label (Matt's pick "Link underlines", 2026-12-11).
+      # with its parent when a designer edits the label (2026-12-11).
       #
       # @param variants [Array<Hash>] props and tree
       # @return [Array<Hash>] the variants, changed in place
@@ -413,8 +413,8 @@ module Poetry
       end
 
       # A list item's bullet or number is drawn by CSS outside the item, with no element of its own: a text
-      # out of auto layout in the list, where the walker measured Chrome's (Matt's pick "List markers",
-      # 2026-12-10). Named "::marker", so the reverse writer leaves it to the list's CSS.
+      # out of auto layout in the list, where the walker measured Chrome's (2026-12-10).
+      # Named "::marker", so the reverse writer leaves it to the list's CSS.
       def add_markers(frame, kids, ctx)
         kids.each do |kid|
           marker = kid["kind"] == "element" && kid["marker"]
@@ -646,8 +646,8 @@ module Poetry
       end
 
       # An inline box's margin, border and padding (inline code's padding) stand between its text and the
-      # text beside it. Figma's text has no boxes, so they are letter spacing (Matt's pick "Space only",
-      # 2026-12-10): the inset before a box after the character before it, the inset after it after its
+      # text beside it. Figma's text has no boxes, so they are letter spacing (2026-12-10):
+      # the inset before a box after the character before it, the inset after it after its
       # last character, on top of the spacing the character's style has. Without it, every word after a
       # code span sat left of Chrome's and Markdown's paragraph broke at another word.
       def box_spacing(el, spans, boxes, extra = Hash.new(0.0))
@@ -672,7 +672,7 @@ module Poetry
         end
       end
 
-      # Tabular figures, which Figma cannot set (Matt's pick "Tabular figures as spacing", 2026-12-11): each digit
+      # Tabular figures, which Figma cannot set (2026-12-11): each digit
       # as wide as Chrome draws it (the walker measures how much wider), half of what it lacks after the
       # character before it and half after it, as a figure sits centred in its width; one that starts its text
       # takes it all after. "Question 1 of 3" set " of 3" 2 px left of Chrome's without it.
@@ -1385,7 +1385,7 @@ module Poetry
       end
 
       # Text runs and inline boxes that share a block's lines (a label and its tags, an icon in a sentence) flow
-      # as Chrome laid them out (Matt's "Inline comes back inline", decision 61). Stacked, each box had sat under
+      # as Chrome laid them out. Stacked, each box had sat under
       # the text, a gap less than nothing apart. Where every break falls between whole items they are a row of
       # their own, a layer named "::inline" in the block, which the reverse writer joins back into one paragraph
       # (see #inline_row); otherwise each line holding a box is a row (see #line_layers). The kids, with those
@@ -1508,7 +1508,7 @@ module Poetry
       end
 
       # A block's line items where a run breaks across lines beside a box (a sentence citing its sources), or
-      # whose breaks Figma's wrapping would not make, as Chrome set them (Matt's "Option B", decision 61): each
+      # whose breaks Figma's wrapping would not make, as Chrome set them: each
       # line holding a box a row of its own, "::line", that does not wrap, the text between two boxes one text
       # with its spaces as characters; each stretch of lines with no box one text, which wraps as Chrome's did.
       # The layers, and nil; or, where the lines cannot be trusted, the items as Chrome placed them (a broken
@@ -1945,7 +1945,7 @@ module Poetry
         flow.each do |kid|
           offset = lines.fetch(kid, offset)
           # A wrapping row's tallest hands no end up: its lines place what they hold (#settle_lines), and
-          # Chrome draws its edge on the whole pixel (a robosite Item 55.25 px tall is drawn 55).
+          # Chrome draws its edge on the whole pixel (an app's Item 55.25 px tall is drawn 55).
           if hugs && !node.dig("layout", "wrap") && kid.equal?(tallest)
             ending = settle(kid, offset, quiet: quiet)
           elsif node.dig("layout",
@@ -2521,8 +2521,8 @@ module Poetry
 
       # A wrapping row whose lines Chrome sets from end to end: an auto margin takes a line's spare room, and spacers
       # cannot, wrapping with the layers they stand between. Meter's value, `ml-auto` beside its label above the
-      # track's line, was drawn against the label, 317 px left of Chrome's (Matt's pick "Fix it in this round",
-      # 2026-12-11). Figma spreads each line of a wrapping row apart (SPACE_BETWEEN), a lone layer at its start:
+      # track's line, was drawn against the label, 317 px left of Chrome's (2026-12-11).
+      # Figma spreads each line of a wrapping row apart (SPACE_BETWEEN), a lone layer at its start:
       # where that puts every layer where Chrome does, and some line is spread wider than the gap, so is the row.
       def justified_lines(el, kids, layout)
         # A block's line items are never set end to end (text-align: justify spreads words, not boxes).
@@ -2812,14 +2812,14 @@ module Poetry
       end
 
       # Figma rounds a text that hugs its width up to a whole pixel, and pushes what follows it in its row by the
-      # rest: Trace's title, 142.25 px in Chrome, is 143, and the duration after it sat 0.75 px right (Matt's pick
-      # "Trailing spacing", 2026-12-11). Where Chrome's width is less than half a pixel past a whole one, the
+      # rest: Trace's title, 142.25 px in Chrome, is 143, and the duration after it sat 0.75 px right (2026-12-11).
+      # Where Chrome's width is less than half a pixel past a whole one, the
       # character before the last is drawn that much closer (and a little more, as Figma's own width can be a few
       # hundredths past Chrome's: "Ran git status --short" holds one line from 142.203), so Figma rounds to the whole
       # pixel under it; the label still hugs and grows when edited. Spacing after the last character does not count
-      # toward Figma's width (measured). Not a Button's label (Matt declined fixing those), nor in a row whose ends
+      # toward Figma's width (measured). Not a Button's label (left as it is), nor in a row whose ends
       # place its layers (SPACE_BETWEEN), nor in one that wraps: Meter's value is not placed by its label's width,
-      # and trimmed, the label alone moved (Matt's "Rows that don't wrap").
+      # and trimmed, the label alone moved.
       def hug_widths(node)
         kids = Array(node["children"])
         layout = node["layout"] || {}

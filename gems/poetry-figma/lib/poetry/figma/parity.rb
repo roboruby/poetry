@@ -16,7 +16,7 @@ module Poetry
     # different size from Chrome's laid out differently, whatever the
     # pixels say; text antialiasing differs between the two renderers, so
     # some pixel difference at glyph edges is expected and is measured
-    # against the ceiling the spike calibrates.
+    # against a calibrated ceiling.
     #
     # @example
     #   Poetry::Figma::Parity.new("tmp/chrome", "tmp/figma").report

@@ -16,7 +16,7 @@
 # stylesheet, and dark mode puts .dark on the page. --overrides adds a
 # host's design-overrides.css (what poetry:figma:import writes) after the
 # theme, where the host's Tailwind entry loads it. --name names the library
-# (a host's, say "robosite") so its file is told from the theme's own: the
+# (a host's, say "orders") so its file is told from the theme's own: the
 # file's mark and page title carry it in place of the theme.
 #
 # Writes, under gems/poetry-figma/tmp/library/ (the default theme in light)

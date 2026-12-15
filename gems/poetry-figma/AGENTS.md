@@ -1,7 +1,8 @@
 # AGENTS.md — poetry-figma
 
-The Figma gem, at the S0 spike. Read the README first; the plan lives in the
-Poetry notes (Components Library - Figma Integration Plan).
+The Figma gem, released with the family. Read the README first (what it
+does for an app); this file holds the rules and what was measured, and its
+last section the commands for working from a checkout.
 
 ## Rules
 
@@ -30,7 +31,7 @@ Poetry notes (Components Library - Figma Integration Plan).
   (`app/assets/builds` is ignored) and cuprite in its bundle; bundle it into
   `vendor/bundle` so a shared Ruby's gems are not touched.
 - Real pages lay out in ways component previews never do (found on
-  robosite's staff pages, each rule in compiler.rb and real_layout_test.rb):
+  a host app's admin pages, each rule in compiler.rb and real_layout_test.rb):
   a column held by a max-width keeps its width though declared `w-full`; a
   block's gaps are measured between in-flow children only (a fixed toast
   region made a 48 px spacer); a frame that hugs an axis on which every
@@ -46,7 +47,7 @@ Poetry notes (Components Library - Figma Integration Plan).
   `aria-checked`. An element kept in place but not drawn (`visibility:
   hidden`, an unchecked box's check) is a hidden layer (`invisible` from
   the walker, where the hiding starts).
-- What a page's components carry beyond their previews (robosite's staff
+- What a page's components carry beyond their previews (a host app's admin
   pages): a select's shown option is a `Value` TEXT property (hint `to:
   "selected"`, back to ERB as `options: [value]`); a field's placeholder and
   value are read from its own control, wherever the component wraps it
@@ -142,8 +143,7 @@ Poetry notes (Components Library - Figma Integration Plan).
 ## bin/poetry figma (the developer's way in)
 
 `lib/poetry/figma/cli.rb`, loaded by poetry-core's door (`EXTENSIONS`;
-passed over where poetry-figma is not in the bundle). Matt's picks "In
-the host app" and "status, bridge, push" (2026-12-11):
+passed over where poetry-figma is not in the bundle), from 2026-12-11:
 
 - `status` reads the bridge's `/health`: the files the plugin is open in,
   the library each holds, the app's last push. Never fails for a bridge
@@ -159,8 +159,7 @@ the host app" and "status, bridge, push" (2026-12-11):
   `--dry-run` captures and compiles, and names the components a push
   would add or rebuild against `tmp/poetry-figma/<library>.pushed.json`,
   the record of the last push (`PlanDiff`), leaving Figma alone.
-- `diff`, `pull` and `capture` (Matt's "pull, capture, diff",
-  2026-12-12) work on the file a push filled, and refuse until there is
+- `diff`, `pull` and `capture` (2026-12-12) work on the file a push filled, and refuse until there is
   one. `diff` is `send review` (the summary saved beside the review), its
   edits listed, nothing written to the app. `pull` runs `Review` over the
   library as pushed and writes the proposals under
@@ -178,8 +177,7 @@ the host app" and "status, bridge, push" (2026-12-11):
   (`.cn-badge.cn-badge-variant-default { border-radius: 2px }`), a push
   in between kept both edits waiting, and `/pointer` became a screen
   0.82% from Chrome's page.
-- `pull --apply` takes the proposals into the app (Matt's "Take a pull
-  into the app", 2026-12-12): the token edits through
+- `pull --apply` takes the proposals into the app (2026-12-12): the token edits through
   `poetry:figma:import` (AA held at the door; `--force` ships failing
   pairs), the overrides as `app/assets/tailwind/figma-overrides.css`
   imported once at the end of the Tailwind entry, and each rule declared
@@ -194,8 +192,7 @@ the host app" and "status, bridge, push" (2026-12-11):
   trial). In the trial app: the primary color and the Badge radius taken
   in, the next push updated 66 objects, and `diff` found no edit left in
   the file.
-- `sync` goes both ways in one run (Matt's "--sync", 2026-12-13; the
-  plan note's `--sync`): capture, the file's review, then the designer's
+- `sync` goes both ways in one run (2026-12-13): capture, the file's review, then the designer's
   edits into the app as `pull --apply`, captured again when it took any,
   then a push, so the file is left with nothing waiting. A value both
   sides changed since the last push stops it before anything is written,
@@ -209,19 +206,18 @@ the host app" and "status, bridge, push" (2026-12-11):
   it in and pushed, and `diff` found nothing left. Its MCP tool is
   `figma_sync` (below).
 - The same commands are poetry-agent MCP tools when the bundle holds both
-  gems (Matt's "The bridge as MCP tools", 2026-12-12): `figma_status`,
+  gems (2026-12-12): `figma_status`,
   `figma_push`, `figma_diff`, `figma_pull`, `figma_capture`, `figma_sync`
   (`Poetry::Figma::Tools`, registered by `poetry/figma/mcp`, which
   poetry-agent's `MCP::EXTENSIONS` names). They answer with the command
   line's text; a refusal is a tool error with its suggestions. Every one
   is open world (Figma is outside the app). `figma_push` starts `bin/poetry
   figma push` in the background (a Ruby of its own, `-rbundler/setup`,
-  the app's Gemfile) and answers at once ("Start, then poll"): its pid and
+  the app's Gemfile) and answers at once: its pid and
   start in `job.json`, its answer in `job.result.json`, which
   `figma_status` reads (runs, is done, failed, or stopped with no answer,
-  pointing at `job.log`); `figma_sync` starts `sync` the same way (Matt's
-  "sync as an MCP tool", 2026-12-13), and one job waits for the other.
-  `figma_pull` takes `apply` ("Allow apply"); it and `figma_sync` write
+  pointing at `job.log`); `figma_sync` starts `sync` the same way (2026-12-13), and one job waits for the other.
+  `figma_pull` takes `apply`; it and `figma_sync` write
   the app's files, marked destructive. Tried through the trial app's MCP
   server: the five listed after poetry-agent's own, `figma_status`
   answered, and a dry-run push of Badge started, ran and was read back.
@@ -230,7 +226,7 @@ the host app" and "status, bridge, push" (2026-12-11):
   record kept one digest of them all. The record now keeps each variable's
   values by id, merged over the last push's as components are, and a push
   sets only the ones it carries whose values differ, named in a dry run
-  (`changed_variables`; Matt's "Fix the partial-push variables",
+  (`changed_variables`,
   2026-12-13). The library a pull and a capture read keeps every
   collection's variables the same way (`PlanDiff.collections`): it had
   taken a partial push's collections whole, losing the sizes of the
@@ -243,7 +239,7 @@ the host app" and "status, bridge, push" (2026-12-11):
   only previews use), and starts Poetry's controllers from the app's
   importmap (`HostPage`). In the trial host (a copy of a fresh Rails 8.1
   app with Poetry by path) Button's and Badge's 201 pictures matched the
-  research capture's, all but the destructive Badge, which the app's own
+  test host's capture, all but the destructive Badge, which the app's own
   copy of Poetry's theme draws solid (its install predates the pale one):
   the capture shows what the app shows.
 - It runs in the app's test environment unless `RAILS_ENV` says
@@ -251,8 +247,8 @@ the host app" and "status, bridge, push" (2026-12-11):
   s against 4 (a reload check before each request, a log line for each
   render, templates annotated with their file); host mode turns those off
   too. Button and Badge: 452 s in development, 240 s in test, 107 s in
-  poetry-ui's test host. Then (Matt's "Faster Chrome in the app",
-  2026-12-13) two finds. In an app every preview had rendered inside the
+  poetry-ui's test host. Then (2026-12-13) two
+  finds. In an app every preview had rendered inside the
   app's own layout (its `<main class="container ...">` around every cell):
   ViewComponent reads a default preview layout of `false` as none set, so
   host mode tells each preview class `layout(false)`; that was a third of
@@ -269,11 +265,13 @@ the host app" and "status, bridge, push" (2026-12-11):
   Button and Badge pushed with `--dry-run` from the trial app: 147 s, the
   plan unchanged. The app's elements still cost about 45% more each than the
   test host's (its own CSS: a universal `* *` rule among others).
-- The gem ships `script/library/`, `script/screens/` and the built plugin (`plugin/dist/`,
-  ignored by git, added to the gemspec's files): build the plugin before
-  a release.
-- A first push, into a new file (tried live on 2026-12-11, Matt's "I open
-  a new file"): its first command marks the file, and from then on the
+- The gem ships `script/library/`, `script/screens/`, the plugin's
+  manifest and the built plugin (`plugin/dist/`, ignored by git, added to
+  the gemspec's files); the plugin's sources and build tools stay out. The
+  release builds the plugin from nothing into every build
+  (`Releaser::Plugin` in tools/releaser, after `npm ci --ignore-scripts` in
+  `plugin/`) and refuses a gem that does not carry it.
+- A first push, into a new file (tried live on 2026-12-11): its first command marks the file, and from then on the
   plugin answers to the mark, not to the file with no library, so the
   rest of the push reached nothing. `first_apply` sends the variables,
   text styles and icons alone, waits for the bridge to list the mark,
@@ -285,12 +283,11 @@ the host app" and "status, bridge, push" (2026-12-11):
   "" and the bridge keeps both, so a first push wants the plugin closed
   in every other unmarked file. Button and Badge pushed from the trial
   app: 201 variants made, Figma's pictures 1.17% from the app's (median),
-  as the research's default light file is.
+  as the default light library's file is.
 
 ## The designer's panel
 
-The plugin's panel is the designer's way in (Matt's "Designer's way in",
-2026-12-12): Review (Check for changes, Send to developer, Copy review),
+The plugin's panel is the designer's way in (2026-12-12): Review (Check for changes, Send to developer, Copy review),
 then three actions.
 
 - **Sync library** applies a library plan, **Import screen** a screen
@@ -311,8 +308,8 @@ then three actions.
   the panel unchanged (`POETRY_ERB_WRITER`, build.mjs), run by Ruby
   compiled to WebAssembly (the main thread has none; the panel does). The
   runtime (`@ruby/3.4-wasm-wasi` 2.10.1's `ruby.wasm`, 16.7 MB, 3 to 5 MB
-  as served) comes from jsDelivr the first time (Matt's "CDN on first
-  use"; the manifest allows that one domain) and is kept by the browser;
+  as served) comes from jsDelivr the first time (the manifest allows that one
+  domain) and is kept by the browser;
   the glue (`@ruby/wasm-wasi`) is bundled. A file holds no plan, so each
   apply leaves on every component what the writer reads of it
   (`erbRecord`: its code hints and each slot's layout, shared plugin data
@@ -331,8 +328,7 @@ then three actions.
 ## Figma behaviors measured here (2026-11-28, Starter plan)
 
 - `networkAccess.allowedDomains` rejects IP addresses; list `http://localhost:4141`.
-- Ruby runs in the plugin's panel (Matt's "Spike Ruby in the panel",
-  2026-12-12). The plugin's main thread has no WebAssembly; the panel, a
+- Ruby runs in the plugin's panel (2026-12-12). The plugin's main thread has no WebAssembly; the panel, a
   browser frame, has it. ruby.wasm (the Ruby project's build, MIT:
   `@ruby/3.4-wasm-wasi` and `@ruby/wasm-wasi` 2.10.1, Ruby 3.4.1) ran the
   ERB writer, `lib/poetry/figma/erb.rb` unchanged, in the trial file's
@@ -342,9 +338,8 @@ then three actions.
   (4.9 MB gzipped, 3.1 MB with brotli) and has no `json`: the panel hands
   Ruby its data as literal source (single-quoted strings). With the
   standard library it is 30.6 MB (9.0 MB gzipped). In Node both builds
-  wrote the pricing screen's ERB as native Ruby does. The spike's
-  scripts are in the research folder (`rubywasm-spike/`); its panel hook
-  was trial code, never committed.
+  wrote the pricing screen's ERB as native Ruby does. The trial's
+  scripts and its panel hook were never committed.
 - A paint bound to a color variable takes the variable's alpha when first
   assigned; assign again with the opacity to keep it (`setPaints` in apply.ts).
   It is drawn at the paint's opacity, never the variable's alpha, so the
@@ -451,8 +446,7 @@ then three actions.
   line wraps there, and then gives it the least width that holds it, to
   a hundredth (`oneLineWidth`; "Control", 56.36 in Chrome, holds from
   56.375). Figma's natural width, rounded up to a whole pixel, pushed
-  Date Field's "/ yyyy" most of a pixel right (Matt's "Least width",
-  2026-12-11). Whether a text wraps at a width is read by resizing it
+  Date Field's "/ yyyy" most of a pixel right (2026-12-11). Whether a text wraps at a width is read by resizing it
   in NONE and switching to HEIGHT: within HEIGHT a second resize leaves
   the height as it was set (a 40 px "Control" read one line).
 - A box declared to fit its content (`w-fit`, or `max-content` /
@@ -485,8 +479,8 @@ then three actions.
   width on the CSS pixel (106.14 at 106), so a hugging button whose label
   ends in a fraction under a half is drawn a pixel wider: Mira's filled
   Buttons, 36 of 45 such labels two device pixels wider, none of 14 with
-  a half or more. Measured in every file (`edge_reach.rb` in the research
-  tools), 56 to 93 pictures have Figma's right edge 1 to 4 device pixels
+  a half or more. Measured in every file (a one-off script, not
+  kept), 56 to 93 pictures have Figma's right edge 1 to 4 device pixels
   further right (Sera 11 to 13), mostly Buttons, then closed Sheet and
   Drawer triggers, date and time fields, Bubble, Stat, Breadcrumb; were
   every pixel at those edges right, a file's median would drop 0 to 0.17
@@ -579,15 +573,15 @@ then three actions.
   what the last build changed (kept in the instance's `at` plugin data).
   Screens use it too: where a component draws content outside its
   properties that its main has layers for, the page places an instance
-  with `at` instead of layers (robosite's pager on all three pages; their
+  with `at` instead of layers (a host app's pager on all three pages; their
   tables, with more rows than Table's main, and the avatar in the account
   menu's trigger stay layers). A held component also takes the page's
-  `textLooks` and `textFills` (robosite's pager labels in bold capitals).
+  `textLooks` and `textFills` (that pager's labels in bold capitals).
   An instance on a page also takes the page's corner radius where it differs
-  from its main's (robosite's status badges are pills on a page, square in
+  from its main's (a host app's status badges are pills on a page, square in
   its theme, whose radius is zero), with the fills, strokes and shadow it
   already took.
-  An image where a main draws an icon (robosite's account menu: an icon
+  An image where a main draws an icon (a host app's account menu: an icon
   Button holding an avatar `<img>`) fills the icon's box as an override, at
   the page's size and corners, its icon hidden by place (`name` null: a swap
   renames it). The image takes the box's own size (16 px where Chrome draws
@@ -595,10 +589,10 @@ then three actions.
   account menu's trigger: `resize` is ignored even with FIXED sizing, a
   minimum size is ignored, and padding came out erratic (12 px a side gave
   40 px, 4 px gave 16). Making Button's icon box FIXED in its main does not
-  help either (tried in robosite's file, 2026-12-02: a lone instance's box
+  help either (tried in that app's file, 2026-12-02: a lone instance's box
   and the held trigger's both stayed 16 px after `resize(24, 24)`). A screen counts an image as content its instance must carry,
   and a held component (a menu's trigger) passes its `at` on. With it the
-  account menu became an instance: robosite's pages keep nothing as layers.
+  account menu became an instance: that app's pages keep nothing as layers.
 - Figma draws a shadow's spread (a focus ring: a 3 px spread, no blur) only
   on a frame that clips its content and has a fill: measured on the
   Popover's focused input, neither alone draws it. A frame with a spread
@@ -622,9 +616,9 @@ then three actions.
   component's call ran, and nothing was rebuilt (2026-12-01).
 - A screen's plan uses the library's icons as they are drawn and only adds
   the ones the file lacks, as it does variables and text styles. A page
-  draws an icon at its own size (robosite's Organizations drew its check at
+  draws an icon at its own size (a host app's page drew its check at
   16px, the library at 14px); redrawing it on every screens apply turned
-  every check and chevron in robosite's library black, and the 12px chevron
+  every check and chevron in that app's library black, and the 12px chevron
   shrank Select's. A screen instance is resized from the library's drawing.
 - Figma reloads a development plugin's code only when the plugin is launched;
   send the applier with `--code` to iterate without a relaunch.
@@ -715,7 +709,7 @@ own markup stays outside (Fieldset's legend and hint). A page captured
 without the marks fills the slot with the root's children of those parts
 (all of them when the content had no named parts), as one frame laid out
 as the page lays them out: as loose children they took the main's gap,
-and robosite's 50-row tables lost the half pixel between header and body
+and a host app's 50-row tables lost the half pixel between header and body
 (every row 1 px high at 2x, the pages 1.2 to 1.5 points worse). Re-parsing the block
 to mark its elements was tried first and is wrong: an HTML5 fragment
 drops a table's sections, which are not allowed loose, and Data Table's
@@ -776,7 +770,7 @@ every text it named (`@text_styles[name] ||=`): in every file the menus'
 and Command's shortcuts, `tracking-widest`, were drawn with none, and in
 Sera's two 55 texts in 19 components with another's (its tags 0.6 px a
 letter wider, so they wrapped; Marker, Timeline, Progress, Meter, Tabs).
-About 370 texts in all (`letter_probe.rb` in the research tools records
+About 370 texts in all (a one-off probe recorded
 them from a recompile). A spaced style is renamed, so its variants
 rebuild even where the spacing was right (Sera's 240 Buttons, which did
 not move), and a style no text names any more stayed in the file, unused
@@ -792,14 +786,14 @@ worse.
 By 2026-12-11 those unused styles were 13 of 57 in default light and 27
 of 58 in Sera light. A library's apply now deletes a style Poetry made
 (it carries Poetry's id) that its plan no longer names, once no layer in
-the file uses it (`removeLeftoverStyles`, `leftoverStyle` in styles.ts;
-Matt's "The two open faults"). A designer's own style carries no id and
+the file uses it (`removeLeftoverStyles`, `leftoverStyle` in
+styles.ts). A designer's own style carries no id and
 is never deleted, nor is an old Poetry style a layer still uses (a
 screen drawn with an older plan). Applied to all 19 the same day: 111
 styles deleted, none the plans name.
 
 Capitals carry their case in their style (`…/uppercase`, `textCase` in
-the plan; Matt's "Case in the style", 2026-12-11), which the reverse
+the plan; 2026-12-11), which the reverse
 writer gives back as `uppercase`. Figma unlinks a text from its style
 when its case is set (`styleText`), so 353 of the 881 texts in each Sera
 file were drawn with their style's values and linked to none, and their
@@ -815,7 +809,7 @@ stays 0.86. Sera dark the same: 16 styles deleted, Fieldset 3.65 to 2.96,
 Data Table 1.02 to 1.00, Context Menu 1.92 to 1.94, the median 1.30.
 
 Monospace text (`font-mono`, `ui-monospace` first in its stack) is drawn
-in Menlo (`MONO`, Matt's pick, 2026-12-10) and its style is named with
+in Menlo (`MONO`, 2026-12-10) and its style is named with
 `font-mono` last (`text-sm/regular/leading-relaxed/font-mono`), which the
 reverse writer gives back as a class. Chrome draws `ui-monospace` in SF
 Mono on a Mac, which Figma cannot load; Menlo, third in the stack and on
@@ -836,7 +830,7 @@ readings changed, not Chrome's pictures: a capture of only the components
 that draw monospace text (Code Block, Markdown, Questionnaire, Trace,
 Typeset) writes a facts.json of those alone, so it went to a folder of
 its own and was merged into each file's readings
-(`mono_merge.rb` in the research tools). Clipboard Text's value, an
+(by a one-off script). Clipboard Text's value, an
 input in `font-mono`, moved to Menlo with them. With the glyphs right,
 Code Block's lines showed 12 px right of Chrome's (the `pre`'s padding
 kept under their bleed, see `reach`), worse than before (6.53 to 6.99%)
@@ -849,8 +843,8 @@ Block 6.01-6.77% to 1.92-2.45, Clipboard Text 2.97-6.91 to 0.32-4.21,
 Markdown about half a point better, Trace 0.34-0.54, Typeset 0.06-0.07;
 Questionnaire, whose 500 weight Menlo lacks, moved 0.01 either way.
 
-A paragraph's runs keep their look within its one text (Matt's picks for
-Typeset and Markdown, 2026-12-10): a line under or through a run is drawn
+A paragraph's runs keep their look within its one text (Typeset and
+Markdown, 2026-12-10): a line under or through a run is drawn
 on it, with its color, offset and thickness (`decoration`, a range's
 `decoration` and `underline`; an element's line reaches all it holds, a
 link's code too), and an italic run has a style of its own, named with
@@ -872,13 +866,12 @@ a table's figures (Chrome's tabular, Figma's proportional, a fifth of
 what Markdown and Typeset differ by), and glyph drawing. In all 19
 files, no conflicts: Markdown 2.79-3.43% to 2.18-2.89, Typeset 2.37-2.86
 to 2.07-2.56, and Citation, in the two files where it moved (default
-light, robosite light), focus 15.85 to 10.74 and 11.69 to 7.85, default
+light and a host app's light library), focus 15.85 to 10.74 and 11.69 to 7.85, default
 and hover 6.28 to 5.99. Date Field and Date Time Field lost 0.22 to 0.60
 in 15 files: their "dd" no longer wraps, but at Figma's width, wider than
 Chrome's, it pushes "/ yyyy" about a pixel right.
 
-A line under a text can come from the element around it (Matt's pick
-"Link underlines", 2026-12-11): a link Button sets `hover:underline` on
+A line under a text can come from the element around it (2026-12-11): a link Button sets `hover:underline` on
 the button, and its label is a span of its own, computed `none`. CSS
 carries a line to the in-flow content of the box that sets it, not into
 an inline block or a box out of the flow, and so does the compiler
@@ -910,7 +903,7 @@ Card on hover 4.03 to 3.53; with the least width, Date Field 1.21 and
 Questionnaire, studied on 2026-12-11: about 10.8k device pixels differ in
 each picture. About two-thirds is glyph drawing, and the A/B badges are
 SF Mono Medium in Chrome but Menlo in Figma; neither can be fixed. Two
-fixes came out of it (Matt's picks "Input text 1 px low" and "Tabular
+fixes came out of it ("Input text 1 px low" and "Tabular
 figures as spacing").
 
 - Chrome draws a single-line input's text lower than Figma's centred
@@ -942,8 +935,8 @@ Markdown 2.25 to 1.99, Popover, Fieldset and Input Group about 0.35
 better. Trace was 0.02 worse: its "0.4s" now has Chrome's gaps between
 glyphs, but the whole run was already half a CSS pixel right of Chrome's.
 
-That half pixel is Figma's rounding (looked into at Matt's pick "Look
-into Trace first", 2026-12-11). Figma rounds a text that hugs its width
+That half pixel is Figma's rounding (looked into on
+2026-12-11). Figma rounds a text that hugs its width
 up to a whole pixel and pushes what follows it in its row by the rest:
 "Ran git status --short", 142.25 px in Chrome, is 143 in Figma.
 
@@ -954,8 +947,8 @@ up to a whole pixel and pushes what follows it in its row by the rest:
 - So where Chrome's width is less than half a pixel past a whole one,
   `hug_widths` draws the character before the last that much closer,
   plus `HUG_MARGIN` (0.06). The text still hugs and grows when edited.
-- It skips a Button's label (Matt declined fixing those), a row spread
-  end to end, and a row that wraps (Matt's "Rows that don't wrap"):
+- It skips a Button's label (left as it is, by decision), a row spread
+  end to end, and a row that wraps:
   Meter's value is not placed by its label's width, and only the label
   moved.
 - It does not take where Figma's own width runs past Chrome's by more
@@ -965,7 +958,7 @@ In default light: Dropdown Menu 2.79 to 2.22, Breadcrumb 10.01 to 9.92,
 Context Menu 1.72 to 1.65. Trace is 0.02 worse again (1.34 to 1.36):
 its "0.4s" sits 1 device px left of Chrome's where it was 1 px right,
 because a leading tabular figure cannot take the half of its spacing
-that falls before it (Matt's "Roll out as is").
+that falls before it (rolled out as is).
 
 The same trial found Meter's and Progress's value drawn against their
 label (x 102 and 132), 317 and 288 px left of Chrome's. An auto margin
@@ -979,7 +972,7 @@ spreads the row. In default light: Meter 2.26 to 1.03, Progress 2.54 to
 and Trace (1.32 to 1.36) is worse.
 
 In all 19 files, against the pictures from before the round (with the
-two fixes above, Matt's "Roll the fixes out", 2026-12-11): 739 pictures
+two fixes above, 2026-12-11): 739 pictures
 better, 54 worse. Link's underlined pictures 10.65-13.04% to 6.49-8.98,
 Input 2.41-5.04 to 0.72-3.59, Autocomplete 1.6 to 2.2 points better,
 Stat 6.23-6.41 to 3.87-4.04, a link Button's underlined pictures 1.4 to
@@ -1024,7 +1017,7 @@ to 219 icons a file are drawn so, nearly all in Buttons, and each
 shape's stroke weight is now set from its master's times the scale
 (`scaleStrokes`, in a build and in an update alike, so applying again
 gives the same). The plan does not change, so the variants holding such
-icons were marked stale (`stale_icons.rb` in the research tools). In all
+icons were marked stale (by a one-off script). In all
 19 files 810 pictures better, the medians 0.10 to 1.13 lower (Mira light
 2.60 to 1.47, Mira dark 2.94 to 1.88, Nova dark 2.33 to 1.70), Lyra's
 Breadcrumb 0.1 worse. Select was held back: rebuilt today its trigger, a
@@ -1156,7 +1149,7 @@ across a column but held in from its sides by its margins sits in a
 frame named "margin" whose padding is those margins, the child still
 filling it (`wrap_side_margins`): Figma has no margin. Command's search
 field is 4 px in from the top and both sides in every theme but default
-and robosite, and Trace's tree line 7 px in from the left; Command had
+and a host app's, and Trace's tree line 7 px in from the left; Command had
 sat 4 px high with its field 8 px too wide. Vega light: Command 3.00
 to 0.70%, its disabled 2.87 to 0.59%, Combobox open 5.06 to 1.51%
 (2026-12-07). Chrome sizes an input by its font, not its line height
@@ -1219,15 +1212,66 @@ A command whose caller got a 504 is dropped by the bridge, never handed to
 a plugin later; a late result is dropped too. Found the hard way
 (2026-11-30): a round's tab switch failed and left the plugin closed, the
 next commands queued, and the plugin opened in another tab an hour later
-ran them all there (setup slices renamed the spike file's page, marked it
-for robosite and added styles and icons). The same week a page round, run
-without switching tabs, applied robosite's pages into the default light
-file and marked it robosite·light, after which the robosite library itself
-went there. The applier now refuses a plan whose library is not the file's
+ran them all there (setup slices renamed the first trial file's page,
+marked it for a host app's library and added styles and icons). The same
+week a page round, run without switching tabs, applied that app's pages
+into the default light file and marked it with the app's library, after
+which the app's library itself went there. The applier now refuses a plan whose library is not the file's
 mark (`libraryRefusal` in plugin/src/files.ts); an unmarked file that
 already holds a Poetry library takes one only with `--adopt`. A script
 moving tabs checks `figma_tab`'s exit status and stops when it fails.
 
+## From a checkout
+
+The gem's own rig, from this repository; poetry-ui's test host stands in
+for an app. `bin/poetry figma` runs the same scripts inside an app
+(`--host`).
+
+```bash
+# Build the plugin (npm ci in plugin/ first) and start the bridge on a folder
+bundle exec rake plugin
+exe/poetry-figma bridge --dir tmp/library
+
+# A library: every component through a theme, read in Chrome, compiled
+cd ../poetry-ui && bundle exec ruby ../poetry-figma/script/library/capture.rb [--theme vega] [--mode dark]
+cd ../poetry-figma && exe/poetry-figma send apply tmp/library/plan.json --code
+exe/poetry-figma send export tmp/library/figma
+exe/poetry-figma parity tmp/library/chrome tmp/library/figma
+
+# A host's own design: its overrides after the theme, a library file named apart
+cd ../poetry-ui && bundle exec ruby ../poetry-figma/script/library/capture.rb \
+  --overrides path/to/app/app/assets/tailwind/poetry/design-overrides.css --name orders --out ../poetry-figma/tmp/app
+
+# Tokens back: the file's edits as a token file, merged onto the host's overrides
+exe/poetry-figma send pull-tokens tmp/figma-tokens.json --host path/to/app
+# then, in the app: bin/rails "poetry:figma:import[tmp/figma-tokens.json]"
+
+# Component edits back, as proposals; a review file from the panel, without Figma
+exe/poetry-figma send pull-components tmp/edits --plan tmp/library/plan.json
+exe/poetry-figma review tmp/figma-review-20261129-212045.json --host path/to/app --plan tmp/library/plan.json
+
+# Screens: a Poetry block at a breakpoint, or a page of a running app (inside the app)
+cd ../poetry-ui && bundle exec ruby ../poetry-figma/script/screens/capture.rb pricing --width 1440
+cd path/to/app && bin/rails runner path/to/poetry-figma/script/screens/capture_page.rb /orders --name orders \
+  [--user someone@example.com] [--width 1440] [--scheme dark] [--library plan.json]
+exe/poetry-figma send apply tmp/screens/pricing-1440/plan.json --code
+exe/poetry-figma send export-screens tmp/screens/figma
+
+# A designed frame back to ERB
+exe/poetry-figma send read-design "Pricing · 1440" tmp/pricing.json
+exe/poetry-figma erb tmp/pricing.json tmp/library/plan.json > tmp/pricing.html.erb
+```
+
+`script/spike/` is the first rig, five components through the default
+theme into `tmp/spike/` (`capture.rb`; `render_erb.rb` renders an emitted
+view back through Chrome); it never ships.
+`exe/poetry-figma` with no arguments lists every `send` command. A page's
+capture needs `cuprite` in the host's bundle and its Tailwind build (a page
+whose stylesheet defines no Poetry tokens is refused); `--user` signs in
+through Warden's test mode in a Devise app, or a session row and its
+signed `session_id` cookie on Rails' authentication generator.
+
 ## Gates
 
-`bundle exec rake` (tests + RuboCop) and `bundle exec rake plugin:test`.
+`bundle exec rake` (tests + RuboCop) and `bundle exec rake plugin:test`;
+CI runs both (its ruby and javascript jobs).

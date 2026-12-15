@@ -7,19 +7,17 @@ require_relative "cli"
 
 module Poetry
   module Figma
-    # The Figma tools of poetry-agent's MCP server (Matt's "The bridge as MCP
-    # tools", 2026-12-12): what `bin/poetry figma` does, for an agent, answered
-    # with the command line's own text. `poetry/figma/mcp` registers them when
-    # the bundle holds both gems.
+    # The Figma tools of poetry-agent's MCP server (2026-12-12): what
+    # `bin/poetry figma` does, for an agent, answered with the command line's
+    # own text. `poetry/figma/mcp` registers them when the bundle holds both
+    # gems.
     #
     # A push takes minutes, longer than some clients wait for a tool, so
     # figma_push starts it in the background and answers at once, and
-    # figma_status says when it is done and what it did (Matt's "Start, then
-    # poll"); figma_sync, a capture or two and a push, runs the same way
-    # (Matt's "sync as an MCP tool", 2026-12-13), one job at a time.
-    # figma_pull takes the proposals into the app when asked (Matt's "Allow
-    # apply"), and figma_sync takes the edits in: the two tools that write the
-    # app's files.
+    # figma_status says when it is done and what it did; figma_sync, a
+    # capture or two and a push, runs the same way (2026-12-13), one job at a
+    # time. figma_pull takes the proposals into the app when asked, and
+    # figma_sync takes the edits in: the two tools that write the app's files.
     module Tools
       # Figma is outside the app, so every tool is open world. These read.
       LOOKS = { "readOnlyHint" => true, "destructiveHint" => false, "idempotentHint" => true,

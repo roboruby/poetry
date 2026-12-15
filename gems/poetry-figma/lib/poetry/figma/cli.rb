@@ -11,7 +11,7 @@ require "rbconfig"
 module Poetry
   module Figma
     # What poetry-figma adds to `bin/poetry`: the app's library in Figma
-    # (Matt's "status, bridge, push", 2026-12-11).
+    # (2026-12-11).
     #
     # - `status` reads the bridge: whether it runs, the files the plugin is
     #   open in and the library each holds, and the app's last push.
@@ -23,19 +23,17 @@ module Poetry
     #   `--dry-run` captures and compiles, and names what would change against
     #   the last push without touching Figma.
     # - `diff` reads the designer's edits in the library's file (the plugin's
-    #   Review panel) and writes nothing to the app (Matt's "pull, capture,
-    #   diff", 2026-12-12).
+    #   Review panel) and writes nothing to the app (2026-12-12).
     # - `pull` turns them into proposals under tmp/poetry-figma/: the token
     #   file for `poetry:figma:import`, the component overrides, their
     #   declarations and the change requests. The app changes only when the
-    #   developer takes them; `--apply` takes them (Matt's "Take a pull into
-    #   the app", 2026-12-12): the token edits through poetry:figma:import,
-    #   the overrides as the app's figma-overrides.css, declared in
-    #   config/poetry_components.yml.
-    # - `sync` goes both ways in one run (Matt's "--sync", 2026-12-13): the
-    #   designer's edits into the app, then the library, with them, into the
-    #   file. A value both sides changed since the last push stops it before
-    #   anything is written, named; it is never settled here.
+    #   developer takes them; `--apply` takes them (2026-12-12): the token
+    #   edits through poetry:figma:import, the overrides as the app's
+    #   figma-overrides.css, declared in config/poetry_components.yml.
+    # - `sync` goes both ways in one run (2026-12-13): the designer's edits
+    #   into the app, then the library, with them, into the file. A value
+    #   both sides changed since the last push stops it before anything is
+    #   written, named; it is never settled here.
     # - `capture <path>` reads a page of the running app, signed in as
     #   `--user` when it needs one, and places it on the file's Screens page
     #   as instances of the library.

@@ -1367,7 +1367,7 @@ async function buildFrame(spec: FrameSpec, parent: Parent, ctx: Context, path: s
     frame.setSharedPluginData(NS, "slot", spec.slot)
     ctx.slotKeys.push([Object.keys(holder.componentPropertyDefinitions).find((k) => !before.has(k)), spec.slot])
   } else {
-    if (spec.slot) ctx.report.warnings.push(`${spec.name}: slots are built only on a single component in this spike`)
+    if (spec.slot) ctx.report.warnings.push(`${spec.name}: slots are built only on a single component`)
     frame = figma.createFrame()
     parent.appendChild(frame)
   }
@@ -1532,7 +1532,7 @@ async function styleText(text: TextNode, spec: TextSpec, parent: Parent, ctx: Co
     if (style) await text.setRangeTextStyleIdAsync(range.start, range.end, style.id)
     if (range.fills) text.setRangeFills(range.start, range.end, paints(range.fills, ctx))
     if (range.decoration) decorateRange(text, range, ctx)
-    // After its style, which sets a spacing of its own: an inline box's padding (Matt's "Space only").
+    // After its style, which sets a spacing of its own: an inline box's padding (as letter spacing).
     if (range.letterSpacing !== undefined) {
       text.setRangeLetterSpacing(range.start, range.end, { unit: "PIXELS", value: range.letterSpacing })
     }

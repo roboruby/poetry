@@ -274,8 +274,8 @@
 
   // A run set in tabular figures, which Figma cannot set: each digit's index and how much wider Chrome draws it
   // than in the font's own figures (a "1" in Inter's tabular figures is wider than its own), measured once per
-  // font on a probe, ten of a digit at a time. The compiler makes it up with letter spacing (Matt's pick
-  // "Tabular figures as spacing", 2026-12-11).
+  // font on a probe, ten of a digit at a time. The compiler makes it up with letter spacing
+  // (2026-12-11).
   const FIGURES = new Map();
   function figures(cs, text) {
     const numeric = cs.fontVariantNumeric || "normal";

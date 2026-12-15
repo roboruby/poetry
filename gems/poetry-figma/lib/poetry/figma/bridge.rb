@@ -252,7 +252,7 @@ module Poetry
             end
             # Queued while no plugin was polling and given up on since: the next
             # plugin to open would run it in whatever file that is (setup slices
-            # of a robosite apply landed in another file that way).
+            # of a host app's apply landed in another file that way).
             return command unless @lock.synchronize { @abandoned.delete(command["id"]) }
 
             say "dropped #{command["id"]}: its caller stopped waiting"
@@ -332,7 +332,7 @@ module Poetry
         json(200, "ok" => true)
       end
 
-      # The plans a designer's panel can take from here (Matt's "Designer's way in", 2026-12-12): each library
+      # The plans a designer's panel can take from here (2026-12-12): each library
       # an app pushed (`bin/poetry figma push` leaves <library>.plan.json, with `bin/poetry figma bridge` serving
       # its tmp/poetry-figma/) and each screen it captured (screens/<name>/plan.json).
       def plans

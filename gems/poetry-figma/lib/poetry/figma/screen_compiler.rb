@@ -255,7 +255,7 @@ module Poetry
           none = key == "strokeWeights" ? { "t" => 0, "r" => 0, "b" => 0, "l" => 0 } : []
           out[key] = look[key] || none if differs?(look[key], tree[key])
         end
-        # Its corners where the page rounds them its own way (robosite's status badges as pills on a square theme).
+        # Its corners where the page rounds them its own way (an app's status badges as pills on a square theme).
         if differs?(look["radius"], tree["radius"])
           found["radius"] = look["radius"] || { "tl" => 0, "tr" => 0, "br" => 0, "bl" => 0 }
           found["radiusVars"] = look["radiusVars"] if look["radiusVars"]

@@ -1,6 +1,6 @@
-// Export selection (Matt's "Designer's way in", 2026-12-12): a frame designed in Figma, written as `poetry_*` ERB
+// Export selection (2026-12-12): a frame designed in Figma, written as `poetry_*` ERB
 // in the plugin's panel by Poetry's own ERB writer (lib/poetry/figma/erb.rb, unchanged), which runs there as
-// Ruby compiled to WebAssembly (Matt's "Spike Ruby in the panel", then "CDN on first use"). The plugin's main
+// Ruby compiled to WebAssembly (downloaded on first use). The plugin's main
 // thread has no WebAssembly; its panel, a browser frame, has.
 //
 // The writer takes a plan. A file has no plan in it, so each apply leaves on every component what the writer
