@@ -69,6 +69,11 @@ jobs:
       - name: Configure RubyGems credentials (trusted publishing)
         if: github.event_name == 'release'
         uses: rubygems/configure-rubygems-credentials@c6ca7f4bac0e29c9bde8eeae0a0a986b27efa05f # v2.2.0
+        with:
+          # The RubyGems.org account that owns a gem first pushed through a
+          # pending trusted publisher (its immutable ID); rubygems.org refuses
+          # a first push that does not name it. Gems already published ignore it.
+          owner: "51102"
       - name: Push every gem, then wait until each one installs
         if: github.event_name == 'release'
         run: bundle exec rake push
