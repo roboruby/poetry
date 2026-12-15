@@ -152,11 +152,13 @@ CODE
       <p>
         Poetry's agent surface is a standard stdio MCP server
         (<code>bundle exec poetry-agent</code>, from the poetry-agent gem): boot-free, on the official <code>mcp</code> gem.
-        Its thirteen tools teach an agent the catalog and gate its work, and
-        none edits your app: twelve read its committed files, and
-        <code>screenshot</code> saves a picture of a page to the system's
-        temporary folder. A gem in the same bundle can add tools of its own
-        after Poetry's, and each says in its hints whether it writes. Call
+        Poetry's own thirteen tools teach an agent the catalog and gate its
+        work. They describe or verify and none edits your app: twelve read
+        its committed files, and <code>screenshot</code> saves a picture of
+        a page to the system's temporary folder. A gem in the same bundle
+        adds its tools after Poetry's: poetry-figma adds six, and two of
+        them (<code>figma_pull</code>, <code>figma_sync</code>) write your
+        app's files. Each tool says in its hints whether it writes. Call
         <code>compose</code> first, build from primitives, run
         <code>check</code> last, and take a PASS verdict rather than an eyeball.
       </p>
@@ -194,9 +196,8 @@ CODE
     <%= poetry_code_block(code: connected_source, language: "shell", label: "List the servers") %>
     <%= poetry_typeset(preset: "docs", class: "max-w-2xl") do %>
       <p>
-        A connected Poetry server lists its thirteen tools,
-        <code>compose</code> first, and after them any a gem in the bundle
-        adds.
+        A connected Poetry server lists thirteen tools (nineteen with
+        poetry-figma), <code>compose</code> first.
       </p>
     <% end %>
   </section>
