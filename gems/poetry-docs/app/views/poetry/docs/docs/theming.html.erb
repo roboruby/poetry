@@ -6,7 +6,18 @@
   <% end %>
 <% end %>
 <%
-  # Heredocs live inside ONE scriptlet tag, never inside an output tag.
+  # Heredocs live inside ONE scriptlet tag, never inside an output tag. ERB
+  # delimiters are assembled by interpolation so none appear literally inside
+  # a heredoc.
+  o = "<" + "%"
+  eo = "<" + "%="
+  ce = "%" + ">"
+  color_scheme_toggle_source = <<~CODE
+    #{eo} poetry_button(variant: :ghost, size: :icon, label: "Toggle dark mode",
+                      data: { controller: "color-scheme", action: "color-scheme#toggle" }) do #{ce}
+      #{eo} poetry_icon(name: :"sun-moon") #{ce}
+    #{o} end #{ce}
+  CODE
   install_theme_source = <<~CODE
     bin/rails g poetry:install --charts --theme vega
     # app/assets/tailwind/poetry/style-default.css  <- vega's bytes land here
@@ -125,6 +136,35 @@
         wins. A value declared on <code>:root</code> alone also applies in
         dark mode; declare a <code>.dark</code> value beside it when the two
         should differ.
+      </p>
+    <% end %>
+  </section>
+
+  <section class="flex flex-col gap-4">
+    <%= poetry_typeset(preset: "docs", class: "max-w-2xl") do %>
+      <h2 id="status-colors">Status colors as text</h2>
+      <p>
+        <code>--success</code>, <code>--warning</code> and <code>--info</code>
+        are fills and tints. In light mode they are too light to read as
+        text, so each has a text-safe companion:
+        <code>--success-strong</code>, <code>--warning-strong</code> and
+        <code>--info-strong</code>, the role at 0.85 of its lightness in
+        light mode and the role itself in dark. The companion is derived
+        from the role, so a theme or an override that sets
+        <code>--success</code> gets a matching <code>--success-strong</code>
+        without naming it. The contrast gate holds each companion to AA on
+        the page, on <code>--muted</code> and on its role's own tint, in
+        both modes.
+      </p>
+      <p>
+        <code>text-success</code>, <code>text-warning</code> and
+        <code>text-info</code> paint the companion, while
+        <code>bg-</code>, <code>border-</code> and <code>ring-</code> keep
+        the role; <code>text-success-strong</code> and its siblings are
+        utilities of their own. For status text, in a template or in a
+        theme's rules, write the plain class and never restate the
+        darkening. An app that wrote <code>text-success</code> before
+        0.2.0 reads the darker shade in light mode from then on.
       </p>
     <% end %>
   </section>
@@ -346,10 +386,15 @@
         the OS live, including mid-session switches. Because the class lives
         on <code>&lt;html&gt;</code>, Turbo visits and back-button restores
         keep the mode with no re-application. The script also installs a
-        switch API; wire any control to it:
+        switch API, and a control reaches it through a Stimulus action of
+        your own. A component refuses an inline handler such as
+        <code>onclick:</code> (the <%= link_to "Stimulus guide", stimulus_path(anchor: "inline-scripts") %>
+        says why), so the toggle is a button wired to a one-action
+        controller whose <code>toggle</code> calls
+        <code>Poetry.colorScheme.toggle()</code>:
       </p>
     <% end %>
-    <%= poetry_code_block(code: theming_guide_snippets[:color_scheme_toggle], language: "erb", label: "A toggle control") %>
+    <%= poetry_code_block(code: color_scheme_toggle_source, language: "erb", label: "A toggle control") %>
     <%= poetry_typeset(preset: "docs", class: "max-w-2xl") do %>
       <p>
         <code>Poetry.colorScheme.current()</code> reads the active mode,
