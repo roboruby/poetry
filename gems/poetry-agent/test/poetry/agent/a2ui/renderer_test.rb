@@ -428,6 +428,27 @@ class RendererTest < Minitest::Test
                  renderer.warnings
   end
 
+  # A v0.9 TextField's validationRegexp goes through the dialect, as a
+  # regex check's pattern does: the browser searches as the check does,
+  # and never meets a pattern the dialect or its safety check refuses.
+  def test_a_v0_9_validation_regexp_becomes_the_dialects_native_pattern
+    session = A2UI::Session.new
+    create = { "surfaceId" => "zip", "catalogId" => A2UI::Catalogs::Basic::V0_9_IDS.first }
+    field = ->(id, regexp) { { "id" => id, "component" => "TextField", "label" => id, "validationRegexp" => regexp } }
+    session.apply_all([{ "version" => "v0.9", "createSurface" => create },
+                       { "version" => "v0.9", "updateComponents" => { "surfaceId" => "zip", "components" => [
+                         { "id" => "root", "component" => "Column", "children" => %w[code risky] },
+                         field.call("code", "[0-9]{5}"), field.call("risky", "(a+)+$")
+                       ] } }])
+    html, = render(session.surface("zip"))
+    searched = Regexp.escape('pattern="[\s\S]*(?:\d{5})[\s\S]*"')
+
+    assert_match(Regexp.new("<input id=\"a2ui-zip-code\" #{searched}"), html,
+                 "the dialect's native form, and text may stand on either side of a match, as the check searches")
+    assert_match(/<input id="a2ui-zip-risky"(?![^>]*pattern=)[^>]*>/, html, "a refused pattern is not handed on")
+    assert_equal 1, html.scan("pattern=").size
+  end
+
   def test_accessibility_attributes_reach_the_element
     surface = basic_surface([{ "id" => "root", "component" => "Row", "children" => [],
                                "@accessibility" => { "label" => "Totals", "description" => "Updated live",

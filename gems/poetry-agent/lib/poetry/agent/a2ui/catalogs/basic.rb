@@ -407,7 +407,8 @@ module Poetry
             placeholder = renderer.text(component["placeholder"], scope)
             attributes[:placeholder] = placeholder unless placeholder.empty?
             attributes.merge!(check_attributes(component, renderer.surface.dialect))
-            attributes[:pattern] ||= component["validationRegexp"] if component["validationRegexp"].is_a?(String)
+            native = validation_pattern(component["validationRegexp"])
+            attributes[:pattern] ||= native if native
             error = renderer.error_for(component, scope)
             attributes[:invalid] = true if error
             keyed(component, scope, renderer, attributes)
@@ -568,6 +569,15 @@ module Poetry
           def rules(component, dialect)
             list = dialect.envelope(component, "checks")
             list.is_a?(Array) ? list : nil
+          end
+
+          # A v0.9 TextField's validationRegexp as the input's native
+          # pattern, the way a regex check's is written: a pattern the
+          # dialect or its safety check refuses gives none, and the one it
+          # accepts lets anything stand around a match, as the check
+          # searches (RegexSubset.native).
+          def validation_pattern(regexp)
+            RegexSubset.native(regexp) if regexp.is_a?(String)
           end
 
           # The checks the browser can enforce as constraint attributes.
