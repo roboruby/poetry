@@ -1,0 +1,15 @@
+<%# What the date keywords take, which the Calendar page says in full. %>
+<section class="flex flex-col gap-3">
+  <h2 class="text-lg font-medium" id="dates-in">The dates it takes</h2>
+  <p class="max-w-2xl text-muted-foreground">
+    <code class="text-foreground">value:</code>, <code class="text-foreground">month:</code>,
+    <code class="text-foreground">min:</code>, <code class="text-foreground">max:</code> and
+    <code class="text-foreground">today:</code> take dates as the Calendar's keywords do: a Date, a
+    Time, a DateTime or a date string, with nil or a blank string for none, and in
+    <code class="text-foreground">mode: :range</code> a Range, an Array of two dates or a
+    <code class="text-foreground">{ start:, end: }</code> hash.
+    <code class="text-foreground">form.date_picker</code> passes the attribute's value as it is.
+    Without <code class="text-foreground">today:</code> the calendar marks the reader's local date
+    (<%= link_to "The dates it takes", component_path("calendar", anchor: "dates-in"), class: "text-foreground underline underline-offset-4" %>).
+  </p>
+</section>

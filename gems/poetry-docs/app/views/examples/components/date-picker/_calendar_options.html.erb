@@ -1,0 +1,8 @@
+<%# The Calendar's own options pass through the picker as they are, in
+    both modes: fixed_weeks: false draws only the weeks the month needs,
+    weekday_format: :narrow draws one-letter weekdays, outside_days:
+    :disabled takes the neighbouring months' days out of reach, and
+    heading_level: and today: reach it too. %>
+<%= poetry_date_picker(name: "starts_on", label: "Start date",
+                       value: "2026-06-12", month: "2026-06-01", today: "2026-06-15",
+                       fixed_weeks: false, weekday_format: :narrow, outside_days: :disabled) %>

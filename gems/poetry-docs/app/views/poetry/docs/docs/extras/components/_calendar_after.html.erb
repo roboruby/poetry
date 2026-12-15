@@ -1,0 +1,51 @@
+<%# The date-valued keywords are constructor arguments, not options, so
+    the API table below does not list them: what they take, and how the
+    marked day is chosen, is said here. %>
+<%
+  # Heredocs live inside ONE scriptlet tag. A literal ERB closer would end
+  # this scriptlet early, so ERB samples interpolate it as #{e}; a literal opener would nest an ERB tag under Herb, so they interpolate it as #{o}.
+  e = "%" + ">"
+  o = "<" + "%"
+  form_source = <<~CODE
+    #{o}# a daterange column arrives as Date...Date, marked through the day before its end #{e}
+    #{o}= form.calendar :stay, mode: :range #{e}
+    #{o}= form.date_picker :due_on #{e}
+  CODE
+%>
+<section class="flex flex-col gap-3">
+  <h2 class="text-lg font-medium" id="dates-in">The dates it takes</h2>
+  <p class="max-w-2xl text-muted-foreground">
+    <code class="text-foreground">selected:</code>, <code class="text-foreground">month:</code>,
+    <code class="text-foreground">min:</code>, <code class="text-foreground">max:</code> and
+    <code class="text-foreground">today:</code> each take a Date, a Time, a DateTime or a date
+    string such as <code class="text-foreground">"2026-06-12"</code>. A Time or a DateTime counts
+    as its day, and nil or a blank string means no date, as Rails reads an empty date field.
+    Without <code class="text-foreground">month:</code> the calendar opens on the selected day's
+    month, or on today's. <code class="text-foreground">min:</code> and
+    <code class="text-foreground">max:</code> bound the days that can be picked, and the month
+    arrows turn <code class="text-foreground">aria-disabled</code> when no day is left that way.
+  </p>
+  <p class="max-w-2xl text-muted-foreground">
+    In <code class="text-foreground">mode: :range</code>, <code class="text-foreground">selected:</code>
+    takes a Range, an Array of two dates or a <code class="text-foreground">{ start:, end: }</code>
+    hash. A Range is read by its begin and its end. One that leaves its end out
+    (<code class="text-foreground">...</code>, as Rails reads a Postgres
+    <code class="text-foreground">daterange</code>) ends the day before, unless the end falls
+    inside its day, so a stay that ends at noon still reaches that day. A Range with no end, or a
+    single date, starts the span; a value with an end and no start shows no day chosen.
+  </p>
+  <p class="max-w-2xl text-muted-foreground">
+    <code class="text-foreground">form.calendar</code> and
+    <code class="text-foreground">form.date_picker</code> pass the attribute's value as it is, so
+    a Date, a DateTime, a blank string or a Range attribute selects what it holds.
+  </p>
+  <%= poetry_code_block(code: form_source, language: "erb", label: "From the model") %>
+  <h2 class="text-lg font-medium" id="today">Today</h2>
+  <p class="max-w-2xl text-muted-foreground">
+    Without <code class="text-foreground">today:</code> the server marks
+    <code class="text-foreground">Date.current</code>, today in the app's time zone, and the browser
+    moves the mark to its own local date when the two differ, so a reader west of your servers
+    late in the evening is not shown tomorrow. Pass <code class="text-foreground">today:</code> to
+    pin the marked day on both sides; the examples above pin it so they look the same every day.
+  </p>
+</section>
