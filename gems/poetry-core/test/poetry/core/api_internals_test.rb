@@ -41,12 +41,16 @@ module Poetry
       def test_scan_reads_the_tag_above_a_node_across_blank_lines_and_only_there
         Dir.mktmpdir do |dir|
           FileUtils.mkdir_p(File.join(dir, "lib"))
-          File.write(File.join(dir, "lib/kit.rb"), <<~RUBY)
+          # One blank line, so the walk up from Gap crosses that line and no other.
+          File.write(File.join(dir, "lib/gap.rb"), <<~RUBY)
             module Kit
               # @api private
 
               class Gap; end
-
+            end
+          RUBY
+          File.write(File.join(dir, "lib/kit.rb"), <<~RUBY)
+            module Kit
               class Inside
                 # @api private
               end
