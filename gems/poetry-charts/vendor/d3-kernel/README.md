@@ -2,7 +2,7 @@
 
 The DOM-free geometry kernel poetry-charts' live tier computes with,
 bundled into the committed `app/javascript/poetry/charts/d3.js` (ESM,
-~26 KB gzip) behind the host-remappable `@poetry/charts/d3` importmap pin.
+~30 KB gzip) behind the host-remappable `@poetry/charts/d3` importmap pin.
 It is an implementation detail of live mode, not a public d3 distribution
 (no poetry-d3 gem unless raw-d3 demand appears — the remappable pin
 keeps that extraction non-breaking).

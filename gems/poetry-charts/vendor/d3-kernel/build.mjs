@@ -32,7 +32,7 @@ const banner = `/*!
  *   d3-array ${versions["d3-array"]}, d3-scale ${versions["d3-scale"]}, d3-shape ${versions["d3-shape"]},
  *   d3-interpolate ${versions["d3-interpolate"]}, d3-format ${versions["d3-format"]},
  *   d3-time ${versions["d3-time"]}, d3-time-format ${versions["d3-time-format"]}
- *     - Copyright 2010-2023 Mike Bostock, ISC license (https://github.com/d3)
+ *     - Copyright 2010-2026 Mike Bostock, ISC license (https://github.com/d3)
  *   decimal.js-light ${versions["decimal.js-light"]}
  *     - Copyright Michael Mclaughlin, MIT license
  *   getNiceTickValues from recharts v3.9.2 (verbatim)

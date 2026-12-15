@@ -16,6 +16,7 @@
 - The committed component registry carries each component's `content` fact (poetry-core 0.2.0): whether it renders its content block.
 - The released gem serves its JavaScript minified, as poetry-core does, from `dist/javascript` with a source map beside each file. The vendored d3 kernel ships as it was built.
 - The animated chart families use the `entrance_animation` behavior for their frame's motion controller, from poetry-charts' own behavior namespace. The rendered HTML is unchanged.
+- The vendored d3 kernel that live and fit charts lay out with is built from the d3 modules' latest patch releases: d3-array 3.2.5, d3-format 3.1.3, d3-interpolate 3.0.2, d3-scale 4.0.3, d3-shape 3.2.1, d3-time 3.1.1 and d3-time-format 4.1.1. Charts draw as before: the geometry fixtures the kernel and the Ruby engine are tested against come out of the new modules byte for byte the same. The kernel is about 30 KB gzipped, up from 26, because each module now ships as one file and the build can leave less of it out.
 
 ### Fixed
 
