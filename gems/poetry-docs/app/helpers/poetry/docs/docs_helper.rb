@@ -3,7 +3,7 @@ module Poetry
     module DocsHelper
       # An example section: title + Preview/Code tabs inside a Card. The
       # preview renders the partial; the code tab shows ITS OWN source (the
-      # shadcn model - what you see is exactly what you'd write).
+      # reader sees exactly what they would write).
       def docs_example(section, slug, name)
         partial = "examples/#{section}/#{slug}/#{name}"
         source = Poetry::Docs.root.join("app/views/examples/#{section}/#{slug}/_#{name}.html.erb").read

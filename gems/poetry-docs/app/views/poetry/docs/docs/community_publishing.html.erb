@@ -42,6 +42,20 @@
       "meta": { "version": "1.2.0" }
     }
   CODE
+  credit_source = <<~CODE
+    "meta": {
+      "version": "1.2.0",
+      "source": {
+        "registry": "@lumen",
+        "item": "price-grid",
+        "url": "https://lumen.dev/r/price-grid.json",
+        "repository": "https://github.com/lumen-labs/ui",
+        "license": "MIT",
+        "copyright": "Copyright (c) 2025 Lumen Labs",
+        "notice": "<the license text>"
+      }
+    }
+  CODE
   helper_source = <<~CODE
     module Acme
       module PricingTable
@@ -111,6 +125,20 @@
         Every item this site serves is such a document: read one at
         <code>/r/&lt;name&gt;.json</code>.
       </p>
+      <h2 id="crediting-an-origin">Crediting an origin</h2>
+      <p>
+        An item adapted from someone else's code names its origin in
+        <code>meta.source</code>: the registry and item it came from, the
+        item's address, the repository, the license, the copyright line, and
+        the license text as <code>notice</code>. An item that bundles several
+        libraries lists each one under <code>meta.sources</code> instead. The
+        install records every origin in the app's components manifest (the
+        license text left out) and adds each license, with its text, to the
+        app's <code>THIRD_PARTY_NOTICES.md</code>, once per item.
+      </p>
+    <% end %>
+    <%= poetry_code_block(code: credit_source, language: "json", label: "An item's credit") %>
+    <%= poetry_typeset(preset: "docs", class: "max-w-3xl") do %>
       <h2 id="names-and-helpers">Names and helpers</h2>
       <p>
         Keep your items under a module and a folder of your own;

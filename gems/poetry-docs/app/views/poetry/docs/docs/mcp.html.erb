@@ -72,7 +72,8 @@
         poetry-figma adds six, which makes nineteen, and two of them,
         <code>figma_pull</code> (with <code>apply</code>) and
         <code>figma_sync</code>, write your app's files. They are served by
-        the local server your editor starts, never over the HTTP mount below.
+        the local server your editor starts, never over the HTTP mount below
+        (the <%= link_to "Figma guide", figma_path %> covers them).
       </p>
     <% end %>
     <%= poetry_code_block(code: serve_source, language: "shell", label: "Run") %>
@@ -224,7 +225,9 @@
         second transport, with the twelve catalog tools:
         <code>screenshot</code> and the tools another gem adds stay on the
         local server your editor starts (<code>bin/poetry mcp</code>), so
-        nothing the mount serves writes. It refuses foreign origins unless
+        nothing the mount serves writes. A call to one of them over the mount
+        answers <code>Tool not found</code>, and the guidance the mount sends
+        says which tools it leaves out. It refuses foreign origins unless
         <code>allowed_origins:</code> names them; the Host header stays your
         app's to validate. A remote client
         cannot read your app's files, so the server the mount builds sends the

@@ -1,0 +1,50 @@
+<%# An app's own icon set: the vendor-time sanitizer and the registration,
+    which the API table below cannot show (they are poetry-core's, not the
+    component's options). %>
+<%
+  # Heredocs live inside ONE scriptlet tag.
+  vendor_source = <<~CODE
+    # lib/tasks/icons.rake - run when you vendor the files, never at render
+    task "icons:vendor" do
+      Dir["vendor/brand-icons/*.svg"].each do |file|
+        File.write("app/assets/icons/brand/\#{File.basename(file)}",
+                   Poetry::Core::Icons::Vendor.inner_markup(File.read(file), current_color: true))
+      end
+    end
+  CODE
+  register_source = <<~CODE
+    # config/initializers/poetry.rb
+    Poetry::Core::Icons.register(:brand,
+      Poetry::Core::Icons::FileSet.new(
+        dir: Rails.root.join("app/assets/icons/brand"),
+        svg_attributes: { "width" => "24", "height" => "24", "viewBox" => "0 0 24 24", "fill" => "currentColor" }
+      ))
+
+    # in a view: poetry_icon(name: :logo, library: :brand)
+    # or the app's default set: Poetry::Core::Config.current.icon_library = :brand
+  CODE
+%>
+<section class="flex flex-col gap-3">
+  <h2 class="text-lg font-medium" id="your-own-set">Your own icon set</h2>
+  <p class="max-w-2xl text-muted-foreground">
+    The icon sets Poetry ships are gems, and an app can register a set of its own the same way:
+    a folder with one file per icon, named as the icon is called
+    (<code class="text-foreground">logo.svg</code> for <code class="text-foreground">:logo</code>).
+    The Icon component renders a set's markup as it is, so each file must be made safe once,
+    when you vendor it. <code class="text-foreground">Poetry::Core::Icons::Vendor.inner_markup</code>
+    is the step the icon gems use: it keeps the markup inside the
+    <code class="text-foreground">&lt;svg&gt;</code>, removes scripts, event handlers and links to
+    other documents, and with <code class="text-foreground">current_color: true</code> paints the
+    icon in the text color.
+  </p>
+  <%= poetry_code_block(code: vendor_source, language: "ruby", label: "Vendoring the files") %>
+  <p class="max-w-2xl text-muted-foreground">
+    Then register the folder under a key of your own. A
+    <code class="text-foreground">FileSet</code> draws with Lucide's stroke attributes unless
+    <code class="text-foreground">svg_attributes:</code> names the set's own, and it also takes
+    <code class="text-foreground">aliases:</code> (an old name that still renders),
+    <code class="text-foreground">tags:</code> (the words a search by meaning reads) and
+    <code class="text-foreground">attribution:</code> (a credit the license asks every copy to carry).
+  </p>
+  <%= poetry_code_block(code: register_source, language: "ruby", label: "Registering the set") %>
+</section>

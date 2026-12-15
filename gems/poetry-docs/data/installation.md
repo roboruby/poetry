@@ -196,3 +196,9 @@ Every Poetry gem pins its siblings to its own version: a gem left out of the
 `bundle update` keeps the whole family on the old version. Gem-owned code
 upgrades with the update; the re-run refreshes what is vendored into the app.
 `bin/rails g poetry:diff` reports where your copy-ins stand.
+
+From 0.2.0 a helper refuses an inline script it is handed: an `on…` keyword
+that is not one of its options (`onclick:`) and a `javascript:` address raise
+in development and test. `bin/rails poetry:check` reports each one written in a
+template as `inline-script`; move it to a Stimulus action, or pass your app's
+own script in `trusted_attributes:` (the Stimulus guide, /stimulus#inline-scripts).

@@ -123,7 +123,7 @@ module Poetry
         "poetry-simple_form" => {
           "title" => "poetry-simple_form",
           "description" => "The simple_form adapter: activate! plus the input classes that map " \
-                           "simple_form types onto poetry fields.",
+                           "simple_form types onto Poetry fields.",
           "pins" => %w[Poetry::SimpleForm]
         },
         "poetry-extract" => {

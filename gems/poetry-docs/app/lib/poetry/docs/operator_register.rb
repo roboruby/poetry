@@ -132,7 +132,7 @@ module Poetry
         end
 
         def default_line
-          "poetry docs chrome: sidebar navigation on the left, search/command palette " \
+          "Poetry docs chrome: sidebar navigation on the left, search/command palette " \
             "in the header, theme and style switchers top right."
         end
       end

@@ -371,6 +371,16 @@
         hook, the agents' text), each with the line that fixes it.
       </p>
       <p>
+        From 0.2.0 a helper refuses an inline script it is handed: an
+        <code>on…</code> keyword that is not one of its options
+        (<code>onclick:</code>) and a <code>javascript:</code> address raise
+        in development and test. <code>bin/rails poetry:check</code> reports
+        each one written in a template as <code>inline-script</code>; move it
+        to a Stimulus action, or pass your app's own script in
+        <code>trusted_attributes:</code> (the
+        <%= link_to "Stimulus guide", stimulus_path(anchor: "inline-scripts") %>).
+      </p>
+      <p>
         The install also holds your own suite to the check. It writes one
         test, <code>test/poetry_check_test.rb</code> (a spec in an RSpec
         app), that fails when a template has a check error, and where the

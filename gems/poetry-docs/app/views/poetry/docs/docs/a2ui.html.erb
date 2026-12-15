@@ -227,7 +227,9 @@
         list); Card, Tabs, and Button are the components of the same name, Modal
         is a Dialog, TextField is a Field with an Input or Textarea (a v0.9
         TextField's <code>validationRegexp</code> becomes the input's
-        <code>pattern</code>), CheckBox, Slider, and DateTimeInput are the bound
+        <code>pattern</code> through the regex dialect below, so a pattern the
+        dialect refuses gives the input no <code>pattern</code>), CheckBox,
+        Slider, and DateTimeInput are the bound
         controls, ChoicePicker is a radio group, a checkbox list, chips, or a
         Combobox when filterable, Divider is a Separator, and Image, Icon, Video,
         and AudioPlayer render natively.
@@ -534,7 +536,11 @@
         refusal names the protocol's token (<code>UNSUPPORTED_SYNTAX</code>,
         <code>PATTERN_TOO_LONG</code>, <code>NESTED_QUANTIFIER</code>,
         <code>OVERLAPPING_ALTERNATION</code> or <code>ADJACENT_OVERLAP</code>).
-        The browser's copy applies the same dialect and the same check. A boolean
+        The browser's copy applies the same dialect and the same check. A v0.9
+        TextField's <code>validationRegexp</code> goes through it too, on its way
+        to the input's <code>pattern</code>: a refused pattern renders no
+        <code>pattern</code>, and an accepted one is written so the browser
+        searches the value as the check does. A boolean
         argument (<code>and</code>, <code>or</code>, <code>not</code>, a check's
         condition) reads by the protocol's coercion, alike in every version: a
         ValidationResult as its verdict, the string <code>"true"</code> in any
