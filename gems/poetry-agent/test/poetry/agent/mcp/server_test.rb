@@ -352,6 +352,15 @@ module Poetry
         assert_includes text, "- delete"
       end
 
+      # Lucide renames icons and keeps the old names as aliases: an agent
+      # that asks by a name it learned before is answered with the icon
+      # that name renders now (arrow-down-az is arrow-down-a-z).
+      def test_the_bundled_server_finds_a_lucide_icon_by_the_name_it_had_before
+        server = MCP::Bundled.server(app_root: Dir.mktmpdir)
+
+        assert_match(/^- arrow-down-a-z\b/, call_on(server, "find_icon", "query" => "arrow-down-az", "limit" => 1))
+      end
+
       # A gem the bundle holds adds tools of its own (poetry-figma's Figma tools): listed after the server's own,
       # answered through its block, and an error it raises answered as a tool error.
       def test_a_tool_another_gem_adds_is_listed_and_answers

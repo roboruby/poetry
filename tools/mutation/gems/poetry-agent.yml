@@ -15,7 +15,7 @@ guarded:
 floor:
   files: 6
   mutants: 564
-  ignores: 9
+  ignores: 11
 
 # Mutants left alone, each with the reason. Two kinds: a mutant a test does
 # kill, in a process of its own that a change made in this process does not
@@ -62,3 +62,17 @@ ignore:
     reason: >-
       cli/check.rb, own_component_error?: nil and false are the same answer
       where it is asked (one `if`).
+  - id: 83c0751ab388
+    reason: >-
+      a2ui/catalogs/basic.rb, render_text_field sets the input's pattern only when
+      the validationRegexp gives one. Without the guard a TextField with none
+      sets pattern: nil, and Poetry::Ui::Input and Textarea hand their html
+      attributes to the tag helpers, which leave out an attribute whose value is
+      nil, so the field renders the same.
+  - id: ae3fd15f143a
+    reason: >-
+      mcp/bundled.rb, assemble composes instructions only when poetry/ui loads.
+      In this gem's tests it always loads, and without poetry-ui in the bundle
+      Instructions.for answers nil by itself (its section requires poetry-ui's
+      generators/poetry/agents_section and answers nil on the LoadError), so
+      asking it without the ui test gives the same nil.
