@@ -17,6 +17,7 @@ gem "poetry-core", **sibling.call("poetry-core")
 # registers them), so the tests load poetry-agent to read them there.
 gem "poetry-agent", **sibling.call("poetry-agent")
 
+gem "bundler-audit", require: false
 gem "irb"
 gem "minitest", "~> 6.1"
 gem "rake", "~> 13.0"

@@ -54,6 +54,7 @@ jobs:
           - { name: poetry-extract, dir: gems/poetry-extract }
           - { name: poetry-ui, dir: gems/poetry-ui, npm: gems/poetry-core }
           - { name: poetry-agent, dir: gems/poetry-agent }
+          - { name: poetry-figma, dir: gems/poetry-figma }
           - { name: poetry-simple_form, dir: gems/poetry-simple_form }
           - { name: poetry-docs, dir: gems/poetry-docs }
           - { name: poetry-jumpstart_pro, dir: gems/poetry-jumpstart_pro }
@@ -93,6 +94,8 @@ jobs:
       - name: Run the default task
         run: bundle exec rake
 
+  # typecheck: the suite is TypeScript, checked before it runs (the Figma
+  # plugin, built into poetry-figma at release).
   javascript:
     name: JavaScript (${{ matrix.gem.name }})
     runs-on: ubuntu-latest
@@ -106,6 +109,7 @@ jobs:
           - { name: poetry-motion, dir: gems/poetry-motion }
           - { name: poetry-island, dir: gems/poetry-island }
           - { name: poetry-agent, dir: gems/poetry-agent }
+          - { name: poetry-figma, dir: gems/poetry-figma/plugin, typecheck: true }
     defaults:
       run:
         working-directory: ${{ matrix.gem.dir }}
@@ -119,6 +123,8 @@ jobs:
           cache: npm
           cache-dependency-path: ${{ matrix.gem.dir }}/package-lock.json
       - run: npm ci
+      - if: matrix.gem.typecheck
+        run: npm run typecheck
       - run: npm test
 
   herb:
@@ -348,6 +354,7 @@ jobs:
           - { name: poetry-extract, dir: gems/poetry-extract }
           - { name: poetry-ui, dir: gems/poetry-ui }
           - { name: poetry-agent, dir: gems/poetry-agent }
+          - { name: poetry-figma, dir: gems/poetry-figma }
           - { name: poetry-simple_form, dir: gems/poetry-simple_form }
           - { name: poetry-docs, dir: gems/poetry-docs }
           - { name: poetry-jumpstart_pro, dir: gems/poetry-jumpstart_pro }
@@ -428,6 +435,9 @@ jobs:
           node-version: "26"
       - name: Install the minifier (esbuild, pinned by its lockfile, no install scripts)
         working-directory: tools/minifier
+        run: npm ci --ignore-scripts
+      - name: Install the Figma plugin's build (pinned by its lockfile, no install scripts)
+        working-directory: gems/poetry-figma/plugin
         run: npm ci --ignore-scripts
       - name: Releaser tests
         run: bundle exec rake test

@@ -53,7 +53,10 @@ jobs:
       - name: Install the minifier (esbuild, pinned by its lockfile, no install scripts)
         working-directory: tools/minifier
         run: npm ci --ignore-scripts
-      - name: Build every gem from the tag's commit time, their JavaScript minified
+      - name: Install the Figma plugin's build (pinned by its lockfile, no install scripts)
+        working-directory: gems/poetry-figma/plugin
+        run: npm ci --ignore-scripts
+      - name: Build every gem from the tag's commit time, their JavaScript minified and the Figma plugin built
         run: bundle exec rake build checksums
       - name: Build again and compare, byte for byte
         run: bundle exec rake reproducible
