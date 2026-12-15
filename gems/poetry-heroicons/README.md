@@ -4,6 +4,8 @@
 **vendored at a pinned upstream commit and sanitized at vendor time**.
 Render time never parses, never sanitizes, never touches the network.
 
+Documentation: https://poetryui.com/icons/heroicons
+
 ```ruby
 # Gemfile
 gem "poetry-heroicons"
@@ -19,8 +21,9 @@ under its own library key:
 | `:heroicons_mini` | mini, solid at 20px | 324 |
 | `:heroicons_micro` | micro, solid at 16px | 316 |
 
-Name the library per icon, or make one the default with
-`config.icon_library`:
+Name the library per icon, or make one the default in
+`config/initializers/poetry.rb` with
+`Poetry::Core::Config.current.icon_library = :heroicons`:
 
 ```erb
 <%= poetry_icon(name: :home, library: :heroicons) %>

@@ -1,6 +1,6 @@
 # poetry-docs
 
-The documentation of the **poetry** family, poetryui.com, as a mountable
+The documentation of the **Poetry** family, poetryui.com, as a mountable
 Rails engine under `gems/poetry-docs` in the family's repository. It consumes
 the gems from the tree beside it exactly the way a real host does, and holds
 the component and chart galleries, the guides, the live demos and the
@@ -67,7 +67,7 @@ bundle exec rake poetry_docs:css      # after a change that affects scanned clas
 bundle exec rake poetry_docs:refresh  # skills, API reference, search index, stylesheet
 ```
 
-One bundle, one family: the Gemfile takes the poetry gems from the tree by
+One bundle, one family: the Gemfile takes the Poetry gems from the tree by
 path, so the docs always describe the code beside them and nothing is
 pinned. CI runs the default chain on that bundle, so every push proves the
 tree installs and renders, and the reference-data job checks that

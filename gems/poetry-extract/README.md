@@ -1,9 +1,11 @@
 # poetry-extract
 
 Domain in, theme out. The optional design-extraction gem for
-[poetry](https://github.com/roboruby/poetry): point it at a public website and get back a
-DESIGN.md document plus deterministic design tokens, ready for poetry's
+[Poetry](https://github.com/roboruby/poetry): point it at a public website and get back a
+DESIGN.md document plus deterministic design tokens, ready for Poetry's
 AA-gated theme importer.
+
+Documentation: https://poetryui.com/libraries/extract
 
 ```bash
 bin/rails "poetry:design:extract[stripe.com]"
@@ -34,7 +36,7 @@ The fetch step calls [context.dev](https://context.dev) (`CONTEXT_DEV_API_KEY`) 
    inputs, same bytes, every run. This is a parity-gated port of agentcn's
    `derive-tokens` (MIT — see THIRD_PARTY_NOTICES.md).
 4. **Handoff** — nothing touches your theme. The printed
-   `poetry:design:import` invocation runs poetry's existing importer,
+   `poetry:design:import` invocation runs Poetry's existing importer,
    which drops any swatch failing WCAG AA.
 
 ## License

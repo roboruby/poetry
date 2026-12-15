@@ -4,6 +4,8 @@
 **vendored at a pinned upstream commit and sanitized at vendor time**.
 Render time never parses, never sanitizes, never touches the network.
 
+Documentation: https://poetryui.com/icons/tabler
+
 ```ruby
 # Gemfile
 gem "poetry-tabler"
@@ -17,8 +19,9 @@ under its own library key:
 | `:tabler` | outline, Lucide's 24-unit 2px stroke | 5,184 |
 | `:tabler_filled` | filled | 1,054 |
 
-Name the library per icon, or make one the default with
-`config.icon_library`:
+Name the library per icon, or make one the default in
+`config/initializers/poetry.rb` with
+`Poetry::Core::Config.current.icon_library = :tabler`:
 
 ```erb
 <%= poetry_icon(name: :"brand-github", library: :tabler) %>

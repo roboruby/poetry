@@ -10,7 +10,7 @@ This is the umbrella gem. One line installs the library proper: the engine, the 
 
 This repository holds the whole family. Each gem keeps its own bundle, tests and gates, and resolves its siblings from the tree beside it.
 
-- `gems/` — poetry-core, poetry-lucide, poetry-charts, poetry-motion, poetry-island, poetry-extract, poetry-ui, poetry-agent, poetry-simple_form, poetry-jumpstart_pro and seven more icon sets, one directory each, and poetry-docs, the poetryui.com documentation as an engine that documents and tests the family from the tree (versioned with the family, not published)
+- `gems/` — poetry-core, poetry-lucide, poetry-charts, poetry-motion, poetry-island, poetry-extract, poetry-ui, poetry-agent, poetry-simple_form, poetry-jumpstart_pro, poetry-figma and seven more icon sets, one directory each, and poetry-docs, the poetryui.com documentation as an engine that documents and tests the family from the tree (versioned with the family, not published)
 - `tools/releaser/` — the release tooling; `VERSION` at the root is the single source of truth for every gem in the family
 - this directory — the umbrella gem
 
@@ -26,9 +26,9 @@ Core also owns the design-token foundation: the semantic token set, the Tailwind
 
 ### [poetry-ui](https://github.com/roboruby/poetry/tree/main/gems/poetry-ui) — the components
 
-The component library itself: 93 components covering forms, overlays, data display, feedback, navigation, chat, and layout, built entirely on poetry-core's public DSL and exposed to views as `poetry_*` helpers. Every component is accessible by construction, themeable through the token layer, and legible to agents through the registry that the helpers, the docs, and the MCP tools all read.
+The component library itself: 94 components covering forms, overlays, data display, feedback, navigation, chat, and layout, built entirely on poetry-core's public DSL and exposed to views as `poetry_*` helpers. Every component is accessible by construction, themeable through the token layer, and legible to agents through the registry that the helpers, the docs, and the MCP tools all read.
 
-Beyond components it carries nine complete visual themes, a model-bound form builder that derives labels, hints, errors, and aria from the model (`form_with(model:, builder: Poetry::Ui::FormBuilder)`), nine vetted blocks for whole screens (app shell, top nav, page header, data index, section card, stepper, action bar, destructive panel, chat), and the agent surface: the `poetry:install` generator that writes the Claude Code skills, `bin/rails poetry:check` for verifying composed markup, and the registry served for `poetry:add`.
+Beyond components it carries nine complete visual themes, a model-bound form builder that derives labels, hints, errors, and aria from the model (`form_with(model:, builder: Poetry::Ui::FormBuilder)`), eleven vetted blocks for whole screens (app shell, top nav, page header, data index, section card, stepper, action bar, destructive panel, chat, dashboard, pricing), and the agent surface: the `poetry:install` generator that writes the Claude Code skills, `bin/rails poetry:check` for verifying composed markup, and the registry served for `poetry:add`.
 
 ### [poetry-lucide](https://github.com/roboruby/poetry/tree/main/gems/poetry-lucide) — the default icon set
 
@@ -36,9 +36,12 @@ Lucide's 1,890 icons, with its 264 renamed names kept as aliases, vendored at a 
 
 ## Installation
 
+Poetry needs Ruby 3.4 or newer, Rails 8, Tailwind CSS v4 through `tailwindcss-rails`, and Stimulus 3.2 or newer (importmap works; there is no build step).
+
 ```ruby
 # Gemfile
 gem "poetry"
+gem "poetry-agent"   # the agent surfaces: the MCP server and `bin/poetry check`
 ```
 
 ```bash
@@ -46,7 +49,9 @@ bundle install
 bin/rails generate poetry:install
 ```
 
-The generator wires the engine, the Tailwind entry point, and the importmap pins, and writes the agent skills into `.claude/skills/`. From there, `poetry_button`, `poetry_dialog`, `poetry_data_table` and the rest are available in every view.
+The generator wires the Tailwind entry point, registers the Stimulus controllers, mounts the engine, writes `bin/poetry`, and writes the agent skills into `.claude/skills/`. From there, `poetry_button`, `poetry_dialog`, `poetry_data_table` and the rest are available in every view.
+
+The umbrella does not bring poetry-agent, and the agent workflow needs it: the MCP server and the `bin/poetry` commands that read the catalog (`check` and `start` among them) come from it. Without it, the check runs as `bin/rails poetry:check`. The [installation guide](https://poetryui.com/installation) covers themes, the optional gems and upgrades.
 
 ### In Claude Code, before there is an app
 
@@ -72,13 +77,29 @@ A small Stimulus layer adds tooltips, legends, and active states by reading coor
 gem "poetry-charts"
 ```
 
+### [poetry-motion](https://github.com/roboruby/poetry/tree/main/gems/poetry-motion) — animated effects
+
+Twenty-one effects whose finished state the server renders, so a page reads right before any script runs, in print, and for a reader who asked for less motion: layout transitions, pointer effects such as the magnetic button and the tilt card, text effects, scroll-linked values, canvas effects, drag, a marquee and animated backgrounds. The animation engine loads only when an element asks for it, and one motion policy handles reduced motion and the Turbo cache for every effect. Install with `bin/rails generate poetry:install --motion`.
+
+```ruby
+gem "poetry-motion"
+```
+
+### [poetry-island](https://github.com/roboruby/poetry/tree/main/gems/poetry-island) — client islands
+
+The declared exception for state that lives on the client and changes many times a second: an editor, a map, a canvas. `poetry_island(import: "islands/map", props: { ... })` mounts a module from the importmap over a server-rendered shell, one controller handles the Turbo lifecycle, and the state leaves through a form field. With the gem in the bundle, `bin/rails generate poetry:install` registers the controller and pins `app/javascript/islands/` as `islands/*`.
+
+```ruby
+gem "poetry-island"
+```
+
 ### Icon sets beyond Lucide
 
-[poetry-tabler](https://github.com/roboruby/poetry/tree/main/gems/poetry-tabler), [poetry-hugeicons](https://github.com/roboruby/poetry/tree/main/gems/poetry-hugeicons), [poetry-phosphor](https://github.com/roboruby/poetry/tree/main/gems/poetry-phosphor), [poetry-heroicons](https://github.com/roboruby/poetry/tree/main/gems/poetry-heroicons) and [poetry-simple_icons](https://github.com/roboruby/poetry/tree/main/gems/poetry-simple_icons), [poetry-solar](https://github.com/roboruby/poetry/tree/main/gems/poetry-solar) and [poetry-blode](https://github.com/roboruby/poetry/tree/main/gems/poetry-blode) vendor seven more sets the way poetry-lucide vendors Lucide: pinned to an upstream commit, sanitized at vendor time, each style one packed file registered under its own library key. `poetry_icon(name: :house, library: :phosphor_bold)` names the style per icon, `poetry check` validates the name against that library, and Simple Icons' brand logos carry their brand colours through `Poetry::SimpleIcons.brand`. Solar's icons are 480 Design's, under CC BY 4.0: every one renders with its credit inside the svg, and the rest of Poetry keeps its own license.
+[poetry-tabler](https://github.com/roboruby/poetry/tree/main/gems/poetry-tabler), [poetry-hugeicons](https://github.com/roboruby/poetry/tree/main/gems/poetry-hugeicons), [poetry-phosphor](https://github.com/roboruby/poetry/tree/main/gems/poetry-phosphor), [poetry-heroicons](https://github.com/roboruby/poetry/tree/main/gems/poetry-heroicons), [poetry-simple_icons](https://github.com/roboruby/poetry/tree/main/gems/poetry-simple_icons), [poetry-solar](https://github.com/roboruby/poetry/tree/main/gems/poetry-solar) and [poetry-blode](https://github.com/roboruby/poetry/tree/main/gems/poetry-blode) vendor seven more sets the way poetry-lucide vendors Lucide: pinned to an upstream commit, sanitized at vendor time, each style one packed file registered under its own library key. `poetry_icon(name: :house, library: :phosphor_bold)` names the style per icon, `bin/rails poetry:check` validates the name against that library, and Simple Icons' brand logos carry their brand colors through `Poetry::SimpleIcons.brand`. Solar's icons are 480 Design's, under CC BY 4.0: every one renders with its credit inside the svg, and the rest of Poetry keeps its own license. Each set is its own gem, added with its Gemfile line alone, and has a page on poetryui.com, such as [Tabler](https://poetryui.com/icons/tabler).
 
 ### [poetry-agent](https://github.com/roboruby/poetry/tree/main/gems/poetry-agent) — the agent surfaces
 
-Every surface through which an agent reaches the component contract, projected from the same registry the other gems build. Five ship: the boot-free `poetry-agent` MCP server for coding agents (`compose`, `build_page`, `describe_component`, `check`, `get_skill`, and friends over stdio, with an HTTP mount for hosted agents); the WebMCP runtime, which registers a rendered component's declared tools with the browser's agent when a call opts in; the AG-UI relay, a Rails client of the Agent-User Interaction protocol that runs an agent and renders its events as Turbo Streams; the A2UI catalog, which projects the registry into an A2UI catalog document; and the A2UI renderer, which folds an agent's surface messages into rendered Poetry components.
+Every surface through which an agent reaches the component contract, projected from the same registry the other gems build: the boot-free `poetry-agent` MCP server for coding agents (`compose`, `build_page`, `describe_component`, `check`, `get_skill`, and friends over stdio, with an HTTP mount for hosted agents) and the `bin/poetry` commands that give the same answers from a shell (`check`, `start`, `show` and the rest); the WebMCP runtime, which registers a rendered component's declared tools with the browser's agent when a call opts in; the AG-UI relay, a Rails client of the Agent-User Interaction protocol that runs an agent and renders its events as Turbo Streams; the A2UI catalog, which projects the registry into an A2UI catalog document; the A2UI renderer, which folds an agent's surface messages into rendered Poetry components; and MCP Apps in both directions, the app's own screens inside a chat and other servers' apps inside a page.
 
 Loading the gem is the integration: it registers its controllers with poetry-core, pins its JavaScript, and adds the origin-trial middleware, which stays inert until tokens are configured. Its only runtime dependency is poetry-core.
 

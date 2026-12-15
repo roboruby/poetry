@@ -6,6 +6,8 @@ second. An editor, a canvas, a map, a 3D scene. Everything else in a Poetry
 page stays a component with a Stimulus behavior; this gem is the declared
 exception, and the markup says so.
 
+Documentation: https://poetryui.com/libraries/island
+
 ```erb
 <%= poetry_island(import: "islands/map", props: { center: [lat, lng] }, class: "h-80") do %>
   <%= image_tag "office-map.png", alt: "The office, on a map" %>

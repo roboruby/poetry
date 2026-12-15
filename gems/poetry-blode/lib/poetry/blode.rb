@@ -48,7 +48,7 @@ module Poetry
         sets.fetch(key.to_sym)
       end
 
-      # The upstream mblode/blode-icons commit the icons were vendored from (a
+      # The upstream mblode/icons commit the icons were vendored from (a
       # SHA, never a mutable tag).
       #
       # @return [String] the full commit SHA

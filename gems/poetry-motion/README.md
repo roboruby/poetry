@@ -1,7 +1,21 @@
 # poetry-motion
 
 Poetry's motion tier: opt-in animated effects for Rails, built on Poetry
-behaviors. It is in development and not released.
+behaviors.
+
+Documentation: https://poetryui.com/libraries/motion, and a page for each
+effect, such as https://poetryui.com/motion/confetti.
+
+```erb
+<%= poetry_number_ticker(value: @orders.count) %>
+<%= poetry_text_reveal("Every word arrives in order.", tag: :h2) %>
+```
+
+Twenty-one effects: layout (animated list, layout group, shared element),
+pointer (spotlight card, magnetic, dock, tilt card), text (typewriter,
+scramble, word rotate, text reveal), scroll (scroll progress, parallax),
+canvas (particles, confetti, globe), drag (draggable, swipe cards), plus the
+marquee, the number ticker and the background.
 
 The server renders every effect's finished state, so a page reads right
 before any JavaScript runs, in print, and with reduced motion. Motion is
@@ -10,9 +24,11 @@ enhancement on top.
 - **The engine loads on demand.** The framework-free `motion` API (MIT) is
   vendored as one file of about 28 KB gzipped and pinned without preload. A
   page with no motion element never fetches it; the first behavior that
-  needs it calls `loadEngine()`. The effect controllers themselves register
-  eagerly, about 6 KB gzipped together, so a press on an effect in the first
-  moments after paint reaches a live controller.
+  needs it calls `loadEngine()`. Confetti and the globe load their own small
+  canvas kernels the same way, canvas-confetti (ISC) and cobe (MIT). The
+  effect controllers themselves register eagerly, about 6 KB gzipped
+  together, so a press on an effect in the first moments after paint
+  reaches a live controller.
 - **One motion policy.** `@poetry/motion/policy` decides reduced motion
   once (the user's setting, or `data-motion="reduce"` or `"full"` on
   `<html>`), reads the motion tokens, returns animated elements to their

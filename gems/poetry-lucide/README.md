@@ -1,8 +1,10 @@
 # poetry-lucide
 
-The default poetry icon set: [Lucide](https://lucide.dev)'s 1,890 icons,
+The default Poetry icon set: [Lucide](https://lucide.dev)'s 1,890 icons,
 **vendored at a pinned upstream commit and sanitized at vendor time** —
 render time never parses, never sanitizes, never touches the network.
+
+Documentation: https://poetryui.com/icons/lucide
 
 ```ruby
 # Gemfile
@@ -29,8 +31,21 @@ did-you-mean) and renders the configured fallback in production.
 Lucide renames icons now and then (`trash-2` became `trash` in 1.57.0). The
 fetch reads each icon's upstream metadata and writes `icons/aliases.json`,
 264 old names each mapped to the current one, so an old name keeps
-rendering after an update. `poetry check` warns on an old name and suggests
-the new one; `Poetry::Lucide.aliases` returns the map.
+rendering after an update. `bin/rails poetry:check` warns on an old name
+and suggests the new one, `bin/rails poetry:rename` rewrites it, and
+`Poetry::Lucide.aliases` returns the map.
+
+## Finding an icon by meaning
+
+`icons/tags.json` (`Poetry::Lucide.tags`) holds the words Lucide files
+each icon under, so an icon can be asked for by what it should mean.
+`bin/rails "poetry:icons[delete]"`, `Poetry::Core::Icons.find("delete")`
+and the MCP server's `find_icon` tool answer with the icons that mean it,
+best answer first.
+
+Lucide draws no brand marks. When an unknown name has no close match
+(a brand such as `:github`), the error points at poetry-simple_icons:
+`poetry_icon(name: :github, library: :simple_icons)`.
 
 ## The pin
 

@@ -16,9 +16,9 @@ require "fileutils"
 module PoetryBlode
   # Downloads, sanitizes and packs the set.
   class Fetcher
-    # mblode/blode-icons blode-icons-react@1.0.0 - update deliberately, with a diff.
+    # mblode/icons (formerly mblode/blode-icons) blode-icons-react@1.0.0 - update deliberately, with a diff.
     PINNED_COMMIT = "1e52f689de238b86d5603d55f930fa5a14776733"
-    REPOSITORY = "mblode/blode-icons"
+    REPOSITORY = "mblode/icons"
 
     # Packed file, the upstream paths it takes (the capture is the
     # icon's name), and whether hardcoded colours become currentColor.
@@ -50,7 +50,7 @@ module PoetryBlode
         puts "#{file}: #{icons.size} icons"
       end
       File.write(File.join(@dest, "VENDORED_COMMIT"), "#{PINNED_COMMIT}\n")
-      puts "vendored mblode/blode-icons at #{PINNED_COMMIT[0, 12]} -> #{@dest}"
+      puts "vendored mblode/icons at #{PINNED_COMMIT[0, 12]} -> #{@dest}"
     end
 
     # An upstream file name as a Poetry icon name: lowercase kebab-case.

@@ -4,6 +4,8 @@
 **vendored at a pinned upstream commit and sanitized at vendor time**.
 Render time never parses, never sanitizes, never touches the network.
 
+Documentation: https://poetryui.com/icons/solar
+
 ```ruby
 # Gemfile
 gem "poetry-solar"
@@ -21,8 +23,9 @@ under its own library key:
 | `:solar_line_duotone` | line duotone | 1,451 |
 | `:solar_outline` | outline, filled outlines | 1,451 |
 
-Name the library per icon, or make one the default with
-`config.icon_library`:
+Name the library per icon, or make one the default in
+`config/initializers/poetry.rb` with
+`Poetry::Core::Config.current.icon_library = :solar`:
 
 ```erb
 <%= poetry_icon(name: :home, library: :solar) %>

@@ -4,6 +4,8 @@
 **vendored at a pinned upstream commit and sanitized at vendor time**.
 Render time never parses, never sanitizes, never touches the network.
 
+Documentation: https://poetryui.com/icons/blode
+
 ```ruby
 # Gemfile
 gem "poetry-blode"
@@ -17,8 +19,9 @@ under its own library key:
 | `:blode` | outline, 2px stroke | 2,139 |
 | `:blode_filled` | filled | 2,054 |
 
-Name the library per icon, or make one the default with
-`config.icon_library`:
+Name the library per icon, or make one the default in
+`config/initializers/poetry.rb` with
+`Poetry::Core::Config.current.icon_library = :blode`:
 
 ```erb
 <%= poetry_icon(name: :"chevron-down", library: :blode) %>
@@ -33,7 +36,7 @@ did-you-mean, and renders the configured fallback in production.
 
 ## The pin
 
-Icons vendor from [mblode/blode-icons](https://github.com/mblode/blode-icons) at a
+Icons vendor from [mblode/icons](https://github.com/mblode/icons) at a
 **commit SHA, never a mutable tag** (blode-icons-react@1.0.0). The SHA on disk is
 `icons/VENDORED_COMMIT`, exposed as `Poetry::Blode.vendored_commit`.
 Updating is deliberate: bump `PINNED_COMMIT` in `script/fetch_icons.rb`,

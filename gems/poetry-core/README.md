@@ -1,12 +1,14 @@
 # poetry-core
 
-The Rails engine, component DSL, and primitives that power **[poetry](https://github.com/roboruby/poetry)** — the AI-native, Rails-first component library. This gem is the *framework* layer (the engine, the `Component` base class plus the Styles/Options DSL, the Stimulus integration, the preview infrastructure). The components themselves live in `poetry-ui`.
+The Rails engine, component DSL, and primitives that power **[Poetry](https://github.com/roboruby/poetry)** — the AI-native, Rails-first component library. This gem is the *framework* layer (the engine, the `Component` base class plus the Styles/Options DSL, the Stimulus integration, the preview infrastructure). The components themselves live in `poetry-ui`.
 
 > **Status: early release.** The API is settling but not frozen; the CHANGELOG lists every breaking change.
 
+Documentation: https://poetryui.com/libraries/core
+
 ## Installation
 
-Most users should depend on the umbrella **`poetry`** gem rather than `poetry-core` directly.
+Most users should depend on the umbrella **`poetry`** gem rather than `poetry-core` directly. It needs Ruby 3.4 or newer and Rails 8.
 
 ```bash
 bundle add poetry-core
@@ -18,7 +20,7 @@ After checking out the repo, run `bin/setup` to install dependencies, then `bund
 
 ## Release
 
-Releases publish to [RubyGems.org](https://rubygems.org) via GitHub Actions OIDC **trusted publishing** (no API keys). Run `bundle exec rake "version:bump[X.Y.Z]"` (sets `Poetry::Core::VERSION` and package.json together; `rake version:verify` in the default chain fails on drift), commit, then push a `vX.Y.Z` tag — the `Release` workflow checks the tag against the version and publishes the gem.
+Poetry's gems release together, from the family repository and at one version: `VERSION` at the repository root is every gem's version, and the release tooling under `tools/releaser` stamps each `version.rb` and `package.json`, dates the changelogs, then builds, signs and publishes every gem to [RubyGems.org](https://rubygems.org) through trusted publishing (no API keys) once the GitHub release is published. This gem is never bumped or tagged on its own; `rake version:verify` in the default chain fails when its version and its package.json drift apart. The repository's AGENTS.md has the steps.
 
 ## License
 

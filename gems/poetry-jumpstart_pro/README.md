@@ -4,6 +4,8 @@ Re-skin a [Jumpstart Pro](https://jumpstartrails.com) app with
 [Poetry](https://github.com/roboruby/poetry) components: accessible,
 themeable from one design source, and agent-legible.
 
+Documentation: https://poetryui.com/libraries/jumpstart-pro
+
 > **License note.** Jumpstart Pro is commercial. This gem ships **only
 > Poetry-native recreations** of the screens (created with the Jumpstart Pro
 > author's explicit permission), never Jumpstart's source. It installs them as
