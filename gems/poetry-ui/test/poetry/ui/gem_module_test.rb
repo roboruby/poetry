@@ -74,6 +74,28 @@ module Poetry
         end
       end
 
+      # What a host's llms text and agent rules add to this gem's catalog:
+      # every other registry it publishes (poetry-charts', poetry-motion's,
+      # poetry-island's), never this gem's again, nor the app's, whose
+      # components come from its sources.
+      def test_the_other_registries_are_every_published_one_but_this_gems_and_the_apps
+        assert_empty Poetry::Ui.other_registries, "this bundle publishes poetry-ui's alone"
+        Dir.mktmpdir do |dir|
+          other = Pathname(dir)
+          other.join("config").mkpath
+          entry = { "helper" => "poetry_area_chart" }
+          other.join(Poetry::Core::Registry::RELATIVE_PATH)
+               .write(YAML.dump({ "components" => { "poetry/charts/area_chart" => entry } }))
+
+          stubbing(Poetry::Core::Registry, :roots, -> { [Poetry::Ui.root, other, Rails.root] }) do
+            registries = Poetry::Ui.other_registries
+
+            assert_equal [other], registries.map(&:source_root)
+            assert_equal ["poetry/charts/area_chart"], registries.first.entries.keys
+          end
+        end
+      end
+
       def test_an_app_that_published_no_registry_adds_nothing_to_the_usage_skill
         Dir.mktmpdir do |app|
           files = Poetry::Ui.agent_skills(app_root: app).fetch("poetry").call

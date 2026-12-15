@@ -117,6 +117,30 @@ module Poetry
         end
       end
 
+      # A host's other gem registries (poetry-charts', poetry-motion's,
+      # poetry-island's) join the catalog after the registry's own
+      # components, in the index and the full text alike; a later one wins
+      # a path two share.
+      def test_the_other_registries_components_join_the_catalog_after_the_registrys
+        with_registry do |registry|
+          gem_entry = APP_ENTRY.merge("helper" => "poetry_badge")
+          ui = FakeRegistry.new(entries: { "poetry/ui/badge" => gem_entry }, blocks: registry.blocks,
+                                source_root: registry.source_root)
+          chart = APP_ENTRY.merge("helper" => "poetry_area_chart", "agent_rules" => ["Caption every chart."])
+          charts = FakeRegistry.new(entries: { "poetry/charts/area_chart" => chart }, blocks: nil, source_root: nil)
+          later = FakeRegistry.new(entries: { "poetry/charts/area_chart" => chart.merge("description" => "Newer.") },
+                                   blocks: nil, source_root: nil)
+          text = LlmsText.new(registry: ui, others: [charts, later])
+
+          assert_operator text.index.index("- badge: `poetry_badge`"), :<,
+                          text.index.index("- area_chart: `poetry_area_chart` - Newer.")
+          assert_equal 1, text.index.scan("- area_chart:").size
+          assert_includes text.full, "## area_chart (`poetry_area_chart`)"
+          assert_includes text.full, "- RULE: Caption every chart."
+          refute_includes LlmsText.new(registry: ui).index, "area_chart", "none without other registries"
+        end
+      end
+
       PILL_ENTRY = APP_ENTRY.merge("class_name" => "Demo::Pill::Component",
                                    "bem_block" => "demo-pill").except("helper").freeze
 

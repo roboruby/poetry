@@ -217,6 +217,19 @@ module Poetry
         nil
       end
 
+      # Every other registry a booted host publishes, as committed:
+      # poetry-charts', poetry-motion's and poetry-island's, and any
+      # engine's on the DSL - the registries the AGENTS.md section counts
+      # beside this gem's. The app's own stays out: its components come
+      # from the scan of its sources ({host_registry}). The llms text a
+      # host serves and poetry:agent_rules write lists their components
+      # after this gem's.
+      #
+      # @return [Array<Poetry::Core::Registry::Committed>]
+      def other_registries
+        (Poetry::Core::Registry.roots - [root, Rails.root]).map { |other| Poetry::Core::Registry.committed(other) }
+      end
+
       # Tolerant on charts, like the AGENTS.md census: a host without the
       # gem (or with a stubbed/partial one) just drops the charts reference.
       def charts_registry

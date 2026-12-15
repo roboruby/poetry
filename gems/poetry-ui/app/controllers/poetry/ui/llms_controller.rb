@@ -22,10 +22,11 @@ module Poetry
         # The shared builder (the llms construction rule, extended): the
         # served text uses the exact registry construction the committed
         # file is generated from - helpers and blocks sections included.
-        # The app's own components ride along (their section follows the
-        # gem catalog), so an agent reading llms-full.txt sees their agent
-        # rules and helpers too.
-        Poetry::Core::LlmsText.new(registry: Poetry::Ui.registry,
+        # The host's other registries (poetry-charts', poetry-motion's,
+        # poetry-island's) join the catalog after it, and the app's own
+        # components ride along (their section follows the catalog), so an
+        # agent reading llms-full.txt sees their agent rules and helpers too.
+        Poetry::Core::LlmsText.new(registry: Poetry::Ui.registry, others: Poetry::Ui.other_registries,
                                    host_registry: Poetry::Core::HostComponents.registry(root: Rails.root))
       end
     end

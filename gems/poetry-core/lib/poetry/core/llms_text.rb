@@ -51,15 +51,19 @@ module Poetry
       TEXT
 
       # host_registry: the app's own components (HostComponents.registry),
-      # rendered as their own section after the gem catalog.
-      def initialize(registry:, host_registry: nil)
+      # rendered as their own section after the gem catalog. others: the
+      # host's other gem registries (poetry-charts', poetry-motion's,
+      # poetry-island's), whose components join the catalog after the
+      # registry's own.
+      def initialize(registry:, host_registry: nil, others: [])
         @registry = registry
         @host_registry = host_registry
+        @others = others
       end
 
       # The lean index: one line per component (+ the blocks catalog).
       def index
-        lines = @registry.entries.map do |path, entry|
+        lines = catalog.map do |path, entry|
           "- #{title(path)}: `#{helper(path, entry)}` - #{index_summary(entry)}"
         end
         "#{PREAMBLE}\n## Components\n\n#{lines.join("\n")}\n#{app_index}#{blocks_index}"
@@ -75,6 +79,13 @@ module Poetry
         end
         "\n## App components\n\nThis application's own components, on the same contract.\n\n" \
           "#{lines.join("\n")}\n"
+      end
+
+      # The catalog's components: the registry's, then each other
+      # registry's (a later one wins a path they share, as merged
+      # registries do).
+      def catalog
+        @others.reduce(@registry.entries) { |entries, other| entries.merge(other.entries) }
       end
 
       # The host registry's entries, or none when no host registry was given.
@@ -97,7 +108,7 @@ module Poetry
       # every block's source, so an agent holding this file can start a
       # screen from a vetted composition without another fetch.
       def full
-        sections = @registry.entries.map { |path, entry| component_section(path, entry) }
+        sections = catalog.map { |path, entry| component_section(path, entry) }
         "#{PREAMBLE}\n#{sections.join("\n")}#{app_full}#{forms_full}#{blocks_full}"
       end
 
@@ -432,7 +443,7 @@ module Poetry
         "\n#{sections.join("\n\n")}\n"
       end
 
-      private :app_index, :app_entries, :index_summary, :app_full, :forms_full
+      private :catalog, :app_index, :app_entries, :index_summary, :app_full, :forms_full
     end
   end
 end

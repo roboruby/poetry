@@ -26,6 +26,30 @@ module Poetry
       assert_file "AGENTS.md"
     end
 
+    # A host with poetry-charts, poetry-motion or poetry-island gets their
+    # components' rules too; a registry in a folder stands in for theirs.
+    def test_the_rules_carry_the_components_of_every_registry_the_host_publishes
+      roots = Poetry::Core::Registry.method(:roots)
+      Dir.mktmpdir do |dir|
+        other = Pathname(dir)
+        other.join("config").mkpath
+        entry = { "helper" => "poetry_area_chart", "styles" => [], "options" => [], "slots" => [],
+                  "agent_rules" => ["Give an area chart a caption."] }
+        other.join(Poetry::Core::Registry::RELATIVE_PATH)
+             .write(YAML.dump({ "components" => { "poetry/charts/area_chart" => entry } }))
+        Poetry::Core::Registry.define_singleton_method(:roots) { [Poetry::Ui.root, other, Rails.root] }
+        run_generator
+      end
+
+      assert_file ".poetry/agent-rules.md" do |content|
+        assert_includes content, "RULE: Use poetry_button"
+        assert_includes content, "## area_chart (`poetry_area_chart`)"
+        assert_includes content, "- RULE: Give an area chart a caption."
+      end
+    ensure
+      Poetry::Core::Registry.define_singleton_method(:roots, roots)
+    end
+
     def test_rerun_refreshes_gem_rules_but_never_touches_house_rules
       run_generator
       house = File.join(destination_root, ".poetry/house-rules.md")

@@ -130,6 +130,7 @@
 - The toggle-group controller leaves the tab stops to an enclosing toolbar's roving focus when its own root has none: it stamped the pressed item as a second Tab stop in the strip.
 - The select controller's aligned mode keeps the popup 5px inside the viewport's side edges. Its second pass, which lines the item's text up with the trigger's through a containing box, undid the first pass's clamp, so a wide popup by a trigger at the right edge went back past it, and one by a trigger at the left edge past that.
 - A `with_*` convenience a component takes from a module it includes is part of its call surface in the registry (`slot_extras`), as one written in the class is. Only the class's own methods were read, so `poetry check` reported a call of such a method as an unknown slot: Composer's `with_menu`, from `Composer::Menus`, failed on every documented menu.
+- `Poetry::Core::LlmsText` lists a host's other registries too (`others:`), their components after the registry's own, so the llms text a host serves is no longer poetry-ui's alone when poetry-charts, poetry-motion or poetry-island is bundled.
 
 ## [0.1.13] - 2026-10-13
 
