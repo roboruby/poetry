@@ -1,7 +1,9 @@
 <%# A clarification flow inside a Dialog: the trigger opens it, the
     questionnaire runs within the content area, and submitting sends the
-    answers as a real form (in an app, respond with a Turbo Stream that
-    closes the dialog and continues the run). %>
+    answers as a real form. When the server accepts them the dialog
+    closes on its own, and its answer (a redirect or a Turbo Stream)
+    continues the run; an answer that is not a success, such as a 422,
+    leaves it open. %>
 <%= poetry_dialog do |dialog| %>
   <% dialog.with_trigger(variant: :outline) { "Open clarification" } %>
   <% dialog.with_title { "Clarify the task" } %>

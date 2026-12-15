@@ -1,7 +1,8 @@
-<%# open: - the dialog the server decides is open. Rendered below the
-    examples (the _after name), since it builds on them. The live example
-    reads this page's own address, so it stays closed until the link below
-    asks for the address that means open. %>
+<%# open: - the dialog the server decides is open - and the close on a
+    form the server accepts. Rendered below the examples (the _after
+    name), since it builds on them. The live example reads this page's own
+    address, so it stays closed until the link below asks for the
+    address that means open. %>
 <section class="flex flex-col gap-3">
   <h2 class="text-lg font-medium" id="opened-by-the-server">A dialog the server opens</h2>
   <p class="max-w-2xl text-muted-foreground">
@@ -25,6 +26,21 @@
     it on opens the dialog, and one that turns it off closes it. What a person does is theirs:
     a dialog they closed stays closed under a render that still says open, because nothing
     changed. It needs JavaScript, as the trigger does, so the dialog appears a moment after the
-    page. The back button returns to a page whose address means open, and it opens again.
+    page. The back button returns to a page whose address means open, and it opens again, so
+    redirect a saved form to the address without <code class="text-foreground">edit=1</code>, or
+    the page it lands on opens the editor once more.
+  </p>
+</section>
+
+<section class="flex flex-col gap-3">
+  <h2 class="text-lg font-medium" id="closing-on-success">A form the server accepts closes it</h2>
+  <p class="max-w-2xl text-muted-foreground">
+    A form inside the dialog closes it when the server accepts the submission: any success
+    counts, a redirect or a Turbo Stream answer alike, so the edit form in the dialog needs no
+    close of its own. An answer that is not a success, such as a 422 with the form's errors,
+    leaves the dialog open, so render the errors where the form is (a Turbo Stream that replaces
+    it, or a Turbo Frame around it). The dialog reads Turbo's submission, so a form with Turbo
+    turned off leaves the page as any form does. Alert Dialog, Sheet and Drawer close the same
+    way.
   </p>
 </section>

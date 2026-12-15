@@ -1,0 +1,11 @@
+<%# open: on the Alert Dialog, which the Dialog page explains in full. %>
+<section class="flex flex-col gap-3">
+  <h2 class="text-lg font-medium" id="opened-by-the-server">A confirmation the server asks</h2>
+  <p class="max-w-2xl text-muted-foreground">
+    <code class="text-foreground">open: true</code> renders the alert dialog open when the server
+    decides the question must be asked: the address means it, or the confirmation arrives in a
+    Turbo Frame or a Turbo Stream, with or without a trigger. It opens as a modal when it lands,
+    and the person still answers it with the action or the cancel button
+    (<%= link_to "A dialog the server opens", component_path("dialog", anchor: "opened-by-the-server"), class: "text-foreground underline underline-offset-4" %>).
+  </p>
+</section>

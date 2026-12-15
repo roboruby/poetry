@@ -1,0 +1,16 @@
+<%# What a Sheet takes from Dialog. The API table below lists the Sheet's
+    own options, so the ones it inherits are named here. %>
+<section class="flex flex-col gap-3">
+  <h2 class="text-lg font-medium" id="from-dialog">What it takes from Dialog</h2>
+  <p class="max-w-2xl text-muted-foreground">
+    A Sheet is a Dialog drawn from an edge, and it takes Dialog's options beside its own:
+    <code class="text-foreground">open:</code>, <code class="text-foreground">dismissible:</code> and
+    <code class="text-foreground">show_close_button:</code>. <code class="text-foreground">open: true</code>
+    is for the sheet the server decides is open: it slides in when the page arrives, the way a
+    press on the trigger opens it
+    (<%= link_to "A dialog the server opens", component_path("dialog", anchor: "opened-by-the-server"), class: "text-foreground underline underline-offset-4" %>).
+    A form inside the sheet closes it when the server accepts the submission, as the Form
+    example's would, and an answer that is not a success leaves it open
+    (<%= link_to "A form the server accepts closes it", component_path("dialog", anchor: "closing-on-success"), class: "text-foreground underline underline-offset-4" %>).
+  </p>
+</section>

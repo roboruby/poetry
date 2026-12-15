@@ -1,0 +1,18 @@
+<%# What a Drawer takes from Dialog. The API table below lists the
+    Drawer's own options, so the ones it inherits are named here. %>
+<section class="flex flex-col gap-3">
+  <h2 class="text-lg font-medium" id="from-dialog">What it takes from Dialog</h2>
+  <p class="max-w-2xl text-muted-foreground">
+    A Drawer is a Dialog that slides from an edge and follows a swipe, and it takes Dialog's
+    options beside its own: <code class="text-foreground">open:</code>,
+    <code class="text-foreground">dismissible:</code> and
+    <code class="text-foreground">show_close_button:</code>.
+    <code class="text-foreground">open: true</code> is for the drawer the server decides is open:
+    it slides in when the page arrives, through the same entrance a press runs, and a sheet with
+    snap points opens at its first point
+    (<%= link_to "A dialog the server opens", component_path("dialog", anchor: "opened-by-the-server"), class: "text-foreground underline underline-offset-4" %>).
+    A form inside the drawer closes it when the server accepts the submission, as the Edit form
+    example's would, and an answer that is not a success leaves it open
+    (<%= link_to "A form the server accepts closes it", component_path("dialog", anchor: "closing-on-success"), class: "text-foreground underline underline-offset-4" %>).
+  </p>
+</section>
