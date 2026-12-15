@@ -1,0 +1,6 @@
+<%# A spring by name (spring: :gentle, :snappy or :bouncy) reads the theme's
+    token; give it the numbers when it has to match one exact spring. Mass is
+    1 when left out. %>
+<%= poetry_magnetic(strength: 10, spring: { stiffness: 100, damping: 60 }) do %>
+  <%= poetry_button(variant: :outline) { "Book a demo" } %>
+<% end %>

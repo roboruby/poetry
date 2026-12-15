@@ -26,7 +26,7 @@
     bin/rails generate poetry_jumpstart_pro:install --force     # take the gem's version of each
   CODE
   upgrade_source = <<~CODE
-    bundle update poetry poetry-jumpstart_pro
+    bundle update poetry poetry-jumpstart_pro   # and every other Poetry gem in your Gemfile
     bin/rails generate poetry_jumpstart_pro:install
     bin/rails tailwindcss:build
     bin/rails test && bin/rails test:system
@@ -207,8 +207,10 @@
     <%= poetry_typeset(preset: "docs", class: "max-w-3xl") do %>
       <h2 id="upgrading">Upgrading</h2>
       <p>
-        The gem releases with the rest of Poetry, so one
-        <code>bundle update</code> moves both. Run the installer again to
+        The gem releases with the rest of Poetry and pins its siblings to
+        its own version, so one <code>bundle update</code> that names it,
+        <code>poetry</code> and every other Poetry gem in your Gemfile moves
+        them together. Run the installer again to
         take the new versions of the screens; the conflicts it reports are
         the files you changed.
       </p>

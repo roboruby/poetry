@@ -1,0 +1,34 @@
+<%# How a swipe reaches the server. Rendered below the examples (the
+    _after name): the decision is the event, and the cards are not a form. %>
+<%
+  # Heredocs live inside ONE scriptlet tag. A literal ERB closer would end
+  # this scriptlet early, so ERB samples interpolate it as #{e}; a literal opener would nest an ERB tag under Herb, so they interpolate it as #{o}.
+  e = "%" + ">"
+  o = "<" + "%"
+  decision_source = <<~CODE
+    #{o}= poetry_swipe_cards(label: "Candidates",
+                           data: { action: "poetry--motion--swipe-cards:swipe->decisions#record" }) do |stack| #{e}
+      #{o} @candidates.each do |candidate| #{e}
+        #{o} stack.with_card(data: { id: candidate.id }) { render candidate } #{e}
+      #{o} end #{e}
+      #{o} stack.with_empty { "That's everyone." } #{e}
+      #{o} stack.with_actions do #{e}
+        #{o}= poetry_button(variant: :outline, data: { action: "poetry--motion--swipe-cards#swipeLeft" }) { "Skip" } #{e}
+        #{o}= poetry_button(data: { action: "poetry--motion--swipe-cards#swipeRight" }) { "Keep" } #{e}
+      #{o} end #{e}
+    #{o} end #{e}
+  CODE
+%>
+<section class="flex flex-col gap-3">
+  <h2 class="text-lg font-medium" id="recording-a-decision">Recording a decision</h2>
+  <p class="max-w-2xl text-muted-foreground">
+    The swipe is the decision, and the cards are not a form. Each swipe, by drag, arrow key or
+    button, dispatches <code class="text-foreground">poetry--motion--swipe-cards:swipe</code> on
+    the stack with the direction (<code class="text-foreground">left</code> or
+    <code class="text-foreground">right</code>), the card's element and its index; when the last
+    card goes, the stack dispatches <code class="text-foreground">poetry--motion--swipe-cards:empty</code>.
+    Put the record's id on the card, route the event to a controller of your app, and persist the
+    decision from there with a form post or a Turbo Stream request.
+  </p>
+  <%= poetry_code_block(code: decision_source, language: "erb", label: "The swipe goes to your controller") %>
+</section>

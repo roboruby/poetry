@@ -15,16 +15,25 @@ file is the copy-and-follow version.
 ```ruby
 # Gemfile
 gem "poetry"               # the library: poetry-core + poetry-ui + poetry-lucide at one version
-gem "poetry-agent"         # optional: the MCP server exe, WebMCP, AG-UI and A2UI surfaces
-# gem "poetry-charts"      # optional: server-rendered SVG charts
+gem "poetry-agent"         # the agent surfaces: the MCP server, `bin/poetry check` and `start`, WebMCP, AG-UI, A2UI
+# gem "poetry-charts"      # optional: server-rendered SVG charts (install with --charts)
+# gem "poetry-motion"      # optional: animated effects (install with --motion)
+# gem "poetry-island"      # optional: client islands for an editor, a map or a canvas
+# gem "poetry-tabler"      # optional icon sets: poetry-tabler, -hugeicons, -phosphor, -heroicons, -simple_icons, -solar, -blode
+# gem "poetry-figma"       # optional, for development: a Figma library from your components, designs back as ERB (/figma)
 # gem "poetry-simple_form" # optional: the migration bridge from simple_form
 # gem "poetry-extract"     # optional: extract a theme from a live site
 # gem "poetry-jumpstart_pro", group: :development # optional: re-skin a Jumpstart Pro app (see below)
 ```
 
-Then `bundle install`. The gems release in lockstep and pin each other to the
-same version, so one `bundle update poetry poetry-agent poetry-charts` moves the
-whole family.
+Then `bundle install`. The umbrella does not bring poetry-agent; keep it in
+the Gemfile for the agent workflow. The MCP server and the `bin/poetry`
+commands that read the catalog (`check`, `start`, `show`, `search` and the
+rest) come from it. Without it, the check runs as `bin/rails poetry:check`.
+
+The gems release in lockstep and pin each other to the same version, so an
+update names every Poetry gem the Gemfile holds, icon sets included (see
+Upgrading).
 
 ## 2. Run the installer (idempotent - it is also the upgrade path)
 
@@ -35,17 +44,50 @@ bin/rails tailwindcss:build                  # or bin/dev
 
 It vendors the token/theme CSS under `app/assets/tailwind/poetry/`, injects
 the Tailwind `@import` lines, registers the Stimulus controllers, mounts the
-engine (`/poetry/llms.txt`), and writes the `AGENTS.md` section and the Claude
-Code skills.
+engine (`/poetry/llms.txt`), writes `bin/poetry` (the command line), and
+writes the `AGENTS.md` section and the Claude Code skills. It also pins
+`@rails/activestorage` and starts it when the app has Active Storage, adds
+`.poetry/audit/` to `.gitignore`, and with poetry-agent bundled vendors
+`poetry/agent.css` and registers its runtime.
+
+- `--charts` wires poetry-charts and `--motion` wires poetry-motion (its
+  tokens stylesheet and its controllers); each stops before writing anything
+  when its gem is not in the bundle.
+- poetry-island needs no flag: with the gem bundled, the installer registers
+  its controller and pins `app/javascript/islands/` as `islands/*`.
+- An icon set needs only its Gemfile line, and so does poetry-figma, a
+  development tool the Figma guide (`/figma`) sets up.
+
+Vendored files and the skills refresh on every run. The files it seeds for
+the app to own (`base.css`, `typeset.css`, the initializer, `bin/poetry`,
+`test/poetry_check_test.rb`, `config/poetry_components.yml`) are written once;
+in the manifest the installer keeps only its `editors:` and `ci:` keys up to
+date, and when one changes it writes the file again as YAML (comments in it
+are lost).
 
 If `app/javascript/controllers/index.js` is absent, register the controllers
-yourself:
+yourself (the lines for an optional gem only when it is bundled; importing a
+gem that is not bundled breaks the whole entry point):
 
 ```js
 import { registerPoetryControllers } from "@poetry/controllers"
-import { registerPoetryAgent } from "@poetry/agent"
 registerPoetryControllers(application)
-registerPoetryAgent(application)   // WebMCP: rendered components' tools for the user's browser agent
+
+// with poetry-agent: WebMCP, rendered components' tools for the user's browser agent
+import { registerPoetryAgent } from "@poetry/agent"
+registerPoetryAgent(application)
+
+// with poetry-charts
+import { registerPoetryChartsControllers } from "@poetry/charts"
+registerPoetryChartsControllers(application)
+
+// with poetry-motion
+import { registerPoetryMotionControllers } from "@poetry/motion"
+registerPoetryMotionControllers(application)
+
+// with poetry-island
+import { registerPoetryIslandControllers } from "@poetry/island"
+registerPoetryIslandControllers(application)
 ```
 
 For pre-paint dark mode, put `poetry_color_scheme_script` in your layout
@@ -76,7 +118,7 @@ The details, including upgrading and removing it, are at `/libraries/jumpstart-p
 
 Every component has a `poetry_<name>` helper. Compose through helpers,
 variants, and theme tokens - never hand-write `cn-*` classes or raw
-hex/oklch (`poetry check` flags it).
+hex/oklch (`bin/poetry check` flags it).
 
 ## 4. Own a component (optional)
 
@@ -100,21 +142,57 @@ Or add the MCP server by hand:
 ```
 
 When composing with the MCP: call `compose` FIRST, build from primitives, and
-run `check` LAST (a PASS verdict, not an eyeball). `bin/rails poetry:check`
-lints ERB against the contracts (`poetry:install` adds the `herb` gem it parses with,
-unless Rails brings it).
+run `check` LAST (a PASS verdict, not an eyeball). From a shell,
+`bin/poetry check <the files you wrote>` lints them against the contracts
+without booting the app; without poetry-agent in the bundle, or with no
+`bin/poetry` yet, run `bin/rails poetry:check` (`poetry:install` adds the
+`herb` gem it parses with, unless Rails brings it).
 
 ## 6. Bring a design in (optional)
 
 ```bash
-bin/rails poetry:figma:import[variables.json]   # a Figma variables export -> AA-gated theme
-bin/rails poetry:paper:import[paper-theme.css]  # a Paper "Copy theme"     -> AA-gated theme
+bin/rails "poetry:figma:import[variables.json]"   # a Figma variables export -> AA-gated theme
+bin/rails "poetry:paper:import[paper-theme.css]"  # a Paper "Copy theme"     -> AA-gated theme
 ```
 
 Swatches that fail WCAG AA are dropped and reported, never shipped.
 
+## Content Security Policy
+
+A component writes a value that belongs to one instance (a Progress bar's
+width, a chart's legend swatch) as a `style` attribute. If the app sends a
+Content Security Policy, allow style attributes and nothing else:
+
+```ruby
+# config/initializers/content_security_policy.rb
+Rails.application.configure do
+  config.content_security_policy do |policy|
+    # ...your policy...
+    policy.style_src_attr :unsafe_inline   # style attributes, and nothing else
+  end
+end
+```
+
+- What Poetry writes inline carries the request's nonce: the two scripts
+  (`poetry_color_scheme_script`, `poetry_id_integrity_script`) and the
+  `<style>` block a chart writes for its series colors. Nothing to set.
+- Keep the nonce for the session (Rails' file does, with
+  `request.session.id`): Turbo keeps the first page's policy, and a nonce made
+  new for every request stops matching on the next visit.
+- A chart rendered in a job has no nonce, so its series colors are refused:
+  broadcast a refresh and let the page render the chart in a request.
+
 ## Upgrading
 
-`bundle update poetry poetry-agent poetry-charts` upgrades gem-owned code; re-run `bin/rails g poetry:install`
-to refresh the vendored CSS/safelist (your theme choice sticks). `bin/rails g
-poetry:diff` reports where your copy-ins stand.
+```bash
+bundle update poetry poetry-agent poetry-charts poetry-motion   # every Poetry gem in the Gemfile, icon sets included
+bin/rails g poetry:install     # refreshes the vendored CSS/safelist and the skills; your theme choice sticks
+bin/poetry doctor              # what is still behind the gems, with the line that fixes each
+bin/rails tailwindcss:build
+bin/rails test
+```
+
+Every Poetry gem pins its siblings to its own version: a gem left out of the
+`bundle update` keeps the whole family on the old version. Gem-owned code
+upgrades with the update; the re-run refreshes what is vendored into the app.
+`bin/rails g poetry:diff` reports where your copy-ins stand.

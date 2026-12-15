@@ -56,10 +56,12 @@
     }
   CODE
   tokens_source = <<~CODE
+    /* Some of the defaults: declare any of them again in your own stylesheet to override it. */
     :root {
-      --motion-duration-normal: 240ms;
+      --motion-duration-normal: 300ms;
       --motion-ease-standard: cubic-bezier(0.2, 0, 0, 1);
-      --motion-spring-snappy: 400 40 1;   /* stiffness damping mass */
+      --motion-spring-gentle: 120 22 1;   /* stiffness damping mass */
+      --motion-spring-snappy: 400 40 1;
     }
   CODE
 %>
@@ -78,8 +80,8 @@
     <%= poetry_typeset(preset: "docs", class: "max-w-3xl") do %>
       <h2 id="what-it-is">What it is</h2>
       <p>
-        An optional gem of effects and the machinery under them. Four effects
-        ship today:
+        An optional gem of effects and the machinery under them.
+        It ships <%= Poetry::Docs::DocsCatalog.motion.size %> effects:
         <% Poetry::Docs::DocsCatalog.motion.each_with_index do |entry, index| %><%= ", " if index.positive? %><%= link_to entry.title.downcase, motion_effect_path(entry.slug) %><% end %>.
         Each renders its finished state on the server, so the page reads right
         before any script runs, in print, and for a reader who asked for less motion.
@@ -103,8 +105,16 @@
         The animation engine is the framework-free <code>motion</code> package,
         vendored as one file of about 28 KB gzipped. It is pinned without
         preload and fetched by the first element that needs it, so a page with
-        no motion element never loads it. The marquee is CSS and never loads it
-        either.
+        no motion element never loads it. The marquee and the background are
+        CSS and never load it either, and the typewriter, the scramble and
+        the word rotate run without it.
+      </p>
+      <p>
+        The effect controllers themselves register eagerly, about 6 KB
+        gzipped together, so a click in the first moments after the page
+        paints reaches a live controller. Confetti and the globe each fetch a
+        small canvas kernel of their own the first time one renders:
+        canvas-confetti (ISC, about 5 KB gzipped) and cobe (MIT, about 7 KB).
       </p>
       <h2 id="policy">The motion policy</h2>
       <p>One module decides, for every effect and every behavior:</p>
@@ -115,7 +125,9 @@
           on <code>&lt;html&gt;</code> for an in-app setting (<code>"full"</code>
           keeps motion on). Under reduce, effects stay at their finished state,
           loops stand still, and pointer effects go inert. If it turns on
-          mid-animation, running animations jump to their end.
+          mid-animation, running animations jump to their end. With the
+          motion stylesheet installed, page and layout view transitions
+          swap without animating too.
         </li>
         <li>
           <strong>The Turbo cache.</strong> Before Turbo snapshots a page, every
@@ -129,6 +141,15 @@
           runs.
         </li>
       </ul>
+      <h2 id="check">What the check catches</h2>
+      <p>
+        <code>bin/poetry check</code> warns on two motion mistakes. A
+        marquee rendered with <code>pausable: false</code> loops with no
+        pause control, and anything that moves on its own for more than five
+        seconds needs one (WCAG 2.2.2). A popover, a menu or a select inside
+        a tilt card is the other: the tilted layer becomes the containing
+        block for the floating panel, so render it outside the card.
+      </p>
       <h2 id="tokens">Tokens</h2>
       <p>
         Durations, easings and springs are theme tokens. Effects take their names

@@ -9,8 +9,12 @@
   # Heredocs live inside ONE scriptlet tag, never inside an output tag.
   gemfile_source = <<~CODE
     gem "poetry"            # poetry-core + poetry-ui + poetry-lucide at one version
-    gem "poetry-agent"      # optional: MCP server exe, WebMCP, AG-UI and A2UI surfaces
-    # gem "poetry-charts"   # optional: server-rendered SVG charts
+    gem "poetry-agent"      # the agent surfaces: the MCP server, bin/poetry check and start, WebMCP, AG-UI, A2UI
+    # gem "poetry-charts"   # optional: server-rendered SVG charts (install with --charts)
+    # gem "poetry-motion"   # optional: animated effects (install with --motion)
+    # gem "poetry-island"   # optional: client islands for an editor, a map or a canvas
+    # gem "poetry-tabler"   # optional: another icon set (also hugeicons, phosphor, heroicons, simple_icons, solar, blode)
+    # gem "poetry-figma"    # optional, for development: a Figma library from your components, designs back as ERB
   CODE
   install_source = <<~CODE
     bundle install
@@ -34,13 +38,14 @@
     bin/rails tailwindcss:build
   CODE
   rename_source = <<~CODE
-    bin/rails poetry:check                # warns: kind: is deprecated on poetry_pill since 0.2.0 - use variant:
-    DRY_RUN=1 bin/rails poetry:rename     # app/views/orders/show.html.erb:12: kind -> variant
+    bin/rails poetry:check                # warns: name: "trash-2" was renamed :trash upstream
+    DRY_RUN=1 bin/rails poetry:rename     # app/views/orders/show.html.erb:12: trash-2 -> trash
     bin/rails poetry:rename               # poetry:rename: 1 rename made
   CODE
   upgrade_source = <<~CODE
-    bundle update poetry poetry-agent poetry-charts
+    bundle update poetry poetry-agent poetry-charts poetry-motion   # every Poetry gem in your Gemfile
     bin/rails g poetry:install     # your theme choice sticks; --theme switches
+    bin/poetry doctor              # what is still behind the gems, with the line that fixes each
     bin/rails tailwindcss:build    # or your CSS build
     bin/rails test                 # confirm the app still renders
   CODE
@@ -78,8 +83,24 @@
   <section class="flex flex-col gap-4">
     <%= poetry_typeset(preset: "docs", class: "max-w-2xl") do %>
       <h2 id="install">Install</h2>
+      <p>
+        Poetry needs Ruby 3.4 or newer, Rails 8, Tailwind CSS v4 through
+        <code>tailwindcss-rails</code>, and Stimulus 3.2 or newer. Importmap
+        works as it is: there is no build step and no Node.
+      </p>
     <% end %>
     <%= poetry_code_block(code: gemfile_source, language: "ruby", label: "Gemfile") %>
+    <%= poetry_typeset(preset: "docs", class: "max-w-2xl") do %>
+      <p>
+        The umbrella does not bring poetry-agent, and the agent workflow
+        needs it: the MCP server comes from it, and so do the
+        <code>bin/poetry</code> commands that read the catalog,
+        <code>check</code> and <code>start</code> among them. Without it,
+        <code>bin/poetry</code> has only the commands the other gems add
+        (<code>doctor</code>, <code>rename</code>, <code>add</code> and the
+        rest), and the check runs as <code>bin/rails poetry:check</code>.
+      </p>
+    <% end %>
     <%= poetry_code_block(code: install_source, language: "shell", label: "Install") %>
     <%= poetry_typeset(preset: "docs", class: "max-w-2xl") do %>
       <p>
@@ -100,14 +121,38 @@
         <code>--agents-skills</code>, gets the same skills in
         <code>.agents/skills</code>, where agents other than Claude Code
         read them.
-        Add <code>--charts</code> to wire
-        poetry-charts, and <code>--no-preflight</code> when your Tailwind entry
+        It also writes <code>bin/poetry</code>, the command line; pins
+        <code>@rails/activestorage</code> and starts it when the app has
+        Active Storage; adds <code>.poetry/audit/</code> to
+        <code>.gitignore</code>; and, with poetry-agent bundled, vendors its
+        stylesheet as <code>poetry/agent.css</code> and registers its
+        runtime.
+      </p>
+      <p>
+        Add <code>--charts</code> to wire poetry-charts and
+        <code>--motion</code> to wire poetry-motion (its tokens stylesheet
+        and its controllers); each stops before writing anything when its
+        gem is not in the bundle. poetry-island needs no flag: with the gem
+        bundled, the install registers its controller and pins
+        <code>app/javascript/islands/</code> as <code>islands/*</code>. An
+        icon set needs only its Gemfile line (the
+        <%= link_to "icon set pages", icon_set_path("tabler") %> list them),
+        and so does poetry-figma, a development tool the
+        <%= link_to "Figma guide", figma_path %> sets up.
+        Pass <code>--no-preflight</code> when your Tailwind entry
         omits preflight (see
         <a href="#preflight">Installing into an app that already has CSS</a>).
-        Vendored files refresh on every run, the four files you own
-        (<code>base.css</code>, <code>typeset.css</code>, the initializer,
-        the components manifest) are seeded once and never rewritten, and
-        injections append only missing lines. Before writing anything it lists every Poetry
+      </p>
+      <p>
+        Vendored files and the skills refresh on every run, and injections
+        append only missing lines. The files the install seeds for you to
+        own (<code>base.css</code>, <code>typeset.css</code>, the
+        initializer, <code>bin/poetry</code>, the check test and the
+        components manifest) are written once and never replaced. The one
+        exception is the manifest, where the install keeps its
+        <code>editors:</code> and <code>ci:</code> keys: when a run changes
+        one, it writes the file again as YAML, so a comment in it is lost.
+        Before writing anything it lists every Poetry
         token name your stylesheets already declare; those keep their values
         (the Theming guide, "Your tokens win").
       </p>
@@ -135,7 +180,9 @@
       <p>
         Four task prompts that teach the workflow by example: start from
         what the app already has, compose with the helpers, check last.
-        Edit the paths to your own.
+        Edit the paths to your own. In an app without poetry-agent, or
+        with no <code>bin/poetry</code> yet, the last step is
+        <code>bin/rails poetry:check</code>.
       </p>
     <% end %>
     <% Poetry::Docs::Prompts::TO_TRY.each do |prompt| %>
@@ -294,9 +341,9 @@
         re-runs: new components ship their theme rules and classes there, so
         skipping the re-run leaves them unstyled. Never pass
         <code>--force</code>: the vendored files refresh on every run without
-        it, and the four files the install seeds for you to own (the
-        components manifest, the initializer, <code>base.css</code>,
-        <code>typeset.css</code>) are never rewritten once they exist.
+        it, and the files the install seeds for you to own are never
+        replaced once they exist (in the components manifest it keeps only
+        its own <code>editors:</code> and <code>ci:</code> keys up to date).
       </p>
     <% end %>
     <%= poetry_code_block(code: upgrade_source, language: "shell", label: "Upgrade") %>
@@ -311,8 +358,17 @@
         <code>poetry/style-default.css</code>, and its first line names the
         theme that fills it); passing <code>--theme</code> is how you
         switch. Files you own (<code>base.css</code>,
-        <code>typeset.css</code>, the initializer, the component manifest,
-        and everything copied in) are never rewritten.
+        <code>typeset.css</code>, the initializer, <code>bin/poetry</code>,
+        the check test, and everything copied in) are never rewritten.
+      </p>
+      <p>
+        Every Poetry gem pins its siblings to its own version, so
+        <code>bundle update</code> names each one your Gemfile holds, the
+        icon sets included: a gem left out stays on the old version and
+        holds the rest back. After the re-run, <code>bin/poetry doctor</code>
+        reads the install back against the new version and names what is
+        still behind (a committed registry or controllers manifest, a check
+        hook, the agents' text), each with the line that fixes it.
       </p>
       <p>
         The install also holds your own suite to the check. It writes one
@@ -324,7 +380,8 @@
         in any editor and in CI. The test is yours once written.
         <code>--skip-ci</code> leaves tests and CI alone, and is remembered;
         <code>--no-skip-ci</code> turns it back on. Editors are wired only
-        when named, remembered or found (the
+        when named, remembered or found, or when you answer the install's
+        question at a terminal (the
         <%= link_to "editors guide", editors_path %>).
       </p>
     <% end %>
@@ -343,7 +400,8 @@
         each is one name on one line, replaced where the warning points.
         A name written twice on its line is left alone and listed, and
         <code>DRY_RUN=1</code> lists every change without writing any.
-        Review the diff and commit.
+        Review the diff and commit. Lucide 1.57.0, for one, renamed 264
+        icons, <code>trash-2</code> among them:
       </p>
     <% end %>
     <%= poetry_code_block(code: rename_source, language: "shell", label: "After an update") %>
@@ -404,10 +462,11 @@
       <h2 id="fresh-host-notes">Two notes from a fresh Rails 8.1 host</h2>
       <p>
         Neither is Poetry's, both cost an hour if unknown. Rails 8.1.3 with
-        the json gem at 3.0 returns 500 on every request after the first in
-        a process (the session cookie decode calls <code>JSON.parse</code>
-        with two arguments, which json 3 rejects); pin
-        <code>gem "json", "&lt; 3"</code> until Rails ships the fix. And
+        the json gem at 3.0 or later returns 500 on every request after the
+        first in a process (the session cookie decode calls
+        <code>JSON.parse</code> with two arguments, which json 3 rejects).
+        Rails 8.1.4 fixed it: update Rails, or on 8.1.3 pin
+        <code>gem "json", "&lt; 3"</code>. And
         <code>rails g scaffold ... password:digest</code> needs
         <code>bcrypt</code> enabled in the Gemfile before it runs; the
         generator's own fixture template references it.

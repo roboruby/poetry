@@ -95,8 +95,10 @@
       <p>
         Lucide renames icons from time to time; <code>trash-2</code> became
         <code>trash</code> in 1.57.0. The 264 old names ship as aliases, so
-        they keep rendering after an update, and <code>poetry check</code>
-        warns on one with the current name.
+        they keep rendering after an update. <code>poetry check</code>
+        warns on one with the current name, and the
+        <%= link_to "rename task", installation_path(anchor: "renames") %>
+        rewrites it.
       </p>
     <% end %>
     <%= poetry_code_block(code: config_source, language: "ruby", label: "Configuration") %>

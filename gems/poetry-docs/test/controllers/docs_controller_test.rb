@@ -385,7 +385,7 @@ class DocsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "h2#prompts", 1
     assert_select "[data-slot=code-block-code]", text: /bin\/rails poetry:verify/, count: 1
-    assert_select "[data-slot=code-block-code]", text: /poetry:check` as your last step/, count: 4
+    assert_select "[data-slot=code-block-code]", text: /bin\/poetry check` on the files you changed as your last step/, count: 4
 
     get "/installation.md"
 

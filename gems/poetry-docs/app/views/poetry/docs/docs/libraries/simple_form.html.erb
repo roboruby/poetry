@@ -138,8 +138,12 @@ native_source = <<~CODE
     <p>
       The table is <code>Poetry::SimpleForm::COVERAGE</code>, and a parity
       test in the gem fails when a new Poetry form control has no Simple
-      Form route. The types Simple Form never had are reached by name
-      through <code>as:</code>.
+      Form route and no stated reason. The types Simple Form never had are
+      reached by name through <code>as:</code>. The one control left out
+      on purpose is the <%= link_to "Composer", component_path("composer") %>:
+      a chat message form of its own, never a field inside a Simple Form
+      form (<code>Poetry::SimpleForm::BRIDGE_EXEMPT</code> gives the
+      reason).
     </p>
   <% end %>
   <%= poetry_code_block(code: only_source, language: "erb", label: "Poetry-only types") %>

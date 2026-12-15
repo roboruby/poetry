@@ -1,0 +1,6 @@
+<%# trigger: :load bursts once, when the element renders: a success message a
+    Turbo Stream delivers. The text says what happened; the confetti only
+    decorates it. Reload the page to see the burst again. %>
+<%= poetry_confetti(trigger: :load) do %>
+  <%= poetry_badge(variant: :success) { "Your order is placed" } %>
+<% end %>
