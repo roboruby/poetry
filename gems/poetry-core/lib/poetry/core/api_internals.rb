@@ -22,16 +22,43 @@ module Poetry
       def self.scan(root)
         require "prism"
         paths = Dir.glob(File.join(root.to_s, "{app,lib}", "**", "*.rb")).flat_map do |file|
-          result = Prism.parse_file(file)
+          source = File.read(file)
+          result = Prism.parse(source, filepath: file)
           next [] unless result.success?
 
-          result.attach_comments!
-          visitor = Visitor.new
+          visitor = Visitor.new(own_line_comments(source, result.comments), blank_lines(source))
           result.value.accept(visitor)
           visitor.paths
         end
         paths = paths.uniq.sort
         paths.reject { |path| paths.any? { |other| other != path && path.start_with?("#{other}::") } }
+      end
+
+      # Each line a comment of its own covers, to the comment's text. A comment
+      # after code on its line belongs to that code and is left out. Read from
+      # the parse's comments, not from prism's attachment: prism 2 attaches a
+      # comment above a class to the statements around it, and the host's
+      # bundle decides which prism loads.
+      #
+      # @param source [String] the file's text
+      # @param comments [Array<Prism::Comment>] every comment prism read from the file, after-code ones included
+      # @return [Hash{Integer => String}] each line number to its comment, stripped
+      def self.own_line_comments(source, comments)
+        lines = source.lines
+        comments.each_with_object({}) do |comment, found|
+          at = comment.location
+          next unless lines[at.start_line - 1].byteslice(0, at.start_column).strip.empty?
+
+          (at.start_line..at.end_line).each { |line| found[line] = comment.slice.strip }
+        end
+      end
+
+      # The numbers of the lines that hold nothing but whitespace.
+      #
+      # @param source [String] the file's text
+      # @return [Set<Integer>]
+      def self.blank_lines(source)
+        source.lines.each_with_index.filter_map { |text, index| index + 1 if text.strip.empty? }.to_set
       end
 
       # Whether a written constant path is one of the internals or sits
@@ -54,10 +81,15 @@ module Poetry
         attr_reader :paths
 
         # Starts with an empty nesting and no paths.
-        def initialize
+        #
+        # @param comments [Hash{Integer => String}] the file's own-line comments by line
+        # @param blank [Set<Integer>] the file's blank lines
+        def initialize(comments, blank)
+          @comments = comments
+          @blank = blank
           @nesting = []
           @paths = []
-          super
+          super()
         end
 
         # Tracks the module's name while its body is walked.
@@ -82,9 +114,17 @@ module Poetry
 
         private
 
-        # Whether the node's leading comments carry the tag.
+        # Whether the node's leading comments carry the tag: the comments on
+        # lines of their own between the node and the code before it, blank
+        # lines among them.
         def tagged?(node)
-          node.location.leading_comments.any? { |comment| comment.slice.strip == TAG }
+          line = node.location.start_line - 1
+          while @comments.key?(line) || @blank.include?(line)
+            return true if @comments[line] == TAG
+
+            line -= 1
+          end
+          false
         end
 
         # Nests the name for the block, recording the path when the node is tagged.

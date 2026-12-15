@@ -38,6 +38,28 @@ module Poetry
         end
       end
 
+      def test_scan_reads_the_tag_above_a_node_across_blank_lines_and_only_there
+        Dir.mktmpdir do |dir|
+          FileUtils.mkdir_p(File.join(dir, "lib"))
+          File.write(File.join(dir, "lib/kit.rb"), <<~RUBY)
+            module Kit
+              # @api private
+
+              class Gap; end
+
+              class Inside
+                # @api private
+              end
+
+              class Trail; end # @api private
+              class Next; end
+            end
+          RUBY
+
+          assert_equal %w[Kit::Gap], ApiInternals.scan(dir)
+        end
+      end
+
       def test_scan_finds_the_gems_own_internals_top_most_only
         internals = ApiInternals.scan(Poetry::Core.root)
 

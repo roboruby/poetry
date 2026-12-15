@@ -88,6 +88,7 @@
 
 ### Fixed
 
+- A registry can be written (`Registry#to_yaml`) where the bundle loads prism 2. Prism 2 removed the comment attachment the registry read `@api private` tags through, so writing one raised `NoMethodError` (`attach_comments!`). The tag is now read from the comments directly above a class, module or constant, and prism 1 and 2 find the same namespaces.
 - A `Style` class keeps at most 256 sets of root classes (`Poetry::Core::CSS::Resolver::ROOT_CACHE_LIMIT`), the oldest dropped first. It kept one for every set of style values it was rendered with, and a value no variant declares is logged and rendered all the same, so a template that passes data into a variant grew the cache without end: 20,000 badges with different values left 20,003 entries. What renders is unchanged.
 - `Poetry::Core::Stimulus::Merger#merge_attributes` and `#merge_attributes!` leave the hashes they merge in as they were. They used to take the controller and the action out of each one, so a hash merged a second time (a constant, a memoised default) no longer carried its controller: the first merge answered `tabs menu`, the second `tabs`. The result is the same as before.
 - A component with no `Style` class of its own renders where `Rails.logger` is nil. The first time such a component was styled, the note that no class was found went to the logger without asking whether there was one, and the render raised `NoMethodError`.
