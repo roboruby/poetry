@@ -30,7 +30,7 @@ guarded:
 # Raising it is routine; lowering it is a commit of its own that says why.
 floor:
   files: 22
-  mutants: 8799
+  mutants: 9549
   ignores: 351
 
 # Mutants left alone, each with the reason: a mutant no test can tell from
