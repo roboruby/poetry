@@ -96,7 +96,7 @@ export default class ClipboardTextController extends Controller {
     this.element.appendChild(textarea)
     textarea.select()
 
-    let copied = false
+    let copied
     try {
       copied = document.execCommand("copy")
     } catch {

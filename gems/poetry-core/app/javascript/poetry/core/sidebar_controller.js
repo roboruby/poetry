@@ -234,7 +234,7 @@ export default class SidebarController extends Controller {
     if (!this.hasMobileDialogTarget || !this.mobileDialogTarget.open) return
     // A genuinely modal dialog only reconnects mid-flight when its subtree
     // is MOVED while open - leave those alone (the dialog heal's rule).
-    let modal = false
+    let modal
     try {
       modal = this.mobileDialogTarget.matches(":modal")
     } catch {

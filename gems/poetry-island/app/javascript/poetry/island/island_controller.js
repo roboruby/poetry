@@ -105,7 +105,7 @@ export default class IslandController extends Controller {
    */
   #props(extra = {}, element = this.element) {
     const script = element.querySelector(':scope > script[type="application/json"]')
-    let parsed = {}
+    let parsed
     try {
       parsed = JSON.parse(script?.textContent || "{}")
     } catch {

@@ -105,7 +105,7 @@ export default class ResizableController extends Controller {
       ? ["ArrowUp", "ArrowDown"]
       : ["ArrowLeft", "ArrowRight"]
     const pool = this.#sizeOf(before) + this.#sizeOf(after)
-    let target = null
+    let target
 
     if (event.key === decrease) target = this.#sizeOf(before) - KEY_STEP
     else if (event.key === increase) target = this.#sizeOf(before) + KEY_STEP

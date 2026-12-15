@@ -761,7 +761,7 @@ export default class extends Controller {
       return false
     }
 
-    let handled = false
+    let handled
 
     if (this.defaultScrollPositionValue === "last-anchor") {
       const content = this.#content()

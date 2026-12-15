@@ -171,7 +171,7 @@ export default class extends Controller {
     // is MOVED while open (the sidebar DOM-move class) - leave those alone.
     // Engines without :modal support (happy-dom) treat open-at-connect as
     // the zombie it almost certainly is.
-    let modal = false
+    let modal
     try {
       modal = dialog.matches(":modal")
     } catch {
