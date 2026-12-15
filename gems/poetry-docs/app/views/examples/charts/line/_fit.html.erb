@@ -1,0 +1,26 @@
+<%# The same chart twice in a phone-width card. Scaled to its frame, the
+    12px tick text draws at about 6; with fit: true the chart is laid out
+    again at the size its frame measures, so the text and dots keep their
+    size. %>
+<% data = [
+     { month: "January", desktop: 186 },
+     { month: "February", desktop: 305 },
+     { month: "March", desktop: 237 },
+     { month: "April", desktop: 73 },
+     { month: "May", desktop: 209 },
+     { month: "June", desktop: 214 }
+   ]
+   config = { desktop: { label: "Desktop", color: "var(--chart-1)" } } %>
+<div class="flex w-full max-w-xs flex-col gap-6">
+  <%= poetry_line_chart(data: data, config: config, id: "line-scaled") do |chart| %>
+    <% chart.with_grid %>
+    <% chart.with_x_axis(data_key: :month, tick_formatter: ->(v) { v[0, 3] }) %>
+    <% chart.with_line(data_key: :desktop, dots: true) %>
+  <% end %>
+  <%= poetry_line_chart(data: data, config: config, id: "line-fit", fit: true) do |chart| %>
+    <% chart.with_grid %>
+    <% chart.with_x_axis(data_key: :month, tick_formatter: ->(v) { v[0, 3] }) %>
+    <% chart.with_line(data_key: :desktop, dots: true) %>
+    <% chart.with_tooltip %>
+  <% end %>
+</div>

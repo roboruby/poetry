@@ -1,6 +1,6 @@
 <%# live: true carries the {spec, frame} payload; clicking a legend item
     re-renders CLIENT-SIDE through the vendored kernel - the hidden series
-    leaves the domain (recharts' rescale-on-hide). %>
+    leaves the domain, so the axis rescales to the series still shown. %>
 <%# Live data carries PRE-FORMATTED category strings - lambdas can't ride
     the JSON payload (the gem raises a teaching error). %>
 <% data = [

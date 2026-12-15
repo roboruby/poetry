@@ -29,7 +29,10 @@
     large datasets, or a library your team already owns), pass
     <code class="text-foreground">engine:</code> and the same
     <code class="text-foreground">poetry_chart</code> call routes to the adapter
-    path, as the example below shows. The server validates and embeds the frozen
+    path, as the example below shows. (This site registers no adapter, so the
+    example's mount stays empty and the browser console says that none is
+    registered for <code class="text-foreground">chartjs</code>; the page source
+    shows the mount and the spec it carries.) The server validates and embeds the frozen
     chart-spec v1 (a closed vocabulary; unknown keys raise at render) next to a
     mount element, and the adapter registered under that name draws into the
     mount. The controller owns the lifecycle: render on connect, destroy on
