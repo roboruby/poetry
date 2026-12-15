@@ -6,6 +6,11 @@
   <% end %>
 <% end %>
 <% snippets = stimulus_guide_snippets %>
+<%
+  # The counts follow poetry-core's committed controllers manifest.
+  core_controllers = Poetry::Core::Stimulus::Manifest.catalog.select { |identifier, _| identifier.start_with?("poetry--core--") }
+  dispatching = core_controllers.count { |_, definition| Array(definition["events"]).any? }
+%>
 
 <div class="flex flex-col gap-8">
   <header class="flex flex-col gap-3">
@@ -57,6 +62,23 @@
         around the component puts everything inside it in your controller's
         scope, which is plain Stimulus.
       </p>
+      <h3 id="inline-scripts">Actions, never inline scripts</h3>
+      <p>
+        A helper writes no inline script it is handed. An <code>on…</code>
+        keyword that is not one of the component's options
+        (<code>onclick:</code>, <code>onchange:</code>), and a
+        <code>javascript:</code> address given as an <code>href</code>,
+        <code>src</code>, <code>action</code> or <code>formaction</code>,
+        raise in development and test with the Stimulus action to write
+        instead. Production leaves the attribute out and logs it, so a
+        script that came in with data never reaches the page. Wire the
+        behavior with an action, as above. When the script really is
+        your app's own, pass it in <code>trusted_attributes:</code>, which
+        writes it on the root as given:
+        <code>poetry_button(trusted_attributes: { onclick: "track()" })</code>.
+        <code>poetry:check</code> reports a literal one in a template as
+        <code>inline-script</code>, an error.
+      </p>
     <% end %>
   </section>
 
@@ -64,7 +86,7 @@
     <%= poetry_typeset(preset: "docs", class: "max-w-2xl") do %>
       <h2 id="listen">2. React to what a component does</h2>
       <p>
-        Forty-two of the fifty-two controllers dispatch namespaced events
+        Of the <%= core_controllers.size %> controllers, <%= dispatching %> dispatch namespaced events
         (<code>poetry:tabs:change</code>, <code>poetry:combobox:select</code>,
         <code>poetry:calendar:change</code>, <code>poetry:clipboard-text:copied</code>,
         and so on; each component page lists its own). Listen on the root
@@ -185,6 +207,21 @@
     <%= poetry_code_block(code: snippets[:behavior_ruby], language: "ruby", label: "Declare a behavior") %>
     <%= poetry_typeset(preset: "docs", class: "max-w-2xl") do %>
       <p>
+        Core ships <code>roving_focus</code>, <code>popper</code>,
+        <code>checked</code>, <code>file_drop</code>,
+        <code>focus_scope</code> and <code>dismissable</code>, and
+        poetry-charts and poetry-motion add their own. A behavior can be
+        optional: <code>behavior :file_drop, paste: true, if: :attachments</code>
+        wires it only when the condition holds (<code>unless:</code> works
+        too). <code>focus_scope</code> and <code>dismissable</code> wire
+        nothing: the component's JavaScript turns them on when a layer
+        opens, so a class records one with <code>use_behavior :dismissable</code>
+        at class level, and <code>use_behavior :name, on: :element</code>
+        adds a wired one there.
+      </p>
+    <% end %>
+    <%= poetry_typeset(preset: "docs", class: "max-w-2xl") do %>
+      <p>
         In JavaScript, the behaviors under
         <code>@poetry/controllers/behaviors</code> are the functions
         Poetry's own controllers are built from: a listener, Escape, a
@@ -203,9 +240,11 @@
       <p>
         Every behavior's signature is on the
         <%= link_to "@poetry/controllers", api_page_path("poetry-controllers"), class: "underline" %>
-        reference page; the component skill's behaviors reference lists
-        the Ruby ones with their options and the components that use
-        them, and <%= link_to "Where State Lives", where_state_lives_path %>
+        reference page; the component skill's
+        <%= link_to "behaviors reference", skill_file_path(skill: "poetry-component", file: "references/behaviors.md") %>
+        lists the Ruby ones with their options and the components that use
+        them, and how to write one of your own, and
+        <%= link_to "Where State Lives", where_state_lives_path %>
         says what a behavior may hold and where.
       </p>
     <% end %>
@@ -237,6 +276,27 @@
         alive. And you own the drift: an upgrade that changes the base's
         internals changes your subclass's ground. Rungs one to four express
         nearly everything; this one is for the rest.
+      </p>
+    <% end %>
+  </section>
+
+  <section class="flex flex-col gap-4">
+    <%= poetry_typeset(preset: "docs", class: "max-w-2xl") do %>
+      <h2 id="morph">What a morph refresh keeps</h2>
+      <p>
+        Under <code>turbo-refresh-method="morph"</code>, Poetry's morph
+        guard keeps what your controller writes in the state vocabulary
+        (<code>data-open</code>, <code>data-checked</code>,
+        <code>aria-expanded</code>, <code>aria-pressed</code>,
+        <code>hidden</code>, <code>tabindex</code> and the rest), exactly
+        as it keeps what Poetry's controllers write: an attribute the client
+        changed since the render stays the client's until the next full
+        render. Any other attribute, a <code>data-*</code> of your own
+        included, follows the server's render. Keep state your controller
+        must not lose in that vocabulary, or in a Stimulus value the server
+        renders.
+        <%= link_to "Where State Lives", where_state_lives_path(anchor: "morph") %>
+        has the rules for each tier.
       </p>
     <% end %>
   </section>
