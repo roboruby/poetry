@@ -1,8 +1,7 @@
-<%# Bring your own control (upstream Custom Input): any element stamped
+<%# Bring your own control: any element stamped
     data-slot=input-group-control joins the group - the focus ring and
-    invalid chrome key on the slot, not the tag. Upstream reaches for a
-    React autosize textarea; CSS field-sizing grows this one natively,
-    zero JS. %>
+    invalid chrome key on the slot, not the tag. CSS field-sizing grows
+    this textarea with its text, with no JavaScript. %>
 <div class="w-full max-w-sm">
   <%= poetry_input_group do %>
     <%= tag.textarea nil, name: "message", placeholder: "Autoresize textarea...",

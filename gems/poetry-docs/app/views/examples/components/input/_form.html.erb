@@ -1,8 +1,7 @@
-<%# Upstream input-form: a whole form through FieldGroup - stacked
-    fields, a two-column row pairing phone and country, a plain actions
-    row (field horizontal is the boolean-control layout, not a generic
-    row). Name is required: aria-required rides the field, no native
-    attribute, no asterisk - upstream's own treatment here. %>
+<%# A whole form through FieldGroup - stacked fields, a two-column row
+    pairing phone and country, a plain actions row (field horizontal is
+    the boolean-control layout, not a generic row). Name is required:
+    aria-required rides the field, no native attribute, no asterisk. %>
 <form class="w-full max-w-sm">
   <%= poetry_field_group do %>
     <%= poetry_field(id: "form-name", label_text: "Name", required: true) do |field| %>

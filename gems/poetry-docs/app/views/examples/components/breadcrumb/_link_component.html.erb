@@ -1,8 +1,7 @@
-<%# Upstream's "link component" section swaps the framework router's <Link>
-    into a crumb; in Rails every <a> is already Turbo-driven, so
-    with_item(href:) IS the router link. Reach for a block item when the
-    anchor needs your own helper - link_to with Turbo options, extra data
-    attributes - and style it as a crumb with two utilities. %>
+<%# Your own link in a crumb. In Rails every <a> is already Turbo-driven,
+    so with_item(href:) is all most crumbs need. Reach for a block item
+    when the anchor needs your own helper - link_to with Turbo options,
+    extra data attributes - and style it as a crumb with two utilities. %>
 <%= poetry_breadcrumb do |crumb| %>
   <% crumb.with_item do %>
     <%= link_to "Home", "#link-component", class: "transition-colors hover:text-foreground" %>

@@ -1,8 +1,8 @@
-<%# The responsive recipe: a Dialog on desktop, a Drawer on mobile -
-    upstream swaps components with a useMediaQuery hook; server-rendered
-    poetry renders BOTH and lets the breakpoint pick the visible one
-    (caller classes land on each component's root wrapper). Resize the
-    window across md (768px) to see the swap. %>
+<%# The responsive recipe: a Dialog on desktop, a Drawer on mobile. The
+    server renders BOTH and the breakpoint picks the visible one (caller
+    classes land on each component's root wrapper), so nothing has to
+    measure the screen. Resize the window across md (768px) to see the
+    swap. %>
 <%= poetry_dialog(class: "hidden md:block") do |dialog| %>
   <% dialog.with_trigger(variant: :outline) { "Edit profile" } %>
   <% dialog.with_title { "Edit profile" } %>

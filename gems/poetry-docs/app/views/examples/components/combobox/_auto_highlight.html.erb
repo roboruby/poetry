@@ -1,8 +1,7 @@
-<%# Auto highlight is poetry's DEFAULT: the embedded command engine
-    re-seats the highlight on the best visible match on every keystroke
-    (Base UI needs the autoHighlight prop for this; cmdk always does it,
-    and poetry follows cmdk). Type "nu" and Enter commits Nuxt.js - no
-    arrow key needed. %>
+<%# Auto highlight is Poetry's DEFAULT, with nothing to turn on: the
+    embedded command engine re-seats the highlight on the best visible
+    match on every keystroke, so Enter commits it. Type "nu" and Enter
+    commits Nuxt.js - no arrow key needed. %>
 <%= poetry_combobox(name: "framework", placeholder: "Select framework...",
                     search_placeholder: "Type to highlight the first match...",
                     "aria-label": "Framework") do |combobox| %>

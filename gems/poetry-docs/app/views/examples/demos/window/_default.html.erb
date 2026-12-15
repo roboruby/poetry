@@ -1,10 +1,10 @@
-<%# The window mechanism (frame.window slices the full dataset): the brush
-    strip below the plot slices the year, dragging a range on the plot
-    zooms in, double-click resets. The same without a drag: the strip's
-    window and handles are sliders the arrow keys move, a press on the
-    strip brings the window there, and zoom: true draws zoom in, zoom out
-    and show-everything buttons. All of it recomputes client-side -
-    setWindow renders instantly, no tween mid-drag. %>
+<%# A year of data behind the chart's window: drag the brush strip below
+    the plot to slice it, drag a range on the plot to zoom in,
+    double-click to reset. The same without a drag: the strip's window
+    and handles are sliders the arrow keys move, a press on the strip
+    brings the window there, and zoom: true draws zoom in, zoom out and
+    show-everything buttons. The window recomputes in the browser (live:
+    true), so a drag never waits on the server. %>
 <% data = Array.new(12) do |i|
      { month: Date::ABBR_MONTHNAMES[i + 1],
        desktop: (200 + (Math.sin(i / 1.8) * 120) + (i * 8)).round }

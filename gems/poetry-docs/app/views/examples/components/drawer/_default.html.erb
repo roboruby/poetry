@@ -1,8 +1,7 @@
-<%# The upstream demo: a right-edge drawer picking a delivery slot.
-    direction: is the DISMISS direction - :right slides in from (and
-    swipes out to) the right edge. The Cancel button is the DrawerClose
-    equivalent: any button inside the drawer can close it by targeting
-    the controller's close action. %>
+<%# A right-edge drawer picking a delivery slot. direction: is the DISMISS
+    direction - :right slides in from (and swipes out to) the right edge.
+    The Cancel button closes it: any button inside the drawer can, by
+    targeting the controller's close action. %>
 <% slots = [
      ["asap", "Standard delivery", "25–35 min · Driver assigned now", "Fastest"],
      ["17:00", "5:00 PM – 5:15 PM", "Prep starts at 4:45 PM", nil],

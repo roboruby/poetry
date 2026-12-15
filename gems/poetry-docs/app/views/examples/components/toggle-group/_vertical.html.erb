@@ -1,5 +1,5 @@
-<%# Upstream's toggle-group-vertical: multiple + vertical + spacing 1 -
-    data-vertical flips the root to a column. %>
+<%# multiple + vertical + spacing 1 - data-vertical flips the root to a
+    column. %>
 <%= poetry_toggle_group(type: :multiple, orientation: :vertical, spacing: 1,
                         values: %w[bold italic], label: "Text formatting") do |group| %>
   <% group.with_item(value: "bold", label: "Toggle bold") { poetry_icon(name: :bold) } %>

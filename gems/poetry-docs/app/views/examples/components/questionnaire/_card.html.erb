@@ -1,8 +1,7 @@
-<%# The questionnaire inside a Card shell. Upstream re-parents each
-    question's title into the CardHeader with render props; poetry's
-    generative anatomy keeps the legend inside its fieldset (the
-    accessible grouping), so the card supplies the frame and the flow
-    runs in the content area. Number shortcuts answer with one key. %>
+<%# The questionnaire inside a Card shell. Each question's title stays the
+    legend inside its fieldset (the accessible grouping), so the card
+    supplies the frame and the flow runs in the content area. Number
+    shortcuts answer with one key. %>
 <%= poetry_card(class: "w-full max-w-md") do |card| %>
   <% card.with_title { "Create an agent task" } %>
   <% card.with_description { "Two questions before the run starts." } %>

@@ -1,7 +1,7 @@
-<%# show_clear: renders the trigger-side deselection X (Base UI's
-    showClear) - it swaps in over the chevrons while a value is committed,
-    and pressing it commits the blank value back through the native select
-    (single mode only; multiple has per-chip removal). %>
+<%# show_clear: renders the trigger-side deselection X - it swaps in over
+    the chevrons while a value is committed, and pressing it commits the
+    blank value back through the native select (single mode only; multiple
+    has per-chip removal). %>
 <%= poetry_combobox(name: "framework", value: "next.js", show_clear: true,
                     placeholder: "Select framework...",
                     search_placeholder: "Search framework...", "aria-label": "Framework") do |combobox| %>

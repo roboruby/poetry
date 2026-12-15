@@ -1,7 +1,7 @@
-<%# Date AND time (upstream calendar#date-and-time): the calendar goes
-    transparent + unpadded so the Card provides the one frame; the footer
-    carries the divider; the native picker indicator is hidden so the
-    leading clock is the only icon. Three named values post together. %>
+<%# Date AND time: the calendar goes transparent + unpadded so the Card
+    provides the one frame; the footer carries the divider; the native
+    picker indicator is hidden so the leading clock is the only icon.
+    Three named values post together. %>
 <%= poetry_card(class: "mx-auto w-fit") do |card| %>
   <%= poetry_calendar(name: "date", selected: Date.new(Date.today.year, Date.today.month, 12),
                       class: "bg-transparent p-0") %>

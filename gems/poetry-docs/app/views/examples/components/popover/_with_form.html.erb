@@ -1,7 +1,7 @@
-<%# Upstream popover-form: the dimensions form as label+input rows with
-    half-width labels (their Field orientation=horizontal; composed as
-    plain rows here - poetry reserves field horizontal for boolean
-    controls). pb reserves the opened panel's area in the preview card. %>
+<%# The dimensions form as label+input rows with half-width labels,
+    composed as plain rows (Poetry keeps field orientation: :horizontal
+    for boolean controls). pb reserves the opened panel's area in the
+    preview card. %>
 <div class="pb-52">
   <%= poetry_popover(align: :start, content_class: "w-64") do |popover| %>
     <% popover.with_trigger(variant: :outline) { "Open Popover" } %>

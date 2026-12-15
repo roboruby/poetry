@@ -1,6 +1,6 @@
-<%# Demo-parity timings (the shadcn demo passes delay 10 / closeDelay 100
-    so the card feels instant on a lone trigger). Real pages with inline
-    text links want the 600ms default back - accidental opens while
+<%# Short delays (open_delay: 10, close_delay: 100) make the card feel
+    instant on a lone trigger. Pages with inline text links want the
+    defaults back (600ms to open, 300ms to close) - accidental opens while
     mousing across prose feel broken. %>
 <%= poetry_hover_card(open_delay: 10, close_delay: 100, content_class: "flex w-64 flex-col gap-0.5") do |card| %>
   <% card.with_trigger(href: "https://github.com/nextjs", class: "text-sm font-medium underline-offset-4 hover:underline") { "Hover Here" } %>

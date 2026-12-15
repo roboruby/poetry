@@ -1,4 +1,5 @@
-<%# Radix Tooltip defaults side: :top; the arrow follows the resolved side. %>
+<%# A tooltip opens on side: :top unless told otherwise; side: :bottom
+    opens it below, and the arrow follows the side it resolves to. %>
 <%= poetry_tooltip(side: :bottom, align: :start) do |tooltip| %>
   <% tooltip.with_trigger(variant: :outline) { "Below" } %>
   side: :bottom, align: :start
