@@ -1,10 +1,10 @@
-<%# The BYO-engine mount: engine: routes the same
+<%# The bring-your-own-engine mount: engine: routes the same
     poetry_chart call to the adapter path, which renders the Container
     frame, a mount element, and the frozen chart-spec v1 as embedded JSON.
-    A registered client adapter draws inside the mount. This docs site
-    does not load registerChartAdapter or Chart.js yet, so the mount stays
-    empty here - the server-side seam (mount + spec) is what this example
-    shows, and it is fully inspectable in the page source. %>
+    A client adapter registered under that engine name draws inside the
+    mount. This site registers none, so the mount stays empty here (the
+    browser console says so): what this example shows is the server's
+    half, the mount and the spec, both in the page source. %>
 <%# The adapter path takes series:/axes: ARGUMENTS (the closed spec), not
     slots. The spec travels as JSON, so the data carries pre-formatted
     month names - formatter lambdas cannot ride the payload. %>
@@ -24,4 +24,5 @@
                    series: [{ data_key: :desktop }, { data_key: :mobile }],
                    axes: { x: { data_key: :month } },
                    label: "Bar chart (Chart.js adapter)" %>
+  <p class="mt-2 text-sm text-muted-foreground">No adapter is registered on this site, so the mount is empty. The page source holds the mount and the chart spec an adapter would draw.</p>
 </div>

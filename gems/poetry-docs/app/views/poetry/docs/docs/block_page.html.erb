@@ -64,12 +64,12 @@
         <% if %w[stepper chat].include?(@entry.slug) %>
           <%= turbo_frame_tag "#{@entry.slug}-preview" do %>
             <div class="<%= preview_classes %>">
-              <%= render inline: @source, locals: block_preview_locals(@entry.slug) %>
+              <%= block_preview(@entry.slug, @source) %>
             </div>
           <% end %>
         <% else %>
           <div class="<%= preview_classes %>">
-            <%= render inline: @source, locals: block_preview_locals(@entry.slug) %>
+            <%= block_preview(@entry.slug, @source) %>
           </div>
         <% end %>
       <% end %>

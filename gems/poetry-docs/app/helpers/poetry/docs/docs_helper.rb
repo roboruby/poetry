@@ -391,6 +391,16 @@ module Poetry
       { url: composer_demo_messages_path(composer: "chat"), stop_url: composer_demo_stop_path(composer: "chat") }
     end
 
+    # A block rendered for its preview. The template keeps the host routes
+    # a host copies (/pricing, /signup), which this site does not have, so
+    # the preview points its root-relative links at "#" rather than at a
+    # missing page. Relative links (the stepper's ?step=2) keep working,
+    # and the Code tab still shows the real routes.
+    def block_preview(slug, source)
+      html = render(inline: source, locals: block_preview_locals(slug))
+      html.to_str.gsub(%r{href="/(?!/)[^"]*"}, 'href="#"').html_safe # rubocop:disable Rails/OutputSafety
+    end
+
     # Example/block source panels ride the CodeBlock component: the
     # theme-owned syntax palette replaces the vendored GitHub rouge.css, and
     # every code tab gains the copy affordance.
