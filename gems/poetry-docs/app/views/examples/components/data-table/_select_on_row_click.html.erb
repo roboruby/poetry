@@ -14,7 +14,7 @@
                         caption: "Team members: click a row to select it.",
                         selectable: ->(row) { row[:id] }, select_on_row_click: true) do |table| %>
     <% table.with_column("Member", key: :name, sortable: true) do |row|
-         link_to(row[:name], "#member-#{row[:id].downcase}", class: "font-medium underline-offset-4 hover:underline")
+         link_to(row[:name], "#select-on-row-click", class: "font-medium underline-offset-4 hover:underline")
        end %>
     <% table.with_column("Role", key: :role, sortable: true, classes: "text-center") { |row| row[:role] } %>
     <% table.with_column("ID", classes: "text-right") { |row| row[:id] } %>

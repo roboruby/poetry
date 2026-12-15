@@ -3,7 +3,7 @@
 <%= poetry_card(class: "w-full max-w-sm") do |card| %>
   <% card.with_title { "Sign in" } %>
   <% card.with_description { "Enter your credentials to reach your workspace." } %>
-  <% card.with_action { poetry_button(href: "/signup", variant: :link, size: :sm) { "Create account" } } %>
+  <% card.with_action { poetry_button(href: "#login-form", variant: :link, size: :sm) { "Create account" } } %>
 
   <div class="grid gap-4">
     <%= poetry_field(id: "login-email", label_text: "Email") do |field| %>
