@@ -15,8 +15,8 @@ import { formatFileSize } from "@poetry/controllers/helpers/file_size"
 import { scopeOf } from "@poetry/controllers/helpers/scope"
 
 /**
- * The rejection codes, react-dropzone's spelling, so a port's rulebook
- * maps them one to one.
+ * The rejection codes, spelled as the common upload rulebooks spell them,
+ * so a port maps them one to one.
  */
 export const REJECTIONS = Object.freeze({
   type: "file-invalid-type",
