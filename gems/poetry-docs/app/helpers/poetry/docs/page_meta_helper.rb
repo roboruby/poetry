@@ -21,11 +21,17 @@ module Poetry
         {
           title: title.present? ? "#{title} — #{SITE_NAME}" : SITE_TITLE,
           og_title: title.presence || SITE_TITLE,
-          description: content_for(:description).presence || @entry&.description.presence || site_description,
+          description: content_for(:description).presence || page_entry&.description.presence || site_description,
           canonical: canonical_url,
           image: image_url(OG_IMAGE),
           type: title.present? ? "article" : "website"
         }
+      end
+
+      # The page's catalog entry: the one its controller set, else the one
+      # served at its path (a guide whose action sets none).
+      def page_entry
+        @entry || DocsCatalog.find_by_path(request.path)
       end
 
       # The page's own URL without query string, on the request's host.

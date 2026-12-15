@@ -18,6 +18,16 @@ module Poetry
       # their own entries.
       CHART_CHROME = %w[container legend_content tooltip_content tooltip_layer].freeze
 
+      # poetry-core's Stimulus controllers, counted from its committed
+      # manifest: how many ship and how many dispatch events, the figures the
+      # Stimulus guide's and the Core library's descriptions quote.
+      def self.core_controller_counts
+        @core_controller_counts ||= begin
+          manifest = JSON.parse(Poetry::Core.root.join("config/controllers_manifest.json").read)
+          { total: manifest.size, dispatching: manifest.count { |_, controller| controller["events"].present? } }
+        end
+      end
+
       # Hand-curated guide pages: cross-component content no single registry
       # entry owns. Each has its own controller action; entries here feed the
       # sidebar, the palette, the search index, and the 200-gate.
@@ -36,8 +46,8 @@ module Poetry
         Entry.new(slug: "testing", title: "Testing", section: "docs", icon: :"flask-conical",
                   description: "Test Poetry UIs at the cheapest tier that can catch the bug: wiring " \
                            "asserts on rendered contracts, behavior through the Testing helpers " \
-                           "(poetry_dialog, poetry_select, poetry_combobox, poetry_dropdown_menu, " \
-                           "assert_poetry_controllers_registered), " \
+                           "(eleven testers, from poetry_select and poetry_dialog to poetry_composer " \
+                           "and poetry_data_table, plus assert_poetry_controllers_registered), " \
                            "and the browser only for what needs a layout engine."),
         Entry.new(slug: "i18n", title: "I18n", section: "docs", icon: :languages,
                   description: "Poetry's interface strings ride I18n keys under poetry.* - override " \
@@ -46,7 +56,8 @@ module Poetry
                            "model layer."),
         Entry.new(slug: "stimulus", title: "Stimulus", section: "docs", icon: :zap,
                   description: "Compose your own Stimulus controllers with Poetry's: data: keywords merge onto " \
-                           "any root or slot, forty-two controllers dispatch namespaced events, your markup " \
+                           "any root or slot, #{core_controller_counts[:dispatching]} of Poetry's " \
+                           "#{core_controller_counts[:total]} controllers dispatch namespaced events, your markup " \
                            "drives Poetry's actions, use_stimulus declares wiring in a subclass, a Poetry " \
                            "behavior composes into your own controller, and a re-registered identifier " \
                            "extends a controller in JavaScript - poetry:check and the registration guard " \
@@ -105,7 +116,7 @@ module Poetry
                                "format, the registries: entry an app adds, private registries, versions, and " \
                                "how items reach the Poetry registry."),
         Entry.new(slug: "page-agent", title: "Page Agent", section: "docs", icon: :bot,
-                  description: "The operator-register demo: this site embeds page-agent (pinned, " \
+                  description: "Experimental: the operator-register demo. This site embeds page-agent (pinned, " \
                                "opt-in, bring-your-own key) configured with Poetry's operator " \
                                "register - watch a GUI agent operate the components, and see which " \
                                "tasks succeed through ARIA alone."),
@@ -116,8 +127,9 @@ module Poetry
                                "same SKILL.md set into any agent's skills directory."),
         Entry.new(slug: "editors", title: "Editors", section: "docs", icon: :code,
                   description: "bin/rails g poetry:editor wires Poetry's MCP server and registry-driven " \
-                               "snippets into the editors a Rails team uses (VS Code, Cursor, Claude Code, " \
-                               "Zed, RubyMine): safe MCP-config upserts, a per-editor matrix, a .herb.yml " \
+                               "snippets into the editors a Rails team uses (Claude Code, Cursor, VS Code, " \
+                               "Codex, Gemini CLI, OpenCode; a paste-block for Claude Desktop, Zed, Devin " \
+                               "Desktop and RubyMine): safe MCP-config upserts, a per-editor matrix, a .herb.yml " \
                                "for the Herb toolchain, and the Figma / Paper design-tool token bridges."),
         Entry.new(slug: "api", title: "API Reference", section: "docs", icon: :braces,
                   description: "The Ruby and JS surface, generated from the gems' source " \
@@ -158,12 +170,13 @@ module Poetry
                                "with a shell and no MCP connection, and for a person. JSON on every " \
                                "command, an exit status of 0 or 1, and error codes that only grow."),
         Entry.new(slug: "mcp-server", title: "MCP Server", section: "docs", icon: :plug,
-                  description: "The boot-free MCP server behind agent workflows: what each of the " \
-                           "ten registry-backed tools does and when an agent reaches for it, " \
-                           "and how it fits with llms.txt and the installable skills."),
+                  description: "The boot-free MCP server behind agent workflows: what each of its " \
+                           "thirteen tools does and when an agent reaches for it, how a client is " \
+                           "told to use them, and how it fits with llms.txt and the installable skills."),
         Entry.new(slug: "webmcp", title: "WebMCP", section: "docs", icon: :"mouse-pointer-click",
                   description: "Your components' tools, registered with the user's own browser agent: " \
-                           "opt a rendered Combobox, Dialog, Drawer, Sheet, or Tabs into WebMCP with one keyword, " \
+                           "opt a rendered Combobox, Composer, Dialog, Drawer, Sheet, or Tabs into WebMCP with " \
+                           "one keyword, " \
                            "declare a form as a tool with no JavaScript, and try both live on this page."),
         Entry.new(slug: "ag-ui", title: "AG-UI Relay", section: "docs", icon: :activity,
                   description: "Bring an AG-UI agent into your Rails app: run its endpoint, fold the " \
@@ -172,14 +185,17 @@ module Poetry
                            "pause on interrupts - the full host recipe."),
         Entry.new(slug: "a2ui", title: "A2UI Surfaces", section: "docs", icon: :"layout-template",
                   description: "Render agent-generated UI with your own components: fold A2UI " \
-                           "messages into surfaces, render them as forms, stream updates that keep " \
-                           "their state, turn a submission into the spec's action, and run the " \
-                           "catalog's functions and checks on the server and in the browser."),
+                           "messages into surfaces, v0.9 and v1.0 side by side, render them as forms, " \
+                           "stream updates that keep their state, turn a submission into the spec's " \
+                           "action, run the catalog's functions and checks on the server and in the " \
+                           "browser, and call the agent's own functions."),
         Entry.new(slug: "mcp-apps", title: "MCP Apps", section: "docs", icon: :"app-window",
-                  description: "Your screens inside Claude's chat: serve Poetry-rendered documents " \
-                           "as the ui:// resources of your app's own MCP server, answer tool calls " \
-                           "with server-rendered fragments the page applies by region, and let the " \
-                           "page call your tools, post to the chat and follow the host's theme."),
+                  description: "Both sides of MCP Apps. Your screens inside Claude's chat: serve " \
+                           "Poetry-rendered documents as the ui:// resources of your app's own MCP " \
+                           "server, answer tool calls with server-rendered fragments the page applies " \
+                           "by region, and let the page call your tools, post to the chat and follow " \
+                           "the host's theme. And other servers' apps in your own page, in a " \
+                           "sandboxed frame, per user."),
         Entry.new(slug: "figma", title: "Figma", section: "docs", icon: :"pen-tool",
                   description: "Your app's components in Figma as real component sets and variables, " \
                            "and a designer's work back as token edits, overrides and ERB: " \
@@ -211,7 +227,8 @@ module Poetry
                                "stream after your decision. No model, no key, same bytes every run."),
         Entry.new(slug: "agui-relay", title: "AG-UI Relay", section: "demos",
                   description: "A scripted AG-UI agent's event stream - text deltas, reasoning, a " \
-                               "backend tool call with an app the page cannot show, shared state, a frontend tool call that asks first, an " \
+                               "backend tool call whose app the page hosts, shared state, a frontend tool call " \
+                               "that asks first, an " \
                                "interrupt, a subagent - relayed by poetry-agent as versioned Turbo Streams " \
                                "into MessageScroller. The tabs component on the page executes the agent's " \
                                "tool call through the registrar once you approve it; the interrupt is " \
@@ -226,7 +243,8 @@ module Poetry
                                "document renders in Claude Desktop."),
         Entry.new(slug: "a2ui-surface", title: "A2UI Surface", section: "demos",
                   description: "A2UI surfaces rendered by poetry-agent: the spec's basic catalog and " \
-                               "Poetry's own catalog rendered on the server as forms, and a third streamed " \
+                               "Poetry's own catalog rendered on the server as forms, a v0.9 surface beside " \
+                               "the v1.0 ones, and a fourth streamed " \
                                "progressively - the surface, its components, its data - as versioned Turbo " \
                                "Streams. Submit a surface and read the action message the agent receives, " \
                                "then watch the scripted agent's reply stream into place. No model, no key, " \
@@ -243,8 +261,7 @@ module Poetry
                                "tooltip keeps serving fresh values."),
         Entry.new(slug: "sync", title: "Synced Tooltips", section: "demos",
                   description: "Two charts share one sync group. Hover or arrow-key either chart and " \
-                               "both tooltips follow the same index — recharts' syncId, without a " \
-                               "client chart library."),
+                               "both tooltips follow the same index, without a client chart library."),
         Entry.new(slug: "window", title: "Brush & Zoom", section: "demos",
                   description: "A year of data behind the window mechanism: drag the brush handles (or " \
                                "the window body) to slice it, drag a range on the plot to zoom in, " \
@@ -390,10 +407,12 @@ module Poetry
         LIBRARIES = [
           Entry.new(slug: "poetry", title: "Poetry", section: "libraries", icon: :feather,
                     description: "The umbrella gem: one gem \"poetry\" installs the engine, the components and " \
-                               "the default icon set together; charts, the agent surfaces, extraction, " \
-                               "the Simple Form bridge and the Jumpstart Pro installer stay opt-in."),
+                               "the default icon set together; charts, motion, islands, the other icon " \
+                               "sets, the agent surfaces, extraction, the Simple Form bridge and the " \
+                               "Jumpstart Pro installer stay opt-in."),
           Entry.new(slug: "core", title: "Core", section: "libraries", icon: :cpu,
-                    description: "The engine gem: the component DSL, design tokens, and 53 Stimulus " \
+                    description: "The engine gem: the component DSL, design tokens, and " \
+                               "#{DocsCatalog.core_controller_counts[:total]} Stimulus " \
                                "primitives poetry-ui is built on - the same public surface you use " \
                                "to build your own component library, styled with Tailwind utilities " \
                                "or a stable BEM class contract."),
@@ -404,7 +423,8 @@ module Poetry
           Entry.new(slug: "charts", title: "Charts", section: "libraries", icon: :"chart-line",
                     description: "Nine chart families computed in Ruby and shipped as finished SVG in " \
                                "the initial HTML - valid in print, PDF, email, and without " \
-                               "JavaScript, with live streaming and a frozen chart-spec for BYO engines."),
+                               "JavaScript, with live streaming, fit-to-frame layout, and a frozen " \
+                               "chart-spec for BYO engines."),
           Entry.new(slug: "motion", title: "Motion", section: "libraries", icon: :"wand-sparkles",
                     description: "Animated effects whose finished state the server renders: an engine that " \
                                "loads only when an element asks, one motion policy for reduced motion and " \
@@ -415,9 +435,10 @@ module Poetry
                                "lifecycle once, and hands the state back through a form field. No " \
                                "framework, no bundler."),
           Entry.new(slug: "agent", title: "Agent", section: "libraries", icon: :"radio-tower",
-                    description: "The agent-interop gem: the boot-free poetry-agent MCP server for " \
-                               "coding agents, and the WebMCP runtime that registers rendered " \
-                               "components' declared tools with the user's browser agent."),
+                    description: "The agent-interop gem: the boot-free MCP server and bin/poetry for " \
+                               "coding agents, the WebMCP runtime for the person's browser agent, the " \
+                               "AG-UI relay and A2UI surfaces for agents inside your app, and MCP Apps " \
+                               "in both directions."),
             Entry.new(slug: "simple-form", title: "Simple Form", section: "libraries", icon: :"clipboard-list",
                     description: "The migration bridge from Simple Form: one initializer re-maps " \
                                "f.input onto Poetry fields, so existing forms restyle without a rewrite."),
@@ -459,6 +480,31 @@ module Poetry
         def icons = ICONS
 
         def all = docs + components + charts + motion + blocks + demos + apis + libraries + icons
+
+        # Every listed page by section, in the order the ⌘K palette and the
+        # site index for agents (llms.txt) give them: one list, so neither
+        # can leave a section out.
+        def listing
+          { "Guides" => docs, "Libraries" => libraries, "Icons" => icons, "Components" => components,
+            "Charts" => charts, "Motion" => motion, "Blocks" => blocks, "Demos" => demos, "API" => apis }
+        end
+
+        # The entry served at a path, listed or not, or nil: how a page whose
+        # controller sets no entry still finds its own description.
+        def find_by_path(path)
+          @by_path ||= (all + unlisted).index_by(&:path)
+          @by_path[path]
+        end
+
+        # The page's <title>: its entry's title, with the kind of page named
+        # when another page has the same title (the Pagination guide beside
+        # the Pagination component), so no two tabs or search results read
+        # alike.
+        def page_title(entry)
+          return entry.title if all.none? { |other| other.title == entry.title && other.path != entry.path }
+
+          { "docs" => "#{entry.title} guide", "demos" => "#{entry.title} demo" }.fetch(entry.section, entry.title)
+        end
 
         # The component class behind a gallery page - keys the YARD-export
         # lookup for the page's API section.
@@ -511,6 +557,17 @@ module Poetry
           component_tools[slug] if section == "components"
         end
 
+        # The registry's options and slots for a gallery page, every one the
+        # class answers to: those a shared declaration adds (a chart's fit:
+        # and with_brush, an effect's spring:) and those a parent class
+        # declares (a Sheet's open:) included. The API section fills from
+        # them what the YARD export does not carry.
+        def registry_api_for(section, slug)
+          entries = { "components" => component_entries, "charts" => chart_entries, "motion" => motion_entries }[section]
+          entry = entries&.[](slug)
+          entry && { "options" => entry["options"] || [], "slots" => entry["slots"] || [] }
+        end
+
         private
 
         def component_parts
@@ -545,10 +602,25 @@ module Poetry
 
         # One fact of a motion effect's registry entry, by page slug.
         def motion_registry_fact(slug, key)
+          motion_entries.dig(slug, key)
+        end
+
+        def motion_entries
           @motion_entries ||= registry_components(Poetry::Motion.root).to_h do |path, entry|
             [ path.split("/").last.tr("_", "-"), entry ]
           end
-          @motion_entries.dig(slug, key)
+        end
+
+        def component_entries
+          @component_entries ||= registry_components(Poetry::Ui.root).to_h do |key, entry|
+            [ key.split("/")[2..].join("-").tr("_", "-"), entry ]
+          end
+        end
+
+        def chart_entries
+          @chart_entries ||= registry_components(Poetry::Charts.root).to_h do |key, entry|
+            [ key.split("/").last.delete_suffix("_chart").tr("_", "-"), entry ]
+          end
         end
 
         def component_behaviors

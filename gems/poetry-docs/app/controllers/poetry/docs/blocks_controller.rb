@@ -14,6 +14,10 @@ module Poetry
         meta = DocsCatalog.block_meta(@entry.slug)
         @components = meta.fetch("components")
         @source = DocsMarkdown.block_source(meta)
+        # The screen recipes that pull this block into a working slice.
+        @recipes = Poetry::Ui::Recipes.definitions.select do |recipe|
+          Array(recipe["registry_dependencies"]).include?(@entry.slug)
+        end
         render template: "poetry/docs/docs/block_page"
       end
 

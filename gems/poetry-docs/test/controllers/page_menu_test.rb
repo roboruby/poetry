@@ -56,6 +56,14 @@ class PageMenuTest < ActionDispatch::IntegrationTest
     assert_empty css_select("[data-page-menu]")
   end
 
+  def test_the_community_page_carries_the_menu_under_its_tabs
+    get "/community"
+
+    assert_response :success
+    assert_equal [ "/community.md" ], menu.map { |node| node["data-page-menu-url-value"] }
+    assert_includes css_select("[data-page-menu]").first.parent["class"], "md:[&_h1]:pr-48"
+  end
+
   def test_the_title_keeps_clear_of_the_menu
     get "/installation"
 

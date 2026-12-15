@@ -88,6 +88,63 @@ class DocsControllerTest < ActionDispatch::IntegrationTest
                   text: "poetry--core--dialog"
   end
 
+  test "every Wiring link lands on the API page that documents its controller" do
+    catalog = Poetry::Docs::DocsCatalog
+    identifiers = (catalog.components + catalog.charts + catalog.motion).flat_map do |entry|
+      Array(catalog.wiring_for(entry.section, entry.slug)).flat_map { |element| element["controllers"] }
+                                                          .map { |controller| controller["identifier"] }
+    end.uniq
+
+    assert_operator identifiers.grep(/\Apoetry--(charts|motion)--/).size, :>, 20
+    identifiers.each do |identifier|
+      page = Poetry::Docs::ApiReference.controller_page(identifier)
+
+      assert page, "no API page documents #{identifier}"
+      assert(Poetry::Docs::ApiReference.objects(page).any? { |object| object["path"] == identifier })
+    end
+
+    get "/charts/line"
+
+    assert_select "#wiring ~ div a[href=?]", api_page_path("poetry-charts-controllers", anchor: "poetry-charts-tooltip")
+    assert_select "#wiring ~ div a[href^='/api/poetry-controllers#']", 0
+
+    get "/motion/globe"
+
+    assert_select "#wiring ~ div a[href=?]", api_page_path("poetry-motion-controllers", anchor: "poetry-motion-globe")
+  end
+
+  # The YARD export sees the options and slots a component file declares;
+  # what a shared declaration adds (a chart's fit:, an effect's spring:)
+  # or a parent class declares (a Sheet's open:) comes from the registry.
+  test "a page's API section lists every option and slot the class takes" do
+    { "/charts/line" => %w[fit: zoom: live: animate: height: with_line with_brush with_tooltip with_x_axis],
+      "/motion/number-ticker" => %w[value: spring: trigger: delay:],
+      "/motion/confetti" => %w[trigger: count:],
+      "/components/sheet" => %w[side: open: dismissible: with_trigger with_title] }.each do |path, names|
+      get path
+
+      rows = css_select("section#api tbody tr").map { |row| row.css("td").first.text.strip }
+      names.each { |name| assert_includes rows, name, "#{path} API is missing #{name}" }
+      assert_equal rows.uniq, rows, "#{path} lists a row twice"
+    end
+
+    get "/charts/line"
+
+    assert_select "section#api tr", text: /zoom:.*Boolean.*defaults to false/m
+    get "/motion/number-ticker"
+
+    assert_select "section#api tr", text: /spring:.*one of: gentle, snappy, bouncy; defaults to :gentle/m
+  end
+
+  # A component refuses an inline handler it is handed; the guide's toggle
+  # is the app's own script, so it goes through trusted_attributes:.
+  test "the theming guide's toggle snippet renders past the script guard" do
+    snippet = Poetry::Docs::ApplicationController.helpers.theming_guide_snippets[:color_scheme_toggle]
+    html = Poetry::Docs::ApplicationController.render(inline: snippet)
+
+    assert_includes html, %(onclick="Poetry.colorScheme.toggle()")
+  end
+
   test "the i18n guide serves the catalogue, the override story, and the model chain" do
     get "/i18n"
 
@@ -241,6 +298,16 @@ class DocsControllerTest < ActionDispatch::IntegrationTest
     assert_select "[data-slot=command-item]", minimum: 300 # the Reference tier is in the DOM
   end
 
+  test "the palette lists every catalog page, blocks and API pages included" do
+    get introduction_url
+
+    values = css_select("[data-slot=command-item]").map { |item| item["data-value"] }
+
+    assert_empty Poetry::Docs::DocsCatalog.all.map(&:path) - values
+    assert_includes values, "/blocks/chat"
+    assert_includes values, "/api/poetry-charts"
+  end
+
   test "the typography guide renders the upstream recipes as examples" do
     get "/typography"
 
@@ -340,6 +407,19 @@ class DocsControllerTest < ActionDispatch::IntegrationTest
     assert_select "[data-slot=code-block]", text: /bin\/rails g poetry:block data-index/
     assert_select "h2#installation", 1
     assert_select "h2#styling", 1
+  end
+
+  test "a block page names the screen recipes that install it" do
+    get "/blocks/chat"
+
+    assert_select "h2#recipes", 1
+    assert_select "h2#recipes ~ ul a[href='/recipes#screen-chat']", text: "Chat screen"
+    assert_select "h2#recipes ~ ul a[href='/recipes#screen-chat-ruby-llm']"
+    assert_select "h2#recipes ~ ul code", text: "bin/rails g poetry:add screen-chat"
+
+    get "/blocks/top-nav"
+
+    assert_select "h2#recipes", 0
   end
 
   # The chat block's preview is live: its composer posts to the Composer

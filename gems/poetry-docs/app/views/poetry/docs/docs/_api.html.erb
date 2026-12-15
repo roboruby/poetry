@@ -1,8 +1,11 @@
 <%# The page's API section: constructor options, slots, and public methods
-    for this component class, from the gems' YARD export (docs:api_reference).
-    Renders between the examples and the Styling tables. %>
-<% option_rows = api_option_rows(object) %>
-<% slot_rows = api_slot_rows(object) %>
+    for this component class, from the gems' YARD export (docs:api_reference),
+    with what the export cannot see (an option a shared declaration or a
+    parent class adds) filled from the gem's registry. Renders between the
+    examples and the Styling tables. %>
+<%# locals: (object:, registry: nil) %>
+<% option_rows = api_option_rows(object, registry) %>
+<% slot_rows = api_slot_rows(object, registry) %>
 <% method_rows = api_public_methods(object) %>
 <% if option_rows.any? || slot_rows.any? || method_rows.any? %>
   <section id="api" class="flex flex-col gap-6">
@@ -11,7 +14,7 @@
       <p class="max-w-2xl text-sm text-muted-foreground">
         <code class="font-mono text-foreground"><%= object["path"] %></code> — options are
         constructor keywords (the <code class="font-mono">poetry_*</code> helper forwards them);
-        slots are composed inside the block. Generated from the gem's source documentation.
+        slots are composed inside the block. Generated from the gem's source documentation and its registry.
       </p>
     </header>
 

@@ -664,18 +664,15 @@ Removing it: delete the installed views and the helper, revert the stylesheet, i
         # page with its one-liner, plus the machine-readable resources.
         def site_index
           out = [ <<~MD ]
-            # poetry docs
+            # Poetry docs
 
             > The documentation site for Poetry, an AI-native, Rails-first component library: accessible, themeable ViewComponents on semantic design tokens. Every page below also serves a markdown mirror - append `.md` to its URL or send `Accept: text/markdown`.
           MD
           # The five usage rules first: the one-fetch agent that reads only
           # this index still leaves with the doctrine.
           out << Poetry::Core::LlmsText::USAGE_RULES_SECTION.chomp
-          { "Guides" => DocsCatalog.docs, "Libraries" => DocsCatalog.libraries,
-            "Icons" => DocsCatalog.icons, "Components" => DocsCatalog.components,
-            "Charts" => DocsCatalog.charts, "Motion" => DocsCatalog.motion, "Blocks" => DocsCatalog.blocks,
-            "Demos" => DocsCatalog.demos, "API" => DocsCatalog.apis }.each do |title, entries|
-            out << "## #{title}\n\n" + entries.map { |e| "- [#{e.title}](#{e.path}): #{e.description}" }.join("\n")
+          DocsCatalog.listing.each do |title, entries|
+            out << "## #{title}\n\n" + entries.map { |e| [ "- [#{e.title}](#{e.path})", e.description.presence ].compact.join(": ") }.join("\n")
           end
           out << <<~MD
             ## Machine-readable resources

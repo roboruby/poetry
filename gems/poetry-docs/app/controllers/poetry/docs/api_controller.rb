@@ -43,7 +43,9 @@ module Poetry
         parts << object["docstring"] if object["docstring"].present?
         object["methods"].each do |m|
           sig = m["scope"] == "class" ? ".#{m['signature']}" : "##{m['signature']}"
-          parts << "### #{sig}\n\n#{m['docstring']}".rstrip
+          # In a code span, so a signature's brackets, stars and underscores
+          # read as Ruby, not as a link or emphasis (`#[](key)`).
+          parts << "### `#{sig}`\n\n#{m['docstring']}".rstrip
         end
         parts.join("\n\n")
       end

@@ -28,6 +28,20 @@ class ApiReferenceTest < ActiveSupport::TestCase
     assert_nil Api.object("poetry-core", "Poetry::Core::Nothing")
   end
 
+  test "a Stimulus controller is documented on its own gem's controllers page" do
+    assert_equal "poetry-controllers", Api.controller_page("poetry--core--dialog")
+    assert_equal "poetry-charts-controllers", Api.controller_page("poetry--charts--fit")
+    assert_equal "poetry-motion-controllers", Api.controller_page("poetry--motion--globe")
+    assert_equal "poetry-agent-controllers", Api.controller_page("poetry--agent--mcp-app-host")
+    assert_nil Api.controller_page("docs-search")
+  end
+
+  test "the controllers page quotes poetry-core's count from its manifest" do
+    count = JSON.parse(Poetry::Core.root.join("config/controllers_manifest.json").read).size
+
+    assert_includes Api.meta("poetry-controllers")["description"], "the #{count} Stimulus controllers"
+  end
+
   test "the exports are read once, and again after a reset" do
     first = Api.objects("poetry-core")
 

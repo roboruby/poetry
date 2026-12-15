@@ -20,8 +20,9 @@ module Poetry
         },
         "poetry-controllers" => {
           "title" => "@poetry/controllers",
-          "description" => "The JavaScript surface: the 53 Stimulus controllers and the DOM " \
-                           "helper modules, one source over two channels (the engine's importmap " \
+          "description" => "The JavaScript surface: the #{DocsCatalog.core_controller_counts[:total]} " \
+                           "Stimulus controllers and the DOM helper modules, one source over two " \
+                           "channels (the engine's importmap " \
                            "pins and the npm package) - generated from the source JSDoc and the " \
                            "controllers manifest.",
           "note" => "Generated from the source JSDoc plus the introspected controllers " \
@@ -36,13 +37,15 @@ module Poetry
         "poetry-agent-controllers" => {
           "title" => "@poetry/agent",
           "description" => "The agent JavaScript surface: the WebMCP registrar and form companion, " \
-                           "the AG-UI client-tool bridge, the A2UI surface checks, and the stream " \
-                           "actions - generated from the source JSDoc and the controllers manifest.",
+                           "the AG-UI client-tool bridge, the A2UI surface checks and regex dialect, " \
+                           "the MCP Apps bridge and host frame, and the stream actions - generated " \
+                           "from the source JSDoc and the controllers manifest.",
           "note" => "Generated from the source JSDoc plus the introspected controllers " \
                     "manifest. What a component registers is on its gallery page and the " \
                     "WebMCP guide - this page documents the JS itself.",
           "pins" => %w[poetry--agent--webmcp poetry--agent--webmcp-form
-                       poetry--agent--a2ui-surface poetry--agent--agui-client-tool]
+                       poetry--agent--a2ui-surface poetry--agent--agui-client-tool
+                       poetry--agent--mcp-app-host @poetry/agent/mcp_app]
         },
         "poetry-ui" => {
           "title" => "poetry-ui",
@@ -64,15 +67,15 @@ module Poetry
         },
         "poetry-charts-controllers" => {
           "title" => "@poetry/charts",
-          "description" => "The charts JavaScript surface: the five Stimulus chrome controllers " \
-                           "(tooltip, motion, live, window, adapter), the BYO-engine adapter " \
+          "description" => "The charts JavaScript surface: the six Stimulus chrome controllers " \
+                           "(tooltip, motion, live, window, fit, adapter), the BYO-engine adapter " \
                            "seam, and the motion/live modules - generated from the source JSDoc " \
                            "and the controllers manifest.",
           "note" => "Generated from the source JSDoc plus the introspected controllers " \
                     "manifest. Chart anatomy and the Ruby surface live on the chart pages and " \
                     "the poetry-charts API page - this page documents the JS itself.",
           "pins" => %w[@poetry/charts poetry--charts--tooltip poetry--charts--live
-                       poetry--charts--motion poetry--charts--window poetry--charts--adapter
+                       poetry--charts--motion poetry--charts--window poetry--charts--fit poetry--charts--adapter
                        @poetry/charts/adapter_registry @poetry/charts/motion/flip]
         },
         "poetry-motion" => {
@@ -110,8 +113,9 @@ module Poetry
         "poetry-agent" => {
           "title" => "poetry-agent",
           "description" => "The agent-interop gem: the MCP server (stdio exe and the Rack HTTP " \
-                           "transport), its bundled assembly, the WebMCP runtime's Ruby side, and " \
-                           "the origin-trial middleware.",
+                           "transport), its bundled assembly and the bin/poetry reading commands, " \
+                           "MCP Apps (the author's side and the host), the AG-UI relay, A2UI " \
+                           "surfaces, the WebMCP runtime's Ruby side, and the origin-trial middleware.",
           "pins" => %w[Poetry::Agent Poetry::Agent::MCP::Server Poetry::Agent::MCP::HTTP
                        Poetry::Agent::MCP::Bundled Poetry::Agent::WebMCP
                        Poetry::Agent::WebMCP::OriginTrial Poetry::Agent::Config]
@@ -155,7 +159,19 @@ module Poetry
           (@objects ||= {})[slug] ||= JSON.parse(path_for(slug).read).fetch("objects")
         end
 
-        def reset! = @objects = nil
+        # The controllers page whose export holds a Stimulus identifier, or
+        # nil: where a gallery page's Wiring table links each controller.
+        def controller_page(identifier)
+          @controller_pages ||= slugs.select { |slug| slug.end_with?("-controllers") }
+                                     .flat_map { |slug| objects(slug).map { |object| [ object["path"], slug ] } }
+                                     .to_h
+          @controller_pages[identifier]
+        end
+
+        def reset!
+          @objects = nil
+          @controller_pages = nil
+        end
 
         private
 

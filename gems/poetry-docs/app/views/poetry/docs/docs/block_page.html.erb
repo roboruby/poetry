@@ -80,6 +80,25 @@
     </div>
   </section>
 
+  <% if @recipes.any? %>
+    <section class="flex flex-col gap-3">
+      <h2 class="text-lg font-medium" id="recipes">Recipes</h2>
+      <p class="max-w-2xl text-muted-foreground">
+        A screen recipe installs this block inside a working slice of an app:
+        the controller, the views and the tests around it. It pulls the block
+        itself, so one command brings both.
+      </p>
+      <ul class="flex flex-col gap-3 text-sm">
+        <% @recipes.each do |recipe| %>
+          <li class="flex flex-col gap-1">
+            <%= poetry_link(href: "#{recipes_path}##{recipe["name"]}") { recipe["title"] } %>
+            <code class="text-muted-foreground">bin/rails g poetry:add <%= recipe["name"] %></code>
+          </li>
+        <% end %>
+      </ul>
+    </section>
+  <% end %>
+
   <section class="flex flex-col gap-3">
     <h2 class="text-lg font-medium" id="styling">Styling</h2>
     <p class="max-w-2xl text-muted-foreground">

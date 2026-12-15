@@ -78,6 +78,7 @@ module Poetry
       def dialog_server_open_usage
         <<~ERB.strip
           <%# /profile?edit=1 arrives with the editor open; /profile arrives with it closed %>
+          <%# redirect a saved form to /profile, without edit=1, or a reload opens the editor again %>
           <%= poetry_dialog(open: params[:edit].present?) do |dialog| %>
             <% dialog.with_trigger(variant: :outline) { "Edit profile" } %>
             <% dialog.with_title { "Edit profile" } %>
@@ -341,8 +342,9 @@ module Poetry
             </head>
           ERB
           color_scheme_toggle: <<~ERB.strip,
+            <%# a component refuses an inline handler it is handed; trusted_attributes: says this one is the app's own %>
             <%= poetry_button(variant: :ghost, size: :icon, label: "Toggle dark mode",
-                              onclick: "Poetry.colorScheme.toggle()") do %>
+                              trusted_attributes: { onclick: "Poetry.colorScheme.toggle()" }) do %>
               <%= poetry_icon(name: :"sun-moon") %>
             <% end %>
           ERB

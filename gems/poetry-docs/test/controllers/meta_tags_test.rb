@@ -38,4 +38,29 @@ class MetaTagsTest < ActionDispatch::IntegrationTest
     end
     assert_select "link[rel=canonical][href=?]", "http://www.example.com/docs"
   end
+
+  test "a guide whose action sets no entry carries its own description" do
+    %w[/installation /mcp-server /community-items].each do |path|
+      get path
+
+      entry = Poetry::Docs::DocsCatalog.find_by_path(path)
+
+      assert_select "meta[name=description][content=?]", entry.description
+      assert_select "meta[property='og:description'][content=?]", entry.description
+    end
+  end
+
+  test "two pages with one title are told apart by kind in the tab" do
+    get "/pagination"
+
+    assert_select "title", "Pagination guide — poetry"
+
+    get component_path("pagination")
+
+    assert_select "title", "Pagination — poetry"
+
+    get "/demos/agui-relay"
+
+    assert_select "title", "AG-UI Relay demo — poetry"
+  end
 end

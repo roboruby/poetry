@@ -115,6 +115,22 @@ class AgentSurfaceTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "the root llms.txt names the product and leaves no entry on a dangling colon" do
+    get "/llms.txt"
+
+    assert_response :success
+    assert response.body.start_with?("# Poetry docs\n")
+    refute_match(/\): ?$/, response.body, "an entry with no description ends on a dangling colon")
+  end
+
+  test "an API page's markdown mirror sets each signature in a code span" do
+    get "/api/poetry-charts.md"
+
+    assert_response :success
+    assert_includes response.body, "### `#[](key)`"
+    refute_match(/^### #\[\]\(/, response.body)
+  end
+
   test "the root llms.txt opens on the five usage rules and names the cold-start prompt" do
     get "/llms.txt"
 

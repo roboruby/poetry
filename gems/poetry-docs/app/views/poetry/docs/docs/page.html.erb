@@ -1,4 +1,4 @@
-<% content_for :title, @entry.title %>
+<% content_for :title, Poetry::Docs::DocsCatalog.page_title(@entry) %>
 <% content_for :breadcrumb do %>
   <%= poetry_breadcrumb do |crumb| %>
     <% crumb.with_item("Docs", href: introduction_path) %>
@@ -86,7 +86,8 @@
   <% end %>
 
   <% if (api_object = api_component_object(@entry.section, @entry.slug)) %>
-    <%= render partial: "poetry/docs/docs/api", locals: { object: api_object } %>
+    <%= render partial: "poetry/docs/docs/api",
+               locals: { object: api_object, registry: Poetry::Docs::DocsCatalog.registry_api_for(@entry.section, @entry.slug) } %>
   <% end %>
 
   <% if (parts = Poetry::Docs::DocsCatalog.parts_for(@entry.section, @entry.slug)).present? %>
