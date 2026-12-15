@@ -271,7 +271,23 @@ module Poetry
                                      resources: @documents.map(&:resource),
                                      configuration: configuration).tap do |server|
             server.resources_read_handler(&Apps.reader(@documents)) if @documents.any?
+            withhold_local_tools(server) if @hosted
           end
+        end
+
+        # Serves a client on another machine: the roster without the tools
+        # that reach past the app's committed files, {LOCAL}'s (screenshot
+        # drives this machine's browser) and every tool another gem added
+        # ({MCP.add_tool}; poetry-figma's write the app's files). A call to
+        # one answers as an unknown tool; the tools a host defined on {#mcp}
+        # stay. The local server an editor starts serves them all. {HTTP}
+        # makes every server it mounts hosted.
+        #
+        # @return [self]
+        def hosted
+          @hosted = true
+          withhold_local_tools(@mcp) if @mcp
+          self
         end
 
         # Sets what the server tells a client about itself on initialize
@@ -393,6 +409,11 @@ module Poetry
               poetry.send(:dispatch, name, arguments.transform_keys(&:to_s))
             end
           end
+        end
+
+        # Drops the tools a hosted server leaves out (see {#hosted}) from the gem's server.
+        def withhold_local_tools(server)
+          server.tools = server.tools.except(*LOCAL, *MCP.added_tools.keys)
         end
 
         # Re-reads the files the server was assembled from when one of them

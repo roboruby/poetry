@@ -164,6 +164,7 @@
 - A tool result's `error` no longer overwrites its `content` in the next run's input; both travel.
 - A `parentMessageId` naming a tool result gives the call an assistant message of its own (with a warning) instead of sending two messages with one id; text aimed at an activity or a tool result's id is refused with a warning instead of corrupting it; a renamed reopened call is named in a warning.
 - An activity a host added with `add_message` is registered, so `ACTIVITY_SNAPSHOT replace: false` keeps it and a later `ACTIVITY_DELTA` applies; a held assistant message with empty `content` keeps it; `add_message` skips a `null` tool call instead of raising.
+- The MCP server mounted over HTTP serves the catalog tools only. A client on another machine was served the whole roster: `screenshot`, which drives the browser on the server's machine against any page there, and every tool another gem adds, so with poetry-figma bundled any client the mount let in could call `figma_pull` and `figma_sync`, which write the app's files. `Poetry::Agent::MCP::HTTP` now leaves those out, on a server passed in too (the tools a host defined on it stay), and a call to one answers as an unknown tool; the hosted server tells its client so. The local server an editor starts (`bundle exec poetry-agent`, `bin/poetry mcp`) serves them all. `Server#hosted` and `Bundled.server(local: false)` make a server hosted.
 
 ## [0.1.13] - 2026-10-13
 

@@ -23,7 +23,8 @@ module Poetry
         #   steps read its config/theme)
         # @param local [Boolean] whether the client can read the app's own
         #   files: true for the stdio server, false for a hosted mount (it
-        #   decides what the server's instructions hold)
+        #   decides what the server's instructions hold, and a hosted
+        #   server leaves out the tools {Server#hosted} names)
         # @return [Server]
         # @raise [ArgumentError] when no component registry is found
         def server(root: nil, app_root: Dir.pwd, local: true)
@@ -83,13 +84,14 @@ module Poetry
           # The catalog goes in as a callable, so a server that takes its
           # state again from changed files builds it again.
           set = icon_set(app_root)
-          Server.from_registries(roots, icon_names: set&.names, helpers: helpers, skills: skills,
-                                        app_root: app_root, recipes: recipes,
-                                        icon_aliases: (set.aliases if set.respond_to?(:aliases)),
-                                        icon_tags: (set.tags if set.respond_to?(:tags)),
-                                        icon_hint: (set.hint if set.respond_to?(:hint)),
-                                        catalog: -> { catalog(app_root: app_root, roots: roots) })
-                .instructed(ui && instructions ? Instructions.for(app_root: app_root, local: local) : nil)
+          server = Server.from_registries(roots, icon_names: set&.names, helpers: helpers, skills: skills,
+                                                 app_root: app_root, recipes: recipes,
+                                                 icon_aliases: (set.aliases if set.respond_to?(:aliases)),
+                                                 icon_tags: (set.tags if set.respond_to?(:tags)),
+                                                 icon_hint: (set.hint if set.respond_to?(:hint)),
+                                                 catalog: -> { catalog(app_root: app_root, roots: roots) })
+                         .instructed(ui && instructions ? Instructions.for(app_root: app_root, local: local) : nil)
+          local ? server : server.hosted
         end
 
         # What an app's templates are checked against where the app is

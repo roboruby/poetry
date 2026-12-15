@@ -269,8 +269,15 @@ module Poetry
                      "# Mine\n\n<!-- poetry:agents:begin -->\n...\n<!-- poetry:agents:end -->\n")
 
           assert_equal MCP::Instructions::POINTER, MCP::Bundled.server(app_root: app).instructions
-          assert_includes MCP::Bundled.server(app_root: app, local: false).instructions, "FIRST MOVE on any UI brief"
+          hosted = MCP::Bundled.server(app_root: app, local: false).instructions
+
+          assert_equal "#{MCP::Bundled.server(app_root: Dir.mktmpdir).instructions}\n\n#{MCP::Instructions::HOSTED}",
+                       hosted, "the whole section, then the tools it leaves out"
         end
+      end
+
+      def test_a_local_server_says_nothing_of_the_tools_a_hosted_one_leaves_out
+        refute_includes MCP::Bundled.server(app_root: Dir.mktmpdir).instructions, MCP::Instructions::HOSTED
       end
 
       def test_screenshot_refuses_an_address_elsewhere_and_says_what_to_do_when_the_app_is_not_running
@@ -362,6 +369,35 @@ module Poetry
         assert failed["isError"]
         assert_equal "echo_back: no such word", failed.dig("content", 0, "text")
         assert_match(/missing required argument word/, call("echo_back", "word" => " "))
+      ensure
+        MCP.added_tools.delete("echo_back")
+      end
+
+      def names_served_by(target)
+        target.handle("jsonrpc" => "2.0", "id" => 2, "method" => "tools/list").dig("result", "tools")
+              .map { |tool| tool["name"] }
+      end
+
+      # The stdio server an editor starts serves every tool; a hosted one
+      # leaves out screenshot and the tools other gems add, whether its
+      # gem server was built before it was made hosted or after.
+      def test_the_stdio_server_serves_every_tool_and_a_hosted_one_the_catalog_tools
+        MCP.add_tool({ "name" => "echo_back", "description" => "Says the word back.",
+                       "inputSchema" => { "type" => "object" }, "annotations" => MCP::READS }) { "said" }
+        output = StringIO.new
+        request = JSON.generate({ "jsonrpc" => "2.0", "id" => 1, "method" => "tools/list" })
+        MCP::Bundled.server(app_root: Dir.mktmpdir).serve(input: StringIO.new("#{request}\n"), output: output)
+        every = MCP::TOOLS.map { |tool| tool["name"] } + ["echo_back"]
+        catalog = every - %w[screenshot echo_back]
+
+        assert_equal(every, JSON.parse(output.string).dig("result", "tools").map { |tool| tool["name"] })
+        assert_equal catalog, names_served_by(MCP::Bundled.server(app_root: Dir.mktmpdir, local: false))
+        built = server.tap(&:mcp)
+
+        assert_equal every, names_served_by(built)
+        assert_equal catalog, names_served_by(built.hosted)
+        assert_equal catalog, names_served_by(server.hosted)
+        assert_equal "said", call("echo_back"), "a server not made hosted still serves it"
       ensure
         MCP.added_tools.delete("echo_back")
       end

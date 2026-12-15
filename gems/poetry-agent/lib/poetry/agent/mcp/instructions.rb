@@ -12,11 +12,16 @@ module Poetry
       # two cannot drift.
       #
       # A local server whose app already holds the section sends one line
-      # pointing at it instead, since the client has it in reach.
+      # pointing at it instead, since the client has it in reach. A hosted
+      # server adds a line naming the tools it leaves out.
       module Instructions
         # The line sent when the app's own agent file already carries the section.
         POINTER = "This app's AGENTS.md carries Poetry's section for agents: compose first, write views with " \
                   "the poetry_* helpers, check last. Read it before writing a view."
+        # The line a hosted server adds after the section, which names
+        # screenshot among the tools: what it leaves out ({Server#hosted}).
+        HOSTED = "This server is hosted: it leaves out `screenshot` and any tool another gem adds. The local " \
+                 "server an editor starts (`bin/poetry mcp`) serves them."
         # The files an agent reads for instructions, from the app's root.
         AGENT_FILES = %w[AGENTS.md CLAUDE.md].freeze
         # What marks Poetry's section in one of them.
@@ -32,8 +37,9 @@ module Poetry
           def for(app_root:, local: true)
             text = section(app_root)
             return nil if text.nil?
+            return "#{text}\n\n#{HOSTED}" unless local
 
-            local && held?(app_root) ? POINTER : text
+            held?(app_root) ? POINTER : text
           end
 
           private

@@ -21,6 +21,11 @@ module Poetry
       # to the system's temporary folder, the same file for the same page:
       # it adds a file of its own, and photographs this machine's own app.
       SAVES = READS.merge("readOnlyHint" => false).freeze
+      # Poetry's tools a hosted server leaves out ({Server#hosted}):
+      # screenshot drives the browser on the machine the server runs on,
+      # against any page of it, and saves a picture there. The local
+      # server an editor starts serves them.
+      LOCAL = %w[screenshot].freeze
 
       # The tool roster the server advertises (tools/list): MCP Tool-shaped
       # definitions. Every tool reads ({READS}) but screenshot ({SAVES}),

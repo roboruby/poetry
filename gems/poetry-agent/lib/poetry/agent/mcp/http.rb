@@ -14,8 +14,13 @@ module Poetry
       # (WebMCP site MCP server packs among them) look for a site's own MCP
       # server; a browser client sends `Accept: application/json`.
       #
-      # Read-only by construction (every tool describes or verifies), so
-      # exposing it is a discovery surface, not a mutation surface. The
+      # The server is hosted ({Server#hosted}): a client on another machine
+      # is served the catalog tools, which describe or verify, and never
+      # screenshot (it drives the browser on the server's machine) or a
+      # tool another gem adds (poetry-figma's write the app's files); a
+      # call to one answers as an unknown tool. A server passed in is made
+      # hosted too, and the tools the host defined on it stay. So the mount
+      # is a discovery surface, not a mutation surface. The
       # Origin header is validated against the request's own host, so a
       # cross-site page cannot drive it through a visitor's browser;
       # `allowed_origins:` names the other origins to let in. The Host
@@ -93,10 +98,10 @@ module Poetry
           @endpoint ||= @auth ? @auth.protect(transport) : transport
         end
 
-        # The gem's transport over the server, built on first use.
+        # The gem's transport over the server, hosted, built on first use.
         def transport
           @transport ||= ::MCP::Server::Transports::StreamableHTTPTransport.new(
-            server.mcp, stateless: true, enable_json_response: true, dns_rebinding_protection: false
+            server.hosted.mcp, stateless: true, enable_json_response: true, dns_rebinding_protection: false
           )
         end
       end
