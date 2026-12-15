@@ -421,12 +421,12 @@ describe("poetry--core--hover-card", () => {
     it("a server-pinned open card portals one frame after connect (the popper cache order)", async () => {
       await mount({ open: true })
 
-      // (the deferral itself is a rAF - too fast to assert against
-      // jsdom's 16ms rAF timer without flaking; the OUTCOME is the pin)
-      await new Promise((resolve) => setTimeout(resolve, 40))
-
-      expect(el("hc-content").parentNode).toBe(document.body)
-      expect(el("root").getAttribute("data-poetry--core--popper-strategy-value")).toBe("absolute")
+      // (the deferral itself is a rAF, whose timer a loaded machine runs
+      // late, so the test waits for the OUTCOME, the pin, not a fixed time)
+      await vi.waitFor(() => {
+        expect(el("hc-content").parentNode).toBe(document.body)
+        expect(el("root").getAttribute("data-poetry--core--popper-strategy-value")).toBe("absolute")
+      })
     })
 
     it("disconnecting an open card never strands content at body (drop-never-strand)", async () => {
