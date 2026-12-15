@@ -8,12 +8,13 @@
 <%
   # Heredocs live inside ONE scriptlet tag; keep ERB delimiters out of them.
   check_source = <<~CODE
-    bin/rails poetry:check                                            # default sweep: app views + app Ruby
-    bundle exec rake "poetry:check[app/views/checkout/**/*.html.erb]" # scope with a glob
-    POETRY_CHECK_JSON=1 bin/rails poetry:check                        # JSON for editors / CI
-    POETRY_CHECK_DESIGN=1 bin/rails poetry:check                      # add the design-slop warnings
-    bin/poetry check --changed                                        # the same run without booting the app
-    bin/rails poetry:audit                                            # the whole app: axes used, paint, partials, flows -> .poetry/audit/
+    bin/rails poetry:check                                              # default sweep: app views + app Ruby
+    bundle exec rake "poetry:check[app/views/checkout/**/*.html.erb]"   # scope with a glob
+    bin/rails "poetry:check[app/views/a.html.erb,app/views/b.html.erb]" # several files
+    POETRY_CHECK_JSON=1 bin/rails poetry:check                          # JSON for editors / CI
+    POETRY_CHECK_DESIGN=1 bin/rails poetry:check                        # add the design-slop warnings
+    bin/poetry check --changed                                          # the same run without booting the app
+    bin/rails poetry:audit                                              # the whole app: axes used, paint, partials, flows -> .poetry/audit/
   CODE
   wiring_source = <<~CODE
     class Settings::NotificationsViewTest < ActionView::TestCase
@@ -108,9 +109,34 @@
         (with a did-you-mean), unknown Stimulus controller, action, target,
         or value (and a value literal that cannot be its declared type),
         whether hand-written or passed through a Poetry helper's
-        <code>data:</code> keywords, raw color classes, and icon
-        declarations in app Ruby. A rename in your wiring can never silently
-        strand a controller. The value that arrives from data, which no
+        <code>data:</code> keywords, raw color classes (each finding names
+        the token to write: <code>bg-green-100</code> becomes
+        <code>bg-success/10</code>), and icon declarations in app Ruby. A
+        rename in your wiring can never silently strand a controller.
+      </p>
+      <p>
+        It reads what the markup means too. A component heading left at
+        its default level under a higher one skips a level of the outline
+        (<code>heading-skip</code>, naming the <code>title_tag:</code> or
+        <code>heading_level:</code> to pass). A button or link inside a slot
+        that already renders a button is a control in a control
+        (<code>nested-control</code>). An entity or a tag inside a string a
+        block returns shows as typed (<code>escaped-markup</code>). An
+        <code>onclick:</code> or a <code>javascript:</code> address on a
+        helper is an inline script the component refuses
+        (<code>inline-script</code>). An option on its way out and a renamed
+        icon come back with the name to write (<code>deprecated-option</code>,
+        <code>renamed-icon</code>; <code>bin/rails poetry:rename</code>
+        rewrites both), an icon library the call names that is not
+        installed is an error (<code>unknown-icon-library</code>), a
+        required option given an empty literal is missing, and Ruby in a
+        template that cannot compile is a <code>parse-error</code>.
+        <code>POETRY_CHECK_DESIGN=1</code> (or <code>--design</code>) adds
+        the design tier's warnings, the taste rules a contract cannot
+        hold, such as a glyph or an emoji standing in for an icon.
+      </p>
+      <p>
+        The value that arrives from data, which no
         template scan can see, meets a runtime tier: a component built with
         an off-list variant or a missing required option raises at
         construction in development and test, naming the allowed values
@@ -147,6 +173,19 @@
         It exits non-zero on any error, and every finding names the fix.
         Run it in CI and wire it into your agent loop: it is the cheapest,
         most self-correctable signal you have.
+      </p>
+      <p>
+        <code>bin/rails poetry:audit</code> (or <code>bin/poetry audit</code>)
+        reads the whole app at once: the components and declared axes it
+        uses, raw colors, font sizes and icons, the check's and the design
+        tier's findings, partials nothing renders, the routes, and the
+        links, forms and redirects between them. It writes
+        <code>summary.json</code>, <code>inventory.json</code>,
+        <code>health.json</code> and <code>flows.json</code> under
+        <code>.poetry/audit/</code>, with a self-contained
+        <code>report.html</code> to open in a browser; the installer adds
+        the folder to <code>.gitignore</code>, and <code>DRY_RUN=1</code>
+        names the files and writes none.
       </p>
     <% end %>
   </section>
@@ -289,7 +328,7 @@
           <tr>
             <td><code>poetry_composer(root)</code></td>
             <td>Composer</td>
-            <td><code>write(text)</code>, <code>send_message(via:)</code>, <code>stop(via:)</code>, <code>status</code>, <code>running?(wait:)</code>, <code>idle?(wait:)</code>, <code>attach(*paths)</code>, <code>attachments</code>, <code>choose(typed, option, via:)</code>, <code>references</code></td>
+            <td><code>write(text)</code>, <code>send_message(via:)</code>, <code>stop(via:)</code>, <code>status</code>, <code>running?(wait:)</code>, <code>idle?(wait:)</code>, <code>text</code>, <code>empty?</code>, <code>attach(*paths)</code>, <code>attachments</code>, <code>remove_attachment(name)</code>, <code>choose(typed, option, via:)</code>, <code>menu_open?(wait:)</code>, <code>options</code>, <code>references</code>, <code>remove_reference(name)</code></td>
           </tr>
           <tr>
             <td><code>poetry_radio_group(root)</code></td>
@@ -314,7 +353,7 @@
           <tr>
             <td><code>poetry_data_table(root)</code></td>
             <td>DataTable</td>
-            <td><code>select(*ids, via:)</code>, <code>select_range(from, to)</code> (a Shift press), <code>select_all</code>, <code>deselect_all</code>, <code>selected</code>, <code>all_state</code>, <code>sort_by(heading)</code>, <code>filter(text)</code>, <code>sorted</code>, <code>rows</code></td>
+            <td><code>select(*ids, via:)</code>, <code>deselect(*ids, via:)</code>, <code>select_range(from, to)</code> (a Shift press), <code>select_all</code>, <code>deselect_all</code>, <code>selected</code>, <code>all_state</code>, <code>sort_by(heading)</code>, <code>filter(text)</code>, <code>sorted</code>, <code>headers</code>, <code>rows</code></td>
           </tr>
         </tbody>
       </table></div>

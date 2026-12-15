@@ -8,7 +8,7 @@
 <%
   # Heredocs live inside ONE scriptlet tag; keep ERB delimiters out of them.
   check_source = <<~CODE
-    bin/rails poetry:check                       # structural lint: wiring, options, raw colors
+    bin/rails poetry:check                       # structural lint: wiring, options, headings, raw colors
     POETRY_CHECK_DESIGN=1 bin/rails poetry:check # add the design-slop warnings
   CODE
 %>
@@ -179,12 +179,14 @@
           Selects and comboboxes open with Enter, Space, or arrows;
           typeahead works; selection is announced; Escape closes. A
           filtering combobox announces its result counts through its live
-          region.
+          region. The open list of a select, combobox or autocomplete is
+          named by the field's label.
         </li>
         <li>
           Sliders and number fields announce value, minimum, and maximum,
           and step from the keyboard (arrows, Page Up and Page Down,
-          Home and End).
+          Home and End). A slider given <code>value_text:</code> says the
+          worded value ("$200") as each thumb moves.
         </li>
         <li>
           Date and time fields announce each segment's role and value. The
@@ -240,6 +242,13 @@
         <li>
           Tooltips appear on keyboard focus, not just hover; Escape
           dismisses them; their content is announced.
+        </li>
+        <li>
+          A bottom sheet with snap points has a named handle: Enter or
+          Space steps it to the next height, the up and down arrows move
+          it a point, Home and End go to the ends, and each move is
+          announced. A control that takes focus below the visible part
+          raises the sheet to its highest point.
         </li>
         <li>
           A hover card opens on keyboard focus too and closes on Escape,
@@ -301,11 +310,15 @@
           reachable, and sticky headers do not hide focused cells.
         </li>
         <li>
-          Trees expose tree and tree-item roles; arrows navigate and
-          expand; every node is named by its label, and a parent's toggle
-          by its action and the node ("Expand Photos"). Toolbars are one
-          tab stop with arrows inside, and their separators are announced
-          between the groups they divide.
+          Trees are a treegrid: one tab stop, rows that carry their level
+          and their position in the set; arrows navigate and expand; every
+          row is named by its label, and a parent's toggle by its action
+          and the node ("Expand Photos"). Enter on a row whose label is a
+          link follows the link. Toolbars are one tab stop with arrows
+          inside, and their separators are announced between the groups
+          they divide. In any group that moves focus with the arrows,
+          Ctrl, Alt or Meta with an arrow is left to the screen reader and
+          the platform.
         </li>
         <li>
           Carousel slide changes are announced through the live region,
@@ -326,6 +339,14 @@
           token, and the jump-to-bottom button stays reachable mid-stream.
           Chart data points take keyboard focus and announce their values.
         </li>
+        <li>
+          A chart's range never needs a drag. The brush's window and its
+          two handles are sliders: the arrows move one point, Page Up and
+          Page Down a tenth of the data, Home and End the ends, each read
+          as a category. A press on the strip brings the window there, a
+          chart with <code>zoom: true</code> adds zoom in, zoom out and
+          show-everything buttons, and a status region says the new range.
+        </li>
       </ul>
     <% end %>
   </section>
@@ -337,8 +358,15 @@
         Two automated layers are worth wiring into CI before any manual
         pass. First, <code>poetry:check</code> catches the structural
         class of accessibility bug at lint time: a mistyped component
-        option, stranded Stimulus wiring, or a raw color off the token
-        surface.
+        option, stranded Stimulus wiring, a raw color off the token
+        surface, a heading that skips a level (a Card or Empty title left
+        at its default <code>h3</code> under an <code>h1</code>, with the
+        <code>title_tag:</code> to pass), and a button or link inside a
+        trigger slot that is already a button, which the browser pulls
+        apart so the trigger opens nothing. With the design tier on, it
+        also flags a symbol or an emoji standing in for an icon
+        (<code>glyph-icon</code>), which the reader's font draws and a
+        screen reader reads aloud by its Unicode name.
       </p>
     <% end %>
     <%= poetry_code_block(code: check_source, language: "shell", label: "Structural lint") %>
