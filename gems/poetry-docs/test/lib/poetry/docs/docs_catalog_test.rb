@@ -34,6 +34,36 @@ class DocsCatalogTest < ActiveSupport::TestCase
     assert_equal [ nil, nil ], [ Catalog.class_name_for("blocks", "tabs"), Catalog.wiring_for("api", "tabs") ]
   end
 
+  # The API section's table: what the YARD export does not carry (an
+  # option a parent class declares, a chart's shared fit: and with_brush,
+  # an effect's spring:) comes from here.
+  test "a gallery page's API table reads every option and slot its class takes from its own gem's registry" do
+    names = ->(section, slug) { Catalog.registry_api_for(section, slug).transform_values { |rows| rows.map { |row| row["name"] } } }
+
+    assert_equal %w[options slots], Catalog.registry_api_for("components", "sheet").keys
+    assert_includes names.call("components", "sheet")["options"], "open", "a Sheet's open: is its parent class's"
+    assert_includes names.call("components", "sheet")["slots"], "trigger"
+    assert_includes names.call("charts", "line")["options"], "fit"
+    assert_includes names.call("charts", "line")["slots"], "brush"
+    assert_includes names.call("charts", "radial-bar")["options"], "inner_radius"
+    assert_includes names.call("motion", "number-ticker")["options"], "spring"
+    assert_equal [ nil, nil ], [ Catalog.registry_api_for("components", "nothing"), Catalog.registry_api_for("blocks", "chat") ]
+  end
+
+  test "a path finds its page, one no surface lists included" do
+    assert_equal "Evals", Catalog.find_by_path("/evals").title
+    assert_equal "Theming", Catalog.find_by_path("/theming").title
+    assert_nil Catalog.find_by_path("/nowhere")
+  end
+
+  test "a page's title names its kind only when another page has the same title" do
+    titles = %w[/theming /components/button /pagination /components/pagination /ag-ui /demos/agui-relay].map do |path|
+      Catalog.page_title(Catalog.find_by_path(path))
+    end
+
+    assert_equal [ "Theming", "Button", "Pagination guide", "Pagination", "AG-UI Relay guide", "AG-UI Relay demo" ], titles
+  end
+
   test "only a component page has agent tools" do
     assert_equal [ "set_value" ], Catalog.tools_for("components", "tabs").map { |tool| tool["name"] }
     assert_nil Catalog.tools_for("api", "tabs")

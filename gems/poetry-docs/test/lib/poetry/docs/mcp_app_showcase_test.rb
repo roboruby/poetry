@@ -27,6 +27,19 @@ class McpAppShowcaseTest < ActiveSupport::TestCase
     assert_equal "starter", tools.fetch("show_plans")[:call].call.to_h.dig(:structuredContent, "recommended")
   end
 
+  # The site's /mcp is a hosted server: its clients run elsewhere, so it
+  # serves the catalog tools and the app's (never screenshot, which drives
+  # this machine's browser), and its handshake carries the guidance whole
+  # rather than a pointer to an AGENTS.md they cannot read.
+  test "the site's server is a hosted one: the catalog tools, the app's two, and the guidance whole" do
+    server = Showcase.server(app_root: Poetry::Docs.root.to_s)
+    names = server.handle("jsonrpc" => "2.0", "id" => 1, "method" => "tools/list").dig("result", "tools").map { |tool| tool["name"] }
+    catalog = Poetry::Agent::MCP::TOOLS.map { |tool| tool["name"] } - [ "screenshot" ]
+
+    assert_equal catalog + %w[show_plans choose_plan], names
+    assert server.instructions.end_with?("\n\n#{Poetry::Agent::MCP::Instructions::HOSTED}")
+  end
+
   test "a team takes the smallest plan with room for it, and the largest when none has" do
     assert_equal %w[starter pro team team], [ nil, 4, 50, 51 ].map { |size| Showcase.recommended(size)["id"] }
   end

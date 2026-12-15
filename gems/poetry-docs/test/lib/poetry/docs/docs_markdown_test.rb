@@ -42,6 +42,33 @@ class DocsMarkdownTest < ActiveSupport::TestCase
     assert_includes Markdown.block(Catalog.find("blocks", "page-header")), "```erb\n#{Markdown.block_source(meta)}\n```"
   end
 
+  test "a block's page names the recipes built on it, and a block no recipe builds on names none" do
+    titled = ->(name) { "`#{name}` (#{Poetry::Ui.recipe_items.summaries.find { |recipe| recipe["name"] == name }.fetch("title")})" }
+
+    assert_includes Markdown.block(Catalog.find("blocks", "chat")),
+                    " Recipes built on it, each a working slice with its controller and tests (`bin/rails g poetry:add <name>`, " \
+                    "see /recipes): #{titled.call("screen-chat")}, #{titled.call("screen-chat-ruby-llm")}.\n"
+    refute_includes Markdown.block(Catalog.find("blocks", "pricing")), "Recipes built on it"
+  end
+
+  test "the UI library page names every block by its slug" do
+    slugs = Catalog.blocks.map(&:slug)
+
+    assert_includes slugs, "page-header"
+    assert_includes Markdown.library_ui(listed("libraries", "ui")), "#{slugs.size} blocks (#{slugs.join(", ")}) and multi-file recipes"
+  end
+
+  # The design tier's rules read from a template; the others read the
+  # rendered page (contrast-adjacent among them), which bin/poetry check
+  # never renders.
+  test "the command line page names the design rules a template is read for, and no others" do
+    read = Poetry::Core::DesignLint::RULES.filter_map { |rule, (tier, _)| "`#{rule}`" if tier == :ast }
+    page = Markdown.cli(listed("docs", "cli"))
+
+    assert_includes page, "each read from a template (#{read.join(", ")})"
+    refute_includes page, "`contrast-adjacent`"
+  end
+
   test "the theming guide lists the themes the gem ships, by name" do
     assert_includes Markdown.theming(listed("docs", "theming")),
                     "\n\nAvailable themes: default, luma, lyra, maia, mira, nova, rhea, sera, vega.\n\n"
@@ -103,6 +130,14 @@ class DocsMarkdownTest < ActiveSupport::TestCase
 
     assert_includes index, "\n\n## Guides\n\n#{guides.join("\n")}\n\n## Libraries\n\n- [Poetry](/libraries/poetry): "
     assert guides.first.start_with?("- [Installation](/installation): ")
+  end
+
+  test "a page without a one-liner is listed in the llms.txt index by its link alone" do
+    bare = Catalog::Entry.new(slug: "bare", title: "Bare", section: "docs", description: "")
+
+    with_stub(Catalog, :listing, -> { { "Guides" => [ bare ] } }) do
+      assert_includes Markdown.site_index, "\n\n## Guides\n\n- [Bare](/bare)\n\n## Machine-readable resources"
+    end
   end
 
   test "a share reads as a whole percentage, and no share as a dash" do

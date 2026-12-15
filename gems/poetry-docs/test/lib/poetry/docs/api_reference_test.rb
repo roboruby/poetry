@@ -34,6 +34,7 @@ class ApiReferenceTest < ActiveSupport::TestCase
     assert_equal "poetry-motion-controllers", Api.controller_page("poetry--motion--globe")
     assert_equal "poetry-agent-controllers", Api.controller_page("poetry--agent--mcp-app-host")
     assert_nil Api.controller_page("docs-search")
+    assert_nil Api.controller_page("Poetry::Core::Component"), "a class on a gem's own page is no controller"
   end
 
   test "the controllers page quotes poetry-core's count from its manifest" do
@@ -49,5 +50,27 @@ class ApiReferenceTest < ActiveSupport::TestCase
     Api.reset!
     refute_same first, Api.objects("poetry-core")
     assert_equal first, Api.objects("poetry-core")
+  end
+
+  test "a reset forgets which page documents each controller, and reads the exports again" do
+    assert_equal "poetry-controllers", Api.controller_page("poetry--core--dialog")
+    Api.reset!
+    with_stub(Api, :slugs, -> { [] }) do
+      assert_nil Api.controller_page("poetry--core--dialog")
+    end
+  ensure
+    Api.reset!
+  end
+
+  private
+
+  # minitest 6 no longer bundles minitest/mock; swapping the singleton
+  # method directly keeps the stub dependency-free.
+  def with_stub(mod, name, replacement)
+    original = mod.method(name)
+    mod.define_singleton_method(name, replacement)
+    yield
+  ensure
+    mod.define_singleton_method(name, original)
   end
 end
