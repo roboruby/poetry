@@ -138,7 +138,8 @@ module Poetry
 
           # Returns all option attributes defined on this component and its ancestors.
           #
-          # @return [Array<Symbol>] sorted array of all option attribute names
+          # @return [Array<Symbol>] frozen, sorted array of all option attribute names
+          #   (dup it to change it; a declaration on any class in the chain renews it)
           def option_attributes
             declared_attributes(:option)
           end
@@ -284,7 +285,8 @@ module Poetry
 
         # Returns all option attributes defined on this component's class.
         #
-        # @return [Array<Symbol>] sorted array of all option attribute names
+        # @return [Array<Symbol>] frozen, sorted array of all option attribute names
+        #   (dup it to change it)
         def option_attributes
           self.class.option_attributes
         end

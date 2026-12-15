@@ -140,7 +140,8 @@ module Poetry
 
           # Returns all style attributes defined on this component and its ancestors.
           #
-          # @return [Array<Symbol>] sorted array of all style attribute names
+          # @return [Array<Symbol>] frozen, sorted array of all style attribute names
+          #   (dup it to change it; a declaration on any class in the chain renews it)
           def style_attributes
             declared_attributes(:style)
           end
@@ -268,7 +269,8 @@ module Poetry
 
         # Returns all style attributes defined on this component's class.
         #
-        # @return [Array<Symbol>] sorted array of all style attribute names
+        # @return [Array<Symbol>] frozen, sorted array of all style attribute names
+        #   (dup it to change it)
         def style_attributes
           self.class.style_attributes
         end
