@@ -19,7 +19,8 @@ module Poetry
       #
       # @example Streaming a run into a page
       #   relay = Poetry::Agent::AGUI::Relay.new(transcript: transcript, container: "chat-messages",
-      #                                          render: ->(message, version) { render_row(message, version) })
+      #                                          render: ->(message, version) { render_row(message, version) },
+      #                                          pipeline: nil) # the client hands it verified events
       #   client.run(input) { |event| relay.apply(event).each { |stream| write(TurboStream.sse(stream)) } }
       class Relay
         # The bridge controller's identifier.

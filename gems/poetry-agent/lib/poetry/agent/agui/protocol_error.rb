@@ -16,7 +16,9 @@ module Poetry
       #     e.message # => "Cannot send 'RUN_FINISHED' while tool calls are still active: c1"
       #   end
       class ProtocolError < Poetry::Core::Error
-        # Who rejected the stream: :enforcement, :expansion, :verification or :transport.
+        # Who rejected the stream: :enforcement, :expansion, :verification or
+        # :transport; :input for a run input {RunInput.build} refused before
+        # anything was sent.
         #
         # @return [Symbol, nil]
         attr_reader :stage
