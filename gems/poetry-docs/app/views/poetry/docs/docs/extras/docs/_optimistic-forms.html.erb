@@ -23,7 +23,7 @@
     nothing (the optimistic paint already shows the new state, or the server's
     own targeted stream corrected it); on failure, a
     <code class="text-foreground">refresh</code> stream is appended, Turbo
-    re-fetches the page, and the morph restores authoritative truth.
+    re-fetches the page, and the morph puts back what the server rendered.
   </p>
   <p class="max-w-2xl text-muted-foreground">
     The happy path costs zero extra requests. A full refresh only ever runs when
@@ -75,6 +75,19 @@
     flash first if you want it surfaced after the refresh.
   </p>
   <%= poetry_code_block(code: optimistic_forms_guide_snippets[:server], language: "ruby", label: "Controller") %>
+  <p class="max-w-2xl text-muted-foreground">
+    The refresh puts back everything the server rendered except what the
+    person changed themselves. Poetry's morph guard keeps a Switch they
+    flipped, a Toggle they pressed and a value they typed until the next
+    full render (<%= poetry_link(href: where_state_lives_path(anchor: "morph")) { "Where State Lives" } %>
+    has the rule). So predict through
+    <code class="text-foreground">optimistic_template</code> and keep the
+    control a submit button, as above: the prediction is markup the morph
+    replaces. When a control the person changed must return to the
+    record's value after a refusal, answer the
+    <code class="text-foreground">422</code> with a Turbo Stream that
+    replaces the control.
+  </p>
 </section>
 
 <section class="flex flex-col gap-3">
@@ -131,8 +144,8 @@
     An application on ReActionView has a second tool. A reactive template adds
     a row to a list before the server answers, in markup alone, and flips a
     toggle at once. It does not put a change back when the server refuses it.
-    This helper does: it answers a refusal with a refresh that restores what
-    the server holds. Reach for a reactive template to add a row, and for this
+    This helper does: it answers a refusal with a refresh that takes its
+    prediction back to what the server holds. Reach for a reactive template to add a row, and for this
     helper where the server may say no. The
     <%= poetry_link(href: herb_guide_path(anchor: "reactive-templates")) { "Herb and ReActionView guide" } %>
     has what each does beside Poetry's components.

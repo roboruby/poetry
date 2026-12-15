@@ -139,8 +139,9 @@
     <%= poetry_typeset(preset: "docs", class: "max-w-2xl") do %>
       <h2 id="limits">Limits and intake</h2>
       <p>
-        Limits are options the zone enforces at intake, with react-dropzone's rejection codes and
-        translated messages in a <code>role=alert</code> list: <code>accept:</code>,
+        Limits are options the zone enforces at intake, each refusal carrying a rejection code
+        (<code>file-invalid-type</code>, <code>file-too-large</code>, <code>file-too-small</code>,
+        <code>too-many-files</code>) and a translated message in a <code>role=alert</code> list: <code>accept:</code>,
         <code>max_size:</code> and <code>min_size:</code> in bytes, <code>max_files:</code> as a count;
         the surplus beyond the count is refused file by file and a single zone keeps the first.
         <code>paste: true</code> takes a pasted screenshot, <code>overlay: true</code> makes the whole

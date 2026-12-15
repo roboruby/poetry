@@ -1,6 +1,7 @@
 <%# What f.input resolves without as:: text columns -> Textarea, booleans
     -> the horizontal Field checkbox, integers with numericality -> a
-    NumberField carrying min/max/step, date columns -> DateField, and
+    NumberField carrying min/max/step, decimal and float columns -> a
+    NumberField that takes any fraction, date columns -> DateField, and
     name heuristics type the string inputs (email/url/tel/password -
     password never round-trips). as: overrides any of it. %>
 <% article_class = Class.new do
@@ -10,6 +11,7 @@
      attribute :summary, :string
      attribute :website_url, :string
      attribute :quantity, :integer
+     attribute :price, :decimal
      attribute :published_on, :date
 
      validates :quantity, numericality: { greater_than_or_equal_to: 1,
@@ -26,5 +28,6 @@
   <%= f.input(:summary, hint: "A text column renders the Textarea.") %>
   <%= f.input(:website_url, hint: "The _url name renders type=url.") %>
   <%= f.input(:quantity, hint: "numericality becomes min=1 max=99 step=1.") %>
+  <%= f.input(:price, hint: "A decimal column takes any fraction (step=any).") %>
   <%= f.input(:published_on, hint: "A date column renders the DateField.") %>
 <% end %>

@@ -26,6 +26,10 @@
           retry: "Retry"
         toast:
           region_label: "Notifications (%{hotkey})"
+        charts:
+          window:
+            zoom_in: "Zoom in"
+            showing: "Showing %{from} to %{to}"
   CODE
   override_source = <<~CODE
     # config/locales/poetry.es.yml (your app's file loads after the
@@ -87,10 +91,13 @@
         resolve through <code>I18n.t</code> under the <code>poetry</code>
         namespace, one family per key group:
         <code>poetry.&lt;component&gt;.&lt;key&gt;</code>. The catalogue
-        ships in poetry-ui's <code>config/locales/en.yml</code> and loads
-        through the standard engine convention; that file is the complete
-        <code>poetry.*</code> key list, and pluralization and <code>%{interpolation}</code>
-        follow I18n's own rules.
+        ships in each gem's <code>config/locales/en.yml</code> and loads
+        through the standard engine convention: poetry-ui's holds the
+        component keys, and poetry-charts' holds
+        <code>poetry.charts.window.*</code>, the names and announcements of
+        a chart's brush and zoom buttons. Together those files are the
+        complete <code>poetry.*</code> key list, and pluralization and
+        <code>%{interpolation}</code> follow I18n's own rules.
       </p>
     <% end %>
     <%= poetry_code_block(code: catalogue_source, language: "yaml", label: "The keyspace (excerpt)") %>

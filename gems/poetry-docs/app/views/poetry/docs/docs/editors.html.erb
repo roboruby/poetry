@@ -111,11 +111,13 @@ CODE
       <p>
         Only the editors in use are wired. Name them with
         <code>--editor claude cursor</code> (<code>vscode</code>,
-        <code>codex</code>, <code>gemini</code>, <code>all</code> and
-        <code>none</code> are the other words). With no flag the generator
-        wires what it wired before, then what it can see: the agent running it
-        names itself in its shell (Claude Code, Cursor, Codex, Gemini CLI),
-        and an editor in use leaves files of its own in the repository. At a
+        <code>codex</code>, <code>gemini</code>, <code>opencode</code>,
+        <code>all</code> and <code>none</code> are the other words). With no
+        flag the generator wires what it wired before, then what it can see:
+        the agent running it names itself in its shell (Claude Code, Cursor,
+        Codex, Gemini CLI), and an editor in use leaves files of its own in
+        the repository (OpenCode its <code>opencode.json</code> or
+        <code>.opencode</code> folder). At a
         terminal with nothing to go by it asks. The choice
         is kept in <code>config/poetry_components.yml</code> under
         <code>editors:</code>, so an upgrade wires the same ones.
@@ -149,8 +151,12 @@ CODE
       <h2 id="mcp">The MCP server</h2>
       <p>
         Poetry's agent surface is a standard stdio MCP server
-        (<code>bundle exec poetry-agent</code>, from the poetry-agent gem): boot-free, read-only, on the official <code>mcp</code> gem.
-        Its thirteen tools teach an agent the catalog and gate its work. Call
+        (<code>bundle exec poetry-agent</code>, from the poetry-agent gem): boot-free, on the official <code>mcp</code> gem.
+        Its thirteen tools teach an agent the catalog and gate its work, and
+        none edits your app: twelve read its committed files, and
+        <code>screenshot</code> saves a picture of a page to the system's
+        temporary folder. A gem in the same bundle can add tools of its own
+        after Poetry's, and each says in its hints whether it writes. Call
         <code>compose</code> first, build from primitives, run
         <code>check</code> last, and take a PASS verdict rather than an eyeball.
       </p>
@@ -188,8 +194,9 @@ CODE
     <%= poetry_code_block(code: connected_source, language: "shell", label: "List the servers") %>
     <%= poetry_typeset(preset: "docs", class: "max-w-2xl") do %>
       <p>
-        A connected Poetry server lists thirteen tools, <code>compose</code>
-        first.
+        A connected Poetry server lists its thirteen tools,
+        <code>compose</code> first, and after them any a gem in the bundle
+        adds.
       </p>
     <% end %>
   </section>

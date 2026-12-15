@@ -47,7 +47,11 @@
         each change is a history entry and the back button walks them.
         Collapsible's rule for disclosure the URL controls: render
         <code>open:</code> from params, and the same markup serves with
-        and without JavaScript.
+        and without JavaScript. A dialog the address means open follows
+        the same rule, <code>poetry_dialog(open: params[:edit].present?)</code>
+        (<%= link_to "Dialog", component_path("dialog", anchor: "opened-by-the-server") %>
+        shows it), and Alert Dialog, Sheet and Drawer take <code>open:</code>
+        too.
       </p>
     <% end %>
   </section>
