@@ -132,6 +132,7 @@
 - A string outside a closed set (a message `role`, an encrypted value's `subtype`) is stripped with a warning, as AG-UI 1.0's processing model requires, instead of failing the run; in a required position the event or entry carrying it is dropped. A value of the wrong type is still fatal.
 - `Transcript#run[:result]` holds a successful run's result only.
 - The JavaScript documentation floor (`.jsdoc_floor`, the shape of `yard:coverage`) is zero: every class and method under `app/javascript` carries a docstring, the two private tool runners included.
+- The README describes 0.2.0: its six surfaces, MCP Apps on both sides, the thirteen MCP tools and which of them write (`screenshot` saves a picture; poetry-figma's `figma_pull` and `figma_sync` write the app's files), the twelve the HTTP mount serves, `bin/poetry`'s reading commands, AG-UI 1.0 with its pipeline, and A2UI v0.9 beside v1.0.
 
 ### Fixed
 
@@ -166,6 +167,7 @@
 - An activity a host added with `add_message` is registered, so `ACTIVITY_SNAPSHOT replace: false` keeps it and a later `ACTIVITY_DELTA` applies; a held assistant message with empty `content` keeps it; `add_message` skips a `null` tool call instead of raising.
 - The MCP server mounted over HTTP serves the catalog tools only. A client on another machine was served the whole roster: `screenshot`, which drives the browser on the server's machine against any page there, and every tool another gem adds, so with poetry-figma bundled any client the mount let in could call `figma_pull` and `figma_sync`, which write the app's files. `Poetry::Agent::MCP::HTTP` now leaves those out, on a server passed in too (the tools a host defined on it stay), and a call to one answers as an unknown tool; the hosted server tells its client so. The local server an editor starts (`bundle exec poetry-agent`, `bin/poetry mcp`) serves them all. `Server#hosted` and `Bundled.server(local: false)` make a server hosted.
 - A v0.9 TextField's `validationRegexp` goes through the regex dialect on its way to the input's `pattern`, as a `regex` check's pattern does. It was handed to the browser as written, so a pattern the dialect or its safety check refuses reached the browser, and the browser held the whole value to it where the check searches. A refused pattern now gives the input no `pattern`, and an accepted one is written in the dialect's native form (`RegexSubset.native`), which lets anything stand around a match.
+- The API docs' `Relay` example passes `pipeline: nil` for events `Client#run` has already checked; it ran them through a second pipeline. `ProtocolError#stage` lists `:input`.
 
 ## [0.1.13] - 2026-10-13
 

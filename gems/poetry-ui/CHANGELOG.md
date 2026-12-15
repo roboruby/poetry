@@ -121,6 +121,9 @@
 - A range Calendar describes the chosen range to a screen reader: the grid's `aria-describedby` names a visually hidden `calendar-selection` part, "Selected range: Tuesday, June 9, 2026 to Friday, June 12, 2026" (the new `poetry.calendar.selected_range`), empty until the range is complete. Its id derives from the component's, so a range calendar in a loop takes `key:`, and `poetry:check` now says so.
 - Calendar's previous and next arrows turn `aria-disabled`, and dim, when `min:` or `max:` leaves no day to reach that way.
 - The Data Table's selection boxes are Poetry's Checkbox, in the theme's checkbox look, so a restyle of the checkbox reaches them. They were native checkboxes tinted with the accent color. Their slots, names, values and labels are as before, the header's mixed state is `aria-checked="mixed"`, and without JavaScript they do not toggle. `poetry_data_table`'s tester reads them by `aria-checked`.
+- The AGENTS.md section is headed "Building UI with Poetry" and names what 0.2.0 brings: the six files the install seeds, OpenCode and the editors given a block to paste, Composer among the components that declare WebMCP tools, poetry-figma's six MCP tools, a `bundle update` that names every Poetry gem, `bin/rails poetry:check` where poetry-agent is not bundled (the cold-start prompt says so too), and a machine catalog that covers every component its heading counts.
+- Badge's docs and agent rule put `destructive` in the soft status set with `success`, `warning` and `info`; Calendar's and Date Picker's name every date value they take; Icon's `library:` names the library keys and `Poetry::Core::Config.current.icon_library`; Toolbar's names the decorative separator.
+- The README states the requirements, adds poetry-agent to the install, has the upgrade name every Poetry gem, and says the install refreshes vendored files and skills on every run and writes the files it seeds once.
 
 ### Fixed
 
@@ -191,6 +194,8 @@
 - Select's rules and docs describe aligned mode (`align_item_with_trigger: true`) as it works: they said positioning was popper-only. An aligned select rendered with `open: true` now opens over its trigger, and an aligned popup closes where it sits.
 - The Composer's menus pass the check. `composer.with_menu(...)`, the call the docs and the previews write, failed `bin/poetry check` with `unknown-slot` ("poetry_composer has no slot menu"), and the view a server-fed menu asks, `poetry_composer_menu_options(...) do |menu|`, was reported as a block that yields nothing, with advice that would break it. The registry now lists `menu` among the Composer's slot extras and says what `poetry_composer_menu_options` yields, so both pass; a setter the Composer does not have still fails.
 - A host's `/poetry/llms.txt` and `/poetry/llms-full.txt`, and the rules `poetry:agent_rules` writes, list the components of every registry the host publishes: poetry-charts', poetry-motion's and poetry-island's follow poetry-ui's. They described poetry-ui alone, so with all three bundled the machine catalog the AGENTS.md section points agents at named 94 of the 129 components its heading counts. `Poetry::Ui.other_registries` reads them, as the heading's count does.
+- Field Group, Field Separator, Fieldset, Toast Trigger and Trace have registry descriptions, so llms.txt, the MCP server and their docs pages describe them.
+- The design skill no longer sends agents to `bin/rake design:motion`, a task only the gem's repository has, and quotes its bracketed rake arguments so they run under zsh; the component skill's anatomy declares `helper :name`.
 
 ## [0.1.13] - 2026-10-13
 

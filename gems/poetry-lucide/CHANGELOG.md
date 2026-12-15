@@ -5,6 +5,7 @@
 ### Changed
 
 - Lucide 1.57.0, from 1.23.0: 1,890 icons, with 160 new, 96 redrawn and 15 renamed. The renamed names, `trash-2` among them, render through aliases.
+- The README covers finding an icon by meaning (`Icons.find`, `bin/rails poetry:icons`, the MCP server's `find_icon`), the pointer to the brand set, and `bin/rails poetry:rename` for renamed icons.
 
 ### Added
 

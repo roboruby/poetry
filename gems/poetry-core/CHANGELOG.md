@@ -85,6 +85,7 @@
 - `tokens/aliases.css` drops its two CodeBlock rules (the zero line-height that hid rouge's newline boxes and the copy button's painted surface): the new code-block anatomy needs neither.
 - The released gem serves its JavaScript minified. The release writes a minified copy of `app/javascript` into `dist/javascript`, file for file with a source map beside each, and the engine serves that tree through Propshaft and the importmap whenever the gem carries it; a checkout or a path gem serves source. The pins, the specifiers and the npm package are unchanged. On the docs site a cold page fetches about 105 KB of poetry-core JavaScript gzipped instead of 258 KB, and first paint on a throttled mobile profile comes about 0.8 s sooner.
 - The table-selection controller runs over Poetry Checkboxes. It hears `poetry:checkbox:change` and writes every box through the box's own checked controller (the input first, a real change event, `aria-checked` with the checked attributes), the checkbox group's recipe with Shift ranges, the row click and the announcements on top.
+- The usage skill's decision tree covers chat and agent replies, Autocomplete against Combobox, and motion and islands, and its WebMCP guardrail lists Composer. The skill and the llms.txt usage rule give `bin/rails poetry:check` for an app without poetry-agent in its bundle too.
 
 ### Fixed
 

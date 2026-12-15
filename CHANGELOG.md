@@ -2,6 +2,14 @@
 
 ## [0.2.0]
 
+### Added
+
+- poetry-figma is released with the family: on RubyGems at the family version, with its Figma plugin built into the gem.
+
+### Changed
+
+- The README states the requirements, installs poetry-agent beside the umbrella for the agent workflow, has sections for poetry-motion and poetry-island, lists poetry-figma in the family, and counts 94 components and eleven blocks.
+
 ### Fixed
 
 - The README's icon example names the icon as `name:`, which is how `poetry_icon` takes it: `poetry_icon(:"circle-check")` raised `ArgumentError`.
