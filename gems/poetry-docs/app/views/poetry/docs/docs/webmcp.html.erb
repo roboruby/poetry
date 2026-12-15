@@ -94,7 +94,7 @@
         browser standard behind <code>document.modelContext</code>: a page
         registers typed tools - a name, a description, a JSON Schema, and a
         function - and the agent built into the browser calls them instead of
-        scraping the DOM and guessing at clicks. It is in origin trial in
+        scraping the DOM and guessing at clicks. Its origin trials began in
         Chrome 149 and Edge 150; ChatGPT Desktop's browser supports it,
         Brave's Leo has experimental support, and Meta's Ray-Ban Display is
         to follow.
@@ -246,7 +246,7 @@
       <h2 id="designing">Designing tools for your app</h2>
       <p>
         Component tools are the operate layer: what an agent may do to a
-        rendered combobox, dialog, or tab strip. The tools that make a
+        rendered combobox, composer, dialog, drawer, sheet, or tab strip. The tools that make a
         journey - search, hold, book - are yours to declare, and Chrome's
         framework for choosing them is short. Define the user's goal and
         what success looks like. Define the initial state: where the
@@ -259,7 +259,7 @@
       <ul>
         <li><strong>Answer tools</strong> read: search, details, availability. Ship these first; they keep an agent from guessing about your data. A GET <code>poetry_webmcp_form</code> is one.</li>
         <li><strong>Action tools</strong> change state without commitment: filter, add to cart, open a panel. Component tools live here; they are declared <code>mutating: true</code>.</li>
-        <li><strong>Sensitive actions</strong> involve money or commitment. Keep the person's Submit: a form without <code>autosubmit</code> is the reversible boundary, and a component tool that commits is declared <code>consequential: true</code>, the hint an agent confirms before calling.</li>
+        <li><strong>Sensitive actions</strong> involve money or commitment. Keep the person's Submit: a form without <code>autosubmit</code> is the reversible boundary, and a component tool that commits is declared <code>consequential: true</code>, the hint an agent confirms before calling. A Composer's <code>send</code> is one: a message sent for the person cannot be taken back.</li>
       </ul>
       <p>
         One function per tool and no overlap; names that say what happens
@@ -291,7 +291,15 @@
       <h2 id="setup">Setup</h2>
     <% end %>
     <%= poetry_code_block(code: gemfile_source, language: "ruby", label: "Gemfile") %>
-    <%= poetry_code_block(code: js_source, language: "javascript", label: "Register the runtime") %>
+    <%= poetry_typeset(preset: "docs", class: "max-w-2xl") do %>
+      <p>
+        Then run <code>bin/rails g poetry:install</code>. With the gem bundled
+        it registers the runtime beside Poetry's controllers in
+        <code>app/javascript/controllers/index.js</code>; these are the lines
+        it writes, and an app without that file adds them by hand.
+      </p>
+    <% end %>
+    <%= poetry_code_block(code: js_source, language: "javascript", label: "What the install writes") %>
     <%= poetry_typeset(preset: "docs", class: "max-w-2xl") do %>
       <p>
         Locally, enable the API in Chrome at
@@ -363,7 +371,7 @@
       <h2 id="safety">Safety by construction</h2>
       <ul>
         <li>Off by default: declaring a tool exposes nothing; a rendered instance opts in.</li>
-        <li>Read-only by default: a tool is <code>mutating: true</code> only when declared so, and the annotation says which; <code>consequential: true</code> and <code>debugging: true</code> carry the spec's other two hints, an effect worth confirming and a developer tool.</li>
+        <li>Read-only by default: a tool is <code>mutating: true</code> only when declared so, and the annotation says which; <code>consequential: true</code>, <code>untrusted_content: true</code> and <code>debugging: true</code> carry the spec's other three hints, an effect worth confirming, an answer that carries user-authored content, and a developer tool.</li>
         <li>A tool may say what it answers: <code>output_schema:</code> takes a JSON Schema for the action's return value and registers as the tool's <code>outputSchema</code>, which an agent reads before it calls.</li>
         <li><code>autosubmit</code> is GET-only; a mutating form keeps the person in the loop.</li>
         <li>A per-document registration budget; duplicate names are refused by the browser and skipped.</li>

@@ -152,6 +152,8 @@
         Poetry your bundle holds, so the answers are for the components you
         have. Run it as <code>bin/poetry</code>: a bare <code>poetry</code> on
         your path may be another program of that name.
+        <code>bin/rails g poetry:editor</code> writes it too, in an app that
+        has none.
       </p>
     <% end %>
     <%= poetry_code_block(code: first_source, language: "shell", label: "A first look") %>
@@ -190,6 +192,16 @@
       <p>
         An answer written for an MCP caller names tools. Printed at a
         terminal, it ends with the line to type for each tool it names.
+      </p>
+      <p>
+        Each gem in the bundle brings its own commands, so this table is this
+        site's bundle. The reading commands, <code>check</code> among them,
+        come with poetry-agent: without that gem <code>bin/poetry check</code>
+        is not a command, and <code>bin/rails poetry:check</code> makes the
+        same run. The commands that write and <code>doctor</code> come with
+        poetry-ui, and another gem adds its own (poetry-figma's
+        <code>bin/poetry figma</code>, for one). <code>bin/poetry</code> in
+        your app lists exactly what your bundle has.
       </p>
     <% end %>
   </section>
@@ -296,6 +308,23 @@
         runs the plain check after each edit and the booted one once, when
         the agent is about to finish.
       </p>
+      <h3 id="design-rules">The design tier</h3>
+      <p>
+        <code>--design</code> adds warnings about craft rather than
+        correctness. Every one is a warning, read from a template. A whole-app sweep also warns when a DESIGN.md of your own is
+        waiting to be applied (<code>stock-theme-nudge</code>).
+      </p>
+      <div class="overflow-x-auto"><table class="min-w-[40rem]">
+        <thead>
+          <tr><th>Rule</th><th>What it catches</th></tr>
+        </thead>
+        <tbody>
+          <% Poetry::Core::DesignLint::RULES.each do |rule, (tier, rationale)| %>
+            <% next unless tier == :ast %>
+            <tr><td><code><%= rule %></code></td><td><%= rationale %></td></tr>
+          <% end %>
+        </tbody>
+      </table></div>
     <% end %>
   </section>
 
@@ -307,12 +336,18 @@
         <code>editor</code>, <code>rename</code>, <code>registry</code>,
         <code>audit</code> and <code>design</code> each run a generator or a
         rake task you could run through <code>bin/rails</code>, and boot the
-        app to do it. Under <code>bin/poetry</code> they share three rules.
+        app to do it (<code>registry</code> writes both files you commit, the
+        component registry and the controllers manifest). Under
+        <code>bin/poetry</code> they share three rules.
       </p>
       <ul>
         <li>
           <strong>A dry run.</strong> <code>--dry-run</code> names the files a
-          run would write and writes none.
+          run would write and writes none. Through Rails, the rake tasks that
+          write a file take <code>DRY_RUN=1</code> for the same answer:
+          <code>poetry:registry</code>, <code>poetry:stimulus:manifest</code>,
+          <code>poetry:design:export</code>, <code>poetry:audit</code> and
+          <code>poetry:rename</code>.
         </li>
         <li>
           <strong>A receipt.</strong> A run ends with the files that changed,

@@ -48,12 +48,15 @@ module Poetry
         )
       end
 
-      # The docs' MCP server with the app beside the roster.
+      # The docs' MCP server with the app beside the roster. Hosted: its
+      # clients cannot read the engine's AGENTS.md, so the handshake carries
+      # the guidance whole rather than a pointer to that file.
       #
       # @param app_root [String] the docs engine's root
       # @return [Poetry::Agent::MCP::Server]
       def server(app_root:)
-        Poetry::Agent::MCP::Bundled.server(app_root: app_root).apps(DOCUMENT).tap { |server| define_tools(server.mcp) }
+        Poetry::Agent::MCP::Bundled.server(app_root: app_root, local: false).apps(DOCUMENT)
+                                   .tap { |server| define_tools(server.mcp) }
       end
 
       # The two tools on the gem's server: the model's, and the page's.

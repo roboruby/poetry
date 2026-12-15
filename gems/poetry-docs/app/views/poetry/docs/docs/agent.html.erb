@@ -10,7 +10,10 @@
 <div class="flex flex-col gap-10" data-controller="agent-demo"
      data-agent-demo-script-value="<%= asset_path("poetry_docs/page-agent/page-agent-1.12.2.js") %>">
   <header class="flex flex-col gap-2">
-    <h1 class="text-3xl font-semibold tracking-tight">Operate this site with an agent</h1>
+    <div class="flex flex-wrap items-center gap-3">
+      <%= poetry_badge(variant: :warning) { "Experimental" } %>
+      <h1 class="text-3xl font-semibold tracking-tight">Operate this site with an agent</h1>
+    </div>
     <p class="max-w-2xl text-muted-foreground"><%= entry.description %></p>
   </header>
 

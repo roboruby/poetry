@@ -57,8 +57,9 @@
     #{o}= poetry_button(variant: :outline, data: { mcp_message: "Tell me more about Pro" }) { "Ask" } #{e}
   CODE
   roster_source = <<~CODE
-    # Beside poetry-agent's own coding-agent roster (this site does this at /mcp)
-    server = Poetry::Agent::MCP::Bundled.server(app_root: Rails.root.to_s).apps(PLANS)
+    # Beside poetry-agent's own coding-agent roster (this site does this at /mcp).
+    # local: false - a hosted client cannot read this app's AGENTS.md, so the handshake carries the guidance whole
+    server = Poetry::Agent::MCP::Bundled.server(app_root: Rails.root.to_s, local: false).apps(PLANS)
     server.mcp.define_tool(name: "show_plans", meta: PLANS.tool_meta) { |team_size: nil| ... }
     mount Poetry::Agent::MCP::HTTP.new(server) => "/mcp"
   CODE
@@ -164,9 +165,9 @@
                                                result: activity.result, resource_uri: activity.resource_uri)
     tag.div(data: host.frame_data(call)) if host.servers.key?(activity.server_id)
 
-    # The page's side of the display modes: the controller moves the frame, the app never reloads
-    #   data-poetry--agent--mcp-app-host-display-modes-value='["inline", "fullscreen"]'   # what this page offers (all three by default)
-    #   application.getControllerForElementAndIdentifier(frame, "poetry--agent--mcp-app-host").setDisplayMode("fullscreen")
+    # The page's side of the display modes: the controller moves the frame, the app never reloads.
+    # What this page offers (all three by default):
+    tag.div(data: host.frame_data(call).merge("poetry--agent--mcp-app-host-display-modes-value" => %w[inline fullscreen].to_json))
   CODE
   credentials_source = <<~'CODE'
     # config/initializers/mcp_apps.rb - the mcp gem's OAuth client toward the servers; your app keeps the tokens
@@ -217,12 +218,12 @@
       end
     end
   CODE
-  events_source = <<~CODE
-    // Your own script in the page, beside the bridge
-    document.addEventListener("poetry:mcp-app:result", (event) => console.log(event.detail.structuredContent))
-    await window.poetryMcpApp.call("choose_plan", { plan: "pro" })   // applies the result's fragments
-    await window.poetryMcpApp.message("I chose Pro")                  // a user message in the chat
-    await window.poetryMcpApp.requestDisplayMode("fullscreen")
+  buttons_source = <<~CODE
+    #{o}# Each marked button is one call into the bridge, with no script of your own #{e}
+    #{o}= poetry_button(data: { mcp_tool: "choose_plan", mcp_args: { plan: "pro" }.to_json }) { "Choose Pro" } #{e}
+    #{o}= poetry_button(variant: :outline, data: { mcp_message: "I chose Pro" }) { "Tell the chat" } #{e}
+    #{o}= poetry_button(variant: :ghost, data: { mcp_display_mode: "fullscreen" }) { "Expand" } #{e}
+    #{o}= poetry_button(variant: :link, data: { mcp_link: "https://shop.example/pricing" }) { "Pricing" } #{e}
   CODE
 %>
 
@@ -232,9 +233,10 @@
     <p class="max-w-2xl text-lg text-muted-foreground">
       Your screens inside Claude's chat. MCP Apps is the MCP extension through
       which a tool ships its own page, and a host shows it in a sandboxed frame
-      beside the conversation. Poetry ships the author's side: your Rails app's
-      MCP server serves Poetry-rendered documents, and every tool result carries
-      server-rendered fragments the page applies by region.
+      beside the conversation. Poetry ships both sides: your Rails app's MCP
+      server serves Poetry-rendered documents whose tool results carry
+      server-rendered fragments the page applies by region, and a Rails page
+      can host other servers' apps in a sandboxed frame of its own.
     </p>
   </header>
 
@@ -262,10 +264,11 @@
       <p>
         Apps travel through AG-UI too: AG-UI's MCP Apps middleware calls your
         server for an agent and sends each result as an <code>mcp-apps</code>
-        activity, which <code>Poetry::Agent::Apps::Activity</code> reads. Showing
-        the app there is the host's work; the
-        <%= link_to "AG-UI Relay guide", agui_path %> has the fallback, a Trace
-        step with the result's text.
+        activity, which <code>Poetry::Agent::Apps::Activity</code> reads. A page
+        that hosts the app's server shows the app in the relay's row (see
+        <a href="#host">Host</a> below); the
+        <%= link_to "AG-UI Relay guide", agui_path %> has the fallback for one
+        that does not, a Trace step with the result's text.
       </p>
     <% end %>
   </section>
@@ -324,13 +327,15 @@
     <%= poetry_code_block(code: template_source, language: "erb", label: "The template and a fragment") %>
     <%= poetry_typeset(preset: "docs", class: "max-w-2xl") do %>
       <p>
-        <code>window.poetryMcpApp</code> is the bridge for a script of your own, and
-        the document hears <code>poetry:mcp-app:connect</code>, <code>:input</code>,
-        <code>:result</code>, <code>:fragments</code>, <code>:context</code> and
-        <code>:error</code>.
+        A button can ask for more than a tool or a message:
+        <code>data-mcp-display-mode</code> asks the host for another display
+        mode, and <code>data-mcp-link</code> for a link. A script of your own
+        reaches the same bridge and hears the same results; the
+        <%= link_to "@poetry/agent reference", api_page_path("poetry-agent-controllers") %>
+        lists the bridge's calls and the events the document hears.
       </p>
     <% end %>
-    <%= poetry_code_block(code: events_source, language: "javascript", label: "From your own script") %>
+    <%= poetry_code_block(code: buttons_source, language: "erb", label: "Buttons into the bridge") %>
   </section>
 
   <section class="flex flex-col gap-4">
@@ -487,11 +492,12 @@
         the modes it handles (<code>display_modes:</code>, inline alone by default), the
         page the ones it offers (<code>display-modes-value</code>, all three by default),
         and the host grants only what both allow. Either side may ask: the app through
-        <code>requestDisplayMode</code> or a <code>data-mcp-display-mode</code> button,
-        the page through the controller's <code>setDisplayMode</code>; the page hears
-        <code>poetry:mcp-app-host:display-mode</code> first and may change the mode on
-        it, and the app learns the mode in effect from the host context (the document's
-        root carries it as <code>data-display-mode</code>).
+        a <code>data-mcp-display-mode</code> button, the page through the host
+        controller (the
+        <%= link_to "@poetry/agent reference", api_page_path("poetry-agent-controllers", anchor: "poetry-agent-mcp-app-host") %>);
+        the page hears <code>poetry:mcp-app-host:display-mode</code> first and may
+        change the mode on it, and the app learns the mode in effect from the host
+        context (the document's root carries it as <code>data-display-mode</code>).
       </p>
       <p>
         The sandbox is the extension's: a proxy page on a second origin, served per
@@ -551,15 +557,16 @@
     <%= poetry_code_block(code: claude_source, language: "json", label: "Claude Desktop") %>
     <%= poetry_typeset(preset: "docs", class: "max-w-2xl") do %>
       <p>
-        The vendored specification and wire schema sit under the gem's fixtures with a
-        manifest (<code>rake mcp_apps:verify</code>), and the tests hold a document's
-        <code>_meta.ui</code>, a tool's <code>_meta</code> and a result to the schema.
-        Staying current is one more task: <code>rake upstream:watch</code> reports what
-        moved upstream since the pins, across the AG-UI repository (the 1.0 schema, the
-        fixtures and conformance corpus, the MCP Apps and A2UI middlewares' sources and
-        the wire constants Poetry mirrors), the vendored A2UI and MCP Apps material, and
-        the <code>mcp</code> gem, from checkouts under <code>UPSTREAM_DIR</code>; a report,
-        never a gate, and a person decides what to re-vendor or re-read.
+        Poetry's tests hold every document, tool <code>_meta</code> and result to the
+        vendored MCP Apps wire schema. In the Poetry repository (these tasks and
+        fixtures are not part of the gem), <code>rake mcp_apps:verify</code> holds the
+        vendored specification and schema to their manifest, and
+        <code>rake upstream:watch</code> reports what moved upstream since the pins:
+        the AG-UI repository (the 1.0 schema, the fixtures and conformance corpus, the
+        MCP Apps and A2UI middlewares' sources and the wire constants Poetry mirrors),
+        the vendored A2UI and MCP Apps material, the WebMCP specification and the
+        <code>mcp</code> gem, from checkouts under <code>UPSTREAM_DIR</code>. It is a
+        report, never a gate, and a person decides what to re-vendor or re-read.
       </p>
     <% end %>
   </section>

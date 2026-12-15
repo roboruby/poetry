@@ -1,8 +1,8 @@
-<% content_for :title, "MCP" %>
+<% content_for :title, "MCP Server" %>
 <% content_for :breadcrumb do %>
   <%= poetry_breadcrumb do |crumb| %>
     <% crumb.with_item("Docs", href: introduction_path) %>
-    <% crumb.with_item("MCP") %>
+    <% crumb.with_item("MCP Server") %>
   <% end %>
 <% end %>
 <%
@@ -11,7 +11,7 @@
     bundle exec poetry-agent   # stdio MCP server; run it from your app directory
   CODE
   http_source = <<~CODE
-    # config/routes.rb - the same server over HTTP (POST JSON-RPC), read-only
+    # config/routes.rb - the same server over HTTP (POST JSON-RPC)
     mount Poetry::Agent::MCP::HTTP.new => "/mcp"
   CODE
   llms_source = <<~CODE
@@ -36,7 +36,7 @@
 
 <div class="flex flex-col gap-8">
   <header class="flex flex-col gap-3">
-    <h1 class="text-4xl font-semibold tracking-tight">MCP</h1>
+    <h1 class="text-4xl font-semibold tracking-tight">MCP Server</h1>
     <p class="max-w-2xl text-lg text-muted-foreground">
       Poetry's coding-agent surface is an MCP server: <code class="font-mono text-base">poetry-agent</code>
       (the <%= link_to "poetry-agent gem", library_path("agent") %>)
@@ -60,12 +60,19 @@
         than booting Rails, so it starts instantly. It reads them again
         when they change: a component you add mid-session is in its list as
         soon as <code>bin/rails poetry:registry</code> has run, with no
-        restart. And it is
-        read-only by design: every tool describes or verifies, none can edit
-        your app. Each tool tells the client as much in the hints it is
-        served with: twelve only read the app's own committed files, and
+        restart. Poetry's own thirteen tools describe or verify, and none
+        edits your app. Each says so in the hints it is served with: twelve
+        only read the app's own committed files, and
         <code>screenshot</code> says it writes, since it saves a picture to
         the system's temporary folder.
+      </p>
+      <p>
+        Another gem in the bundle can add tools of its own, listed after
+        Poetry's, with hints that say what each does. Those may write:
+        poetry-figma adds six, which makes nineteen, and two of them,
+        <code>figma_pull</code> (with <code>apply</code>) and
+        <code>figma_sync</code>, write your app's files. They are served by
+        the local server your editor starts, never over the HTTP mount below.
       </p>
     <% end %>
     <%= poetry_code_block(code: serve_source, language: "shell", label: "Run") %>
@@ -101,7 +108,7 @@
 
   <section class="flex flex-col gap-4">
     <%= poetry_typeset(preset: "docs", class: "max-w-2xl") do %>
-      <h2 id="tools">The thirteen tools</h2>
+      <h2 id="tools">Poetry's thirteen tools</h2>
       <p>
         A client is told how to use them when it connects: the server's
         <code>instructions</code> are the guidance the install writes into
@@ -121,7 +128,7 @@
           <tr><td><code>build_page</code></td><td>a five-step guided workflow, one step per call</td><td>a whole screen, page, or dashboard</td></tr>
           <tr><td><code>list_components</code></td><td>every component, its <code>poetry_*</code> helper, and whether it is interactive</td><td>browsing the catalog</td></tr>
           <tr><td><code>describe_component</code></td><td>one component's contract at <code>brief</code>, <code>detailed</code>, or <code>full</code> depth</td><td>before using a component</td></tr>
-          <tr><td><code>check</code></td><td>a PASS or FAIL verdict with line-numbered findings, for a template's source or for files of the app by <code>path:</code></td><td>the last action after the final edit</td></tr>
+          <tr><td><code>check</code></td><td>a PASS or FAIL verdict with line-numbered findings, for a template's source or for files of the app by <code>path:</code> or <code>paths:</code></td><td>the last action after the final edit</td></tr>
           <tr><td><code>list_blocks</code></td><td>the vetted composed-screen catalog</td><td>browsing screen starting points</td></tr>
           <tr><td><code>describe_block</code></td><td>one block's contract and its full ERB source</td><td>starting a screen from a block</td></tr>
           <tr><td><code>list_recipes</code></td><td>the installable multi-file payloads (skill bundles, scaffold templates, screen slices)</td><td>work beyond a single component</td></tr>
@@ -139,6 +146,22 @@
         <code>sheet</code>; a slip such as <code>buton</code> is answered
         with <code>button</code>; and a block's name asked of
         <code>describe_component</code> is named as the block it is.
+        <code>describe_component</code> also marks a deprecated option with
+        what replaces it, and gives one line for each behavior the component
+        uses.
+      </p>
+      <p>
+        <code>screenshot</code> photographs the app you are running, so start
+        it first (<code>bin/dev</code>): the address is
+        <code>POETRY_APP_URL</code>, else localhost on <code>PORT</code>, else
+        port 3000. It drives the Chrome, Chromium or Edge on the machine
+        (<code>POETRY_CHROME</code> names another) and takes only this
+        machine's own addresses (<code>/orders</code>, or
+        <code>http://localhost:3000/orders</code>). The picture is the window,
+        1024 by 768 unless <code>width:</code> and <code>height:</code> say
+        otherwise, so pass a taller height to see further down; a page behind
+        a sign-in shows the sign-in. From a shell,
+        <code>bin/poetry screenshot /orders --height 2000</code> does the same.
       </p>
     <% end %>
   </section>
@@ -194,12 +217,21 @@
         where in-page bridges look for a site's own MCP server - this site
         serves it at <code>/mcp</code>. It is the gem's Streamable HTTP
         transport in its stateless JSON mode: one POST, one JSON reply, no
-        session to keep and no event stream to hold (a browser client sends
-        <code>Accept: application/json</code>). It is the stdio server's
-        exact surface (one assembly, two transports), read-only by
-        construction, and refuses foreign origins unless
+        session to keep and no event stream to hold (a client sends
+        <code>Accept: application/json</code>; a browser's <code>*/*</code>
+        passes). Send one request per POST: batches are refused, as the
+        protocol dropped them. It is the stdio server's assembly over a
+        second transport, with the twelve catalog tools:
+        <code>screenshot</code> and the tools another gem adds stay on the
+        local server your editor starts (<code>bin/poetry mcp</code>), so
+        nothing the mount serves writes. It refuses foreign origins unless
         <code>allowed_origins:</code> names them; the Host header stays your
-        app's to validate. Pair it with the
+        app's to validate. A remote client
+        cannot read your app's files, so the server the mount builds sends the
+        connect-time guidance whole, never the one-line pointer; build one of
+        your own for a mount with
+        <code>Poetry::Agent::MCP::Bundled.server(local: false)</code> to do
+        the same. Pair it with the
         <%= link_to "WebMCP runtime", webmcp_path %> for the browser side.
         The server underneath, <code>Poetry::Agent::MCP::Server#mcp</code>,
         is the gem's, open to your own tools and resources beside Poetry's.
@@ -229,7 +261,7 @@
       </p>
       <ol>
         <li><strong>probe</strong>: reads the host app's Poetry config, theme, CSS mode, and importmap-versus-bundler setup, and reports gaps.</li>
-        <li><strong>plan</strong>: matches the intent to a page architecture: section order, the states a real screen handles (loading, empty, error), the edge cases, and the components.</li>
+        <li><strong>plan</strong>: matches the intent to a page architecture: section order, the states a real screen handles (loading, empty, error), the edge cases, and the components, with sample data that holds at least one item in each state it lists.</li>
         <li><strong>direct</strong>: creative direction derived from the installed theme, since the theme's vocabulary is the direction.</li>
         <li><strong>snippets</strong>: the block or components to start from, routed exactly as <code>compose</code>.</li>
         <li><strong>verify</strong>: runs <code>check</code>; the workflow is done only on a PASS, an executable verdict rather than a claim.</li>
@@ -250,7 +282,9 @@
       <p>
         <code>check</code> lints ERB source against the contracts without
         rendering it: unknown components, options, variants, and wiring; raw
-        colors; icon names validated by membership in the installed set; enum
+        colors; icon names, checked against the set your configuration names
+        (or the bundled set a call names with <code>library:</code>), a
+        renamed Lucide icon answered with its current name as a warning; enum
         values; slot and helper arity; required content blocks and required
         slots; and any-of contracts such as a Button's visible content.
         Findings carry line numbers and a did-you-mean suggestion where one
