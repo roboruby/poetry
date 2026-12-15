@@ -3515,6 +3515,8 @@ components:
     helper: poetry_composer
     description: A chat message form with a growing field and a Send button the server
       turns into Stop while a reply runs.
+    slot_extras:
+    - menu
     elements:
     - group
     - attachments
@@ -14431,6 +14433,8 @@ helpers:
       description: the Stop button's accessible name
     identity: false
   poetry_composer_menu_options:
+    yields: the answer's options - menu.with_item(value:, label:, description:, keywords:,
+      icon:, insert:, run:) adds one, in the order the server ranks them
     identity: false
   poetry_composer_prompt:
     identity: false

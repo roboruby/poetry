@@ -354,7 +354,9 @@ module Poetry
 
           # Every own with_* method that is neither a slot-generated setter
           # (with_<name>/<singular>/<type> and their _content twins) nor
-          # inherited - NavigationMenu#with_link, PieChart's with_py.
+          # inherited - NavigationMenu#with_link, PieChart's with_py. A
+          # method from a module the class includes is its own too
+          # (Composer's with_menu, from Composer::Menus).
           #
           # @param klass [Class] the slot-owning class
           # @param definitions [Array<Hash>] the class's {slot_surface}
@@ -367,11 +369,12 @@ module Poetry
               names.concat((slot[:types] || []).map(&:to_s))
               names
             end
-            klass.public_instance_methods(false).map(&:to_s)
-                 .select { |method| method.start_with?("with_") }
-                 .reject { |method| method.end_with?("_content") }
-                 .map { |method| method.delete_prefix("with_") }
-                 .sort - generated
+            own = klass.ancestors.take_while { |mod| mod != klass.superclass }
+            own.flat_map { |mod| mod.public_instance_methods(false) }.uniq.map(&:to_s)
+               .select { |method| method.start_with?("with_") }
+               .reject { |method| method.end_with?("_content") }
+               .map { |method| method.delete_prefix("with_") }
+               .sort - generated
           end
 
           private

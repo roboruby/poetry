@@ -1074,6 +1074,10 @@ module Poetry
           "yields" => "the form builder (Poetry::Ui::FormBuilder unless builder: says otherwise) - " \
                       "form.field and form.input author the tool's parameters; every standard field helper works"
         },
+        "poetry_composer_menu_options" => {
+          "yields" => "the answer's options - menu.with_item(value:, label:, description:, keywords:, icon:, " \
+                      "insert:, run:) adds one, in the order the server ranks them"
+        },
         "poetry_composer_action" => {
           "options" => [
             { "name" => "id", "type" => "string", "required" => true,

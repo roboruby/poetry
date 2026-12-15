@@ -96,6 +96,21 @@ module Poetry
               content_tag(:span, "probe")
             end
           end
+
+          # The Composer::Menus shape: a module that gives the component
+          # including it a hand-rolled convenience (with_menu), beside a
+          # private helper of its own.
+          module Menus
+            def with_menu(trigger)
+              menus << trigger
+              self
+            end
+
+            private
+
+            def with_trigger_kept = menus
+            def menus = (@menus ||= [])
+          end
         end
 
         def props
@@ -191,6 +206,22 @@ module Poetry
         def test_hand_rolled_with_conveniences_surface_as_slot_extras
           assert_equal ["shortcut"], props[:slot_extras]
           assert_empty Probe::Glyph.prop_definitions[:slot_extras]
+        end
+
+        # Composer's with_menu comes from the Composer::Menus module: an
+        # included module's public convenience is the component's own call
+        # surface, and one a parent class defined stays the parent's.
+        def test_a_convenience_from_an_included_module_is_a_slot_extra_and_an_inherited_one_is_not
+          composer = Class.new(Poetry::Core::Component) { include Probe::Menus }
+          own = Class.new(Poetry::Core::Component) do
+            include Probe::Menus
+
+            def with_menu(trigger) = super(trigger.to_s)
+          end
+
+          assert_equal ["menu"], composer.prop_definitions[:slot_extras]
+          assert_equal ["menu"], own.prop_definitions[:slot_extras], "named once when the class defines it too"
+          assert_empty Class.new(Probe::Component).prop_definitions[:slot_extras]
         end
 
         def test_setter_positional_arities_are_introspected_from_the_callables

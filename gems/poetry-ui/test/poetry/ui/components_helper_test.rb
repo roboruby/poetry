@@ -86,12 +86,16 @@ module Poetry
         # The other yielding shape: the block handed to form_with, which
         # yields the builder itself (poetry_webmcp_form).
         delegated = source.scan("form_with(**options, &)")
+        # The third: an anatomy component, which the registry does not list,
+        # handing the block itself to add to (poetry_composer_menu_options:
+        # menu.with_item).
+        builders = source.scan("render(Poetry::Ui::Composer::MenuOptions.new(**), &)")
 
         assert_equal(["capture(form, &)"], with_args,
                      "capture takes only the block - unless the helper declares \"yields\" " \
                      "in HELPER_CONTRACTS and passes exactly the form builder")
-        assert_equal(declared_yielders, with_args.size + delegated.size,
-                     "every wrapper that yields the form builder declares \"yields\" in HELPER_CONTRACTS, " \
+        assert_equal(declared_yielders, with_args.size + delegated.size + builders.size,
+                     "every wrapper that yields a builder declares \"yields\" in HELPER_CONTRACTS, " \
                      "and only those")
         refute_match(/block\.call\(.+\)/, source, "blocks must not be called with arguments")
       end
