@@ -27,9 +27,9 @@ module Poetry
         "State lives in the record, the form, the URL, a cookie or an attribute on the element, never in a " \
         "client-side store - a Turbo morph keeps what the client changed.",
         "Check comes LAST: run `bin/poetry check <the files you wrote>` as the final action after the last edit " \
-        "(`bin/rails poetry:check` in an app with no `bin/poetry` yet) - it validates components, options, " \
-        "variants, icon names and Stimulus wiring against these contracts, and an edit made after the last " \
-        "check is unverified markup."
+        "(`bin/rails poetry:check` in an app with no `bin/poetry` or no poetry-agent in its bundle) - it " \
+        "validates components, options, variants, icon names and Stimulus wiring against these contracts, " \
+        "and an edit made after the last check is unverified markup."
       ].freeze
 
       # The rules as the markdown section the surfaces print.
@@ -38,7 +38,7 @@ module Poetry
       PREAMBLE = <<~TEXT.freeze
         # Poetry for Rails
 
-        > poetry is an AI-native, Rails-first component library: accessible,
+        > Poetry is an AI-native, Rails-first component library: accessible,
         > themeable ViewComponents on semantic design tokens. Agents compose
         > from the approved catalog below instead of writing raw markup.
 
@@ -47,7 +47,7 @@ module Poetry
         with their `poetry_<name>` helpers.
 
         #{USAGE_RULES_SECTION}
-        Testing doctrine: the Testing guide on the poetry docs site.
+        Testing doctrine: the Testing guide on the Poetry docs site.
       TEXT
 
       # host_registry: the app's own components (HostComponents.registry),

@@ -313,7 +313,7 @@ module Poetry
       run_generator
 
       assert_file "AGENTS.md" do |content|
-        assert_match(/Building UI with poetry \(\d+ components/, content)
+        assert_match(/Building UI with Poetry \(\d+ components/, content)
         assert_equal 1, content.scan(Generators::AgentsSection::BEGIN_MARKER).size
       end
     end
@@ -951,7 +951,7 @@ module Poetry
       text = File.read(path)
 
       refute_includes text, "zz-stale-zz"
-      assert_includes text, "## Building UI with poetry", "refreshed"
+      assert_includes text, "## Building UI with Poetry", "refreshed"
       refute_match(/[^\r]\n/, text, "the file keeps its CRLF endings throughout")
       File.write(path, "#{section}\nhost text between\n#{section}\n")
       run_generator %w[--skip-bundle]

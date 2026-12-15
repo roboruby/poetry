@@ -201,7 +201,8 @@ module Poetry
             yield-less blocks, setter keywords, required content blocks,
             required slots, component templates Herb will not compile,
             did-you-mean, `--json` for JSON; it does not boot the app. No
-            `bin/poetry` in the app yet: `bin/rails poetry:check`.
+            `bin/poetry` in the app yet, or no poetry-agent in its bundle:
+            `bin/rails poetry:check`.
             `poetry:install` adds the `herb` gem it parses with, unless Rails
             brings it). An edit
         SHIPPED
@@ -216,8 +217,8 @@ module Poetry
         "SKILL.md" => [<<~SHIPPED, <<~EARLIER],
           - Check comes LAST: run `bin/poetry check <the files you wrote>` (or
             the poetry MCP `check` tool; neither boots the app) as the FINAL action, after
-            your last edit. No `bin/poetry` in the app yet:
-            `bin/rails poetry:check`. An edit made after your last check is
+            your last edit. No `bin/poetry` in the app yet, or no poetry-agent
+            in its bundle: `bin/rails poetry:check`. An edit made after your last check is
             unverified markup - re-run check before finishing, every time.
         SHIPPED
           - Check comes LAST: run `bin/rails poetry:check` (or the poetry MCP
@@ -227,7 +228,7 @@ module Poetry
         EARLIER
         "llms" => [
           "run `bin/poetry check <the files you wrote>` as the final action after the last edit " \
-          "(`bin/rails poetry:check` in an app with no `bin/poetry` yet) - it validates",
+          "(`bin/rails poetry:check` in an app with no `bin/poetry` or no poetry-agent in its bundle) - it validates",
           "run `bin/rails poetry:check` as the final action after the last edit - it validates"
         ]
       }.freeze

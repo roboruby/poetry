@@ -1,6 +1,6 @@
 # Component anatomy - the canonical section order
 
-Every poetry component class reads top to bottom in the same order.
+Every Poetry component class reads top to bottom in the same order.
 The order is chosen so a reader meets the component the way an agent
 consumes its contract: identity, vocabulary, surface, behavior,
 arguments, structure, then implementation.
@@ -9,7 +9,7 @@ arguments, structure, then implementation.
 
 | # | Section | Declares |
 |---|---------|----------|
-| 1 | Includes & class config | `include` / `extend`, `internal_component!`, `requires_content`, `delegate`, `with_collection_parameter` |
+| 1 | Includes & class config | `include` / `extend`, `helper :name`, `internal_component!`, `requires_content`, `delegate`, `with_collection_parameter` |
 | 2 | Constants | vocabularies first (`VARIANTS`, `SIZES`, ...), then the agent contract (`AGENT_RULES`, `REQUIRES_ANY`, `SLOT_RENDERS`) |
 | 3 | Slots | `renders_one` / `renders_many` |
 | 4 | Stimulus | `use_behavior :name` for runtime behaviors, then `use_stimulus do ... end` (`behavior :name` inside an element) |
@@ -70,8 +70,9 @@ module MyApp
     # without per-instance CSS.
     #
     # @example Basic usage
-    #   render MyApp::Callout::Component.new(variant: :info) { "Saved." }
+    #   <%= my_app_callout(variant: :info) { "Saved." } %>
     class Component < Poetry::Core::Component
+      helper :my_app_callout
       requires_content "the message body"
 
       VARIANTS = %i[info success warning danger].freeze

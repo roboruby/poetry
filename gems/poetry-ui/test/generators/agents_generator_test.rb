@@ -19,7 +19,7 @@ module Poetry
 
       assert_file "AGENTS.md" do |content|
         assert_match(/\A#{Regexp.escape(Generators::AgentsSection::BEGIN_MARKER)}/o, content)
-        assert_match(/Building UI with poetry \(\d+ components/, content, "count derives from the registry")
+        assert_match(/Building UI with Poetry \(\d+ components/, content, "count derives from the registry")
         assert_operator content[/\((\d+) components/, 1].to_i, :>, 10,
                         "count reads the components map, not the YAML root"
         assert_match %r{/poetry/llms-full\.txt}, content
@@ -42,7 +42,7 @@ module Poetry
 
       assert_file "AGENTS.md" do |content|
         assert content.start_with?(hand_written), "host content stays first, untouched"
-        assert_match(/Building UI with poetry/, content)
+        assert_match(/Building UI with Poetry/, content)
       end
     end
 
@@ -66,7 +66,7 @@ module Poetry
         assert_match(/Above the section\./, content)
         assert_match(/Below the section\./, content)
         assert_no_match(/stale poetry content/, content)
-        assert_match(/Building UI with poetry/, content)
+        assert_match(/Building UI with Poetry/, content)
         assert_equal 1, content.scan(Generators::AgentsSection::BEGIN_MARKER).size
       end
     end

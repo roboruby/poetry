@@ -10,7 +10,7 @@ a reinstall, not a refactor.
 
 | Theme | Character |
 |---|---|
-| `default` | poetry's original look - the new-york-v4 lineage the library was built against |
+| `default` | Poetry's original look - the new-york-v4 lineage the library was built against |
 | `vega` | closest to default: ring-based surfaces, subtle blur scrims, xl radii |
 | `nova` | compact - tighter paddings and smaller surfaces |
 | `mira` | compact and quiet - relaxed xs body text, heavily dimmed drawer scrims |
@@ -36,7 +36,7 @@ Choosing by brief, not by taste-in-a-vacuum:
 
 ## Fonts ride the theme as metadata
 
-No poetry theme moves a font token - `lyra` is biased hard to mono
+No Poetry theme moves a font token - `lyra` is biased hard to mono
 (JetBrains Mono; radius forced to zero) and `sera` keeps serif company
 (Noto Serif, Instrument Serif), but both express their typography through
 size, weight, tracking, and uppercase utilities. The font-family itself is

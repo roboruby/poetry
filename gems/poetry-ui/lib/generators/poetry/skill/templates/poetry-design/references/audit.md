@@ -92,11 +92,11 @@ utilities an element carries):
 - `motion-scale-from-zero` - an animated element resting at `scale-0`; it
   erupts from nothing. Start from `scale-95` with opacity, not zero.
 
-`transition-all` is a REPORT-ONLY advisory (`bin/rake design:motion`), not a
-gate: it animates every property including layout, so prefer the specific
+`transition-all` is advice, not a gate, and no linter reports it: it
+animates every property including layout, so prefer the specific
 transition (`transition-colors`, `transition-[color,box-shadow]`,
-`transition-transform`). poetry ships the upstream default, so re-timing it
-is a design decision, surfaced rather than enforced.
+`transition-transform`). Poetry ships the upstream default, so re-timing it
+is a design decision, left to you rather than enforced.
 
 ## Inventory it (the whole app, deterministic)
 

@@ -258,7 +258,7 @@ module Poetry
         text = MCP::Bundled.server(app_root: Dir.mktmpdir).instructions
 
         assert_includes text, "FIRST MOVE on any UI brief: call the poetry MCP `compose` tool"
-        assert_match(/\A## Building UI with poetry \(\d+ components/, text,
+        assert_match(/\A## Building UI with Poetry \(\d+ components/, text,
                      "the same heading an install writes, counts and all")
         refute_includes text, "poetry:agents:", "the markers are a file's, not a message's"
       end

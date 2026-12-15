@@ -1,7 +1,7 @@
-# study - extract a brand into a DESIGN.md poetry can import
+# study - extract a brand into a DESIGN.md Poetry can import
 
 `study` turns a brand surface (a URL, screenshots, an existing style guide)
-into the design-skill ecosystem's shared artifact: a DESIGN.md. poetry both
+into the design-skill ecosystem's shared artifact: a DESIGN.md. Poetry both
 writes and reads the format, so the loop is:
 
     study the brand -> DESIGN.md -> bin/rails "poetry:design:import[DESIGN.md]"
@@ -11,11 +11,11 @@ writes and reads the format, so the loop is:
 Front-matter carries the machine-readable part:
 
 - Flat `colors:` = the LIGHT mode palette, role-named (`brand`, `surface`,
-  `text`, `accent`, ...). poetry's importer maps roles conservatively
+  `text`, `accent`, ...). Poetry's importer maps roles conservatively
   (`brand` -> `--primary`, `surface` -> `--card`, `text` -> `--foreground`,
   Material-style `on-*` -> `*-foreground`) and reports every mapping.
 - `modes.dark:` for dark values when the brand defines them. A light-only
-  study is fine: poetry PINS dark to its shipped defaults rather than
+  study is fine: Poetry PINS dark to its shipped defaults rather than
   letting light values bleed into dark mode.
 - `rounded:` resolved to px; typography as metadata (family names, pairing
   intent) - fonts never enter CSS via import.

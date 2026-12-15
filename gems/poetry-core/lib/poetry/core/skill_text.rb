@@ -140,6 +140,41 @@ module Poetry
           - Grouped controls in ONE Tab stop: Toolbar; visually fused
             buttons: ButtonGroup.
 
+          ## Chat and agent replies
+
+          - The message form: Composer (a growing field; the server turns
+            Send into Stop while a reply runs). It is a form of its own,
+            never a field inside another form.
+          - One turn: Message (author, avatar, content) holding a Bubble
+            (aligned to its sender); MessageScroller keeps the newest turn in
+            view.
+          - The reply's text: Markdown (rendered safely, a reply still
+            streaming included); a claim's source: Citation in the sentence
+            and Sources under the reply.
+          - The steps an agent took (tool calls, searches, a reasoning
+            summary): Trace, one line per step.
+          - Files sent with a message: Attachment; code in a reply:
+            CodeBlock.
+
+          ## Suggestions while typing
+
+          - The text itself is the value and the suggestions only help
+            type it (a search box, a city): Autocomplete.
+          - The value must be one of the options (an assignee, a country):
+            Combobox.
+
+          ## Motion and islands
+
+          - Motion (the poetry-motion gem) decorates content that already
+            reads: the server renders every effect's finished state, so pick
+            an effect only when its movement says something (a figure that
+            changed, a list that reordered) and never to carry information
+            alone.
+          - State that lives on the client and changes many times a second
+            (an editor, a map, a canvas) is an island (the poetry-island
+            gem, `poetry_island`); everything else stays a component with a
+            Stimulus behavior.
+
           ## When two still fit
 
           Prefer the narrower component (Stat over a hand-built Card;
@@ -158,16 +193,16 @@ module Poetry
           ---
           name: poetry
           description: >-
-            Build Rails views with the poetry component library: helper
+            Build Rails views with the Poetry component library: helper
             contracts, options, slots, blocks, and the check workflow. Use
-            whenever writing or editing ERB/UI in an app that has poetry
+            whenever writing or editing ERB/UI in an app that has Poetry
             installed.
           ---
 
           # poetry - component usage
 
-          Generated from the poetry registry (#{census}). After updating
-          poetry gems, regenerate with `bin/rails g poetry:skill`.
+          Generated from the Poetry registry (#{census}). After updating
+          Poetry gems, regenerate with `bin/rails g poetry:skill`.
 
           ## Guardrails
 
@@ -177,7 +212,8 @@ module Poetry
             known winning path for screens) or to the right components for
             single-component work. No MCP? `bin/poetry start <the task>`
             gives the same answer from a shell, and `bin/poetry` lists what
-            else it has; with no `bin/poetry` in the app, open
+            else it has (both come with the poetry-agent gem); with no
+            `bin/poetry` in the app or no poetry-agent in its bundle, open
             `references/blocks.md` and `bin/rails g poetry:block --list`.
             Composing a screen from scratch when a block matched is the
             known losing path.
@@ -201,14 +237,14 @@ module Poetry
             tokens, never restate them.
           - Browser agents (WebMCP): opt a rendered component into the user's
             own agent with `webmcp: "name"` on the call - only components that
-            declare tools (Combobox, Dialog, Sheet, Drawer, Tabs; `describe_component`
+            declare tools (Combobox, Composer, Dialog, Sheet, Drawer, Tabs; `describe_component`
             at `full` lists them); a form becomes a tool with
             `poetry_webmcp_form(tool: { name:, description: })` (autosubmit is
             GET-only). Needs the poetry-agent gem; check gates the opt-ins.
           - Check comes LAST: run `bin/poetry check <the files you wrote>` (or
             the poetry MCP `check` tool; neither boots the app) as the FINAL action, after
-            your last edit. No `bin/poetry` in the app yet:
-            `bin/rails poetry:check`. An edit made after your last check is
+            your last edit. No `bin/poetry` in the app yet, or no poetry-agent
+            in its bundle: `bin/rails poetry:check`. An edit made after your last check is
             unverified markup - re-run check before finishing, every time.
 
           ## Find your component
