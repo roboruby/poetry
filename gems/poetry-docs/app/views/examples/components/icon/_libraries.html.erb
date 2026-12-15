@@ -1,0 +1,12 @@
+<%# library: draws one icon from another set, by its library key. Each set
+    is a gem of its own beside poetry-lucide (poetry-tabler,
+    poetry-hugeicons, poetry-phosphor, poetry-heroicons,
+    poetry-simple_icons, poetry-solar, poetry-blode), and its page under
+    Icons lists the keys and the names. To make one the app's default,
+    set Poetry::Core::Config.current.icon_library in an initializer. %>
+<div class="flex items-center gap-4">
+  <%= poetry_icon(name: :house) %>
+  <%= poetry_icon(name: :house, library: :phosphor_bold) %>
+  <%= poetry_icon(name: :home, library: :heroicons_mini) %>
+  <%= poetry_icon(name: :github, library: :simple_icons, label: "GitHub") %>
+</div>

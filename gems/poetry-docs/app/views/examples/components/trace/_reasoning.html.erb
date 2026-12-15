@@ -1,0 +1,15 @@
+<%# Reasoning as it streams and once it closes: the running step reads
+    "Thinking", open and shimmering (status: :running), and the same step
+    re-rendered when the reasoning ends reads "Thought" with no status,
+    closed. The AG-UI guide's Render the transcript picks the title from
+    the reasoning part's state. %>
+<div class="w-full max-w-md">
+  <%= poetry_trace do |trace| %>
+    <% trace.with_step("Thought", icon: :brain) do %>
+      <p>The overdue scope needs a due date, so the migration comes first.</p>
+    <% end %>
+    <% trace.with_step("Thinking", icon: :brain, status: :running, open: true) do %>
+      <p>Checking which invoices already carry a due date before writing the backfill.</p>
+    <% end %>
+  <% end %>
+</div>

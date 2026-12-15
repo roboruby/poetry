@@ -1,3 +1,6 @@
+<%# One Tab stop, arrows between the controls. The separator is announced
+    between the two groups; with_separator(decorative: true) draws a
+    purely visual line that assistive technology skips. %>
 <%= poetry_toolbar(label: "Invoice actions") do |toolbar| %>
   <% toolbar.with_button(variant: :outline, size: :sm) { "Export" } %>
   <% toolbar.with_button(variant: :outline, size: :sm) { "Archive" } %>

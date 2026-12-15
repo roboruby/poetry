@@ -1,9 +1,12 @@
 <%# Marks set in a sentence, each after the claim its source backs. A
     mark is a link to the source, and its title is the link's name for
-    a screen reader. %>
+    a screen reader. A source with no address, such as a document only
+    your team can open, is the number alone: leave out href:. %>
 <p class="mx-auto max-w-xl text-sm leading-7">
   Orders ship within two working days
   <%= poetry_citation(number: 1, href: "https://example.com/fulfilment", title: "Fulfilment guide") %>
   and a refund is issued within five
-  <%= poetry_citation(number: 2, href: "https://example.com/refunds", title: "Refund policy") %>.
+  <%= poetry_citation(number: 2, href: "https://example.com/refunds", title: "Refund policy") %>,
+  unless the item was made to order
+  <%= poetry_citation(number: 3) %>.
 </p>

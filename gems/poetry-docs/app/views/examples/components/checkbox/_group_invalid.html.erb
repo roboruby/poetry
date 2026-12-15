@@ -1,0 +1,21 @@
+<%# invalid: true marks every box in the group aria-invalid, the parent
+    and the items alike, so each is announced invalid beside the field's
+    error. form.checkbox_group sets it from the attribute's errors and
+    gives the group the field's id, label and error, as this one does by
+    hand; the invalid state rides the boxes, not the group. %>
+<div class="w-80">
+  <%= poetry_field(id: "cbg-channels", label_text: "Notify me by", group: true,
+                   error: "pick at least one channel") do |field| %>
+    <% wiring = field.control_attributes.transform_keys(&:to_sym).slice(:id, :"aria-labelledby", :"aria-describedby") %>
+    <%= poetry_checkbox_group(invalid: true, class: "flex flex-col gap-3", **wiring) do %>
+      <div class="flex items-center gap-3">
+        <%= poetry_checkbox_group_item(name: "channels[]", value: "email", id: "cbg-channels-email") %>
+        <%= poetry_label(for_id: "cbg-channels-email") { "Email" } %>
+      </div>
+      <div class="flex items-center gap-3">
+        <%= poetry_checkbox_group_item(name: "channels[]", value: "sms", id: "cbg-channels-sms") %>
+        <%= poetry_label(for_id: "cbg-channels-sms") { "Text message" } %>
+      </div>
+    <% end %>
+  <% end %>
+</div>

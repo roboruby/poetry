@@ -1,0 +1,7 @@
+<%# with_footer is a row under the code: a caption, a status, a link. %>
+<div class="w-full max-w-md">
+  <%= poetry_code_block(code: "bin/rails db:migrate", language: "shell") do |block| %>
+    <% block.with_title { "Migrate" } %>
+    <% block.with_footer { "Runs every pending migration in db/migrate." } %>
+  <% end %>
+</div>

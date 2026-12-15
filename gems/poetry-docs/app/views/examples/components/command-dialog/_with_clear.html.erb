@@ -1,0 +1,11 @@
+<%# show_clear: true puts a clear button in the palette's input row. It
+    shows once text is typed; pressing it empties the input, brings every
+    item back and leaves focus in the input. %>
+<%= poetry_command_dialog(placeholder: "Type a command or search...", show_clear: true) do |palette| %>
+  <% palette.with_trigger(variant: :outline) { "Open command palette" } %>
+  <% palette.with_group(heading: "Suggestions") do |group| %>
+    <% group.with_item(value: "calendar") { "Calendar" } %>
+    <% group.with_item(value: "emoji") { "Search Emoji" } %>
+    <% group.with_item(value: "settings") { "Settings" } %>
+  <% end %>
+<% end %>

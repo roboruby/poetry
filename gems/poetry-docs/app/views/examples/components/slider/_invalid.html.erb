@@ -1,0 +1,12 @@
+<%# invalid: true puts aria-invalid on every thumb, the element with the
+    slider role, so each is announced invalid beside the field's error.
+    form.slider sets it from the attribute's errors and points the thumbs
+    at the error with described_by:, as this one does by hand. %>
+<div class="mx-auto w-full max-w-xs">
+  <%= poetry_field(id: "slider-deposit", label_text: "Deposit", group: true,
+                   error: "must be at least $200") do |field| %>
+    <%= poetry_slider(name: "deposit", value: 100, min: 0, max: 1000, step: 50, label: "Deposit",
+                      value_text: "$%{value}", invalid: true,
+                      described_by: field.control_attributes["aria-describedby"]) %>
+  <% end %>
+</div>
