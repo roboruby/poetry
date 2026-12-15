@@ -38,6 +38,23 @@ class ApiMarkdownTest < ActiveSupport::TestCase
     assert_equal "#{PRE}  kept</code></pre>", Markdown.render("  ```\n  kept\n```")
   end
 
+  test "lines indented after an empty line are code, kept as written less their shared indent" do
+    rendered = Markdown.render("Wire it:\n\n  <%= poetry_dialog do |dialog| %>\n    <% dialog.with_title { \"Hi\" } %>\n  <% end %>\n\nAfter")
+
+    assert_equal "<p>Wire it:</p>\n#{PRE}&lt;%= poetry_dialog do |dialog| %&gt;\n  &lt;% dialog.with_title { &quot;Hi&quot; } %&gt;\n" \
+                 "&lt;% end %&gt;</code></pre>\n<p>After</p>", rendered
+  end
+
+  test "an indented block runs on through empty lines while the next line stays indented" do
+    assert_equal "#{PRE}class Post\n\n  def x; end</code></pre>\n<p>Done</p>",
+                 Markdown.render("  class Post\n\n    def x; end\n\nDone")
+  end
+
+  test "an indented line inside a paragraph or a list item stays prose" do
+    assert_equal "<p>One two</p>", Markdown.render("One\n  two")
+    assert_equal "#{LIST}<li>a</li></ul>", Markdown.render("\n  - a")
+  end
+
   test "a fence ends the list before it, and one left open runs to the end" do
     assert_equal "#{LIST}<li>a</li></ul>\n#{PRE}left open</code></pre>", Markdown.render("- a\n```\nleft open")
   end
