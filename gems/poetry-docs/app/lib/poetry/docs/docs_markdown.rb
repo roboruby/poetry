@@ -26,10 +26,12 @@ module Poetry
         # copies in - the exact gem template plus its composition roster.
         def block(entry)
           meta = DocsCatalog.block_meta(entry.slug)
+          recipes = Poetry::Ui.recipe_items.summaries.select { |recipe| recipe["registryDependencies"].include?(entry.slug) }
+          built_on = recipes.map { |recipe| "`#{recipe['name']}` (#{recipe['title']})" }.join(", ")
           <<~MD
             #{header(entry)}
 
-            Copy-in: `bin/rails g poetry:block #{entry.slug}` - the source below is exactly what the generator writes. Composes: #{meta.fetch('components').join(', ')}.
+            Copy-in: `bin/rails g poetry:block #{entry.slug}` - the source below is exactly what the generator writes. Composes: #{meta.fetch('components').join(', ')}.#{" Recipes built on it, each a working slice with its controller and tests (`bin/rails g poetry:add <name>`, see /recipes): #{built_on}." if recipes.any?}
 
             ## Template
 
@@ -203,7 +205,7 @@ module Poetry
           <<~MD
             #{header(entry)}
 
-            `Poetry::Ui::DataTable::State.from_params(params, sortable: %w[...])` sanitizes at the door - `sort` survives only the whitelist, `dir` only asc/desc - so `state.order_clause` is injection-safe by construction; the controller owns the scope and passes `total:` as a page count. In the view, `poetry_data_table(rows:, state:, total:, path:)` declares columns with `table.with_column("Title", key: :title, sortable: true) { |row| ... }`; a sortable key missing from the whitelist raises at render. `sticky_header: true` needs a `container_class:` height cap; `selectable:` adds a checkbox column posting `selected_ids[]`; `frame:` scopes Turbo round trips while the URL advances. Sort affordances are real links with `aria-sort`; the filter is a labelled GET form.
+            `Poetry::Ui::DataTable::State.from_params(params, sortable: %w[...])` sanitizes at the door - `sort` survives only the whitelist, `dir` only asc/desc - so `state.order_clause` is injection-safe by construction; the controller owns the scope and passes `total:` as a page count. In the view, `poetry_data_table(rows:, state:, total:, path:)` declares columns with `table.with_column("Title", key: :title, sortable: true) { |row| ... }`; a sortable key missing from the whitelist raises at render. `sticky_header: true` needs a `container_class:` height cap; `selectable:` adds a checkbox column posting `selected_ids[]` (the boxes are Poetry Checkboxes), and `select_on_row_click: true` lets a click anywhere on a row toggle its box while links and controls in the row keep their own job; `frame:` scopes Turbo round trips while the URL advances. Sort affordances are real links with `aria-sort`; the filter is a labelled GET form.
           MD
         end
 
@@ -329,7 +331,7 @@ module Poetry
           <<~MD
             #{header(entry)}
 
-            poetry-ui is the component catalog: #{DocsCatalog.components.size} shadcn-parity components rendered server-side through #{Poetry::Ui.helper_names.size} `poetry_*` helpers (composites yield `with_*` slot builders), installed by the idempotent `bin/rails g poetry:install --theme <name>` and indexed by the committed registry at `config/component_registry.yml`. Nine complete themes ship in the gem (default, vega, nova, mira, rhea, maia, luma, lyra, sera); switching restyles the whole catalog. Model-bound forms hand off to `form_with(model:, builder: Poetry::Ui::FormBuilder)` - `f.input` infers the component from the attribute type, `f.association` reflects associations. Components are gem-owned until you want them: `bin/rails g poetry:add button` copies source into `app/components` where autoload precedence shadows the gem (never overwritten; `poetry:diff` reports drift; remote registry addresses install too). Eight blocks (app-shell, data-index, page-header, section-card, destructive-panel, stepper, action-bar, top-nav) and multi-file recipes sit above the components. The agent surface: `/poetry/llms.txt`, the ten-tool MCP server (`bundle exec poetry-agent`), the poetry/poetry-design/poetry-component skills, and `bin/rails poetry:check`. `include Poetry::Ui::Testing` drives Select, Combobox, Dropdown menu, and Dialog through real keyboard/pointer contracts in system tests.
+            poetry-ui is the component catalog: #{DocsCatalog.components.size} components rendered server-side through #{Poetry::Ui.helper_names.size} `poetry_*` helpers (composites yield `with_*` slot builders), installed by the idempotent `bin/rails g poetry:install --theme <name>` and indexed by the committed registry at `config/component_registry.yml`. Nine complete themes ship in the gem (default, vega, nova, mira, rhea, maia, luma, lyra, sera); switching restyles the whole catalog. Model-bound forms hand off to `form_with(model:, builder: Poetry::Ui::FormBuilder)` - `f.input` infers the component from the attribute type, `f.association` reflects associations. Components are gem-owned until you want them: `bin/rails g poetry:add button` copies source into `app/components` where autoload precedence shadows the gem (never overwritten; `poetry:diff` reports drift; remote registry addresses install too, and `poetry:update` brings them to the registry's current version, keeping the files you edited). #{DocsCatalog.blocks.size} blocks (#{DocsCatalog.blocks.map(&:slug).join(', ')}) and multi-file recipes sit above the components. The agent surface: `/poetry/llms.txt`, the thirteen-tool MCP server (`bundle exec poetry-agent`), the poetry/poetry-design/poetry-component skills, and `bin/poetry check` on the files you wrote as the last step (`bin/rails poetry:check` without poetry-agent). `include Poetry::Ui::Testing` drives Select, Combobox, Dropdown menu, Dialog, Checkbox, Radio Group, Tabs, Tree, Accordion, Data Table and Composer through real keyboard/pointer contracts in system tests.
           MD
         end
 

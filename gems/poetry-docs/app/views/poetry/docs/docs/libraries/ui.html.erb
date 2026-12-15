@@ -42,10 +42,11 @@
     bin/rails g poetry:add @poetry/<name>     # a community item from poetryui.com
     bin/rails g poetry:add @acme/fancy-chart  # install from a configured registry
     bin/rails g poetry:diff                   # read-only drift report for your copies
+    bin/rails g poetry:update                 # registry items to their current version, keeping your edits
   CODE
   agent_source = <<~CODE
-    bundle exec poetry-agent   # the MCP server (poetry-agent gem) - reads the registry, no app boot
-    bin/rails poetry:check     # template verification - run it last
+    bundle exec poetry-agent                       # the MCP server (poetry-agent gem) - reads the registry, no app boot
+    bin/poetry check app/views/posts/show.html.erb  # template verification - run it last, on the files you wrote
   CODE
   testing_source = <<~CODE
     require "poetry/ui/testing"
@@ -70,7 +71,7 @@
     <p class="max-w-2xl text-lg text-muted-foreground">
       poetry-ui is the component catalog: <%= Poetry::Docs::DocsCatalog.components.size %> accessible, themeable
       components rendered server-side from Ruby helpers, with nine
-      complete themes, eight page blocks, a form builder, testing
+      complete themes, <%= Poetry::Docs::DocsCatalog.blocks.size %> page blocks, a form builder, testing
       helpers, and a full agent surface.
     </p>
   </header>
@@ -80,14 +81,14 @@
       <h2 id="what-it-is">What it is</h2>
       <p>
         Where <%= link_to "poetry-core", library_path("core") %> is the
-        framework, poetry-ui is the shadcn-parity catalog built on it:
+        framework, poetry-ui is the component catalog built on it:
         every component from <%= link_to "Button", component_path("button") %>
         and <%= link_to "Dialog", component_path("dialog") %> through
         <%= link_to "Combobox", component_path("combobox") %>,
         <%= link_to "Data table", component_path("data-table") %>, and
         <%= link_to "Sidebar", component_path("sidebar") %>, each one a
         ViewComponent wired to Stimulus behavior and rendered through a
-        <code>poetry_*</code> helper (140 of them, counting the group,
+        <code>poetry_*</code> helper (<%= Poetry::Ui.helper_names.size %> of them, counting the group,
         item, and wrapper helpers). The full gallery fills the components
         section of the sidebar, and the registry that indexes all of it
         ships in the gem at <code>config/component_registry.yml</code>.
@@ -288,7 +289,8 @@
       <p>
         The gem ships interaction testers for its composite components:
         include <code>Poetry::Ui::Testing</code> in a system test and
-        drive a Select, Combobox, Dropdown menu, or Dialog through its
+        drive a Select, Combobox, Dropdown menu, Dialog, Checkbox, Radio
+        Group, Tabs, Tree, Accordion, Data Table or Composer through its
         real keyboard and pointer contract instead of hand-rolled click
         sequences. Assertions read the public attribute contract, the
         same one the components guarantee across upgrades:

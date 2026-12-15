@@ -1,0 +1,13 @@
+<%# Where a streaming reasoning step's state comes from: the Reasoning
+    example shows the two looks, the AG-UI guide wires them to a run. %>
+<section class="flex flex-col gap-3">
+  <h2 class="text-lg font-medium" id="streaming-reasoning">Reasoning as it streams</h2>
+  <p class="max-w-2xl text-muted-foreground">
+    A reasoning step reads "Thinking" with <code class="text-foreground">status: :running</code> and
+    <code class="text-foreground">open: true</code> while the model is still thinking, and "Thought",
+    closed and without a status, once it is done. Render the step from the reasoning part's state each
+    time the transcript re-renders, and the same step changes look in place.
+    <%= link_to "Render the transcript", agui_path(anchor: "render"), class: "text-foreground underline underline-offset-4" %>
+    in the AG-UI guide shows the whole turn.
+  </p>
+</section>
