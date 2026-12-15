@@ -12,7 +12,7 @@
 
 - Two scroll effects: `poetry_scroll_progress`, a reading bar for the page or one long element that keeps following under reduced motion since it is feedback on the reader's own scrolling, and `poetry_parallax`, content that drifts at its own pace and rests where the server put it under reduced motion. `useScrollValue` takes `follow: true` for scroll feedback.
 
-- Three canvas effects: `poetry_particles` (drifting, optionally linked dots drawn by the canvas pattern, seeded so a still frame is the same every visit), `poetry_confetti` (a burst from a click, or once on render, on a server-rendered full-viewport canvas) and `poetry_globe` (a dotted, turning globe with markers). Confetti and the globe each load their own vendored kernel on demand: canvas-confetti 1.9.4 (ISC) and cobe 2.0.1 (MIT), recorded in THIRD_PARTY_NOTICES.
+- Three canvas effects: `poetry_particles` (drifting, optionally linked dots drawn by the canvas pattern, seeded so a still frame is the same every visit), `poetry_confetti` (a burst from a click, or once on render, on a server-rendered full-viewport canvas) and `poetry_globe` (a dotted, turning globe with markers). Confetti and the globe each load their own vendored kernel on demand: canvas-confetti 1.9.4 (ISC) and cobe 2.2.0 (MIT), recorded in THIRD_PARTY_NOTICES.
 
 - Two drag effects: `poetry_draggable` (content you can pick up, bounded to its parent if you like, springing home or staying where dropped) and `poetry_swipe_cards` (a labelled, focusable stack: drag the top card past the threshold, press the arrow keys, or use the `with_actions` buttons; each swipe dispatches `poetry--motion--swipe-cards:swipe`). `useDrag` measures function bounds per drag and survives a lost pointer capture.
 
