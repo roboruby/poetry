@@ -8,17 +8,16 @@
 <%
   # Heredocs live inside ONE scriptlet tag; keep ERB delimiters out of them.
   gemfile_source = <<~CODE
-    # Gemfile: the gem from Poetry's repository, at the tag your other Poetry gems are at
-    gem "poetry-figma", github: "roboruby/poetry", tag: "vX.Y.Z", glob: "gems/poetry-figma/*.gemspec"
+    group :development do
+      gem "poetry-figma" # bin/poetry figma, the Figma plugin and the bridge it talks to
+    end
 
     group :development, :test do
       gem "cuprite" # Chrome, for reading your components as the browser draws them
     end
   CODE
   plugin_source = <<~CODE
-    cd "$(bundle show poetry-figma)/plugin"
-    npm install
-    npm run build
+    bundle info poetry-figma --path     # the gem's folder
     # then, in Figma's desktop app: Plugins > Development > Import plugin from manifest...
     # and choose plugin/manifest.json in that folder
   CODE
@@ -28,6 +27,7 @@
     bin/poetry figma push --dry-run     # what a push would add or rebuild; Figma is not touched
     bin/poetry figma push               # your library into Figma
     bin/poetry figma push --mode dark   # its dark mode, into a file of its own
+    bin/poetry figma bridge --stop      # stop the bridge this app started
   CODE
   push_source = <<~CODE
     $ bin/poetry figma push button badge
@@ -92,11 +92,12 @@
     <%= poetry_typeset(preset: "docs", class: "max-w-2xl") do %>
       <h2 id="status">Where it stands</h2>
       <p>
-        The <code>poetry-figma</code> gem comes from Poetry's repository and
-        is not on RubyGems yet, and the plugin is not on Figma Community
-        yet: you build it and import it as a development plugin. Figma's
-        free Starter plan is enough. Code Connect and Dev Mode's code
-        generation, which need a paid seat, are not used.
+        The <code>poetry-figma</code> gem is on RubyGems, released with the
+        rest of the family at the same version. The plugin is not on Figma
+        Community: it ships built inside the gem, and you import it as a
+        development plugin. Figma's free Starter plan is enough. Code
+        Connect and Dev Mode's code generation, which need a paid seat, are
+        not used.
       </p>
     <% end %>
   </section>
@@ -105,18 +106,22 @@
     <%= poetry_typeset(preset: "docs", class: "max-w-2xl") do %>
       <h2 id="setup">Setting up</h2>
       <p>
-        Add the gem, with cuprite and Chrome for the capture, and build the
-        plugin once. The capture and every file it writes stay under your
-        app's <code>tmp/poetry-figma/</code>.
+        Add the gem to your development group, with cuprite and Chrome for
+        the capture: it is a development tool, so keep it out of
+        production. The capture and every file it writes stay under your app's
+        <code>tmp/poetry-figma/</code>.
       </p>
     <% end %>
     <%= poetry_code_block(code: gemfile_source, language: "ruby", label: "Gemfile") %>
     <%= poetry_code_block(code: plugin_source, language: "shell", label: "The plugin") %>
     <%= poetry_typeset(preset: "docs", class: "max-w-2xl") do %>
       <p>
-        In a Figma file, run Poetry from Plugins &gt; Development. The plugin
-        talks to a bridge on your machine, which <code>bin/poetry figma</code>
-        starts and stops.
+        Import the plugin once from the gem's folder, and again after you
+        update the gem, since each version has a folder of its own. In a
+        Figma file, run Poetry from Plugins &gt; Development. The plugin
+        talks to a bridge on your machine at <code>localhost:4141</code>,
+        the one address its manifest allows; <code>bin/poetry figma
+        bridge</code> starts it and <code>bridge --stop</code> stops it.
       </p>
     <% end %>
     <%= poetry_code_block(code: first_source, language: "shell", label: "A first push") %>
@@ -238,8 +243,10 @@
     <%= poetry_typeset(preset: "docs", class: "max-w-2xl") do %>
       <h2 id="agents">For agents</h2>
       <p>
-        With <code>poetry-agent</code> in the same bundle, its
-        <%= link_to "MCP server", mcp_path %> carries the same work as tools:
+        With <code>poetry-agent</code> in the same bundle, the
+        <%= link_to "MCP server", mcp_path %> your editor starts
+        (<code>bundle exec poetry-agent</code>, set up on the
+        <%= link_to "Editors", editors_path %> page) carries the same work as tools:
         <code>figma_status</code>, <code>figma_push</code>,
         <code>figma_diff</code>, <code>figma_pull</code>,
         <code>figma_capture</code> and <code>figma_sync</code>. A push or a
@@ -248,6 +255,12 @@
         answer at once, and <code>figma_status</code> says when it is done and
         what it did. <code>figma_pull</code> with <code>apply</code>, and
         <code>figma_sync</code>, are the tools that write your app's files.
+      </p>
+      <p>
+        The Figma tools belong to that local server, run from your app's
+        folder on your machine. A server your app mounts over HTTP
+        (<code>Poetry::Agent::MCP::HTTP</code>) serves Poetry's own tools
+        and none that another gem adds.
       </p>
     <% end %>
   </section>
