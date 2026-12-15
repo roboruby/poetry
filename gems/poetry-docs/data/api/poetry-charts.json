@@ -1,5 +1,5 @@
 {
-  "poetry_version": "0.1.13",
+  "poetry_version": "0.2.0",
   "gem": "poetry-charts",
   "objects": [
     {
@@ -107,7 +107,7 @@
         },
         {
           "name": "VERSION",
-          "value": "\"0.1.13\"",
+          "value": "\"0.2.0\"",
           "docstring": "The gem version."
         }
       ]

@@ -1,7 +1,7 @@
 {
   "name": "poetry",
   "description": "Skills for building Rails interfaces with Poetry, a ViewComponent and Stimulus component library: using the components, composing a page, authoring a component, and reading the documentation site.",
-  "version": "0.1.13",
+  "version": "0.2.0",
   "author": {
     "name": "Matt Solt"
   },

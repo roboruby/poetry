@@ -1,5 +1,5 @@
 {
-  "poetry_version": "0.1.13",
+  "poetry_version": "0.2.0",
   "gem": "poetry-core",
   "objects": [
     {
@@ -278,7 +278,7 @@
       "constants": [
         {
           "name": "VERSION",
-          "value": "\"0.1.13\"",
+          "value": "\"0.2.0\"",
           "docstring": "The gem version. Every gem in the family carries the same version\nand pins poetry-core to it exactly."
         }
       ]

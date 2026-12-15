@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.2.0] - 2026-12-15
+
+### Changed
+
+- The README links the gem's documentation page and names Poetry as the product.
+
 ## [0.1.13] - 2026-10-13
 
 ### Changed

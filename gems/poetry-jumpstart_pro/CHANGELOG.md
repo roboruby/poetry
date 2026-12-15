@@ -4,6 +4,13 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project
 adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.2.0] - 2026-12-15
+
+### Changed
+
+- The installed `app/helpers/poetry_jumpstart_pro_helper.rb` passes `poetry_pagination` one argument per line, within RuboCop's argument alignment, so a host's lint stays clean after the install.
+- The README links the gem's documentation page.
+
 ## [0.1.13] - 2026-10-13
 
 ### Changed

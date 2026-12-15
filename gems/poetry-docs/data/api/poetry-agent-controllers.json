@@ -1,5 +1,5 @@
 {
-  "poetry_version": "0.1.13",
+  "poetry_version": "0.2.0",
   "gem": "@poetry/agent",
   "objects": [
     {
