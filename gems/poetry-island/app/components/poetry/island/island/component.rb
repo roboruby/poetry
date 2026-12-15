@@ -72,6 +72,8 @@ module Poetry
         part "island-shell", "The server-rendered content the island takes over"
         part "island-input", "The hidden input the module writes its state to, with name:"
 
+        # Raises when props: is not a Hash, or value: comes without name:.
+        # @api private
         def before_render
           raise ArgumentError, "island props: takes a Hash (got #{props.inspect})" unless props.is_a?(Hash)
           raise ArgumentError, "island value: needs name:, the hidden input it fills" if value && name.blank?
