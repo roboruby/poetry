@@ -64,7 +64,8 @@ module Poetry
                      doc: "The control slots: with_button (a real Button - tag: :a makes it a link), with_input " \
                           "(search/filter), with_toggle_group (a ToggleGroup whose items join the strip's Tab " \
                           "stop and arrows, in the strip's orientation), with_separator (role=separator, its " \
-                          "orientation flips automatically).",
+                          "orientation flips automatically; decorative: true keeps a purely visual line, hidden " \
+                          "from assistive technology).",
                      types: {
                        button: {
                          renders: ->(**options) { Poetry::Ui::Button::Component.new(**item_options(options)) },

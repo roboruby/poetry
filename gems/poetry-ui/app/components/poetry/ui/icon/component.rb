@@ -6,8 +6,8 @@ module Poetry
     module Icon
       # The Icon component: template-less, rendering an icon's vendored,
       # pre-sanitized inner markup from the configured icon set
-      # (`config.icon_library`, Lucide by default via poetry-lucide;
-      # override per render with `library:`).
+      # (`Poetry::Core::Config.current.icon_library`, Lucide by default
+      # via poetry-lucide; override per render with `library:`).
       #
       # The ARIA contract:
       # - `label:` given  -> standalone/informative: role="img" + aria-label
@@ -30,7 +30,9 @@ module Poetry
         option :label, :string,
                doc: "The accessible name - given, the icon is standalone (role=img); absent, it is decorative " \
                     "(aria-hidden)."
-        option :library, :symbol, doc: "Per-render icon set override (defaults to config.icon_library)."
+        option :library, :symbol,
+               doc: "Per-render icon set override, by its library key (:tabler, :phosphor_bold); defaults " \
+                    "to Poetry::Core::Config.current.icon_library."
 
         validate :icon_must_exist
 

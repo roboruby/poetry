@@ -33,7 +33,8 @@ module Poetry
         # Projected into the registry, llms.txt, and the agent surface.
         AGENT_RULES = [
           "name: is REQUIRED - the chosen date posts as an ISO string (the Calendar's hidden input).",
-          "value: preselects a date (a Date or ISO string) - the trigger shows it formatted, no JS needed.",
+          "value: preselects a date (a Date, Time, DateTime or ISO string; in range mode a Range, a pair " \
+          "or {start:, end:}, as Calendar's selected: takes) - the trigger shows it formatted, no JS needed.",
           "min:/max: bound the selectable range; the label + placeholder are the trigger's text.",
           "today:, heading_level:, fixed_weeks:, weekday_format: and outside_days: forward to the Calendar as " \
           "they are (today: pins the marked day; without it the browser's local date is marked).",

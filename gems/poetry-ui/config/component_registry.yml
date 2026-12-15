@@ -880,8 +880,8 @@ components:
       - info
       default: default
       required: true
-      description: The intent axis; success/warning/info are the soft record-status
-        treatments.
+      description: The intent axis; destructive, success, warning and info are the
+        soft status treatments.
     options:
     - name: href
       type: string
@@ -900,10 +900,9 @@ components:
       label: option.'
     - Pick the variant by intent (destructive = error states; success/warning/info
       = record status, e.g. Fulfilled/Processing/Syncing), never by color preference.
-    - 'Status badges on one surface read as a SET: keep one treatment family per table/list
-      - the soft trio (+ outline for neutral) together, or the solid pair together;
-      never a solid destructive pill inside a soft status column (design lint flags
-      the mix).'
+    - 'Status badges on one surface read as a SET: destructive, success, warning and
+      info (with outline for neutral) share one soft treatment in every theme - never
+      a solid default pill inside a soft status column (design lint flags the mix).'
     requires_content: the visible status text
     content: true
     identity: false
@@ -1396,11 +1395,11 @@ components:
     agent_rules:
     - 'name: makes it a form control (the chosen date posts as an ISO string in a
       hidden input; range mode posts name[start] + name[end]).'
-    - 'month:/selected:/today accept a Date or an ISO string; min:/max: bound the
-      selectable range.'
-    - 'mode: :range selects a span - selected: takes a Date..Date Range, [start, end],
-      or {start:, end:}; the second click completes, click-before-start swaps, re-click
-      clears.'
+    - 'month:/selected:/min:/max:/today: accept a Date, Time, DateTime or ISO string
+      (nil or blank is no date); min:/max: bound the selectable range.'
+    - 'mode: :range selects a span - selected: takes a Range (an exclusive Date...Date
+      ends the day before), [start, end], or {start:, end:}; the second click completes,
+      click-before-start swaps, re-click clears.'
     - The grid is server-rendered - it shows a valid month with no JS; the controller
       adds navigation + selection.
     - For a text-field + popover, use DatePicker (it composes this) - a bare Calendar
@@ -5164,8 +5163,9 @@ components:
     agent_rules:
     - 'name: is REQUIRED - the chosen date posts as an ISO string (the Calendar''s
       hidden input).'
-    - 'value: preselects a date (a Date or ISO string) - the trigger shows it formatted,
-      no JS needed.'
+    - 'value: preselects a date (a Date, Time, DateTime or ISO string; in range mode
+      a Range, a pair or {start:, end:}, as Calendar''s selected: takes) - the trigger
+      shows it formatted, no JS needed.'
     - 'min:/max: bound the selectable range; the label + placeholder are the trigger''s
       text.'
     - 'today:, heading_level:, fixed_weeks:, weekday_format: and outside_days: forward
@@ -6714,6 +6714,7 @@ components:
     options: []
     slots: []
     helper: poetry_field_group
+    description: Stacks fields, fieldsets, and separators with the theme's spacing.
     elements: []
     capsule: 3a6d6c901a2d
     agent_rules:
@@ -6737,6 +6738,7 @@ components:
     options: []
     slots: []
     helper: poetry_field_separator
+    description: A rule between stacked fields, with an optional caption on it.
     elements:
     - content
     - line
@@ -6785,6 +6787,7 @@ components:
         one setting explained by its rows (checkbox/switch runs)."
     slots: []
     helper: poetry_fieldset
+    description: A named group of related fields, in a real fieldset and legend.
     elements:
     - legend
     - hint
@@ -7359,7 +7362,8 @@ components:
         absent, it is decorative (aria-hidden).
     - name: library
       type: symbol
-      description: Per-render icon set override (defaults to config.icon_library).
+      description: Per-render icon set override, by its library key (:tabler, :phosphor_bold);
+        defaults to Poetry::Core::Config.current.icon_library.
     - name: name
       type: symbol
       required: true
@@ -13357,6 +13361,7 @@ components:
       description: The Button variant the trigger renders at.
     slots: []
     helper: poetry_toast_trigger
+    description: A button that shows a toast from the page, with no server round-trip.
     controllers:
     - identifier: poetry--core--toast-trigger
       targets: []
@@ -13808,7 +13813,8 @@ components:
       description: 'The control slots: with_button (a real Button - tag: :a makes
         it a link), with_input (search/filter), with_toggle_group (a ToggleGroup whose
         items join the strip''s Tab stop and arrows, in the strip''s orientation),
-        with_separator (role=separator, its orientation flips automatically).'
+        with_separator (role=separator, its orientation flips automatically; decorative:
+        true keeps a purely visual line, hidden from assistive technology).'
       types:
       - button
       - input
@@ -14123,6 +14129,8 @@ components:
       yieldless:
       - step
     helper: poetry_trace
+    description: The steps an assistant takes in a turn, one line each, with tool
+      output or reasoning under a disclosure.
     elements:
     - line
     - icon

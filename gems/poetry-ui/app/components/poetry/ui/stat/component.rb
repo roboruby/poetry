@@ -7,7 +7,8 @@ module Poetry
       # One KPI: a muted label over a large tabular-nums value, with an
       # optional sentiment-aware delta, supporting description, and a
       # media slot for a trend visual. Reach for it on dashboards - one
-      # Stat per metric, composed in a grid. Styling is utility-only:
+      # Stat per metric, a row of them composed as one bordered band (the
+      # dashboard block draws it). Styling is utility-only:
       # data-slot names are the restyle seam.
       #
       # @example Revenue KPI with a delta

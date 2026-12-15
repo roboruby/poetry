@@ -4,7 +4,7 @@ module Poetry
   module Ui
     # Trace family: the steps an agent takes, one line each.
     module Trace
-      # The shape every agent step takes (shadcn@4.23.0's Trace): a column
+      # The shape every agent step takes: a column
       # of lines - an icon, a title, a muted description - where a step with
       # detail becomes a disclosure that reveals it (tool output, a
       # reasoning summary, a plan's sub-steps). A step's status: tints it:

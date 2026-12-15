@@ -4,7 +4,7 @@ module Poetry
   module Ui
     # CodeBlock family: highlighted, copyable code.
     module CodeBlock
-      # A block of code on upstream's code-block anatomy (shadcn@4.23.0),
+      # A block of code: a panel of line parts with an optional header,
       # highlighted on the server: rouge when the host bundles it, the plain
       # escaped text otherwise - the markup is identical either way. Every
       # source line renders as its own line part, so line numbers (CSS

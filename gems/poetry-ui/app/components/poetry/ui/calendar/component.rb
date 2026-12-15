@@ -39,9 +39,11 @@ module Poetry
         AGENT_RULES = [
           "name: makes it a form control (the chosen date posts as an ISO string in a hidden input; " \
           "range mode posts name[start] + name[end]).",
-          "month:/selected:/today accept a Date or an ISO string; min:/max: bound the selectable range.",
-          "mode: :range selects a span - selected: takes a Date..Date Range, [start, end], or " \
-          "{start:, end:}; the second click completes, click-before-start swaps, re-click clears.",
+          "month:/selected:/min:/max:/today: accept a Date, Time, DateTime or ISO string (nil or blank is " \
+          "no date); min:/max: bound the selectable range.",
+          "mode: :range selects a span - selected: takes a Range (an exclusive Date...Date ends the day " \
+          "before), [start, end], or {start:, end:}; the second click completes, click-before-start " \
+          "swaps, re-click clears.",
           "The grid is server-rendered - it shows a valid month with no JS; the controller adds " \
           "navigation + selection.",
           "For a text-field + popover, use DatePicker (it composes this) - a bare Calendar is the " \
@@ -216,8 +218,10 @@ module Poetry
                                    "aria-describedby; the controller rewrites it as the range changes"
 
         # Parses the date-valued keywords (month:, selected:, min:, max:, today:) -
-        # each accepts a Date or an ISO string; selected: in range mode also takes
-        # a Date..Date Range, an [start, end] pair, or a {start:, end:} hash.
+        # each accepts a Date, a Time, a DateTime or an ISO string (a Time counts as
+        # its day; nil or a blank string is no date); selected: in range mode also
+        # takes a Range (three dots end the day before, unless the end falls inside
+        # its day), an [start, end] pair, or a {start:, end:} hash.
         # @api private
         def initialize(month: nil, selected: nil, min: nil, max: nil, today: nil, **)
           super(**)

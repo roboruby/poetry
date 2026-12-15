@@ -4,10 +4,11 @@ module Poetry
   module Ui
     # Non-interactive status pills.
     module Badge
-      # A small status pill. Variants carry semantic intent: the solid
-      # set (default/secondary/destructive/outline/ghost/link) for labels
-      # and emphasis, plus the soft status trio (success/warning/info) -
-      # the muted color-coded pills record-status columns need.
+      # A small status pill. Variants carry semantic intent: default,
+      # secondary, outline, ghost and link for labels and emphasis, and
+      # the soft status set (destructive/success/warning/info) - the
+      # muted color-coded pills record-status columns need, drawn as a
+      # tint with darkened text in every theme.
       #
       # Badges are non-interactive; the one interactive form is href:,
       # which renders the pill as a real link.
@@ -29,13 +30,13 @@ module Poetry
           "The visible text is the content block: render ... { \"beta\" } - there is no label: option.",
           "Pick the variant by intent (destructive = error states; success/warning/info = record " \
           "status, e.g. Fulfilled/Processing/Syncing), never by color preference.",
-          "Status badges on one surface read as a SET: keep one treatment family per table/list - " \
-          "the soft trio (+ outline for neutral) together, or the solid pair together; never a " \
-          "solid destructive pill inside a soft status column (design lint flags the mix)."
+          "Status badges on one surface read as a SET: destructive, success, warning and info (with " \
+          "outline for neutral) share one soft treatment in every theme - never a solid default pill " \
+          "inside a soft status column (design lint flags the mix)."
         ].freeze
 
         style :variant, default: :default, required: true, variants: VARIANTS,
-                        doc: "The intent axis; success/warning/info are the soft record-status treatments."
+                        doc: "The intent axis; destructive, success, warning and info are the soft status treatments."
 
         option :href, :string,
                doc: "Renders the pill as a real <a> - a navigational chip; the theme's link hover treatments " \

@@ -107,6 +107,8 @@ Slots: title (The message (REQUIRED - the announced payload's first line).), des
 
 ## toast_trigger (`poetry_toast_trigger`)
 
+A button that shows a toast from the page, with no server round-trip.
+
 Class: Poetry::Ui::ToastTrigger::Component - BEM block `poetry-ui-toast_trigger`.
 - `size:` (symbol) - default "default" - The Button size the trigger renders at.
 - `template:` (string) - required - The id of the <template> element holding the rendered toast to stamp.
