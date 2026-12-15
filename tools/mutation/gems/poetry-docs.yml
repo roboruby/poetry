@@ -35,7 +35,7 @@ guarded:
 floor:
   files: 24
   mutants: 1546
-  ignores: 30
+  ignores: 36
 
 # Which tests may judge each source. Only the library files (app/lib) are
 # mapped; a run of anything else in this gem says it was left out.
@@ -66,11 +66,33 @@ ignore:
       read through strip and then present?. present? already reads whitespace as
       blank; only a text part made of NUL characters, which strip takes and
       present? does not, reads differently without strip.
-  - id: 144c9380b95e
+  - id: f92feb1a3181
     reason: >-
-      api_markdown.rb, render tells a blank line by line.strip.empty?. The line is the raw
-      line through rstrip already, and rstrip takes a line of whitespace to nothing, so
-      line.empty? reads the same lines as blank.
+      api_markdown.rb, render tells a blank line, which ends a paragraph or a list, by
+      line.strip.empty?. The line is the raw line through rstrip already, and rstrip takes
+      a line of whitespace to nothing, so line.empty? reads the same lines as blank.
+  - id: d923165074a7
+    reason: >-
+      api_markdown.rb, render keeps whether a line was blank (after_empty) by
+      line.strip.empty?. The line is the raw line through rstrip already, so line.empty?
+      reads the same lines as blank.
+  - id: 3e5e3bb6ebc9
+    reason: >-
+      api_markdown.rb, dedent pops the empty lines a block ends on while lines.last&.empty?.
+      A block starts with the indented line that opened it, which holds a character after
+      its spaces, so the popping stops there and lines.last is never nil.
+  - id: f13544b2c751
+    reason: >-
+      api_markdown.rb, indented? is a one-line method of a module_function module. Under
+      --boot mutineer credits a called one-line method from method coverage only where one
+      method starts on its line, and module_function's two copies share it, so no test is
+      seen to reach it (mutineer issue 743). api_markdown_test.rb fails with indented?
+      answering nil (4 failures, checked by hand 2026-12-15).
+  - id: c31e15d1c473
+    reason: >-
+      api_markdown.rb, pre is a one-line method of a module_function module, the same
+      way (mutineer issue 743). api_markdown_test.rb fails with pre answering nil
+      (7 failures, checked by hand 2026-12-15).
   - id: d79105e66832
     reason: >-
       agui_replay.rb, surface_session walks the parts for what applying them does: the inner
@@ -185,6 +207,16 @@ ignore:
       docs_catalog.rb, blocks_meta falls back to no blocks. poetry-ui's
       config/component_registry.yml always holds a blocks section, so the fallback is never
       taken.
+  - id: bb2f04bfde0b
+    reason: >-
+      docs_catalog.rb, registry_api_for falls back to no slots. Poetry::Core::Registry's
+      entry_for writes "slots" as a list for every component, so each entry of the gems'
+      committed registries holds one and the fallback is never taken.
+  - id: 5b18a7681875
+    reason: >-
+      docs_catalog.rb, registry_api_for falls back to no options. Poetry::Core::Registry's
+      entry_for writes "options" as a list for every component, so each entry of the gems'
+      committed registries holds one and the fallback is never taken.
   - id: e3207e4fedc4
     reason: >-
       operator_register.rb, component_values maps the registry's keys. Hash#to_h hands its

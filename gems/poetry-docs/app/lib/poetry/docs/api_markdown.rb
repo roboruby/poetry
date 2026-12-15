@@ -54,7 +54,8 @@ module Poetry
             flush.call
             fence = []
           elsif after_empty && indented?(line) && !line.strip.start_with?("- ")
-            flush.call
+            # Nothing to flush: the empty line before it ended any
+            # paragraph or list, and the text has none at its start.
             code = [ line ]
           elsif line.strip.start_with?("- ")
             blocks << "<p>#{inline(para.join(' '))}</p>" if para
@@ -87,9 +88,9 @@ module Poetry
       def indented?(line) = line.match?(/\A {2,}\S/)
 
       # An indented block's lines without the indent they share, and
-      # without the empty lines it ends on.
+      # without the empty lines it ends on (taken off the lines it is
+      # given: render drops the block once it is written).
       def dedent(lines)
-        lines = lines.dup
         lines.pop while lines.last&.empty?
         indent = lines.reject(&:empty?).map { |line| line[/\A */].size }.min
         lines.map { |line| line[indent..].to_s }.join("\n")

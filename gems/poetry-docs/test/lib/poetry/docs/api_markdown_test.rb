@@ -50,6 +50,14 @@ class ApiMarkdownTest < ActiveSupport::TestCase
                  Markdown.render("  class Post\n\n    def x; end\n\nDone")
   end
 
+  test "an indented block ends at the first line back at the margin, and the prose after it reads as before" do
+    assert_equal "#{PRE}code</code></pre>\n<p>After</p>\n<p>More</p>", Markdown.render("  code\n\nAfter\n\nMore")
+  end
+
+  test "an indented block the text ends in is code too" do
+    assert_equal "<p>Run:</p>\n#{PRE}bin/rails poetry:check</code></pre>", Markdown.render("Run:\n\n  bin/rails poetry:check\n\n")
+  end
+
   test "an indented line inside a paragraph or a list item stays prose" do
     assert_equal "<p>One two</p>", Markdown.render("One\n  two")
     assert_equal "#{LIST}<li>a</li></ul>", Markdown.render("\n  - a")
