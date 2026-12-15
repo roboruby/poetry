@@ -168,6 +168,9 @@ describe("presence", () => {
     const panel = mount()
     panel.hidden = true
     panel.style.animation = "poetry-exit 0.2s"
+    // The declaration as the engine reads it back: the shorthand serializes
+    // in canonical order (the duration first, the name last), as browsers do.
+    const declared = panel.style.animation
     const seen = stubScrollHeight(panel, 120)
 
     const height = measurePresence(panel)
@@ -177,7 +180,8 @@ describe("presence", () => {
     expect(seen.hidden).toBe(false) // unhidden for the read
     expect(seen.animation).toBe("none") // keyframes suppressed for the read
     expect(panel.hidden).toBe(true) // both restored afterward
-    expect(panel.style.animation).toBe("poetry-exit 0.2s")
+    expect(declared).toMatch(/poetry-exit/)
+    expect(panel.style.animation).toBe(declared)
   })
 
   it("the measure var name is overridable (the vendored chain reads --accordion-panel-height)", () => {
