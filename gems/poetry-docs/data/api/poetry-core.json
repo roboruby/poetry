@@ -4314,7 +4314,7 @@
           "scope": "class",
           "group": null,
           "signature": "hand_rolled_setters(klass, definitions)",
-          "docstring": "Every own with_* method that is neither a slot-generated setter\n(with_<name>/<singular>/<type> and their _content twins) nor\ninherited - NavigationMenu#with_link, PieChart's with_py.",
+          "docstring": "Every own with_* method that is neither a slot-generated setter\n(with_<name>/<singular>/<type> and their _content twins) nor\ninherited - NavigationMenu#with_link, PieChart's with_py. A\nmethod from a module the class includes is its own too\n(Composer's with_menu, from Composer::Menus).",
           "params": [
             {
               "name": "klass",
@@ -4339,7 +4339,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/core/concerns/introspection.rb",
-          "line": 363
+          "line": 365
         },
         {
           "name": "prop_definitions",
@@ -4675,7 +4675,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/core/concerns/options.rb",
-          "line": 158
+          "line": 159
         },
         {
           "name": "option",
@@ -4753,11 +4753,11 @@
             "types": [
               "Array<Symbol>"
             ],
-            "text": "sorted array of all option attribute names"
+            "text": "frozen, sorted array of all option attribute names\n(dup it to change it; a declaration on any class in the chain renews it)"
           },
           "examples": [],
           "file": "app/components/poetry/core/concerns/options.rb",
-          "line": 142
+          "line": 143
         },
         {
           "name": "option_attributes_with_defaults",
@@ -4835,7 +4835,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/core/concerns/options.rb",
-          "line": 193
+          "line": 194
         },
         {
           "name": "option_docs",
@@ -4852,7 +4852,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/core/concerns/options.rb",
-          "line": 150
+          "line": 151
         },
         {
           "name": "option_format",
@@ -4879,7 +4879,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/core/concerns/options.rb",
-          "line": 177
+          "line": 178
         },
         {
           "name": "option_type",
@@ -4906,7 +4906,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/core/concerns/options.rb",
-          "line": 166
+          "line": 167
         },
         {
           "name": "initialized_option_attributes",
@@ -4923,7 +4923,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/core/concerns/options.rb",
-          "line": 295
+          "line": 297
         },
         {
           "name": "option_attribute?",
@@ -4949,7 +4949,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/core/concerns/options.rb",
-          "line": 281
+          "line": 282
         },
         {
           "name": "option_attribute_initialized?",
@@ -4975,7 +4975,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/core/concerns/options.rb",
-          "line": 303
+          "line": 305
         },
         {
           "name": "option_attributes",
@@ -4988,11 +4988,11 @@
             "types": [
               "Array<Symbol>"
             ],
-            "text": "sorted array of all option attribute names"
+            "text": "frozen, sorted array of all option attribute names\n(dup it to change it)"
           },
           "examples": [],
           "file": "app/components/poetry/core/concerns/options.rb",
-          "line": 288
+          "line": 290
         },
         {
           "name": "option_attributes_status",
@@ -5009,7 +5009,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/core/concerns/options.rb",
-          "line": 310
+          "line": 312
         },
         {
           "name": "options",
@@ -5026,7 +5026,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/core/concerns/options.rb",
-          "line": 319
+          "line": 321
         }
       ],
       "constants": [
@@ -5514,7 +5514,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/core/concerns/styles.rb",
-          "line": 160
+          "line": 161
         },
         {
           "name": "style",
@@ -5577,11 +5577,11 @@
             "types": [
               "Array<Symbol>"
             ],
-            "text": "sorted array of all style attribute names"
+            "text": "frozen, sorted array of all style attribute names\n(dup it to change it; a declaration on any class in the chain renews it)"
           },
           "examples": [],
           "file": "app/components/poetry/core/concerns/styles.rb",
-          "line": 144
+          "line": 145
         },
         {
           "name": "style_attributes_with_defaults",
@@ -5650,7 +5650,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/core/concerns/styles.rb",
-          "line": 176
+          "line": 177
         },
         {
           "name": "style_docs",
@@ -5667,7 +5667,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/core/concerns/styles.rb",
-          "line": 152
+          "line": 153
         },
         {
           "name": "bem",
@@ -5700,7 +5700,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/core/concerns/styles.rb",
-          "line": 375
+          "line": 377
         },
         {
           "name": "bem_block",
@@ -5717,7 +5717,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/core/concerns/styles.rb",
-          "line": 363
+          "line": 365
         },
         {
           "name": "css",
@@ -5751,7 +5751,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/core/concerns/styles.rb",
-          "line": 332
+          "line": 334
         },
         {
           "name": "css_mode",
@@ -5768,7 +5768,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/core/concerns/styles.rb",
-          "line": 355
+          "line": 357
         },
         {
           "name": "initialized_style_attributes",
@@ -5785,7 +5785,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/core/concerns/styles.rb",
-          "line": 279
+          "line": 281
         },
         {
           "name": "style_attribute?",
@@ -5811,7 +5811,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/core/concerns/styles.rb",
-          "line": 265
+          "line": 266
         },
         {
           "name": "style_attribute_initialized?",
@@ -5837,7 +5837,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/core/concerns/styles.rb",
-          "line": 287
+          "line": 289
         },
         {
           "name": "style_attributes",
@@ -5850,11 +5850,11 @@
             "types": [
               "Array<Symbol>"
             ],
-            "text": "sorted array of all style attribute names"
+            "text": "frozen, sorted array of all style attribute names\n(dup it to change it)"
           },
           "examples": [],
           "file": "app/components/poetry/core/concerns/styles.rb",
-          "line": 272
+          "line": 274
         },
         {
           "name": "style_attributes_status",
@@ -5871,7 +5871,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/core/concerns/styles.rb",
-          "line": 294
+          "line": 296
         },
         {
           "name": "styler",
@@ -5889,7 +5889,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/core/concerns/styles.rb",
-          "line": 312
+          "line": 314
         },
         {
           "name": "styles",
@@ -5906,7 +5906,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/core/concerns/styles.rb",
-          "line": 303
+          "line": 305
         }
       ],
       "constants": [

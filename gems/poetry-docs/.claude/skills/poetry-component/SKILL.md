@@ -1,7 +1,7 @@
 ---
 name: poetry-component
 description: >-
-  Author and audit poetry components: the canonical class anatomy
+  Author and audit Poetry components: the canonical class anatomy
   (section order every component follows), the documentation standard
   (YARD + projected strings), and the audit checklist. Load this
   WHENEVER creating a new component that inherits from
@@ -13,7 +13,7 @@ description: >-
 
 # poetry-component - the authoring layer
 
-poetry's catalog guarantees valid, accessible components; this skill
+Poetry's catalog guarantees valid, accessible components; this skill
 covers building one of your own. A component that follows the canonical
 anatomy is legible to every reader - human, agent, and the machine
 surfaces (registry, contract checks, docs) that project from its
@@ -46,10 +46,10 @@ surface.
 
 - A new component inherits from `Poetry::Core::Component` (or a
   published family's base) and lives in its own `app/components`
-  namespace. Never copy a poetry component's source into the app to
+  namespace. Never copy a Poetry component's source into the app to
   modify it - subclass it, or compose it in a template.
 - An app or engine component names its view helper with `helper :name`
-  (a distinctive name; keywords + content block, like every poetry
+  (a distinctive name; keywords + content block, like every Poetry
   helper). That one declaration makes it first-class: the helper is
   defined at boot and on reload, `poetry:check` lints it under that name
   with its own contract, llms.txt and the generated skill list it. Run
@@ -63,7 +63,7 @@ surface.
   carries its API. Write the controller with literal statics (`static
   targets = [...]`, `static values = {...}`, `static events = [...]` for
   the events it dispatches); a parent that is another app controller or a
-  poetry controller is merged, a library parent (or a computed static) is
+  Poetry controller is merged, a library parent (or a computed static) is
   skipped and named - add that entry by hand in the same file; regeneration
   keeps it. Generate the manifest before declaring the controller by
   Symbol; a controller that dispatches events without `static events`

@@ -11466,7 +11466,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/agui/protocol_error.rb",
-          "line": 35
+          "line": 37
         },
         {
           "name": "initialize",
@@ -11515,7 +11515,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/agui/protocol_error.rb",
-          "line": 43
+          "line": 45
         },
         {
           "name": "kind",
@@ -11533,14 +11533,14 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/agui/protocol_error.rb",
-          "line": 28
+          "line": 30
         },
         {
           "name": "stage",
           "scope": "instance",
           "group": null,
           "signature": "stage",
-          "docstring": "Who rejected the stream: :enforcement, :expansion, :verification or :transport.",
+          "docstring": "Who rejected the stream: :enforcement, :expansion, :verification or\n:transport; :input for a run input {RunInput.build} refused before\nanything was sent.",
           "params": [],
           "return": {
             "types": [
@@ -11551,7 +11551,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/agui/protocol_error.rb",
-          "line": 22
+          "line": 24
         },
         {
           "name": "with_events",
@@ -11576,7 +11576,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/agui/protocol_error.rb",
-          "line": 54
+          "line": 56
         }
       ],
       "constants": []
@@ -11609,7 +11609,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/agui/protocol_error.rb",
-          "line": 71
+          "line": 73
         },
         {
           "name": "message",
@@ -11626,7 +11626,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/agui/protocol_error.rb",
-          "line": 71
+          "line": 73
         },
         {
           "name": "to_s",
@@ -11643,7 +11643,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/agui/protocol_error.rb",
-          "line": 74
+          "line": 76
         }
       ],
       "constants": []
@@ -11656,7 +11656,7 @@
       "examples": [
         {
           "title": "Streaming a run into a page",
-          "text": "relay = Poetry::Agent::AGUI::Relay.new(transcript: transcript, container: \"chat-messages\",\n                                       render: ->(message, version) { render_row(message, version) })\nclient.run(input) { |event| relay.apply(event).each { |stream| write(TurboStream.sse(stream)) } }"
+          "text": "relay = Poetry::Agent::AGUI::Relay.new(transcript: transcript, container: \"chat-messages\",\n                                       render: ->(message, version) { render_row(message, version) },\n                                       pipeline: nil) # the client hands it verified events\nclient.run(input) { |event| relay.apply(event).each { |stream| write(TurboStream.sse(stream)) } }"
         }
       ],
       "file": "lib/poetry/agent/agui/relay.rb",
@@ -11684,7 +11684,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/agui/relay.rb",
-          "line": 72
+          "line": 73
         },
         {
           "name": "client_tool_streams",
@@ -11724,7 +11724,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/agui/relay.rb",
-          "line": 140
+          "line": 141
         },
         {
           "name": "finish",
@@ -11741,7 +11741,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/agui/relay.rb",
-          "line": 87
+          "line": 88
         },
         {
           "name": "initialize",
@@ -11826,7 +11826,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/agui/relay.rb",
-          "line": 49
+          "line": 50
         },
         {
           "name": "mark_seen",
@@ -11851,7 +11851,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/agui/relay.rb",
-          "line": 106
+          "line": 107
         },
         {
           "name": "pipeline",
@@ -11869,7 +11869,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/agui/relay.rb",
-          "line": 99
+          "line": 100
         },
         {
           "name": "stream_for",
@@ -11895,7 +11895,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/agui/relay.rb",
-          "line": 116
+          "line": 117
         },
         {
           "name": "transcript",
@@ -11912,7 +11912,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/agui/relay.rb",
-          "line": 30
+          "line": 31
         }
       ],
       "constants": [
@@ -18151,7 +18151,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/mcp/tools.rb",
-          "line": 268
+          "line": 273
         },
         {
           "name": "added_tools",
@@ -18168,7 +18168,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/mcp/tools.rb",
-          "line": 275
+          "line": 280
         }
       ],
       "constants": [
@@ -18176,6 +18176,11 @@
           "name": "EXTENSIONS",
           "value": "%w[poetry/figma/mcp].freeze",
           "docstring": "Tools another gem adds when the bundle holds it, each from a file of its own (poetry-figma's Figma\ntools). A gem the bundle does not hold is passed over; a fault inside a gem's file is not."
+        },
+        {
+          "name": "LOCAL",
+          "value": "%w[screenshot].freeze",
+          "docstring": "Poetry's tools a hosted server leaves out ({Server#hosted}):\nscreenshot drives the browser on the machine the server runs on,\nagainst any page of it, and saves a picture there. The local\nserver an editor starts serves them."
         },
         {
           "name": "PROTOCOL_VERSION",
@@ -18781,7 +18786,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/mcp/bundled.rb",
-          "line": 63
+          "line": 64
         },
         {
           "name": "catalog",
@@ -18814,7 +18819,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/mcp/bundled.rb",
-          "line": 106
+          "line": 108
         },
         {
           "name": "icon_aliases",
@@ -18841,7 +18846,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/mcp/bundled.rb",
-          "line": 164
+          "line": 166
         },
         {
           "name": "icon_hint",
@@ -18868,7 +18873,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/mcp/bundled.rb",
-          "line": 183
+          "line": 185
         },
         {
           "name": "icon_names",
@@ -18895,7 +18900,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/mcp/bundled.rb",
-          "line": 156
+          "line": 158
         },
         {
           "name": "icon_set",
@@ -18922,7 +18927,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/mcp/bundled.rb",
-          "line": 145
+          "line": 147
         },
         {
           "name": "icon_tags",
@@ -18949,7 +18954,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/mcp/bundled.rb",
-          "line": 174
+          "line": 176
         },
         {
           "name": "register_manifests",
@@ -18974,7 +18979,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/mcp/bundled.rb",
-          "line": 133
+          "line": 135
         },
         {
           "name": "server",
@@ -19003,7 +19008,7 @@
               "types": [
                 "Boolean"
               ],
-              "text": "whether the client can read the app's own\nfiles: true for the stdio server, false for a hosted mount (it\ndecides what the server's instructions hold)"
+              "text": "whether the client can read the app's own\nfiles: true for the stdio server, false for a hosted mount (it\ndecides what the server's instructions hold, and a hosted\nserver leaves out the tools {Server#hosted} names)"
             }
           ],
           "return": {
@@ -19014,7 +19019,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/mcp/bundled.rb",
-          "line": 29
+          "line": 30
         },
         {
           "name": "sweep",
@@ -19039,7 +19044,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/mcp/bundled.rb",
-          "line": 118
+          "line": 120
         },
         {
           "name": "watched_roots",
@@ -19065,7 +19070,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/mcp/bundled.rb",
-          "line": 43
+          "line": 44
         }
       ],
       "constants": []
@@ -19074,7 +19079,7 @@
       "path": "Poetry::Agent::MCP::HTTP",
       "type": "class",
       "superclass": "Object",
-      "docstring": "The MCP server over HTTP: the gem's Streamable HTTP transport, as a\nRack app, in its stateless JSON mode (one POST, one JSON reply; no\nsession to keep, no event stream to hold), over the same server the\nstdio exe serves - one surface, two transports. Mount it at the\nconventional same-origin `/mcp`, which is where in-page bridges\n(WebMCP site MCP server packs among them) look for a site's own MCP\nserver; a browser client sends `Accept: application/json`.\n\nRead-only by construction (every tool describes or verifies), so\nexposing it is a discovery surface, not a mutation surface. The\nOrigin header is validated against the request's own host, so a\ncross-site page cannot drive it through a visitor's browser;\n`allowed_origins:` names the other origins to let in. The Host\nheader is the host application's to validate (Rails does), so the\ntransport's own loopback-only host check stays off.\n\nWith `auth:` (an {Auth}) the mount is a protected resource: every\nrequest needs a bearer token the application's verifier knows, a\nrequest without one is challenged with the metadata's address, and\nthe verified token is the request's identity ({Auth.current}).",
+      "docstring": "The MCP server over HTTP: the gem's Streamable HTTP transport, as a\nRack app, in its stateless JSON mode (one POST, one JSON reply; no\nsession to keep, no event stream to hold), over the same server the\nstdio exe serves - one surface, two transports. Mount it at the\nconventional same-origin `/mcp`, which is where in-page bridges\n(WebMCP site MCP server packs among them) look for a site's own MCP\nserver; a browser client sends `Accept: application/json`.\n\nThe server is hosted ({Server#hosted}): a client on another machine\nis served the catalog tools, which describe or verify, and never\nscreenshot (it drives the browser on the server's machine) or a\ntool another gem adds (poetry-figma's write the app's files); a\ncall to one answers as an unknown tool. A server passed in is made\nhosted too, and the tools the host defined on it stay. So the mount\nis a discovery surface, not a mutation surface. The\nOrigin header is validated against the request's own host, so a\ncross-site page cannot drive it through a visitor's browser;\n`allowed_origins:` names the other origins to let in. The Host\nheader is the host application's to validate (Rails does), so the\ntransport's own loopback-only host check stays off.\n\nWith `auth:` (an {Auth}) the mount is a protected resource: every\nrequest needs a bearer token the application's verifier knows, a\nrequest without one is challenged with the metadata's address, and\nthe verified token is the request's identity ({Auth.current}).",
       "examples": [
         {
           "title": "config/routes.rb",
@@ -19106,7 +19111,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/mcp/http.rb",
-          "line": 48
+          "line": 53
         },
         {
           "name": "initialize",
@@ -19149,7 +19154,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/mcp/http.rb",
-          "line": 38
+          "line": 43
         },
         {
           "name": "inspect",
@@ -19166,7 +19171,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/mcp/http.rb",
-          "line": 61
+          "line": 66
         }
       ],
       "constants": []
@@ -19175,7 +19180,7 @@
       "path": "Poetry::Agent::MCP::Instructions",
       "type": "module",
       "superclass": null,
-      "docstring": "What the server says about itself when a client connects: the\nguidance `poetry:install` writes into an app's AGENTS.md, sent as\nthe server's `instructions`. An agent that reaches Poetry only\nthrough MCP (no AGENTS.md read, or a hosted server with no app in\nreach) is told the same first move and last move as one working in\nan installed app. It is the same text from the same source, so the\ntwo cannot drift.\n\nA local server whose app already holds the section sends one line\npointing at it instead, since the client has it in reach.",
+      "docstring": "What the server says about itself when a client connects: the\nguidance `poetry:install` writes into an app's AGENTS.md, sent as\nthe server's `instructions`. An agent that reaches Poetry only\nthrough MCP (no AGENTS.md read, or a hosted server with no app in\nreach) is told the same first move and last move as one working in\nan installed app. It is the same text from the same source, so the\ntwo cannot drift.\n\nA local server whose app already holds the section sends one line\npointing at it instead, since the client has it in reach. A hosted\nserver adds a line naming the tools it leaves out.",
       "examples": [],
       "file": "lib/poetry/agent/mcp/instructions.rb",
       "methods": [
@@ -19211,7 +19216,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/mcp/instructions.rb",
-          "line": 32
+          "line": 37
         }
       ],
       "constants": [
@@ -19219,6 +19224,11 @@
           "name": "AGENT_FILES",
           "value": "%w[AGENTS.md CLAUDE.md].freeze",
           "docstring": "The files an agent reads for instructions, from the app's root."
+        },
+        {
+          "name": "HOSTED",
+          "value": "\"This server is hosted: it leaves out `screenshot` and any tool another gem adds. The local \" \\\n\"server an editor starts (`bin/poetry mcp`) serves them.\"",
+          "docstring": "The line a hosted server adds after the section, which names\nscreenshot among the tools: what it leaves out ({Server#hosted})."
         },
         {
           "name": "MARKER",
@@ -19462,7 +19472,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/mcp/server.rb",
-          "line": 326
+          "line": 342
         },
         {
           "name": "configuration",
@@ -19500,7 +19510,24 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/mcp/server.rb",
-          "line": 338
+          "line": 354
+        },
+        {
+          "name": "hosted",
+          "scope": "instance",
+          "group": null,
+          "signature": "hosted",
+          "docstring": "Serves a client on another machine: the roster without the tools\nthat reach past the app's committed files, {LOCAL}'s (screenshot\ndrives this machine's browser) and every tool another gem added\n({MCP.add_tool}; poetry-figma's write the app's files). A call to\none answers as an unknown tool; the tools a host defined on {#mcp}\nstay. The local server an editor starts serves them all. {HTTP}\nmakes every server it mounts hosted.",
+          "params": [],
+          "return": {
+            "types": [
+              "self"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/agent/mcp/server.rb",
+          "line": 287
         },
         {
           "name": "initialize",
@@ -19621,7 +19648,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/mcp/server.rb",
-          "line": 282
+          "line": 298
         },
         {
           "name": "instructions",
@@ -19639,7 +19666,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/mcp/server.rb",
-          "line": 291
+          "line": 307
         },
         {
           "name": "mcp",
@@ -19711,7 +19738,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/mcp/server.rb",
-          "line": 311
+          "line": 327
         },
         {
           "name": "search",
@@ -19728,7 +19755,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/mcp/server.rb",
-          "line": 349
+          "line": 365
         },
         {
           "name": "serve",
@@ -19755,7 +19782,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/agent/mcp/server.rb",
-          "line": 361
+          "line": 377
         }
       ],
       "constants": [

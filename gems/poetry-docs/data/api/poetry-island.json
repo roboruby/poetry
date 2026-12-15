@@ -112,7 +112,7 @@
       "path": "Poetry::Island::Island::Component",
       "type": "class",
       "superclass": "Poetry::Core::Component",
-      "docstring": "A bounded client mount inside server-rendered HTML: the one place in\na Poetry page where the client owns the state, for a widget that\nchanges it many times a second (an editor, a canvas, a map, a 3D\nscene). The block is the shell, what the page shows before the\nmodule mounts and whenever it cannot. The module, an importmap\nspecifier exporting mount(element, props), mounts beside the shell\nwhen the island connects and unmounts when it disconnects; a morph\nrefresh keeps the island and hands it the server's new props. State\nthat must outlive the page leaves through the form: name: renders a\nhidden input inside the island for the module to write to.",
+      "docstring": "A bounded client mount inside server-rendered HTML: the one place in\na Poetry page where the client owns the state, for a widget that\nchanges it many times a second (an editor, a canvas, a map, a 3D\nscene). The block is the shell, what the page shows before the\nmodule mounts and whenever it cannot. The module, an importmap\nspecifier exporting mount(element, props), mounts beside the shell\nwhen the island connects and unmounts when it disconnects; a morph\nrefresh keeps the island and hands it the server's new props. State\nthat must outlive the page leaves through the form: name: renders a\nhidden input inside the island for the module to write to.\n\n**Anatomy** (`data-slot` parts):\n\n- `island` - The island: the shell, the hidden input, the props, then the root the module mounts in\n- `island-shell` - The server-rendered content the island takes over\n- `island-input` - The hidden input the module writes its state to, with name:",
       "examples": [
         {
           "title": "A map that paints the shell's box",
@@ -126,16 +126,89 @@
       "file": "app/components/poetry/island/island/component.rb",
       "methods": [
         {
-          "name": "before_render",
+          "name": "import",
           "scope": "instance",
-          "group": null,
-          "signature": "before_render",
-          "docstring": "",
+          "group": "Options",
+          "signature": "",
+          "docstring": "The importmap specifier of the island's module, which exports mount(element, props).\n\nConstructor option `import:`.",
           "params": [],
-          "return": null,
+          "return": {
+            "types": [
+              "String"
+            ],
+            "text": "required"
+          },
           "examples": [],
           "file": "app/components/poetry/island/island/component.rb",
-          "line": 75
+          "line": 57
+        },
+        {
+          "name": "mode",
+          "scope": "instance",
+          "group": "Options",
+          "signature": "",
+          "docstring": "fill paints the shell's box (a canvas, a map, a scene); flow takes the shell's place in the page (an editor).\n\nConstructor option `mode:`.",
+          "params": [],
+          "return": {
+            "types": [
+              "Symbol"
+            ],
+            "text": "one of: `fill, flow`; defaults to `:fill`"
+          },
+          "examples": [],
+          "file": "app/components/poetry/island/island/component.rb",
+          "line": 62
+        },
+        {
+          "name": "name",
+          "scope": "instance",
+          "group": "Options",
+          "signature": "",
+          "docstring": "A form field name: renders a hidden input inside the island, props.input, for the module to write its state to.\n\nConstructor option `name:`.",
+          "params": [],
+          "return": {
+            "types": [
+              "String"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "app/components/poetry/island/island/component.rb",
+          "line": 65
+        },
+        {
+          "name": "props",
+          "scope": "instance",
+          "group": "Options",
+          "signature": "",
+          "docstring": "What the module mounts with, a Hash serialized as JSON.\n\nConstructor option `props:`.",
+          "params": [],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "defaults to `{}`"
+          },
+          "examples": [],
+          "file": "app/components/poetry/island/island/component.rb",
+          "line": 60
+        },
+        {
+          "name": "value",
+          "scope": "instance",
+          "group": "Options",
+          "signature": "",
+          "docstring": "The hidden input's initial value.\n\nConstructor option `value:`.",
+          "params": [],
+          "return": {
+            "types": [
+              "String"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "app/components/poetry/island/island/component.rb",
+          "line": 67
         }
       ],
       "constants": []

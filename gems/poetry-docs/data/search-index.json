@@ -120,6 +120,12 @@
     "path": "/theming#your-tokens-win"
   },
   {
+    "title": "Status colors as text",
+    "page": "Theming",
+    "section": "docs",
+    "path": "/theming#status-colors"
+  },
+  {
     "title": "Owning the design outright",
     "page": "Theming",
     "section": "docs",
@@ -324,6 +330,12 @@
     "path": "/stimulus#compose"
   },
   {
+    "title": "Actions, never inline scripts",
+    "page": "Stimulus",
+    "section": "docs",
+    "path": "/stimulus#inline-scripts"
+  },
+  {
     "title": "2. React to what a component does",
     "page": "Stimulus",
     "section": "docs",
@@ -352,6 +364,12 @@
     "page": "Stimulus",
     "section": "docs",
     "path": "/stimulus#extend"
+  },
+  {
+    "title": "What a morph refresh keeps",
+    "page": "Stimulus",
+    "section": "docs",
+    "path": "/stimulus#morph"
   },
   {
     "title": "Beside Herb's reactive templates",
@@ -838,6 +856,12 @@
     "page": "Publishing components",
     "section": "docs",
     "path": "/community-publishing#the-item"
+  },
+  {
+    "title": "Crediting an origin",
+    "page": "Publishing components",
+    "section": "docs",
+    "path": "/community-publishing#crediting-an-origin"
   },
   {
     "title": "Names and helpers",
@@ -1386,6 +1410,12 @@
     "path": "/cli#check-reads"
   },
   {
+    "title": "The design tier",
+    "page": "Command Line",
+    "section": "docs",
+    "path": "/cli#design-rules"
+  },
+  {
     "title": "The commands that write",
     "page": "Command Line",
     "section": "docs",
@@ -1440,7 +1470,7 @@
     "path": "/mcp-server#loop"
   },
   {
-    "title": "The thirteen tools",
+    "title": "Poetry's thirteen tools",
     "page": "MCP Server",
     "section": "docs",
     "path": "/mcp-server#tools"
@@ -1602,6 +1632,12 @@
     "path": "/ag-ui#development"
   },
   {
+    "title": "Upgrading from 0.1",
+    "page": "AG-UI Relay",
+    "section": "docs",
+    "path": "/ag-ui#upgrading"
+  },
+  {
     "title": "Setup",
     "page": "AG-UI Relay",
     "section": "docs",
@@ -1618,6 +1654,12 @@
     "page": "A2UI Surfaces",
     "section": "docs",
     "path": "/a2ui#catalogs"
+  },
+  {
+    "title": "A catalog of your own",
+    "page": "A2UI Surfaces",
+    "section": "docs",
+    "path": "/a2ui#own-catalog"
   },
   {
     "title": "Two versions",
@@ -1966,6 +2008,12 @@
     "page": "Alert Dialog",
     "section": "components",
     "path": "/components/alert-dialog#with-media"
+  },
+  {
+    "title": "A confirmation the server asks",
+    "page": "Alert Dialog",
+    "section": "components",
+    "path": "/components/alert-dialog#opened-by-the-server"
   },
   {
     "title": "Wiring",
@@ -2538,6 +2586,18 @@
     "path": "/components/calendar#week-numbers"
   },
   {
+    "title": "The dates it takes",
+    "page": "Calendar",
+    "section": "components",
+    "path": "/components/calendar#dates-in"
+  },
+  {
+    "title": "Today",
+    "page": "Calendar",
+    "section": "components",
+    "path": "/components/calendar#today"
+  },
+  {
     "title": "Wiring",
     "page": "Calendar",
     "section": "components",
@@ -2670,6 +2730,12 @@
     "path": "/components/checkbox#group"
   },
   {
+    "title": "Group invalid",
+    "page": "Checkbox",
+    "section": "components",
+    "path": "/components/checkbox#group-invalid"
+  },
+  {
     "title": "In a field",
     "page": "Checkbox",
     "section": "components",
@@ -2800,6 +2866,12 @@
     "page": "Code Block",
     "section": "components",
     "path": "/components/code-block#floating-actions"
+  },
+  {
+    "title": "Footer",
+    "page": "Code Block",
+    "section": "components",
+    "path": "/components/code-block#footer"
   },
   {
     "title": "Header",
@@ -3124,6 +3196,12 @@
     "page": "Command Dialog",
     "section": "components",
     "path": "/components/command-dialog#scrollable"
+  },
+  {
+    "title": "With clear",
+    "page": "Command Dialog",
+    "section": "components",
+    "path": "/components/command-dialog#with-clear"
   },
   {
     "title": "With icons",
@@ -3486,6 +3564,12 @@
     "path": "/components/date-picker#default"
   },
   {
+    "title": "Calendar options",
+    "page": "Date Picker",
+    "section": "components",
+    "path": "/components/date-picker#calendar-options"
+  },
+  {
     "title": "Date of birth",
     "page": "Date Picker",
     "section": "components",
@@ -3514,6 +3598,12 @@
     "page": "Date Picker",
     "section": "components",
     "path": "/components/date-picker#with-time"
+  },
+  {
+    "title": "The dates it takes",
+    "page": "Date Picker",
+    "section": "components",
+    "path": "/components/date-picker#dates-in"
   },
   {
     "title": "Wiring",
@@ -3630,6 +3720,12 @@
     "path": "/components/dialog#opened-by-the-server"
   },
   {
+    "title": "A form the server accepts closes it",
+    "page": "Dialog",
+    "section": "components",
+    "path": "/components/dialog#closing-on-success"
+  },
+  {
     "title": "Agent tools",
     "page": "Dialog",
     "section": "components",
@@ -3700,6 +3796,12 @@
     "page": "Drawer",
     "section": "components",
     "path": "/components/drawer#swipe-handle"
+  },
+  {
+    "title": "What it takes from Dialog",
+    "page": "Drawer",
+    "section": "components",
+    "path": "/components/drawer#from-dialog"
   },
   {
     "title": "Agent tools",
@@ -4134,6 +4236,12 @@
     "path": "/components/icon#labeled"
   },
   {
+    "title": "Libraries",
+    "page": "Icon",
+    "section": "components",
+    "path": "/components/icon#libraries"
+  },
+  {
     "title": "Sizes",
     "page": "Icon",
     "section": "components",
@@ -4150,6 +4258,12 @@
     "page": "Icon",
     "section": "components",
     "path": "/components/icon#with-tooltip"
+  },
+  {
+    "title": "Your own icon set",
+    "page": "Icon",
+    "section": "components",
+    "path": "/components/icon#your-own-set"
   },
   {
     "title": "Input",
@@ -5676,6 +5790,12 @@
     "path": "/components/sheet#sides"
   },
   {
+    "title": "What it takes from Dialog",
+    "page": "Sheet",
+    "section": "components",
+    "path": "/components/sheet#from-dialog"
+  },
+  {
     "title": "Agent tools",
     "page": "Sheet",
     "section": "components",
@@ -5830,6 +5950,12 @@
     "page": "Slider",
     "section": "components",
     "path": "/components/slider#disabled"
+  },
+  {
+    "title": "Invalid",
+    "page": "Slider",
+    "section": "components",
+    "path": "/components/slider#invalid"
   },
   {
     "title": "Multiple thumbs",
@@ -6702,6 +6828,12 @@
     "path": "/components/trace#links"
   },
   {
+    "title": "Reasoning",
+    "page": "Trace",
+    "section": "components",
+    "path": "/components/trace#reasoning"
+  },
+  {
     "title": "Tool states",
     "page": "Trace",
     "section": "components",
@@ -6712,6 +6844,12 @@
     "page": "Trace",
     "section": "components",
     "path": "/components/trace#with-detail"
+  },
+  {
+    "title": "Reasoning as it streams",
+    "page": "Trace",
+    "section": "components",
+    "path": "/components/trace#streaming-reasoning"
   },
   {
     "title": "Wiring",
@@ -7018,6 +7156,12 @@
     "page": "Line Chart",
     "section": "charts",
     "path": "/charts/line#dots-hollow"
+  },
+  {
+    "title": "Fit",
+    "page": "Line Chart",
+    "section": "charts",
+    "path": "/charts/line#fit"
   },
   {
     "title": "Label",
@@ -7380,6 +7524,12 @@
     "path": "/motion/confetti#default"
   },
   {
+    "title": "On render",
+    "page": "Confetti",
+    "section": "motion",
+    "path": "/motion/confetti#on-render"
+  },
+  {
     "title": "Behaviors",
     "page": "Confetti",
     "section": "motion",
@@ -7528,6 +7678,12 @@
     "page": "Magnetic",
     "section": "motion",
     "path": "/motion/magnetic#default"
+  },
+  {
+    "title": "Spring",
+    "page": "Magnetic",
+    "section": "motion",
+    "path": "/motion/magnetic#spring"
   },
   {
     "title": "Behaviors",
@@ -7788,6 +7944,12 @@
     "path": "/motion/swipe-cards#default"
   },
   {
+    "title": "Recording a decision",
+    "page": "Swipe Cards",
+    "section": "motion",
+    "path": "/motion/swipe-cards#recording-a-decision"
+  },
+  {
     "title": "Behaviors",
     "page": "Swipe Cards",
     "section": "motion",
@@ -7986,6 +8148,12 @@
     "path": "/blocks/chat#chat-title"
   },
   {
+    "title": "Recipes",
+    "page": "Chat",
+    "section": "blocks",
+    "path": "/blocks/chat#recipes"
+  },
+  {
     "title": "Styling",
     "page": "Chat",
     "section": "blocks",
@@ -8034,6 +8202,12 @@
     "path": "/blocks/data-index#default"
   },
   {
+    "title": "Recipes",
+    "page": "Data index",
+    "section": "blocks",
+    "path": "/blocks/data-index#recipes"
+  },
+  {
     "title": "Styling",
     "page": "Data index",
     "section": "blocks",
@@ -8064,6 +8238,12 @@
     "path": "/blocks/destructive-panel#destructive-panel-title"
   },
   {
+    "title": "Recipes",
+    "page": "Destructive panel",
+    "section": "blocks",
+    "path": "/blocks/destructive-panel#recipes"
+  },
+  {
     "title": "Styling",
     "page": "Destructive panel",
     "section": "blocks",
@@ -8086,6 +8266,12 @@
     "page": "Page header",
     "section": "blocks",
     "path": "/blocks/page-header#default"
+  },
+  {
+    "title": "Recipes",
+    "page": "Page header",
+    "section": "blocks",
+    "path": "/blocks/page-header#recipes"
   },
   {
     "title": "Styling",
@@ -8146,6 +8332,12 @@
     "page": "Section card",
     "section": "blocks",
     "path": "/blocks/section-card#default"
+  },
+  {
+    "title": "Recipes",
+    "page": "Section card",
+    "section": "blocks",
+    "path": "/blocks/section-card#recipes"
   },
   {
     "title": "Styling",
@@ -8724,6 +8916,12 @@
     "path": "/libraries/motion#policy"
   },
   {
+    "title": "What the check catches",
+    "page": "Motion",
+    "section": "libraries",
+    "path": "/libraries/motion#check"
+  },
+  {
     "title": "Tokens",
     "page": "Motion",
     "section": "libraries",
@@ -8842,6 +9040,12 @@
     "page": "Agent",
     "section": "libraries",
     "path": "/libraries/agent#a2ui"
+  },
+  {
+    "title": "MCP Apps",
+    "page": "Agent",
+    "section": "libraries",
+    "path": "/libraries/agent#mcp-apps"
   },
   {
     "title": "What's in the gem",

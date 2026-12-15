@@ -71,6 +71,41 @@ this (see `references/blocks.md`).
 - Grouped controls in ONE Tab stop: Toolbar; visually fused
   buttons: ButtonGroup.
 
+## Chat and agent replies
+
+- The message form: Composer (a growing field; the server turns
+  Send into Stop while a reply runs). It is a form of its own,
+  never a field inside another form.
+- One turn: Message (author, avatar, content) holding a Bubble
+  (aligned to its sender); MessageScroller keeps the newest turn in
+  view.
+- The reply's text: Markdown (rendered safely, a reply still
+  streaming included); a claim's source: Citation in the sentence
+  and Sources under the reply.
+- The steps an agent took (tool calls, searches, a reasoning
+  summary): Trace, one line per step.
+- Files sent with a message: Attachment; code in a reply:
+  CodeBlock.
+
+## Suggestions while typing
+
+- The text itself is the value and the suggestions only help
+  type it (a search box, a city): Autocomplete.
+- The value must be one of the options (an assignee, a country):
+  Combobox.
+
+## Motion and islands
+
+- Motion (the poetry-motion gem) decorates content that already
+  reads: the server renders every effect's finished state, so pick
+  an effect only when its movement says something (a figure that
+  changed, a list that reordered) and never to carry information
+  alone.
+- State that lives on the client and changes many times a second
+  (an editor, a map, a canvas) is an island (the poetry-island
+  gem, `poetry_island`); everything else stays a component with a
+  Stimulus behavior.
+
 ## When two still fit
 
 Prefer the narrower component (Stat over a hand-built Card;

@@ -627,7 +627,7 @@
         {
           "name": "REJECTIONS",
           "value": "Object.freeze({",
-          "docstring": "The rejection codes, react-dropzone's spelling, so a port's rulebook\nmaps them one to one."
+          "docstring": "The rejection codes, spelled as the common upload rulebooks spell them,\nso a port maps them one to one."
         }
       ]
     },

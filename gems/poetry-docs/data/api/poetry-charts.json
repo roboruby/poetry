@@ -7745,7 +7745,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/radial_bar_chart/component.rb",
-          "line": 135
+          "line": 136
         },
         {
           "name": "config",
@@ -7881,7 +7881,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/radial_bar_chart/component.rb",
-          "line": 144
+          "line": 145
         },
         {
           "name": "margin",
@@ -7905,7 +7905,7 @@
           "scope": "instance",
           "group": "Options",
           "signature": "",
-          "docstring": "The angle-axis maximum: nil = the largest single value, so the largest ring closes the full sweep EXACTLY (nicing it would leave a notch); stacked gauges pass the stack total when the segments should fill the span.\n\nConstructor option `max_value:`.",
+          "docstring": "The angle-axis maximum: nil = the largest single value, so the largest ring closes the full sweep EXACTLY (nicing it would leave a notch); stacked gauges pass the stack total when the segments should fill the span. A value over it stops at the end of the span (a half gauge never draws a whole ring).\n\nConstructor option `max_value:`.",
           "params": [],
           "return": {
             "types": [
@@ -7966,7 +7966,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/radial_bar_chart/component.rb",
-          "line": 126
+          "line": 127
         },
         {
           "name": "radial_bars",
@@ -7983,7 +7983,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/radial_bar_chart/component.rb",
-          "line": 114
+          "line": 115
         },
         {
           "name": "start_angle",
@@ -8017,7 +8017,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/radial_bar_chart/component.rb",
-          "line": 151
+          "line": 152
         },
         {
           "name": "width",
@@ -8051,7 +8051,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/radial_bar_chart/component.rb",
-          "line": 135
+          "line": 136
         },
         {
           "name": "with_legend",
@@ -8068,7 +8068,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/radial_bar_chart/component.rb",
-          "line": 144
+          "line": 145
         },
         {
           "name": "with_polar_grid",
@@ -8085,7 +8085,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/radial_bar_chart/component.rb",
-          "line": 126
+          "line": 127
         },
         {
           "name": "with_radial_bar",
@@ -8102,7 +8102,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/radial_bar_chart/component.rb",
-          "line": 114
+          "line": 115
         },
         {
           "name": "with_tooltip",
@@ -8119,7 +8119,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/radial_bar_chart/component.rb",
-          "line": 151
+          "line": 152
         }
       ],
       "constants": [
@@ -8188,7 +8188,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/radial_bar_chart/component.rb",
-          "line": 255
+          "line": 256
         },
         {
           "name": "index",
@@ -8205,7 +8205,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/radial_bar_chart/component.rb",
-          "line": 255
+          "line": 256
         },
         {
           "name": "name",
@@ -8222,7 +8222,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/radial_bar_chart/component.rb",
-          "line": 255
+          "line": 256
         },
         {
           "name": "path",
@@ -8239,7 +8239,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/radial_bar_chart/component.rb",
-          "line": 255
+          "line": 256
         },
         {
           "name": "ring_inner",
@@ -8256,7 +8256,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/radial_bar_chart/component.rb",
-          "line": 255
+          "line": 256
         },
         {
           "name": "ring_outer",
@@ -8273,7 +8273,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/radial_bar_chart/component.rb",
-          "line": 255
+          "line": 256
         },
         {
           "name": "seg_end",
@@ -8290,7 +8290,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/radial_bar_chart/component.rb",
-          "line": 255
+          "line": 256
         },
         {
           "name": "seg_start",
@@ -8307,7 +8307,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/radial_bar_chart/component.rb",
-          "line": 255
+          "line": 256
         },
         {
           "name": "value",
@@ -8324,7 +8324,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/radial_bar_chart/component.rb",
-          "line": 255
+          "line": 256
         }
       ],
       "constants": []
@@ -8564,7 +8564,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/scatter_chart/component.rb",
-          "line": 131
+          "line": 133
         },
         {
           "name": "height",
@@ -8632,7 +8632,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/scatter_chart/component.rb",
-          "line": 138
+          "line": 140
         },
         {
           "name": "margin",
@@ -8683,7 +8683,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/scatter_chart/component.rb",
-          "line": 145
+          "line": 147
         },
         {
           "name": "width",
@@ -8717,7 +8717,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/scatter_chart/component.rb",
-          "line": 131
+          "line": 133
         },
         {
           "name": "with_legend",
@@ -8734,7 +8734,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/scatter_chart/component.rb",
-          "line": 138
+          "line": 140
         },
         {
           "name": "with_scatter",
@@ -8768,14 +8768,14 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/scatter_chart/component.rb",
-          "line": 145
+          "line": 147
         },
         {
           "name": "with_x_axis",
           "scope": "instance",
           "group": "Slots",
           "signature": "",
-          "docstring": "The numeric x axis: data_key: names the row key to plot; name: labels its tooltip row.\n\nSlot writer for the `x_axis` slot.",
+          "docstring": "Required. The numeric x axis: data_key: names the row key to plot; name: labels its tooltip row. A scatter chart without both axes raises ArgumentError.\n\nSlot writer for the `x_axis` slot.",
           "params": [],
           "return": {
             "types": [
@@ -8792,7 +8792,7 @@
           "scope": "instance",
           "group": "Slots",
           "signature": "",
-          "docstring": "The numeric y axis: data_key: names the row key to plot; name: labels its tooltip row.\n\nSlot writer for the `y_axis` slot.",
+          "docstring": "Required. The numeric y axis: data_key: names the row key to plot; name: labels its tooltip row. A scatter chart without both axes raises ArgumentError.\n\nSlot writer for the `y_axis` slot.",
           "params": [],
           "return": {
             "types": [
@@ -8802,7 +8802,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/scatter_chart/component.rb",
-          "line": 116
+          "line": 117
         },
         {
           "name": "with_z_axis",
@@ -8819,14 +8819,14 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/scatter_chart/component.rb",
-          "line": 123
+          "line": 125
         },
         {
           "name": "x_axis",
           "scope": "instance",
           "group": "Slots",
           "signature": "",
-          "docstring": "The numeric x axis: data_key: names the row key to plot; name: labels its tooltip row.\n\nSlot: the rendered `x_axis` content.",
+          "docstring": "Required. The numeric x axis: data_key: names the row key to plot; name: labels its tooltip row. A scatter chart without both axes raises ArgumentError.\n\nSlot: the rendered `x_axis` content.",
           "params": [],
           "return": {
             "types": [
@@ -8843,7 +8843,7 @@
           "scope": "instance",
           "group": "Slots",
           "signature": "",
-          "docstring": "The numeric y axis: data_key: names the row key to plot; name: labels its tooltip row.\n\nSlot: the rendered `y_axis` content.",
+          "docstring": "Required. The numeric y axis: data_key: names the row key to plot; name: labels its tooltip row. A scatter chart without both axes raises ArgumentError.\n\nSlot: the rendered `y_axis` content.",
           "params": [],
           "return": {
             "types": [
@@ -8853,7 +8853,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/scatter_chart/component.rb",
-          "line": 116
+          "line": 117
         },
         {
           "name": "z_axis",
@@ -8870,7 +8870,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/scatter_chart/component.rb",
-          "line": 123
+          "line": 125
         }
       ],
       "constants": [
@@ -9013,7 +9013,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/scatter_chart/component.rb",
-          "line": 314
+          "line": 316
         },
         {
           "name": "cy",
@@ -9030,7 +9030,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/scatter_chart/component.rb",
-          "line": 314
+          "line": 316
         },
         {
           "name": "index",
@@ -9047,7 +9047,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/scatter_chart/component.rb",
-          "line": 314
+          "line": 316
         },
         {
           "name": "key",
@@ -9064,7 +9064,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/scatter_chart/component.rb",
-          "line": 314
+          "line": 316
         },
         {
           "name": "r",
@@ -9081,7 +9081,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/scatter_chart/component.rb",
-          "line": 314
+          "line": 316
         },
         {
           "name": "row",
@@ -9098,7 +9098,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/charts/scatter_chart/component.rb",
-          "line": 314
+          "line": 316
         }
       ],
       "constants": []

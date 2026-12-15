@@ -257,6 +257,8 @@ Slots: sources (One source: its title (positional), href: (its address - the tit
 
 ## trace (`poetry_trace`)
 
+The steps an assistant takes in a turn, one line each, with tool output or reasoning under a disclosure.
+
 Class: Poetry::Ui::Trace::Component - BEM block `poetry-ui-trace`.
 Slot REQUIRED: with_step (at least one step (with_step(title, ...))) - a call without it raises.
 Slots: steps (One step: the title (positional), optional icon:, description:, status: (:running, :error, :pending), href: (a link), and open: for a step with detail - the detail is the block, which makes the step a disclosure.; many; with_step yields NOTHING to the block - no |param|, write content directly).

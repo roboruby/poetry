@@ -121,8 +121,8 @@ Class: Poetry::Ui::Calendar::Component - BEM block `poetry-ui-calendar`.
 - WIRING hidden_input: `poetry--core--calendar` targets input
 - WIRING selection: `poetry--core--calendar` targets selection
 - RULE: name: makes it a form control (the chosen date posts as an ISO string in a hidden input; range mode posts name[start] + name[end]).
-- RULE: month:/selected:/today accept a Date or an ISO string; min:/max: bound the selectable range.
-- RULE: mode: :range selects a span - selected: takes a Date..Date Range, [start, end], or {start:, end:}; the second click completes, click-before-start swaps, re-click clears.
+- RULE: month:/selected:/min:/max:/today: accept a Date, Time, DateTime or ISO string (nil or blank is no date); min:/max: bound the selectable range.
+- RULE: mode: :range selects a span - selected: takes a Range (an exclusive Date...Date ends the day before), [start, end], or {start:, end:}; the second click completes, click-before-start swaps, re-click clears.
 - RULE: The grid is server-rendered - it shows a valid month with no JS; the controller adds navigation + selection.
 - RULE: For a text-field + popover, use DatePicker (it composes this) - a bare Calendar is the always-visible grid.
 - RULE: caption_layout: :dropdown swaps the month label for month + year selects (jump navigation); the year list derives from min:/max: when both are set, else ten years around the initial month.
@@ -283,7 +283,7 @@ Class: Poetry::Ui::DatePicker::Component - BEM block `poetry-ui-date_picker`.
 - WIRING label: `poetry--core--date-picker` targets label
 - WIRING input: `poetry--core--date-picker` actions inputChanged on input, inputKeydown on keydown; targets input
 - RULE: name: is REQUIRED - the chosen date posts as an ISO string (the Calendar's hidden input).
-- RULE: value: preselects a date (a Date or ISO string) - the trigger shows it formatted, no JS needed.
+- RULE: value: preselects a date (a Date, Time, DateTime or ISO string; in range mode a Range, a pair or {start:, end:}, as Calendar's selected: takes) - the trigger shows it formatted, no JS needed.
 - RULE: min:/max: bound the selectable range; the label + placeholder are the trigger's text.
 - RULE: today:, heading_level:, fixed_weeks:, weekday_format: and outside_days: forward to the Calendar as they are (today: pins the marked day; without it the browser's local date is marked).
 - RULE: key:/id: forwards to the composed Popover - a keyed DatePicker renders cache-stable popover ids.
@@ -348,6 +348,8 @@ Class: Poetry::Ui::Field::Component - BEM block `poetry-ui-field`.
 
 ## field_group (`poetry_field_group`)
 
+Stacks fields, fieldsets, and separators with the theme's spacing.
+
 Class: Poetry::Ui::FieldGroup::Component - BEM block `poetry-ui-field_group`.
 - `variant:` (symbol) - one of default|choices, default "default", required - :choices packs a run of horizontal checkbox/switch fields tighter.
 - PART `field-group` - The stacking container - fields, fieldsets, and separators render as direct children; also the @container responsive fields measure against
@@ -357,6 +359,8 @@ Class: Poetry::Ui::FieldGroup::Component - BEM block `poetry-ui-field_group`.
 
 ## field_separator (`poetry_field_separator`)
 
+A rule between stacked fields, with an optional caption on it.
+
 Class: Poetry::Ui::FieldSeparator::Component - BEM block `poetry-ui-field_separator`.
 - PART `field-separator` - The divider row - a decorative Separator drawn across it | states: data-content=true|false (always - whether the inline caption renders)
 - PART `field-separator-content` - The inline caption span (block content) - sits on the line, backed by the page background
@@ -364,6 +368,8 @@ Class: Poetry::Ui::FieldSeparator::Component - BEM block `poetry-ui-field_separa
 - RULE: Pass a block for the inline caption form ("Or continue with") - the caption sits on the line, backed by the page background.
 
 ## fieldset (`poetry_fieldset`)
+
+A named group of related fields, in a real fieldset and legend.
 
 Class: Poetry::Ui::Fieldset::Component - BEM block `poetry-ui-fieldset`.
 - `hint:` (string) - Muted description under the legend; per-field hints stay on the fields.

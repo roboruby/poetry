@@ -630,7 +630,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/ui.rb",
-          "line": 267
+          "line": 280
         },
         {
           "name": "block_components",
@@ -657,7 +657,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/ui.rb",
-          "line": 394
+          "line": 407
         },
         {
           "name": "charts_registry",
@@ -669,7 +669,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/ui.rb",
-          "line": 222
+          "line": 235
         },
         {
           "name": "committed_charts_registry",
@@ -681,7 +681,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/ui.rb",
-          "line": 300
+          "line": 313
         },
         {
           "name": "committed_island_registry",
@@ -693,7 +693,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/ui.rb",
-          "line": 320
+          "line": 333
         },
         {
           "name": "committed_motion_registry",
@@ -705,7 +705,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/ui.rb",
-          "line": 310
+          "line": 323
         },
         {
           "name": "helper_names",
@@ -741,7 +741,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/ui.rb",
-          "line": 244
+          "line": 257
         },
         {
           "name": "motion_registry",
@@ -753,7 +753,24 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/ui.rb",
-          "line": 233
+          "line": 246
+        },
+        {
+          "name": "other_registries",
+          "scope": "class",
+          "group": null,
+          "signature": "other_registries",
+          "docstring": "Every other registry a booted host publishes, as committed:\npoetry-charts', poetry-motion's and poetry-island's, and any\nengine's on the DSL - the registries the AGENTS.md section counts\nbeside this gem's. The app's own stays out: its components come\nfrom the scan of its sources ({host_registry}). The llms text a\nhost serves and poetry:agent_rules write lists their components\nafter this gem's.",
+          "params": [],
+          "return": {
+            "types": [
+              "Array<Poetry::Core::Registry::Committed>"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/ui.rb",
+          "line": 229
         },
         {
           "name": "recipe_items",
@@ -797,7 +814,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/ui.rb",
-          "line": 368
+          "line": 381
         },
         {
           "name": "registry_descriptions",
@@ -829,7 +846,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/ui.rb",
-          "line": 352
+          "line": 365
         },
         {
           "name": "registry_items",
@@ -3523,7 +3540,7 @@
       "path": "Poetry::Ui::Badge::Component",
       "type": "class",
       "superclass": "Poetry::Core::Component",
-      "docstring": "A small status pill. Variants carry semantic intent: the solid\nset (default/secondary/destructive/outline/ghost/link) for labels\nand emphasis, plus the soft status trio (success/warning/info) -\nthe muted color-coded pills record-status columns need.\n\nBadges are non-interactive; the one interactive form is href:,\nwhich renders the pill as a real link.\n\n**Anatomy** (`data-slot` parts):\n\n- `badge` - The status pill itself (a <span>; a real <a> when href: is given) - the whole component is this one element",
+      "docstring": "A small status pill. Variants carry semantic intent: default,\nsecondary, outline, ghost and link for labels and emphasis, and\nthe soft status set (destructive/success/warning/info) - the\nmuted color-coded pills record-status columns need, drawn as a\ntint with darkened text in every theme.\n\nBadges are non-interactive; the one interactive form is href:,\nwhich renders the pill as a real link.\n\n**Anatomy** (`data-slot` parts):\n\n- `badge` - The status pill itself (a <span>; a real <a> when href: is given) - the whole component is this one element",
       "examples": [
         {
           "title": "A soft status pill",
@@ -3547,7 +3564,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/badge/component.rb",
-          "line": 40
+          "line": 41
         },
         {
           "name": "root_attributes",
@@ -3559,14 +3576,14 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/ui/badge/component.rb",
-          "line": 64
+          "line": 65
         },
         {
           "name": "variant",
           "scope": "instance",
           "group": "Style axes",
           "signature": "",
-          "docstring": "The intent axis; success/warning/info are the soft record-status treatments.\n\nStyle axis `variant:`.",
+          "docstring": "The intent axis; destructive, success, warning and info are the soft status treatments.\n\nStyle axis `variant:`.",
           "params": [],
           "return": {
             "types": [
@@ -3576,7 +3593,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/badge/component.rb",
-          "line": 37
+          "line": 38
         }
       ],
       "constants": [
@@ -4542,7 +4559,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/calendar/component.rb",
-          "line": 143
+          "line": 145
         },
         {
           "name": "fixed_weeks",
@@ -4559,7 +4576,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/calendar/component.rb",
-          "line": 148
+          "line": 150
         },
         {
           "name": "heading_level",
@@ -4576,7 +4593,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/calendar/component.rb",
-          "line": 159
+          "line": 161
         },
         {
           "name": "mode",
@@ -4593,7 +4610,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/calendar/component.rb",
-          "line": 138
+          "line": 140
         },
         {
           "name": "name",
@@ -4610,7 +4627,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/calendar/component.rb",
-          "line": 135
+          "line": 137
         },
         {
           "name": "outside_days",
@@ -4627,7 +4644,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/calendar/component.rb",
-          "line": 155
+          "line": 157
         },
         {
           "name": "root_attributes",
@@ -4639,7 +4656,7 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/ui/calendar/component.rb",
-          "line": 378
+          "line": 382
         },
         {
           "name": "week_numbers",
@@ -4656,7 +4673,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/calendar/component.rb",
-          "line": 146
+          "line": 148
         },
         {
           "name": "week_start",
@@ -4673,7 +4690,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/calendar/component.rb",
-          "line": 141
+          "line": 143
         },
         {
           "name": "weekday_format",
@@ -4690,13 +4707,13 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/calendar/component.rb",
-          "line": 151
+          "line": 153
         }
       ],
       "constants": [
         {
           "name": "AGENT_RULES",
-          "value": "[\n  \"name: makes it a form control (the chosen date posts as an ISO string in a hidden input; \" \\\n  \"range mode posts name[start] + name[end]).\",\n  \"month:/selected:/today accept a Date or an ISO stri",
+          "value": "[\n  \"name: makes it a form control (the chosen date posts as an ISO string in a hidden input; \" \\\n  \"range mode posts name[start] + name[end]).\",\n  \"month:/selected:/min:/max:/today: accept a Date, Ti",
           "docstring": "Projected into the registry, llms.txt, and the agent surface."
         },
         {
@@ -6590,7 +6607,7 @@
       "path": "Poetry::Ui::CodeBlock::Component",
       "type": "class",
       "superclass": "Poetry::Core::Component",
-      "docstring": "A block of code on upstream's code-block anatomy (shadcn@4.23.0),\nhighlighted on the server: rouge when the host bundles it, the plain\nescaped text otherwise - the markup is identical either way. Every\nsource line renders as its own line part, so line numbers (CSS\ncounters, never in copied text), highlighted lines and diff lines\nare per-line variants the theme tints. An optional header carries a\ntitle and actions; without one the copy button floats in the corner,\nshown on hover or focus.\n\n**Anatomy** (`data-slot` parts):\n\n- `code-block` - Root - the panel (cn-code-block plus its variant)\n- `code-block-header` - The header row - the title, then the actions (rendered with a title)\n- `code-block-title` - The header's title (with_title)\n- `code-block-actions` - The actions - in the header row, or floating in the corner without one\n- `code-block-copy-button` - The copy button (copy:) - a ghost Button over the clipboard-text engine\n- `code-block-content` - The scroll container (a pre) - tabindex 0 + role region + its name (a scrollable region must be keyboard-reachable and named)\n- `code-block-code` - The code element - the token map reads the theme's seven --syntax-* vars; the copy affordance reads ITS textContent\n- `code-block-line` - One source line - the numbered row and the tint\n- `code-block-line-content` - The line's text\n- `code-block-footer` - The row below the code (with_footer)",
+      "docstring": "A block of code: a panel of line parts with an optional header,\nhighlighted on the server: rouge when the host bundles it, the plain\nescaped text otherwise - the markup is identical either way. Every\nsource line renders as its own line part, so line numbers (CSS\ncounters, never in copied text), highlighted lines and diff lines\nare per-line variants the theme tints. An optional header carries a\ntitle and actions; without one the copy button floats in the corner,\nshown on hover or focus.\n\n**Anatomy** (`data-slot` parts):\n\n- `code-block` - Root - the panel (cn-code-block plus its variant)\n- `code-block-header` - The header row - the title, then the actions (rendered with a title)\n- `code-block-title` - The header's title (with_title)\n- `code-block-actions` - The actions - in the header row, or floating in the corner without one\n- `code-block-copy-button` - The copy button (copy:) - a ghost Button over the clipboard-text engine\n- `code-block-content` - The scroll container (a pre) - tabindex 0 + role region + its name (a scrollable region must be keyboard-reachable and named)\n- `code-block-code` - The code element - the token map reads the theme's seven --syntax-* vars; the copy affordance reads ITS textContent\n- `code-block-line` - One source line - the numbered row and the tint\n- `code-block-line-content` - The line's text\n- `code-block-footer` - The row below the code (with_footer)",
       "examples": [
         {
           "title": "",
@@ -8429,7 +8446,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1819
+          "line": 1823
         },
         {
           "name": "poetry_alert",
@@ -8463,7 +8480,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1140
+          "line": 1144
         },
         {
           "name": "poetry_aspect_ratio",
@@ -8497,7 +8514,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1594
+          "line": 1598
         },
         {
           "name": "poetry_attachment_for",
@@ -8518,7 +8535,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1623
+          "line": 1627
         },
         {
           "name": "poetry_attachment_group",
@@ -8535,7 +8552,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1605
+          "line": 1609
         },
         {
           "name": "poetry_attachments_for",
@@ -8552,7 +8569,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1652
+          "line": 1656
         },
         {
           "name": "poetry_autocomplete",
@@ -8637,7 +8654,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1510
+          "line": 1514
         },
         {
           "name": "poetry_bubble_group",
@@ -8654,7 +8671,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1523
+          "line": 1527
         },
         {
           "name": "poetry_button",
@@ -8790,7 +8807,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1338
+          "line": 1342
         },
         {
           "name": "poetry_checkbox_group",
@@ -8811,7 +8828,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1364
+          "line": 1368
         },
         {
           "name": "poetry_checkbox_group_all",
@@ -8828,7 +8845,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1379
+          "line": 1383
         },
         {
           "name": "poetry_checkbox_group_item",
@@ -8845,7 +8862,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1389
+          "line": 1393
         },
         {
           "name": "poetry_citation",
@@ -8879,7 +8896,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1403
+          "line": 1407
         },
         {
           "name": "poetry_code_block",
@@ -8900,7 +8917,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1421
+          "line": 1425
         },
         {
           "name": "poetry_collapsible",
@@ -8917,7 +8934,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1806
+          "line": 1810
         },
         {
           "name": "poetry_color_scheme_script",
@@ -8934,7 +8951,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 2015
+          "line": 2019
         },
         {
           "name": "poetry_combobox",
@@ -8951,7 +8968,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1923
+          "line": 1927
         },
         {
           "name": "poetry_command",
@@ -8968,7 +8985,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1949
+          "line": 1953
         },
         {
           "name": "poetry_command_dialog",
@@ -8985,7 +9002,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1962
+          "line": 1966
         },
         {
           "name": "poetry_composer",
@@ -9002,7 +9019,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1711
+          "line": 1715
         },
         {
           "name": "poetry_composer_action",
@@ -9023,7 +9040,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1728
+          "line": 1732
         },
         {
           "name": "poetry_composer_menu_options",
@@ -9044,7 +9061,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1765
+          "line": 1769
         },
         {
           "name": "poetry_composer_prompt",
@@ -9061,7 +9078,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1744
+          "line": 1748
         },
         {
           "name": "poetry_context_menu",
@@ -9078,7 +9095,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1936
+          "line": 1940
         },
         {
           "name": "poetry_data_table",
@@ -9112,7 +9129,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1205
+          "line": 1209
         },
         {
           "name": "poetry_date_picker",
@@ -9146,7 +9163,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1229
+          "line": 1233
         },
         {
           "name": "poetry_deferred",
@@ -9180,7 +9197,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1112
+          "line": 1116
         },
         {
           "name": "poetry_drawer",
@@ -9214,7 +9231,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1893
+          "line": 1897
         },
         {
           "name": "poetry_empty",
@@ -9248,7 +9265,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1290
+          "line": 1294
         },
         {
           "name": "poetry_field_group",
@@ -9265,7 +9282,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1318
+          "line": 1322
         },
         {
           "name": "poetry_field_separator",
@@ -9282,7 +9299,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1328
+          "line": 1332
         },
         {
           "name": "poetry_fieldset",
@@ -9299,7 +9316,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1302
+          "line": 1306
         },
         {
           "name": "poetry_file_input",
@@ -9333,7 +9350,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1880
+          "line": 1884
         },
         {
           "name": "poetry_icon",
@@ -9367,7 +9384,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1994
+          "line": 1998
         },
         {
           "name": "poetry_input",
@@ -9384,7 +9401,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1150
+          "line": 1154
         },
         {
           "name": "poetry_input_group",
@@ -9503,7 +9520,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1172
+          "line": 1176
         },
         {
           "name": "poetry_item",
@@ -9588,7 +9605,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1181
+          "line": 1185
         },
         {
           "name": "poetry_link",
@@ -9643,7 +9660,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1582
+          "line": 1586
         },
         {
           "name": "poetry_menubar",
@@ -9660,7 +9677,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1978
+          "line": 1982
         },
         {
           "name": "poetry_message",
@@ -9677,7 +9694,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1561
+          "line": 1565
         },
         {
           "name": "poetry_message_group",
@@ -9694,7 +9711,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1573
+          "line": 1577
         },
         {
           "name": "poetry_message_scroller",
@@ -9711,7 +9728,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1663
+          "line": 1667
         },
         {
           "name": "poetry_message_scroller_item",
@@ -9732,7 +9749,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1685
+          "line": 1689
         },
         {
           "name": "poetry_metadata_list",
@@ -9766,7 +9783,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1239
+          "line": 1243
         },
         {
           "name": "poetry_native_select",
@@ -9868,7 +9885,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1194
+          "line": 1198
         },
         {
           "name": "poetry_optimistic_form",
@@ -9919,7 +9936,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1832
+          "line": 1836
         },
         {
           "name": "poetry_progress",
@@ -9957,7 +9974,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1473
+          "line": 1477
         },
         {
           "name": "poetry_radio_group",
@@ -9974,7 +9991,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1490
+          "line": 1494
         },
         {
           "name": "poetry_resizable",
@@ -10025,7 +10042,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1249
+          "line": 1253
         },
         {
           "name": "poetry_select",
@@ -10042,7 +10059,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1908
+          "line": 1912
         },
         {
           "name": "poetry_sensitive_input",
@@ -10059,7 +10076,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1447
+          "line": 1451
         },
         {
           "name": "poetry_separator",
@@ -10093,7 +10110,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1125
+          "line": 1129
         },
         {
           "name": "poetry_sidebar",
@@ -10331,7 +10348,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1501
+          "line": 1505
         },
         {
           "name": "poetry_sources",
@@ -10416,7 +10433,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1458
+          "line": 1462
         },
         {
           "name": "poetry_table",
@@ -10467,7 +10484,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1262
+          "line": 1266
         },
         {
           "name": "poetry_textarea",
@@ -10484,7 +10501,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1162
+          "line": 1166
         },
         {
           "name": "poetry_time_field",
@@ -10501,7 +10518,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1217
+          "line": 1221
         },
         {
           "name": "poetry_timeline",
@@ -10535,7 +10552,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1777
+          "line": 1781
         },
         {
           "name": "poetry_toast_trigger",
@@ -10569,7 +10586,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1793
+          "line": 1797
         },
         {
           "name": "poetry_toggle",
@@ -10586,7 +10603,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1535
+          "line": 1539
         },
         {
           "name": "poetry_toggle_group",
@@ -10603,7 +10620,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1548
+          "line": 1552
         },
         {
           "name": "poetry_toolbar",
@@ -10637,7 +10654,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1846
+          "line": 1850
         },
         {
           "name": "poetry_tooltip_provider",
@@ -10654,7 +10671,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1861
+          "line": 1865
         },
         {
           "name": "poetry_trace",
@@ -10671,7 +10688,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1434
+          "line": 1438
         },
         {
           "name": "poetry_tree",
@@ -10688,7 +10705,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1277
+          "line": 1281
         },
         {
           "name": "poetry_typeset",
@@ -12494,7 +12511,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/date_picker/component.rb",
-          "line": 79
+          "line": 80
         },
         {
           "name": "fixed_weeks",
@@ -12511,7 +12528,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/date_picker/component.rb",
-          "line": 86
+          "line": 87
         },
         {
           "name": "heading_level",
@@ -12528,7 +12545,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/date_picker/component.rb",
-          "line": 83
+          "line": 84
         },
         {
           "name": "label",
@@ -12545,7 +12562,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/date_picker/component.rb",
-          "line": 73
+          "line": 74
         },
         {
           "name": "mode",
@@ -12562,7 +12579,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/date_picker/component.rb",
-          "line": 70
+          "line": 71
         },
         {
           "name": "name",
@@ -12579,7 +12596,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/date_picker/component.rb",
-          "line": 69
+          "line": 70
         },
         {
           "name": "outside_days",
@@ -12596,7 +12613,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/date_picker/component.rb",
-          "line": 93
+          "line": 94
         },
         {
           "name": "placeholder",
@@ -12613,7 +12630,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/date_picker/component.rb",
-          "line": 72
+          "line": 73
         },
         {
           "name": "root_attributes",
@@ -12625,7 +12642,7 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/ui/date_picker/component.rb",
-          "line": 170
+          "line": 171
         },
         {
           "name": "variant",
@@ -12642,7 +12659,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/date_picker/component.rb",
-          "line": 75
+          "line": 76
         },
         {
           "name": "weekday_format",
@@ -12659,13 +12676,13 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/date_picker/component.rb",
-          "line": 89
+          "line": 90
         }
       ],
       "constants": [
         {
           "name": "AGENT_RULES",
-          "value": "[\n  \"name: is REQUIRED - the chosen date posts as an ISO string (the Calendar's hidden input).\",\n  \"value: preselects a date (a Date or ISO string) - the trigger shows it formatted, no JS needed.\",\n  ",
+          "value": "[\n  \"name: is REQUIRED - the chosen date posts as an ISO string (the Calendar's hidden input).\",\n  \"value: preselects a date (a Date, Time, DateTime or ISO string; in range mode a Range, a pair \" \\\n  ",
           "docstring": "Projected into the registry, llms.txt, and the agent surface."
         },
         {
@@ -15926,7 +15943,7 @@
       "path": "Poetry::Ui::Icon::Component",
       "type": "class",
       "superclass": "Poetry::Core::Component",
-      "docstring": "The Icon component: template-less, rendering an icon's vendored,\npre-sanitized inner markup from the configured icon set\n(`config.icon_library`, Lucide by default via poetry-lucide;\noverride per render with `library:`).\n\nThe ARIA contract:\n- `label:` given  -> standalone/informative: role=\"img\" + aria-label\n- no `label:`     -> decorative: aria-hidden=\"true\" + focusable=\"false\"\n\n**Anatomy** (`data-slot` parts):\n\n- `icon` - The <svg> root itself - the vendored icon markup renders inside; ARIA (label: vs decorative) rides here",
+      "docstring": "The Icon component: template-less, rendering an icon's vendored,\npre-sanitized inner markup from the configured icon set\n(`Poetry::Core::Config.current.icon_library`, Lucide by default\nvia poetry-lucide; override per render with `library:`).\n\nThe ARIA contract:\n- `label:` given  -> standalone/informative: role=\"img\" + aria-label\n- no `label:`     -> decorative: aria-hidden=\"true\" + focusable=\"false\"\n\n**Anatomy** (`data-slot` parts):\n\n- `icon` - The <svg> root itself - the vendored icon markup renders inside; ARIA (label: vs decorative) rides here",
       "examples": [
         {
           "title": "A decorative icon inside a labeled control",
@@ -15957,7 +15974,7 @@
           "scope": "instance",
           "group": "Options",
           "signature": "",
-          "docstring": "Per-render icon set override (defaults to config.icon_library).\n\nConstructor option `library:`.",
+          "docstring": "Per-render icon set override, by its library key (:tabler, :phosphor_bold); defaults to Poetry::Core::Config.current.icon_library.\n\nConstructor option `library:`.",
           "params": [],
           "return": {
             "types": [
@@ -20217,7 +20234,7 @@
       "path": "Poetry::Ui::Prompt",
       "type": "module",
       "superclass": null,
-      "docstring": "The cold-start prompt: the first message for an assistant that has\nnone of poetry's surfaces in front of it yet - no AGENTS.md section,\nno skill, no MCP server (a hosted agent, a teammate's editor before\n`poetry:skill` ran). It verifies the install, routes to the surfaces\nthe install wrote, carries the usage rules every llms.txt prints and\nends on check-LAST. One text: `bin/rails poetry:prompt` prints it\n(pipe it to the clipboard) and the docs site's Installation page\nshows it.",
+      "docstring": "The cold-start prompt: the first message for an assistant that has\nnone of Poetry's surfaces in front of it yet - no AGENTS.md section,\nno skill, no MCP server (a hosted agent, a teammate's editor before\n`poetry:skill` ran). It verifies the install, routes to the surfaces\nthe install wrote, carries the usage rules every llms.txt prints and\nends on check-LAST. One text: `bin/rails poetry:prompt` prints it\n(pipe it to the clipboard) and the docs site's Installation page\nshows it.",
       "examples": [],
       "file": "lib/poetry/ui/prompt.rb",
       "methods": [
@@ -23334,7 +23351,7 @@
       "path": "Poetry::Ui::Stat::Component",
       "type": "class",
       "superclass": "Poetry::Core::Component",
-      "docstring": "One KPI: a muted label over a large tabular-nums value, with an\noptional sentiment-aware delta, supporting description, and a\nmedia slot for a trend visual. Reach for it on dashboards - one\nStat per metric, composed in a grid. Styling is utility-only:\ndata-slot names are the restyle seam.\n\n**Anatomy** (`data-slot` parts):\n\n- `stat` - The stat root - a label/value/delta/description column\n- `stat-label` - The muted metric name above the value\n- `stat-value` - The metric itself - large, semibold, tabular numerals\n- `stat-delta` - The change pill beside the value - arrow icon + delta text with an sr-only trend word\n- `stat-description` - Muted supporting copy under the value\n- `stat-media` - The trend-visual slot (sparkline, chart, glyph) below the text stack",
+      "docstring": "One KPI: a muted label over a large tabular-nums value, with an\noptional sentiment-aware delta, supporting description, and a\nmedia slot for a trend visual. Reach for it on dashboards - one\nStat per metric, a row of them composed as one bordered band (the\ndashboard block draws it). Styling is utility-only:\ndata-slot names are the restyle seam.\n\n**Anatomy** (`data-slot` parts):\n\n- `stat` - The stat root - a label/value/delta/description column\n- `stat-label` - The muted metric name above the value\n- `stat-value` - The metric itself - large, semibold, tabular numerals\n- `stat-delta` - The change pill beside the value - arrow icon + delta text with an sr-only trend word\n- `stat-description` - Muted supporting copy under the value\n- `stat-media` - The trend-visual slot (sparkline, chart, glyph) below the text stack",
       "examples": [
         {
           "title": "Revenue KPI with a delta",
@@ -23358,7 +23375,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/stat/component.rb",
-          "line": 49
+          "line": 50
         },
         {
           "name": "description",
@@ -23375,7 +23392,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/stat/component.rb",
-          "line": 45
+          "line": 46
         },
         {
           "name": "label",
@@ -23392,7 +23409,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/stat/component.rb",
-          "line": 48
+          "line": 49
         },
         {
           "name": "media",
@@ -23409,7 +23426,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/stat/component.rb",
-          "line": 46
+          "line": 47
         },
         {
           "name": "sentiment",
@@ -23426,7 +23443,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/stat/component.rb",
-          "line": 51
+          "line": 52
         },
         {
           "name": "trend",
@@ -23443,7 +23460,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/stat/component.rb",
-          "line": 50
+          "line": 51
         },
         {
           "name": "with_description",
@@ -23460,7 +23477,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/stat/component.rb",
-          "line": 45
+          "line": 46
         },
         {
           "name": "with_media",
@@ -23477,7 +23494,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/stat/component.rb",
-          "line": 46
+          "line": 47
         }
       ],
       "constants": [
@@ -28400,7 +28417,7 @@
           "scope": "instance",
           "group": "Slots",
           "signature": "",
-          "docstring": "The control slots: with_button (a real Button - tag: :a makes it a link), with_input (search/filter), with_toggle_group (a ToggleGroup whose items join the strip's Tab stop and arrows, in the strip's orientation), with_separator (role=separator, its orientation flips automatically).\n\nSlot collection: the rendered `items` set.",
+          "docstring": "The control slots: with_button (a real Button - tag: :a makes it a link), with_input (search/filter), with_toggle_group (a ToggleGroup whose items join the strip's Tab stop and arrows, in the strip's orientation), with_separator (role=separator, its orientation flips automatically; decorative: true keeps a purely visual line, hidden from assistive technology).\n\nSlot collection: the rendered `items` set.",
           "params": [],
           "return": {
             "types": [
@@ -28427,7 +28444,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/toolbar/component.rb",
-          "line": 102
+          "line": 103
         },
         {
           "name": "loop",
@@ -28444,7 +28461,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/toolbar/component.rb",
-          "line": 103
+          "line": 104
         },
         {
           "name": "orientation",
@@ -28461,7 +28478,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/toolbar/component.rb",
-          "line": 99
+          "line": 100
         },
         {
           "name": "root_attributes",
@@ -28473,14 +28490,14 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/ui/toolbar/component.rb",
-          "line": 134
+          "line": 135
         },
         {
           "name": "with_button",
           "scope": "instance",
           "group": "Slots",
           "signature": "",
-          "docstring": "The control slots: with_button (a real Button - tag: :a makes it a link), with_input (search/filter), with_toggle_group (a ToggleGroup whose items join the strip's Tab stop and arrows, in the strip's orientation), with_separator (role=separator, its orientation flips automatically).\n\nSlot writer for the `items` slot (repeatable).",
+          "docstring": "The control slots: with_button (a real Button - tag: :a makes it a link), with_input (search/filter), with_toggle_group (a ToggleGroup whose items join the strip's Tab stop and arrows, in the strip's orientation), with_separator (role=separator, its orientation flips automatically; decorative: true keeps a purely visual line, hidden from assistive technology).\n\nSlot writer for the `items` slot (repeatable).",
           "params": [],
           "return": {
             "types": [
@@ -28497,7 +28514,7 @@
           "scope": "instance",
           "group": "Slots",
           "signature": "",
-          "docstring": "The control slots: with_button (a real Button - tag: :a makes it a link), with_input (search/filter), with_toggle_group (a ToggleGroup whose items join the strip's Tab stop and arrows, in the strip's orientation), with_separator (role=separator, its orientation flips automatically).\n\nSlot writer for the `items` slot (repeatable).",
+          "docstring": "The control slots: with_button (a real Button - tag: :a makes it a link), with_input (search/filter), with_toggle_group (a ToggleGroup whose items join the strip's Tab stop and arrows, in the strip's orientation), with_separator (role=separator, its orientation flips automatically; decorative: true keeps a purely visual line, hidden from assistive technology).\n\nSlot writer for the `items` slot (repeatable).",
           "params": [],
           "return": {
             "types": [
@@ -28514,7 +28531,7 @@
           "scope": "instance",
           "group": "Slots",
           "signature": "",
-          "docstring": "The control slots: with_button (a real Button - tag: :a makes it a link), with_input (search/filter), with_toggle_group (a ToggleGroup whose items join the strip's Tab stop and arrows, in the strip's orientation), with_separator (role=separator, its orientation flips automatically).\n\nSlot writer for the `items` slot (repeatable).",
+          "docstring": "The control slots: with_button (a real Button - tag: :a makes it a link), with_input (search/filter), with_toggle_group (a ToggleGroup whose items join the strip's Tab stop and arrows, in the strip's orientation), with_separator (role=separator, its orientation flips automatically; decorative: true keeps a purely visual line, hidden from assistive technology).\n\nSlot writer for the `items` slot (repeatable).",
           "params": [],
           "return": {
             "types": [
@@ -28531,7 +28548,7 @@
           "scope": "instance",
           "group": "Slots",
           "signature": "",
-          "docstring": "The control slots: with_button (a real Button - tag: :a makes it a link), with_input (search/filter), with_toggle_group (a ToggleGroup whose items join the strip's Tab stop and arrows, in the strip's orientation), with_separator (role=separator, its orientation flips automatically).\n\nSlot writer for the `items` slot (repeatable).",
+          "docstring": "The control slots: with_button (a real Button - tag: :a makes it a link), with_input (search/filter), with_toggle_group (a ToggleGroup whose items join the strip's Tab stop and arrows, in the strip's orientation), with_separator (role=separator, its orientation flips automatically; decorative: true keeps a purely visual line, hidden from assistive technology).\n\nSlot writer for the `items` slot (repeatable).",
           "params": [],
           "return": {
             "types": [
@@ -28783,7 +28800,7 @@
       "path": "Poetry::Ui::Trace::Component",
       "type": "class",
       "superclass": "Poetry::Core::Component",
-      "docstring": "The shape every agent step takes (shadcn@4.23.0's Trace): a column\nof lines - an icon, a title, a muted description - where a step with\ndetail becomes a disclosure that reveals it (tool output, a\nreasoning summary, a plan's sub-steps). A step's status: tints it:\n:running shimmers the title (off under reduced motion), :error turns\nit destructive, :pending dims its icon. The title carries the words\n(\"Running\", \"Ran\", \"Failed to run\") - status: is the look, not the\nannouncement.\n\n**Anatomy** (`data-slot` parts):\n\n- `trace` - The column of steps\n- `trace-line` - One step's row - its icon, title and description\n- `trace-icon` - The step's glyph, and the disclosure's chevron (aria-hidden)\n- `trace-title` - The step's words - shimmers while running\n- `trace-description` - The muted trailing note - a duration, a count\n- `trace-collapsible` - A step with detail - the state controller's root\n- `trace-collapsible-trigger` - The disclosure button around the step's line - mirrors aria-expanded\n- `trace-collapsible-content` - The detail panel - its height animates over the measured --collapsible-panel-height\n- `trace-collapsible-content-inner` - The detail itself - indented on the theme's rail",
+      "docstring": "The shape every agent step takes: a column\nof lines - an icon, a title, a muted description - where a step with\ndetail becomes a disclosure that reveals it (tool output, a\nreasoning summary, a plan's sub-steps). A step's status: tints it:\n:running shimmers the title (off under reduced motion), :error turns\nit destructive, :pending dims its icon. The title carries the words\n(\"Running\", \"Ran\", \"Failed to run\") - status: is the look, not the\nannouncement.\n\n**Anatomy** (`data-slot` parts):\n\n- `trace` - The column of steps\n- `trace-line` - One step's row - its icon, title and description\n- `trace-icon` - The step's glyph, and the disclosure's chevron (aria-hidden)\n- `trace-title` - The step's words - shimmers while running\n- `trace-description` - The muted trailing note - a duration, a count\n- `trace-collapsible` - A step with detail - the state controller's root\n- `trace-collapsible-trigger` - The disclosure button around the step's line - mirrors aria-expanded\n- `trace-collapsible-content` - The detail panel - its height animates over the measured --collapsible-panel-height\n- `trace-collapsible-content-inner` - The detail itself - indented on the theme's rail",
       "examples": [
         {
           "title": "",
