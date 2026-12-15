@@ -86,8 +86,8 @@ CODE
     <h1 class="text-4xl font-semibold tracking-tight">Charts</h1>
     <p class="max-w-2xl text-lg text-muted-foreground">
       poetry-charts computes every chart in Ruby on the server and ships the
-      finished SVG in the initial HTML. There is no client chart engine to
-      load: the geometry pipeline runs in Ruby, and the browser only adds
+      finished SVG in the initial HTML. The browser needs no chart engine to
+      draw a chart: the geometry pipeline runs in Ruby, and the browser adds
       interactivity on top of coordinates the server already embedded.
     </p>
   </header>
@@ -111,8 +111,12 @@ CODE
         <%= link_to "composed", chart_path("composed") %>, plus the
         <%= link_to "adapter mount", chart_path("adapter") %> for
         bring-your-own engines. A small Stimulus layer supplies the tooltip,
-        legend, and hover states by reading server-embedded coordinates, so
-        no chart math runs in the browser.
+        legend, and hover states by reading server-embedded coordinates.
+        Two opt-ins lay a chart out again in the browser, with a geometry
+        kernel proven byte-equal to the Ruby engine: <code>live: true</code>
+        for data that changes without a round trip, and
+        <code>fit: true</code> for a chart drawn at its frame's measured
+        size.
       </p>
     <% end %>
   </section>
@@ -133,8 +137,9 @@ CODE
         build and registers the controllers. Wiring by hand is two steps:
         the engine merges the <code>@poetry/charts</code> importmap pins
         automatically, so you register the controllers in your Stimulus
-        entrypoint and import the motion stylesheet in your CSS build. Skip
-        the stylesheet and charts render static.
+        entrypoint and import the chart stylesheet
+        (<code>poetry-charts.css</code>) in your CSS build. Skip the
+        stylesheet and charts render static.
       </p>
     <% end %>
     <%= poetry_code_block(code: register_source, language: "javascript", label: "Stimulus entrypoint") %>
@@ -242,7 +247,11 @@ CODE
         category strings, since formatter lambdas cannot ride a JSON payload;
         the server raises a teaching error if you try. Live mode also unlocks
         the client-side window: <code>with_brush</code> and
-        <code>zoom: true</code> slice the data in the browser. See the
+        <code>zoom: true</code> slice the data in the browser. Neither needs
+        a drag: the brush's window and handles answer the arrow keys, Page
+        Up and Page Down, Home and End, a press on the strip brings the
+        window there, and <code>zoom: true</code> draws zoom in, zoom out
+        and show-everything buttons in the plot's corner. See the
         <%= link_to "live streaming", demo_path("live") %>,
         <%= link_to "synced tooltips", demo_path("sync") %>, and
         <%= link_to "brush and zoom", demo_path("window") %> demos.
@@ -257,10 +266,10 @@ CODE
       A chart scales to its frame, text included, so in a phone-width card
       its 12 pixel tick labels draw at about 6. The cartesian trio takes
       <code>fit: true</code> for that: the server draws the chart as
-      always, the first paint and what a page without JavaScript keeps,
-      and the browser then lays it out again at the size its frame
-      measures, when it connects and whenever the frame resizes, so text
-      and dots keep their size at any width. The frame keeps its 16:9
+      always, which is what a page without JavaScript keeps, and the
+      browser then lays it out again at the size its frame measures, when
+      it connects and whenever the frame resizes, so text and dots keep
+      their size at any width. The frame keeps its 16:9
       shape over a 200 pixel floor, and the chart's <code>class:</code>
       lands on the frame to size it.
     </p>
@@ -272,8 +281,12 @@ CODE
       produce travels with the chart as the server wrote it. Error bars,
       reference marks, <code>with_brush</code> and <code>zoom: true</code>
       raise when the chart renders. With <code>live: true</code> as well,
-      every update lands at the measured size. An animated chart runs its
-      entrance once, at its fitted size, and a resize never replays it.
+      every update lands at the measured size. An animated chart (the
+      default) stays hidden until that first layout, then runs its
+      entrance once, at its fitted size; a resize never replays it. The
+      wait lasts 1.5 seconds at most: if the JavaScript never arrives, the
+      chart then shows on the server's layout. Pass
+      <code>animate: false</code> to show the server's layout at once.
     </p>
   <% end %>
 </section>
@@ -316,5 +329,14 @@ CODE
       </p>
     <% end %>
     <%= poetry_code_block(code: palette_source, language: "css", label: "The ramp, from the theme") %>
+    <%= poetry_typeset(preset: "docs", class: "max-w-3xl") do %>
+      <p>
+        A series can name a color per mode instead of one variable:
+        <code>chrome: { label: "Chrome", theme: { light: "#2563eb", dark: "#60a5fa" } }</code>.
+        The container writes <code>--color-chrome</code> for both modes,
+        and a pie whose rows carry no <code>fill:</code> paints each slice
+        from it.
+      </p>
+    <% end %>
   </section>
 </div>

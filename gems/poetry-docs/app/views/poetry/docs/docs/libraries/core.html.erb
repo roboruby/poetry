@@ -10,6 +10,8 @@
   # this scriptlet early, so ERB samples interpolate it as #{e}; a literal opener would nest an ERB tag under Herb, so they interpolate it as #{o}.
   e = "%" + ">"
   o = "<" + "%"
+  # The controller count follows poetry-core's committed controllers manifest.
+  core_controller_count = Poetry::Core::Stimulus::Manifest.catalog.count { |identifier, _| identifier.start_with?("poetry--core--") }
   gemfile_source = <<~CODE
     gem "poetry-core"
   CODE
@@ -208,7 +210,7 @@
           </tr>
           <tr>
             <td>Primitives</td>
-            <td>53 Stimulus controllers: overlay, focus, presence, positioning, and the per-component behavior machines</td>
+            <td><%= core_controller_count %> Stimulus controllers: overlay, focus, presence, positioning, and the per-component behavior machines</td>
           </tr>
           <tr>
             <td>Contract machinery</td>
@@ -325,6 +327,35 @@
           to keep the full machinery without becoming published registry
           entries.
         </li>
+        <li>
+          <code>option :kind, :symbol, deprecated: { use: :variant, since: "1.4.0" }</code>
+          retires an option without breaking callers: it still works, the
+          registry records it, <code>poetry:check</code> warns wherever it
+          is written and names <code>variant:</code>, the agent surfaces
+          stop offering it, and <code>poetry:rename</code> rewrites the
+          call sites. <code>note:</code> adds anything else worth saying,
+          and a String in place of the Hash is a note on its own.
+        </li>
+        <li>
+          Names the view itself renders with (<code>capture</code>,
+          <code>content</code>, <code>render</code>, <code>helpers</code>,
+          <code>view_context</code>, <code>output_buffer</code>,
+          <code>controller</code>, <code>request</code>) cannot be options:
+          declaring one raises at class load. The declared lists
+          (<code>style_attributes</code>, <code>option_attributes</code>)
+          come back frozen; <code>dup</code> one before changing it.
+        </li>
+        <li>
+          A component refuses an inline script it is handed (an
+          <code>onclick:</code>, a <code>javascript:</code> address in
+          <code>href</code>, <code>src</code>, <code>action</code> or
+          <code>formaction</code>), as the
+          <%= link_to "Stimulus guide", stimulus_path(anchor: "inline-scripts") %>
+          explains. A component handed addresses that are not the host's (a
+          model's reply, a tool's source) and that vets them itself says so
+          with <code>checks_its_addresses :href</code>, and the guard leaves
+          that option to it.
+        </li>
       </ul>
       <h3 id="the-style-dictionary">The style dictionary</h3>
       <p>
@@ -345,7 +376,7 @@
     <%= poetry_typeset(preset: "docs", class: "max-w-2xl") do %>
       <h3 id="behavior">Behavior from the primitives</h3>
       <p>
-        The 53 shipped Stimulus controllers are a behavior kit your
+        The <%= core_controller_count %> shipped Stimulus controllers are a behavior kit your
         components wire declaratively. <code>use_stimulus</code> is an
         element-major declaration: for each named element, which
         controllers attach, which values they read, and which actions and
@@ -362,7 +393,11 @@
         At render time, <code>stimulus_attributes_for(:trigger)</code>
         returns the element's merged attribute hash for your template, and
         the declaration projects into the registry so agents and docs see
-        the wiring without reading your templates.
+        the wiring without reading your templates. A behavior
+        (<code>behavior :roving_focus</code>, <code>use_behavior :dismissable</code>)
+        is a named piece of that wiring several components share; the
+        <%= link_to "Stimulus guide", stimulus_path(anchor: "behaviors") %>
+        lists the ones Poetry ships and how to compose them.
       </p>
       <h3 id="the-registry">The registry</h3>
       <p>
@@ -479,7 +514,11 @@
         Because components only ever reference roles, a theme is just a
         different assignment of the same custom properties, which is how
         the <%= link_to "nine shipped themes", theming_path %> work and
-        why the check flags raw palette classes in app markup.
+        why the check flags raw palette classes in app markup. The status
+        roles (<code>success</code>, <code>warning</code>, <code>info</code>)
+        also carry <code>-strong</code> text companions derived from them;
+        <%= link_to "Theming", theming_path(anchor: "status-colors") %> says
+        how <code>text-success</code> reads them.
       </p>
     <% end %>
   </section>
@@ -499,7 +538,14 @@
         <code>class=""</code> attributes and <code>class:</code> keywords
         alike, and the fake button: a <code>div</code> or <code>span</code>
         carrying <code>onclick</code> or <code>role="button"</code> where a
-        real <code>button</code> belongs.
+        real <code>button</code> belongs. A raw color comes back with the
+        token it most likely stands for. It also reads what the markup
+        means: a component heading that skips a level of the outline, a
+        control inside a slot that is already a button, markup escaped
+        inside a block's string, an inline script on a helper, an option
+        marked <code>deprecated:</code> and an icon its set renamed. The
+        <%= link_to "testing guide", testing_path(anchor: "check") %> lists
+        each rule by name.
       </p>
     <% end %>
     <%= poetry_code_block(code: check_source, language: "shell", label: "Run it") %>

@@ -83,8 +83,9 @@
     pin_all_from "app/javascript/islands", under: "islands"
     pin "maplibre-gl", to: "https://cdn.jsdelivr.net/npm/maplibre-gl@5.9.0/dist/maplibre-gl.js"
 
-    $ bin/rails poetry:check
-    app/views/posts/show.html.erb:12: [warning] island-import-unpinned: poetry_island loads "islands/scene" through the importmap and config/importmap.rb does not pin it
+    # app/views/posts/show.html.erb:12 renders poetry_island(import: "editor/scene", ...)
+    $ bin/poetry check app/views/posts/show.html.erb
+    app/views/posts/show.html.erb:12: [warning] island-import-unpinned: poetry_island loads "editor/scene" through the importmap and config/importmap.rb does not pin it - add pin "editor/scene", to: ..., or pin_all_from its directory under: its prefix (poetry:install pins app/javascript/islands as islands)
   CODE
 %>
 
@@ -218,7 +219,7 @@
     <%= poetry_typeset(preset: "docs", class: "max-w-3xl") do %>
       <h2 id="lifecycle">The Turbo lifecycle, handled once</h2>
       <ul>
-        <li><strong>Mount on connect, unmount on disconnect.</strong> A visit away tears the island down and releases what it held; a visit back mounts it again.</li>
+        <li><strong>Mount on connect, unmount on disconnect.</strong> A visit away tears the island down and releases what it held; a visit back mounts it again. Each mount dispatches <code>poetry--island--island:mount</code> with the <code>import</code> it loaded.</li>
         <li><strong>A morph refresh keeps the island.</strong> The controller cancels the morph of its element and hands the module the server's new props through <code>update</code>; focus and client state stay. Anything outside the island morphs as usual.</li>
         <li><strong>The cache shows the shell.</strong> A cached snapshot's dead root is cleared when the island reconnects, and a Turbo preview mounts nothing.</li>
         <li><strong>A failure leaves the shell.</strong> A module that does not load or throws on mount keeps the shell in place, logs, and dispatches <code>poetry--island--island:error</code>.</li>
@@ -227,8 +228,11 @@
       <p>
         <code>import:</code> is an importmap specifier the host pins, and
         <code>poetry check</code> warns when <code>config/importmap.rb</code> does
-        not. A library the module imports needs its own pin, or the module is built
-        once with the library inside, as the React island above is.
+        not. A pin covers the specifier exactly, or as the <code>under:</code>
+        prefix of a <code>pin_all_from</code>, so anything under
+        <code>islands/</code> passes once the install's line is there. A library
+        the module imports needs its own pin, or the module is built once with
+        the library inside, as the React island above is.
       </p>
     <% end %>
     <%= poetry_code_block(code: check_source, language: "shell", label: "Pins and the check") %>
