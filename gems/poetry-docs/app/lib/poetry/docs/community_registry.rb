@@ -1,10 +1,11 @@
-# The community registry's index, read for the Community pages: the
+# The community registry's items, read for the Community pages: the
 # directory Poetry::Docs.config.community_registry names holds what the
-# registry's build wrote (registry.json, one <name>.json per item, and
-# screenshots/). The index describes each item - the files it writes, its
-# demo's source, its screenshot and, for a component, the helper, options,
-# style axes, slots and agent rules - so the pages show an item without
-# running any of it. No directory configured means no items.
+# registry's build wrote (one <name>.json per item, an about/<name>.json
+# detail file for each, and screenshots/). The registry has no index: each
+# detail file describes its item - the files it writes, its demo's source,
+# its screenshot and, for a component, the helper, options, style axes,
+# slots and agent rules - so the pages show an item without running any of
+# it. No directory configured means no items.
 #
 # @example The items a host serves
 #   CommunityRegistry.items.map(&:name)

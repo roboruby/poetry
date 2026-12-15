@@ -96,7 +96,7 @@ module Poetry
         ),
         IconSet.new(
           slug: "blode", title: "Blode Icons", gem: "poetry-blode", namespace: :Blode,
-          homepage: "https://blode.co", repository: "mblode/blode-icons",
+          homepage: "https://blode.co", repository: "mblode/icons",
           license: "MIT", license_file: "LICENSE-BLODE.txt",
           styles: { blode: "outline, 2px stroke", blode_filled: "filled" },
           samples: %w[home magnifying-glass settings-gear-1 bell heart calendar-days folder-delete bookmark],
