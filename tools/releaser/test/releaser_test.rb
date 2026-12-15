@@ -77,6 +77,45 @@ class NotesTest < Minitest::Test
     notes = Releaser::Notes.assemble(root, "0.1.5")
     assert_includes notes, "## poetry-extract\n\n#{Releaser::NO_CHANGES}\n"
   end
+
+  SOURCE = "https://github.com/roboruby/poetry"
+
+  def test_the_body_is_the_assembled_notes_while_github_takes_them
+    root = build_tree
+    assert_equal Releaser::Notes.assemble(root, "0.1.5"), Releaser::Notes.body(root, "0.1.5", source: SOURCE)
+  end
+
+  def test_past_the_limit_the_body_links_each_gems_section_at_the_tag_and_counts_its_entries
+    root = build_tree
+    File.write(File.join(root, "gems/poetry-ui/CHANGELOG.md"),
+               "# Changelog\n\n## [0.1.5] - 2026-12-15\n\n### Added\n\n- One.\n- Two.\n  - A detail.\n\n" \
+               "### Fixed\n\n- Three.\n\n## [0.1.4] - 2026-09-01\n\n### Added\n\n- Older.\n")
+    File.write(File.join(root, "gems/poetry-island/CHANGELOG.md"), "# Changelog\n\n## [0.1.5]\n\n- Loose.\n- Also loose.\n")
+    File.write(File.join(root, "gems/poetry-extract/CHANGELOG.md"),
+               "# Changelog\n\n## [0.1.5] - 2026-12-15\n\n### Changed\n\n#{Releaser::NO_CHANGES}\n")
+    File.write(File.join(root, "gems/poetry-agent/CHANGELOG.md"), "# Changelog\n\n## [0.1.4] - 2026-09-01\n\n- Older.\n")
+    full = Releaser::Notes.assemble(root, "0.1.5")
+    body = Releaser::Notes.body(root, "0.1.5", source: SOURCE, limit: full.length - 1)
+
+    assert body.start_with?("# Poetry 0.1.5\n\nThe notes for every gem run past what a GitHub release holds, so they are " \
+                            "attached as notes-0.1.5.md, and each gem's are in its changelog at the tag.\n\n" \
+                            "- [poetry-core](#{SOURCE}/blob/v0.1.5/gems/poetry-core/CHANGELOG.md#015): Changed 1\n")
+    lines = body.lines.grep(/\A- \[/)
+    assert_equal Releaser::GEMS, lines.map { |line| line[/\A- \[([^\]]+)\]/, 1] }
+    assert_includes lines, "- [poetry-ui](#{SOURCE}/blob/v0.1.5/gems/poetry-ui/CHANGELOG.md#015---2026-12-15): Added 2, Fixed 1\n"
+    assert_includes lines, "- [poetry-island](#{SOURCE}/blob/v0.1.5/gems/poetry-island/CHANGELOG.md#015): 2 entries\n"
+    assert_includes lines, "- [poetry-extract](#{SOURCE}/blob/v0.1.5/gems/poetry-extract/CHANGELOG.md#015---2026-12-15): no changes\n"
+    assert_includes lines, "- [poetry-agent](#{SOURCE}/blob/v0.1.5/gems/poetry-agent/CHANGELOG.md): no changes\n"
+    assert_equal "- [poetry](#{SOURCE}/blob/v0.1.5/CHANGELOG.md#015): Changed 1\n", lines.last
+    assert body.end_with?("Changed 1\n")
+  end
+
+  def test_the_body_holds_notes_exactly_at_the_limit
+    root = build_tree
+    full = Releaser::Notes.assemble(root, "0.1.5")
+    assert_equal full, Releaser::Notes.body(root, "0.1.5", source: SOURCE, limit: full.length)
+    assert_equal 125_000, Releaser::Notes::LIMIT
+  end
 end
 
 class PushTest < Minitest::Test

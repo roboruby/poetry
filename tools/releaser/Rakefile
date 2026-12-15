@@ -113,9 +113,19 @@ task :tag do
   puts "tagged #{Releaser::Tag.create(ROOT, version)}"
 end
 
-desc "Open a draft GitHub release for the tag, notes assembled from the changelogs"
+desc "Open a draft GitHub release for the tag, notes assembled from the changelogs (past GitHub's limit, " \
+     "a line a gem linking its changelog, and the notes attached)"
 task draft_release: :notes do
-  Releaser::Tag.draft_release(ROOT, version, File.join(PKG, "notes-#{version}.md"))
+  notes = File.join(PKG, "notes-#{version}.md")
+  source = Gem::Specification.load(File.join(ROOT, "poetry.gemspec")).metadata.fetch("source_code_uri")
+  body = Releaser::Notes.body(ROOT, version, source: source)
+  if body == File.read(notes)
+    Releaser::Tag.draft_release(ROOT, version, notes)
+  else
+    short = File.join(PKG, "release-#{version}.md")
+    File.write(short, body)
+    Releaser::Tag.draft_release(ROOT, version, short, attachments: [notes])
+  end
 end
 
 desc "Push every gem in pkg/ to RubyGems (idempotent), then wait until each installs"

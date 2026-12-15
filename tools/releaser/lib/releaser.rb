@@ -150,12 +150,54 @@ module Releaser
 
   # The GitHub release notes: every gem's section for the version.
   module Notes
+    # The longest body GitHub takes for a release.
+    LIMIT = 125_000
+
     def self.assemble(root, version)
       parts = GEMS.map do |name|
         body = Changelog.section(File.join(Releaser.gem_dir(name, root), "CHANGELOG.md"), version) || NO_CHANGES
         "## #{name}\n\n#{body}"
       end
       "# Poetry #{version}\n\n#{parts.join("\n\n")}\n"
+    end
+
+    # The draft release's body: the assembled notes while GitHub takes them;
+    # past its limit, a line a gem linking that gem's section in its changelog
+    # at the tag, its entries counted under each heading, and the assembled
+    # notes go up with the release as a file. `source` is the repository's URL.
+    def self.body(root, version, source:, limit: LIMIT)
+      notes = assemble(root, version)
+      return notes if notes.length <= limit
+
+      lines = GEMS.map do |name|
+        changelog = name == "poetry" ? "CHANGELOG.md" : "gems/#{name}/CHANGELOG.md"
+        text = File.read(File.join(root, changelog))
+        heading = text[Changelog.any(version)]
+        link = "#{source}/blob/#{Tag.name(version)}/#{changelog}#{"##{anchor(heading)}" if heading}"
+        "- [#{name}](#{link}): #{tally(Changelog.section(File.join(root, changelog), version))}"
+      end
+      "# Poetry #{version}\n\nThe notes for every gem run past what a GitHub release holds, so they are attached as " \
+        "notes-#{version}.md, and each gem's are in its changelog at the tag.\n\n#{lines.join("\n")}\n"
+    end
+
+    # GitHub's anchor for a changelog heading: "## [0.2.0] - 2026-12-15" is #020---2026-12-15.
+    def self.anchor(heading) = heading.delete_prefix("## ").downcase.gsub(/[^a-z0-9 _-]/, "").tr(" ", "-")
+
+    # "Added 3, Fixed 2": the entries under each heading of a section, counted;
+    # entries under no heading are counted as entries.
+    def self.tally(section)
+      return "no changes" if section.nil? || section.lines.grep(/\A- /).map(&:chomp) == [NO_CHANGES]
+
+      counts = Hash.new(0)
+      kind = nil
+      section.each_line do |line|
+        if line.start_with?("### ")
+          kind = line.delete_prefix("### ").strip
+        elsif line.start_with?("- ")
+          counts[kind] += 1
+        end
+      end
+      counts.map { |heading, count| heading ? "#{heading} #{count}" : "#{count} entries" }.join(", ")
     end
   end
 
@@ -416,9 +458,9 @@ module Releaser
       tag
     end
 
-    def self.draft_release(root, version, notes_path)
+    def self.draft_release(root, version, notes_path, attachments: [])
       system("gh", "release", "create", name(version), "--draft", "--verify-tag", "--title", "Poetry #{version}",
-             "--notes-file", notes_path, chdir: root, exception: true)
+             "--notes-file", notes_path, *attachments, chdir: root, exception: true)
       true
     end
   end
