@@ -6,7 +6,7 @@ require "tmpdir"
 require "releaser"
 
 # A throwaway family tree with only the files the releaser touches: VERSION,
-# every version.rb, the three package.json and a changelog per gem.
+# every version.rb, each package.json and its lock, and a changelog per gem.
 module TreeHelper
   def build_tree(version: "0.1.5", changelog: nil)
     dir = Dir.mktmpdir("releaser")
