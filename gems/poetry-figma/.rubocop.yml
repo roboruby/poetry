@@ -11,6 +11,7 @@ AllCops:
   Exclude:
     - "plugin/**/*"
     - "tmp/**/*"
+    - "vendor/**/*"
 
 Style/StringLiterals:
   EnforcedStyle: double_quotes
