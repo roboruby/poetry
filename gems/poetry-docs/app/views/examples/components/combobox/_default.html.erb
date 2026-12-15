@@ -1,8 +1,8 @@
-<%= poetry_combobox(name: "framework", placeholder: "Select framework...",
-                    search_placeholder: "Search framework...", "aria-label": "Framework") do |combobox| %>
-  <% combobox.with_item(value: "next.js") { "Next.js" } %>
-  <% combobox.with_item(value: "sveltekit") { "SvelteKit" } %>
-  <% combobox.with_item(value: "nuxt.js") { "Nuxt.js" } %>
-  <% combobox.with_item(value: "remix") { "Remix" } %>
-  <% combobox.with_item(value: "astro") { "Astro" } %>
+<%= poetry_combobox(name: "fruit", placeholder: "Select fruit...",
+                    search_placeholder: "Search fruit...", "aria-label": "Fruit") do |combobox| %>
+  <% combobox.with_item(value: "banana") { "Banana" } %>
+  <% combobox.with_item(value: "blueberry") { "Blueberry" } %>
+  <% combobox.with_item(value: "cherry") { "Cherry" } %>
+  <% combobox.with_item(value: "grapes") { "Grapes" } %>
+  <% combobox.with_item(value: "pineapple") { "Pineapple" } %>
 <% end %>

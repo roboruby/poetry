@@ -3,9 +3,9 @@
 <%= poetry_context_menu do |menu| %>
   <% menu.with_trigger(tag: :div, class: "flex h-[150px] w-[300px] items-center justify-center rounded-md border border-dashed text-sm select-none") { "Right-click here" } %>
   <% menu.with_label { "People" } %>
-  <% menu.with_radio_group(value: "pedro") do |group| %>
-    <% group.with_radio_item(value: "pedro", close_on_select: false) { "Pedro Duarte" } %>
-    <% group.with_radio_item(value: "colm", close_on_select: false) { "Colm Tuite" } %>
+  <% menu.with_radio_group(value: "ana") do |group| %>
+    <% group.with_radio_item(value: "ana", close_on_select: false) { "Ana Diaz" } %>
+    <% group.with_radio_item(value: "jordan", close_on_select: false) { "Jordan Lee" } %>
   <% end %>
   <% menu.with_separator %>
   <% menu.with_label { "Theme" } %>

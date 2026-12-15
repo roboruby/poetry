@@ -1,7 +1,7 @@
-<%= poetry_combobox(name: "frameworks", multiple: true, value: %w[sveltekit remix], "aria-label": "Frameworks",
-                    placeholder: "Select frameworks...", class: "w-80") do |combobox| %>
-  <% [["next", "Next.js"], ["sveltekit", "SvelteKit"], ["remix", "Remix"],
-      ["astro", "Astro"], ["nuxt", "Nuxt"]].each do |value, label| %>
+<%= poetry_combobox(name: "fruits", multiple: true, value: %w[blueberry grapes], "aria-label": "Fruits",
+                    placeholder: "Select fruits...", class: "w-80") do |combobox| %>
+  <% [["banana", "Banana"], ["blueberry", "Blueberry"], ["grapes", "Grapes"],
+      ["cherry", "Cherry"], ["pineapple", "Pineapple"]].each do |value, label| %>
     <% combobox.with_item(value: value) { label } %>
   <% end %>
 <% end %>
