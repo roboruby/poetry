@@ -109,7 +109,8 @@ module Poetry
             `list_recipes`, `find_icon` (which icon means this), `get_skill`, `guidance`,
             `report_feedback` (a link that reports what got in the way or could be better; nothing is
             sent), and
-            `screenshot` (a picture of a page of the running app: look before you call a screen done).
+            `screenshot` (a picture of a page of the running app: look before you call a screen done);
+            with poetry-figma bundled it adds six `figma_*` tools, nineteen in all.
             Prefer `compose` (or `build_page` for a
             whole screen) to start, and its `check` tool when iterating (pass `path:`
             for a file you wrote: one short call however long the page). Wire it
