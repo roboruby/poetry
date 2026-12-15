@@ -2765,7 +2765,9 @@ components:
       type:
       description: 'The angle-axis maximum: nil = the largest single value, so the
         largest ring closes the full sweep EXACTLY (nicing it would leave a notch);
-        stacked gauges pass the stack total when the segments should fill the span.'
+        stacked gauges pass the stack total when the segments should fill the span.
+        A value over it stops at the end of the span (a half gauge never draws a whole
+        ring).'
     - name: name_key
       type: string
       default: name
@@ -3106,8 +3108,8 @@ components:
         - error_width
     - name: x_axis
       many: false
-      description: 'The numeric x axis: data_key: names the row key to plot; name:
-        labels its tooltip row.'
+      description: 'Required. The numeric x axis: data_key: names the row key to plot;
+        name: labels its tooltip row. A scatter chart without both axes raises ArgumentError.'
       setter_args:
         x_axis: 0
       setter_kwargs:
@@ -3118,8 +3120,8 @@ components:
         - name
     - name: y_axis
       many: false
-      description: 'The numeric y axis: data_key: names the row key to plot; name:
-        labels its tooltip row.'
+      description: 'Required. The numeric y axis: data_key: names the row key to plot;
+        name: labels its tooltip row. A scatter chart without both axes raises ArgumentError.'
       setter_args:
         y_axis: 0
       setter_kwargs:

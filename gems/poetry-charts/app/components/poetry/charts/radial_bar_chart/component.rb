@@ -69,7 +69,8 @@ module Poetry
         option :max_value, ActiveModel::Type::Value.new,
                doc: "The angle-axis maximum: nil = the largest single value, so the largest ring closes the full " \
                     "sweep EXACTLY (nicing it would leave a notch); stacked gauges pass the stack total when the " \
-                    "segments should fill the span."
+                    "segments should fill the span. A value over it stops at the end of the span (a half gauge " \
+                    "never draws a whole ring)."
 
         part "chart-svg", "The chart canvas (<svg>) - the aria-label surface, the tooltip's " \
                           "focus/keyboard surface (role=application when it attaches), and " \

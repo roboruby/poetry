@@ -107,14 +107,16 @@ module Poetry
                      }
 
         renders_one :x_axis,
-                    doc: "The numeric x axis: data_key: names the row key to plot; name: labels its tooltip row.",
+                    doc: "Required. The numeric x axis: data_key: names the row key to plot; name: labels its " \
+                         "tooltip row. A scatter chart without both axes raises ArgumentError.",
                     renders: lambda { |data_key:, tick_count: 5, tick_margin: 8, name: nil|
                       @x_axis_config = AxisConfig.new(data_key: data_key.to_s, tick_count:, tick_margin:, name:)
                       nil
                     }
 
         renders_one :y_axis,
-                    doc: "The numeric y axis: data_key: names the row key to plot; name: labels its tooltip row.",
+                    doc: "Required. The numeric y axis: data_key: names the row key to plot; name: labels its " \
+                         "tooltip row. A scatter chart without both axes raises ArgumentError.",
                     renders: lambda { |data_key:, tick_count: 5, tick_margin: 8, name: nil|
                       @y_axis_config = AxisConfig.new(data_key: data_key.to_s, tick_count:, tick_margin:, name:)
                       nil
