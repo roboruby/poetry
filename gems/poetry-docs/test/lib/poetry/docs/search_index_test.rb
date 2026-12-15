@@ -6,6 +6,11 @@ require "test_helper"
 # one is held to the same rule so the cause is named here, not by every
 # other test at once.
 class SearchIndexTest < ActiveSupport::TestCase
+  # A build renders the pages, whose meta helper keeps the catalog's path
+  # index; read under a stubbed DocsCatalog.all it holds one page. Drop it,
+  # so the tests after this one read the real catalog.
+  teardown { Poetry::Docs::DocsCatalog.instance_variable_set(:@by_path, nil) }
+
   test "an index that holds an address twice is refused, and the address named" do
     entries = [ { "path" => "/components/composer" }, { "path" => "/components/composer#prompts" },
                 { "path" => "/components/composer#prompts" } ]
