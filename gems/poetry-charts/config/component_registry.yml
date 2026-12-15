@@ -171,6 +171,8 @@ components:
       description: Stack baseline mode - :expand normalizes each stack to percentages.
     - name: sync
       type: string
+      description: 'Sync-group id: charts given the same sync: show each other''s
+        active point.'
     - name: width
       type: integer
       default: 640
@@ -711,6 +713,8 @@ components:
         sets left: yourself."
     - name: sync
       type: string
+      description: 'Sync-group id: charts given the same sync: show each other''s
+        active point.'
     - name: width
       type: integer
       default: 640
@@ -1229,6 +1233,8 @@ components:
         over the defaults.'
     - name: sync
       type: string
+      description: 'Sync-group id: charts given the same sync: show each other''s
+        active point.'
     - name: width
       type: integer
       default: 640
@@ -1714,6 +1720,8 @@ components:
         over the defaults.'
     - name: sync
       type: string
+      description: 'Sync-group id: charts given the same sync: show each other''s
+        active point.'
     - name: width
       type: integer
       default: 640
@@ -2235,6 +2243,8 @@ components:
         the slim polar default.'
     - name: sync
       type: string
+      description: 'Sync-group id: charts given the same sync: show each other''s
+        active point.'
     - name: width
       type: integer
       default: 250
@@ -2493,6 +2503,8 @@ components:
       description: 'The rim radius: a percent string of the max radius, or pixels.'
     - name: sync
       type: string
+      description: 'Sync-group id: charts given the same sync: show each other''s
+        active point.'
     - name: width
       type: integer
       default: 250
@@ -2783,6 +2795,8 @@ components:
       description: Where the sweep starts, in degrees.
     - name: sync
       type: string
+      description: 'Sync-group id: charts given the same sync: show each other''s
+        active point.'
     - name: width
       type: integer
       default: 250
@@ -3057,6 +3071,8 @@ components:
         over the defaults.'
     - name: sync
       type: string
+      description: 'Sync-group id: charts given the same sync: show each other''s
+        active point.'
     - name: width
       type: integer
       default: 640

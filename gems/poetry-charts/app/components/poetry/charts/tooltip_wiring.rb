@@ -19,7 +19,8 @@ module Poetry
       def self.included(base)
         # Sync-group id: charts sharing the same sync: broadcast and
         # receive each other's active index.
-        base.option :sync, :string
+        base.option :sync, :string,
+                    doc: "Sync-group id: charts given the same sync: show each other's active point."
 
         base.use_stimulus do
           on :frame do
