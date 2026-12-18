@@ -24,6 +24,16 @@ class SkillArchiveTest < ActiveSupport::TestCase
     assert_equal "sha256:#{Digest::SHA256.hexdigest("x")}", Archive.digest("x")
   end
 
+  # gzip writes the time it ran into its header unless told one. Two
+  # builds in the same second would agree either way, so the header itself
+  # is read: bytes 4 to 7, the time, are zero.
+  test "the archive's gzip header carries no time, so a build a second later is the same bytes" do
+    archive = Archive.build({ "SKILL.md" => "same" })
+
+    assert_equal [ 0x1f, 0x8b ], archive.bytes.first(2), "a gzip stream"
+    assert_equal [ 0 ], archive.byteslice(4, 4).unpack("V")
+  end
+
   private
 
   def assert_member(header, name, size)
