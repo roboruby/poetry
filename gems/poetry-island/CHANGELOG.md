@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.2.1]
+
+### Added
+
+- A module can decline: `mount` returning `null` keeps the shell, with no mounted mark, no event and nothing logged, for a module that cannot draw here (no WebGL2, reduced motion). Until now a `null` hid the shell over an empty root and dispatched `mount`, so a scene that drew nothing left a blank box, and a module had to paint a copy of the shell to avoid it.
+
 ## [0.2.0] - 2026-12-15
 
 ### Added

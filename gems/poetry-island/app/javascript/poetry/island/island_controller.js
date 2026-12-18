@@ -10,9 +10,11 @@ import { Controller } from "@hotwired/stimulus"
  * cleared on connect; a preview shows the shell; a failed import or mount
  * leaves the shell in place and says so.
  *
- * A module exports mount(element, props) and returns { unmount, update? }.
- * The props are the island's JSON script, plus input (the hidden input
- * rendered with name:, or null) and focus (true when the shell had focus).
+ * A module exports mount(element, props) and returns { unmount, update? },
+ * or null. The props are the island's JSON script, plus input (the hidden
+ * input rendered with name:, or null) and focus (true when the shell had
+ * focus). null declines (no WebGL2, reduced motion): the shell stays, the
+ * island is not marked mounted and nothing is reported.
  */
 export default class IslandController extends Controller {
   static targets = ["shell", "input"]
@@ -48,7 +50,8 @@ export default class IslandController extends Controller {
 
   /**
    * Imports the module and mounts it beside the shell. A Turbo preview, a
-   * failed import and a failed mount all leave the shell.
+   * failed import, a failed mount and a module that declines with null all
+   * leave the shell.
    * @returns {Promise<void>} settles once the island is up or the shell stays
    */
   async mount() {
@@ -68,13 +71,19 @@ export default class IslandController extends Controller {
     root.dataset.islandRoot = ""
     if (this.modeValue !== "flow") root.style.cssText = "position:absolute;inset:0"
     this.element.append(root)
+    let island
     try {
-      this.island = module.mount(root, this.#props({ focus }))
+      island = module.mount(root, this.#props({ focus }))
     } catch (error) {
       root.remove()
       this.#fail("mount", error)
       return
     }
+    if (island === null) {
+      root.remove()
+      return
+    }
+    this.island = island
     this.root = root
     this.element.dataset.islandMounted = ""
     this.dispatch("mount", { detail: { import: this.importValue } })

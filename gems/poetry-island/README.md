@@ -21,6 +21,9 @@ Documentation: https://poetryui.com/libraries/island
   `{ unmount, update? }`. A plain script, a vendored kernel or a bundle
   built once all mount the same way; the gem ships no framework and no
   bundler. `import:` is an importmap specifier the host pins.
+- **A module can decline.** One that cannot draw here (no WebGL2, reduced
+  motion) returns `null` from `mount`: the shell stays, and nothing is
+  reported.
 - **One controller handles the Turbo lifecycle** for every island: mount on
   connect, unmount on disconnect, a morph refresh keeps the island and hands
   it the server's new props, a cached snapshot's dead root is cleared.

@@ -124,6 +124,30 @@ describe("the shell stays", () => {
     expect(element.querySelector("[data-island-root]")).toBeNull()
   })
 
+  it("when the module declines with null: no root, no mark, no event and nothing logged", async () => {
+    module.mount = vi.fn((root) => {
+      root.textContent = "half drawn"
+      return null
+    })
+    const events = []
+    for (const name of ["mount", "error"]) {
+      document.addEventListener(`poetry--island--island:${name}`, () => events.push(name))
+    }
+    document.body.innerHTML = island()
+    const element = await settle(document.body.firstElementChild)
+    await wait(20)
+
+    expect(module.mount).toHaveBeenCalledOnce()
+    expect(element.querySelector("[data-island-root]")).toBeNull()
+    expect(element.hasAttribute("data-island-mounted")).toBe(false)
+    expect(events).toEqual([])
+    expect(console.error).not.toHaveBeenCalled()
+
+    element.remove()
+    await tick()
+    expect(console.error).not.toHaveBeenCalled()
+  })
+
   it("during a Turbo preview", async () => {
     document.documentElement.setAttribute("data-turbo-preview", "")
     document.body.innerHTML = island()
