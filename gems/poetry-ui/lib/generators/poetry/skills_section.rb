@@ -10,6 +10,11 @@ module Poetry
     #   .claude/skills/poetry-component/ authoring layer: anatomy, docs
     #                                    standard, audit checklist (static)
     #
+    # The usage skill is an index for each family and a file for each
+    # component and block, in a folder a family (references/forms/). A
+    # refresh removes from those folders a file it no longer writes, and
+    # touches nothing else under references/.
+    #
     # Same Thor note as AgentsSection: only methods on the generator class
     # register as steps, so each generator declares its own public step and
     # calls apply_poetry_skills.
@@ -34,18 +39,45 @@ module Poetry
         announce_ignored_skills if skills_ignored?
       end
 
-      # Writes or refreshes the three skills under one folder.
+      # Writes or refreshes the three skills under one folder, and takes
+      # out of a family's folder what an earlier run left there.
       # @api private
       def write_skills_to(place)
         # Generated artifacts, refreshed like the vendored CSS: no overwrite
         # prompt (an upgrade re-run asked four questions, and a piped stdin
         # answered yes). `--skip` keeps a file that exists, for a host that
         # hand-edited one - a config force would beat that flag, so it is
-        # passed only when --skip was not.
+        # passed only when --skip was not. Under it nothing is removed
+        # either: the run leaves every file it finds as it found it.
         force = !options[:skip]
         poetry_skill_sets.each do |name, files|
           files.each { |relative, content| create_file "#{place}/#{name}/#{relative}", content, force: force }
+          next unless force
+
+          skill_files_left_behind(File.join(destination_root, place, name), files.keys).each do |relative|
+            remove_file "#{place}/#{name}/#{relative}"
+          end
         end
+      end
+
+      # The files an earlier version left in a skill: a `.md` directly
+      # inside a folder this version writes under references/ (a family's,
+      # the blocks') that it no longer writes, as a component renamed or
+      # dropped leaves one. Those folders are the generator's, and nothing
+      # else is: a file beside them, a folder an app added, a folder of a
+      # gem no longer in the bundle and a file of another kind are never
+      # named. `bin/poetry doctor` reads an install with the same method.
+      #
+      # @param root [String] the skill's folder on disk
+      # @param written [Array<String>] the paths this version writes, relative to it
+      # @return [Array<String>] the paths left behind, relative to the folder, sorted
+      # @api private
+      def skill_files_left_behind(root, written)
+        folders = written.grep(%r{\Areferences/[^/]+/[^/]+\.md\z}).map { |path| File.dirname(path) }.uniq
+        found = folders.flat_map do |folder|
+          Dir.glob("*.md", base: File.join(root, folder)).map { |file| "#{folder}/#{file}" }
+        end
+        (found - written).sort
       end
 
       # The three skills, name => { path => content }.

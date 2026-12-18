@@ -182,10 +182,12 @@ module Poetry
                    run  bundle install
                   note  restart your server
                 create  bin/poetry
+                remove  .claude/skills/poetry/references/forms/old_name.md
         OUT
 
         assert_equal([%w[create bin/poetry], %w[update config/poetry_components.yml],
-                      %w[update .claude/settings.json], %w[update AGENTS.md]],
+                      %w[update .claude/settings.json], %w[update AGENTS.md],
+                      %w[remove .claude/skills/poetry/references/forms/old_name.md]],
                      Jobs.written(Jobs.statuses(output)).map { |file| file.values_at("action", "path") })
       end
 

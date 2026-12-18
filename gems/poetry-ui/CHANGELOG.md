@@ -5,6 +5,7 @@
 ### Added
 
 - `bin/poetry doctor` has a check for MCP Apps (`apps`): an app that builds an `Apps::Document` linking its own assets, or that has the docs site in its bundle, is warned when nothing in `config/` answers `/assets/*` with CORS headers (a rack-cors rule that takes in the assets, or the header on the public file server). Without them a host's sandbox draws the app and refuses its scripts, and nothing is raised. A document with `assets: :inline` asks nothing, and an asset host's headers are not read.
+- `poetry:skill`, `poetry:install` and `poetry:editor` take out of the usage skill a file an earlier run left behind: a `.md` directly inside a folder the run writes into (`references/forms/`, `references/blocks/`, `references/app/`) that this version does not write, as a component renamed or dropped leaves one. An agent told to open `references/<family>/<name>.md` would otherwise read a contract that no longer holds. The run says `remove` for each, `--pretend` and `bin/poetry install --dry-run` name it and remove nothing, and a real run's receipt lists it. Nothing else under `references/` is touched: a file beside the folders, a folder the app added, a folder inside a family's and a file that is not `.md` all stay, and `--skip` removes nothing. A family the run no longer writes at all (its gem left the bundle) keeps its folder.
 
 ### Changed
 

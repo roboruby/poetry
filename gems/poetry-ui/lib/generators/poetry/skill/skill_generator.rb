@@ -20,6 +20,9 @@ module Poetry
   #
   # poetry:install runs the same step; this standalone exists as the
   # refresh path (and for hosts that installed before the skills shipped).
+  # A refresh also removes a file an earlier version left in a family's
+  # folder (references/forms/), as a component renamed or dropped leaves
+  # one, and says so; nothing else under references/ is touched.
   #
   # @example
   #   bin/rails g poetry:skill
