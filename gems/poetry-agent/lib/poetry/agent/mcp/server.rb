@@ -657,8 +657,7 @@ module Poetry
 
         # A block's template source without its header comment, or a note when unreadable.
         def block_source(entry)
-          Pathname.new(@root).join(entry.fetch("template")).read
-                  .sub(/\A<%#\s*poetry:block[^%]*%>\n?/, "").rstrip
+          Poetry::Core::LlmsText.block_source(Pathname.new(@root).join(entry.fetch("template")).read)
         rescue StandardError => e
           "block source unavailable: #{e.message} - use `bin/rails g poetry:block` instead"
         end
@@ -978,10 +977,7 @@ module Poetry
         def list_blocks
           return "no blocks in this registry" if @blocks.empty?
 
-          @blocks.map do |name, entry|
-            "- #{name}: #{entry["title"]} - #{entry["description"]} " \
-              "[composes: #{entry["components"].join(", ")}]"
-          end.join("\n")
+          @blocks.map { |name, entry| Poetry::Core::LlmsText.block_line(name, entry) }.join("\n")
         end
 
         # The registry-item summaries. Where the server was handed a
@@ -1092,12 +1088,8 @@ module Poetry
           entry = @blocks[name]
           return missing("block", arguments["name"], "list_blocks") unless entry
 
-          source = Pathname.new(@root).join(entry.fetch("template")).read
-                           .sub(/\A<%#\s*poetry:block[^%]*%>\n?/, "").rstrip
-          ["# #{entry["title"]} (`#{name}`)", entry["description"],
-           "Composes: #{entry["components"].join(", ")}.",
-           "In an app: `bin/rails g poetry:block #{name}` copies this into app/views/blocks/.",
-           "", "Source (adapt freely - the sample content is meant to be replaced):", "", source].join("\n")
+          source = Poetry::Core::LlmsText.block_source(Pathname.new(@root).join(entry.fetch("template")).read)
+          Poetry::Core::LlmsText.block_text(name, entry, source)
         rescue StandardError => e
           "block source unavailable: #{e.message}"
         end

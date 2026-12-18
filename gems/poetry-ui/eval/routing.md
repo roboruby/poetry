@@ -41,8 +41,9 @@ component". Everything else an agent is given is the same in both arms.
   holds every component of the family and is for the whole family, or for
   an app with no `bin/poetry` and no MCP server.
 
-Both texts are in `Poetry::Eval::Benchmark::ROUTES`. The shipped skill is
-not changed by this run.
+Both texts were in `Poetry::Eval::Benchmark::ROUTES` for the run; the `show`
+text is kept at the end of this file. The shipped skill is not changed by
+this run.
 
 ## The run
 
@@ -198,3 +199,23 @@ $60.77 for the 72 units, the smoke unit among them, against $65 expected.
 - **A reference file for each component.** Most agents read files and do
   not run commands. A file that holds one component would let that habit
   fetch one component.
+
+## Retired
+
+The `POETRY_BENCH_SKILL_ROUTE` knob left the fixture when the paragraph it
+rewrote did: the usage skill's reference files are cut by component now,
+so the shipped paragraph gives a path for one component and there is no
+family route to set a command against. The comparison that followed is in
+`eval/layout.md`. This file, `eval/routing.rb` and the run's results stay
+as the record. The paragraph the `show` arm read:
+
+> One component's contract: `bin/poetry show <name>` - what a call
+> needs, on one screen. Several names go in one call (`bin/poetry show
+> badge stat data_table`), and `--detail full` adds a component's RULE
+> lines and wiring. A block's source: `bin/poetry show <name> --block`.
+> Not sure what it is called: `bin/poetry search <words>`. With the
+> poetry MCP server, `describe_component` gives the same. Each
+> family's file below holds EVERY component of the family in full and
+> runs to tens of thousands of characters: open one when the whole
+> family is the subject, or when the app has neither `bin/poetry` nor
+> the MCP server:

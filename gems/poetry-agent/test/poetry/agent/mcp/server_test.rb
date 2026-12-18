@@ -634,6 +634,24 @@ module Poetry
         end
       end
 
+      # The usage skill's writer and these two tools ask Poetry::Core::LlmsText
+      # for a block's text, so the file an agent opens and the tool it calls
+      # cannot say different things.
+      def test_a_blocks_file_in_the_usage_skill_is_what_describe_block_answers
+        target = MCP::Bundled.server(app_root: Dir.mktmpdir)
+        listed = call_on(target, "list_blocks")
+        names = listed.lines.map { |line| line[/\A- ([a-z0-9-]+): /, 1] }
+
+        assert_operator names.compact.size, :>, 5
+        assert_equal names.compact, names, "every line of list_blocks names a block"
+        names.each do |name|
+          assert_equal "#{call_on(target, "describe_block", "name" => name)}\n",
+                       call_on(target, "get_skill", "file" => "references/blocks/#{name}.md")
+        end
+        assert call_on(target, "get_skill", "file" => "references/blocks.md").end_with?("\n\n#{listed}\n"),
+               "the blocks' index ends with the lines list_blocks answers"
+      end
+
       # --- build_page (the guided page workflow) ---
 
       # A server with BOTH a blocks registry (for the snippets step) and a

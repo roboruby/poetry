@@ -133,51 +133,6 @@ module Poetry
       SHELL_BELT = "Read,Glob,Grep,Write,Edit,MultiEdit,Skill,Bash(bin/poetry:*),Bash(./bin/poetry:*)," \
                    "Bash(bin/rails:*),Bash(./bin/rails:*)"
 
-      # Where the usage skill sends an agent for a component's contract
-      # (POETRY_BENCH_SKILL_ROUTE): `family`, the shipped text, to the
-      # family's reference file; `show`, to `bin/poetry show` for one
-      # component, with the family's file kept for a whole family. The two
-      # are run against each other (protocol: eval/routing.md).
-      def self.skill_route
-        name = ENV.fetch("POETRY_BENCH_SKILL_ROUTE", "family")
-        return name if %w[family show].include?(name)
-
-        raise ArgumentError, "unknown POETRY_BENCH_SKILL_ROUTE #{name.inspect} (family | show)"
-      end
-
-      # The skill's routing paragraph as shipped, and as the `show` route reads.
-      ROUTES = [<<~SHIPPED, <<~ROUTED].freeze
-        Load the reference for the family you are composing in - each file
-        carries the full contracts (options, variants, slots, wiring, RULE
-        lines) for its components:
-      SHIPPED
-        One component's contract: `bin/poetry show <name>` - what a call
-        needs, on one screen. Several names go in one call (`bin/poetry show
-        badge stat data_table`), and `--detail full` adds a component's RULE
-        lines and wiring. A block's source: `bin/poetry show <name> --block`.
-        Not sure what it is called: `bin/poetry search <words>`. With the
-        poetry MCP server, `describe_component` gives the same. Each
-        family's file below holds EVERY component of the family in full and
-        runs to tens of thousands of characters: open one when the whole
-        family is the subject, or when the app has neither `bin/poetry` nor
-        the MCP server:
-      ROUTED
-
-      # The usage skill's SKILL.md under the route this run asks for. The
-      # shipped paragraph has to be there to be replaced: a text that has
-      # moved on stops the run, since it would be measured against itself.
-      def self.route(text)
-        return text if skill_route == "family"
-
-        shipped, routed = ROUTES
-        unless text.include?(shipped)
-          raise Error, "the shipped routing paragraph was not found in SKILL.md - " \
-                       "bring Benchmark::ROUTES up to date before a run with POETRY_BENCH_SKILL_ROUTE=show"
-        end
-
-        text.sub(shipped) { routed }
-      end
-
       # The wording of the last-action rule in host A's text
       # (POETRY_BENCH_CHECK_WORDING): `poetry`, the shipped text, names
       # `bin/poetry check`; `rails` puts back the wording from before
@@ -907,7 +862,7 @@ module Poetry
       def write_skills(host)
         design = Object.new.extend(Poetry::Generators::SkillsSection)
         usage = Poetry::Ui.skill_files.to_h do |relative, content|
-          [relative, relative == "SKILL.md" ? self.class.route(self.class.reword(content, "SKILL.md")) : content]
+          [relative, relative == "SKILL.md" ? self.class.reword(content, "SKILL.md") : content]
         end
         { ".claude/skills/poetry" => usage,
           ".claude/skills/poetry-design" => design.design_skill_files }.each do |dir, files|

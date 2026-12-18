@@ -607,7 +607,7 @@
       "path": "Poetry::SkillGenerator",
       "type": "class",
       "superclass": "Rails::Generators::Base",
-      "docstring": "`rails g poetry:skill` - installs or refreshes poetry's agent skills\nin the app's .claude/skills/ (and in .agents/skills/, where other\nagents read them, when the app keeps an .agents folder or the run\npasses --agents-skills):\n\n  poetry/           the component-usage skill, GENERATED from the live\n                    registry (SKILL.md menu + per-family references) -\n                    re-run this generator after updating poetry gems\n  poetry-design/    the taste layer (theme / compose / audit / study),\n                    curated prose riding the DESIGN.md + design-lint rails\n  poetry-component/ the authoring layer (anatomy / documentation /\n                    audit) for components the app builds itself\n\npoetry:install runs the same step; this standalone exists as the\nrefresh path (and for hosts that installed before the skills shipped).",
+      "docstring": "`rails g poetry:skill` - installs or refreshes poetry's agent skills\nin the app's .claude/skills/ (and in .agents/skills/, where other\nagents read them, when the app keeps an .agents folder or the run\npasses --agents-skills):\n\n  poetry/           the component-usage skill, GENERATED from the live\n                    registry (the SKILL.md menu, an index for each\n                    family, a file for each component and block) -\n                    re-run this generator after updating poetry gems\n  poetry-design/    the taste layer (theme / compose / audit / study),\n                    curated prose riding the DESIGN.md + design-lint rails\n  poetry-component/ the authoring layer (anatomy / documentation /\n                    audit) for components the app builds itself\n\npoetry:install runs the same step; this standalone exists as the\nrefresh path (and for hosts that installed before the skills shipped).",
       "examples": [
         {
           "title": "",
@@ -631,7 +631,7 @@
           "scope": "class",
           "group": null,
           "signature": "agent_skills(app_root: nil)",
-          "docstring": "The MCP server's runtime skill map (get_skill): the SAME\nfiles `rails g poetry:skill` writes, for hosts that cannot write\nfiles. Boot-free by construction - the usage skill regenerates from\nthe COMMITTED registries (never the booted builders above), the\ndesign skill reads its static templates - so the exe can serve both\nwithout Rails. Lazy: nothing generates until an agent asks.\n\napp_root: the host app directory (the MCP server passes Dir.pwd);\nwhen `bin/rails poetry:registry` committed the app's registry there,\nthe usage skill carries references/app.md too - boot-free, from the\ncommitted file, like every other registry it reads.",
+          "docstring": "The MCP server's runtime skill map (get_skill): the SAME\nfiles `rails g poetry:skill` writes, for hosts that cannot write\nfiles. Boot-free by construction - the usage skill regenerates from\nthe COMMITTED registries (never the booted builders above), the\ndesign skill reads its static templates - so the exe can serve both\nwithout Rails. Lazy: nothing generates until an agent asks.\n\napp_root: the host app directory (the MCP server passes Dir.pwd);\nwhen `bin/rails poetry:registry` committed the app's registry there,\nthe usage skill carries references/app.md and the app's own\ncomponents' files too - boot-free, from the committed file, like\nevery other registry it reads.",
           "params": [
             {
               "name": "app_root",
@@ -645,7 +645,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/ui.rb",
-          "line": 280
+          "line": 283
         },
         {
           "name": "block_components",
@@ -672,7 +672,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/ui.rb",
-          "line": 407
+          "line": 410
         },
         {
           "name": "charts_registry",
@@ -684,7 +684,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/ui.rb",
-          "line": 235
+          "line": 237
         },
         {
           "name": "committed_charts_registry",
@@ -696,7 +696,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/ui.rb",
-          "line": 313
+          "line": 316
         },
         {
           "name": "committed_island_registry",
@@ -708,7 +708,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/ui.rb",
-          "line": 333
+          "line": 336
         },
         {
           "name": "committed_motion_registry",
@@ -720,7 +720,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/ui.rb",
-          "line": 323
+          "line": 326
         },
         {
           "name": "helper_names",
@@ -744,7 +744,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/ui.rb",
-          "line": 212
+          "line": 214
         },
         {
           "name": "island_registry",
@@ -756,7 +756,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/ui.rb",
-          "line": 257
+          "line": 259
         },
         {
           "name": "motion_registry",
@@ -768,7 +768,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/ui.rb",
-          "line": 246
+          "line": 248
         },
         {
           "name": "other_registries",
@@ -785,7 +785,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui.rb",
-          "line": 229
+          "line": 231
         },
         {
           "name": "recipe_items",
@@ -829,7 +829,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/ui.rb",
-          "line": 381
+          "line": 384
         },
         {
           "name": "registry_descriptions",
@@ -861,7 +861,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/ui.rb",
-          "line": 365
+          "line": 368
         },
         {
           "name": "registry_items",
@@ -892,7 +892,7 @@
           "scope": "class",
           "group": null,
           "signature": "skill_files(host_registry: nil)",
-          "docstring": "The installable component-usage skill: a lean SKILL.md menu +\nper-family references, generated from the live\nregistry - the seam the poetry:skill generator and the eval\nharness share (the agents_section_text pattern).\n\nhost_registry: the app's own components, passed by the generator\nrunning inside a host (references/app.md + the menu line); absent\nby default, so this set stays the gem's and equals the boot-free\nruntime map the MCP server serves.",
+          "docstring": "The installable component-usage skill: a lean SKILL.md menu, an\nindex for each family and a file for each component and each\nblock, generated from the live registry - the seam the\npoetry:skill generator and the eval harness share (the\nagents_section_text pattern).\n\nhost_registry: the app's own components, passed by the generator\nrunning inside a host (references/app.md, a file for each under\nreferences/app/, and the menu line); absent by default, so this\nset stays the gem's and equals the boot-free runtime map the MCP\nserver serves.",
           "params": [
             {
               "name": "host_registry",
@@ -906,7 +906,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/ui.rb",
-          "line": 187
+          "line": 189
         },
         {
           "name": "template_classes",
@@ -948,7 +948,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui.rb",
-          "line": 204
+          "line": 206
         }
       ],
       "constants": [

@@ -10,7 +10,8 @@ module Poetry
   # passes --agents-skills):
   #
   #   poetry/           the component-usage skill, GENERATED from the live
-  #                     registry (SKILL.md menu + per-family references) -
+  #                     registry (the SKILL.md menu, an index for each
+  #                     family, a file for each component and block) -
   #                     re-run this generator after updating poetry gems
   #   poetry-design/    the taste layer (theme / compose / audit / study),
   #                     curated prose riding the DESIGN.md + design-lint rails

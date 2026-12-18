@@ -155,9 +155,10 @@ module Poetry
         text.start_with?("references/") && generated_usage_references.include?(text)
       end
 
+      # The files the usage skill is made of: an index a family, and a file
+      # a component and a block in the family's folder.
       def generated_usage_references
-        @generated_usage_references ||=
-          Poetry::Core.root.join("lib/poetry/core/skill_text.rb").read.scan(%r{references/[a-z_]+\.md}).to_set
+        @generated_usage_references ||= Poetry::Ui.runtime_skill_files.keys.to_set
       end
 
       # `bundle exec rake x`, `bin/rails x`, `rake x`, env-prefixed forms,

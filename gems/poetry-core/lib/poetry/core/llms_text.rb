@@ -165,6 +165,41 @@ module Poetry
         prop["type"] || "any"
       end
 
+      # A block's one line: its name, its title, what it is and what it
+      # composes - shared with list_blocks so no surface can lag.
+      #
+      # @param name [String] the block's name
+      # @param entry [Hash] the block's registry entry
+      # @return [String]
+      def self.block_line(name, entry)
+        "- #{name}: #{entry["title"]} - #{entry["description"]} [composes: #{entry["components"].join(", ")}]"
+      end
+
+      # A block in full: what it is, what it composes, the line that
+      # copies it into an app, and its source - shared with describe_block
+      # so no surface can lag.
+      #
+      # @param name [String] the block's name
+      # @param entry [Hash] the block's registry entry
+      # @param source [String] the template's source, without its metadata header
+      # @return [String]
+      def self.block_text(name, entry, source)
+        ["# #{entry["title"]} (`#{name}`)", entry["description"],
+         "Composes: #{entry["components"].join(", ")}.",
+         "In an app: `bin/rails g poetry:block #{name}` copies this into app/views/blocks/.",
+         "", "Source (adapt freely - the sample content is meant to be replaced):", "", source].join("\n")
+      end
+
+      # A block template's source as an agent reads it: without the
+      # metadata header the registry is built from, and without the
+      # blank lines at its end.
+      #
+      # @param template [String] the template file's text
+      # @return [String]
+      def self.block_source(template)
+        template.sub(/\A<%#\s*poetry:block[^%]*%>\n?/, "").rstrip
+      end
+
       private
 
       # The helper is poetry_ + the path under the ui/ namespace, so
@@ -443,15 +478,19 @@ module Poetry
         return "" if blocks.nil? || blocks.empty?
 
         sections = blocks.map do |name, entry|
-          source = @registry.source_root.join(entry.fetch("template")).read
           ["## Block: #{entry["title"]} (`#{name}`)", "",
            entry["description"],
            "Composes: #{entry["components"].join(", ")}. " \
            "Generate: `bin/rails g poetry:block #{name}`.",
            "Source (adapt freely - the sample content is meant to be replaced):", "",
-           source.sub(/\A<%#\s*poetry:block[^%]*%>\n?/, "").rstrip].join("\n")
+           block_source(entry)].join("\n")
         end
         "\n#{sections.join("\n\n")}\n"
+      end
+
+      # A block's source, read from its template under the registry's root.
+      def block_source(entry)
+        LlmsText.block_source(@registry.source_root.join(entry.fetch("template")).read)
       end
 
       private :catalog, :app_index, :app_entries, :index_summary, :app_full, :forms_full

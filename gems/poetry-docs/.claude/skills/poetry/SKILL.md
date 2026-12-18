@@ -22,9 +22,10 @@ Poetry gems, regenerate with `bin/rails g poetry:skill`.
   gives the same answer from a shell, and `bin/poetry` lists what
   else it has (both come with the poetry-agent gem); with no
   `bin/poetry` in the app or no poetry-agent in its bundle, open
-  `references/blocks.md` and `bin/rails g poetry:block --list`.
-  Composing a screen from scratch when a block matched is the
-  known losing path.
+  `references/blocks.md`, the list of blocks (a block's source is
+  `references/blocks/<name>.md`), and run
+  `bin/rails g poetry:block --list`. Composing a screen from
+  scratch when a block matched is the known losing path.
 - Compose with the `poetry_<name>` helpers; never hand-write `cn-*`
   classes, raw hex/oklch colors, or off-scale arbitrary values -
   tokens and variants carry the design.
@@ -61,11 +62,15 @@ Not sure WHICH component the job calls for? Open
 `references/deciding.md` first - the decision tree matches the
 INTERACTION MODEL (what the user does), never the visual look.
 
-Load the reference for the family you are composing in - each file
-carries the full contracts (options, variants, slots, wiring, RULE
-lines) for its components:
+Every component has a file of its own that holds its full contract
+(options, variants, slots, parts, wiring, RULE lines), at
+`references/<family>/<name>.md` (autocomplete: `references/forms/autocomplete.md`).
+The lines below give each family and its names. Open the files of
+the components you are composing with, and only those. A family's
+own file is an index, one line a component, for choosing among
+them. A block's file holds its source.
 
-- **forms** (`references/forms.md`): autocomplete, button, button_group, calendar, checkbox, combobox, date_field, date_picker, date_time_field, field, field_group, field_separator, fieldset, file_input, input, input_group, input_otp, label, native_select, number_field, questionnaire, radio_group, search_field, select, sensitive_input, slider, switch, textarea, time_field, toggle, toggle_group
+- **forms** (`references/forms.md`): autocomplete, button, button_group, calendar, checkbox, combobox, date_field, date_picker, date_time_field, field, field_group, field_separator, fieldset, file_input, input, input_group, input_otp, label, native_select, number_field, questionnaire, radio_group, search_field, select, sensitive_input, slider, switch, textarea, time_field, toggle, toggle_group, form_builder (the form builder's rules)
 - **overlays** (`references/overlays.md`): alert_dialog, command, command_dialog, context_menu, dialog, drawer, dropdown_menu, hover_card, menubar, popover, sheet, tooltip
 - **data** (`references/data.md`): accordion, avatar, badge, card, carousel, clipboard_text, code_block, collapsible, data_table, empty, item, metadata_list, meter, sparkline, stat, table, tag_group, timeline, toolbar, tree, typeset
 - **feedback** (`references/feedback.md`): alert, deferred, progress, skeleton, spinner, toast, toast_trigger, toaster

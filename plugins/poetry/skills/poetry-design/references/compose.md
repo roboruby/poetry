@@ -9,8 +9,10 @@ judged head-to-head runs - they are where composed pages win.
 
 Route the brief through the poetry MCP `compose` tool FIRST (no MCP:
 `bin/rails g poetry:block --list` + the `poetry` skill's
-`references/blocks.md`). If it returns a block, START FROM THAT SOURCE and
-edit in place - do not re-derive the layout from the checklist below.
+`references/blocks.md`, which lists the blocks; a block's source is
+`references/blocks/<name>.md`). If it returns a block,
+START FROM THAT SOURCE and edit in place - do not re-derive the layout
+from the checklist below.
 Blocks arrive with the five mechanics already composed; a blank file
 arrives with none of them, and reading this checklist does not transfer
 them (measured: screens built from scratch after reading it composed no

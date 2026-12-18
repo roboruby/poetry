@@ -42,6 +42,7 @@ module Poetry
         assert_match(%r{bin/rails g poetry:skill}, content, "the regeneration pointer ships")
       end
       assert_file ".claude/skills/poetry/references/forms.md"
+      assert_file ".claude/skills/poetry/references/forms/button.md"
       assert_file ".claude/skills/poetry-design/SKILL.md" do |content|
         assert_match(/^name: poetry-design$/, content)
       end
@@ -80,13 +81,17 @@ module Poetry
     def test_usage_skill_regenerates_from_the_live_registry
       run_generator
 
-      assert_file ".claude/skills/poetry/references/data.md" do |content|
+      assert_file ".claude/skills/poetry/references/data/badge.md" do |content|
         assert_match(/## badge \(`poetry_badge`\)/, content)
         assert_match(/success/, content, "the registry's variant vocabulary ships")
       end
-      assert_file ".claude/skills/poetry/references/blocks.md" do |content|
-        Poetry::Ui.registry.blocks.each_key { |name| assert_match(/#{name}/, content) }
+      assert_file ".claude/skills/poetry/references/data.md" do |content|
+        assert_match(/^- badge \(`poetry_badge`\): /, content, "the family's file is an index")
       end
+      assert_file ".claude/skills/poetry/references/blocks.md" do |content|
+        Poetry::Ui.registry.blocks.each_key { |name| assert_match(/^- #{name}: /, content) }
+      end
+      Poetry::Ui.registry.blocks.each_key { |name| assert_file ".claude/skills/poetry/references/blocks/#{name}.md" }
     end
   end
 end

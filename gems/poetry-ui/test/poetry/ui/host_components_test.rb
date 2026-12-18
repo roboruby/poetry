@@ -93,8 +93,10 @@ module Poetry
           committed = Poetry::Core::Registry.committed(root)
 
           assert_equal "demo_badge", committed.entries.dig("demo/badge", "helper")
-          assert_includes Poetry::Ui.agent_skills(app_root: root).fetch("poetry").call.fetch("references/app.md"),
-                          "## demo_badge (`demo_badge`)"
+          served = Poetry::Ui.agent_skills(app_root: root).fetch("poetry").call
+
+          assert_includes served.fetch("references/app/demo_badge.md"), "## demo_badge (`demo_badge`)"
+          assert_includes served.fetch("references/app.md"), "- demo_badge (`demo_badge`): "
           assert_includes Poetry::Core::Registry.gem_roots(app_root: root).map(&:to_s), root
           path.write("#{path.read}# edited\n")
 
@@ -105,7 +107,8 @@ module Poetry
       def test_the_generated_skill_carries_an_app_reference
         files = Poetry::Ui.skill_files(host_registry: Poetry::Core::HostComponents.registry(root: Rails.root))
 
-        assert_includes files.fetch("references/app.md"), "## demo_badge (`demo_badge`)"
+        assert_includes files.fetch("references/app/demo_badge.md"), "## demo_badge (`demo_badge`)"
+        assert_includes files.fetch("references/app.md"), "- demo_badge (`demo_badge`): "
         assert_includes files.fetch("SKILL.md"), "- **app** (`references/app.md`): demo_badge"
       end
     end

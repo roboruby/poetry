@@ -422,7 +422,6 @@ namespace :eval do
                           "brand" => Poetry::Eval::Benchmark.brand,
                           "shell" => Poetry::Eval::Benchmark.shell?,
                           "check_wording" => Poetry::Eval::Benchmark.check_wording,
-                          "skill_route" => Poetry::Eval::Benchmark.skill_route,
                           "toolbelts" => Poetry::Eval::Benchmark.resolved_toolbelts }
       prior_receipted = manifest.prior_receipted
 

@@ -5,8 +5,13 @@ module Poetry
     # Generates the component-usage Claude Code skill from the registry -
     # the same never-hand-maintained discipline as LlmsText, one delivery
     # surface over: a lean SKILL.md menu (guardrails + family index) over
-    # references/ files an agent loads selectively, so a 65-component
-    # catalog stays inside the context budget.
+    # references/ files an agent loads selectively. The references are
+    # cut by component and by block, because an agent opens files and a
+    # family had become too big a unit to open: a family's own file
+    # (references/forms.md) is an index, one line a component, and each
+    # component's contract is a file in the family's folder
+    # (references/forms/button.md). SKILL.md states that path rule, so a
+    # component's file is one step from it.
     # The family partition itself belongs to the UI gem (it knows its
     # roster); this class only formats.
     #
@@ -15,16 +20,32 @@ module Poetry
     #
     # @api private
     class SkillText < LlmsText
+      # One family of the references: the name its index file and its
+      # folder share, the index's heading, the words every one of its
+      # files opens with, the text that writes its members' sections,
+      # and the registry paths of its members (nil for all of them).
+      Family = Data.define(:name, :heading, :opening, :text, :paths)
+
+      # The words a file of the gem's own families opens with.
+      OPENING = <<~TEXT.chomp.freeze
+        Contracts generated from the registry. `RULE` lines are constraints,
+        not suggestions. Options are keywords; content is the block.
+      TEXT
+
+      # The file of the form builder's rules, in the folder of the family
+      # that hosts the form controls.
+      BUILDER_FILE = "form_builder"
+
       # The skill text over the registries and the family map.
       # @param registry [Registry] the component registry the skill describes
       # @param families [Hash{String => Array<String>}] family name => component names
       # @param charts_registry [Registry, nil] the charts registry, when the gem is present
       # @param motion_registry [Registry, nil] the motion effects registry, when the gem is present
       # @param island_registry [Registry, nil] the islands registry, when the gem is present
-      # @param builder_family [String] the family whose reference carries the registry's
+      # @param builder_family [String] the family whose folder carries the registry's
       #   form_builder section (rules, method summaries, the f.input as: vocabulary)
       # @param host_registry [Registry, nil] the app's own components
-      #   (HostComponents.registry) - a references/app.md of their own
+      #   (HostComponents.registry) - a references/app.md and folder of their own
       # rubocop:disable Metrics/ParameterLists
       def initialize(registry:, families:, charts_registry: nil, motion_registry: nil, island_registry: nil,
                      builder_family: "forms", host_registry: nil)
@@ -38,16 +59,16 @@ module Poetry
         @host_registry = host_registry if host_registry&.entries&.any?
       end
 
-      # The installable file map, paths relative to .claude/skills/poetry/.
+      # The installable file map, paths relative to .claude/skills/poetry/:
+      # SKILL.md, then for each family its index (references/forms.md) and
+      # a file a member in its folder (references/forms/button.md), the
+      # blocks the same way, and the decision tree.
       def files
         files = { "SKILL.md" => skill_md }
-        @families.each_key { |family| files["references/#{family}.md"] = family_reference(family) }
-        files["references/blocks.md"] = blocks_reference
+        @families.each_key { |name| files.merge!(family_files(gem_family(name))) }
+        files.merge!(block_files)
         files["references/deciding.md"] = self.class.deciding_reference
-        files["references/charts.md"] = charts_reference if @charts_registry
-        files["references/motion.md"] = motion_reference if @motion_registry
-        files["references/islands.md"] = island_reference if @island_registry
-        files["references/app.md"] = app_reference if @host_registry
+        lent_families.each { |family| files.merge!(family_files(family)) }
         files
       end
 
@@ -55,8 +76,31 @@ module Poetry
       # (unlike LlmsText's internals) so a charts-registry instance can
       # lend its sections to the main skill's charts reference.
       def sections(paths = nil)
-        entries = paths ? @registry.entries.slice(*paths) : @registry.entries
-        entries.map { |path, entry| component_section(path, entry) }.join("\n")
+        entries_at(paths).map { |path, entry| component_section(path, entry) }.join("\n")
+      end
+
+      # Each entry's name beside its contract section: the files of a
+      # family's folder. Public as {#sections} is, for the instance that
+      # lends them.
+      #
+      # @param paths [Array<String>, nil] the registry paths, or every entry
+      # @return [Hash{String => String}] name => section
+      def member_sections(paths = nil)
+        entries_at(paths).to_h { |path, entry| [title(path), component_section(path, entry)] }
+      end
+
+      # One line for each entry: its name, its helper, what it is for and
+      # what a call must give it. A family's index is these lines. Public
+      # as {#sections} is, for the instance that lends them.
+      #
+      # @param paths [Array<String>, nil] the registry paths, or every entry
+      # @return [Array<String>]
+      def index_lines(paths = nil)
+        entries_at(paths).map do |path, entry|
+          needs = requirements(entry)
+          "- #{title(path)} (`#{helper(path, entry)}`): #{entry["description"] || surface_summary(entry)}" \
+            "#{" [requires: #{needs.join("; ")}]" if needs.any?}"
+        end
       end
 
       # The component decision tree: curated head-to-heads keyed on the
@@ -214,9 +258,10 @@ module Poetry
             gives the same answer from a shell, and `bin/poetry` lists what
             else it has (both come with the poetry-agent gem); with no
             `bin/poetry` in the app or no poetry-agent in its bundle, open
-            `references/blocks.md` and `bin/rails g poetry:block --list`.
-            Composing a screen from scratch when a block matched is the
-            known losing path.
+            `references/blocks.md`, the list of blocks (a block's source is
+            `references/blocks/<name>.md`), and run
+            `bin/rails g poetry:block --list`. Composing a screen from
+            scratch when a block matched is the known losing path.
           - Compose with the `poetry_<name>` helpers; never hand-write `cn-*`
             classes, raw hex/oklch colors, or off-scale arbitrary values -
             tokens and variants carry the design.
@@ -253,9 +298,13 @@ module Poetry
           `references/deciding.md` first - the decision tree matches the
           INTERACTION MODEL (what the user does), never the visual look.
 
-          Load the reference for the family you are composing in - each file
-          carries the full contracts (options, variants, slots, wiring, RULE
-          lines) for its components:
+          Every component has a file of its own that holds its full contract
+          (options, variants, slots, parts, wiring, RULE lines), at
+          `references/<family>/<name>.md`#{path_example}.
+          The lines below give each family and its names. Open the files of
+          the components you are composing with, and only those. A family's
+          own file is an index, one line a component, for choosing among
+          them. A block's file holds its source.
 
           #{family_index}
 
@@ -296,55 +345,113 @@ module Poetry
         "#{count} #{noun}#{"s" unless count == 1}"
       end
 
-      # One line per family reference file, with its members.
+      # One line per family: its index file, then every name its folder
+      # holds a file for, which is what the path rule above them reads.
       def family_index
         lines = @families.map do |family, members|
-          "- **#{family}** (`references/#{family}.md`): #{members.join(", ")}"
+          builder = builder?(family) ? ", #{BUILDER_FILE} (the form builder's rules)" : ""
+          "- **#{family}** (`references/#{family}.md`): #{members.join(", ")}#{builder}"
         end
         lines << "- **blocks** (`references/blocks.md`): #{(@registry.blocks || {}).keys.join(", ")}"
-        lines << "- **charts** (`references/charts.md`): #{chart_names.join(", ")}" if @charts_registry
-        lines << "- **motion** (`references/motion.md`): #{motion_names.join(", ")}" if @motion_registry
-        lines << "- **islands** (`references/islands.md`): #{island_names.join(", ")}" if @island_registry
-        lines << "- **app** (`references/app.md`): #{app_helper_names.join(", ")}" if @host_registry
+        lines.concat(lent_families.map do |family|
+          "- **#{family.name}** (`references/#{family.name}.md`): #{family.text.member_sections.keys.join(", ")}"
+        end)
         lines.join("\n")
       end
 
-      # The island components' names.
-      def island_names
-        @island_registry.entries.keys.map { |path| path.split("/").drop(2).join("_") }
+      # The path rule's example: the first component a family names with
+      # its file, or nothing where no family names one.
+      def path_example
+        family, members = @families.find { |_family, names| names.any? }
+        family ? " (#{members.first}: `references/#{family}/#{members.first}.md`)" : ""
       end
 
-      # The chart components' names.
-      def chart_names
-        @charts_registry.entries.keys.map { |path| path.split("/").drop(2).join("_") }
+      # The entries at these registry paths, or every entry.
+      def entries_at(paths)
+        paths ? @registry.entries.slice(*paths) : @registry.entries
       end
 
-      # The motion effects' names.
-      def motion_names
-        @motion_registry.entries.keys.map { |path| path.split("/").drop(2).join("_") }
+      # What a call must give a component, for its line in an index: the
+      # options, the content block and the slots it raises without. An
+      # option that has a default is given already.
+      def requirements(entry)
+        needs = (entry["styles"] + entry["options"]).select { |prop| prop["required"] && !prop.key?("default") }
+                                                    .map { |prop| "`#{prop["name"]}:`" }
+        needs << "a content block" if entry["requires_content"]
+        needs.concat((entry["required_slots"] || {}).keys.map { |setter| "`with_#{setter}`" })
+        needs.concat((entry["requires_any"] || []).map { |group| RequiresAny.phrase(group) })
       end
 
-      # One family's reference: the contracts of its components.
-      def family_reference(family)
-        members = @families.fetch(family)
-        paths = @registry.entries.keys.select do |path|
-          members.include?(path.split("/").drop(2).join("_"))
+      # One of the gem's own families: the components the family map
+      # names, in the registry's order.
+      def gem_family(name)
+        members = @families.fetch(name)
+        paths = @registry.entries.keys.select { |path| members.include?(title(path)) }
+        Family.new(name: name, heading: "poetry #{name} components", opening: OPENING, text: self, paths: paths)
+      end
+
+      # The families another registry lends: the charts, the motion
+      # effects, the islands and the app's own components, each when its
+      # registry is here.
+      def lent_families
+        [(charts_family if @charts_registry), (motion_family if @motion_registry),
+         (island_family if @island_registry), (app_family if @host_registry)].compact
+      end
+
+      # A family's files: its index, at the path the family's one file
+      # had, and a file a member in the folder of the family's name.
+      def family_files(family)
+        folder = "references/#{family.name}"
+        files = { "#{folder}.md" => family_index_file(family) }
+        family.text.member_sections(family.paths).each do |name, section|
+          files["#{folder}/#{name}.md"] = member_file(family, name, section)
         end
+        if family.text.equal?(self) && builder?(family.name)
+          files["#{folder}/#{BUILDER_FILE}.md"] = member_file(family, BUILDER_FILE, "#{builder_reference}\n")
+        end
+        files
+      end
+
+      # A family's index: its opening words, where each member's file is,
+      # and one line a member.
+      def family_index_file(family)
+        lines = family.text.index_lines(family.paths)
+        lines << builder_line if family.text.equal?(self) && builder?(family.name)
         <<~MD
-          # poetry #{family} components
+          # #{family.heading}
 
-          Contracts generated from the registry. `RULE` lines are constraints,
-          not suggestions. Options are keywords; content is the block.
+          #{family.opening}
 
-          #{sections(paths)}
-          #{builder_reference if family == @builder_family}
+          One line each: the helper, what it is for, and what a call must
+          give it. The full contract of each (options, slots, parts, wiring,
+          `RULE` lines) is `references/#{family.name}/<name>.md`.
+
+          #{lines.join("\n")}
         MD
       end
 
+      # One member's file: its section as the registry writes it, under a
+      # heading that names it, after the family's opening words - so a
+      # file read alone still carries what stood at the top of its family.
+      def member_file(family, name, section)
+        "# #{name} - #{family.heading}\n\n#{family.opening}\n\n#{section}"
+      end
+
+      # Whether this family's folder carries the form builder's rules.
+      def builder?(family)
+        family == @builder_family && !builder_reference.empty?
+      end
+
+      # The form builder's line in its family's index.
+      def builder_line
+        "- #{BUILDER_FILE}: the form builder's rules for a model-bound form (`form_with(model:, builder:)`), " \
+          "its methods and the `f.input` `as:` values - read it before writing one"
+      end
+
       # The registry's form_builder section rides the family that hosts the
-      # form controls: the builder's RULE lines, its method summaries, and
-      # the f.input as: vocabulary. A registry without one (charts, a host
-      # without the UI gem) contributes nothing.
+      # form controls, in a file of its own: the builder's RULE lines, its
+      # method summaries, and the f.input as: vocabulary. A registry
+      # without one (charts, a host without the UI gem) contributes nothing.
       def builder_reference
         section = @registry.respond_to?(:form_builder) ? @registry.form_builder : nil
         return "" unless section.is_a?(Hash) && section.any?
@@ -363,81 +470,73 @@ module Poetry
         out.join("\n")
       end
 
-      # The blocks reference inlines every block's full source - the block
-      # WITH source is the load-bearing agent path.
+      # The blocks' files: the index, one line a block, and a file a block
+      # that holds its full source - the block WITH source is the
+      # load-bearing agent path. A block's file is what describe_block
+      # answers ({LlmsText.block_text}).
+      def block_files
+        files = { "references/blocks.md" => blocks_reference }
+        (@registry.blocks || {}).each do |name, entry|
+          files["references/blocks/#{name}.md"] = "#{LlmsText.block_text(name, entry, block_source(entry))}\n"
+        end
+        files
+      end
+
+      # The blocks' index: why a block is where a screen starts, and one
+      # line a block, as list_blocks answers ({LlmsText.block_line}).
       def blocks_reference
+        lines = (@registry.blocks || {}).map { |name, entry| LlmsText.block_line(name, entry) }
         <<~MD
           # poetry blocks - vetted composed screens
 
           Blocks are the DEFAULT starting point for a screen, not a
           fallback: the MCP `compose` tool routes a brief to the right one
-          automatically (call it first); this file carries the same catalog
-          with full source. `bin/rails g poetry:block <name>` copies one
+          automatically (call it first); this file lists the same catalog,
+          one line a block, and `references/blocks/<name>.md` holds a block
+          with its full source. `bin/rails g poetry:block <name>` copies one
           into app/views/blocks/ as source the app owns. Blocks carry the
           composed patterns - containment, status color-coding, page
           furniture, realistic content - so a screen starts composed, not
           blank. The sample content is meant to be replaced.
-          #{blocks_full}
-        MD
-      end
 
-      # The app components' helpers.
-      def app_helper_names
-        @host_registry.entries.map { |path, entry| helper(path, entry) }
+          #{lines.join("\n")}
+        MD
       end
 
       # The app's own components: the same contract format as the gem
       # families, under the helpers the app declared.
-      def app_reference
-        app = self.class.new(registry: @host_registry, families: {})
-        <<~MD
-          # This application's own components
-
+      def app_family
+        lent_family("app", "This application's own components", @host_registry, <<~TEXT)
           Components the app defines on the Poetry DSL, rendered with the
           helper named in each heading. Same contract as the gem families:
           `RULE` lines are constraints, options are keywords, content is the
           block.
-
-          #{app.sections}
-        MD
+        TEXT
       end
 
-      # The charts reference: the contracts of the chart components.
-      def charts_reference
-        charts = self.class.new(registry: @charts_registry, families: {})
-        <<~MD
-          # poetry chart components
-
+      # The chart components.
+      def charts_family
+        lent_family("charts", "poetry chart components", @charts_registry, <<~TEXT)
           Contracts generated from the charts registry. Chart data is
           server-rendered; the `poetry_chart(type, ...)` shorthand takes the
           chart type as its one positional argument.
-
-          #{charts.sections}
-        MD
+        TEXT
       end
 
-      # The motion effects' reference: their contracts, after the doctrine.
-      def motion_reference
-        motion = self.class.new(registry: @motion_registry, families: {})
-        <<~MD
-          # poetry motion effects
-
+      # The motion effects, after the doctrine.
+      def motion_family
+        lent_family("motion", "poetry motion effects", @motion_registry, <<~TEXT)
           Contracts generated from the poetry-motion registry. Every effect renders
           its finished state on the server; motion is enhancement, and reduced
           motion leaves the finished state in place. No spring, pointer input,
           scroll link or interruption means a CSS keyframe, not an effect.
-
-          #{motion.sections}
-        MD
+        TEXT
       end
 
-      # The islands reference: the contract of the one place in a page where
-      # the client owns the state, and when to reach for it.
-      def island_reference
-        islands = self.class.new(registry: @island_registry, families: {})
-        <<~MD
-          # poetry islands
-
+      # The islands: the contract of the one place in a page where the
+      # client owns the state, and when to reach for it.
+      def island_family
+        lent_family("islands", "poetry islands", @island_registry, <<~TEXT)
           Contracts generated from the poetry-island registry. An island is the
           declared exception to "state lives on the server and the URL": a
           bounded mount for a widget whose state changes many times a second
@@ -449,9 +548,14 @@ module Poetry
           module declines, no WebGL2 or reduced motion, and the shell stays);
           state that must outlive the page leaves through name:, a hidden
           input inside the island. Reach for it last.
+        TEXT
+      end
 
-          #{islands.sections}
-        MD
+      # A family whose sections another registry's text writes, over every
+      # entry of that registry.
+      def lent_family(name, heading, registry, opening)
+        Family.new(name: name, heading: heading, opening: opening.chomp,
+                   text: self.class.new(registry: registry, families: {}), paths: nil)
       end
     end
   end

@@ -217,13 +217,15 @@ manifests record the belt they ran on.
 
 ### Where the skill sends an agent for a contract
 
-`POETRY_BENCH_SKILL_ROUTE=show` rewrites one paragraph of the usage skill in
+`POETRY_BENCH_SKILL_ROUTE=show` rewrote one paragraph of the usage skill in
 host A: a component's contract is `bin/poetry show <name>`, and a family's
-reference file is for the whole family. Left out, the paragraph is the
-shipped one, which sends an agent to the family's file. Every shell-belt
-unit also records how many characters its tools handed it, by source
-(`reading` in the manifest). The run that sets the two texts against each
-other, its reason and its four predictions are in `eval/routing.md`;
+reference file is for the whole family. Left out, the paragraph was the
+shipped one, which sent an agent to the family's file. The knob is retired:
+the paragraph it rewrote went when the reference files were cut by
+component. Every shell-belt unit also records how many characters its tools
+handed it, by source (`reading` in the manifest). The run that set the two
+texts against each other, its reason and its four predictions are in
+`eval/routing.md`;
 `rake eval:routing:report` folds its manifests into `results.json`.
 The result, in a line: under the `show` text 14 of 36 agents took the route
 against 7 of 36, a unit read half the family-file characters and cost 11%

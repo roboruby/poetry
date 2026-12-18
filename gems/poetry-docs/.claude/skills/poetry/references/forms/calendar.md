@@ -1,0 +1,55 @@
+# calendar - poetry forms components
+
+Contracts generated from the registry. `RULE` lines are constraints,
+not suggestions. Options are keywords; content is the block.
+
+## calendar (`poetry_calendar`)
+
+A month grid for selecting single dates or ranges.
+
+Class: Poetry::Ui::Calendar::Component - BEM block `poetry-ui-calendar`.
+- `caption_layout:` (symbol) - default "label" - :label shows the month text; :dropdown swaps it for month + year selects (jump navigation).
+- `fixed_weeks:` (boolean) - default true - Draws six weeks in every month, so the grid keeps one height; false draws only the weeks the month needs (four to six).
+- `heading_level:` (symbol) - one of h2|h3|h4|h5|h6 - Renders the month caption as this heading element (:h2 to :h6) so it joins the page's outline; unset, the caption is a plain div. Under caption_layout: :dropdown the caption holds the selects and stays a div.
+- `mode:` (symbol) - default "single" - Picks one date (:single) or a span (:range). Range selection completes on the second click; a click before the start swaps, a re-click clears.
+- `name:` (string) - Makes the calendar a form control: the pick posts as an ISO string in a hidden input; range mode posts name[start] + name[end].
+- `outside_days:` (symbol) - one of selectable|disabled, default "selectable" - The neighbouring months' days that fill the first and last weeks: :selectable keeps them live buttons, :disabled draws them disabled (out of the tab order, not selectable, announced unavailable).
+- `week_numbers:` (boolean) - default false - Adds the ISO week-number column (each row's Thursday decides the number).
+- `week_start:` (integer) - default 0 - The first weekday column (0 = Sunday .. 6 = Saturday).
+- `weekday_format:` (symbol) - one of short|narrow, default "short" - The weekday column labels: :short is two letters of the locale's abbreviated name (Su, Mo), :narrow one (S, M). Either way each header is named by the full day name for assistive technology.
+- PART `calendar` - Root wrapper - the calendar controller (navigation, selection, roving arrow keys) rides here
+- PART `calendar-nav` - The header row - previous/next month Buttons around the caption
+- PART `calendar-caption` - The month label ('July 2026'), a div or the heading heading_level: names - the controller rewrites it on navigation from the localized month names; under caption_layout: :dropdown it holds the month/year NativeSelect pair instead (the controller reflects navigation into them)
+- PART `calendar-week-number` - The ISO week column (week_numbers:) - a columnheader stub plus one muted rowheader number per week; non-interactive
+- PART `calendar-dropdown` - One caption dropdown unit (caption_layout: :dropdown) - the visible label with the real <select> stretched invisibly over it (the invisible-overlay pattern) | states: data-calendar-unit=month|year (always - which unit this select drives)
+- PART `calendar-caption-label` - The visible text + chevron of a caption dropdown (aria-hidden - the overlaid select carries the value)
+- PART `calendar-dropdown-value` - The label's text span - the controller rewrites it on navigation (month name or year)
+- PART `calendar-grid` - The role=grid, named by the month shown - the weekday header row plus six week rows (42 cells, always full weeks); with fixed_weeks: false the rows the month does not need are hidden
+- PART `calendar-weekdays` - The role=row of weekday column headers
+- PART `calendar-weekday` - One role=columnheader day label, two letters or one (weekday_format:), named by the full day name
+- PART `calendar-week` - One role=row of seven day cells (hidden when fixed_weeks: false and the month does not reach it)
+- PART `calendar-day-cell` - The role=gridcell wrapper - aria-selected lives HERE (the ARIA grid contract; it is not valid on the button)
+- PART `calendar-day` - One day <button>, named by its full date with the weekday - the selection vocabulary and the roving tab stop ride here | states: data-date (always - the day's ISO date (the controller's selection key)); data-selected (the day is the single-mode pick, or a start-only range pick (bare; a complete range wears the range-* trio instead)); data-range-start (the day starts a COMPLETE range); data-range-end (the day ends a COMPLETE range); data-range-middle (the day sits strictly inside a complete range); data-today (the day is today (aria-current=date rides along)); data-outside (the day belongs to a neighbouring month (leading/trailing fill); disabled as well under outside_days: :disabled)
+- PART `calendar-day-label` - The day-number span inside the button
+- PART `calendar-selection` - Range mode only: the visually hidden description of the chosen range ('Selected range: Friday, June 5, 2026 to Thursday, June 18, 2026', empty until the range completes) the grid names with aria-describedby; the controller rewrites it as the range changes
+- WIRING root: `poetry--core--calendar` registers; values month, selected, mode (if range?), range_start (if range?), range_end (if range?), week_start, min, max, today (if today_given?), fixed_weeks (unless fixed_weeks), outside_days (if outside_days_disabled?), month_names, day_names, day_label_format, range_description (if range?)
+- WIRING day: `poetry--core--calendar` actions select on click; targets day
+- WIRING nav_previous: `poetry--core--calendar` actions previousMonth on click; targets previousButton
+- WIRING nav_next: `poetry--core--calendar` actions nextMonth on click; targets nextButton
+- WIRING dropdown: `poetry--core--calendar` actions jump on change
+- WIRING grid: `poetry--core--calendar` actions keydown on keydown; targets grid
+- WIRING caption: `poetry--core--calendar` targets caption
+- WIRING start_input: `poetry--core--calendar` targets startInput
+- WIRING end_input: `poetry--core--calendar` targets endInput
+- WIRING hidden_input: `poetry--core--calendar` targets input
+- WIRING selection: `poetry--core--calendar` targets selection
+- RULE: name: makes it a form control (the chosen date posts as an ISO string in a hidden input; range mode posts name[start] + name[end]).
+- RULE: month:/selected:/min:/max:/today: accept a Date, Time, DateTime or ISO string (nil or blank is no date); min:/max: bound the selectable range.
+- RULE: mode: :range selects a span - selected: takes a Range (an exclusive Date...Date ends the day before), [start, end], or {start:, end:}; the second click completes, click-before-start swaps, re-click clears.
+- RULE: The grid is server-rendered - it shows a valid month with no JS; the controller adds navigation + selection.
+- RULE: For a text-field + popover, use DatePicker (it composes this) - a bare Calendar is the always-visible grid.
+- RULE: caption_layout: :dropdown swaps the month label for month + year selects (jump navigation); the year list derives from min:/max: when both are set, else ten years around the initial month.
+- RULE: week_numbers: true adds the ISO week column (each row's Thursday decides the number).
+- RULE: fixed_weeks: false draws only the weeks the month needs (six, the default, keeps one height); weekday_format: :narrow draws one-letter weekday headers; outside_days: :disabled makes the neighbouring months' days unselectable; heading_level: renders the month caption as a heading.
+- RULE: Each day is named with its weekday (poetry.calendar.day_label, a strftime format) and the grid by the month shown; the arrows turn aria-disabled when min:/max: leaves nothing to reach that way.
+- RULE: Range mode describes the chosen range to assistive technology (poetry.calendar.selected_range, on the grid's aria-describedby); give a calendar in a loop a key: so its description's id stays stable.

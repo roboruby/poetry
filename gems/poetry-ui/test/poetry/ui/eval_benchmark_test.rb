@@ -555,55 +555,6 @@ module Poetry
 
       # --- the routing run (eval/routing.md) ---
 
-      def test_the_show_route_rewrites_one_paragraph_of_the_usage_skill
-        shipped, routed = Poetry::Eval::Benchmark::ROUTES
-        skill = Poetry::Ui.skill_files.fetch("SKILL.md")
-
-        assert_includes skill, shipped, "the shipped paragraph is the one the generator writes"
-        with_env("POETRY_BENCH_SKILL_ROUTE" => nil) { assert_equal skill, Poetry::Eval::Benchmark.route(skill) }
-        with_env("POETRY_BENCH_SKILL_ROUTE" => "show") do
-          rewritten = Poetry::Eval::Benchmark.route(skill)
-
-          assert_includes rewritten, routed
-          refute_includes rewritten, shipped
-          assert_equal skill.sub(shipped) { routed }, rewritten, "nothing else in the skill differs"
-          assert_includes rewritten, "- **forms** (`references/forms.md`)", "the families are still listed"
-        end
-      end
-
-      def test_the_show_route_reaches_the_hosts_skill_and_nothing_else
-        with_env("POETRY_BENCH_SKILL_ROUTE" => "show") do
-          shell_host("poetry") do |host|
-            skill = host.join(".claude/skills/poetry/SKILL.md").read
-
-            assert_includes skill, "One component's contract: `bin/poetry show <name>`"
-            refute_includes host.join("AGENTS.md").read, "One component's contract"
-            assert_equal Poetry::Ui.skill_files.fetch("references/forms.md"),
-                         host.join(".claude/skills/poetry/references/forms.md").read
-          end
-        end
-      end
-
-      def test_a_route_that_is_neither_stops_the_run_and_so_does_a_skill_that_moved_on
-        with_env("POETRY_BENCH_SKILL_ROUTE" => "grep") do
-          assert_raises(ArgumentError) { Poetry::Eval::Benchmark.skill_route }
-        end
-        with_env("POETRY_BENCH_SKILL_ROUTE" => "show") do
-          error = assert_raises(Poetry::Eval::Benchmark::Error) { Poetry::Eval::Benchmark.route("another skill") }
-
-          assert_includes error.message, "bring Benchmark::ROUTES up to date"
-        end
-      end
-
-      # The routed paragraph names two commands, both the agent gem's (its
-      # own suite holds them; this bundle has no agent gem to ask).
-      def test_the_routed_paragraph_names_show_and_search_and_no_other_command
-        routed = Poetry::Eval::Benchmark::ROUTES.last
-        named = routed.gsub(/\s+/, " ").scan(%r{`bin/poetry (\w+)}).flatten.uniq
-
-        assert_equal %w[search show], named.sort
-      end
-
       def test_what_a_unit_read_is_counted_by_where_it_came_from
         use = lambda do |id, name, input|
           JSON.generate("type" => "assistant", "message" => { "content" => [

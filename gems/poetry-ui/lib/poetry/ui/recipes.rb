@@ -73,9 +73,9 @@ module Poetry
           {
             "name" => "skill-poetry",
             "title" => "poetry skill bundle",
-            "description" => "The component-usage Claude Code skill (SKILL.md + per-family " \
-                             "references), generated from the live registry - the same files " \
-                             "`bin/rails g poetry:skill` installs.",
+            "description" => "The component-usage Claude Code skill (SKILL.md, an index for each " \
+                             "family, a file for each component and block), generated from the " \
+                             "live registry - the same files `bin/rails g poetry:skill` installs.",
             "files" => lambda {
               Poetry::Ui.runtime_skill_files.map do |rel, content|
                 { "path" => rel, "target" => ".claude/skills/poetry/#{rel}", "content" => content }

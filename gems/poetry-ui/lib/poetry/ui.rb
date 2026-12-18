@@ -173,15 +173,17 @@ module Poetry
         )
       end
 
-      # The installable component-usage skill: a lean SKILL.md menu +
-      # per-family references, generated from the live
-      # registry - the seam the poetry:skill generator and the eval
-      # harness share (the agents_section_text pattern).
+      # The installable component-usage skill: a lean SKILL.md menu, an
+      # index for each family and a file for each component and each
+      # block, generated from the live registry - the seam the
+      # poetry:skill generator and the eval harness share (the
+      # agents_section_text pattern).
       #
       # host_registry: the app's own components, passed by the generator
-      # running inside a host (references/app.md + the menu line); absent
-      # by default, so this set stays the gem's and equals the boot-free
-      # runtime map the MCP server serves.
+      # running inside a host (references/app.md, a file for each under
+      # references/app/, and the menu line); absent by default, so this
+      # set stays the gem's and equals the boot-free runtime map the MCP
+      # server serves.
       #
       # @param host_registry [Poetry::Core::Registry, nil] the app's own components (see above)
       def skill_files(host_registry: nil)
@@ -273,8 +275,9 @@ module Poetry
       #
       # app_root: the host app directory (the MCP server passes Dir.pwd);
       # when `bin/rails poetry:registry` committed the app's registry there,
-      # the usage skill carries references/app.md too - boot-free, from the
-      # committed file, like every other registry it reads.
+      # the usage skill carries references/app.md and the app's own
+      # components' files too - boot-free, from the committed file, like
+      # every other registry it reads.
       #
       # @param app_root [String, nil] the host app directory (see above)
       def agent_skills(app_root: nil)

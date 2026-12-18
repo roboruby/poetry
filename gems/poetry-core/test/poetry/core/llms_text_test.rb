@@ -208,6 +208,33 @@ module Poetry
         end
       end
 
+      # A block's line and a block in full are written once, for the skill's
+      # files and for the MCP server's list_blocks and describe_block.
+      def test_a_block_has_one_line_and_one_full_text
+        entry = { "title" => "Data index", "description" => "A records screen.", "components" => %w[badge table] }
+
+        assert_equal "- data-index: Data index - A records screen. [composes: badge, table]",
+                     LlmsText.block_line("data-index", entry)
+        assert_equal "# Data index (`data-index`)\nA records screen.\nComposes: badge, table.\n" \
+                     "In an app: `bin/rails g poetry:block data-index` copies this into app/views/blocks/.\n\n" \
+                     "Source (adapt freely - the sample content is meant to be replaced):\n\n<section></section>",
+                     LlmsText.block_text("data-index", entry, "<section></section>")
+      end
+
+      # A template's source loses the metadata header the registry reads
+      # and the blank lines at its end, and nothing else: a comment that is
+      # not the header stays, as does a header's look-alike further down.
+      def test_a_block_source_drops_the_metadata_header_and_the_trailing_blank_lines
+        header = %(<%# poetry:block title="Data index" description="A records screen." %>)
+
+        assert_equal "<section>\n  <p></p>\n</section>",
+                     LlmsText.block_source("#{header}\n<section>\n  <p></p>\n</section>\n\n")
+        assert_equal "<section></section>", LlmsText.block_source("#{header}<section></section>")
+        assert_equal "<%# locals: () %>\n<section></section>\n#{header}",
+                     LlmsText.block_source("<%# locals: () %>\n<section></section>\n#{header}\n")
+        assert_equal "\n<section></section>", LlmsText.block_source("#{header}\n\n<section></section>\n")
+      end
+
       def test_registries_without_blocks_emit_no_blocks_sections
         registry = FakeRegistry.new(entries: {}, blocks: nil, source_root: Pathname("."))
         text = LlmsText.new(registry: registry)

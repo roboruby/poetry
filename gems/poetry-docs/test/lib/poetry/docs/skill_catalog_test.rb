@@ -26,6 +26,40 @@ class SkillCatalogTest < ActiveSupport::TestCase
     assert_equal "/agent-skills/kit.tar.gz", Catalog.payload_path("kit", { "SKILL.md" => "x", "references/a.md" => "y" })
   end
 
+  # Every registry of the family is in the docs' bundle (the components,
+  # the charts, the motion effects, the islands), so the whole cut is held
+  # here: a file for each of them and for each block, an index for each
+  # family, and a line in an index for every file.
+  test "the usage skill has one file for every component of every registry and for every block" do
+    files = Catalog.sets.fetch("poetry")
+    components = [ Poetry::Ui, Poetry::Charts, Poetry::Motion, Poetry::Island ].sum { |gem| gem.registry.entries.size }
+    indexes = files.keys.grep(%r{\Areferences/[a-z_]+\.md\z}) - [ "references/deciding.md" ]
+    folders = Poetry::Ui::SKILL_FAMILIES.keys + %w[blocks charts motion islands]
+
+    assert_equal folders.map { |folder| "references/#{folder}.md" }.sort, indexes.sort
+    indexes.each do |index|
+      folder = index.delete_suffix(".md")
+      lines = files.fetch(index).lines.grep(/\A- /)
+
+      assert_equal files.keys.select { |path| path.start_with?("#{folder}/") }.sort,
+                   lines.map { |line| "#{folder}/#{line[/\A- ([a-z0-9_-]+)/, 1]}.md" }.sort,
+                   "#{index} and the folder beside it name the same files"
+    end
+    # The form builder's rules are the one file that is neither.
+    assert_equal components + Poetry::Ui.registry.blocks.size + 1, files.keys.grep(%r{\Areferences/[a-z_]+/}).size
+    assert_equal components + Poetry::Ui.registry.blocks.size + 1 + indexes.size + 2, files.size
+  end
+
+  # A tar header holds a name of 100 characters, and a discovery client
+  # writes each path under a folder of its own.
+  test "no file of a skill has a path a tar header cannot hold" do
+    Catalog.sets.each do |name, files|
+      longest = files.keys.max_by(&:size)
+
+      assert_operator longest.size, :<=, 100, "#{name}/#{longest}"
+    end
+  end
+
   test "the sets are built once per boot, and every caller is handed the same frozen ones" do
     built = 0
     usage = lambda do

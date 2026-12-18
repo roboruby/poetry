@@ -5,6 +5,7 @@
 ### Changed
 
 - The skill's islands reference says what an island module's `mount` returns: `{ unmount, update?, ready? }`, with the shell kept up until `ready` resolves, or `null` to decline and keep the shell.
+- The usage skill's reference files are cut by component and by block, because an agent opens files and a family had become too big a unit to open: a page built from 8 components read about 140,000 characters of reference files for the 16,000 its components' contracts come to. A family's file (`references/forms.md`) is now a short index at the path it had, one line a component with its helper, what it is for and what a call must give it. Each component's contract, its styling contract included, is a file of its own in the family's folder (`references/forms/button.md`), under a heading that names it and after the words that stood at the top of its family, so a file read alone still carries them. `references/blocks.md` is an index, one line a block as `list_blocks` answers, and a block's file (`references/blocks/pricing.md`) is what `describe_block` answers, its source included. The form builder's rules are `references/forms/form_builder.md`. The charts, the motion effects, the islands and an app's own components are cut the same way. `SKILL.md` states the path rule (`references/<family>/<name>.md`), so a component's file is one step from it and the index is there to choose from. The largest file an agent can open is one component (16,600 characters) where it was a family (119,000).
 
 ### Fixed
 
