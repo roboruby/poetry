@@ -641,6 +641,8 @@ module Poetry
           parsed = Prism.parse(node.content.value)
           calls = []
           collect_calls(parsed.value, calls)
+          held = held_objects(parsed.value)
+          calls.reject! { |call| held.include?(call.object_id) }
           @calls&.concat(calls.filter_map { |call| call_record(call, base_line) })
           content_fed = content_fed_calls(parsed.value)
           findings = calls.flat_map { |call| call_findings(call, base_line, bindings, content_fed) }
@@ -682,6 +684,24 @@ module Poetry
         # as unknown-component) or a helper the catalog knows by name (an
         # app component's declared helper).
         def helper_call?(name) = name.start_with?("poetry_") || @catalog.helper?(name)
+
+        # The bare names a method is called on by name, where the catalog
+        # knows no such helper: objects the template holds, not renders. A
+        # mounted engine's route proxy takes the engine's name, so an engine
+        # called poetry_docs is reached as `poetry_docs.root_path`. A render
+        # is written with its options or its content, so a name given
+        # arguments or a block is still read as one, and so is a name an
+        # operator joins (`poetry_buton + tag.br`).
+        def held_objects(root)
+          held = Set.new
+          walk_prism(root) do |node|
+            next unless node.is_a?(Prism::CallNode) && node.call_operator_loc
+
+            receiver = node.receiver
+            held << receiver.object_id if variable_read_name(receiver) && !@catalog.helper?(receiver.name.to_s)
+          end
+          held
+        end
 
         # The audit's record of a known helper call, or nil for a helper the
         # catalog does not know (that one is a finding, not inventory).

@@ -415,6 +415,41 @@ module Poetry
         assert_nil finding.suggestion
       end
 
+      # A mounted engine's route proxy is named after the engine, so an
+      # engine called poetry_docs is reached as poetry_docs.root_path: a
+      # bare name a method is called on is an object the template holds.
+      def test_a_bare_name_a_method_is_called_on_is_not_a_component
+        assert_empty lint(%(<%= link_to "Home", poetry_docs.root_path, class: "underline" %>))
+        assert_empty lint(%(<%= poetry_button(type: "button") { poetry_docs.item_path(item) } %>))
+        assert_empty lint(%(<% paths = { poetry_docs.llms_path => "AI", poetry_docs.mcp_path => "AI" } %>))
+      end
+
+      # What stays an error: the name alone, the name given options or a
+      # block (a render, whatever is then called on its markup), the name
+      # an operator joins, and an unknown helper handed to a held object.
+      def test_an_unknown_helper_is_still_an_error_wherever_it_is_a_render
+        {
+          %(<%= poetry_buton %>) => "poetry_buton",
+          %(<%= poetry_buton(variant: :ghost).html_safe %>) => "poetry_buton",
+          %(<%= poetry_buton { "x" }.html_safe %>) => "poetry_buton",
+          %(<%= poetry_buton + tag.br %>) => "poetry_buton",
+          %(<%= poetry_docs.item_path(poetry_buton) %>) => "poetry_buton",
+          %(<%= safe_join([poetry_docs.root_path, poetry_docs]) %>) => "poetry_docs"
+        }.each do |source, helper|
+          assert_equal ["unknown-component: no poetry component #{helper}"],
+                       lint(source).map { |finding| "#{finding.rule}: #{finding.message}" }, source
+        end
+      end
+
+      # A helper the catalog knows is a render with or without arguments,
+      # so a method called on its markup does not take it out of the check.
+      def test_a_known_helper_a_method_is_called_on_is_still_checked
+        findings = lint(%(<%= poetry_avatar.html_safe %>))
+
+        assert_equal ["missing-content-block"], findings.map(&:rule)
+        assert_equal "poetry_avatar requires a content block (the initials fallback)", findings.first.message
+      end
+
       # --- unknown option (typo) vs passthrough ---
 
       def test_a_near_miss_option_is_an_error_with_did_you_mean
