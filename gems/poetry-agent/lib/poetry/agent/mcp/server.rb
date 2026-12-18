@@ -197,6 +197,8 @@ module Poetry
         # What find_icon suggests when nothing answered.
         ICON_HINT = "Say what it draws or what it is used for in one or two plain words (\"trash\", " \
                     "\"delete\", \"arrow left\"); a set files its icons under everyday words."
+        # How many of a recipe's files list_recipes names one by one.
+        LISTED_FILES = 12
 
         # compose routing: the strong-match threshold, and the words
         # too generic to signal a block - connectives, task verbs, and
@@ -993,9 +995,20 @@ module Poetry
           return "no recipes in this registry" if recipes.empty?
 
           recipes.map do |recipe|
-            targets = recipe["files"].map { |file| file["target"] }.join(", ")
-            "- #{recipe["name"]}: #{recipe["title"]} - #{recipe["description"]} [installs: #{targets}]"
+            "- #{recipe["name"]}: #{recipe["title"]} - #{recipe["description"]} [installs: #{installed_by(recipe)}]"
           end.join("\n")
+        end
+
+        # What a recipe installs, for its line: each file by name, or past
+        # LISTED_FILES of them how many there are and the folder they share
+        # (the usage skill is a file for each component and block).
+        def installed_by(recipe)
+          targets = recipe["files"].map { |file| file["target"] }
+          return targets.join(", ") if targets.size <= LISTED_FILES
+
+          folders = targets.map { |target| target.split("/")[0...-1] }
+          shared = folders.first.take_while.with_index { |part, at| folders.all? { |folder| folder[at] == part } }
+          shared.empty? ? "#{targets.size} files" : "#{targets.size} files under #{shared.join("/")}/"
         end
 
         # The report_feedback tool: what got in the way of the task or
@@ -1056,18 +1069,53 @@ module Poetry
           file = arguments["file"]
           return skill_menu(name, files) unless file
 
-          files.fetch(file) do
-            "no file #{file.inspect} in the #{name} skill - files: #{files.keys.sort.join(", ")}"
-          end
+          files.fetch(file) { no_skill_file(name, files, file) }
         end
 
-        # A skill's SKILL.md followed by the menu of its reference files.
+        # A skill's SKILL.md followed by the menu of its files. A file with
+        # a folder of its name beside it is an index (references/forms.md
+        # beside references/forms/): the menu lists the index and counts
+        # the folder's files, which the index names one by one.
         def skill_menu(name, files)
-          references = files.keys.reject { |path| path == "SKILL.md" }.sort
+          indexed = indexed_skill_files(files)
           menu = ["", "---", "Files in this skill - fetch one with get_skill(name: #{name.inspect}, " \
                              "file: \"...\"):"]
-          references.each { |path| menu << "- #{path}" }
+          (files.keys - ["SKILL.md"] - indexed.values.flatten).sort.each do |path|
+            menu << skill_menu_line(path, indexed[path])
+          end
+          example = indexed.values.first&.min
+          menu << "A file an index names is fetched the same way, by its path (#{example})." if example
           files.fetch("SKILL.md") + menu.join("\n")
+        end
+
+        # One line of a skill's menu: the file, and for an index how many
+        # files it names and the folder they are in.
+        def skill_menu_line(path, named)
+          return "- #{path}" unless named
+
+          "- #{path} (an index: it names the #{named.size} #{named.size == 1 ? "file" : "files"} under " \
+            "#{path.delete_suffix(".md")}/)"
+        end
+
+        # The files of a skill that an index names, by the index: those in
+        # a folder with a file of the folder's name beside it.
+        def indexed_skill_files(files)
+          files.keys.group_by { |path| "#{File.dirname(path)}.md" }.slice(*files.keys)
+        end
+
+        # The answer for a file a skill does not have, with where to look:
+        # a file of that name in another folder (the family was guessed),
+        # the files beside it where it was asked for in an index's folder,
+        # and the menu's files anywhere else.
+        def no_skill_file(name, files, file)
+          indexed = indexed_skill_files(files)
+          named = files.keys.select { |path| File.basename(path) == File.basename(file) }
+          beside = indexed["#{File.dirname(file)}.md"]
+          listed = if named.any? then "a file of that name: #{named.join(", ")}"
+                   elsif beside then "files in #{File.dirname(file)}/: #{beside.sort.join(", ")}"
+                   else "files: #{(files.keys - indexed.values.flatten).sort.join(", ")}"
+                   end
+          "no file #{file.inspect} in the #{name} skill - #{listed}"
         end
 
         # Curated guidance topics: the same text the installed

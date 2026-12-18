@@ -73,8 +73,7 @@ module Poetry
           assert_equal "bin/poetry show pricing --block", found.fetch("pricing")
         end
 
-        # A family's file holds every component of the family in full: the
-        # result says how long it is before anyone reads it.
+        # A file of the guidance says how long it is before anyone reads it.
         def test_a_guide_says_how_long_it_is
           guide = search.find("forms", kind: "guide").first
 
@@ -83,10 +82,35 @@ module Poetry
           assert_match(/\(\d{1,3}(,\d{3})+ characters\)\z/, guide.summary)
         end
 
-        # A component's own section in a family's file is the component,
-        # not a second result for the file that holds it.
-        def test_a_component_does_not_bring_its_familys_file_with_it
+        # A component is found as the component: neither its family's
+        # index nor its own file in the usage skill is a second result.
+        def test_a_component_does_not_bring_its_familys_file_or_its_own_with_it
           refute_includes names("accordion"), "poetry/references/data.md"
+          refute_includes names("accordion"), "poetry/references/data/accordion.md"
+          assert_equal %w[button], names("button").grep(%r{(\A|/)button(\.md)?\z})
+          assert_equal %w[pricing], names("pricing").grep(%r{(\A|/)pricing(\.md)?\z})
+          assert_empty search.find("button", kind: "guide").map(&:name).grep(%r{references/[a-z]+/})
+        end
+
+        # A file an index names holds one component or one block, which is
+        # found as what it is: the file is passed over and the index beside
+        # its folder is read. The form builder's rules are no component's,
+        # so their file is read, and so is a file in a folder with no index.
+        def test_a_file_an_index_names_is_passed_over_and_the_index_is_read
+          search = catalog(guides: { "poetry" => {
+                             "SKILL.md" => "# Start\n",
+                             "references/forms.md" => "# Fields\n",
+                             "references/forms/button.md" => "# button - Fields\n## Sizing\n",
+                             "references/forms/form_builder.md" => "# form_builder - Fields\n## Bound forms\n",
+                             "references/notes/button.md" => "# Ours\n"
+                           } })
+          guides = ->(query) { search.find(query, kind: "guide").map(&:name) }
+
+          assert_equal ["poetry/references/notes/button.md"], guides.call("button")
+          assert_empty guides.call("sizing")
+          assert_equal ["poetry/references/forms/form_builder.md"], guides.call("bound")
+          assert_includes guides.call("fields"), "poetry/references/forms.md"
+          refute_includes guides.call("fields"), "poetry/references/forms/button.md"
         end
 
         def test_the_icons_are_one_result_after_everything_else

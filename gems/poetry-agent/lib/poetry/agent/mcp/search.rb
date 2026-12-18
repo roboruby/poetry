@@ -188,16 +188,29 @@ module Poetry
 
         # Each file of the written guidance, read once: its name, its title,
         # the headings that are not a component's own section (those are
-        # the components), and how long it is.
+        # the components), and how long it is. A file a family's index
+        # names is passed over: it holds one component or one block, which
+        # a search finds as what it is, and the index beside the folder is
+        # read.
         def guide_files
           @guide_files ||= @guides.call.flat_map do |skill, files|
-            files.map do |path, text|
+            files.reject { |path, _text| member_file?(path, files) }.map do |path, text|
               lines = text.to_s.lines
               { skill: skill, path: path, file: File.basename(path, ".md").tr("-_", "  "), size: text.to_s.size,
                 title: lines.grep(/\A# /).first.to_s.delete_prefix("# ").strip,
                 headings: lines.grep(/\A##+ /).reject { |line| line.include?("`") }.join(" ") }
             end
           end
+        end
+
+        # Whether a file of a skill is a component's or a block's own: in
+        # a folder with a file of the folder's name beside it
+        # (references/forms/button.md beside references/forms.md). The
+        # form builder's rules sit in such a folder and are neither, so
+        # their file is read.
+        def member_file?(path, files)
+          files.key?("#{File.dirname(path)}.md") &&
+            File.basename(path, ".md") != Poetry::Core::SkillText::BUILDER_FILE
         end
 
         # The part of a name nearest a word nothing here holds, or the word
@@ -262,8 +275,7 @@ module Poetry
         end
 
         # The written guidance, each file by its name, its title and its
-        # headings. The summary says how long the file is: a family's file
-        # holds every one of its components in full.
+        # headings. The summary says how long the file is.
         def guides(words)
           guide_files.map do |guide|
             file = guide[:path] == "SKILL.md" ? "" : " --file #{guide[:path]}"

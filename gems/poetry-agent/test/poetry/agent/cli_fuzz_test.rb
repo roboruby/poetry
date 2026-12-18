@@ -33,6 +33,7 @@ module Poetry
       WORDS = [
         "button", "dialog", "modal", "buton", "pricing", "data_table", "date picker", "", " ", "blocks", "recipes",
         "widgets", "poetry", "poetry-design", "deciding", "references/deciding.md", "references/forms.md",
+        "references/forms/button.md", "references/blocks/pricing.md", "references/forms/nope.md",
         "../../../etc/passwd", "/etc/passwd", "references/../SKILL.md", "brief", "detailed", "full", "nope",
         "component", "block", "icon", "guide", "0", "-1", "3", "99999999999999999999999", "1.5", "abc", "HEAD",
         "no-such-rev", "app/views/nope.html.erb", VIEW, "app/views", ".", "..", "~", "*", "variant", "probe", "plan",

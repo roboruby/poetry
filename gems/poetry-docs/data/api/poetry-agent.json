@@ -18151,7 +18151,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/mcp/tools.rb",
-          "line": 273
+          "line": 277
         },
         {
           "name": "added_tools",
@@ -18168,7 +18168,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/mcp/tools.rb",
-          "line": 280
+          "line": 284
         }
       ],
       "constants": [
@@ -19472,7 +19472,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/mcp/server.rb",
-          "line": 342
+          "line": 344
         },
         {
           "name": "configuration",
@@ -19484,7 +19484,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/agent/mcp/server.rb",
-          "line": 223
+          "line": 225
         },
         {
           "name": "handle",
@@ -19510,7 +19510,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/mcp/server.rb",
-          "line": 354
+          "line": 356
         },
         {
           "name": "hosted",
@@ -19527,7 +19527,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/mcp/server.rb",
-          "line": 287
+          "line": 289
         },
         {
           "name": "initialize",
@@ -19622,7 +19622,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/mcp/server.rb",
-          "line": 257
+          "line": 259
         },
         {
           "name": "instructed",
@@ -19648,7 +19648,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/mcp/server.rb",
-          "line": 298
+          "line": 300
         },
         {
           "name": "instructions",
@@ -19666,7 +19666,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/mcp/server.rb",
-          "line": 307
+          "line": 309
         },
         {
           "name": "mcp",
@@ -19683,7 +19683,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/mcp/server.rb",
-          "line": 267
+          "line": 269
         },
         {
           "name": "notify",
@@ -19713,7 +19713,7 @@
             }
           ],
           "file": "lib/poetry/agent/mcp/server.rb",
-          "line": 244
+          "line": 246
         },
         {
           "name": "refreshed_by",
@@ -19738,7 +19738,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/mcp/server.rb",
-          "line": 327
+          "line": 329
         },
         {
           "name": "search",
@@ -19755,7 +19755,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/mcp/server.rb",
-          "line": 365
+          "line": 367
         },
         {
           "name": "serve",
@@ -19782,7 +19782,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/agent/mcp/server.rb",
-          "line": 377
+          "line": 379
         }
       ],
       "constants": [
@@ -19805,6 +19805,11 @@
           "name": "ICON_HINT",
           "value": "\"Say what it draws or what it is used for in one or two plain words (\\\"trash\\\", \" \\\n\"\\\"delete\\\", \\\"arrow left\\\"); a set files its icons under everyday words.\"",
           "docstring": "What find_icon suggests when nothing answered."
+        },
+        {
+          "name": "LISTED_FILES",
+          "value": "12",
+          "docstring": "How many of a recipe's files list_recipes names one by one."
         },
         {
           "name": "NO_ICON_SET",

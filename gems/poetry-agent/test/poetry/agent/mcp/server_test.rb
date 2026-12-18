@@ -523,6 +523,41 @@ module Poetry
         assert_includes call("list_recipes"), "no recipes in this registry"
       end
 
+      # Past a dozen files a recipe's line counts them and names the folder
+      # they share.
+      def test_list_recipes_counts_the_files_of_a_recipe_with_more_than_a_dozen
+        installs = lambda do |targets|
+          recipes = [{ "name" => "skill-poetry", "title" => "poetry skill bundle", "description" => "The skill.",
+                       "files" => targets.map { |target| { "path" => target, "target" => target } } }]
+          catalog = Poetry::Core::Check::Catalog.new(ENTRIES, helper_entries: HELPER_ENTRIES)
+          line = call_on(MCP::Server.new(entries: ENTRIES, catalog: catalog, recipes: recipes), "list_recipes")
+          line.delete_prefix("- skill-poetry: poetry skill bundle - The skill. ")
+        end
+        dozen = Array.new(12) { |at| ".claude/skills/poetry/references/forms/#{at}.md" }
+
+        assert_equal "[installs: #{dozen.join(", ")}]", installs.call(dozen)
+        assert_equal "[installs: 13 files under .claude/skills/poetry/references/forms/]",
+                     installs.call(dozen + [".claude/skills/poetry/references/forms/12.md"])
+        assert_equal "[installs: 13 files under .claude/skills/poetry/]",
+                     installs.call(dozen + [".claude/skills/poetry/SKILL.md"])
+        assert_equal "[installs: 13 files under .claude/skills/]",
+                     installs.call(dozen + [".claude/skills/poetry-design/SKILL.md"])
+        assert_equal "[installs: 13 files under .claude/skills/]",
+                     installs.call([".claude/skills/poetry-design/SKILL.md"] + dozen)
+        assert_equal "[installs: 13 files]", installs.call(dozen + ["docs/skills/poetry.md"])
+        assert_equal "[installs: 13 files]", installs.call(dozen + ["README.md"])
+      end
+
+      # The usage skill is a file for each component and block: its
+      # recipe's line counts them, and stays a line.
+      def test_the_usage_skills_recipe_is_one_line_that_counts_its_files
+        listed = call_on(MCP::Bundled.server(app_root: Dir.mktmpdir), "list_recipes")
+        line = listed.lines.grep(/\A- skill-poetry: /).first.chomp
+
+        assert_operator line[%r{\[installs: (\d+) files under \.claude/skills/poetry/\]\z}, 1].to_i, :>, 100
+        assert_operator line.size, :<, 400
+      end
+
       # The bundled assembly hands the recipes over as a callable: reading
       # them costs a server that is never asked for them nothing.
       def test_recipes_handed_over_as_a_callable_are_read_once_and_only_when_asked_for
@@ -1167,6 +1202,88 @@ module Poetry
         assert_includes no_file, "references/forms.md"
         assert_includes bare, "this host serves none"
         assert_includes bare, "bin/rails g poetry:skill"
+      end
+
+      # A skill cut by file: an index for a family beside the folder of
+      # the files it names, a file with no folder, and a folder with no
+      # index.
+      CUT_SKILL = {
+        "SKILL.md" => "# poetry - component usage",
+        "references/forms.md" => "# forms\n- button\n- input",
+        "references/forms/input.md" => "# input",
+        "references/forms/button.md" => "# button",
+        "references/app.md" => "# app\n- pill",
+        "references/app/pill.md" => "# pill",
+        "references/deciding.md" => "# deciding",
+        "references/ours/guide.md" => "# a folder with no index"
+      }.freeze
+
+      def cut_skill_server
+        catalog = Poetry::Core::Check::Catalog.new(ENTRIES, helper_entries: HELPER_ENTRIES)
+        MCP::Server.new(entries: ENTRIES, catalog: catalog, skills: { "poetry" => -> { CUT_SKILL } })
+      end
+
+      def test_the_menu_lists_an_index_once_and_counts_the_files_it_names
+        assert_equal <<~MENU.chomp, call_on(cut_skill_server, "get_skill")
+          # poetry - component usage
+          ---
+          Files in this skill - fetch one with get_skill(name: "poetry", file: "..."):
+          - references/app.md (an index: it names the 1 file under references/app/)
+          - references/deciding.md
+          - references/forms.md (an index: it names the 2 files under references/forms/)
+          - references/ours/guide.md
+          A file an index names is fetched the same way, by its path (references/forms/button.md).
+        MENU
+        assert_equal "# button", call_on(cut_skill_server, "get_skill", "file" => "references/forms/button.md")
+      end
+
+      def test_a_skill_with_no_index_has_no_line_about_one
+        target, = skills_server
+
+        assert_equal "# poetry - component usage\nGuardrails here.\n---\nFiles in this skill - fetch one with " \
+                     "get_skill(name: \"poetry\", file: \"...\"):\n- references/deciding.md\n- references/forms.md",
+                     call_on(target, "get_skill")
+      end
+
+      # A path that misses is answered with where to look: the file of that
+      # name where the family was guessed, the files beside it where the
+      # name was, and the menu's files anywhere else.
+      def test_a_file_a_skill_does_not_have_is_answered_with_where_to_look
+        missing = lambda do |file|
+          call_on(cut_skill_server, "get_skill", "file" => file)
+            .delete_prefix("no file #{file.inspect} in the poetry skill - ")
+        end
+        menu = "files: SKILL.md, references/app.md, references/deciding.md, references/forms.md, " \
+               "references/ours/guide.md"
+
+        assert_equal "a file of that name: references/forms/button.md", missing.call("references/button.md")
+        assert_equal "a file of that name: references/forms/button.md", missing.call("references/app/button.md")
+        assert_equal "files in references/forms/: references/forms/button.md, references/forms/input.md",
+                     missing.call("references/forms/buton.md")
+        assert_equal menu, missing.call("references/vibes.md")
+        assert_equal menu, missing.call("references/ours/vibes.md")
+      end
+
+      # The bundle's own usage skill: every index is in the menu with the
+      # count of its folder, and no file of a folder is listed beside it.
+      def test_the_bundles_usage_skill_lists_its_indexes_and_not_their_files
+        target = MCP::Bundled.server(app_root: Dir.mktmpdir)
+        menu = call_on(target, "get_skill").split("\n---\nFiles in this skill", 2).last.lines.map(&:chomp)
+        indexes = menu.filter_map { |line| line[%r{\A- (references/[a-z]+)\.md \(an index: it names the \d+ files}, 1] }
+
+        assert_operator indexes.size, :>=, 9, "the eight families and the blocks"
+        assert_includes indexes, "references/forms"
+        assert_includes indexes, "references/blocks"
+        assert_includes menu, "- references/deciding.md"
+        assert_empty menu.grep(%r{\A- references/[^/ ]+/})
+        assert_match(%r{\Aby its path \(references/[a-z]+/[a-z_]+\.md\)\.\z},
+                     menu.last.delete_prefix("A file an index names is fetched the same way, "))
+        indexes.each do |index|
+          count = menu.grep(/\A- #{index}\.md /).first[/names the (\d+) files/, 1].to_i
+          lines = call_on(target, "get_skill", "file" => "#{index}.md").lines.grep(/\A- /)
+
+          assert_equal lines.size, count, "#{index}.md has a line for each file the menu counts"
+        end
       end
 
       def test_guidance_serves_the_deciding_tree_and_names_unknown_topics

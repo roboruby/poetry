@@ -389,25 +389,52 @@ module Poetry
       end
 
       # The skills an install writes against this version's, wherever the
-      # app keeps them.
+      # app keeps them: every file this version writes, and no file an
+      # earlier one left in a family's folder.
       def skills
         homes = SKILL_HOMES.select { |home| SKILLS.any? { |skill| @root.join(home, skill).directory? } }
         return finding("skills", :warn, "no Poetry skill is installed", "bin/rails g poetry:skill") if homes.empty?
 
-        homes.map do |home|
-          behind = expected_skills.flat_map do |skill, files|
-            files.filter_map do |relative, content|
-              path = @root.join(home, skill, relative)
-              "#{skill}/#{relative}" unless path.file? && path.read == content
-            end
-          end
-          next finding("skills", :ok, "#{home} holds this version's skills") if behind.empty?
-
-          finding("skills", :fail, "#{home} is behind this version in #{behind.size} file(s): " \
-                                   "#{behind.first(3).join(", ")}#{", ..." if behind.size > 3}",
-                  "bin/rails g poetry:skill")
+        homes.flat_map do |home|
+          found = [skills_behind(home), skills_left_behind(home)].compact
+          found.empty? ? [finding("skills", :ok, "#{home} holds this version's skills")] : found
         end
       end
+
+      # The finding for a home that lacks a file this version writes, or
+      # holds another text of one; nil where every file is this version's.
+      def skills_behind(home)
+        behind = expected_skills.flat_map do |skill, files|
+          files.filter_map do |relative, content|
+            path = @root.join(home, skill, relative)
+            "#{skill}/#{relative}" unless path.file? && path.read == content
+          end
+        end
+        return if behind.empty?
+
+        finding("skills", :fail, "#{home} is behind this version in #{behind.size} file(s): #{first_three(behind)}",
+                "bin/rails g poetry:skill")
+      end
+
+      # The finding for a home with a file an earlier version left in a
+      # family's folder (a component renamed or dropped since): an agent
+      # told to open `references/<family>/<name>.md` would read a contract
+      # that no longer holds. The generator's next run removes it, and
+      # reads the folders with the same method; nil where there is none.
+      def skills_left_behind(home)
+        reader = Object.new.extend(Generators::SkillsSection)
+        left = expected_skills.flat_map do |skill, files|
+          reader.skill_files_left_behind(@root.join(home, skill).to_s, files.keys)
+                .map { |relative| "#{skill}/#{relative}" }
+        end
+        return if left.empty?
+
+        finding("skills", :fail, "#{home} holds #{left.size} file(s) this version no longer writes: " \
+                                 "#{first_three(left)}", "bin/rails g poetry:skill")
+      end
+
+      # Up to three of the paths by name, and that there are more.
+      def first_three(paths) = "#{paths.first(3).join(", ")}#{", ..." if paths.size > 3}"
 
       # This version's skills, by folder. The usage skill is left out for
       # an app whose own components are not committed: its copy is written

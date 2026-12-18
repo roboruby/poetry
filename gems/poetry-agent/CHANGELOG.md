@@ -2,6 +2,10 @@
 
 ## [0.2.1]
 
+### Changed
+
+- The MCP server's `get_skill`, `list_recipes` and `bin/poetry search` read the usage skill as it is now cut (poetry-core's entry has the layout). `get_skill` with no `file:` lists a family's index once, with how many files it names (`references/forms.md (an index: it names the 32 files under references/forms/)`), where it would have listed every file of every folder; a file an index names is fetched by its path (`references/forms/button.md`). A path that misses is answered with where to look: the file of that name in another folder when the family was guessed, the files beside it when the name was. `list_recipes` (and `bin/poetry list recipes`) counts a recipe's files past twelve and names the folder they share, so the usage skill's line is 288 characters where it would have been 7,195. `bin/poetry search` passes over a component's or a block's own file, so Button is found once, as the component; the indexes, the form builder's rules and every other file of the guidance are found as before.
+
 ### Fixed
 
 - The Doorkeeper verifier in `Poetry::Agent::MCP::Auth`'s example retires the refresh token that bought a token on the token's first use (`revoke_previous_refresh_token!`), as Doorkeeper's own authentication does. As written before, a used refresh token went on buying new tokens. An app that copied the example adds the one line.

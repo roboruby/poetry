@@ -278,6 +278,52 @@ module Poetry
         assert_equal [:fail], status("skills")
       end
 
+      # A component renamed or dropped leaves its file in its family's
+      # folder, where an agent told the path rule would open a contract
+      # that no longer holds: the doctor fails on it and names the file.
+      def test_a_file_left_behind_in_a_familys_folder_fails_and_is_named
+        install_skills(".claude/skills")
+        write(".claude/skills/poetry/references/forms/old_name.md", "an earlier contract\n")
+
+        assert_equal [[:fail, ".claude/skills holds 1 file(s) this version no longer writes: " \
+                              "poetry/references/forms/old_name.md", "bin/rails g poetry:skill"]], found("skills")
+      end
+
+      def test_what_an_app_keeps_beside_the_skills_files_is_not_left_behind
+        install_skills(".claude/skills")
+        %w[old.md references/notes.md references/ours/guide.md references/forms/house/rules.md
+           references/forms/notes.txt].each { |relative| write(".claude/skills/poetry/#{relative}", "the app's\n") }
+        write(".claude/skills/poetry-design/references/ours.md", "the app's\n")
+
+        assert_equal [[:ok, ".claude/skills holds this version's skills", nil]], found("skills")
+      end
+
+      def test_a_home_behind_with_files_left_behind_gets_both_findings_and_past_three_they_are_counted
+        install_skills(".claude/skills")
+        install_skills(".agents/skills")
+        write(".agents/skills/poetry/SKILL.md", "an earlier skill\n")
+        %w[forms/old_c forms/old_b data/old_a blocks/old-block].each do |name|
+          write(".agents/skills/poetry/references/#{name}.md", "an earlier contract\n")
+        end
+
+        assert_equal [[:ok, ".claude/skills holds this version's skills", nil],
+                      [:fail, ".agents/skills is behind this version in 1 file(s): poetry/SKILL.md",
+                       "bin/rails g poetry:skill"],
+                      [:fail, ".agents/skills holds 4 file(s) this version no longer writes: " \
+                              "poetry/references/blocks/old-block.md, poetry/references/data/old_a.md, " \
+                              "poetry/references/forms/old_b.md, ...", "bin/rails g poetry:skill"]], found("skills")
+      end
+
+      # The usage skill of an app whose own components are not committed
+      # is not judged, so neither is a file in its folders.
+      def test_a_file_left_in_the_usage_skill_of_an_app_with_uncommitted_components_is_not_judged
+        install_skills(".claude/skills")
+        write("app/components/pill_component.rb", "class PillComponent\n  helper :status_pill\nend\n")
+        write(".claude/skills/poetry/references/forms/old_name.md", "an earlier contract\n")
+
+        assert_equal [:ok], status("skills")
+      end
+
       # --- the Content Security Policy ---
 
       def policy(lines)

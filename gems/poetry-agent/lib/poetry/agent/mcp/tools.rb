@@ -175,8 +175,12 @@ module Poetry
                            "that never ran the generator). name: poetry (component usage, generated " \
                            "from this registry), poetry-design (page-composition taste), or " \
                            "poetry-component (authoring app-owned components). Returns " \
-                           "SKILL.md plus the file index; pass file: to fetch one reference " \
-                           "(e.g. references/forms.md). The installed skills are the same text - " \
+                           "SKILL.md plus the list of its files; pass file: to fetch one. In the " \
+                           "usage skill a component's contract is a file of its own (e.g. " \
+                           "references/forms/button.md), a block's source is another " \
+                           "(references/blocks/pricing.md), and a family's file " \
+                           "(references/forms.md) is an index that names its components' files. " \
+                           "The installed skills are the same text - " \
                            "when .claude/skills/poetry exists, read it there instead.",
           "inputSchema" => {
             "type" => "object",
@@ -184,8 +188,8 @@ module Poetry
               "name" => { "type" => "string", "enum" => %w[poetry poetry-design poetry-component],
                           "default" => "poetry" },
               "file" => { "type" => "string",
-                          "description" => "one skill file, e.g. references/deciding.md " \
-                                           "(omit for SKILL.md + the file index)" }
+                          "description" => "one skill file, e.g. references/forms/button.md " \
+                                           "(omit for SKILL.md + the list of files)" }
             }
           },
           "annotations" => READS
