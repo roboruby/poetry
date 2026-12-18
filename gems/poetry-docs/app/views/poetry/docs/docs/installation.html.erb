@@ -62,6 +62,12 @@
       end
     end
   CODE
+  csp_nonce_source = <<~CODE
+    # config/initializers/content_security_policy.rb, in place of Rails' generator
+    config.content_security_policy_nonce_generator = lambda do |request|
+      request.session[:csp_nonce] ||= SecureRandom.base64(16)
+    end
+  CODE
   scaffold_source = <<~CODE
     bin/rails g poetry:scaffold_templates
     bin/rails g scaffold Post title:string body:text published:boolean
@@ -288,12 +294,16 @@
           colors take the nonce of the request. Nothing to set.
         </li>
         <li>
-          <strong>Keep the nonce for the session.</strong> Rails' file does,
-          with <code>request.session.id</code>. Turbo does not reload the
-          document, so the policy of the first page stays in force, and a
-          nonce made new for every request stops matching on the next
-          visit. For the same reason Rails' guide to Hotwire says to leave
-          <code>'strict-dynamic'</code> out.
+          <strong>Keep the nonce in the session.</strong> Turbo does not
+          reload the document, so the policy of the first page stays in
+          force, and a nonce made new for every request stops matching on
+          the next visit. For the same reason Rails' guide to Hotwire says
+          to leave <code>'strict-dynamic'</code> out. Rails' file makes the
+          nonce from <code>request.session.id</code>, which is still empty
+          while a page renders for a visitor with no session cookie: that
+          first page goes out with an empty nonce, and the browser refuses
+          its inline scripts, the import map among them. Keep a nonce of
+          its own in the session, as below.
         </li>
         <li>
           <strong>A chart rendered in a job has no nonce.</strong> A
@@ -303,6 +313,9 @@
           refresh and let the page render the chart in a request.
         </li>
       </ul>
+    <% end %>
+    <%= poetry_code_block(code: csp_nonce_source, language: "ruby", label: "A nonce kept in the session") %>
+    <%= poetry_typeset(preset: "docs", class: "max-w-3xl") do %>
       <p>
         Poetry's own previews are held to this policy in a browser: every
         component and block in poetry-ui and every chart in poetry-charts

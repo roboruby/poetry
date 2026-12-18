@@ -176,9 +176,18 @@ end
 - What Poetry writes inline carries the request's nonce: the two scripts
   (`poetry_color_scheme_script`, `poetry_id_integrity_script`) and the
   `<style>` block a chart writes for its series colors. Nothing to set.
-- Keep the nonce for the session (Rails' file does, with
-  `request.session.id`): Turbo keeps the first page's policy, and a nonce made
-  new for every request stops matching on the next visit.
+- Keep the nonce in the session: Turbo keeps the first page's policy, and a
+  nonce made new for every request stops matching on the next visit. Not with
+  `request.session.id`, as Rails' file does: it is empty while a page renders
+  for a visitor with no session cookie, so the first page's inline scripts
+  (the import map among them) are refused. Store one instead:
+
+  ```ruby
+  # config/initializers/content_security_policy.rb, in place of Rails' generator
+  config.content_security_policy_nonce_generator = lambda do |request|
+    request.session[:csp_nonce] ||= SecureRandom.base64(16)
+  end
+  ```
 - A chart rendered in a job has no nonce, so its series colors are refused:
   broadcast a refresh and let the page render the chart in a request.
 

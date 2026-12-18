@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.2.1]
+
+### Fixed
+
+- Installation, Content Security Policy: the nonce is kept in the session (`request.session[:csp_nonce] ||= SecureRandom.base64(16)`). The generator Rails' file ships, `request.session.id`, is empty while a page renders for a visitor with no session cookie, so the first page went out with an empty nonce and its inline scripts were refused.
+
 ## [0.2.0] - 2026-12-15
 
 ### Added
