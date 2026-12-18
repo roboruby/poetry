@@ -5,6 +5,7 @@
 ### Added
 
 - A module can decline: `mount` returning `null` keeps the shell, with no mounted mark, no event and nothing logged, for a module that cannot draw here (no WebGL2, reduced motion). Until now a `null` hid the shell over an empty root and dispatched `mount`, so a scene that drew nothing left a blank box, and a module had to paint a copy of the shell to avoid it.
+- `mount` can return `ready`, a promise, beside `unmount` and `update`: the shell stays up until it resolves, and the mounted mark and the `mount` event wait for it. A module still loading what it draws shows the server render instead of a blank box; a Monaco editor fetched from a CDN left one for about 1.4 s on a cold load. A `ready` that rejects is a failed mount: the island is unmounted, the shell stays and `poetry--island--island:error` says so with `stage: "mount"`. An island that left the page before its `ready` settled does nothing when it does, and a morph refresh meanwhile still reaches `update`.
 
 ## [0.2.0] - 2026-12-15
 

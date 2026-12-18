@@ -10,11 +10,15 @@ import { Controller } from "@hotwired/stimulus"
  * cleared on connect; a preview shows the shell; a failed import or mount
  * leaves the shell in place and says so.
  *
- * A module exports mount(element, props) and returns { unmount, update? },
- * or null. The props are the island's JSON script, plus input (the hidden
- * input rendered with name:, or null) and focus (true when the shell had
- * focus). null declines (no WebGL2, reduced motion): the shell stays, the
- * island is not marked mounted and nothing is reported.
+ * A module exports mount(element, props) and returns { unmount, update?,
+ * ready? }, or null. The props are the island's JSON script, plus input
+ * (the hidden input rendered with name:, or null) and focus (true when the
+ * shell had focus). ready, a promise, keeps the shell up until it
+ * resolves, for a module still loading what it draws; a rejection is a
+ * failed mount, and the island is unmounted. null declines (no WebGL2,
+ * reduced motion): the shell stays, the island is not marked mounted and
+ * nothing is reported. An island that left the page before its ready
+ * settled does nothing when it does.
  */
 export default class IslandController extends Controller {
   static targets = ["shell", "input"]
@@ -49,9 +53,10 @@ export default class IslandController extends Controller {
   }
 
   /**
-   * Imports the module and mounts it beside the shell. A Turbo preview, a
-   * failed import, a failed mount and a module that declines with null all
-   * leave the shell.
+   * Imports the module and mounts it beside the shell, which steps aside
+   * once the module's ready resolves (at once without one). A Turbo
+   * preview, a failed import, a failed mount, a ready that rejects and a
+   * module that declines with null all leave the shell.
    * @returns {Promise<void>} settles once the island is up or the shell stays
    */
   async mount() {
@@ -85,6 +90,17 @@ export default class IslandController extends Controller {
     }
     this.island = island
     this.root = root
+    if (typeof island?.ready?.then === "function") {
+      try {
+        await island.ready
+      } catch (error) {
+        if (this.token !== token) return
+        this.unmount()
+        this.#fail("mount", error)
+        return
+      }
+      if (this.token !== token) return
+    }
     this.element.dataset.islandMounted = ""
     this.dispatch("mount", { detail: { import: this.importValue } })
   }

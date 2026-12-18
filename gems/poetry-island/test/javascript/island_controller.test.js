@@ -158,6 +158,118 @@ describe("the shell stays", () => {
   })
 })
 
+describe("ready", () => {
+  // A module whose mount returns ready, a promise the test settles.
+  const slow = () => {
+    const settle = {}
+    const ready = new Promise((resolve, reject) => Object.assign(settle, { resolve, reject }))
+    const handle = { unmount: vi.fn(), update: vi.fn(), ready }
+    module.mount = vi.fn((root) => {
+      root.textContent = "loading"
+      return handle
+    })
+    return { handle, settle }
+  }
+  const events = (names) => {
+    const seen = []
+    names.forEach((name) => document.addEventListener(`poetry--island--island:${name}`, (event) => {
+      seen.push([name, event.detail.stage ?? event.detail.import])
+    }))
+    return seen
+  }
+
+  it("keeps the shell until it resolves, then marks the island and dispatches mount", async () => {
+    const { settle: done } = slow()
+    const seen = events(["mount", "error"])
+    document.body.innerHTML = island()
+    const element = await settle(document.body.firstElementChild)
+    await wait(20)
+
+    expect(element.querySelector("[data-island-root]").textContent).toBe("loading")
+    expect(element.hasAttribute("data-island-mounted")).toBe(false)
+    expect(seen).toEqual([])
+
+    done.resolve()
+    await tick()
+
+    expect(element.hasAttribute("data-island-mounted")).toBe(true)
+    expect(seen).toEqual([["mount", "islands/demo"]])
+  })
+
+  it("hands a morph refresh to the island while it waits", async () => {
+    const { handle } = slow()
+    document.body.innerHTML = island()
+    const element = await settle(document.body.firstElementChild)
+    const incoming = document.createElement("div")
+    incoming.innerHTML = `<script type="application/json">{"zoom":15}</script>`
+    const event = new CustomEvent("turbo:before-morph-element", {
+      bubbles: true, cancelable: true, detail: { currentElement: element, newElement: incoming }
+    })
+
+    element.dispatchEvent(event)
+
+    expect(event.defaultPrevented).toBe(true)
+    expect(handle.update).toHaveBeenCalledWith({ zoom: 15, input: null })
+  })
+
+  it("a rejection is a failed mount: the island is unmounted and the shell stays", async () => {
+    const { handle, settle: done } = slow()
+    const seen = events(["mount", "error"])
+    document.body.innerHTML = island()
+    const element = await settle(document.body.firstElementChild)
+
+    done.reject(new Error("the editor did not load"))
+    await tick()
+
+    expect(handle.unmount).toHaveBeenCalledOnce()
+    expect(element.querySelector("[data-island-root]")).toBeNull()
+    expect(element.hasAttribute("data-island-mounted")).toBe(false)
+    expect(seen).toEqual([["error", "mount"]])
+    expect(console.error).toHaveBeenCalledWith(
+      "poetry island islands/demo failed to mount; the shell stays", expect.any(Error))
+  })
+
+  it("an island that left before it resolves is unmounted once and marked by nothing", async () => {
+    const { handle, settle: done } = slow()
+    const seen = events(["mount", "error"])
+    document.body.innerHTML = island()
+    const element = await settle(document.body.firstElementChild)
+
+    element.remove()
+    await tick()
+    done.resolve()
+    await tick()
+
+    expect(handle.unmount).toHaveBeenCalledOnce()
+    expect(element.querySelector("[data-island-root]")).toBeNull()
+    expect(element.hasAttribute("data-island-mounted")).toBe(false)
+    expect(seen).toEqual([])
+  })
+
+  it("an island that left before it rejects reports nothing", async () => {
+    const { handle, settle: done } = slow()
+    const seen = events(["mount", "error"])
+    document.body.innerHTML = island()
+    const element = await settle(document.body.firstElementChild)
+
+    element.remove()
+    await tick()
+    done.reject(new Error("too late"))
+    await tick()
+
+    expect(handle.unmount).toHaveBeenCalledOnce()
+    expect(seen).toEqual([])
+    expect(console.error).not.toHaveBeenCalled()
+  })
+
+  it("a ready that is no promise mounts at once", async () => {
+    module.mount = vi.fn(() => ({ unmount: vi.fn(), ready: true }))
+    const element = await mount(island())
+
+    expect(element.hasAttribute("data-island-mounted")).toBe(true)
+  })
+})
+
 describe("the Turbo lifecycle", () => {
   it("unmounts on disconnect and removes the root and the mark", async () => {
     const element = await mount(island())

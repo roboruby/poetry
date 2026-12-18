@@ -18,9 +18,13 @@ Documentation: https://poetryui.com/libraries/island
   before the module mounts and whenever it cannot: in print, under a failed
   import, in a Turbo preview. Put the content a reader needs there.
 - **A module is any file that exports `mount(element, props)`** and returns
-  `{ unmount, update? }`. A plain script, a vendored kernel or a bundle
-  built once all mount the same way; the gem ships no framework and no
-  bundler. `import:` is an importmap specifier the host pins.
+  `{ unmount, update?, ready? }`. A plain script, a vendored kernel or a
+  bundle built once all mount the same way; the gem ships no framework and
+  no bundler. `import:` is an importmap specifier the host pins.
+- **The shell stays until the island is ready.** `ready`, a promise, keeps
+  the shell up until it resolves: a module still fetching its editor or
+  its scene shows the server render, not a blank box. A `ready` that
+  rejects is a failed mount, and the island is unmounted.
 - **A module can decline.** One that cannot draw here (no WebGL2, reduced
   motion) returns `null` from `mount`: the shell stays, and nothing is
   reported.
