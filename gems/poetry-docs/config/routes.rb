@@ -136,6 +136,15 @@ Poetry::Docs::Engine.routes.draw do
   post "components/composer/messages" => "composer_demo#create", as: :composer_demo_messages, format: false
   post "components/composer/stop" => "composer_demo#stop", as: :composer_demo_stop, format: false
   get "components/composer/reply" => "composer_demo#stream", as: :composer_demo_reply, format: false
+  # The Animated List page's live example: an event added to the list and
+  # one taken out of it, each answered with a Turbo Stream
+  # (AnimatedListDemoController).
+  post "motion/animated-list/events" => "animated_list_demo#create", as: :animated_list_demo_events, format: false
+  delete "motion/animated-list/events/:id" => "animated_list_demo#destroy", as: :animated_list_demo_event,
+         format: false, constraints: { id: /event-[a-z0-9]+/ }
+  # The Shared Element page's live example: the detail page its card
+  # opens, a Turbo visit away (SharedElementDemoController).
+  get "motion/shared-element/detail" => "shared_element_demo#show", as: :shared_element_demo, format: false
   get "demos/chat-replay/stream" => "chat_replay#stream", as: :chat_replay_stream, format: false
   get "demos/agui-relay/stream" => "agui_relay#stream", as: :agui_relay_stream, format: false
   post "demos/agui-relay/continue" => "agui_relay#continue", as: :agui_relay_continue, format: false

@@ -1,6 +1,16 @@
-<%# A Turbo Stream that targets #activity (turbo_stream.prepend "activity", ...) now animates. %>
-<%= poetry_animated_list(id: "activity", class: "flex w-full max-w-sm flex-col gap-2") do %>
-  <% ["Deployed to production", "Reviewed by Ada", "Merged into main"].each do |event| %>
-    <li class="rounded-md border px-3 py-2 text-sm"><%= event %></li>
+<%# Add event posts to the server, which answers with a Turbo Stream that
+    targets #activity (turbo_stream.prepend "activity", ...), and an
+    event's own button is answered with turbo_stream.remove of that
+    event's id. The list animates both. The item partial and the two
+    endpoints are docs plumbing; in an app they are your events partial
+    and controller. %>
+<div class="flex w-full max-w-sm flex-col gap-3">
+  <%= form_with url: animated_list_demo_events_path do %>
+    <%= poetry_button(type: :submit, variant: :outline) { "Add event" } %>
   <% end %>
-<% end %>
+  <%= poetry_animated_list(id: "activity", class: "flex flex-col gap-2") do %>
+    <% ["Deployed to production", "Reviewed by Ada", "Merged into main"].each_with_index do |event, index| %>
+      <%= render "poetry/docs/animated_list_demo/event", id: "event-#{index + 1}", text: event %>
+    <% end %>
+  <% end %>
+</div>

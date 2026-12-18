@@ -21,8 +21,14 @@
         }
       } catch {}
     </script>
+
+    <%= yield :head %>
+
     <link rel="icon" href="<%= image_path("poetry_docs/icon.svg") %>" type="image/svg+xml">
-    <%= stylesheet_link_tag Poetry::Docs.config.stylesheet %>
+    <%# Tracked as the docs layout tracks it: Turbo reloads the page when
+        the tracked assets of two pages differ, so with the same ones a
+        visit between a docs page and this bare one stays a visit. %>
+    <%= stylesheet_link_tag Poetry::Docs.config.stylesheet, "data-turbo-track": "reload" %>
     <%= javascript_importmap_tags "poetry_docs/application" %>
   </head>
   <body class="min-h-screen bg-background text-foreground antialiased">

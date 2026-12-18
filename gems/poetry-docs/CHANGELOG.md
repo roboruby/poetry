@@ -11,6 +11,7 @@
 
 - Installation, Content Security Policy: the nonce is kept in the session (`request.session[:csp_nonce] ||= SecureRandom.base64(16)`). The generator Rails' file ships, `request.session.id`, is empty while a page renders for a visitor with no session cookie, so the first page went out with an empty nonce and its inline scripts were refused.
 - The MCP Apps guide's resource server sample retires a used refresh token (`revoke_previous_refresh_token!` in the verifier), and says why; the guide said refresh tokens were rotated while its sample left a used one working.
+- The Animated List and Shared Element pages (`/motion/animated-list`, `/motion/shared-element`) run the motion they document. The list's example adds an event and removes one through Turbo Streams from a small docs endpoint, and the shared element's card opens a detail page and morphs back from it. The bare example layout yields `:head` and tracks its stylesheet as the docs layout does, so a Turbo visit between the two layouts stays a visit.
 
 ## [0.2.0] - 2026-12-15
 

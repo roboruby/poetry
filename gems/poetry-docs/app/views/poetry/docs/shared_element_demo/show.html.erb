@@ -1,0 +1,24 @@
+<%# The detail page: its card has the name the first page gave its own,
+    so the visit between the two pages morphs one into the other. The
+    meta tag turns Turbo's page view transitions on; an app sets it once,
+    in its layout's head. %>
+<% content_for :title, "Field notebook" %>
+<% content_for :head do %>
+  <meta name="view-transition" content="same-origin">
+<% end %>
+<article class="flex w-full max-w-2xl flex-col gap-6">
+  <%= poetry_button(href: @back, variant: :outline, size: :sm, class: "self-start") do |button| %>
+    <% button.with_leading { poetry_icon(name: :"arrow-left") } %>
+    Back
+  <% end %>
+  <%= poetry_shared_element(name: "product-42") do %>
+    <%= poetry_card(title_tag: :h1) do |card| %>
+      <% card.with_title { "Field notebook" } %>
+      <% card.with_description { "$24" } %>
+      <p class="text-sm text-muted-foreground">
+        A5, dot grid, 96 pages of 100 gsm paper, sewn so it lies flat. The cover is waxed
+        canvas, and the last eight pages tear out along a perforation.
+      </p>
+    <% end %>
+  <% end %>
+</article>

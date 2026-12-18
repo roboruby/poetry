@@ -1,7 +1,17 @@
-<%# The same name on the detail page morphs this card into it on a Turbo visit. %>
+<%# Open the card: the detail page gives its own card the same name, so
+    the Turbo visit morphs this one into it, and Back morphs it home.
+    The meta tag turns Turbo's page view transitions on, and both pages
+    need it; an app sets it once, in its layout's head. The detail page
+    is docs plumbing; in an app it is your show page. %>
+<% content_for :head do %>
+  <meta name="view-transition" content="same-origin">
+<% end %>
 <%= poetry_shared_element(name: "product-42", class: "w-full max-w-xs") do %>
   <%= poetry_card do |card| %>
     <% card.with_title { "Field notebook" } %>
     <% card.with_description { "$24" } %>
+    <% card.with_action do %>
+      <%= poetry_button(href: shared_element_demo_path(page: request.path), variant: :outline, size: :sm) { "Open" } %>
+    <% end %>
   <% end %>
 <% end %>
