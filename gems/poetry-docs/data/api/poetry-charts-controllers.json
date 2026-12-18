@@ -180,7 +180,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/charts/live/renderer.js",
-          "line": 93
+          "line": 98
         },
         {
           "name": "computeCartesian",
@@ -205,7 +205,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/charts/live/renderer.js",
-          "line": 113
+          "line": 118
         },
         {
           "name": "applyCartesian",
@@ -237,7 +237,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/charts/live/renderer.js",
-          "line": 307
+          "line": 312
         },
         {
           "name": "fitPayload",
@@ -276,7 +276,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/charts/live/renderer.js",
-          "line": 354
+          "line": 359
         },
         {
           "name": "applyFit",
@@ -315,7 +315,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/charts/live/renderer.js",
-          "line": 378
+          "line": 383
         },
         {
           "name": "fittedSize",
@@ -340,7 +340,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/charts/live/renderer.js",
-          "line": 393
+          "line": 398
         }
       ],
       "constants": []

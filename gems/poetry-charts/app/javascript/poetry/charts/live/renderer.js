@@ -51,6 +51,11 @@ const LABEL_RISE = 12
 const categoryLabel = (label, maxChars) =>
   maxChars && label.length > maxChars ? `${label.slice(0, maxChars - 1)}…` : label
 
+// A vertical bar chart cuts each category label to what fits under its
+// bar, as BarChart does: the band's width at 6.4 units a character, less
+// one for the space between neighbours, and never fewer than two.
+const bandLabelMaxChars = (bandWidth) => Math.max(Math.floor(bandWidth / CATEGORY_LABEL_CHAR_WIDTH) - 1, 2)
+
 const CURVES = {
   linear: curveLinear,
   natural: curveNatural,
@@ -499,10 +504,11 @@ function applyAxes(svg, geometry, payload) {
   const categoryText = (i) => written.category?.[i] ?? String(geometry.categories[i])
   const xAxis = svg.querySelector('g[data-slot="chart-x-axis"]')
   if (xAxis) {
+    const maxChars = frame.categoryLabelBand ? bandLabelMaxChars(geometry.bandWidth) : null
     reconcile(xAxis.querySelectorAll("text"), geometry.categories.length).forEach((text, i) => {
       text.setAttribute("x", fnum(geometry.xCenters[i]))
       text.setAttribute("y", fnum(geometry.plotBottom + (frame.xTickMargin ?? 8)))
-      text.textContent = categoryText(i)
+      text.textContent = categoryLabel(categoryText(i), maxChars)
     })
   }
 

@@ -37,6 +37,9 @@ LIVE_CONFIG = {
 # The fit cases' horizontal bars: names long enough that the category
 # strip a phone-width chart may take (40% of 343) cuts them, where the
 # 640-wide first paint does not.
+# Drawn as vertical bars, the same names are cut to the band under each
+# bar at the phone size and in the 640-wide first paint, and kept whole
+# at the wide one.
 FIT_NAMES = [
   { name: "Collins, Norris and Nelson", desktop: 186 },
   { name: "Ortiz Group", desktop: 305 },
@@ -196,6 +199,17 @@ namespace :live do
       end
     end
 
+    fit_bar_names = lambda do |size, data = FIT_NAMES|
+      build.call(Poetry::Charts::BarChart::Component.new(
+                   data: data, config: LIVE_CONFIG, id: "fit-bn", fit: true, **size
+                 )) do |chart|
+        chart.with_grid
+        chart.with_x_axis(data_key: :name)
+        chart.with_bar(data_key: :desktop, radius: 4)
+        chart.with_tooltip
+      end
+    end
+
     fit_live = lambda do |size, data = LIVE_DATA_A|
       build.call(Poetry::Charts::LineChart::Component.new(
                    data: data, config: LIVE_CONFIG, id: "fit-ll", fit: true, live: true, **size
@@ -217,6 +231,8 @@ namespace :live do
       ["fit_bar_wide", fit_bar, FIT_WIDE, nil],
       ["fit_bar_horizontal_phone", fit_bar_horizontal, FIT_PHONE, nil],
       ["fit_bar_horizontal_wide", fit_bar_horizontal, FIT_WIDE, nil],
+      ["fit_bar_names_phone", fit_bar_names, FIT_PHONE, nil],
+      ["fit_bar_names_wide", fit_bar_names, FIT_WIDE, nil],
       ["fit_live_line_phone", fit_live, FIT_PHONE, LIVE_LINE_B]
     ].map do |name, builder, size, data_b|
       a = builder.call(first_paint)

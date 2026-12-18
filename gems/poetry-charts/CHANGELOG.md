@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.2.1]
+
+### Fixed
+
+- A vertical bar chart cuts each category label with an ellipsis to the band under its bar, so long names no longer run into each other or past the edges of the chart. The tooltip still names the category in full. A chart laid out again in the browser (`fit: true`, or a live update) cuts at the size it draws.
+
 ## [0.2.0] - 2026-12-15
 
 ### Added

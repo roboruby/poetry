@@ -111,7 +111,7 @@ describe("fit lays a chart out at a measured size, byte-equal to the Ruby engine
   const cases = FIXTURES.cases.filter((c) => c.size)
 
   it("covers every fit family and both sizes", () => {
-    expect(cases.map((c) => c.payload.spec.type).sort()).toEqual(["area", "area", "bar", "bar", "bar", "line", "line"])
+    expect(cases.map((c) => c.payload.spec.type).sort()).toEqual(["area", "area", "bar", "bar", "bar", "bar", "bar", "line", "line"])
   })
 
   for (const testCase of cases) {

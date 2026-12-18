@@ -79,6 +79,36 @@ module Poetry
         assert_equal [["241", "x" * 36], ["241", "#{"y" * 35}…"]], texts(html, "y-axis", "x")
       end
 
+      # Column labels are cut to their band: bands of 200 keep 200 / 6.4,
+      # 31 characters, less one for the space between neighbours, so a label
+      # of 30 stays whole and one of 31 keeps 29 and an ellipsis.
+      def test_a_column_label_is_cut_to_the_band_under_its_bar
+        long = [{ month: "x" * 30, a: 1 }, { month: "y" * 31, a: 2 }, { month: "Mar", a: 3 }]
+        html = render_bars(rows: long) { |chart| chart.with_x_axis(data_key: :month) }
+
+        assert_equal ["x" * 30, "yyyyyyyyyyyyyyyyyyyyyyyyyyyyy…", "Mar"], texts(html, "x-axis").map(&:last)
+      end
+
+      # Forty columns have bands of 15, too narrow for more than a letter: a
+      # label keeps its first and the ellipsis, never less.
+      def test_a_column_label_keeps_two_characters_however_narrow_its_band
+        rows = Array.new(40) { |i| { month: "Jan", a: i } }
+        html = render_bars(rows: rows) { |chart| chart.with_x_axis(data_key: :month) }
+
+        assert_equal ["J…"], texts(html, "x-axis").map(&:last).uniq
+      end
+
+      # The cut follows the axis's formatter: it is the formatted text that
+      # must fit.
+      def test_a_column_label_is_cut_after_its_formatter
+        rows = [{ month: "x" * 20, a: 1 }, { month: "Feb", a: 2 }, { month: "Mar", a: 3 }]
+        html = render_bars(rows: rows) do |chart|
+          chart.with_x_axis(data_key: :month, tick_formatter: ->(month) { "#{month} #{month}" })
+        end
+
+        assert_equal ["xxxxxxxxxxxxxxxxxxxx xxxxxxxx…", "Feb Feb", "Mar Mar"], texts(html, "x-axis").map(&:last)
+      end
+
       # Rows given as objects are read by their fields: a label of 20 needs
       # 136, 76 more than the 60 the strip has, so the plot starts at 141.
       def test_rows_given_as_objects_size_the_strip_by_their_labels

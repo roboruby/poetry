@@ -254,6 +254,25 @@ module Poetry
           formatter ? formatter.call(category).to_s : category.to_s
         end
 
+        # The vertical layout's category labels (the X side), cut with an
+        # ellipsis to what fits under the label's own bar, so a long name
+        # does not run into its neighbours. The full name stays in the
+        # tooltip.
+        # @api private
+        def band_tick_label(category)
+          label = x_tick_label(category)
+          limit = band_label_max_chars
+          label.length > limit ? "#{label[0, limit - 1]}…" : label
+        end
+
+        # Characters a vertical layout's category label keeps: its band's
+        # width at CATEGORY_LABEL_CHAR_WIDTH a character, less one for the
+        # space between neighbours, and never fewer than two.
+        # @api private
+        def band_label_max_chars
+          [(cartesian.band_width / CATEGORY_LABEL_CHAR_WIDTH).floor - 1, 2].max
+        end
+
         # The horizontal layout's category labels (the Y side), cut to the
         # strip with an ellipsis when the strip is auto-sized and capped.
         # @api private
@@ -386,6 +405,7 @@ module Poetry
             "barGap" => bar_gap,
             "barCategoryGap" => bar_category_gap,
             "categoryLabelMaxChars" => category_label_max_chars,
+            "categoryLabelBand" => !horizontal?,
             "series" => series_entries.to_h { |e| [e.key, { "radius" => e.radius }] }
           }
         end
@@ -425,6 +445,7 @@ module Poetry
         private :cartesian, :bar_slots, :cells, :bar_path, :cell_fill, :active?
         private :fit_category_axis, :fit_value_axis, :fit_category_label, :fit_category_strip
         private :cell_label, :x_tick_label, :category_tick_label, :y_tick_label, :svg_label_prefix, :coordinates_json
+        private :band_tick_label, :band_label_max_chars
         private :axis_margin, :auto_category_strip?, :category_strip_allowance, :category_strip_cap
         private :category_label_max_chars, :longest_category_label, :formatted_category_label
         private :live_type, :live_series, :live_axes, :live_x_scale_type, :live_category_axis?, :live_frame_extras
