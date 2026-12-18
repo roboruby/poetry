@@ -141,7 +141,7 @@ guarded:
 floor:
   files: 130
   mutants: 9306
-  ignores: 160
+  ignores: 161
 
 # What the generators copy into an app: an app's code, not the gem's. The
 # gem's own process cannot load it (a recipe's job inherits from the app's
@@ -996,6 +996,11 @@ ignore:
       before the anchor without asking whether it is there; as
       a072c4147481, it is there whenever the entry is, and where the entry
       is not (a pretend run) the branch taken is the same append.
+  - id: c43cc9242d08
+    reason: >-
+      lib/generators/poetry/install/install_generator.rb,
+      refresh_importmap_pins: each or map, the value of the loop over the
+      superseded importmap lines is not used.
 
 # Which tests may judge each source. The gem's 144 test files take about
 # twelve minutes to map before the first mutant; a source runs with the
