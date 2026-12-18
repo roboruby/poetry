@@ -14,6 +14,11 @@ class IslandPagesTest < ActionDispatch::IntegrationTest
     # The React island, worked through: its source and the one build.
     assert_select "pre", text: /createRoot\(element\)/
     assert_select "pre", text: %r{npx esbuild islands/editor\.jsx --bundle --format=esm}
+    # The module's ready and null, and the pin the install writes.
+    assert_select "h3#ready"
+    assert_select "pre", text: /ready: scene\.firstFrame/
+    assert_select "pre", text: /return null/
+    assert_select "pre", text: %r{pin_all_from "app/javascript/islands", under: "islands", preload: false}
     assert_select "[data-slot=island][data-poetry--island--island-import-value='poetry_docs/islands/clock']" \
                   "[data-poetry--island--island-mode-value=fill]", 1
     assert_select "[data-slot=island][data-poetry--island--island-mode-value=flow] > " \
@@ -28,6 +33,8 @@ class IslandPagesTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_includes response.body, "poetry_island"
     assert_includes response.body, "mount(element, props)"
+    assert_includes response.body, "{ unmount, update?, ready? }` or `null`"
+    assert_includes response.body, "with `preload: false`"
     assert_includes response.body, "island-import-unpinned"
     assert_includes response.body, "npx esbuild islands/editor.jsx --bundle"
   end

@@ -180,6 +180,7 @@ module Poetry
 
           assert_includes files.fetch("references/islands.md"), "## island (`poetry_island`)"
           assert_includes files.fetch("references/islands.md"), "declared exception"
+          assert_includes files.fetch("references/islands.md"), "returns { unmount, update?, ready? }"
           assert_includes files.fetch("SKILL.md"), "1 island components"
           assert_includes files.fetch("SKILL.md"), "**islands** (`references/islands.md`): island"
           refute_includes skill(registry).files.keys, "references/islands.md"

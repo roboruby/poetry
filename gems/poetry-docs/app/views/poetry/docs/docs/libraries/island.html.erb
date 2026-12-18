@@ -32,6 +32,22 @@
       }
     }
   CODE
+  ready_source = <<~CODE
+    // app/javascript/islands/scene.js - a module that can decline, and that draws later than it mounts
+    export function mount(element, props) {
+      // the shell stays: the server's still picture is the island here
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) return null
+      const canvas = document.createElement("canvas")
+      const gl = canvas.getContext("webgl2")
+      if (!gl) return null
+      element.append(canvas)
+      const scene = createScene(gl, props)
+      return {
+        ready: scene.firstFrame,   // a promise: the shell stays up until the first frame is drawn
+        unmount: () => scene.destroy()
+      }
+    }
+  CODE
   form_source = <<~CODE
     #{eo} form_with(model: @post) do |form| #{ce}
       #{eo} poetry_island(import: "islands/editor", mode: :flow, name: "post[body]", value: @post.body) do #{ce}
@@ -80,7 +96,7 @@
   CODE
   check_source = <<~CODE
     # config/importmap.rb - poetry:install adds the islands line; a library the module imports needs its own pin
-    pin_all_from "app/javascript/islands", under: "islands"
+    pin_all_from "app/javascript/islands", under: "islands", preload: false
     pin "maplibre-gl", to: "https://cdn.jsdelivr.net/npm/maplibre-gl@5.9.0/dist/maplibre-gl.js"
 
     # app/views/posts/show.html.erb:12 renders poetry_island(import: "editor/scene", ...)
@@ -119,6 +135,10 @@
         The installer registers the island controller beside Poetry's and pins
         <code>app/javascript/islands/</code> as <code>islands/*</code>, so
         <code>app/javascript/islands/map.js</code> is <code>import: "islands/map"</code>.
+        The line has <code>preload: false</code>: a page fetches an island's
+        module when an island on it connects, and a page without one fetches
+        none. A re-run rewrites the line 0.2.0 wrote, which preloaded every
+        island on every page.
       </p>
     <% end %>
     <%= poetry_code_block(code: usage_source, language: "erb", label: "Usage") %>
@@ -129,7 +149,7 @@
       <h2 id="contract">The module</h2>
       <p>
         A module is any file the importmap serves that exports
-        <code>mount(element, props)</code> and returns <code>{ unmount, update? }</code>.
+        <code>mount(element, props)</code> and returns <code>{ unmount, update?, ready? }</code>.
         A plain script, a vendored kernel or a bundle built once with React inside
         all mount the same way; the gem ships no framework and no bundler, and the
         page loads a module only when its island connects. The props are the
@@ -139,6 +159,21 @@
       </p>
     <% end %>
     <%= poetry_code_block(code: module_source, language: "javascript", label: "A map island") %>
+    <%= poetry_typeset(preset: "docs", class: "max-w-3xl") do %>
+      <h3 id="ready">Ready, or not at all</h3>
+      <p>
+        The shell steps aside when <code>mount</code> returns. A module that
+        still has to fetch what it draws, an editor from a CDN or a scene's
+        first frame, returns <code>ready</code> too, a promise: the shell stays
+        up until it resolves, so the reader sees the server's render and not an
+        empty box. A <code>ready</code> that rejects is a failed mount: the
+        island is unmounted and the shell stays. A module that cannot draw here,
+        with no WebGL2 or under reduced motion, returns <code>null</code>: the
+        shell stays for good, the island is not marked mounted, and nothing is
+        reported, because nothing went wrong.
+      </p>
+    <% end %>
+    <%= poetry_code_block(code: ready_source, language: "javascript", label: "Ready, or null") %>
   </section>
 
   <section class="flex flex-col gap-4">
@@ -219,10 +254,10 @@
     <%= poetry_typeset(preset: "docs", class: "max-w-3xl") do %>
       <h2 id="lifecycle">The Turbo lifecycle, handled once</h2>
       <ul>
-        <li><strong>Mount on connect, unmount on disconnect.</strong> A visit away tears the island down and releases what it held; a visit back mounts it again. Each mount dispatches <code>poetry--island--island:mount</code> with the <code>import</code> it loaded.</li>
+        <li><strong>Mount on connect, unmount on disconnect.</strong> A visit away tears the island down and releases what it held; a visit back mounts it again. Each mount dispatches <code>poetry--island--island:mount</code> with the <code>import</code> it loaded, once the island is up: after its <code>ready</code> resolves, when it returned one. An island that left the page before then does nothing when it does.</li>
         <li><strong>A morph refresh keeps the island.</strong> The controller cancels the morph of its element and hands the module the server's new props through <code>update</code>; focus and client state stay. Anything outside the island morphs as usual.</li>
         <li><strong>The cache shows the shell.</strong> A cached snapshot's dead root is cleared when the island reconnects, and a Turbo preview mounts nothing.</li>
-        <li><strong>A failure leaves the shell.</strong> A module that does not load or throws on mount keeps the shell in place, logs, and dispatches <code>poetry--island--island:error</code>.</li>
+        <li><strong>A failure leaves the shell.</strong> A module that does not load, throws on mount or whose <code>ready</code> rejects keeps the shell in place, logs, and dispatches <code>poetry--island--island:error</code>. A module that returns <code>null</code> keeps the shell too, and says nothing.</li>
       </ul>
       <h2 id="check">The check</h2>
       <p>
