@@ -6,8 +6,11 @@ bounded mount for a widget whose state changes many times a second
 (an editor, a canvas, a map, a 3D scene). Everything else is a
 component with a Stimulus behavior. The block is the shell the server
 renders; the module is an importmap specifier exporting
-mount(element, props); state that must outlive the page leaves
-through name:, a hidden input inside the island. Reach for it last.
+mount(element, props), which returns { unmount, update?, ready? }
+(the shell stays up until ready, a promise, resolves) or null (the
+module declines, no WebGL2 or reduced motion, and the shell stays);
+state that must outlive the page leaves through name:, a hidden
+input inside the island. Reach for it last.
 
 ## island (`poetry_island`)
 

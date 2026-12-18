@@ -38,8 +38,13 @@
         },
         {
           "name": "COMMUNITY_PIN",
-          "value": "%(pin_all_from \"app/javascript/community\", under: \"community\")",
-          "docstring": "The pin that serves app/javascript/community as community/*."
+          "value": "%(pin_all_from \"app/javascript/community\", under: \"community\", preload: false)",
+          "docstring": "The pin that serves app/javascript/community as community/*. Not\npreloaded: a page fetches a community module when something on it\nimports one, never on every page."
+        },
+        {
+          "name": "COMMUNITY_PINNED",
+          "value": "%r{pin_all_from\\s+[\"']app/javascript/community[\"']}",
+          "docstring": "Any pin of the directory, in the app's own form or the one 0.2.0\nwrote (poetry:install rewrites that one to COMMUNITY_PIN): the\ndirectory is pinned, and a second line would only repeat it."
         },
         {
           "name": "CONTROLLERS_DIR",
@@ -490,6 +495,11 @@
           "docstring": "A Gemfile line declaring herb, in any quoting, at any indentation\n(a `group :development do` block included)."
         },
         {
+          "name": "ISLANDS_PIN",
+          "value": "%(pin_all_from \"app/javascript/islands\", under: \"islands\", preload: false)",
+          "docstring": "The line that serves the app's islands directory as islands/*, with\npoetry-island bundled. Not preloaded: a page fetches an island's\nmodule when an island on it connects, never on every page."
+        },
+        {
           "name": "LAUNCHER",
           "value": "<<~RUBY\n  #!/usr/bin/env ruby\n  # frozen_string_literal: true\n\n  # Poetry from the command line (written by `rails g poetry:install`).\n  #   bin/poetry                every command, one line each\n  # ",
           "docstring": "The launcher: Bundler's own binstub shape, for the `poetry`\nexecutable poetry-core ships."
@@ -528,6 +538,11 @@
           "name": "SUPERSEDED_ENTRY_LINES",
           "value": "{\n  %(@import \"./poetry/tokens.css\";) => %(@import \"./poetry/tokens.css\" layer(theme);)\n}.freeze",
           "docstring": "Entry lines earlier versions wrote, keyed to their current form: a\nre-run rewrites them in place instead of appending a second import\n(two tokens imports would let the old unlayered one win again)."
+        },
+        {
+          "name": "SUPERSEDED_IMPORTMAP_LINES",
+          "value": "{\n  %(pin_all_from \"app/javascript/islands\", under: \"islands\") => ISLANDS_PIN,\n  %(pin_all_from \"app/javascript/community\", under: \"community\") =>\n    %(pin_all_from \"app/javascript/community\", under:",
+          "docstring": "Importmap lines 0.2.0 wrote with importmap's default preload, which\nput every island module, and every module poetry:add copied under\napp/javascript/community, in every page's preloads. A re-run rewrites\nthe exact line in place; a line the app changed is the app's."
         },
         {
           "name": "TAILWIND_ENTRY",

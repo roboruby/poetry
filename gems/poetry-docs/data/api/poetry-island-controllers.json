@@ -43,7 +43,7 @@
       "path": "poetry--island--island",
       "type": "controller",
       "superclass": null,
-      "docstring": "Island: a bounded client mount inside server-rendered HTML. The server\nrenders the shell, the element's content before and without the module;\non connect the controller imports the island's module through the\nimportmap and mounts it in a root beside the shell, which steps aside\nwhile the island is up. A morph refresh leaves the island alone and\nhands it the server's new props; a cached snapshot's dead root is\ncleared on connect; a preview shows the shell; a failed import or mount\nleaves the shell in place and says so.\n\nA module exports mount(element, props) and returns { unmount, update? }.\nThe props are the island's JSON script, plus input (the hidden input\nrendered with name:, or null) and focus (true when the shell had focus).\n\n**Targets**: `input`, `shell`\n\n**Values**:\n- `import` (String): The importmap specifier of the module.\n- `mode` (String, default: \"fill\"): fill paints the shell's box; flow takes the shell's place.\n\n**Events**: `error`, `mount`",
+      "docstring": "Island: a bounded client mount inside server-rendered HTML. The server\nrenders the shell, the element's content before and without the module;\non connect the controller imports the island's module through the\nimportmap and mounts it in a root beside the shell, which steps aside\nwhile the island is up. A morph refresh leaves the island alone and\nhands it the server's new props; a cached snapshot's dead root is\ncleared on connect; a preview shows the shell; a failed import or mount\nleaves the shell in place and says so.\n\nA module exports mount(element, props) and returns { unmount, update?,\nready? }, or null. The props are the island's JSON script, plus input\n(the hidden input rendered with name:, or null) and focus (true when the\nshell had focus). ready, a promise, keeps the shell up until it\nresolves, for a module still loading what it draws; a rejection is a\nfailed mount, and the island is unmounted. null declines (no WebGL2,\nreduced motion): the shell stays, the island is not marked mounted and\nnothing is reported. An island that left the page before its ready\nsettled does nothing when it does.\n\n**Targets**: `input`, `shell`\n\n**Values**:\n- `import` (String): The importmap specifier of the module.\n- `mode` (String, default: \"fill\"): fill paints the shell's box; flow takes the shell's place.\n\n**Events**: `error`, `mount`",
       "examples": [],
       "file": "app/javascript/poetry/island/island_controller.js",
       "methods": [
@@ -70,7 +70,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/island/island_controller.js",
-          "line": 33
+          "line": 39
         },
         {
           "name": "connect",
@@ -82,7 +82,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/island/island_controller.js",
-          "line": 36
+          "line": 42
         },
         {
           "name": "disconnect",
@@ -94,14 +94,14 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/island/island_controller.js",
-          "line": 44
+          "line": 50
         },
         {
           "name": "mount",
           "scope": "instance",
           "group": null,
           "signature": "mount()",
-          "docstring": "Imports the module and mounts it beside the shell. A Turbo preview, a\nfailed import and a failed mount all leave the shell.",
+          "docstring": "Imports the module and mounts it beside the shell, which steps aside\nonce the module's ready resolves (at once without one). A Turbo\npreview, a failed import, a failed mount, a ready that rejects and a\nmodule that declines with null all leave the shell.",
           "params": [],
           "return": {
             "types": [
@@ -111,7 +111,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/island/island_controller.js",
-          "line": 54
+          "line": 62
         },
         {
           "name": "unmount",
@@ -123,7 +123,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/island/island_controller.js",
-          "line": 84
+          "line": 109
         }
       ],
       "constants": []
