@@ -8055,7 +8055,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/message_scroller_controller.js",
-          "line": 124
+          "line": 148
         },
         {
           "name": "disconnect",
@@ -8067,7 +8067,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/message_scroller_controller.js",
-          "line": 216
+          "line": 240
         },
         {
           "name": "defaultScrollPositionValueChanged",
@@ -8079,7 +8079,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/message_scroller_controller.js",
-          "line": 268
+          "line": 292
         },
         {
           "name": "autoScrollValueChanged",
@@ -8091,7 +8091,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/message_scroller_controller.js",
-          "line": 276
+          "line": 300
         },
         {
           "name": "syncAfterScroll",
@@ -8103,7 +8103,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/message_scroller_controller.js",
-          "line": 293
+          "line": 317
         },
         {
           "name": "userScrollIntent",
@@ -8115,7 +8115,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/message_scroller_controller.js",
-          "line": 304
+          "line": 328
         },
         {
           "name": "keydownIntent",
@@ -8135,7 +8135,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/message_scroller_controller.js",
-          "line": 321
+          "line": 345
         },
         {
           "name": "jump",
@@ -8155,7 +8155,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/message_scroller_controller.js",
-          "line": 333
+          "line": 357
         },
         {
           "name": "scrollToEnd",
@@ -8180,7 +8180,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/message_scroller_controller.js",
-          "line": 353
+          "line": 377
         },
         {
           "name": "scrollToStart",
@@ -8205,7 +8205,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/message_scroller_controller.js",
-          "line": 363
+          "line": 387
         },
         {
           "name": "scrollToMessage",
@@ -8237,7 +8237,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/message_scroller_controller.js",
-          "line": 377
+          "line": 401
         }
       ],
       "constants": []

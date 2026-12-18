@@ -39,6 +39,10 @@ const AUTOSCROLLING_CLEAR_DELAY = 180
 // re-applies the position without hiding the viewport again.
 const PENDING_SCROLL_ATTRIBUTE = "data-pending-scroll"
 const HELD_SCROLL_POSITIONS = new Set(["end", "last-anchor"])
+// A held scroller's root and viewport carry this mark into Turbo's cached
+// snapshot; a render that restores the snapshot turns it into the hold
+// (see the static block and #markForRestore). Nothing styles it.
+const RESTORE_MARK_ATTRIBUTE = "data-pending-scroll-restore"
 
 // Viewport keys that count as deliberate scroll intent and release follow.
 const USER_SCROLL_KEYS = new Set([
@@ -114,6 +118,26 @@ export default class extends Controller {
     // The space, in pixels, kept between the viewport's top edge and a scrolled-to
     // message.
     scrollMargin: { type: Number, default: 0 }
+  }
+
+  // A cached snapshot is a clone of the page with no scroll position, so a
+  // restore (or a preview) would paint the top of the thread until the
+  // controller connects and applies the opening position. Hold it while
+  // it is still off the page: in the body Turbo is about to render, every
+  // element marked at before-cache gets the hold. Listened for once, at the
+  // document, since the page being left may hold no scroller.
+  static {
+    if (typeof document !== "undefined") {
+      document.addEventListener("turbo:before-render", (event) => {
+        const body = event.detail?.newBody
+        if (!body) return
+
+        for (const element of body.querySelectorAll(`[${RESTORE_MARK_ATTRIBUTE}]`)) {
+          element.removeAttribute(RESTORE_MARK_ATTRIBUTE)
+          element.setAttribute(PENDING_SCROLL_ATTRIBUTE, "")
+        }
+      })
+    }
   }
 
   /**
@@ -198,11 +222,11 @@ export default class extends Controller {
     // The hold releases with the opening position (inside the mount pass),
     // or right away when there is nothing to scroll. A Turbo morph that
     // re-stamps the server's attribute afterwards is stripped by the
-    // observer; a cache snapshot re-arms it (see #rearmPendingScroll).
+    // observer; a restored cache snapshot is held again (see #markForRestore).
     if (this.itemCount === 0) this.pendingScroll = false
     this.#writePendingScroll()
     this.#observePendingScroll(viewport)
-    useBeforeCache(this, () => this.#rearmPendingScroll())
+    useBeforeCache(this, () => this.#markForRestore())
 
     if (this.trackVisibilityValue) this.#observeVisibility()
 
@@ -883,14 +907,18 @@ export default class extends Controller {
     }
   }
 
-  // A cached snapshot clones the elements without their scroll position, so
-  // a restore would paint the top of the thread until reconnect re-applies
-  // the opening position: re-arm the hold before Turbo caches the page.
-  #rearmPendingScroll() {
-    if (!HELD_SCROLL_POSITIONS.has(this.defaultScrollPositionValue)) return
+  // Mark the root and the viewport for the snapshot Turbo is about to take;
+  // the hold itself is set only where the snapshot is rendered again (the
+  // static block). The live page is never held here: Turbo also caches a
+  // page it stays on (a history entry with no Turbo state, such as a
+  // #fragment typed into the address bar), and nothing would release a
+  // hold set on it.
+  #markForRestore() {
+    const held = HELD_SCROLL_POSITIONS.has(this.defaultScrollPositionValue)
 
-    this.pendingScroll = true
-    this.#writePendingScroll()
+    for (const element of [this.element, this.#viewport()]) {
+      element?.toggleAttribute(RESTORE_MARK_ATTRIBUTE, held)
+    }
   }
 
   // --- scroll commands (mechanics, split from the policy above as in source) ---

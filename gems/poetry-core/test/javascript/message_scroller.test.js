@@ -932,25 +932,94 @@ describe("poetry--core--message-scroller", () => {
       expect(held(viewport)).toBe(false)
     })
 
-    it("turbo:before-cache re-arms the hold so a restored snapshot never paints the top of the thread", async () => {
+    // Turbo caches a page by cloning it a moment after turbo:before-cache,
+    // and renders a clone back (a restore, or a preview) after
+    // turbo:before-render, whose newBody is that clone.
+    const MARK = "data-pending-scroll-restore"
+    const marked = (element) => element.hasAttribute(MARK)
+    const cachePage = () => {
+      document.dispatchEvent(new Event("turbo:before-cache"))
+      return document.body.cloneNode(true)
+    }
+    const renderBody = (newBody, renderMethod = "replace") => {
+      document.dispatchEvent(new CustomEvent("turbo:before-render", { detail: { newBody, renderMethod } }))
+      return {
+        root: newBody.querySelector(`[data-controller="${ID}"]`),
+        viewport: newBody.querySelector(`[data-${ID}-target="viewport"]`)
+      }
+    }
+
+    it("turbo:before-cache leaves the live thread visible, since Turbo also caches a page it stays on", async () => {
+      // A #fragment typed into the address bar: Turbo caches the page and
+      // renders nothing, so a hold set here would never be released.
       const { root, viewport } = await mount({ rows: [{ id: "m1", top: 0, height: 100 }] })
 
       document.dispatchEvent(new Event("turbo:before-cache"))
+      await flushMutations()
 
-      expect(held(root)).toBe(true)
-      expect(held(viewport)).toBe(true)
+      expect(held(root)).toBe(false)
+      expect(held(viewport)).toBe(false)
+      expect(marked(root)).toBe(true)
+      expect(marked(viewport)).toBe(true)
     })
 
-    it("before-cache holds nothing for start", async () => {
+    it("a render of the cached snapshot holds it before it paints", async () => {
+      await mount({ rows: [{ id: "m1", top: 0, height: 100 }] })
+
+      const restored = renderBody(cachePage())
+
+      expect(held(restored.root)).toBe(true)
+      expect(held(restored.viewport)).toBe(true)
+      expect(marked(restored.root)).toBe(false)
+      expect(marked(restored.viewport)).toBe(false)
+    })
+
+    it("the snapshot is held when the page being left has no scroller", async () => {
+      await mount({ rows: [{ id: "m1", top: 0, height: 100 }] })
+      const snapshot = cachePage()
+      document.body.innerHTML = "<main>another page</main>"
+      await nextFrame()
+
+      const restored = renderBody(snapshot)
+
+      expect(held(restored.root)).toBe(true)
+      expect(held(restored.viewport)).toBe(true)
+    })
+
+    it("a server-rendered body carries no mark, and a render leaves it as the server wrote it", async () => {
+      const fresh = document.createElement("body")
+      fresh.innerHTML = `<div data-controller="${ID}"><div data-${ID}-target="viewport"></div></div>`
+
+      const rendered = renderBody(fresh)
+
+      expect(held(rendered.root)).toBe(false)
+      expect(held(rendered.viewport)).toBe(false)
+    })
+
+    it("before-cache marks nothing for start", async () => {
       const { root, viewport } = await mount({
         values: { "auto-scroll": false, "default-scroll-position": "start" },
         rows: [{ id: "m1", top: 0, height: 100 }]
       })
 
+      const restored = renderBody(cachePage())
+
+      expect(marked(root)).toBe(false)
+      expect(marked(viewport)).toBe(false)
+      expect(held(restored.root)).toBe(false)
+      expect(held(restored.viewport)).toBe(false)
+    })
+
+    it("a live change to start takes the mark off at the next before-cache", async () => {
+      const { root, viewport } = await mount({ rows: [{ id: "m1", top: 0, height: 100 }] })
       document.dispatchEvent(new Event("turbo:before-cache"))
 
-      expect(held(root)).toBe(false)
-      expect(held(viewport)).toBe(false)
+      root.setAttribute(`data-${ID}-default-scroll-position-value`, "start")
+      await nextFrame()
+      document.dispatchEvent(new Event("turbo:before-cache"))
+
+      expect(marked(root)).toBe(false)
+      expect(marked(viewport)).toBe(false)
     })
 
     it("disconnect drops the before-cache subscription", async () => {
@@ -960,6 +1029,8 @@ describe("poetry--core--message-scroller", () => {
       await nextFrame()
       document.dispatchEvent(new Event("turbo:before-cache"))
 
+      expect(marked(root)).toBe(false)
+      expect(marked(viewport)).toBe(false)
       expect(held(root)).toBe(false)
       expect(held(viewport)).toBe(false)
     })

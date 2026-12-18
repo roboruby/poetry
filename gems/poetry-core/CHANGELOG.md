@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.2.1]
+
+### Fixed
+
+- A message scroller no longer hides its thread when Turbo caches the page without leaving it, as it does when a `#fragment` is set from the address bar or by a script: nothing released the hold, so the conversation stayed invisible until a reload. A scroller that opens at the end (or the last anchor) now marks its root and viewport at `turbo:before-cache`, and the hold is set on the snapshot Turbo renders back, at `turbo:before-render`, so a restored page still never paints the top of the thread first.
+
 ## [0.2.0] - 2026-12-15
 
 ### Added
