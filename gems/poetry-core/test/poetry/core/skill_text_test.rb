@@ -57,7 +57,7 @@ module Poetry
 
           assert_includes files.fetch("references/app.md"), "## demo_badge (`demo_badge`)"
           assert_includes files.fetch("references/app.md"), "- RULE: Demo badges are read-only labels."
-          assert_includes files.fetch("SKILL.md"), "1 app components"
+          assert_includes files.fetch("SKILL.md"), "(1 component + 1 app component + 1 block)"
           assert_includes files.fetch("SKILL.md"), "- **app** (`references/app.md`): demo_badge"
           refute skill(registry).files.key?("references/app.md"), "nothing without app components"
         end
@@ -76,12 +76,53 @@ module Poetry
           menu = skill(registry).files.fetch("SKILL.md")
 
           assert_includes menu, "name: poetry"
-          assert_includes menu, "1 components + 1 blocks"
+          assert_includes menu, "Generated from the Poetry registry (1 component + 1 block). After updating"
           assert_includes menu, "- **data** (`references/data.md`): badge"
           assert_includes menu, "- **blocks** (`references/blocks.md`): data-index"
           assert_includes menu, "kebab-case symbols"
           assert_includes menu, "`poetry-design` skill"
           refute_includes menu, "cn-badge", "contracts live in references, not the menu"
+        end
+      end
+
+      # The census names one of a kind in the singular and more in the
+      # plural: the island gem ships one component, and the line once read
+      # "1 island components".
+      def test_the_census_counts_one_of_each_kind_in_the_singular
+        with_registry do |registry|
+          one = FakeRegistry.new(entries: { "poetry/kind/one" => BADGE_ENTRY }, blocks: nil,
+                                 source_root: registry.source_root)
+          menu = SkillText.new(registry: registry, families: { "data" => %w[badge] }, charts_registry: one,
+                               motion_registry: one, island_registry: one, host_registry: one).files.fetch("SKILL.md")
+
+          assert_includes menu, "registry (1 component + 1 chart component + 1 motion effect + " \
+                                "1 island component + 1 app component + 1 block). After updating"
+        end
+      end
+
+      def test_the_census_counts_two_of_each_kind_in_the_plural
+        with_registry do |registry|
+          entries = { "poetry/kind/one" => BADGE_ENTRY, "poetry/kind/two" => BADGE_ENTRY }
+          two = FakeRegistry.new(entries: entries, source_root: registry.source_root,
+                                 blocks: { "data-index" => registry.blocks.fetch("data-index"),
+                                           "data-show" => registry.blocks.fetch("data-index") })
+          menu = SkillText.new(registry: two, families: { "data" => %w[badge] }, charts_registry: two,
+                               motion_registry: two, island_registry: two, host_registry: two).files.fetch("SKILL.md")
+
+          assert_includes menu, "registry (2 components + 2 chart components + 2 motion effects + " \
+                                "2 island components + 2 app components + 2 blocks). After updating"
+        end
+      end
+
+      # A registry with no blocks, or with an empty catalog of them, leaves
+      # them out of the census.
+      def test_the_census_leaves_out_blocks_a_registry_has_none_of
+        [nil, {}].each do |blocks|
+          registry = FakeRegistry.new(entries: { "poetry/ui/badge" => BADGE_ENTRY }, blocks: blocks,
+                                      source_root: Pathname("."))
+
+          assert_includes skill(registry).files.fetch("SKILL.md"),
+                          "Generated from the Poetry registry (1 component). After updating"
         end
       end
 
@@ -153,7 +194,7 @@ module Poetry
           files = skill(registry, charts_registry: charts).files
 
           assert_includes files.fetch("references/charts.md"), "## area_chart (`poetry_area_chart`)"
-          assert_includes files.fetch("SKILL.md"), "1 chart components"
+          assert_includes files.fetch("SKILL.md"), "(1 component + 1 chart component + 1 block)"
           refute_includes skill(registry).files.keys, "references/charts.md"
         end
       end
@@ -166,7 +207,7 @@ module Poetry
 
           assert_includes files.fetch("references/motion.md"), "## marquee (`poetry_marquee`)"
           assert_includes files.fetch("references/motion.md"), "finished state on the server"
-          assert_includes files.fetch("SKILL.md"), "1 motion effects"
+          assert_includes files.fetch("SKILL.md"), "(1 component + 1 motion effect + 1 block)"
           assert_includes files.fetch("SKILL.md"), "**motion** (`references/motion.md`): marquee"
           refute_includes skill(registry).files.keys, "references/motion.md"
         end
@@ -181,7 +222,7 @@ module Poetry
           assert_includes files.fetch("references/islands.md"), "## island (`poetry_island`)"
           assert_includes files.fetch("references/islands.md"), "declared exception"
           assert_includes files.fetch("references/islands.md"), "returns { unmount, update?, ready? }"
-          assert_includes files.fetch("SKILL.md"), "1 island components"
+          assert_includes files.fetch("SKILL.md"), "(1 component + 1 island component + 1 block)"
           assert_includes files.fetch("SKILL.md"), "**islands** (`references/islands.md`): island"
           refute_includes skill(registry).files.keys, "references/islands.md"
         end

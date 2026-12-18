@@ -278,16 +278,22 @@ module Poetry
         MD
       end
 
-      # The component, chart, app and block counts as a phrase.
+      # The component, chart, motion, island, app and block counts as a phrase.
       def census
-        parts = ["#{@registry.entries.size} components"]
-        parts << "#{@charts_registry.entries.size} chart components" if @charts_registry
-        parts << "#{@motion_registry.entries.size} motion effects" if @motion_registry
-        parts << "#{@island_registry.entries.size} island components" if @island_registry
-        parts << "#{@host_registry.entries.size} app components" if @host_registry
+        parts = [counted(@registry.entries.size, "component")]
+        parts << counted(@charts_registry.entries.size, "chart component") if @charts_registry
+        parts << counted(@motion_registry.entries.size, "motion effect") if @motion_registry
+        parts << counted(@island_registry.entries.size, "island component") if @island_registry
+        parts << counted(@host_registry.entries.size, "app component") if @host_registry
         blocks = @registry.blocks
-        parts << "#{blocks.size} blocks" if blocks&.any?
+        parts << counted(blocks.size, "block") if blocks&.any?
         parts.join(" + ")
+      end
+
+      # A count with its noun, in the plural unless it counts one: the
+      # island gem ships a single component.
+      def counted(count, noun)
+        "#{count} #{noun}#{"s" unless count == 1}"
       end
 
       # One line per family reference file, with its members.

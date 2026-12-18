@@ -119,6 +119,17 @@ module Poetry
       end
     end
 
+    # One component of the app's own is counted in the singular; the
+    # heading once read "1 app components".
+    def test_an_app_with_one_component_of_its_own_has_it_counted_in_the_singular
+      write_registry "components:\n  invoice_card: {}\n"
+      as_the_app_root(Pathname.new(destination_root)) { run_generator }
+
+      assert_file "AGENTS.md" do |content|
+        assert_match(/\(\d+ components \+ 1 app component \+ \d+ blocks\)/, content)
+      end
+    end
+
     # With no app booted (the MCP server sends this text before any boot)
     # the roots are the bundle's, and the app is where the caller says.
     def test_with_no_app_booted_the_app_is_where_the_caller_says

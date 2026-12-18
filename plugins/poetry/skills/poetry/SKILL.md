@@ -9,7 +9,7 @@ description: >-
 
 # poetry - component usage
 
-Generated from the Poetry registry (94 components + 13 chart components + 21 motion effects + 1 island components + 11 blocks). After updating
+Generated from the Poetry registry (94 components + 13 chart components + 21 motion effects + 1 island component + 11 blocks). After updating
 Poetry gems, regenerate with `bin/rails g poetry:skill`.
 
 ## Guardrails

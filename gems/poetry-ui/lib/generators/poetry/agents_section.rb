@@ -192,7 +192,8 @@ module Poetry
         gem_roots, app_roots = roots.partition { |root| root.to_s != app_root }
         parts = ["#{gem_roots.sum { |root| agents_registry_size(root).to_i }} components"]
         app = app_roots.sum { |root| agents_registry_size(root).to_i }
-        parts << "#{app} app components" if app.positive?
+        # Poetry's own counts are never one; an app's can be.
+        parts << "#{app} app component#{"s" unless app == 1}" if app.positive?
         blocks = agents_registry_size(Poetry::Ui.root, section: "blocks")
         parts << "#{blocks} blocks" if blocks&.positive?
         parts.join(" + ")
