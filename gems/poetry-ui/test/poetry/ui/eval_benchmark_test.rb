@@ -242,6 +242,49 @@ module Poetry
         end
       end
 
+      # --- the layout run (eval/layout.md) ---
+
+      def test_the_skills_layout_is_the_one_written_today_unless_the_run_names_the_earlier_one
+        with_env("POETRY_BENCH_SKILL_LAYOUT" => nil) { assert_equal "files", Poetry::Eval::Benchmark.skill_layout }
+        with_env("POETRY_BENCH_SKILL_LAYOUT" => "families") do
+          assert_equal "families", Poetry::Eval::Benchmark.skill_layout
+        end
+        with_env("POETRY_BENCH_SKILL_LAYOUT" => "folders") do
+          error = assert_raises(ArgumentError) { Poetry::Eval::Benchmark.skill_layout }
+
+          assert_equal "unknown POETRY_BENCH_SKILL_LAYOUT \"folders\" (files | families)", error.message
+        end
+      end
+
+      # One host, built under each layout in turn: the earlier layout is a
+      # file a family and nothing in a folder, the layout written today is
+      # every file the gem writes, and neither build leaves the other's files.
+      def test_the_host_holds_the_usage_skill_in_the_layout_the_run_names_and_none_of_the_others_files
+        require "rails/generators"
+        Dir.mktmpdir("bench-layout") do |dir|
+          bench = Poetry::Eval::Benchmark.new(results_root: File.join(dir, "results"),
+                                              hosts_root: File.join(dir, "hosts"))
+          skill = bench.host_root("poetry").join(".claude/skills/poetry")
+          held = -> { Dir.glob("**/*.md", base: skill.to_s).sort }
+
+          with_env(SHELL.merge("POETRY_BENCH_SKILL_LAYOUT" => "files")) { bench.build_hosts! }
+
+          assert_equal Poetry::Ui.skill_files.keys.sort, held.call
+          assert_equal Poetry::Ui.skill_files.fetch("references/forms.md"), skill.join("references/forms.md").read
+          with_env(SHELL.merge("POETRY_BENCH_SKILL_LAYOUT" => "families")) { bench.build_hosts! }
+
+          assert_equal Poetry::Eval::Layout.families(Poetry::Ui.skill_files).keys.sort, held.call
+          assert_empty held.call.grep(%r{\Areferences/[^/]+/})
+          assert_includes skill.join("references/forms.md").read, "## button (`poetry_button`)"
+          assert_includes skill.join("SKILL.md").read, "Load the reference for the family you are composing in"
+          assert_predicate bench.host_root("poetry").join(".claude/skills/poetry-design/SKILL.md"), :file?
+          with_env(SHELL.merge("POETRY_BENCH_SKILL_LAYOUT" => nil)) { bench.build_hosts! }
+
+          assert_equal Poetry::Ui.skill_files.keys.sort, held.call
+          assert_includes skill.join("SKILL.md").read, "Every component has a file of its own"
+        end
+      end
+
       def test_a_wording_that_is_neither_stops_the_run_and_so_does_a_shipped_text_that_moved_on
         with_env("POETRY_BENCH_CHECK_WORDING" => "python") do
           assert_raises(ArgumentError) { Poetry::Eval::Benchmark.check_wording }

@@ -233,6 +233,23 @@ less, no page of the 72 was left with an error, and two of the four
 predictions failed (the saving was not a fifth, and the design tier left
 four warnings against one).
 
+### A file a component against a file a family
+
+`POETRY_BENCH_SKILL_LAYOUT=families` writes the usage skill into host A as
+it was laid out before its reference files were cut by component and by
+block: one file a family that holds every component in full, one file for
+the blocks, and the menu that sent an agent to a family's file. It is
+rebuilt from the files written today (`Poetry::Eval::Layout.families`), so
+no earlier code is kept and a contract reads the same in both layouts. Left
+out, the host carries the shipped layout (`files`), and a manifest records
+which it ran (`skill_layout`). The run that sets the two against each
+other, its five predictions and its rule for shipping are in
+`eval/layout.md`. `rake eval:layout:run` is the whole of it as one command
+(six trials that alternate, 72 units, real token cost;
+`POETRY_LAYOUT_DRY=1` builds both layouts' hosts and calls no agent), and
+`rake eval:layout:report` folds its manifests into `results.json`. Not yet
+run.
+
 ### A brand color for both arms
 
 `POETRY_BENCH_BRAND=indigo` states one brand color in both hosts. In the first

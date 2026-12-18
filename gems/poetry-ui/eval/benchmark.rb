@@ -6,6 +6,7 @@ require "fileutils"
 require "tmpdir"
 require "pathname"
 require_relative "judge"
+require_relative "layout"
 
 module Poetry
   module Eval
@@ -144,6 +145,19 @@ module Poetry
         return name if %w[poetry rails].include?(name)
 
         raise ArgumentError, "unknown POETRY_BENCH_CHECK_WORDING #{name.inspect} (poetry | rails)"
+      end
+
+      # The layout of the usage skill's reference files in host A
+      # (POETRY_BENCH_SKILL_LAYOUT): `files`, the shipped layout, is a file
+      # for each component and each block under an index a family;
+      # `families` puts back the layout from before the cut, a file a
+      # family, rebuilt from the same text (Layout.families), so the two
+      # can be run against each other (protocol: eval/layout.md).
+      def self.skill_layout
+        name = ENV.fetch("POETRY_BENCH_SKILL_LAYOUT", "files")
+        return name if Layout::LAYOUTS.include?(name)
+
+        raise ArgumentError, "unknown POETRY_BENCH_SKILL_LAYOUT #{name.inspect} (files | families)"
       end
 
       # The last-action rule as shipped and as it read before, by the file
@@ -861,9 +875,13 @@ module Poetry
       # project skills ARE the arm's whole non-built-in skill surface.
       def write_skills(host)
         design = Object.new.extend(Poetry::Generators::SkillsSection)
-        usage = Poetry::Ui.skill_files.to_h do |relative, content|
+        written = Poetry::Ui.skill_files
+        written = Layout.families(written) if self.class.skill_layout == "families"
+        usage = written.to_h do |relative, content|
           [relative, relative == "SKILL.md" ? self.class.reword(content, "SKILL.md") : content]
         end
+        # A host built before under the other layout holds files this one does not write.
+        FileUtils.rm_rf(host.join(".claude/skills/poetry"))
         { ".claude/skills/poetry" => usage,
           ".claude/skills/poetry-design" => design.design_skill_files }.each do |dir, files|
           files.each do |relative, content|

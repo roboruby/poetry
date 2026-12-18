@@ -422,6 +422,7 @@ namespace :eval do
                           "brand" => Poetry::Eval::Benchmark.brand,
                           "shell" => Poetry::Eval::Benchmark.shell?,
                           "check_wording" => Poetry::Eval::Benchmark.check_wording,
+                          "skill_layout" => Poetry::Eval::Benchmark.skill_layout,
                           "toolbelts" => Poetry::Eval::Benchmark.resolved_toolbelts }
       prior_receipted = manifest.prior_receipted
 
@@ -929,6 +930,171 @@ namespace :eval do
       puts "results: #{run.join("results.json")}"
     end
   end
+
+  # The layout run (protocol: eval/layout.md): the usage skill cut by
+  # component and by block against the layout it replaced, a file a
+  # family. `run` is the whole of it as one command, six trials that
+  # alternate; `report` folds what they left into results.json and is
+  # token-free.
+  namespace :layout do
+    desc "The layout run: three trials of each layout, alternating, 72 units and real token cost " \
+         "(POETRY_LAYOUT_RUN names the run; POETRY_LAYOUT_DRY=1 builds both layouts' hosts and calls no agent)"
+    task :run do
+      poetry_ui_boot!
+      require_relative "../eval/benchmark"
+      require_relative "../eval/layout"
+
+      layout = Poetry::Eval::Layout
+      run = ENV.fetch("POETRY_LAYOUT_RUN") { "#{Date.today.iso8601}-layout" }
+      hosts = Pathname(ENV.fetch("POETRY_BENCH_HOSTS") { File.join(Dir.tmpdir, "ui-eval-layout-hosts") })
+      cap = Float(ENV.fetch("POETRY_LAYOUT_CAP", layout::CAP))
+      trials = ENV.fetch("POETRY_LAYOUT_TRIALS", layout::TRIALS.join(",")).split(",").map(&:strip)
+      unknown = trials - layout::TRIALS
+      abort "unknown POETRY_LAYOUT_TRIALS: #{unknown.join(", ")}" unless unknown.empty?
+
+      next poetry_layout_dry(run, hosts, trials) if ENV["POETRY_LAYOUT_DRY"] == "1"
+
+      trials.each do |trial|
+        spent = poetry_layout_spent(run)
+        if spent + layout::ONE_TRIAL > cap
+          abort format("STOPPED before %<trial>s: $%<spent>.2f spent, and one more trial could pass the cap of " \
+                       "$%<cap>.2f", trial: trial, spent: spent, cap: cap)
+        end
+
+        started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+        # A trial is a process of its own, begun with its knobs in its
+        # environment. Set in this one they would be lost to the units:
+        # the harness calls the agent outside the bundle, and for as long
+        # as one call runs every thread sees the environment the process
+        # began with.
+        generated = system(poetry_layout_knobs(run, hosts, trial), "bundle", "exec", "rake",
+                           "eval:benchmark:generate", chdir: Poetry::Ui.root.to_s)
+        units = poetry_layout_units(run, trial)
+        errored = units.count { |unit| unit["error"] }
+        puts format("TRIAL %<trial>s: %<units>d units, %<errored>d errored, $%<cost>.2f, %<minutes>.1f min; " \
+                    "total $%<total>.2f",
+                    trial: trial, units: units.size, errored: errored, cost: units.sum { |unit| unit["cost_usd"].to_f },
+                    minutes: (Process.clock_gettime(Process::CLOCK_MONOTONIC) - started) / 60,
+                    total: poetry_layout_spent(run))
+        unless generated && errored.zero? && units.size == poetry_layout_briefs.size
+          abort "FAILED #{trial}: a unit errored or is missing; the manifest says which. Run the task again to resume."
+        end
+      end
+      next unless trials == layout::TRIALS
+
+      ENV["POETRY_LAYOUT_RUN"] = run
+      Rake::Task["eval:layout:report"].invoke
+    end
+
+    desc "Fold the layout run's manifests and pages into its results.json (POETRY_LAYOUT_RUN names the run)"
+    task :report do
+      poetry_ui_boot!
+      require_relative "../eval/layout"
+
+      run = Poetry::Ui.root.join("eval/results", ENV.fetch("POETRY_LAYOUT_RUN"))
+      catalog = Poetry::Ui::CheckCatalog.build(root: Rails.root)
+      units = Poetry::Eval::Layout::LAYOUTS.to_h do |layout|
+        read = Dir.glob(run.join("#{layout}-*").to_s).flat_map do |trial|
+          manifest = JSON.parse(File.read(File.join(trial, "generation-manifest.json")))
+          manifest.fetch("units").filter_map do |task, arms|
+            entry = arms["poetry"] or next
+            page = File.join(trial, "generated", task, "poetry.html.erb")
+            findings = if File.file?(page)
+                         found = Poetry::Core::Check.lint(File.read(page), catalog: catalog)
+                         { "errors" => found.count { |finding| finding.severity == :error },
+                           "warnings" => found.count { |finding| finding.severity == :warning },
+                           "design" => Poetry::Core::DesignLint.lint(File.read(page)).size }
+                       end
+            Poetry::Eval::Layout.unit(entry, findings: findings)
+                                .merge("task" => task, "trial" => File.basename(trial))
+          end
+        end
+        [layout, read]
+      end
+      result = Poetry::Eval::Layout.result(units).merge("units" => units)
+      run.join("results.json").write("#{JSON.pretty_generate(result)}\n")
+      result.fetch("layouts").each do |layout, pooled|
+        puts format("%<layout>-8s %<units>2d units, $%<mean>.3f a unit ($%<cost>.2f), median %<turns>s turns; read " \
+                    "%<references>s of reference files in %<files>s files a unit (opened none %<none>d), %<all>s " \
+                    "in all; pages with errors %<pages>d, warnings %<warnings>d, design %<design>d (%<ran>s)",
+                    layout: layout, units: pooled["units"], mean: pooled["mean_cost_usd"].to_f,
+                    cost: pooled["cost_usd"], turns: pooled["median_turns"],
+                    references: pooled["mean_read_references"], files: pooled["median_reference_files"],
+                    none: pooled["opened_no_reference_file"], all: pooled["mean_read_all"],
+                    pages: pooled["pages_with_errors"], warnings: pooled["warnings_left"],
+                    design: pooled["design_left"],
+                    ran: pooled["ran"].map { |name, count| "#{name} #{count}" }.join(", "))
+      end
+      result.fetch("predictions").each { |name, held| puts "#{name}: #{held.inspect}" }
+      puts "ship: #{result["ship"].inspect}"
+      puts "results: #{run.join("results.json")}"
+    end
+  end
+end
+
+# The layout run's briefs: the page-scale set, or the ones
+# POETRY_BENCH_TASKS names (one unit, to prove a run before buying it).
+def poetry_layout_briefs
+  require_relative "../eval/pagescale"
+  named = ENV.fetch("POETRY_BENCH_TASKS", nil)
+  named ? named.split(",").map(&:strip) : Poetry::Eval::Pagescale::TASKS.keys
+end
+
+# The harness's knobs for one trial of the layout run: the shell belt
+# with what an install leaves, the Poetry host only, the page-scale
+# briefs, the trial's layout, its own results folder and its own hosts.
+def poetry_layout_knobs(run, hosts, trial)
+  layout, number = trial.split("-")
+  { "POETRY_BENCH_SPEC" => "pagescale", "POETRY_BENCH_ARMS" => "poetry", "POETRY_BENCH_SHELL" => "1",
+    "POETRY_BENCH_INSTALLED" => "1", "POETRY_BENCH_SKILL_LAYOUT" => layout,
+    "POETRY_BENCH_DATE" => "#{run}/#{trial}",
+    "POETRY_BENCH_HOSTS" => hosts.join("#{Poetry::Eval::Layout::HOSTS.fetch(layout)}-#{number}").to_s }
+end
+
+# A block run with knobs in this process's environment, put back after.
+# For the dry run alone, which builds hosts and calls no agent: a trial
+# that calls one is a process of its own.
+def poetry_layout_with(knobs)
+  kept = knobs.keys.to_h { |name| [name, ENV.fetch(name, nil)] }
+  knobs.each { |name, value| ENV[name] = value }
+  yield
+ensure
+  kept.each { |name, value| ENV[name] = value }
+end
+
+# The recorded units of one trial of the layout run.
+def poetry_layout_units(run, trial)
+  path = Poetry::Ui.root.join("eval/results", run, trial, "generation-manifest.json")
+  path.file? ? JSON.parse(path.read).fetch("units").values.filter_map { |arms| arms["poetry"] } : []
+end
+
+# What the layout run has spent so far: every attempt its manifests receipted.
+def poetry_layout_spent(run)
+  Poetry::Eval::Layout::TRIALS.sum do |trial|
+    path = Poetry::Ui.root.join("eval/results", run, trial, "generation-manifest.json")
+    path.file? ? JSON.parse(path.read).dig("usage", "receipted_cost_usd").to_f : 0.0
+  end
+end
+
+# The layout run without an agent: each layout's host built as a trial
+# builds it, and what a real run would do next. Nothing is spent.
+def poetry_layout_dry(run, hosts, trials)
+  trials.map { |trial| trial.split("-").first }.uniq.each do |layout|
+    poetry_layout_with(poetry_layout_knobs(run, hosts.join("dry"), "#{layout}-0")) do
+      host, = Poetry::Eval::Benchmark.new(results_root: poetry_bench_results_root).build_hosts!
+      skill = host.join(".claude/skills/poetry")
+      files = Dir.glob("**/*.md", base: skill.to_s)
+      puts format("%<layout>-8s host %<host>s: the usage skill is %<files>d files, %<size>d characters, " \
+                  "the largest %<largest>d",
+                  layout: layout, host: host, files: files.size, size: files.sum { |file| skill.join(file).read.size },
+                  largest: files.map { |file| skill.join(file).read.size }.max)
+    end
+  end
+  briefs = poetry_layout_briefs
+  puts "a run would generate #{trials.size * briefs.size} units: #{trials.join(", ")}, #{briefs.size} briefs each " \
+       "(#{briefs.join(", ")})"
+  puts format("results: %<results>s; hosts and transcripts: %<hosts>s; spent so far: $%<spent>.2f",
+              results: Poetry::Ui.root.join("eval/results", run), hosts: hosts, spent: poetry_layout_spent(run))
 end
 
 # Shared roots/filters for the eval:benchmark:* stages.
