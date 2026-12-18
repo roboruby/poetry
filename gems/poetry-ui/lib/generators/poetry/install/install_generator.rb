@@ -840,7 +840,8 @@ module Poetry
 
     # Whether the install writes the check's test and CI step: what
     # --skip-ci (or --no-skip-ci) says now, else what a run before it said,
-    # else yes. What is said is written to the manifest.
+    # else yes. What is said is written to the manifest, whose other lines
+    # and comments are kept (Generators::ManifestText).
     def check_in_ci?
       return @check_in_ci unless @check_in_ci.nil?
 
@@ -849,8 +850,8 @@ module Poetry
       data = {} unless data.is_a?(Hash)
       said = options[:skip_ci]
       if !said.nil? && data["ci"] != !said
-        create_file Generators::EditorChoice::MANIFEST, YAML.dump(data.merge("ci" => !said)), force: true,
-                                                                                              verbose: false
+        text = Generators::ManifestText.with(path, "ci", !said)
+        create_file Generators::EditorChoice::MANIFEST, text, force: true, verbose: false
       end
       @check_in_ci = said.nil? ? data["ci"] != false : !said
     end

@@ -2,6 +2,7 @@
 
 require "yaml"
 require "date"
+require_relative "manifest_text"
 
 module Poetry
   module Generators
@@ -19,7 +20,8 @@ module Poetry
     # 5. The generator's own fallback: everything for `poetry:editor`,
     #    which was run on purpose, and nothing for `poetry:install`.
     #
-    # Whatever is chosen is written back to the manifest.
+    # Whatever is chosen is written back to the manifest, whose other
+    # lines and comments are the app's and are kept (ManifestText).
     module EditorChoice
       # The editors Poetry has files for.
       EDITORS = %w[claude cursor vscode codex gemini opencode].freeze
@@ -127,10 +129,9 @@ module Poetry
 
       # Writes the choice into the manifest, beside whatever it holds.
       def remember_editors(chosen)
-        data = manifest_data
-        return if data["editors"] == chosen
+        return if manifest_data["editors"] == chosen
 
-        create_file MANIFEST, YAML.dump(data.merge("editors" => chosen)), force: true
+        create_file MANIFEST, ManifestText.with(File.join(destination_root, MANIFEST), "editors", chosen), force: true
       end
 
       # The manifest as a Hash (empty when there is none yet).

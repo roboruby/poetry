@@ -1206,11 +1206,26 @@ module Poetry
       refute_match(%r{(force|conflict)\s+config/poetry_components\.yml}, output)
       refute_match(/Overwrite/, output)
 
-      ours = "# ours\ncomponents: {}\nci: false\n"
+      # A write would put the key's line down again, without its comment.
+      ours = "# ours\ncomponents: {}\nci: false # said in March\n"
       File.write(File.join(destination_root, "config/poetry_components.yml"), ours)
       run_generator %w[--skip-ci --skip-bundle]
 
       assert_equal ours, File.read(File.join(destination_root, "config/poetry_components.yml"))
+    end
+
+    # An answer that differs from the one on record goes where that one
+    # stood, and the editors go after the last line: every other line of a
+    # manifest with comments stays as the app wrote it.
+    def test_the_ci_answer_and_the_editors_are_written_into_a_manifest_with_comments_and_the_rest_is_kept
+      ours = "# ours\nci: true\n\n# nothing copied in yet\ncomponents: {} # so far\n"
+      FileUtils.mkdir_p(File.join(destination_root, "config"))
+      File.write(File.join(destination_root, "config/poetry_components.yml"), ours)
+      output = Timeout.timeout(60) { run_generator %w[--skip-ci --skip-bundle --editor none] }
+
+      assert_equal "# ours\nci: false\n\n# nothing copied in yet\ncomponents: {} # so far\neditors: []\n",
+                   File.read(File.join(destination_root, "config/poetry_components.yml"))
+      refute_match(/Overwrite/, output)
     end
 
     # Where the app has no controllers index or importmap, each gem's

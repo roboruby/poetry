@@ -15051,6 +15051,7 @@ form_builder:
 internals:
 - Poetry::Generators::AgentsSection
 - Poetry::Generators::CheckHook
+- Poetry::Generators::ManifestText
 - Poetry::Generators::SkillsSection
 - Poetry::Ui::Autocomplete::Component::Item
 - Poetry::Ui::Breadcrumb::Component::Entry

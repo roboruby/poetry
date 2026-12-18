@@ -157,7 +157,12 @@
         components manifest) are written once and never replaced. The one
         exception is the manifest, where the install keeps its
         <code>editors:</code> and <code>ci:</code> keys: when a run changes
-        one, it writes the file again as YAML, so a comment in it is lost.
+        one, it writes that key's own lines again. In a manifest that holds
+        comments every other line stays as you wrote it, the comments
+        included; one with no comment in it is written again whole, as
+        YAML. <code>poetry:add</code> and <code>poetry:update</code> record
+        what they copy in the same file and write it whole each time, so a
+        comment does not outlast them.
         Before writing anything it lists every Poetry
         token name your stylesheets already declare; those keep their values
         (the Theming guide, "Your tokens win").

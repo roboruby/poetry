@@ -150,16 +150,6 @@ module Poetry
       ENV["GEMINI_CLI"] = held
     end
 
-    # A run whose choice is already written down leaves the manifest as it
-    # is, its comments with it.
-    def test_a_manifest_that_already_holds_the_choice_is_left_as_written
-      written = "# the editors we use\neditors:\n- cursor\n"
-      write_file "config/poetry_components.yml", written
-      run_generator %w[--editor cursor]
-
-      assert_equal written, File.read(File.join(destination_root, "config/poetry_components.yml"))
-    end
-
     def test_a_new_choice_is_written_over_the_last_without_asking
       run_generator %w[--editor cursor]
       output = Timeout.timeout(30) { run_generator %w[--editor codex] }

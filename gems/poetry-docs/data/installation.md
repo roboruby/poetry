@@ -62,8 +62,11 @@ Vendored files and the skills refresh on every run. The files it seeds for
 the app to own (`base.css`, `typeset.css`, the initializer, `bin/poetry`,
 `test/poetry_check_test.rb`, `config/poetry_components.yml`) are written once;
 in the manifest the installer keeps only its `editors:` and `ci:` keys up to
-date, and when one changes it writes the file again as YAML (comments in it
-are lost).
+date, and when one changes it writes that key's own lines again: a manifest
+that holds comments keeps every other line as written, comments included,
+and one with no comment in it is written again whole, as YAML. `poetry:add`
+and `poetry:update` record what they copy in the same file and write it
+whole each time, so a comment does not outlast them.
 
 If `app/javascript/controllers/index.js` is absent, register the controllers
 yourself (the lines for an optional gem only when it is bundled; importing a

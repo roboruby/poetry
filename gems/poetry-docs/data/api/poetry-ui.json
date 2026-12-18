@@ -321,7 +321,7 @@
       "path": "Poetry::Generators::EditorChoice",
       "type": "module",
       "superclass": null,
-      "docstring": "Which editors a generator wires. Poetry never assumes one: the list\ncomes from the first of these that has an answer.\n\n1. `--editor claude cursor` (or `--editor none`): what was asked for.\n2. The `editors:` list in config/poetry_components.yml: what an\n   earlier run wired, so an upgrade keeps exactly those.\n3. What can be seen: the agent running the generator names itself in\n   its shell (Claude Code sets CLAUDECODE, Cursor's agent\n   CURSOR_AGENT, Codex CODEX_THREAD_ID, Gemini CLI GEMINI_CLI), and an\n   editor in use leaves files of its own in the repository.\n4. A question, when a person is at the terminal.\n5. The generator's own fallback: everything for `poetry:editor`,\n   which was run on purpose, and nothing for `poetry:install`.\n\nWhatever is chosen is written back to the manifest.",
+      "docstring": "Which editors a generator wires. Poetry never assumes one: the list\ncomes from the first of these that has an answer.\n\n1. `--editor claude cursor` (or `--editor none`): what was asked for.\n2. The `editors:` list in config/poetry_components.yml: what an\n   earlier run wired, so an upgrade keeps exactly those.\n3. What can be seen: the agent running the generator names itself in\n   its shell (Claude Code sets CLAUDECODE, Cursor's agent\n   CURSOR_AGENT, Codex CODEX_THREAD_ID, Gemini CLI GEMINI_CLI), and an\n   editor in use leaves files of its own in the repository.\n4. A question, when a person is at the terminal.\n5. The generator's own fallback: everything for `poetry:editor`,\n   which was run on purpose, and nothing for `poetry:install`.\n\nWhatever is chosen is written back to the manifest, whose other\nlines and comments are the app's and are kept (ManifestText).",
       "examples": [],
       "file": "lib/generators/poetry/editor_choice.rb",
       "methods": [
@@ -340,7 +340,7 @@
           },
           "examples": [],
           "file": "lib/generators/poetry/editor_choice.rb",
-          "line": 51
+          "line": 53
         },
         {
           "name": "environment=",
@@ -352,7 +352,7 @@
           "return": null,
           "examples": [],
           "file": "lib/generators/poetry/editor_choice.rb",
-          "line": 46
+          "line": 48
         },
         {
           "name": "editor_choice",
@@ -377,7 +377,7 @@
           },
           "examples": [],
           "file": "lib/generators/poetry/editor_choice.rb",
-          "line": 61
+          "line": 63
         }
       ],
       "constants": [
