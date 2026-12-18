@@ -2,7 +2,7 @@
 
 The Rails engine, component DSL, and primitives that power **[Poetry](https://github.com/roboruby/poetry)** — the AI-native, Rails-first component library. This gem is the *framework* layer (the engine, the `Component` base class plus the Styles/Options DSL, the Stimulus integration, the preview infrastructure). The components themselves live in `poetry-ui`.
 
-> **Status: early release.** The API is settling but not frozen; the CHANGELOG lists every breaking change.
+> **Status: released.** Until 1.0, a minor version can carry breaking changes; the CHANGELOG marks each one BREAKING, with what to change.
 
 Documentation: https://poetryui.com/libraries/core
 

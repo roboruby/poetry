@@ -119,6 +119,14 @@ gem "poetry-extract"
 bin/rails "poetry:design:extract[stripe.com]"
 ```
 
+### [poetry-figma](https://github.com/roboruby/poetry/tree/main/gems/poetry-figma) — your components in Figma
+
+`bin/poetry figma push` renders the app's own components, with its stylesheet, theme and overrides, reads them in headless Chrome and builds them in Figma as real component sets: a variant for each combination of style axes and states, text, icons and slots as properties, and colors and sizes bound to variables named after the app's tokens. A designer's edits come back as token edits, override rules and `poetry_*` ERB that you review before they reach the app. The Figma plugin ships built inside the gem. It needs Figma's desktop app (the free plan is enough), Chrome and the cuprite gem; the [Figma guide](https://poetryui.com/figma) covers the bridge and the round trip.
+
+```ruby
+gem "poetry-figma", group: :development
+```
+
 ### [poetry-simple_form](https://github.com/roboruby/poetry/tree/main/gems/poetry-simple_form) — the migration bridge
 
 For apps already on simple_form. One initializer re-maps every simple_form input type onto classes that render whole Poetry fields through the form builder, so existing `f.input` and `f.association` calls keep working, now with label, hint, error, and aria derived from the model exactly as the native builder does. The controls simple_form never had are one `as:` away, `simple_form.*` i18n keys keep resolving, and removing the initializer restores stock rendering instantly. The bridge exists so views can migrate to the native builder at their own pace.
@@ -153,7 +161,7 @@ It is the reference implementation for Poetry's RubyLLM installer, what `rails g
 
 ## Status
 
-Early release. The API is settling but not frozen; breaking changes are called out in the CHANGELOG from 0.1.0.
+Released, and in use: every gem in the family is on RubyGems, released together at one version, and [poetryui.com](https://poetryui.com) runs on it. Until 1.0, a minor version can carry breaking changes; each one is marked BREAKING in its gem's CHANGELOG, with what to change.
 
 ## License
 
