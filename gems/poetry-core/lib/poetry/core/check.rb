@@ -648,6 +648,8 @@ module Poetry
           findings += escaped_text_findings(calls, parsed.value, bindings, base_line)
           @internal_constants ||= InternalConstants.new(@catalog)
           findings += @internal_constants.lint(node.content.value, base_line: base_line)
+          @island_imports ||= IslandImports.new
+          findings += @island_imports.findings_in(parsed.value, @importmap_pins, base_line)
           mark_escaped_bindings(parsed.value, bindings)
           findings
         end
@@ -1768,15 +1770,7 @@ module Poetry
           return [] unless path == "poetry/island/island" && @importmap_pins
 
           import = pairs.to_h { |key, value, _kw_line| [key, value] }["import"]
-          return [] unless import.is_a?(String) && !import.empty?
-          return [] if @importmap_pins.any? { |pin| import == pin || import.start_with?("#{pin}/") }
-
-          [Finding.new(rule: "island-import-unpinned", severity: :warning,
-                       message: "poetry_island loads #{import.inspect} through the importmap and " \
-                                "config/importmap.rb does not pin it - add pin \"#{import}\", to: ..., or " \
-                                "pin_all_from its directory under: its prefix (poetry:install pins " \
-                                "app/javascript/islands as islands)",
-                       line: line)]
+          [IslandImports.finding(import, @importmap_pins, line)].compact
         end
 
         # --- Motion rules (poetry-motion's effects) ---
@@ -2279,6 +2273,101 @@ module Poetry
         end
       end
 
+      # The island-import-unpinned rule for an island built directly,
+      # Poetry::Island::Island::Component.new(import: ...), in a
+      # component's Ruby or in a template; the Linter reads the
+      # poetry_island helper's calls (island_findings). The import is read
+      # as the helper's is, a literal string, or a constant the same source
+      # assigns a literal string (`MODULE = "community/islands/weather"`).
+      #
+      # @api private
+      class IslandImports
+        # The island component's class, as a source names it (a leading ::
+        # is dropped before the comparison).
+        COMPONENT = "Poetry::Island::Island::Component"
+
+        # The finding for one island's import, or nil: a literal import the
+        # pins cover, exactly or as the `under:` prefix of a pin_all_from,
+        # and one that is not a literal string say nothing.
+        #
+        # @param import [Object] the import as read, a String when static
+        # @param pins [Array<String>] the host's importmap pins
+        # @param line [Integer, nil] the line of the island
+        # @return [Finding, nil]
+        def self.finding(import, pins, line)
+          return unless import.is_a?(String) && !import.empty?
+          return if pins.any? { |pin| import == pin || import.start_with?("#{pin}/") }
+
+          Finding.new(rule: "island-import-unpinned", severity: :warning,
+                      message: "poetry_island loads #{import.inspect} through the importmap and " \
+                               "config/importmap.rb does not pin it - add pin \"#{import}\", to: ..., or " \
+                               "pin_all_from its directory under: its prefix (poetry:install pins " \
+                               "app/javascript/islands as islands)",
+                      line: line)
+        end
+
+        # Lint one Ruby source string; nil pins (no importmap) find nothing.
+        #
+        # @param source [String] Ruby source
+        # @param importmap_pins [Array<String>, nil] the host's importmap pins
+        # @return [Array<Finding>]
+        def lint(source, importmap_pins:)
+          require "prism"
+          findings_in(Prism.parse(source).value, importmap_pins, 1)
+        end
+
+        # The findings for the islands a parsed tree builds directly.
+        #
+        # @param tree [Prism::Node] the parsed source
+        # @param pins [Array<String>, nil] the host's importmap pins
+        # @param base_line [Integer] the line the source starts on in its file
+        # @return [Array<Finding>]
+        def findings_in(tree, pins, base_line)
+          return [] unless pins
+
+          strings = assigned_strings(tree)
+          islands(tree).filter_map do |call|
+            self.class.finding(import_of(call, strings), pins, base_line + call.location.start_line - 1)
+          end
+        end
+
+        private
+
+        # Every Component.new call under a node.
+        def islands(node, into = [])
+          into << node if node.is_a?(Prism::CallNode) && node.name == :new && island?(node.receiver)
+          node.compact_child_nodes.each { |child| islands(child, into) }
+          into
+        end
+
+        # Whether a receiver names the island component.
+        def island?(receiver)
+          receiver.is_a?(Prism::ConstantPathNode) && receiver.slice.delete_prefix("::") == COMPONENT
+        end
+
+        # The import: keyword's value, a literal string or a constant the
+        # source assigns one; nil for anything else.
+        def import_of(call, strings)
+          hash = call.arguments&.arguments&.find { |argument| argument.is_a?(Prism::KeywordHashNode) }
+          pair = hash&.elements&.find do |element|
+            element.is_a?(Prism::AssocNode) && element.key.is_a?(Prism::SymbolNode) && element.key.unescaped == "import"
+          end
+          value = pair&.value
+          return value.unescaped if value.is_a?(Prism::StringNode)
+
+          strings[value.name] if value.is_a?(Prism::ConstantReadNode)
+        end
+
+        # The constants the source assigns a literal string, by name.
+        def assigned_strings(node, into = {})
+          if node.is_a?(Prism::ConstantWriteNode) && node.value.is_a?(Prism::StringNode)
+            into[node.name] = node.value.unescaped
+          end
+          node.compact_child_nodes.each { |child| assigned_strings(child, into) }
+          into
+        end
+      end
+
       # Reads files, lints each, attaches the file to every finding. Ruby
       # files go through the declaration tiers; everything else is ERB.
       #
@@ -2296,6 +2385,7 @@ module Poetry
           @linter = Linter.new(catalog)
           @declarations = IconDeclarations.new(catalog)
           @internals = InternalConstants.new(catalog)
+          @island_imports = IslandImports.new
           @stable_identity = StableIdentity.new(catalog)
           @tag_helpers = TagHelpers.new
           @compile = compile
@@ -2417,7 +2507,8 @@ module Poetry
                                 message: "not valid UTF-8 - skipped (re-encode the file to lint it)")]
           end
           if path.end_with?(".rb")
-            return @declarations.lint(source) + @internals.lint(source) + @renderable.lint(source)
+            return @declarations.lint(source) + @internals.lint(source) + @renderable.lint(source) +
+                   @island_imports.lint(source, importmap_pins: importmap_pins(root))
           end
 
           findings = @linter.lint(source, mail: Check.mail_template?(path, root: root),

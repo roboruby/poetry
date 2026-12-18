@@ -9,6 +9,7 @@
 ### Fixed
 
 - A message scroller no longer hides its thread when Turbo caches the page without leaving it, as it does when a `#fragment` is set from the address bar or by a script: nothing released the hold, so the conversation stayed invisible until a reload. A scroller that opens at the end (or the last anchor) now marks its root and viewport at `turbo:before-cache`, and the hold is set on the snapshot Turbo renders back, at `turbo:before-render`, so a restored page still never paints the top of the thread first.
+- `poetry check`'s `island-import-unpinned` also reads an island built directly, `Poetry::Island::Island::Component.new(import: ...)`, in a component's Ruby or in a template. It read only `poetry_island` calls, so a component that builds its island (a port does, with its module in a constant) was never checked: a host without the `community/*` pin heard nothing, and the island fell back to its shell on every page. The import is read statically as the helper's is, a literal string, or in Ruby also a constant the same file assigns one (`MODULE = "community/islands/weather"`); the finding and its message are the helper's.
 
 ## [0.2.0] - 2026-12-15
 
