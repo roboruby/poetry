@@ -178,15 +178,34 @@ module Poetry
                               "is not in the bundle: nothing is checked", "bundle add poetry-agent"]], found("hook")
       end
 
-      def test_an_earlier_script_fails_and_so_does_a_registration_without_its_editors_name
-        write(HOOK::SCRIPT, "#!/usr/bin/env ruby\n# an earlier script\n", mode: 0o755)
+      EARLIER_HOOKS = File.expand_path("../../fixtures/check_hooks", __dir__)
+
+      # The script of an earlier version, as that version wrote it: the
+      # fix replaces it and asks nothing, and the finding says so and
+      # names the version. The registration here is that install's too.
+      def test_an_earlier_versions_script_fails_and_is_named_and_so_does_a_registration_without_its_editors_name
+        write(HOOK::SCRIPT, File.read(File.join(EARLIER_HOOKS, "0.2.0.txt")), mode: 0o755)
         register(["bin/poetry-check-hook"])
         script, registration = found("hook", specs: WITH_AGENT)
 
-        assert_equal [:fail, "bin/rails g poetry:editor"], script.values_at(0, 2)
-        assert_includes script[1], "is not the script this version writes"
+        assert_equal [:fail, "bin/poetry-check-hook is the script of 0.2.0, not edited since: the fix replaces " \
+                             "it with this version's and asks nothing", "bin/rails g poetry:editor"], script
         assert_equal :fail, registration.first
         assert_includes registration[1], "runs the hook without its editor's name"
+        write(HOOK::SCRIPT, File.read(File.join(EARLIER_HOOKS, "0.0.2-to-0.1.13.txt")), mode: 0o755)
+
+        assert_includes found("hook", specs: WITH_AGENT).first[1], "is the script of 0.0.2 to 0.1.13, not edited"
+      end
+
+      # A script no version wrote was edited in the app: the fix asks
+      # before it overwrites it, and the finding says what replaces it.
+      def test_a_script_edited_in_the_app_fails_and_is_told_apart_from_an_earlier_versions
+        write(HOOK::SCRIPT, "#{File.read(File.join(EARLIER_HOOKS, "0.2.0.txt"))}# ours\n", mode: 0o755)
+        register(["bin/poetry-check-hook claude", "bin/poetry-check-hook claude stop"])
+
+        assert_equal [:fail, "bin/poetry-check-hook was edited here (no version wrote it as it is): the fix asks " \
+                             "before it overwrites it, and `bin/poetry editor --force` replaces it",
+                      "bin/rails g poetry:editor"], found("hook", specs: WITH_AGENT).first
       end
 
       def test_a_registration_with_no_check_at_the_finish_is_something_to_look_at

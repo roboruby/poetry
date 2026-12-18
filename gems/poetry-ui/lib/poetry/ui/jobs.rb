@@ -13,6 +13,8 @@ module Poetry
     #
     # - **A dry run.** `--dry-run` names the files a run would write and
     #   writes none: a generator's own pretend mode, a task's `DRY_RUN=1`.
+    #   With `--force` it names the files the run would overwrite as
+    #   written, since that run refuses nothing.
     # - **A receipt.** A real run answers with the files that changed, read
     #   from the tree before and after, never from what the job printed.
     # - **Never a question.** A generator that would overwrite a file the
@@ -111,7 +113,9 @@ module Poetry
       # @raise [Failed] when the generator cannot run or stops
       def generate(root, words, dry: false, force: false)
         typed = "bin/rails g #{words.join(" ")}"
-        planned, _status = rails(root, ["g", *words, "--pretend"], typed, stdin: NO)
+        # The plan is made as the run will be: told --force, a generator
+        # names a file it would overwrite as written, never as a conflict.
+        planned, _status = rails(root, ["g", *words, "--pretend", *("--force" if force)], typed, stdin: NO)
         actions = statuses(planned)
         conflicts = actions.filter_map { |action, path| path if action == "conflict" }
         if dry

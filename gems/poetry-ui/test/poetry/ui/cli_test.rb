@@ -49,6 +49,14 @@ module Poetry
                      "It would refuse without --force: app/b.rb, app/c.rb differ from what it writes.", refused.text
       end
 
+      def test_a_dry_run_that_would_refuse_over_one_file_says_it_in_the_singular
+        refused = answer { outcome(dry: true, conflicts: %w[bin/poetry-check-hook]) }
+
+        assert_equal "#{OUTPUT.rstrip}\n\nDry run: it would write nothing.\n" \
+                     "It would refuse without --force: bin/poetry-check-hook differs from what it writes.",
+                     refused.text
+      end
+
       def test_a_conflict_is_a_refusal_that_names_the_two_ways_on
         error = failure { raise Jobs::Conflict, %w[app/a.rb] }
         ways = error.suggestions.map { |suggestion| [suggestion.run, suggestion.reason] }

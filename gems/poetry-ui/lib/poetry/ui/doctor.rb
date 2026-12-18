@@ -323,17 +323,23 @@ module Poetry
                                "is not in the bundle: nothing is checked", "bundle add poetry-agent")
       end
 
-      # The script in the app against the one this version writes.
+      # The script in the app against the one this version writes. One
+      # that is not this version's is told apart by the scripts earlier
+      # versions wrote (Generators::CheckHook::EARLIER): an earlier
+      # version's, not edited since, which the fix replaces with no
+      # question, or one edited in the app, which the fix asks about.
       def hook_script(script, names)
         fix = "bin/rails g poetry:editor"
-        return finding("hook", :fail, "#{names::SCRIPT} is registered and missing", fix) unless script.file?
-        if script.read == File.read(names::TEMPLATE)
-          return finding("hook", :ok,
-                         "#{names::SCRIPT} is this version's script")
+        case names.state(script)
+        when :missing then finding("hook", :fail, "#{names::SCRIPT} is registered and missing", fix)
+        when :current then finding("hook", :ok, "#{names::SCRIPT} is this version's script")
+        when :earlier
+          finding("hook", :fail, "#{names::SCRIPT} is the script of #{names.written_by(script)}, not edited " \
+                                 "since: the fix replaces it with this version's and asks nothing", fix)
+        else
+          finding("hook", :fail, "#{names::SCRIPT} was edited here (no version wrote it as it is): the fix asks " \
+                                 "before it overwrites it, and `bin/poetry editor --force` replaces it", fix)
         end
-
-        finding("hook", :fail, "#{names::SCRIPT} is not the script this version writes (an earlier version's, " \
-                               "or one edited since)", fix)
       end
 
       # One editor's registration: the edit event names its editor (an

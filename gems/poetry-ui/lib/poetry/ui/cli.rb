@@ -121,7 +121,8 @@ module Poetry
       def refusal_of(outcome)
         return [] if outcome.conflicts.empty?
 
-        ["It would refuse without --force: #{outcome.conflicts.join(", ")} differ from what it writes."]
+        differ = outcome.conflicts.size == 1 ? "differs" : "differ"
+        ["It would refuse without --force: #{outcome.conflicts.join(", ")} #{differ} from what it writes."]
       end
 
       # An outcome as fields.

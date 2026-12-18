@@ -262,6 +262,17 @@ CODE
         where they stood and keeps yours.
       </p>
       <p>
+        The script changes between versions, and after a gem update the app
+        holds the earlier one. <code>poetry:editor</code> and
+        <code>poetry:install</code> know every script an earlier version
+        wrote: one that is still as its version wrote it is replaced and
+        nothing is asked, with no <code>--force</code>. A script you edited
+        is yours. The generator asks before it overwrites it,
+        <code>bin/poetry editor</code> refuses and names
+        <code>--force</code>, and <code>--skip</code> keeps it.
+        <code>bin/poetry doctor</code> says which of the two an app holds.
+      </p>
+      <p>
         Codex hands a hook the patch it applied, so one edit can touch several
         templates and each is checked. It reads a project's
         <code>.codex</code> folder only once you trust the project, and runs

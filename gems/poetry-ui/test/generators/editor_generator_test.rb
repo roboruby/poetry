@@ -582,6 +582,90 @@ module Poetry
       assert_match(/skip\s+opencode\.json isn't plain JSON/, run_generator(%w[--editor opencode]))
     end
 
+    # --- the check hook, over the script an app already holds ---
+
+    EARLIER_HOOKS = Dir.glob(File.expand_path("../fixtures/check_hooks/*.txt", __dir__)).freeze
+    RELEASED_HOOK = File.expand_path("../fixtures/check_hooks/0.2.0.txt", __dir__)
+    THIS_HOOK = File.binread(Poetry::Generators::CheckHook::TEMPLATE).freeze
+    EDITED_HOOK = "#!/usr/bin/env ruby\n# ours: checks nothing on Fridays\n"
+
+    def held_hook = File.binread(File.join(destination_root, "bin/poetry-check-hook"))
+
+    def hold_hook(text)
+      FileUtils.mkdir_p(File.join(destination_root, "bin"))
+      File.binwrite(File.join(destination_root, "bin/poetry-check-hook"), text)
+    end
+
+    # The answers a run reads when it asks: none where it must not ask.
+    def answering(text)
+      original = $stdin
+      $stdin = StringIO.new(text)
+      yield
+    ensure
+      $stdin = original
+    end
+
+    # The script of an earlier version, as that version wrote it, is
+    # still Poetry's: every one of them is replaced with no question.
+    def test_an_earlier_versions_script_is_replaced_without_a_question_and_the_run_says_so
+      assert_equal 4, EARLIER_HOOKS.size
+      EARLIER_HOOKS.each do |earlier|
+        prepare_destination
+        hold_hook(File.binread(earlier))
+        output = answering("") { run_generator %w[--editor claude] }
+
+        assert_match(%r{^ +force  bin/poetry-check-hook$}, output, earlier)
+        refute_match(/conflict|Overwrite/, output, earlier)
+        assert_equal THIS_HOOK, held_hook, earlier
+        assert File.executable?(File.join(destination_root, "bin/poetry-check-hook"))
+      end
+    end
+
+    def test_a_pretend_run_names_the_replacement_and_keeps_the_earlier_script
+      hold_hook(File.binread(RELEASED_HOOK))
+      output = answering("") { run_generator %w[--editor claude --pretend] }
+
+      assert_match(%r{^ +force  bin/poetry-check-hook$}, output)
+      refute_match(/conflict|Overwrite/, output)
+      assert_equal File.binread(RELEASED_HOOK), held_hook
+    end
+
+    # A script that is no version's was edited in the app: it is the
+    # app's, asked about like any file, and kept on a no.
+    def test_a_script_the_app_edited_is_asked_about_and_kept_on_a_no
+      hold_hook(EDITED_HOOK)
+      output = answering("n\n") { run_generator %w[--editor claude] }
+
+      assert_match(%r{^ +conflict  bin/poetry-check-hook$}, output)
+      assert_match(%r{Overwrite .*bin/poetry-check-hook\?}, output)
+      refute_match(%r{force  bin/poetry-check-hook}, output)
+      assert_equal EDITED_HOOK, held_hook
+    end
+
+    def test_force_replaces_a_script_the_app_edited_and_skip_keeps_even_an_earlier_one
+      hold_hook(EDITED_HOOK)
+      forced = answering("") { run_generator %w[--editor claude --force] }
+
+      assert_match(%r{^ +force  bin/poetry-check-hook$}, forced)
+      assert_equal THIS_HOOK, held_hook
+
+      hold_hook(File.binread(RELEASED_HOOK))
+      skipped = answering("") { run_generator %w[--editor claude --skip] }
+
+      assert_match(%r{^ +skip  bin/poetry-check-hook$}, skipped)
+      refute_match(%r{force  bin/poetry-check-hook|Overwrite}, skipped)
+      assert_equal File.binread(RELEASED_HOOK), held_hook
+    end
+
+    def test_this_versions_script_is_found_identical_and_no_script_is_created
+      first = run_generator %w[--editor claude]
+      second = answering("") { run_generator %w[--editor claude] }
+
+      assert_match(%r{^ +create  bin/poetry-check-hook$}, first)
+      assert_match(%r{^ +identical  bin/poetry-check-hook$}, second)
+      assert_equal THIS_HOOK, held_hook
+    end
+
     # --- the check hook ---
 
     def test_writes_the_check_hook_and_registers_it_for_claude_code_and_cursor

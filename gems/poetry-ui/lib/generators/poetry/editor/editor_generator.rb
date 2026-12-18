@@ -270,12 +270,17 @@ module Poetry
       upsert_stimulus_lsp ".stimulus-lsp/config.json"
     end
 
-    # Step: writes the check hook script.
+    # Step: writes the check hook script. A script an earlier version
+    # wrote, not edited since (Generators::CheckHook::EARLIER), is still
+    # Poetry's: it is replaced with no question and no --force, and the
+    # run says `force`. One that is no version's was edited in the app and
+    # is the app's: asked about like any file, and kept under --skip.
     # @api private
     def write_check_hook
       return unless HOOK_HOMES.keys.any? { |editor| wire?(editor) }
 
-      copy_file "poetry-check-hook", HOOK_SCRIPT
+      earlier = Generators::CheckHook.state(File.join(destination_root, HOOK_SCRIPT)) == :earlier
+      copy_file "poetry-check-hook", HOOK_SCRIPT, **(earlier && !options[:skip] ? { force: true } : {})
       chmod HOOK_SCRIPT, 0o755
     end
 

@@ -370,7 +370,9 @@
         A plain re-run refreshes every vendored file, the chart files
         included once they are installed, and the Claude Code skills, which
         are generated and are replaced without a question; pass
-        <code>--skip</code> to keep a skill file you edited by hand. It
+        <code>--skip</code> to keep a skill file you edited by hand. The
+        check hook's script is replaced the same way while it is still the
+        one an earlier version wrote; one you edited is asked about. It
         keeps the theme already installed (it reads the
         fragment header back: the slot is always
         <code>poetry/style-default.css</code>, and its first line names the

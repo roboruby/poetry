@@ -144,6 +144,19 @@ module Poetry
         assert_equal "g poetry:add pill --force force= dry=", calls.last
       end
 
+      # A dry run told --force is planned as that run is made: the file it
+      # would overwrite is named as written, and nothing is a refusal.
+      def test_a_dry_run_told_to_force_names_the_file_it_would_overwrite_and_refuses_nothing
+        write("app/components/pill.rb", "the app's pill\n")
+        outcome = Jobs.generate(@root, %w[poetry:add pill], dry: true, force: true)
+
+        assert_equal [{ "action" => "update", "path" => "app/components/pill.rb" }], outcome.files
+        assert_empty outcome.conflicts
+        assert outcome.dry
+        assert_equal "the app's pill\n", pill.read
+        assert_equal ["g poetry:add pill --pretend --force force= dry="], calls
+      end
+
       # A file that came to differ between the dry pass and the run is
       # asked about, and the answer is no: kept, and nobody is waited on.
       def test_a_question_the_run_would_ask_is_answered_no

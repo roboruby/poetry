@@ -4364,7 +4364,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/cli.rb",
-          "line": 131
+          "line": 132
         },
         {
           "name": "left_by",
@@ -4488,7 +4488,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/cli.rb",
-          "line": 139
+          "line": 140
         },
         {
           "name": "text_of",

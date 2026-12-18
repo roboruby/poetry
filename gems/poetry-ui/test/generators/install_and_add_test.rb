@@ -186,6 +186,75 @@ module Poetry
       assert_empty written, "a pretend run wrote files"
     end
 
+    # --- the check hook an app already holds ---
+
+    RELEASED_HOOK = File.expand_path("../fixtures/check_hooks/0.2.0.txt", __dir__)
+    EDITED_HOOK = "#!/usr/bin/env ruby\n# ours: checks nothing on Fridays\n"
+
+    def held_hook = File.binread(File.join(destination_root, "bin/poetry-check-hook"))
+
+    def hold_hook(text)
+      FileUtils.mkdir_p(File.join(destination_root, "bin"))
+      File.binwrite(File.join(destination_root, "bin/poetry-check-hook"), text)
+    end
+
+    # The answers a run reads when it asks: none where it must not ask.
+    def answering(text)
+      original = $stdin
+      $stdin = StringIO.new(text)
+      yield
+    ensure
+      $stdin = original
+    end
+
+    # An app that installed the hook with the released 0.2.0 holds a
+    # script this version no longer writes. It was not edited, so the
+    # install replaces it and asks nothing.
+    def test_an_install_replaces_the_hook_an_earlier_version_wrote_and_asks_nothing
+      hold_hook(File.binread(RELEASED_HOOK))
+      output = answering("") { run_generator %w[--skip-bundle --editor claude] }
+
+      assert_match(%r{^ +force  bin/poetry-check-hook$}, output)
+      refute_match(%r{conflict  bin/poetry-check-hook|Overwrite .*poetry-check-hook}, output)
+      assert_equal File.binread(Poetry::Generators::CheckHook::TEMPLATE), held_hook
+    end
+
+    def test_a_pretend_install_names_the_hooks_replacement_and_writes_nothing
+      hold_hook(File.binread(RELEASED_HOOK))
+      output = answering("") { run_generator %w[--skip-bundle --editor claude --pretend] }
+
+      assert_match(%r{^ +force  bin/poetry-check-hook$}, output)
+      assert_equal File.binread(RELEASED_HOOK), held_hook
+    end
+
+    # What the install is told reaches the editors step, a run of its
+    # own: a hook the app edited is asked about, replaced under --force
+    # (in a pretend run too, which only says so) and kept under --skip.
+    def test_force_and_skip_reach_the_editors_step_over_a_hook_the_app_edited
+      hold_hook(EDITED_HOOK)
+      asked = answering("n\n" * 20) { run_generator %w[--skip-bundle --editor claude] }
+
+      assert_match(%r{^ +conflict  bin/poetry-check-hook$}, asked)
+      assert_equal EDITED_HOOK, held_hook
+
+      skipped = answering("") { run_generator %w[--skip-bundle --editor claude --skip] }
+
+      assert_match(%r{^ +skip  bin/poetry-check-hook$}, skipped)
+      refute_match(/Overwrite .*poetry-check-hook/, skipped)
+      assert_equal EDITED_HOOK, held_hook
+
+      planned = answering("") { run_generator %w[--skip-bundle --editor claude --pretend --force] }
+
+      assert_match(%r{^ +force  bin/poetry-check-hook$}, planned)
+      refute_match(%r{conflict  bin/poetry-check-hook}, planned)
+      assert_equal EDITED_HOOK, held_hook, "a pretend run writes nothing"
+
+      forced = answering("") { run_generator %w[--skip-bundle --editor claude --force] }
+
+      assert_match(%r{^ +force  bin/poetry-check-hook$}, forced)
+      assert_equal File.binread(Poetry::Generators::CheckHook::TEMPLATE), held_hook
+    end
+
     def test_the_install_ends_on_the_cold_start_prompt_offer
       output = run_generator %w[--skip-bundle]
 
