@@ -177,6 +177,21 @@ module Poetry
       %(@import "./poetry/tokens.css";) => %(@import "./poetry/tokens.css" layer(theme);)
     }.freeze
 
+    # The line that serves the app's islands directory as islands/*, with
+    # poetry-island bundled. Not preloaded: a page fetches an island's
+    # module when an island on it connects, never on every page.
+    ISLANDS_PIN = %(pin_all_from "app/javascript/islands", under: "islands", preload: false)
+
+    # Importmap lines 0.2.0 wrote with importmap's default preload, which
+    # put every island module, and every module poetry:add copied under
+    # app/javascript/community, in every page's preloads. A re-run rewrites
+    # the exact line in place; a line the app changed is the app's.
+    SUPERSEDED_IMPORTMAP_LINES = {
+      %(pin_all_from "app/javascript/islands", under: "islands") => ISLANDS_PIN,
+      %(pin_all_from "app/javascript/community", under: "community") =>
+        %(pin_all_from "app/javascript/community", under: "community", preload: false)
+    }.freeze
+
     # The base layer (upstream's init writes the same defaults into the
     # host stylesheet):
     # without it body/border/outline don't ride the tokens and dark mode
@@ -477,6 +492,13 @@ module Poetry
       JS
     end
 
+    # Step: rewrites the importmap lines an earlier version wrote in a
+    # superseded form (SUPERSEDED_IMPORTMAP_LINES). Idempotent.
+    # @api private
+    def refresh_importmap_pins
+      SUPERSEDED_IMPORTMAP_LINES.each { |old, current| replace_line("config/importmap.rb", old, current) }
+    end
+
     # poetry-island, when bundled: the island controller registered beside
     # core's, and the app's own islands directory pinned as islands/*, so
     # app/javascript/islands/map.js is `import: "islands/map"`. Idempotent.
@@ -498,7 +520,7 @@ module Poetry
       if File.exist?(File.join(destination_root, importmap))
         source = File.read(File.join(destination_root, importmap))
         pinned = source.match?(%r{pin_all_from\s+["']app/javascript/islands["']})
-        append_to_file importmap, %(pin_all_from "app/javascript/islands", under: "islands"\n) unless pinned
+        append_to_file importmap, "#{ISLANDS_PIN}\n" unless pinned
       else
         say_status :note, "no #{importmap} - serve your islands from your bundler and name them with import:", :yellow
       end

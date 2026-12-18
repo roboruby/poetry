@@ -40,7 +40,15 @@ bin/rails g poetry:install
 
 The installer registers the island controller in
 `app/javascript/controllers/index.js` and pins `app/javascript/islands/` as
-`islands/*`, so `app/javascript/islands/map.js` is `import: "islands/map"`.
+`islands/*`, so `app/javascript/islands/map.js` is `import: "islands/map"`:
+
+```ruby
+pin_all_from "app/javascript/islands", under: "islands", preload: false
+```
+
+`preload: false` keeps the islands out of every page's preloads: a page
+fetches an island's module when an island on it connects. The installer
+rewrites the line 0.2.0 wrote, which preloaded them all on every page.
 
 ## Development
 

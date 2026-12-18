@@ -52,8 +52,14 @@ module Poetry
     # Where an item's other JavaScript lands (an island's module, a
     # kernel); a write here pins the directory in the host's importmap once.
     COMMUNITY_MODULES_DIR = "app/javascript/community/"
-    # The pin that serves app/javascript/community as community/*.
-    COMMUNITY_PIN = %(pin_all_from "app/javascript/community", under: "community")
+    # The pin that serves app/javascript/community as community/*. Not
+    # preloaded: a page fetches a community module when something on it
+    # imports one, never on every page.
+    COMMUNITY_PIN = %(pin_all_from "app/javascript/community", under: "community", preload: false)
+    # Any pin of the directory, in the app's own form or the one 0.2.0
+    # wrote (poetry:install rewrites that one to COMMUNITY_PIN): the
+    # directory is pinned, and a second line would only repeat it.
+    COMMUNITY_PINNED = %r{pin_all_from\s+["']app/javascript/community["']}
     # The host's credits for the ports it installed.
     NOTICES = "THIRD_PARTY_NOTICES.md"
     # The flags a run passes on to the blocks it installs.
@@ -261,7 +267,7 @@ module Poetry
                    :yellow
         return
       end
-      return if File.read(File.join(destination_root, importmap)).include?(COMMUNITY_PIN)
+      return if File.read(File.join(destination_root, importmap)).match?(COMMUNITY_PINNED)
 
       append_to_file importmap, "#{COMMUNITY_PIN}\n"
       say_status :importmap, "pinned app/javascript/community as community/* - the item's module loads by that name",

@@ -452,8 +452,50 @@ module Poetry
 
       assert_equal 1, content.scan("registerPoetryIslandControllers(application)").size
       assert_includes content, %(import { registerPoetryIslandControllers } from "@poetry/island")
-      assert_equal 1, File.read(importmap).scan(%(pin_all_from "app/javascript/islands", under: "islands")).size
+      pins = File.read(importmap)
+
+      assert_equal 1, pins.scan(%(pin_all_from "app/javascript/islands")).size
+      assert_includes pins, %(pin_all_from "app/javascript/islands", under: "islands", preload: false\n)
       assert_file "app/javascript/islands/.keep"
+      # poetry check reads the line as the islands/ prefix.
+      assert_includes Poetry::Core::Check.importmap_pins(destination_root), "islands"
+    end
+
+    # 0.2.0 wrote both directories' pins with importmap's default preload,
+    # so every page preloaded every island and community module. A re-run
+    # rewrites exactly those lines, once; a line the app changed stays.
+    def test_a_rerun_rewrites_the_preloading_pins_an_earlier_version_wrote
+      importmap = File.join(destination_root, "config/importmap.rb")
+      FileUtils.mkdir_p(File.dirname(importmap))
+      File.write(importmap, <<~RUBY)
+        pin "application"
+          pin_all_from "app/javascript/islands", under: "islands"\r
+        pin_all_from "app/javascript/community", under: "community"
+      RUBY
+
+      with_island_engine do
+        run_generator
+        run_generator
+      end
+
+      assert_equal <<~RUBY, File.read(importmap)
+        pin "application"
+        pin_all_from "app/javascript/islands", under: "islands", preload: false\r
+        pin_all_from "app/javascript/community", under: "community", preload: false
+      RUBY
+      assert_equal %w[application islands community], Poetry::Core::Check.importmap_pins(destination_root)
+      community = Poetry::InstallGenerator::SUPERSEDED_IMPORTMAP_LINES.values.find { |line| line.include?("community") }
+
+      assert_equal Poetry::AddGenerator::COMMUNITY_PIN, community, "the install and poetry:add write the pin alike"
+
+      mine = <<~RUBY
+        pin_all_from "app/javascript/islands", under: "islands", preload: true
+        pin_all_from "app/javascript/community", under: "community" # preloaded on purpose
+      RUBY
+      File.write(importmap, mine)
+      with_island_engine { run_generator }
+
+      assert_equal mine, File.read(importmap), "the app's own lines are the app's"
     end
 
     def test_nothing_island_lands_without_the_gem

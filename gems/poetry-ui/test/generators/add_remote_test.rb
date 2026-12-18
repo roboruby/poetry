@@ -220,7 +220,7 @@ module Poetry
                     "content" => "export function mount() {}\n" }]
     }.freeze
 
-    COMMUNITY_PIN = %(pin_all_from "app/javascript/community", under: "community")
+    COMMUNITY_PIN = %(pin_all_from "app/javascript/community", under: "community", preload: false)
 
     def importmap_with(content)
       importmap = File.join(destination_root, "config/importmap.rb")
@@ -244,6 +244,26 @@ module Poetry
                    first)
       refute_match(/pinned/, again)
       assert_equal 1, File.read(importmap).scan(COMMUNITY_PIN).size
+      assert_equal 1, File.read(importmap).scan("pin_all_from").size
+      # poetry check reads the line as the community/ prefix.
+      assert_includes Poetry::Core::Check.importmap_pins(destination_root), "community"
+    end
+
+    # A pin of the directory already there, the one 0.2.0 wrote (which
+    # poetry:install rewrites) or the app's own, is the pin: none is added.
+    def test_an_existing_pin_of_the_directory_is_not_repeated
+      [%(pin_all_from "app/javascript/community", under: "community"\n),
+       %(pin_all_from 'app/javascript/community', under: 'community', preload: true\n)].each do |line|
+        prepare_destination
+        write_fixture("mesh-island", MODULE_ITEM)
+        importmap = importmap_with(line)
+
+        output = run_generator %w[./items/mesh-island.json]
+
+        assert_file "app/javascript/community/islands/mesh.js"
+        assert_equal line, File.read(importmap)
+        refute_match(/importmap/, output)
+      end
     end
 
     # A destroy takes the item's module out and leaves the importmap to the
