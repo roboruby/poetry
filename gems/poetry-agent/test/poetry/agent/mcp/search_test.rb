@@ -113,6 +113,20 @@ module Poetry
           refute_includes guides.call("fields"), "poetry/references/forms/button.md"
         end
 
+        # A heading that names a helper is a component's own section, and
+        # the component is the result: its words find no guide. A heading
+        # in plain words does. The family files held this until they
+        # became indexes; a file of another shape still may.
+        def test_a_heading_that_names_a_helper_is_not_what_a_guide_is_found_by
+          search = catalog(guides: { "poetry" => {
+                             "references/notes.md" => "# Notes\n## zebra (`poetry_zebra`)\n## Quagga rules\n"
+                           } })
+          guides = ->(query) { search.find(query, kind: "guide").map(&:name) }
+
+          assert_equal ["poetry/references/notes.md"], guides.call("quagga")
+          assert_empty guides.call("zebra")
+        end
+
         def test_the_icons_are_one_result_after_everything_else
           found = search.find("delete")
           icons = found.select { |result| result.kind == "icon" }

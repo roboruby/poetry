@@ -478,6 +478,23 @@ module Poetry
         assert_equal "  bin/poetry show gaps  component: one two", printed["gaps"]
       end
 
+      # The first line counts one result in the singular. The line was held
+      # by a search of the real guidance that found one file; it finds two
+      # since the reference files were cut.
+      def test_the_first_line_counts_one_result_in_the_singular
+        require "poetry/agent/mcp/search"
+        catalog = MCP::Search.new(
+          components: [{ "name" => "wide", "summary" => "Broad" }, { "name" => "long", "summary" => "Broad and tall" }],
+          blocks: {}, recipes: [], icons: nil, guides: -> { {} }
+        )
+        first = with_server(Struct.new(:search).new(catalog)) do
+          %w[wide broad].to_h { |word| [word, run_line("search", word)[1].lines.first.chomp] }
+        end
+
+        assert_equal %(1 result for "wide", best first:), first["wide"]
+        assert_equal %(2 results for "broad", best first:), first["broad"]
+      end
+
       def test_a_limit_that_is_no_count_is_refused_in_words_and_nothing_found_says_where_to_look
         _status, none = run_json("search", "button", "--limit", "0")
         _status, out, = run_line("search", "zzzqq")
