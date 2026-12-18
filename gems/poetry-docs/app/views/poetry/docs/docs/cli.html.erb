@@ -84,6 +84,7 @@
     ok    skills       .claude/skills holds this version's skills
     skip  csp          the app sends no Content Security Policy
     skip  morphing     the app uses no optimistic form
+    skip  apps         the app serves no MCP App from its own assets
 
     1 failing, 0 to look at, 8 ok
   CODE
@@ -397,6 +398,7 @@
         <li><strong>agents</strong> and <strong>skills</strong>: the section in AGENTS.md and the skill files are the ones this version writes.</li>
         <li><strong>csp</strong>: a Content Security Policy, where the app sends one, allows style attributes (<%= link_to "why", installation_path(anchor: "content-security-policy") %>).</li>
         <li><strong>morphing</strong>: an app that uses optimistic forms has a layout that turns morphing refreshes on.</li>
+        <li><strong>apps</strong>: an app that serves an <%= link_to "MCP App", mcp_apps_path(anchor: "assets") %> from its own assets answers <code>/assets/*</code> with CORS headers, which a host's sandbox needs to load the app's scripts. It reads <code>config/</code> alone, so it warns and never fails: headers a proxy adds are not seen.</li>
       </ul>
       <p>
         The exit status is 1 only when something fails. A line marked

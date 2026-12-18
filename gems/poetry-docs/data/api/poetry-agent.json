@@ -18222,7 +18222,7 @@
       "examples": [
         {
           "title": "config/routes.rb",
-          "text": "auth = Poetry::Agent::MCP::Auth.new(\n  resource: \"https://shop.example/mcp\", authorization_servers: [\"https://shop.example\"],\n  scopes: [\"mcp\"],\n  verifier: ->(token) do\n    record = Doorkeeper::AccessToken.by_token(token)\n    { subject: record.resource_owner_id.to_s, scopes: record.scopes.to_a,\n      expires_at: record.expires_at&.to_i } if record&.accessible?\n  end\n)\nmount auth.metadata_app => auth.well_known_path\nmount Poetry::Agent::MCP::HTTP.new(server, auth: auth) => \"/mcp\""
+          "text": "auth = Poetry::Agent::MCP::Auth.new(\n  resource: \"https://shop.example/mcp\", authorization_servers: [\"https://shop.example\"],\n  scopes: [\"mcp\"],\n  verifier: ->(token) do\n    record = Doorkeeper::AccessToken.by_token(token)\n    next unless record&.accessible?\n\n    record.revoke_previous_refresh_token! # a token's first use retires the refresh token that bought it\n    { subject: record.resource_owner_id.to_s, scopes: record.scopes.to_a,\n      expires_at: record.expires_at&.to_i }\n  end\n)\nmount auth.metadata_app => auth.well_known_path\nmount Poetry::Agent::MCP::HTTP.new(server, auth: auth) => \"/mcp\""
         }
       ],
       "file": "lib/poetry/agent/mcp/auth.rb",
@@ -18243,7 +18243,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/mcp/auth.rb",
-          "line": 108
+          "line": 111
         },
         {
           "name": "with",
@@ -18269,7 +18269,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/mcp/auth.rb",
-          "line": 115
+          "line": 118
         },
         {
           "name": "initialize",
@@ -18350,7 +18350,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/mcp/auth.rb",
-          "line": 140
+          "line": 143
         },
         {
           "name": "lazy?",
@@ -18367,7 +18367,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/mcp/auth.rb",
-          "line": 158
+          "line": 161
         },
         {
           "name": "metadata",
@@ -18384,7 +18384,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/mcp/auth.rb",
-          "line": 92
+          "line": 95
         },
         {
           "name": "metadata_app",
@@ -18401,7 +18401,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/mcp/auth.rb",
-          "line": 187
+          "line": 190
         },
         {
           "name": "protect",
@@ -18426,7 +18426,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/mcp/auth.rb",
-          "line": 199
+          "line": 202
         },
         {
           "name": "protected_tool?",
@@ -18451,7 +18451,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/mcp/auth.rb",
-          "line": 164
+          "line": 167
         },
         {
           "name": "required_scopes",
@@ -18468,7 +18468,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/mcp/auth.rb",
-          "line": 97
+          "line": 100
         },
         {
           "name": "verifier",
@@ -18485,7 +18485,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/mcp/auth.rb",
-          "line": 102
+          "line": 105
         },
         {
           "name": "well_known_path",
@@ -18502,7 +18502,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/mcp/auth.rb",
-          "line": 175
+          "line": 178
         },
         {
           "name": "well_known_url",
@@ -18519,7 +18519,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/mcp/auth.rb",
-          "line": 180
+          "line": 183
         }
       ],
       "constants": [
@@ -18561,7 +18561,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/mcp/auth.rb",
-          "line": 259
+          "line": 262
         },
         {
           "name": "initialize",
@@ -18593,7 +18593,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/mcp/auth.rb",
-          "line": 247
+          "line": 250
         }
       ],
       "constants": []
@@ -18629,7 +18629,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/mcp/auth.rb",
-          "line": 319
+          "line": 322
         },
         {
           "name": "initialize",
@@ -18654,7 +18654,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/mcp/auth.rb",
-          "line": 311
+          "line": 314
         }
       ],
       "constants": [
@@ -18703,7 +18703,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/mcp/auth.rb",
-          "line": 58
+          "line": 61
         },
         {
           "name": "verify",
@@ -18728,7 +18728,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/mcp/auth.rb",
-          "line": 68
+          "line": 71
         }
       ],
       "constants": []

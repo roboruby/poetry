@@ -2,6 +2,10 @@
 
 ## [0.2.1]
 
+### Added
+
+- `bin/poetry doctor` has a check for MCP Apps (`apps`): an app that builds an `Apps::Document` linking its own assets, or that has the docs site in its bundle, is warned when nothing in `config/` answers `/assets/*` with CORS headers (a rack-cors rule that takes in the assets, or the header on the public file server). Without them a host's sandbox draws the app and refuses its scripts, and nothing is raised. A document with `assets: :inline` asks nothing, and an asset host's headers are not read.
+
 ### Fixed
 
 - `poetry:install` pins `app/javascript/islands` and `poetry:add` pins `app/javascript/community` with `preload: false`. Both lines took importmap's default, so every page of an app modulepreloaded every island module and every community module whether or not it showed one: five files on a page with no island in a test app, a 105 KB vendored runtime among them. A page now fetches a module when an island on it connects. A re-run of `poetry:install` rewrites the exact lines 0.2.0 wrote, indented or with a carriage return, once; a line the app changed (other options, a comment) is the app's and stays, and `poetry:add` takes any `pin_all_from` of its directory as the pin rather than add a second. `poetry check` reads both new lines as the `islands/` and `community/` prefixes, as before.

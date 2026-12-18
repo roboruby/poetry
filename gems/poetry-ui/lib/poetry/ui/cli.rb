@@ -295,7 +295,9 @@ Poetry::Core::CLI.command("doctor") do |command|
                         "something is broken or behind this version: gems of two versions, a committed " \
                         "registry or controllers manifest behind the app's files, an MCP server that does " \
                         "not answer, a check hook or agents' text from an earlier version, a Content Security " \
-                        "Policy that refuses style attributes, optimistic forms without morphing refreshes."
+                        "Policy that refuses style attributes, optimistic forms without morphing refreshes. " \
+                        "It warns, and does not fail, where an MCP App links the app's assets and nothing " \
+                        "in config/ answers them with CORS headers."
   command.examples = ["bin/poetry doctor", "bin/poetry doctor --json"]
   command.run = lambda do |_input|
     require "poetry/core/standalone"

@@ -328,6 +328,123 @@ module Poetry
         assert_equal [:ok], status("morphing")
       end
 
+      # --- an MCP App's assets ---
+
+      DOCUMENT = %(Poetry::Agent::Apps::Document.new(uri: "ui://shop/plans", name: "plans", template: "apps/plans"))
+      CORS = <<~RUBY
+        Rails.application.config.middleware.insert_before 0, Rack::Cors do
+          allow do
+            origins "*"
+            resource "/assets/*", headers: :any, methods: %i[get head options]
+          end
+        end
+      RUBY
+      NO_HEADERS = "links the app's own assets and nothing in config/ answers /assets/* with CORS headers, " \
+                   "so a host's sandbox refuses the app's scripts"
+
+      def test_an_mcp_app_that_links_the_apps_assets_needs_cors_headers_on_them
+        assert_equal [[:skip, "the app serves no MCP App from its own assets", nil]], found("apps")
+        write("app/lib/shop/plans.rb", "PLANS = #{DOCUMENT}\n")
+
+        assert_equal [[:warn, "the MCP App in app/lib/shop/plans.rb #{NO_HEADERS}",
+                       'gem "rack-cors", allowing any origin on resource "/assets/*"']], found("apps")
+        write("config/initializers/cors.rb", CORS)
+
+        assert_equal [[:ok, "config/initializers/cors.rb sets CORS headers on the assets the MCP App in " \
+                            "app/lib/shop/plans.rb links", nil]], found("apps")
+      end
+
+      def test_a_document_is_found_in_the_apps_code_its_config_or_its_lib_and_the_first_is_named
+        write("lib/shop/plans.rb", "module Shop\n  PLANS = Apps::Document.new\nend\n")
+
+        assert_includes found("apps").first[1], "the MCP App in lib/shop/plans.rb links"
+        write("config/initializers/mcp.rb", "Rails.application.config.to_prepare do\n  serve(#{DOCUMENT})\nend\n")
+
+        assert_includes found("apps").first[1], "the MCP App in config/initializers/mcp.rb links"
+        write("app/models/plan.rb", "class Plan\n  SCREEN = #{DOCUMENT}\nend\n")
+
+        assert_includes found("apps").first[1], "the MCP App in app/models/plan.rb links"
+      end
+
+      def test_a_document_whose_assets_are_written_into_the_page_asks_nothing_of_the_app
+        inline = DOCUMENT.sub(/\)\z/, ", assets: :inline, stylesheets: %w[application])")
+        write("app/lib/shop/plans.rb", "PLANS = #{inline}\n")
+
+        assert_equal [:skip], status("apps")
+        write("app/lib/shop/plans.rb", %(PLANS = Apps::Document.new("ui://shop/plans", :assets => :inline)\n))
+
+        assert_equal [:skip], status("apps")
+        write("app/lib/shop/plans.rb", "PLANS = #{DOCUMENT.sub(/\)\z/, ", assets: :absolute)")}\n")
+
+        assert_equal [:warn], status("apps")
+        write("app/lib/shop/plans.rb", "PLANS = #{inline}\nSEATS = #{DOCUMENT}\n")
+
+        assert_equal [:warn], status("apps")
+      end
+
+      def test_only_a_new_document_of_the_apps_class_is_one
+        write("app/lib/shop/plans.rb", <<~RUBY)
+          class Plans
+            def self.build = new(1)
+            PDF = Prawn::Document.new(page_size: "A4")
+            PAGE = Document.new("plans")
+            GUIDE = MyApps::Document.new("plans")
+            LATER = Poetry::Agent::Apps::Document.allocate
+          end
+        RUBY
+
+        assert_equal [:skip], status("apps")
+      end
+
+      def test_a_rule_for_the_assets_is_read_and_one_for_other_paths_or_in_a_comment_is_not
+        write("app/lib/shop/plans.rb", "PLANS = #{DOCUMENT}\n")
+        write("config/initializers/cors.rb", CORS.sub("/assets/*", "/api/*"))
+
+        assert_equal [:warn], status("apps")
+        write("config/initializers/cors.rb", CORS.gsub(/^/, "# "))
+
+        assert_equal [:warn], status("apps")
+        %w[* /* /assets/*.js].each do |resource|
+          write("config/initializers/cors.rb", CORS.sub("/assets/*", resource))
+
+          assert_equal [:ok], status("apps"), resource
+        end
+      end
+
+      def test_the_header_on_the_public_files_is_enough_and_an_asset_host_is_not_read
+        write("app/lib/shop/plans.rb", "PLANS = #{DOCUMENT}\n")
+        write("config/environments/production.rb",
+              %(Rails.application.configure do\n  # config.asset_host = "http://assets.example.com"\nend\n))
+
+        assert_equal [:warn], status("apps")
+        write("config/environments/production.rb",
+              %(Rails.application.configure do\n  config.asset_host = "https://assets.example.com"\nend\n))
+
+        assert_equal [[:skip, "config/environments/production.rb names an asset host, whose CORS headers are " \
+                              "not read here (the MCP App in app/lib/shop/plans.rb links assets a host's sandbox " \
+                              "loads from another origin)", nil]], found("apps")
+        write("config/application.rb", <<~RUBY)
+          module Shop
+            class Application < Rails::Application
+              config.public_file_server.headers = { "Access-Control-Allow-Origin" => "*" }
+            end
+          end
+        RUBY
+
+        assert_equal [[:ok, "config/application.rb sets CORS headers on the assets the MCP App in " \
+                            "app/lib/shop/plans.rb links", nil]], found("apps")
+      end
+
+      def test_the_docs_site_in_the_bundle_serves_an_app_of_its_own
+        with_docs = FAMILY + [Spec.new("poetry-docs", "0.2.0")]
+
+        assert_equal [[:warn, "the docs site's plans app (poetry-docs) #{NO_HEADERS}",
+                       'gem "rack-cors", allowing any origin on resource "/assets/*"']], found("apps", specs: with_docs)
+        write("app/lib/shop/plans.rb", "PLANS = #{DOCUMENT}\n")
+
+        assert_includes found("apps", specs: with_docs).first[1], "the MCP App in app/lib/shop/plans.rb links"
+      end
+
       # --- the command ---
 
       def run_doctor(*words)

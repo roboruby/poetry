@@ -16,7 +16,8 @@ module Poetry
     # it. Each check is a thing that has gone wrong in an app: gems of two
     # versions in one bundle, a committed registry behind the components, a
     # hook script from an earlier version, agents' text the gem has since
-    # rewritten, a Content Security Policy that blanks the components.
+    # rewritten, a Content Security Policy that blanks the components, an
+    # MCP App whose scripts a host's sandbox refuses.
     #
     # The app is not booted. What only a booted app knows (its component
     # classes as loaded) is left to `bin/rails poetry:verify`, and a
@@ -84,6 +85,38 @@ module Poetry
         end
       end
 
+      # Reads the MCP App documents a file builds.
+      class DocumentReader < Prism::Visitor
+        # One entry for each `Apps::Document.new` met: true where the call
+        # writes its assets into the page (`assets: :inline`).
+        #
+        # @return [Array<Boolean>]
+        attr_reader :inline
+
+        # A reader that has met no document.
+        def initialize
+          @inline = []
+          super
+        end
+
+        # Notes a document's call, then reads on.
+        #
+        # @param node [Prism::CallNode]
+        # @return [void]
+        def visit_call_node(node)
+          @inline << inline?(node) if node.name == :new && node.receiver&.slice.to_s.match?(DOCUMENT_CLASS)
+          super
+        end
+
+        private
+
+        # Whether the call names the inline strategy in so many words.
+        def inline?(node)
+          pairs = Array(node.arguments&.arguments).grep(Prism::KeywordHashNode).flat_map(&:elements)
+          pairs.any? { |pair| pair.slice.match?(INLINE_ASSETS) }
+        end
+      end
+
       # The request the server check sends.
       TOOLS_LIST = { "jsonrpc" => "2.0", "id" => 1, "method" => "tools/list" }.freeze
       # What `bundle exec` hands a child and an editor does not: the bundle
@@ -96,6 +129,18 @@ module Poetry
       OPTIMISTIC_FORM = /\bpoetry_optimistic_form\b/
       # A layout that turns morphing refreshes on, by Rails' helper or by the tag it renders.
       MORPHING = /turbo_refreshes_with\b[^%]*\bmorph\b|name=["']turbo-refresh-method["'][^>]*content=["']morph["']/m
+      # The class an MCP App's document is built from, however far its name is written out.
+      DOCUMENT_CLASS = /(?:\A|::)Apps::Document\z/
+      # The argument that writes a document's assets into the page, where nothing is loaded from the app.
+      INLINE_ASSETS = /\A(?:assets:|:assets\s*=>)\s*:inline\z/
+      # A rack-cors rule whose resource takes in the app's assets.
+      CORS_RULE = %r{Rack::Cors.*\bresource\s*\(?\s*["'](?:\*|/\*|/assets\b[^"']*)["']}m
+      # The header itself, set on the files the app serves from public/.
+      CORS_HEADER = /public_file_server\.headers.*access-control-allow-origin/mi
+      # Assets served from another host, whose headers are that host's.
+      ASSET_HOST = /\basset_host\s*=/
+      # A line that is a comment and nothing else, which a new app's config is full of.
+      COMMENT_LINE = /^\s*#.*$/
       # The skills an install writes, by folder name.
       SKILLS = %w[poetry poetry-design poetry-component].freeze
       # Where skills are written, from the app's root.
@@ -141,7 +186,7 @@ module Poetry
       # @return [Array<Finding>]
       def run
         [versions, launcher, registry, manifest, mcp_server, hook, agents_text, skills,
-         content_security_policy, morphing].flatten
+         content_security_policy, morphing, app_assets].flatten
       end
 
       private
@@ -405,6 +450,53 @@ module Poetry
 
         finding("morphing", :fail, "#{users.first} uses poetry_optimistic_form and no layout turns morphing " \
                                    "refreshes on", "<%= turbo_refreshes_with(method: :morph, scroll: :preserve) %>")
+      end
+
+      # An MCP App whose document links the app's own assets is drawn in a
+      # host's sandbox, which is another origin: the page's module scripts
+      # are refused there unless /assets/* answers with CORS headers, and
+      # nothing is raised. The app draws and its buttons do nothing. Read
+      # from config/ alone, so headers a proxy adds are not seen: a
+      # warning, never a failure.
+      def app_assets
+        app = app_from_assets
+        return finding("apps", :skip, "the app serves no MCP App from its own assets") if app.nil?
+
+        config = config_code
+        headers = config.find { |_file, code| code.match?(CORS_RULE) || code.match?(CORS_HEADER) }
+        return finding("apps", :ok, "#{headers.first} sets CORS headers on the assets #{app} links") if headers
+
+        host = config.find { |_file, code| code.match?(ASSET_HOST) }
+        if host
+          return finding("apps", :skip, "#{host.first} names an asset host, whose CORS headers are not read " \
+                                        "here (#{app} links assets a host's sandbox loads from another origin)")
+        end
+
+        finding("apps", :warn, "#{app} links the app's own assets and nothing in config/ answers /assets/* " \
+                               "with CORS headers, so a host's sandbox refuses the app's scripts",
+                'gem "rack-cors", allowing any origin on resource "/assets/*"')
+      end
+
+      # What serves an MCP App from the app's assets: the first of the
+      # app's files to build a document without writing its assets into
+      # the page, else the docs site in the bundle (its plans app); nil
+      # where neither does.
+      def app_from_assets
+        file = Dir.glob("{app,config,lib}/**/*.rb", base: @root.to_s).find do |path|
+          reader = DocumentReader.new
+          Prism.parse(@root.join(path).read).value.accept(reader)
+          reader.inline.include?(false)
+        end
+        return "the MCP App in #{file}" if file
+
+        "the docs site's plans app (poetry-docs)" if @specs.any? { |spec| spec.name == "poetry-docs" }
+      end
+
+      # The app's config files in order, each with its name and its code without the comment lines.
+      def config_code
+        Dir.glob("config/**/*.rb", base: @root.to_s).map do |file|
+          [file, @root.join(file).read.gsub(COMMENT_LINE, "")]
+        end
       end
     end
   end

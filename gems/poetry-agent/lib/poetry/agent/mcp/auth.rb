@@ -33,8 +33,11 @@ module Poetry
       #     scopes: ["mcp"],
       #     verifier: ->(token) do
       #       record = Doorkeeper::AccessToken.by_token(token)
+      #       next unless record&.accessible?
+      #
+      #       record.revoke_previous_refresh_token! # a token's first use retires the refresh token that bought it
       #       { subject: record.resource_owner_id.to_s, scopes: record.scopes.to_a,
-      #         expires_at: record.expires_at&.to_i } if record&.accessible?
+      #         expires_at: record.expires_at&.to_i }
       #     end
       #   )
       #   mount auth.metadata_app => auth.well_known_path

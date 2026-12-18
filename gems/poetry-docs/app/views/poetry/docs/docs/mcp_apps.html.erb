@@ -79,8 +79,11 @@
       scopes: ["mcp"],                                  # advertised, and required of every request
       verifier: ->(token) do                            # your own tokens, in your own table
         record = Doorkeeper::AccessToken.by_token(token)
+        next unless record&.accessible?
+
+        record.revoke_previous_refresh_token!           # a token's first use retires the refresh token that bought it
         { subject: record.resource_owner_id.to_s, scopes: record.scopes.to_a,
-          expires_at: record.expires_at&.to_i } if record&.accessible?
+          expires_at: record.expires_at&.to_i }
       end
     )
     mount auth.metadata_app => auth.well_known_path     # /.well-known/oauth-protected-resource/mcp
@@ -348,7 +351,9 @@
         <code>connectDomains</code>. The host's sandbox then loads the Rails asset
         pipeline as it is, digests and importmap included, and Poetry's controllers run
         inside the frame; the app's assets answer with CORS headers for the sandbox's
-        origin (<code>rack-cors</code> on <code>/assets/*</code>). Claude honors those
+        origin (<code>rack-cors</code> on <code>/assets/*</code>; without them the
+        app draws and its scripts are refused, and <code>bin/poetry doctor</code>
+        warns). Claude honors those
         lists, and refuses a <code>&lt;base&gt;</code> element, which is why the URLs
         are absolute. <code>origin: :request</code> reads the origin of the request
         being served, which <code>Poetry::Agent::MCP::HTTP</code> sets around each
@@ -426,7 +431,11 @@
         its parts (subject, scopes, expiry) or nil; the gem's JWT verifier for an
         identity provider's signed tokens; or its introspection verifier. The gem
         checks the audience, so a token minted for another resource is refused;
-        for a token your own app issued, the lookup is that check.
+        for a token your own app issued, the lookup is that check. A verifier that
+        looks a Doorkeeper token up itself also does what Doorkeeper's own
+        authentication does on a token's first use, and retires the refresh token
+        that bought it (<code>revoke_previous_refresh_token!</code>). Without that
+        call a used refresh token goes on buying new tokens.
       </p>
       <p>
         What every host needs from the authorization server: OAuth 2.1's

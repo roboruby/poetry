@@ -5,10 +5,12 @@
 ### Changed
 
 - The Islands page and its markdown mirror cover poetry-island 0.2.1's module contract: `mount` returns `{ unmount, update?, ready? }` or `null`, with a section ("Ready, or not at all", `#ready`) and a scene module that declines under reduced motion or without WebGL2 and keeps the shell up until its first frame. The lifecycle says the `mount` event waits for `ready` and that a `ready` that rejects is a failure, and the install's islands pin is shown with `preload: false`, which a re-run of the installer writes in place of the line 0.2.0 wrote.
+- The command-line guide lists the doctor's `apps` check, and the MCP Apps guide says what a host shows when the assets answer without CORS headers.
 
 ### Fixed
 
 - Installation, Content Security Policy: the nonce is kept in the session (`request.session[:csp_nonce] ||= SecureRandom.base64(16)`). The generator Rails' file ships, `request.session.id`, is empty while a page renders for a visitor with no session cookie, so the first page went out with an empty nonce and its inline scripts were refused.
+- The MCP Apps guide's resource server sample retires a used refresh token (`revoke_previous_refresh_token!` in the verifier), and says why; the guide said refresh tokens were rotated while its sample left a used one working.
 
 ## [0.2.0] - 2026-12-15
 
