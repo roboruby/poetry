@@ -6,7 +6,7 @@
       "path": "Poetry::Island",
       "type": "module",
       "superclass": null,
-      "docstring": "poetry-island: a bounded client mount inside server-rendered HTML, the\none place in a Poetry page where the client owns the state. The server\nrenders a shell; the island's module, any file the importmap serves\nthat exports mount(element, props), mounts beside it on connect and\nunmounts on disconnect. One controller handles the Turbo lifecycle for\nevery island: a morph refresh keeps the island and hands it the new\nprops, a cached snapshot's dead root is cleared, a preview shows the\nshell, a failed import leaves the shell. State that must outlive the\npage leaves through a form field rendered inside the island.",
+      "docstring": "poetry-island: a bounded client mount inside server-rendered HTML, the\none place in a Poetry page where the client owns the state. The server\nrenders a shell; the island's module, any file the importmap serves\nthat exports mount(element, props), mounts beside it on connect and\nunmounts on disconnect. One controller handles the Turbo lifecycle for\nevery island: a morph refresh keeps an island that is up and hands it\nthe new props, a cached snapshot's dead root is cleared, a preview\nshows the shell, a failed import leaves the shell. State that must\noutlive the page leaves through a form field rendered inside the\nisland.",
       "examples": [],
       "file": "lib/poetry/island.rb",
       "methods": [
@@ -25,7 +25,7 @@
           },
           "examples": [],
           "file": "lib/poetry/island.rb",
-          "line": 32
+          "line": 33
         },
         {
           "name": "registry_helper_args",
@@ -42,7 +42,7 @@
           },
           "examples": [],
           "file": "lib/poetry/island.rb",
-          "line": 40
+          "line": 41
         },
         {
           "name": "root",
@@ -59,7 +59,7 @@
           },
           "examples": [],
           "file": "lib/poetry/island.rb",
-          "line": 24
+          "line": 25
         }
       ],
       "constants": [
@@ -112,7 +112,7 @@
       "path": "Poetry::Island::Island::Component",
       "type": "class",
       "superclass": "Poetry::Core::Component",
-      "docstring": "A bounded client mount inside server-rendered HTML: the one place in\na Poetry page where the client owns the state, for a widget that\nchanges it many times a second (an editor, a canvas, a map, a 3D\nscene). The block is the shell, what the page shows before the\nmodule mounts and whenever it cannot. The module, an importmap\nspecifier exporting mount(element, props), mounts beside the shell\nwhen the island connects and unmounts when it disconnects; a morph\nrefresh keeps the island and hands it the server's new props. State\nthat must outlive the page leaves through the form: name: renders a\nhidden input inside the island for the module to write to.\n\n**Anatomy** (`data-slot` parts):\n\n- `island` - The island: the shell, the hidden input, the props, then the root the module mounts in\n- `island-shell` - The server-rendered content the island takes over\n- `island-input` - The hidden input the module writes its state to, with name:",
+      "docstring": "A bounded client mount inside server-rendered HTML: the one place in\na Poetry page where the client owns the state, for a widget that\nchanges it many times a second (an editor, a canvas, a map, a 3D\nscene). The block is the shell, what the page shows before the\nmodule mounts and whenever it cannot. The module, an importmap\nspecifier exporting mount(element, props), mounts beside the shell\nwhen the island connects and unmounts when it disconnects; a morph\nrefresh keeps an island that is up and hands it the server's new\nprops, and reaches the shell of one that is not. State that must\noutlive the page leaves through the form: name: renders a hidden\ninput inside the island for the module to write to.\n\n**Anatomy** (`data-slot` parts):\n\n- `island` - The island: the shell, the hidden input, the props, then the root the module mounts in\n- `island-shell` - The server-rendered content the island takes over\n- `island-input` - The hidden input the module writes its state to, with name:",
       "examples": [
         {
           "title": "A map that paints the shell's box",
@@ -140,7 +140,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/island/island/component.rb",
-          "line": 57
+          "line": 58
         },
         {
           "name": "mode",
@@ -157,7 +157,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/island/island/component.rb",
-          "line": 62
+          "line": 63
         },
         {
           "name": "name",
@@ -174,7 +174,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/island/island/component.rb",
-          "line": 65
+          "line": 66
         },
         {
           "name": "props",
@@ -191,7 +191,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/island/island/component.rb",
-          "line": 60
+          "line": 61
         },
         {
           "name": "value",
@@ -208,7 +208,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/island/island/component.rb",
-          "line": 67
+          "line": 68
         }
       ],
       "constants": []
