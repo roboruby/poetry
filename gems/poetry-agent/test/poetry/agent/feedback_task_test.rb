@@ -48,11 +48,14 @@ module Poetry
         refute_predicate assert_raises(SystemExit) { run_task }, :success?
       end
 
-      # The gem's engine loads the task by its file's name.
-      def test_the_engine_loads_this_task
-        engine = File.read(File.expand_path("../../../lib/poetry/agent/engine.rb", __dir__))
+      # Rails loads every .rake file under an engine's lib/tasks by itself.
+      # Loaded a second time by the engine, the task had two bodies and
+      # printed its report twice.
+      def test_the_task_is_where_rails_loads_it_and_the_engine_does_not_load_it_again
+        root = File.expand_path("../../..", __dir__)
 
-        assert_includes engine, "tasks/poetry/feedback.rake"
+        assert_equal ["lib/tasks/poetry/feedback.rake"], Dir.glob("lib/tasks/**/*.rake", base: root)
+        refute_includes File.read(File.join(root, "lib/poetry/agent/engine.rb")), "rake_tasks"
       end
     end
   end
