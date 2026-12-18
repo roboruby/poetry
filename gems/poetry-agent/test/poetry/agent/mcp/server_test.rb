@@ -610,8 +610,11 @@ module Poetry
       def test_the_active_icon_set_is_the_one_the_apps_configuration_names
         app = Dir.mktmpdir
         FileUtils.mkdir_p(File.join(app, "config/initializers"))
+        # Read first: asking is what loads the bundle's icon gems, and this
+        # test may be the first to ask.
+        active = MCP::Bundled.icon_set(app)
 
-        assert_equal Poetry::Core::Icons.set(:lucide), MCP::Bundled.icon_set(app)
+        assert_equal Poetry::Core::Icons.set(:lucide), active
         assert_equal Poetry::Core::Icons.set(:lucide).names, MCP::Bundled.icon_names
         File.write(File.join(app, "config/initializers/poetry.rb"),
                    "Poetry::Core::Config.current.icon_library = :house_icons\n")
