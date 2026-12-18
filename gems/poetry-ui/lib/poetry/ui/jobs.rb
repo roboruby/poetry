@@ -122,6 +122,8 @@ module Poetry
           return Outcome.new(line: typed, output: planned, files: written(actions), dry: true, ok: true,
                              conflicts: conflicts)
         end
+        # Told to force, the run goes ahead: a conflict a forced plan still
+        # names is one --force does not settle, and the generator says so.
         raise Conflict, conflicts if conflicts.any? && !force
 
         # The run itself: told --force where that was asked, and otherwise

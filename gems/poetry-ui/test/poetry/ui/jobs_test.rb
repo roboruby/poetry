@@ -24,6 +24,7 @@ module Poetry
           pretend = ARGV.include?("--pretend")
           target = "app/components/pill.rb"
           wanted = "the gem's pill\n"
+          puts "    conflict  AGENTS.md has a broken poetry marker pair - fix it manually" if ARGV.include?("broken")
           write = lambda do
             FileUtils.mkdir_p(File.dirname(target))
             File.write(target, wanted) unless pretend
@@ -142,6 +143,22 @@ module Poetry
         assert_equal [{ "action" => "update", "path" => "app/components/pill.rb" }], outcome.files
         assert_equal "the gem's pill\n", pill.read
         assert_equal "g poetry:add pill --force force= dry=", calls.last
+      end
+
+      # A generator names a conflict of its own that --force does not
+      # settle (a marker pair the app broke), so the plan of a forced run
+      # can still hold one. Told to force, the run goes ahead and the
+      # generator says what it left; not told, it is refused.
+      def test_a_forced_run_goes_ahead_over_a_conflict_force_does_not_settle
+        refused = assert_raises(Jobs::Conflict) { Jobs.generate(@root, %w[poetry:add pill broken]) }
+        outcome = Jobs.generate(@root, %w[poetry:add pill broken], force: true)
+
+        assert_equal ["AGENTS.md"], refused.paths
+        assert_equal created, outcome.files
+        assert_includes outcome.output, "conflict  AGENTS.md has a broken poetry marker pair"
+        assert_equal ["g poetry:add pill broken --pretend force= dry=",
+                      "g poetry:add pill broken --pretend --force force= dry=",
+                      "g poetry:add pill broken --force force= dry="], calls
       end
 
       # A dry run told --force is planned as that run is made: the file it
