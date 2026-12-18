@@ -91,12 +91,8 @@ module Poetry
         # writes its assets into the page (`assets: :inline`).
         #
         # @return [Array<Boolean>]
-        attr_reader :inline
-
-        # A reader that has met no document.
-        def initialize
-          @inline = []
-          super
+        def inline
+          @inline ||= []
         end
 
         # Notes a document's call, then reads on.
@@ -104,7 +100,7 @@ module Poetry
         # @param node [Prism::CallNode]
         # @return [void]
         def visit_call_node(node)
-          @inline << inline?(node) if node.name == :new && node.receiver&.slice.to_s.match?(DOCUMENT_CLASS)
+          inline << inline?(node) if node.name == :new && node.receiver&.slice.to_s.match?(DOCUMENT_CLASS)
           super
         end
 
