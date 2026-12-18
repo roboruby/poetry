@@ -140,7 +140,7 @@ guarded:
 # Raising it is routine; lowering it is a commit of its own that says why.
 floor:
   files: 130
-  mutants: 9306
+  mutants: 9381
   ignores: 161
 
 # What the generators copy into an app: an app's code, not the gem's. The
