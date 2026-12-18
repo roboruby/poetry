@@ -13,13 +13,18 @@
 module Poetry
   module Docs
     class SkillCatalog
+      # Built once per boot and kept: the skills change only with a deploy,
+      # and the usage skill takes over a second to write from the registry,
+      # which every request for a skills surface used to pay. The sets are
+      # frozen, since every caller reads the same ones. A code reload in
+      # development drops this class, and the kept sets with it.
       def self.sets
-        {
+        @sets ||= {
           "poetry" => Poetry::Ui.skill_files,
           "poetry-design" => design_skill_files,
           "poetry-component" => component_skill_files,
           "poetry-docs-site" => site_skill_files
-        }
+        }.each_value(&:freeze).freeze
       end
 
       # A lone SKILL.md is served as itself (discovery type skill-md);

@@ -239,6 +239,32 @@ class AgentSurfaceTest < ActionDispatch::IntegrationTest
     assert_includes response.body, "npx skills add http://www.example.com/agent-skills --skill poetry"
   end
 
+  # The usage skill is over a second of work, and the page asked for it
+  # twice a request: once for its cards and once for its markdown twin.
+  test "the skills are written once for every surface that lists them, not once a request" do
+    catalog = Poetry::Docs::SkillCatalog
+    kept = catalog.instance_variable_get(:@sets)
+    write = Poetry::Ui.method(:skill_files)
+    written = 0
+    catalog.instance_variable_set(:@sets, nil)
+    Poetry::Ui.define_singleton_method(:skill_files) do
+      written += 1
+      write.call
+    end
+
+    [ "/agent-skills", "/agent-skills", "/agent-skills.md", "/.well-known/agent-skills/index.json",
+      "/.well-known/skills/index.json", "/agent-skills/poetry.tar.gz" ].each do |path|
+      get path
+
+      assert_response :success, path
+    end
+
+    assert_equal 1, written
+  ensure
+    Poetry::Ui.define_singleton_method(:skill_files, write)
+    catalog.instance_variable_set(:@sets, kept)
+  end
+
   test "openapi.json documents only endpoints that actually answer" do
     get "/openapi.json"
 
