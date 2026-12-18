@@ -45,6 +45,22 @@ module Poetry
         assert_equal ["- `variant:` (symbol)", "- `kind:` (symbol) - DEPRECATED since 0.2.0 - use variant:"], lines
       end
 
+      # An option declared with the any-value type has no type name in the
+      # registry. Its line says any, where it once printed empty parentheses.
+      def test_an_untyped_option_reads_any_where_a_typed_one_names_its_type
+        entry = { "styles" => [], "options" => [
+          { "name" => "title", "type" => "string", "description" => "The heading." },
+          { "name" => "config", "type" => nil, "required" => true, "description" => "The series config." },
+          { "name" => "props", "type" => nil }
+        ] }
+        registry = FakeRegistry.new(entries: {}, blocks: {}, source_root: nil)
+        lines = LlmsText.new(registry: registry).send(:prop_lines, entry)
+
+        assert_equal ["- `title:` (string) - The heading.",
+                      "- `config:` (any) - required - The series config.",
+                      "- `props:` (any)"], lines
+      end
+
       def test_index_and_full_open_on_the_five_usage_rules
         with_registry do |registry|
           text = LlmsText.new(registry: registry)

@@ -13,7 +13,7 @@ Class: Poetry::Motion::AnimatedList::Component - BEM block `poetry-motion-animat
 Content block REQUIRED (the list's items) - a blockless call raises.
 - `animate:` (boolean) - default true - Turns the motion off; the effect renders its finished state either way.
 - `as:` (symbol) - one of ul|ol|div, default "ul" - The element the list renders as: ul, ol or div.
-- `duration:` () - default "normal" - How long the motion runs: a duration token (fast, normal, slow) or milliseconds.
+- `duration:` (any) - default "normal" - How long the motion runs: a duration token (fast, normal, slow) or milliseconds.
 - PART `animated-list` - The list; its direct children are the items that enter, leave and move | states: data-animated-list (always - the list's own key, which names its items in the transition)
 - WIRING root: `poetry--motion--animated-list` (if animate) registers; values duration
 - BEHAVIOR layout (activated by its JS) - DOM changes animated as layout transitions, only when no Turbo visit holds the view-transition slot.
@@ -63,7 +63,7 @@ Content block REQUIRED (the items, each a direct child) - a blockless call raise
 - `label:` (string) - The navigation's accessible name.
 - `magnification:` (float) - default 1.5 - The scale of the item right under the pointer.
 - `orientation:` (symbol) - one of horizontal|vertical, default "horizontal" - Which way the dock runs.
-- `spring:` () - one of gentle|snappy|bouncy, default "snappy" - The spring: a token (gentle, snappy, bouncy), or its own numbers as { stiffness:, damping:, mass: } (stiffness and mass above 0, damping 0 or more, mass 1 when left out).
+- `spring:` (any) - one of gentle|snappy|bouncy, default "snappy" - The spring: a token (gentle, snappy, bouncy), or its own numbers as { stiffness:, damping:, mass: } (stiffness and mass above 0, damping 0 or more, mass 1 when left out).
 - PART `dock` - The row of items; the swell reaches across it | states: data-orientation=horizontal|vertical (always - which way the dock runs)
 - WIRING root: `poetry--motion--dock` (if animate) registers; values magnification, distance, spring
 - BEHAVIOR pointer (activated by its JS) - The pointer's position over the element, once a frame; fine pointers only, inert under reduced motion.
@@ -82,7 +82,7 @@ Content block REQUIRED (the content that drags) - a blockless call raises.
 - `axis:` (symbol) - one of both|x|y, default "both" - both drags freely; x or y locks it to one axis.
 - `bounded:` (boolean) - default false - Keeps the drag inside the parent's box.
 - `snap_back:` (boolean) - default true - Springs home on release; false leaves it where it was dropped.
-- `spring:` () - one of gentle|snappy|bouncy, default "snappy" - The spring: a token (gentle, snappy, bouncy), or its own numbers as { stiffness:, damping:, mass: } (stiffness and mass above 0, damping 0 or more, mass 1 when left out).
+- `spring:` (any) - one of gentle|snappy|bouncy, default "snappy" - The spring: a token (gentle, snappy, bouncy), or its own numbers as { stiffness:, damping:, mass: } (stiffness and mass above 0, damping 0 or more, mass 1 when left out).
 - PART `draggable` - The content that drags | states: data-dragging (a drag is under way) | vars: --motion-drag-x (the drag's x offset, in pixels); --motion-drag-y (the drag's y offset, in pixels)
 - WIRING root: `poetry--motion--draggable` (if animate) registers; values axis (unless), bounded (if bounded), snap_back (unless snap_back), spring
 - BEHAVIOR drag (activated by its JS) - Free dragging with an axis lock and bounds, springing back unless the effect keeps the position.
@@ -95,7 +95,7 @@ A dotted, slowly turning globe with markers at the places you give it.
 Class: Poetry::Motion::Globe::Component - BEM block `poetry-motion-globe`.
 - `animate:` (boolean) - default true - Turns the motion off; the effect renders its finished state either way.
 - `label:` (string) - What the globe shows, for a screen reader.
-- `markers:` () - default [] - [[latitude, longitude], ...]
+- `markers:` (any) - default [] - [[latitude, longitude], ...]
 - `speed:` (float) - default 0.3 - Radians per second it turns; 0 holds it still.
 - PART `globe` - The square the globe fills
 - PART `globe-canvas` - The canvas cobe draws on
@@ -111,7 +111,7 @@ Elements that share a data-layout-id move as one thing between places, like an a
 Class: Poetry::Motion::LayoutGroup::Component - BEM block `poetry-motion-layout_group`.
 Content block REQUIRED (the elements that carry data-layout-id) - a blockless call raises.
 - `animate:` (boolean) - default true - Turns the motion off; the effect renders its finished state either way.
-- `duration:` () - default "normal" - How long the motion runs: a duration token (fast, normal, slow) or milliseconds.
+- `duration:` (any) - default "normal" - How long the motion runs: a duration token (fast, normal, slow) or milliseconds.
 - PART `layout-group` - The region whose data-layout-id elements move between places
 - PART `layout-group-item` - One place a moving element can be; the visible one is current | states: data-layout-id (always - the id every place of one moving element shares)
 - WIRING root: `poetry--motion--layout-group` (if animate) registers; values duration
@@ -128,7 +128,7 @@ A wrapper that pulls its control a few pixels toward the pointer and springs it 
 Class: Poetry::Motion::Magnetic::Component - BEM block `poetry-motion-magnetic`.
 Content block REQUIRED (the control the pointer pulls) - a blockless call raises.
 - `animate:` (boolean) - default true - Turns the motion off; the effect renders its finished state either way.
-- `spring:` () - one of gentle|snappy|bouncy, default "snappy" - The spring: a token (gentle, snappy, bouncy), or its own numbers as { stiffness:, damping:, mass: } (stiffness and mass above 0, damping 0 or more, mass 1 when left out).
+- `spring:` (any) - one of gentle|snappy|bouncy, default "snappy" - The spring: a token (gentle, snappy, bouncy), or its own numbers as { stiffness:, damping:, mass: } (stiffness and mass above 0, damping 0 or more, mass 1 when left out).
 - `strength:` (integer) - default 8 - The farthest the content moves, in pixels.
 - PART `magnetic` - The wrapper that catches the pointer; never moves itself
 - PART `magnetic-layer` - The layer that moves | vars: --magnet-x (the pull along x, in pixels); --magnet-y (the pull along y, in pixels)
@@ -168,10 +168,10 @@ A number that counts up to its server-rendered value when it comes into view.
 Class: Poetry::Motion::NumberTicker::Component - BEM block `poetry-motion-number_ticker`.
 - `animate:` (boolean) - default true - Turns the motion off; the effect renders its finished state either way.
 - `delay:` (integer) - default 0 - Milliseconds to wait before the motion starts.
-- `format:` () - Intl.NumberFormat options, camelCase keys (style, currency, minimumFractionDigits, maximumFractionDigits, notation).
+- `format:` (any) - Intl.NumberFormat options, camelCase keys (style, currency, minimumFractionDigits, maximumFractionDigits, notation).
 - `from:` (float) - default 0 - Where the count starts.
 - `locale:` (string) - The locale the number is formatted for; the request's when blank.
-- `spring:` () - one of gentle|snappy|bouncy, default "gentle" - The spring: a token (gentle, snappy, bouncy), or its own numbers as { stiffness:, damping:, mass: } (stiffness and mass above 0, damping 0 or more, mass 1 when left out).
+- `spring:` (any) - one of gentle|snappy|bouncy, default "gentle" - The spring: a token (gentle, snappy, bouncy), or its own numbers as { stiffness:, damping:, mass: } (stiffness and mass above 0, damping 0 or more, mass 1 when left out).
 - `trigger:` (symbol) - one of load|in_view, default "in_view" - When the motion starts: load, in_view.
 - `value:` (float) - required - The final number.
 - PART `number-ticker` - The number; the count runs in the aria-hidden display
@@ -223,7 +223,7 @@ Text that decodes from random glyphs into itself when it comes into view.
 Class: Poetry::Motion::Scramble::Component - BEM block `poetry-motion-scramble`.
 - `animate:` (boolean) - default true - Turns the motion off; the effect renders its finished state either way.
 - `delay:` (integer) - default 0 - Milliseconds to wait before the motion starts.
-- `duration:` () - default "slow" - How long the motion runs: a duration token (fast, normal, slow) or milliseconds.
+- `duration:` (any) - default "slow" - How long the motion runs: a duration token (fast, normal, slow) or milliseconds.
 - `text:` (string) - required - The text, plain.
 - `trigger:` (symbol) - one of load|in_view, default "in_view" - When the motion starts: load, in_view.
 - PART `scramble` - The text
@@ -317,7 +317,7 @@ Class: Poetry::Motion::TiltCard::Component - BEM block `poetry-motion-tilt_card`
 Content block REQUIRED (the surface that tilts, a card most often) - a blockless call raises.
 - `animate:` (boolean) - default true - Turns the motion off; the effect renders its finished state either way.
 - `max:` (integer) - default 8 - The largest lean, in degrees.
-- `spring:` () - one of gentle|snappy|bouncy, default "snappy" - The spring: a token (gentle, snappy, bouncy), or its own numbers as { stiffness:, damping:, mass: } (stiffness and mass above 0, damping 0 or more, mass 1 when left out).
+- `spring:` (any) - one of gentle|snappy|bouncy, default "snappy" - The spring: a token (gentle, snappy, bouncy), or its own numbers as { stiffness:, damping:, mass: } (stiffness and mass above 0, damping 0 or more, mass 1 when left out).
 - PART `tilt-card` - The perspective wrapper; never transformed itself
 - PART `tilt-card-layer` - The layer that leans | vars: --tilt-x (the lean around the vertical axis, in degrees); --tilt-y (the lean around the horizontal axis, in degrees)
 - WIRING root: `poetry--motion--tilt-card` registers; values max, spring, animate (unless animate)

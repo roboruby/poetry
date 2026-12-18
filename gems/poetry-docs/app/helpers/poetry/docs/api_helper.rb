@@ -103,6 +103,14 @@ module Poetry
         Array(method.dig("return", "types")).join(", ")
       end
 
+      # A param's or a return's types in parentheses, or nothing when its docs
+      # name none: a writer with no docs of its own once read "value ()".
+      def api_type_list(types)
+        return if types.blank?
+
+        tag.span("(#{types.join(", ")})", class: "font-mono text-xs")
+      end
+
       private
 
       def api_documented?(object, name)

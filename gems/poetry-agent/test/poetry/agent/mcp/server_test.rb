@@ -239,6 +239,21 @@ module Poetry
                         "- kind: symbol (DEPRECATED since 0.2.0 - use variant:)"
       end
 
+      # An option declared with the any-value type has no type name in the
+      # registry. Its line says any, where it once left the type blank.
+      def test_an_untyped_option_reads_any_in_a_components_contract
+        entries = ENTRIES.merge("poetry/ui/button" => ENTRIES.fetch("poetry/ui/button").merge(
+          "options" => [{ "name" => "config", "type" => nil, "required" => true,
+                          "description" => "The series config." },
+                        { "name" => "label", "type" => "string", "description" => "The text." }]
+        ))
+        target = MCP::Server.new(entries: entries, catalog: Poetry::Core::Check::Catalog.new(entries))
+        lines = call_on(target, "describe_component", "name" => "button").lines(chomp: true)
+
+        assert_includes lines, "- config: any (required) - The series config."
+        assert_includes lines, "- label: string - The text."
+      end
+
       def test_find_icon_and_check_say_where_brand_marks_are
         finder = Poetry::Core::Icons::Finder.new(names: %w[plug trash], tags: { "plug" => %w[integration connect] },
                                                  hint: "This set draws no brand marks")

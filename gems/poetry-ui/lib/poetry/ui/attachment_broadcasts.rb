@@ -75,6 +75,9 @@ module Poetry
           end
         end
 
+        # Another renderer in the default's place, as a test swaps one in.
+        # @param value [#call, nil] takes the attachment and the variant and
+        #   returns HTML; nil brings the default back
         attr_writer :renderer
 
         # The controller whose renderer draws the chips: a controller

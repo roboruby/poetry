@@ -2204,7 +2204,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/attachment_broadcasts.rb",
-          "line": 134
+          "line": 137
         },
         {
           "name": "broadcast_blob",
@@ -2236,7 +2236,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/attachment_broadcasts.rb",
-          "line": 157
+          "line": 160
         },
         {
           "name": "broadcasts_attachment_updates_for",
@@ -2290,7 +2290,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/ui/attachment_broadcasts.rb",
-          "line": 93
+          "line": 96
         },
         {
           "name": "register",
@@ -2339,7 +2339,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/attachment_broadcasts.rb",
-          "line": 104
+          "line": 107
         },
         {
           "name": "registration_for",
@@ -2373,7 +2373,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/attachment_broadcasts.rb",
-          "line": 117
+          "line": 120
         },
         {
           "name": "registrations",
@@ -2414,18 +2414,21 @@
           "scope": "class",
           "group": null,
           "signature": "renderer=(value)",
-          "docstring": "Sets the attribute renderer",
+          "docstring": "Another renderer in the default's place, as a test swaps one in.",
           "params": [
             {
               "name": "value",
-              "types": [],
-              "text": "the value to set the attribute renderer to."
+              "types": [
+                "#call",
+                "nil"
+              ],
+              "text": "takes the attachment and the variant and\nreturns HTML; nil brings the default back"
             }
           ],
           "return": null,
           "examples": [],
           "file": "lib/poetry/ui/attachment_broadcasts.rb",
-          "line": 78
+          "line": 81
         },
         {
           "name": "rendering_controller",
@@ -2442,7 +2445,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/attachment_broadcasts.rb",
-          "line": 86
+          "line": 89
         }
       ],
       "constants": []

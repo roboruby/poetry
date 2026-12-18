@@ -165,7 +165,7 @@ Class: Poetry::Ui::Markdown::Component - BEM block `poetry-ui-markdown`.
 - `images:` (boolean) - default false - Renders images in the text as images. Off, an image is a link to it.
 - `link_target:` (string) - The target every link opens in ("_blank" for a new tab).
 - `preset:` (string) - Appends typeset-<preset>, as on Typeset - a tiny class in the app's own CSS retuning the rhythm variables.
-- `sources:` () - The sources the text cites, in the order its marks number them: each a hash (or an object) with a title and an href or url. A [2] in the text becomes a citation linked to the second; a number with no source stays text.
+- `sources:` (any) - The sources the text cites, in the order its marks number them: each a hash (or an object) with a title and an href or url. A [2] in the text becomes a citation linked to the second; a number with no source stays text.
 - `streaming:` (boolean) - default false - The text is still being written: what its last block has left open (emphasis, a code span, a link's address, a table's first row) is closed for display.
 - `text:` (string) - The Markdown to render. Blank renders the empty container, a reply's row before its first word.
 - PART `markdown` - The prose container - a Typeset, so the app-owned typeset.css styles every element inside and an embedded CodeBlock keeps its own styles | states: data-streaming (streaming: - the text is still being written)

@@ -13,6 +13,7 @@
 - The MCP Apps guide's resource server sample retires a used refresh token (`revoke_previous_refresh_token!` in the verifier), and says why; the guide said refresh tokens were rotated while its sample left a used one working.
 - The Animated List and Shared Element pages (`/motion/animated-list`, `/motion/shared-element`) run the motion they document. The list's example adds an event and removes one through Turbo Streams from a small docs endpoint, and the shared element's card opens a detail page and morphs back from it. The bare example layout yields `:head` and tracks its stylesheet as the docs layout does, so a Turbo visit between the two layouts stays a visit.
 - The agent skills are written once per boot rather than on every request. `/agent-skills`, its markdown mirror, the two well-known indexes and the skill archives all read the same kept sets, which took the page from several seconds to a few hundred milliseconds in development; a code reload in development still rebuilds them.
+- An API page prints no parentheses for a param or a return whose docs name no type (`/api/poetry-ui` read `value ()` for `Poetry::Ui::AttachmentBroadcasts.renderer=`), and the committed skill references say `(any)` for the 74 options with no type name, where they printed `()`.
 
 ## [0.2.0] - 2026-12-15
 

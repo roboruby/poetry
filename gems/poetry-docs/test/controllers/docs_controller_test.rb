@@ -136,6 +136,36 @@ class DocsControllerTest < ActionDispatch::IntegrationTest
     assert_select "section#api tr", text: /spring:.*one of: gentle, snappy, bouncy; defaults to :gentle/m
   end
 
+  # A param or a return whose docs name no type prints none: a writer with
+  # no docs of its own once read "value ()".
+  test "an API page prints the types a param or a return documents, and no parentheses for none" do
+    setter = { "name" => "tone=", "scope" => "instance", "group" => nil, "signature" => "tone=(value, scale)",
+               "docstring" => "", "examples" => [],
+               "params" => [ { "name" => "value", "types" => [], "text" => "the tone." },
+                             { "name" => "scale", "types" => %w[Symbol nil], "text" => "the scale." } ],
+               "return" => { "types" => [], "text" => "what was set." } }
+    reader = setter.merge("name" => "tone", "signature" => "tone", "params" => [],
+                          "return" => { "types" => %w[Symbol], "text" => "the tone in use." })
+    object = { "path" => "Demo::Swatch", "type" => "class", "file" => "lib/demo/swatch.rb", "docstring" => "",
+               "examples" => [], "constants" => [], "methods" => [ setter, reader ] }
+    reference = Poetry::Docs::ApiReference
+    listed = reference.method(:page_objects)
+    reference.define_singleton_method(:page_objects) { |_slug| [ object ] }
+    begin
+      get "/api/poetry-ui"
+    ensure
+      reference.define_singleton_method(:page_objects, listed)
+    end
+
+    assert_response :success
+    documented = css_select("#demo-swatch").first.ancestors("section").first
+
+    assert_equal [ "value — the tone.", "scale (Symbol, nil) — the scale." ],
+                 documented.css("article li").map { |item| item.text.squish }
+    assert_equal [ "Returns — what was set.", "Returns (Symbol) — the tone in use." ],
+                 documented.css("article > p").map { |line| line.text.squish }
+  end
+
   # A component refuses an inline handler it is handed; the guide's toggle
   # is the app's own script, so it goes through trusted_attributes:.
   test "the theming guide's toggle snippet renders past the script guard" do

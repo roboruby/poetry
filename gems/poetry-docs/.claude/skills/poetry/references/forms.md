@@ -245,13 +245,13 @@ Class: Poetry::Ui::DateField::Component - BEM block `poetry-ui-date_field`.
 - `invalid:` (boolean) - default false - Paints the destructive border/ring and sets aria-invalid.
 - `label:` (string) - Standalone accessible name; inside a form the Field label wires ids instead. Segments announce it themselves.
 - `locale:` (string) - Pins the field to a locale other than the page's.
-- `max:` () - The latest allowed date (Date or ISO string) - rides native constraint validation.
-- `min:` () - The earliest allowed date (Date or ISO string) - rides native constraint validation.
+- `max:` (any) - The latest allowed date (Date or ISO string) - rides native constraint validation.
+- `min:` (any) - The earliest allowed date (Date or ISO string) - rides native constraint validation.
 - `name:` (string) - required - The form field name - required; the value posts as ISO yyyy-mm-dd with or without JS.
-- `placeholder_value:` () - What the first arrow press on an empty segment lands on; defaults to today.
+- `placeholder_value:` (any) - What the first arrow press on an empty segment lands on; defaults to today.
 - `readonly:` (boolean) - default false - The value shows but cannot be edited.
 - `required:` (boolean) - default false - Marks the native input required.
-- `value:` () - Date, or an ISO yyyy-mm-dd string; nil renders empty.
+- `value:` (any) - Date, or an ISO yyyy-mm-dd string; nil renders empty.
 - PART `date-field` - Root - the controller and the enhanced/disabled surface ride here | states: data-enhanced (the controller connected and built segments (no JS = the native input, visible and styled)); data-disabled (disabled: is set); data-invalid (invalid: is set (the group wears the destructive ring))
 - PART `date-field-group` - The bordered segment row (cn-input chrome, focus-within ring) - hidden until enhancement, then the editing surface the controller fills with segments; a role=group named by the field's label | states: data-disabled (disabled: is set (chrome dims, pointer events off)); data-invalid (invalid: is set (destructive border + ring))
 - PART `date-field-input` - The native <input type=date> - THE form value in both modes; tabindex -1 + aria-hidden once segments exist
@@ -302,14 +302,14 @@ Class: Poetry::Ui::DateTimeField::Component - BEM block `poetry-ui-date_time_fie
 - `invalid:` (boolean) - default false - Paints the destructive border/ring and sets aria-invalid.
 - `label:` (string) - Standalone accessible name; inside a form the Field label wires ids instead. Segments announce it themselves.
 - `locale:` (string) - Pins the field to a locale other than the page's.
-- `max:` () - The latest allowed date (Date or ISO string) - rides native constraint validation.
-- `min:` () - The earliest allowed date (Date or ISO string) - rides native constraint validation.
+- `max:` (any) - The latest allowed date (Date or ISO string) - rides native constraint validation.
+- `min:` (any) - The earliest allowed date (Date or ISO string) - rides native constraint validation.
 - `name:` (string) - required - The form field name - required; the value posts as ISO yyyy-mm-dd with or without JS.
-- `placeholder_value:` () - What the first arrow press on an empty segment lands on; defaults to today.
+- `placeholder_value:` (any) - What the first arrow press on an empty segment lands on; defaults to today.
 - `readonly:` (boolean) - default false - The value shows but cannot be edited.
 - `required:` (boolean) - default false - Marks the native input required.
 - `seconds:` (boolean) - default false - Adds the seconds segment; the wire format becomes YYYY-MM-DDTHH:MM:SS.
-- `value:` () - Date, or an ISO yyyy-mm-dd string; nil renders empty.
+- `value:` (any) - Date, or an ISO yyyy-mm-dd string; nil renders empty.
 - PART `date-time-field` - Root - the controller and the enhanced/disabled surface ride here (segments inside share the date-field-* vocabulary) | states: data-enhanced (the controller connected and built segments (no JS = the native input, visible and styled)); data-disabled (disabled: is set); data-invalid (invalid: is set (the group wears the destructive ring))
 - PART `date-time-field-group` - The bordered segment row - hidden until enhancement, then the editing surface (cn-input chrome, focus-within ring); a role=group named by the field's label | states: data-disabled (disabled: is set (chrome dims, pointer events off)); data-invalid (invalid: is set (destructive border + ring))
 - PART `date-time-field-input` - The native <input type=datetime-local> - THE form value in both modes; tabindex -1 + aria-hidden once segments exist
@@ -472,11 +472,11 @@ A fixed-length, segmented input for one-time passcodes.
 
 Class: Poetry::Ui::InputOtp::Component - BEM block `poetry-ui-input_otp`.
 - `disabled:` (boolean) - default false - Disables the native input (the whole row dims).
-- `groups:` () - Cell clustering, e.g. [3, 3] -> two groups with a separator.
+- `groups:` (any) - Cell clustering, e.g. [3, 3] -> two groups with a separator.
 - `invalid:` (boolean) - default false - aria-invalid on the input; the cells mirror the destructive treatment (set by Field/FormBuilder from the failed verify).
 - `length:` (integer) - required - Code length = slot count = maxlength.
 - `name:` (string) - required - The ONE input serializes params[name] = the code string.
-- `pattern:` () - default "digits" - :digits (numeric keypad) | :alphanumeric | a custom Regexp - the per-char filter + the native pattern attribute + inputmode.
+- `pattern:` (any) - default "digits" - :digits (numeric keypad) | :alphanumeric | a custom Regexp - the per-char filter + the native pattern attribute + inputmode.
 - `required:` (boolean) - default false - aria-required on the input - never native required (the Field rule: required rides server-side validation + aria).
 - `separator:` (boolean) - default true - role=separator dash between groups (meaningful with 2+ groups).
 - `value:` (string) - Current code (server-rendered into the input AND the cells). The FormBuilder deliberately never round-trips it (a rejected code is dead).
@@ -534,7 +534,7 @@ A numeric input with increment and decrement steppers.
 Class: Poetry::Ui::NumberField::Component - BEM block `poetry-ui-number_field`.
 - `described_by:` (string) - aria-describedby wiring for Field hint/error pairing.
 - `disabled:` (boolean) - default false - Disables both inputs and the steppers; the group chrome dims.
-- `format:` () - Intl.NumberFormatOptions for the DISPLAY (submission stays raw).
+- `format:` (any) - Intl.NumberFormatOptions for the DISPLAY (submission stays raw).
 - `id:` (string) - The visible input's dom id - the seam a Label's for_id: points at.
 - `invalid:` (boolean) - default false - Marks the field invalid (aria-invalid on the visible input; the group wears the destructive ring).
 - `label:` (string) - Standalone accessible name -> aria-label on the visible input. Inside a form, the Field label wires ids instead - pass neither and pair with poetry_label/form.
@@ -549,7 +549,7 @@ Class: Poetry::Ui::NumberField::Component - BEM block `poetry-ui-number_field`.
 - `small_step:` (float) - default 0.1 - The Alt-arrow step size (the fine adjustment).
 - `snap:` (boolean) - default false - Snaps stepped values to step multiples counted from min:.
 - `step:` (float) - default 1.0 - The arrow-key / stepper increment, which native validation also holds a typed value to. :any takes any fraction and leaves the increment at 1.
-- `value:` () - Initial value - a number; nil renders empty (null semantics).
+- `value:` (any) - Initial value - a number; nil renders empty (null semantics).
 - `wheel:` (boolean) - default false - Opt-in wheel stepping while the input is focused.
 - PART `number-field` - Root wrapper - the controller, disabled/invalid/filled state, and the two-input pair ride here | states: data-disabled (disabled: is set (steppers disable, the group chrome dims)); data-invalid (invalid: is set (the group wears the destructive ring via the control's aria-invalid)); data-filled (the value is non-null (the controller keeps it live))
 - PART `number-field-group` - The bordered field surface - wears InputGroup's chrome (cn-input-group), focus ring keyed on the control inside
@@ -779,7 +779,7 @@ Class: Poetry::Ui::Slider::Component - BEM block `poetry-ui-slider`.
 - `disabled:` (boolean) - default false - Renders the control inert; the hidden inputs still submit the server value.
 - `invalid:` (boolean) - default false - aria-invalid on every thumb, the element with the slider role - set by form.slider from the attribute's errors. The Field around it shows the error.
 - `inverted:` (boolean) - default false - Flips the value direction along the axis; composes with RTL (both = ltr math).
-- `label:` () - Per-thumb accessible names -> aria-label; range REQUIRES two. Alternatively labelled_by (external wiring). Enforced.
+- `label:` (any) - Per-thumb accessible names -> aria-label; range REQUIRES two. Alternatively labelled_by (external wiring). Enforced.
 - `labelled_by:` (string) - aria-labelledby for the thumb(s) - the Field-wrapped single slider derives its name from the field label this way.
 - `max:` (float) - default 100.0 - The track's upper bound; must exceed min:.
 - `min:` (float) - default 0.0 - The track's lower bound.
@@ -789,9 +789,9 @@ Class: Poetry::Ui::Slider::Component - BEM block `poetry-ui-slider`.
 - `show_value:` (boolean) - default false - Renders the value in an <output> for the thumbs (slider-value), worded as the thumbs say it and a range as low–high, rewritten on every move. It sits above the track's end, on a Field label's row, and takes no space of its own; aria-live is off, since each thumb speaks its own value.
 - `step:` (float) - default 1.0 - Snap increment; decimal steps supported (precision-aware rounding lives in the controller's math core).
 - `thumb_alignment:` (symbol) - one of center|edge, default "center" - Where a thumb sits against its value: :center seats the thumb's centre on it, so at either end the thumb overhangs the track by half its size; :edge keeps the thumb inside the track (its centre travels from half a thumb in at one end to half a thumb in at the other, and the pointer is read the same way).
-- `value:` () - Single-thumb value. ArgumentError if given with values:.
-- `value_text:` () - aria-valuetext formatter: a format string with %{value} for the number ("$%{value}"), an i18n key whose translation holds %{value}, or a proc (v -> "$200"); optional - falls back to the bare number. The controller rewrites the text as a thumb moves from the format string or the translation; a proc cannot travel to the browser, so a thumb it worded says its bare number once it moves.
-- `values:` () - Range mode: [low, high] -> two thumbs, sorted. ArgumentError if given with value:, unsorted, or length != 2.
+- `value:` (any) - Single-thumb value. ArgumentError if given with values:.
+- `value_text:` (any) - aria-valuetext formatter: a format string with %{value} for the number ("$%{value}"), an i18n key whose translation holds %{value}, or a proc (v -> "$200"); optional - falls back to the bare number. The controller rewrites the text as a thumb moves from the format string or the translation; a proc cannot travel to the browser, so a thumb it worded says its bare number once it moves.
+- `values:` (any) - Range mode: [low, high] -> two thumbs, sorted. ArgumentError if given with value:, unsorted, or length != 2.
 - PART `slider` - Root - the controller, the geometry vars, and pointer capture ride here | states: data-orientation=horizontal|vertical (always - the axis); data-disabled (disabled: is set (the control is inert; the hidden inputs still submit)); data-dragging (a pointer drag is in flight (the controller sets it for the gesture; never rendered server-side)) | vars: --slider-start (the filled range's start edge as a percentage - server-rendered (no first-paint jump), rewritten by the controller on every move); --slider-end (the filled range's end edge as a percentage (the single-thumb value rides here))
 - PART `slider-track` - The full-length rail the range paints over | states: data-orientation=horizontal|vertical (always - mirrors the root)
 - PART `slider-range` - The filled span between --slider-start and --slider-end | states: data-orientation=horizontal|vertical (always - mirrors the root)
@@ -865,14 +865,14 @@ Class: Poetry::Ui::TimeField::Component - BEM block `poetry-ui-time_field`.
 - `invalid:` (boolean) - default false - Paints the destructive border/ring and sets aria-invalid.
 - `label:` (string) - Standalone accessible name; inside a form the Field label wires ids instead. Segments announce it themselves.
 - `locale:` (string) - Pins the field to a locale other than the page's.
-- `max:` () - The latest allowed date (Date or ISO string) - rides native constraint validation.
-- `min:` () - The earliest allowed date (Date or ISO string) - rides native constraint validation.
+- `max:` (any) - The latest allowed date (Date or ISO string) - rides native constraint validation.
+- `min:` (any) - The earliest allowed date (Date or ISO string) - rides native constraint validation.
 - `name:` (string) - required - The form field name - required; the value posts as ISO yyyy-mm-dd with or without JS.
-- `placeholder_value:` () - What the first arrow press on an empty segment lands on; defaults to today.
+- `placeholder_value:` (any) - What the first arrow press on an empty segment lands on; defaults to today.
 - `readonly:` (boolean) - default false - The value shows but cannot be edited.
 - `required:` (boolean) - default false - Marks the native input required.
 - `seconds:` (boolean) - default false - Adds the seconds segment; the wire format becomes HH:MM:SS.
-- `value:` () - Date, or an ISO yyyy-mm-dd string; nil renders empty.
+- `value:` (any) - Date, or an ISO yyyy-mm-dd string; nil renders empty.
 - PART `time-field` - Root - the controller and the enhanced/disabled surface ride here (segments inside share the date-field-* vocabulary) | states: data-enhanced (the controller connected and built segments (no JS = the native input, visible and styled)); data-disabled (disabled: is set); data-invalid (invalid: is set (the group wears the destructive ring))
 - PART `time-field-group` - The bordered segment row - hidden until enhancement, then the editing surface (cn-input chrome, focus-within ring); a role=group named by the field's label | states: data-disabled (disabled: is set (chrome dims, pointer events off)); data-invalid (invalid: is set (destructive border + ring))
 - PART `time-field-input` - The native <input type=time> - THE form value in both modes; tabindex -1 + aria-hidden once segments exist

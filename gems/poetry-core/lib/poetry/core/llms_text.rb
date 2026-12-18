@@ -154,6 +154,17 @@ module Poetry
         end
       end
 
+      # The word a contract prints for a style's or an option's type. An
+      # option declared with the any-value type has no type name in the
+      # registry and reads as any - shared with describe_component so no
+      # surface can lag.
+      #
+      # @param prop [Hash] a registry style or option
+      # @return [String]
+      def self.type_name(prop)
+        prop["type"] || "any"
+      end
+
       private
 
       # The helper is poetry_ + the path under the ui/ namespace, so
@@ -341,7 +352,7 @@ module Poetry
           details << "required" if prop["required"]
           details << "format: #{prop["format"]}" if prop["format"]
           details << Poetry::Core::Check::Renames.notice(prop["deprecated"]) if prop["deprecated"]
-          line = "- `#{prop["name"]}:` (#{prop["type"]})#{" - #{details.join(", ")}" if details.any?}"
+          line = "- `#{prop["name"]}:` (#{LlmsText.type_name(prop)})#{" - #{details.join(", ")}" if details.any?}"
           prop["description"] ? "#{line} - #{prop["description"]}" : line
         end
       end

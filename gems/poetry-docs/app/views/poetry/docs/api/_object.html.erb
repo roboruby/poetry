@@ -60,7 +60,7 @@
               <% m["params"].each do |param| %>
                 <li>
                   <code class="font-mono text-xs text-foreground"><%= param["name"] %></code>
-                  <span class="font-mono text-xs">(<%= param["types"].join(", ") %>)</span>
+                  <%= api_type_list(param["types"]) %>
                   — <%= api_inline(param["text"]) %>
                 </li>
               <% end %>
@@ -68,7 +68,7 @@
           <% end %>
           <% if m["return"].present? && m["return"]["text"].present? %>
             <p class="text-sm text-muted-foreground">
-              Returns <span class="font-mono text-xs">(<%= m["return"]["types"].join(", ") %>)</span>
+              Returns <%= api_type_list(m["return"]["types"]) %>
               — <%= api_inline(m["return"]["text"]) %>
             </p>
           <% end %>

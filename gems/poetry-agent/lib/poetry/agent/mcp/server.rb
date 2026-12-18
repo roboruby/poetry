@@ -1148,7 +1148,7 @@ module Poetry
             facets << Poetry::Core::Check::Renames.notice(prop["deprecated"]) if prop["deprecated"]
             suffix = facets.any? ? " (#{facets.join("; ")})" : ""
             description = prop["description"] ? " - #{prop["description"]}" : ""
-            "- #{prop["name"]}: #{prop["type"]}#{suffix}#{description}"
+            "- #{prop["name"]}: #{Poetry::Core::LlmsText.type_name(prop)}#{suffix}#{description}"
           end
         end
 

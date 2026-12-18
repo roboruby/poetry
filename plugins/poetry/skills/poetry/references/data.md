@@ -145,7 +145,7 @@ Class: Poetry::Ui::CodeBlock::Component - BEM block `poetry-ui-code_block`.
 - `content_class:` (string) - Class merge seam for the scroll container - e.g. content_class: "max-h-64" caps the height so long output scrolls inside the block. Root-level class: styles the panel.
 - `copy:` (boolean) - default true - Renders the copy button.
 - `diff:` (boolean) - default false - Reads the code as a unified diff: + and - lines render added and removed, their marker drawn by the theme; copy keeps the markers.
-- `highlight_lines:` () - 1-based line positions to tint via the theme's highlighted line.
+- `highlight_lines:` (any) - 1-based line positions to tint via the theme's highlighted line.
 - `label:` (string) - The scroll region's accessible name; defaults to the title when there is one, else the localized "Code" (a focusable scrollable region must be named - axe).
 - `language:` (string) - default "text" - The lexer name ("ruby", "js", ...); unknown languages fall back to plain text.
 - `line_numbers:` (boolean) - default false - Renders CSS-counter line numbers - never part of selection or copied text.
@@ -216,7 +216,7 @@ Slot REQUIRED: with_column (at least one column) - a call without it raises.
 - `frame:` (string) - Wrap in a <turbo-frame data-turbo-action="advance"> so hosts with Turbo scope the round trip to the table while the URL still advances. The host response must render the same frame id.
 - `scroll_label:` (string) - Accessible name for the sticky scroll region; falls back to caption:.
 - `select_on_row_click:` (boolean) - default false - With selectable:, a click anywhere on a row toggles its checkbox (Shift ranges as a Shift click on the box does); a click on a link, button, field or other control in the row keeps its own job, and the checkbox stays the row's keyboard and screen-reader path. ArgumentError without selectable:.
-- `selectable:` () - Row selection: a lambda mapping each row to its id turns the feature ON - a leading column of Poetry Checkboxes (select-all with a real indeterminate middle state, shift ranges, count announcements) whose native inputs ARE the form value (selection_name[], the row's id when checked). Pair with the action-bar block for bulk actions.
+- `selectable:` (any) - Row selection: a lambda mapping each row to its id turns the feature ON - a leading column of Poetry Checkboxes (select-all with a real indeterminate middle state, shift ranges, count announcements) whose native inputs ARE the form value (selection_name[], the row's id when checked). Pair with the action-bar block for bulk actions.
 - `selection_name:` (string) - default "selected_ids" - The checkbox field name; selected row ids post as selection_name[].
 - `sticky_header:` (boolean) - default false - Forwarded to the inner Table: sticky_header pins the thead while the table's scroll container scrolls; container_class caps that container's height ("max-h-96") - without a cap nothing sticks. The sticky scroll region needs an accessible name (the ScrollArea rule); scroll_label: falls back to caption:.
 Slots: columns (Columns are DECLARED here and rendered per row by the template. A sortable column's key must be in the state's whitelist - catching drift between the view's columns and the controller's sortable: list at render, not as a silently unsortable header.; many; with_column REQUIRES a content block (the cell renderer - { |row| ... })).

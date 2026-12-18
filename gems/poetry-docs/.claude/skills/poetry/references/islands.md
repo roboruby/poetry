@@ -20,7 +20,7 @@ Class: Poetry::Island::Island::Component - BEM block `poetry-island-island`.
 - `import:` (string) - required - The importmap specifier of the island's module, which exports mount(element, props).
 - `mode:` (symbol) - one of fill|flow, default "fill" - fill paints the shell's box (a canvas, a map, a scene); flow takes the shell's place in the page (an editor).
 - `name:` (string) - A form field name: renders a hidden input inside the island, props.input, for the module to write its state to.
-- `props:` () - default {} - What the module mounts with, a Hash serialized as JSON.
+- `props:` (any) - default {} - What the module mounts with, a Hash serialized as JSON.
 - `value:` (string) - The hidden input's initial value.
 - PART `island` - The island: the shell, the hidden input, the props, then the root the module mounts in
 - PART `island-shell` - The server-rendered content the island takes over

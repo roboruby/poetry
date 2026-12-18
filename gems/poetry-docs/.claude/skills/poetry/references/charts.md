@@ -9,13 +9,13 @@ chart type as its one positional argument.
 The bring-your-own-engine path: a themed mount and chart-spec JSON for a client library (Chart.js, etc.) to draw, instead of poetry's server-side SVG.
 
 Class: Poetry::Charts::AdapterChart::Component - BEM block `poetry-charts-adapter_chart`.
-- `axes:` () - The axis config ({ x:, y: } hashes), also spec-carried.
-- `config:` () - required - The series config - key => { label:, color: } - naming and coloring every series.
-- `data:` () - required - The rows to plot, serialized into the spec.
+- `axes:` (any) - The axis config ({ x:, y: } hashes), also spec-carried.
+- `config:` (any) - required - The series config - key => { label:, color: } - naming and coloring every series.
+- `data:` (any) - required - The rows to plot, serialized into the spec.
 - `engine:` (string) - required - The registered adapter's name; the controller hands it the mount and the spec.
 - `id:` (string) - Explicit DOM id token, stable across renders; otherwise the chart gets a unique per-render id.
 - `label:` (string) - Accessible name for the mount; defaults to one built from the type and engine.
-- `series:` () - required - The series list ({ data_key:, ... } hashes) - the closed spec's replacement for slots.
+- `series:` (any) - required - The series list ({ data_key:, ... } hashes) - the closed spec's replacement for slots.
 - `type:` (symbol) - one of area|bar|line|pie|radar|radial, required - The chart type carried in the spec (see Spec::TYPES).
 - PART `chart-adapter-mount` - The engine's drawing surface (role=img carrying the accessible label) - the registered adapter renders into it
 - PART `chart-spec` - The frozen chart-spec v1, served as JSON in an application/json script for the adapter to consume
@@ -36,14 +36,14 @@ Class: Poetry::Charts::AreaChart::Component - BEM block `poetry-charts-area_char
 - `animation_begin:` (integer) - default 0 - Pre-animation hold in milliseconds.
 - `animation_duration:` (integer) - default 1500 - Entrance/morph duration in milliseconds.
 - `animation_easing:` (symbol) - default "ease" - Animation easing keyword (see EASINGS).
-- `config:` () - required - The series config - key => { label:, color: } - naming and coloring every series.
-- `data:` () - required - The rows to plot: an array of hashes, one per x category.
+- `config:` (any) - required - The series config - key => { label:, color: } - naming and coloring every series.
+- `data:` (any) - required - The rows to plot: an array of hashes, one per x category.
 - `fit:` (boolean) - default false - Lays the chart out again in the browser at the size its frame measures, when it connects and on every resize, so tick text stays 12px at any width; the server's chart is the first paint and what a page without JavaScript shows. The frame keeps 16:9 with a 200px floor, and the chart's class: lands on the frame to size it. Tick formatters and value labels work; error bars, reference marks, the brush and zoom raise.
 - `height:` (integer) - default 360 - ViewBox height in pixels.
 - `id:` (string) - Explicit DOM id token, stable across renders; otherwise the chart gets a unique per-render id.
 - `label:` (string) - Accessible name for the chart SVG; defaults to one built from the configured series.
 - `live:` (boolean) - default false - Embeds the {spec, frame} payload so the client renderer can recompute geometry when data changes without a server round-trip.
-- `margin:` () - Plot margin overrides ({ top:, right:, bottom:, left: }), merged over the defaults.
+- `margin:` (any) - Plot margin overrides ({ top:, right:, bottom:, left: }), merged over the defaults.
 - `offset:` (symbol) - one of none|expand, default "none" - Stack baseline mode - :expand normalizes each stack to percentages.
 - `sync:` (string) - Sync-group id: charts given the same sync: show each other's active point.
 - `width:` (integer) - default 640 - ViewBox width in pixels; the rendered chart scales to its container.
@@ -99,14 +99,14 @@ Class: Poetry::Charts::BarChart::Component - BEM block `poetry-charts-bar_chart`
 - `animation_easing:` (symbol) - default "ease" - Animation easing keyword (see EASINGS).
 - `bar_category_gap:` (string) - default "10%" - Band trim on each side: a percent string of the band width, or a bare pixel number.
 - `bar_gap:` (integer) - default 4 - Pixels between side-by-side bars inside one category band.
-- `config:` () - required - The series config - key => { label:, color: } - naming and coloring every series.
-- `data:` () - required - The rows to plot: an array of hashes, one per category.
+- `config:` (any) - required - The series config - key => { label:, color: } - naming and coloring every series.
+- `data:` (any) - required - The rows to plot: an array of hashes, one per category.
 - `fit:` (boolean) - default false - Lays the chart out again in the browser at the size its frame measures, when it connects and on every resize, so tick text stays 12px at any width; the server's chart is the first paint and what a page without JavaScript shows. The frame keeps 16:9 with a 200px floor, and the chart's class: lands on the frame to size it. Tick formatters and value labels work; error bars, reference marks, the brush and zoom raise.
 - `height:` (integer) - default 360 - ViewBox height in pixels.
 - `id:` (string) - Explicit DOM id token, stable across renders; otherwise the chart gets a unique per-render id.
 - `label:` (string) - Accessible name for the chart SVG; defaults to one built from the configured series.
 - `live:` (boolean) - default false - Embeds the {spec, frame} payload so the client renderer can recompute geometry when data changes without a server round-trip.
-- `margin:` () - Plot margin overrides ({ top:, right:, bottom:, left: }), merged over the defaults.
+- `margin:` (any) - Plot margin overrides ({ top:, right:, bottom:, left: }), merged over the defaults.
 - `offset:` (symbol) - one of none|expand, default "none" - Stack baseline mode - :expand normalizes each stack to percentages.
 - `orientation:` (symbol) - one of vertical|horizontal, default "vertical" - :vertical = columns (the default); :horizontal = bars growing rightward - the category axis moves to the Y side (with_y_axis data_key:) and the numeric axis hides. The category strip widens to fit the longest label (up to 40% of the width; longer labels end in an ellipsis) unless margin: sets left: yourself.
 - `sync:` (string) - Sync-group id: charts given the same sync: show each other's active point.
@@ -161,12 +161,12 @@ Class: Poetry::Charts::ComposedChart::Component - BEM block `poetry-charts-compo
 - `animation_easing:` (symbol) - default "ease" - Animation easing keyword (see EASINGS).
 - `bar_category_gap:` (string) - default "10%" - Band trim on each side: a percent string of the band width, or a bare pixel number.
 - `bar_gap:` (integer) - default 4 - Pixels between side-by-side bars inside one category band.
-- `config:` () - required - The series config - key => { label:, color: } - naming and coloring every series.
-- `data:` () - required - The rows to plot: an array of hashes, one per x category.
+- `config:` (any) - required - The series config - key => { label:, color: } - naming and coloring every series.
+- `data:` (any) - required - The rows to plot: an array of hashes, one per x category.
 - `height:` (integer) - default 360 - ViewBox height in pixels.
 - `id:` (string) - Explicit DOM id token, stable across renders; otherwise the chart gets a unique per-render id.
 - `label:` (string) - Accessible name for the chart SVG; defaults to one built from the configured series.
-- `margin:` () - Plot margin overrides ({ top:, right:, bottom:, left: }), merged over the defaults.
+- `margin:` (any) - Plot margin overrides ({ top:, right:, bottom:, left: }), merged over the defaults.
 - `sync:` (string) - Sync-group id: charts given the same sync: show each other's active point.
 - `width:` (integer) - default 640 - ViewBox width in pixels; the rendered chart scales to its container.
 Slots: reference_lines (many; with_reference_line keywords: x:, y:, label:, stroke_dasharray: ONLY), reference_areas (many; with_reference_area keywords: x1:, x2:, y1:, y2:, label:, fill_opacity: ONLY), reference_dots (many; with_reference_dot keywords: x:, y:, r:, label: ONLY), areas (An area mark bound to data_key:; areas sharing a stack: id pile up (area stacks never join bar stacks).; many; with_area keywords: data_key:, stack:, curve:, fill_opacity:, gradient:, stroke_width: ONLY), bars (A bar mark bound to data_key:; radius: rounds corners; bars sharing a stack: id pile up within the bar marks.; many; with_bar keywords: data_key:, stack:, radius: ONLY), lines (A line mark bound to data_key:; dots: marks each point.; many; with_line keywords: data_key:, curve:, stroke_width:, dots:, dot_radius: ONLY), x_axis (with_x_axis keywords: data_key:, tick_formatter:, tick_margin: ONLY), y_axis (The value axis: tick_count: sets how many ticks show; tick_formatter: reshapes each label; tick_margin: pads it.; with_y_axis keywords: tick_count:, tick_formatter:, tick_margin: ONLY), grid (with_grid keywords: vertical:, horizontal: ONLY), legend, tooltip (The hover tooltip: indicator: (dot, line or dashed), hide_label:, hide_indicator:, cursor: (the hover rule or band, on by default) and follow_pointer: (true places the box beside the pointer as it moves; by default it sits beside the active category).).
@@ -203,7 +203,7 @@ Slots: reference_lines (many; with_reference_line keywords: x:, y:, label:, stro
 The frame every chart sits inside: it scopes the chart's id, sets each series' color from the config, and sizes the chart.
 
 Class: Poetry::Charts::Container::Component - BEM block `poetry-charts-container`.
-- `config:` () - required - The series config - key => { label:, color: } - driving the per-series color emission.
+- `config:` (any) - required - The series config - key => { label:, color: } - driving the per-series color emission.
 - `id:` (string) - Explicit DOM id token, stable across renders; otherwise the frame gets a unique per-render id.
 - PART `chart` - The chart frame (<div>) - the aspect-video chrome, the tooltip layer's positioning anchor, and the id scope the per-series colors are emitted for | states: data-chart (always - the chart instance id (explicit id: or unique per render); the scoped color emission keys off it) | vars: --color-* (per-series color, one entry per series key - the frame's <style> block emits them for [data-chart=<id>] in both themes)
 - RULE: Every chart lives inside poetry_container(config:) - the config maps series keys to labels/colors.
@@ -217,9 +217,9 @@ A chart legend: a centered row of swatch and label pairs, from the config's seri
 
 Class: Poetry::Charts::LegendContent::Component - BEM block `poetry-charts-legend_content`.
 - `align:` (symbol) - one of top|bottom, default "bottom", required - Which chart edge the legend sits on: :top pads below it, :bottom (the default) pads above. A style axis, not an option - options silently drop the dictionary's variant classes.
-- `config:` () - required - The series config - key => { label:, color: } - the default item source.
+- `config:` (any) - required - The series config - key => { label:, color: } - the default item source.
 - `hide_icon:` (boolean) - default false - Hides the color swatches, leaving labels only.
-- `items:` () - Explicit entries ([{ key:, name:, color: }]) overriding the config-derived list.
+- `items:` (any) - Explicit entries ([{ key:, name:, color: }]) overriding the config-derived list.
 - `toggle:` (boolean) - default false - Interactive legend: items render as buttons that toggle their series through the live controller (the host chart guards that live: is on).
 - PART `chart-legend-content` - The legend row (<div>) - centered swatch + label pairs
 - PART `chart-legend-item` - One legend entry (<div>; a <button> in toggle mode) | states: data-key (in toggle mode - the series key the button toggles); data-hidden (in toggle mode - the item's series is toggled off (the live controller stamps it at runtime; the item dims))
@@ -236,14 +236,14 @@ Class: Poetry::Charts::LineChart::Component - BEM block `poetry-charts-line_char
 - `animation_begin:` (integer) - default 0 - Pre-animation hold in milliseconds.
 - `animation_duration:` (integer) - default 1500 - Entrance/morph duration in milliseconds.
 - `animation_easing:` (symbol) - default "ease" - Animation easing keyword (see EASINGS).
-- `config:` () - required - The series config - key => { label:, color: } - naming and coloring every series.
-- `data:` () - required - The rows to plot: an array of hashes, one per x category.
+- `config:` (any) - required - The series config - key => { label:, color: } - naming and coloring every series.
+- `data:` (any) - required - The rows to plot: an array of hashes, one per x category.
 - `fit:` (boolean) - default false - Lays the chart out again in the browser at the size its frame measures, when it connects and on every resize, so tick text stays 12px at any width; the server's chart is the first paint and what a page without JavaScript shows. The frame keeps 16:9 with a 200px floor, and the chart's class: lands on the frame to size it. Tick formatters and value labels work; error bars, reference marks, the brush and zoom raise.
 - `height:` (integer) - default 360 - ViewBox height in pixels.
 - `id:` (string) - Explicit DOM id token, stable across renders; otherwise the chart gets a unique per-render id.
 - `label:` (string) - Accessible name for the chart SVG; defaults to one built from the configured series.
 - `live:` (boolean) - default false - Embeds the {spec, frame} payload so the client renderer can recompute geometry when data changes without a server round-trip.
-- `margin:` () - Plot margin overrides ({ top:, right:, bottom:, left: }), merged over the defaults.
+- `margin:` (any) - Plot margin overrides ({ top:, right:, bottom:, left: }), merged over the defaults.
 - `sync:` (string) - Sync-group id: charts given the same sync: show each other's active point.
 - `width:` (integer) - default 640 - ViewBox width in pixels; the rendered chart scales to its container.
 - `zoom:` (boolean) - default false - Drag-to-zoom on the plot, with zoom in, zoom out and show-everything buttons in its corner for a click or a key; slices the data client-side, so it needs live: true.
@@ -299,12 +299,12 @@ Class: Poetry::Charts::PieChart::Component - BEM block `poetry-charts-pie_chart`
 - `animation_begin:` (integer) - default 400 - Pre-animation hold in milliseconds.
 - `animation_duration:` (integer) - default 1500 - Entrance/morph duration in milliseconds.
 - `animation_easing:` (symbol) - default "ease" - Animation easing keyword (see EASINGS).
-- `config:` () - required - The series config - name => { label:, color: } - naming and coloring the slices.
-- `data:` () - Default rows for pies that don't bring their own data: - one hash per slice.
+- `config:` (any) - required - The series config - name => { label:, color: } - naming and coloring the slices.
+- `data:` (any) - Default rows for pies that don't bring their own data: - one hash per slice.
 - `height:` (integer) - default 250 - ViewBox height in pixels.
 - `id:` (string) - Explicit DOM id token, stable across renders; otherwise the chart gets a unique per-render id.
 - `label:` (string) - Accessible name for the chart SVG; defaults to one built from the configured series.
-- `margin:` () - Margin overrides ({ top:, right:, bottom:, left: }), merged over the slim polar default.
+- `margin:` (any) - Margin overrides ({ top:, right:, bottom:, left: }), merged over the slim polar default.
 - `sync:` (string) - Sync-group id: charts given the same sync: show each other's active point.
 - `width:` (integer) - default 250 - ViewBox width in pixels; the rendered chart scales to its container.
 Slots: pies (One ring of slices reading data_key: values and name_key: slice names. inner_radius: makes the donut; padding_angle: spaces the slices; active_index: pops one out by active_grow: pixels.; many; with_pie keywords: data_key:, data:, name_key:, inner_radius:, outer_radius:, padding_angle:, stroke_width:, color_key:, labels:, label_key:, active_index:, active_grow: ONLY), center_label (The donut-hole text: a title line plus an optional subtitle.; with_center_label keywords: title:, subtitle: ONLY), legend (The legend row: align:, items:, and hide_icon:.), tooltip (The hover tooltip; the slice name carries the label, so hide_label defaults on.).
@@ -335,13 +335,13 @@ Class: Poetry::Charts::RadarChart::Component - BEM block `poetry-charts-radar_ch
 - `animation_begin:` (integer) - default 0 - Pre-animation hold in milliseconds.
 - `animation_duration:` (integer) - default 1500 - Entrance/morph duration in milliseconds.
 - `animation_easing:` (symbol) - default "ease" - Animation easing keyword (see EASINGS).
-- `config:` () - required - The series config - key => { label:, color: } - naming and coloring every series.
-- `data:` () - required - The rows to plot: an array of hashes, one per category.
+- `config:` (any) - required - The series config - key => { label:, color: } - naming and coloring every series.
+- `data:` (any) - required - The rows to plot: an array of hashes, one per category.
 - `height:` (integer) - default 250 - ViewBox height in pixels.
 - `id:` (string) - Explicit DOM id token, stable across renders; otherwise the chart gets a unique per-render id.
 - `label:` (string) - Accessible name for the chart SVG; defaults to one built from the configured series.
-- `margin:` () - Margin overrides ({ top:, right:, bottom:, left: }), merged over the slim polar default.
-- `outer_radius:` () - default "80%" - The rim radius: a percent string of the max radius, or pixels.
+- `margin:` (any) - Margin overrides ({ top:, right:, bottom:, left: }), merged over the slim polar default.
+- `outer_radius:` (any) - default "80%" - The rim radius: a percent string of the max radius, or pixels.
 - `sync:` (string) - Sync-group id: charts given the same sync: show each other's active point.
 - `width:` (integer) - default 250 - ViewBox width in pixels; the rendered chart scales to its container.
 Slots: radars (A radar series bound to data_key:. fill_opacity: 0 with stroke_width: 2 draws lines only; dots: marks every vertex.; many; with_radar keywords: data_key:, fill_opacity:, stroke_width:, dots:, dot_radius: ONLY), angle_axis (The category labels around the rim: data_key: names the field; tick_formatter: reshapes each label.; with_angle_axis keywords: data_key:, tick_formatter: ONLY), grid (The polar grid: type: :circle swaps polygons for circles; radial_lines: false drops the spokes; fill: tints every ring with a series color at opacity:.; with_grid keywords: type:, radial_lines:, fill:, opacity: ONLY), legend (The legend row: align:, items:, and hide_icon:.), tooltip (The hover tooltip - multi-series rows under the category label.).
@@ -376,17 +376,17 @@ Class: Poetry::Charts::RadialBarChart::Component - BEM block `poetry-charts-radi
 - `animation_begin:` (integer) - default 0 - Pre-animation hold in milliseconds.
 - `animation_duration:` (integer) - default 1500 - Entrance/morph duration in milliseconds.
 - `animation_easing:` (symbol) - default "ease" - Animation easing keyword (see EASINGS).
-- `config:` () - required - The series config - name => { label:, color: } - naming and coloring the rings.
-- `data:` () - required - The rows to plot: an array of hashes, one ring per row.
+- `config:` (any) - required - The series config - name => { label:, color: } - naming and coloring the rings.
+- `data:` (any) - required - The rows to plot: an array of hashes, one ring per row.
 - `end_angle:` (integer) - default 360 - Where the sweep ends - 180 makes a half gauge.
 - `height:` (integer) - default 250 - ViewBox height in pixels.
 - `id:` (string) - Explicit DOM id token, stable across renders; otherwise the chart gets a unique per-render id.
-- `inner_radius:` () - default "20%" - The innermost ring edge: a percent string of the max radius, or pixels.
+- `inner_radius:` (any) - default "20%" - The innermost ring edge: a percent string of the max radius, or pixels.
 - `label:` (string) - Accessible name for the chart SVG; defaults to one built from the configured series.
-- `margin:` () - Margin overrides ({ top:, right:, bottom:, left: }), merged over the slim polar default.
-- `max_value:` () - The angle-axis maximum: nil = the largest single value, so the largest ring closes the full sweep EXACTLY (nicing it would leave a notch); stacked gauges pass the stack total when the segments should fill the span. A value over it stops at the end of the span (a half gauge never draws a whole ring).
+- `margin:` (any) - Margin overrides ({ top:, right:, bottom:, left: }), merged over the slim polar default.
+- `max_value:` (any) - The angle-axis maximum: nil = the largest single value, so the largest ring closes the full sweep EXACTLY (nicing it would leave a notch); stacked gauges pass the stack total when the segments should fill the span. A value over it stops at the end of the span (a half gauge never draws a whole ring).
 - `name_key:` (string) - default "name" - The row key naming each ring.
-- `outer_radius:` () - default "80%" - The outermost ring edge: a percent string of the max radius, or pixels.
+- `outer_radius:` (any) - default "80%" - The outermost ring edge: a percent string of the max radius, or pixels.
 - `start_angle:` (integer) - default 0 - Where the sweep starts, in degrees.
 - `sync:` (string) - Sync-group id: charts given the same sync: show each other's active point.
 - `width:` (integer) - default 250 - ViewBox width in pixels; the rendered chart scales to its container.
@@ -420,12 +420,12 @@ Class: Poetry::Charts::ScatterChart::Component - BEM block `poetry-charts-scatte
 - `animation_begin:` (integer) - default 0 - Pre-animation hold in milliseconds.
 - `animation_duration:` (integer) - default 400 - Entrance/morph duration in milliseconds.
 - `animation_easing:` (symbol) - default "linear" - Animation easing keyword (see EASINGS).
-- `config:` () - required - The series config - key => { label:, color: } - naming and coloring every series.
-- `data:` () - Default rows for series that don't bring their own data: - one hash per point.
+- `config:` (any) - required - The series config - key => { label:, color: } - naming and coloring every series.
+- `data:` (any) - Default rows for series that don't bring their own data: - one hash per point.
 - `height:` (integer) - default 360 - ViewBox height in pixels.
 - `id:` (string) - Explicit DOM id token, stable across renders; otherwise the chart gets a unique per-render id.
 - `label:` (string) - Accessible name for the chart SVG; defaults to one built from the configured series.
-- `margin:` () - Plot margin overrides ({ top:, right:, bottom:, left: }), merged over the defaults.
+- `margin:` (any) - Plot margin overrides ({ top:, right:, bottom:, left: }), merged over the defaults.
 - `sync:` (string) - Sync-group id: charts given the same sync: show each other's active point.
 - `width:` (integer) - default 640 - ViewBox width in pixels; the rendered chart scales to its container.
 Slots: reference_lines (many; with_reference_line keywords: x:, y:, label:, stroke_dasharray: ONLY), reference_areas (many; with_reference_area keywords: x1:, x2:, y1:, y2:, label:, fill_opacity: ONLY), reference_dots (many; with_reference_dot keywords: x:, y:, r:, label: ONLY), scatters (A point series colored by key:. data: gives it its own rows; error_key: adds error whiskers.; many; with_scatter keywords: key:, data:, error_key:, error_width: ONLY), x_axis (Required. The numeric x axis: data_key: names the row key to plot; name: labels its tooltip row. A scatter chart without both axes raises ArgumentError.; with_x_axis keywords: data_key:, tick_count:, tick_margin:, name: ONLY), y_axis (Required. The numeric y axis: data_key: names the row key to plot; name: labels its tooltip row. A scatter chart without both axes raises ArgumentError.; with_y_axis keywords: data_key:, tick_count:, tick_margin:, name: ONLY), z_axis (A third dimension sizing the markers: range: is marker AREA in px2 mapped linearly from the data_key: values.; with_z_axis keywords: data_key:, range: ONLY), grid (The gridlines: both directions by default.; with_grid keywords: vertical:, horizontal: ONLY), legend (The legend row: align:, items:, and hide_icon:.), tooltip (The hover tooltip - per-point x/y(/z) rows under the series name.).
@@ -454,11 +454,11 @@ Slots: reference_lines (many; with_reference_line keywords: x:, y:, label:, stro
 A chart tooltip's box: an optional label, then one row per series with its swatch, name and value.
 
 Class: Poetry::Charts::TooltipContent::Component - BEM block `poetry-charts-tooltip_content`.
-- `config:` () - required - The series config - key => { label:, color: } - resolving row names and colors.
+- `config:` (any) - required - The series config - key => { label:, color: } - resolving row names and colors.
 - `hide_indicator:` (boolean) - default false - Hides the row swatches.
 - `hide_label:` (boolean) - default false - Hides the category label.
 - `indicator:` (symbol) - one of dot|line|dashed, default "dot" - The row swatch shape.
-- `items:` () - required - The rows: [{ key:, name:, value:, color: }] hashes, one per series.
+- `items:` (any) - required - The rows: [{ key:, name:, value:, color: }] hashes, one per series.
 - `label:` (string) - The category label above the rows, resolved through the config.
 - PART `chart-tooltip-content` - The tooltip box (<div>) - the styled chrome the chart's tooltip controller positions and text-swaps
 - PART `chart-tooltip-label` - The category label (<div>) - above the rows, or nested inside the single row for line/dashed indicators
@@ -475,10 +475,10 @@ Class: Poetry::Charts::TooltipContent::Component - BEM block `poetry-charts-tool
 The hidden tooltip box a chart renders for with_tooltip, which the tooltip controller places and fills; charts render it, views never compose it.
 
 Class: Poetry::Charts::TooltipLayer::Component - BEM block `poetry-charts-tooltip_layer`.
-- `config:` () - required - The series config - key => { label:, color: } - resolving row names and colors.
+- `config:` (any) - required - The series config - key => { label:, color: } - resolving row names and colors.
 - `hide_indicator:` (boolean) - default false - Hides the row swatches.
 - `hide_label:` (boolean) - default false - Hides the category label.
 - `indicator:` (symbol) - default "dot" - The row swatch shape.
-- `series_keys:` () - required - The series keys to pre-render rows for.
+- `series_keys:` (any) - required - The series keys to pre-render rows for.
 - WIRING root: `poetry--charts--tooltip` targets tooltip
 
