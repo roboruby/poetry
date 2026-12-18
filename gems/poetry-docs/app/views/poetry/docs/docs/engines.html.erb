@@ -290,9 +290,10 @@
           gem's.
         </li>
         <li>
-          <strong><code>rails g poetry:skill</code></strong> writes a
-          <code>references/app.md</code> with the same contract format and
-          adds it to the skill's menu.
+          <strong><code>rails g poetry:skill</code></strong> writes
+          <code>references/app.md</code>, an index of your components, and a
+          file for each under <code>references/app/</code> in the same
+          contract format, and adds them to the skill's menu.
         </li>
         <li>
           <strong>The MCP server</strong> runs without booting the app, so
@@ -300,7 +301,8 @@
           writes the app's components to <code>config/component_registry.yml</code>,
           the same path a gem's registry lives at; commit it and the server
           describes, checks and composes them with full contracts, and the
-          runtime skill carries the same <code>references/app.md</code>.
+          runtime skill carries the same <code>references/app.md</code> and
+          the files it names.
           Without the file, the check tool still knows the declared helper
           names by parsing the component sources; once the file exists it
           is the truth and the sources are not read. It is a build

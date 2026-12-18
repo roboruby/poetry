@@ -201,6 +201,40 @@ class AgentSurfaceTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
+  # The archive is how the usage skill reaches an agent with no Rails app:
+  # every file of the catalog is a member, each under the folder its index
+  # names, and with the bytes the catalog holds.
+  test "the usage skill's archive holds every file of the catalog, a component's under its family's folder" do
+    get "/agent-skills/poetry.tar.gz"
+    files = Poetry::Docs::SkillCatalog.sets.fetch("poetry")
+    members = {}
+    Zlib::GzipReader.wrap(StringIO.new(response.body)) do |gz|
+      Gem::Package::TarReader.new(gz) { |tar| tar.each { |entry| members[entry.full_name] = entry.read.to_s.force_encoding("UTF-8") } }
+    end
+
+    assert_equal files.keys.sort, members.keys.sort
+    assert_equal files.fetch("references/forms/button.md"), members.fetch("references/forms/button.md")
+    assert_equal files.fetch("references/blocks/pricing.md"), members.fetch("references/blocks/pricing.md")
+    assert_equal files.fetch("references/forms.md"), members.fetch("references/forms.md")
+    assert_operator members.size, :>, 100
+  end
+
+  # The page names a family's index and its folder with a count, never
+  # each of the folder's files: the usage skill has one for each component.
+  test "the human catalog page lists the usage skill's files by folder" do
+    get "/agent-skills"
+    files = Poetry::Docs::SkillCatalog.sets.fetch("poetry")
+    forms = files.keys.count { |path| path.start_with?("references/forms/") }
+
+    assert_response :success
+    assert_includes response.body, "references/forms/ · #{forms} files"
+    assert_includes response.body, "references/forms.md"
+    assert_includes response.body, "references/deciding.md"
+    refute_includes response.body, "references/forms/button.md"
+    assert_equal 1, response.body.scan("A folder holds one file for each component of a family").size,
+                 "only the skill that has folders explains them"
+  end
+
   test "the agent-skills path still serves individual skill files" do
     get "/.well-known/agent-skills/poetry-docs-site/SKILL.md"
 

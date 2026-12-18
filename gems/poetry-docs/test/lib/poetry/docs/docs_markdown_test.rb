@@ -99,12 +99,27 @@ class DocsMarkdownTest < ActiveSupport::TestCase
     assert_match(/`npx shadcn@latest add @poetry\/agent-embed`\)\. Files: `[^`]+`\.\n/, page)
   end
 
-  test "the skills guide lists each skill's files in order, and its install command" do
+  test "the skills guide lists each skill's files by folder, and its install command" do
     page = Markdown.agent_skills(listed("docs", "agent-skills"), base_url: "https://d.test")
-    files = Poetry::Docs::SkillCatalog.sets.fetch("poetry").keys
+    sets = Poetry::Docs::SkillCatalog.sets
+    forms = sets.fetch("poetry").keys.count { |file| file.start_with?("references/forms/") }
 
-    assert_includes page, "Files: #{files.sort.map { |file| "`#{file}`" }.join(", ")}.\n"
+    assert_includes page, "Files: `SKILL.md`, `references/blocks.md`, `references/blocks/` ("
+    assert_includes page, ", `references/forms.md`, `references/forms/` (#{forms} files), "
+    assert_includes page, "is the index.\n\nInstall: `npx skills add https://d.test/agent-skills --skill poetry` "
+    refute_includes page, "references/forms/button.md"
+    assert_includes page, "Files: #{sets.fetch("poetry-design").keys.sort.map { |file| "`#{file}`" }.join(", ")}.\n\nInstall:"
     assert_includes page, "Dependency-free: `mkdir -p ~/.claude/skills/poetry && curl -fsSL https://d.test/agent-skills/poetry.tar.gz"
+  end
+
+  test "a skill's files are one sentence, and a folder is explained only where one is listed" do
+    cut = { "references/forms/input.md" => "", "SKILL.md" => "", "references/forms.md" => "", "references/forms/button.md" => "",
+            "references/blocks.md" => "", "references/blocks/pricing.md" => "" }
+
+    assert_equal "Files: `SKILL.md`, `references/blocks.md`, `references/blocks/` (1 file), `references/forms.md`, " \
+                 "`references/forms/` (2 files). A folder holds one file for each component of a family, or for " \
+                 "each block; the file of its name beside it is the index.", Markdown.skill_files(cut)
+    assert_equal "Files: `SKILL.md`, `references/a.md`.", Markdown.skill_files({ "references/a.md" => "", "SKILL.md" => "" })
   end
 
   test "a lone SKILL.md installs by curl, and a skill with references by curl into tar" do

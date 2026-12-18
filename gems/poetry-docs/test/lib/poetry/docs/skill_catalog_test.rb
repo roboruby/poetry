@@ -50,6 +50,40 @@ class SkillCatalogTest < ActiveSupport::TestCase
     assert_equal components + Poetry::Ui.registry.blocks.size + 1 + indexes.size + 2, files.size
   end
 
+  # The page lists a skill's files by folder: a file by its path, and
+  # after an index the folder it names with the count of its files.
+  test "a listing names each file, and after an index its folder with the count of its files" do
+    files = { "references/forms/input.md" => "", "references/forms.md" => "", "SKILL.md" => "",
+              "references/forms/button.md" => "", "references/deciding.md" => "", "references/blocks.md" => "",
+              "references/blocks/pricing.md" => "", "references/loose/alone.md" => "" }
+
+    assert_equal [ [ "SKILL.md", nil ], [ "references/blocks.md", nil ], [ "references/blocks/", 1 ],
+                   [ "references/deciding.md", nil ], [ "references/forms.md", nil ], [ "references/forms/", 2 ],
+                   [ "references/loose/alone.md", nil ] ], Catalog.listing(files)
+    assert_equal [ [ "SKILL.md", nil ] ], Catalog.listing({ "SKILL.md" => "" })
+    assert_empty Catalog.listing({})
+  end
+
+  test "a count of files is said in words" do
+    assert_equal [ "0 files", "1 file", "2 files", "32 files" ], [ 0, 1, 2, 32 ].map { |count| Catalog.files_in_words(count) }
+  end
+
+  # The usage skill would be a wall of names: its listing is the files
+  # outside a family's folder, and a folder for each index.
+  test "the usage skill's listing is its indexes and their folders, and no file inside one" do
+    files = Catalog.sets.fetch("poetry")
+    listing = Catalog.listing(files)
+    folders = listing.select { |_path, count| count }
+
+    assert_equal files.keys.grep(%r{\Areferences/[a-z_]+\.md\z}).size - 1, folders.size, "every index but deciding.md"
+    assert_equal files.size, listing.count { |_path, count| count.nil? } + folders.sum { |_path, count| count }
+    assert_includes listing, [ "references/forms/", files.keys.count { |path| path.start_with?("references/forms/") } ]
+    assert(listing.none? { |path, _count| path.match?(%r{\Areferences/[a-z_]+/.}) }, "no file of a folder is listed")
+    Catalog.sets.except("poetry").each do |name, others|
+      assert_equal others.keys.sort.map { |path| [ path, nil ] }, Catalog.listing(others), name
+    end
+  end
+
   # A tar header holds a name of 100 characters, and a discovery client
   # writes each path under a folder of its own.
   test "no file of a skill has a path a tar header cannot hold" do

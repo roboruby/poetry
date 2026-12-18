@@ -577,7 +577,7 @@ module Poetry
 
               #{SkillCatalog.description(files)}
 
-              Files: #{files.keys.sort.map { |file| "`#{file}`" }.join(", ")}.
+              #{skill_files(files)}
 
               Install: `npx skills add #{base_url}/agent-skills --skill #{name}` (add `-a <agent>` to target one of 70+ agents, `-g` for a global install). Dependency-free: `#{curl_command(name, files, base_url)}`.
             SKILL
@@ -588,6 +588,18 @@ module Poetry
             The discovery index at [/.well-known/agent-skills/index.json](/.well-known/agent-skills/index.json) (agentskills.io discovery schema 0.2.0) lists every skill with a payload url and a `sha256:` digest a conformant installer verifies before writing anything. In a Rails app with Poetry, `bin/rails g poetry:skill` installs the poetry, poetry-design, and poetry-component skills without touching the network. In Claude Code with no app yet, the repository is a plugin marketplace carrying the same skills: `/plugin install poetry --marketplace roboruby/poetry` (before 2.1.275: `/plugin marketplace add roboruby/poetry`, then `/plugin install poetry@poetry`).
           MD
           ([ intro ] + sections).join("\n\n") + "\n"
+        end
+
+        # A skill's files in a sentence: each by its path, and a folder an
+        # index names by the count of its files, with what a folder is
+        # when one is listed.
+        def skill_files(files)
+          listing = SkillCatalog.listing(files)
+          listed = listing.map do |file, count|
+            count ? "`#{file}` (#{SkillCatalog.files_in_words(count)})" : "`#{file}`"
+          end
+          folders = listing.any? { |_file, count| count } ? " A folder holds one file for each component of a family, or for each block; the file of its name beside it is the index." : ""
+          "Files: #{listed.join(", ")}.#{folders}"
         end
 
         # The dependency-free install one-liner: curl for a lone SKILL.md,

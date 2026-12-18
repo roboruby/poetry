@@ -226,7 +226,7 @@
         <li>A word nothing holds is read as the name nearest it, and the answer says so: <code>"buton" was read as "button".</code></li>
         <li>The list holds ten results unless <code>--limit</code> says otherwise. A list that was cut says how many there were, with the line that prints them all.</li>
         <li><code>--kind</code> lists one kind alone: <code>component</code>, <code>block</code>, <code>recipe</code>, <code>guide</code> or <code>icon</code>.</li>
-        <li>A result for the written guidance says how long the file is. A family's file holds every component of the family in full; <code>show</code> prints one.</li>
+        <li>A result for the written guidance says how long the file is. The usage skill's file for one component or one block is not a result: the component or the block is, and <code>show</code> prints it.</li>
         <li>For a whole task, <code>bin/poetry start</code> is the first move. A search of four words or more names it.</li>
       </ul>
       <p>
@@ -397,7 +397,7 @@
         <li><strong>registry</strong> and <strong>controllers</strong>: the files you commit for your own components and Stimulus controllers name what the app's files declare. Names are compared; <code>bin/rails poetry:verify</code> compares the contracts, which needs the app booted.</li>
         <li><strong>mcp</strong>: the MCP server starts, the way an editor starts it, and lists its tools.</li>
         <li><strong>hook</strong>: the check hook is the script this version writes, and each editor's registration names its editor and has the check at the agent's finish. A script that is not this version's is one of two things, and the line says which: an earlier version's, not edited since, which the fix replaces without a question, or one edited in the app, which the fix asks about before it overwrites it (<code>bin/poetry editor --force</code> replaces it). Where an editor registers the hook, the bundle has to hold poetry-agent: the hook runs <code>bin/poetry check</code>, which comes with that gem, and without it nothing is checked.</li>
-        <li><strong>agents</strong> and <strong>skills</strong>: the section in AGENTS.md and the skill files are the ones this version writes.</li>
+        <li><strong>agents</strong> and <strong>skills</strong>: the section in AGENTS.md and the skill files are the ones this version writes, and the usage skill holds no file an earlier version left in a family's folder.</li>
         <li><strong>csp</strong>: a Content Security Policy, where the app sends one, allows style attributes (<%= link_to "why", installation_path(anchor: "content-security-policy") %>).</li>
         <li><strong>morphing</strong>: an app that uses optimistic forms has a layout that turns morphing refreshes on.</li>
         <li><strong>apps</strong>: an app that serves an <%= link_to "MCP App", mcp_apps_path(anchor: "assets") %> from its own assets answers <code>/assets/*</code> with CORS headers, which a host's sandbox needs to load the app's scripts. It reads <code>config/</code> alone, so it warns and never fails: headers a proxy adds are not seen.</li>

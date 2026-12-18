@@ -146,11 +146,12 @@ module Poetry
 
       # The human half of the skills surface: cards projected from the same
       # SkillCatalog the discovery index serves, with install commands built
-      # on the live origin.
+      # on the live origin. A skill's files are listed by folder: the usage
+      # skill has a file for each component and block.
       def agent_skills
         @skills = SkillCatalog.sets.map do |name, files|
           { name: name, description: SkillCatalog.description(files),
-            files: files.keys.sort, single: SkillCatalog.single_file?(files),
+            files: SkillCatalog.listing(files), single: SkillCatalog.single_file?(files),
             payload_path: SkillCatalog.payload_path(name, files) }
         end
       end

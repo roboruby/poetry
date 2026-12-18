@@ -44,10 +44,17 @@
       <%= poetry_code_block(code: curl, language: "plaintext", label: "Install (dependency-free)") %>
       <div class="flex flex-wrap items-center gap-2">
         <span class="text-sm text-muted-foreground">Files:</span>
-        <% skill[:files].each do |file| %>
-          <%= poetry_badge(variant: :outline) { file } %>
+        <% skill[:files].each do |file, count| %>
+          <%= poetry_badge(variant: :outline) { count ? "#{file} · #{Poetry::Docs::SkillCatalog.files_in_words(count)}" : file } %>
         <% end %>
       </div>
+      <% if skill[:files].any? { |_file, count| count } %>
+        <p class="max-w-2xl text-sm text-muted-foreground">
+          A folder holds one file for each component of a family, or for each
+          block. The file of the folder's name beside it is the index: one
+          line for each file in the folder.
+        </p>
+      <% end %>
     </section>
   <% end %>
 

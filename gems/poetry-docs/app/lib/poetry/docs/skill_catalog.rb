@@ -49,6 +49,28 @@ module Poetry
         frontmatter[/^description:[ ]*(.+)$/, 1].to_s.strip
       end
 
+      # A skill's files as the catalog page lists them: each file by its
+      # path, and after an index the folder it names with how many files
+      # are in it (references/forms.md, then references/forms/ and its
+      # count). The usage skill is a file for each component and block,
+      # and a page that named each would be a wall of them.
+      #
+      # @param files [Hash{String => String}] relative path => content
+      # @return [Array<Array(String, Integer)>] each path in order with
+      #   nil, or a folder with the count of its files
+      def self.listing(files)
+        folders = files.keys.group_by { |path| "#{File.dirname(path)}.md" }.slice(*files.keys)
+        (files.keys - folders.values.flatten).sort.flat_map do |path|
+          inside = folders[path]
+          inside ? [ [ path, nil ], [ "#{path.delete_suffix(".md")}/", inside.size ] ] : [ [ path, nil ] ]
+        end
+      end
+
+      # A count of files in words: "1 file", "24 files".
+      def self.files_in_words(count)
+        "#{count} #{count == 1 ? "file" : "files"}"
+      end
+
       def self.design_skill_files
         gem_template_files("poetry-design")
       end

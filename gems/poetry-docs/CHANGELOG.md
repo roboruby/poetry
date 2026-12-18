@@ -8,6 +8,7 @@
 - The command-line guide lists the doctor's `apps` check, and the MCP Apps guide says what a host shows when the assets answer without CORS headers.
 - The command-line and editors guides say that the check hook needs poetry-agent in the bundle and what the hook and `bin/poetry doctor` say without it, and the installation guide says which commands keep the comments in `config/poetry_components.yml`.
 - The Command Line, Editors and Installation pages say what happens to the check hook's script after a gem update: one an earlier version wrote, not edited since, is replaced without a question, one edited in the app is asked about or refused, and `bin/poetry doctor` says which of the two an app holds. The Command Line page says that a dry run with `--force` names the files it would overwrite as written.
+- The usage skill the docs serve is cut by component and by block, as poetry-core now writes it: 155 files where there were 14, in the committed copy (`.claude/skills/poetry`), the plugin, the archive at `/agent-skills/poetry.tar.gz` and the discovery index's digest. The Agent Skills page and its markdown mirror list a skill's files by folder (`references/forms.md`, then `references/forms/` with the count of its files) and say what a folder is, where they would have named each of the 155. The Command Line page says that the search passes over a component's own file and that the doctor's `skills` check names a file left behind; the engines guide says an app's components get an index and a file each.
 
 ### Fixed
 
