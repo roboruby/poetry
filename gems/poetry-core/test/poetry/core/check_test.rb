@@ -2247,7 +2247,8 @@ module Poetry
 
       # An island built directly, as a port's component builds it, is held
       # to the same pin as the helper's: in a template, with the class
-      # written either way, and only for a literal import.
+      # written either way, and only for a literal import given as import:
+      # among the call's own keywords.
       def test_an_island_built_in_a_template_warns_when_the_importmap_does_not_pin_its_module
         source = <<~ERB
           <%= render Poetry::Island::Island::Component.new(import: "community/islands/weather") do %>shell<% end %>
@@ -2258,23 +2259,35 @@ module Poetry
           <%= render Poetry::Island::Island::Component.new(mode: :flow, "import" => "acme/editor") %>
           <%= poetry_island(import: "") { "shell" } %>
           <%= render ::Poetry::Island::Island::Component.new(import: "@acme/scene") %>
+          <%= render Poetry::Island::Island::Component.new %>
+          <%= render Poetry::Island::Island::Component.new(island_options) %>
+          <%= render Poetry::Island::Island::Component.new(mode: :flow) %>
+          <%= render Poetry::Island::Island::Component.new(class: "h-40", import: "islands/map") %>
+          <%= render Poetry::Island::Island::Component.new(**island_options, import: "islands/map") %>
+          <%= render Poetry::Island::Island::Component.new(data: { import: "acme/inner" }, import: "islands/map") %>
+          <%= render Poetry::Island::Island::Component.new(shell(import: "acme/inner"), import: "islands/map") %>
+          <%= render Poetry::Island::Island::Component.new(places, import: "acme/places") %>
+          <%= Poetry::Island::Island::Component.defaults(import: "acme/scene") %>
+          <%= render Poetry::Island::Island::Component.new(data: { import: "acme/inner" }) %>
         ERB
         unpinned = Check.lint(source, catalog: ISLAND_CATALOG, importmap_pins: %w[application islands])
 
-        assert_equal([["island-import-unpinned", 1], ["island-import-unpinned", 8]],
+        assert_equal([["island-import-unpinned", 1], ["island-import-unpinned", 8], ["island-import-unpinned", 16]],
                      unpinned.map { |f| [f.rule, f.line] })
         helper = Check.lint(%(<%= poetry_island(import: "community/islands/weather") { "shell" } %>),
                             catalog: ISLAND_CATALOG, importmap_pins: %w[islands]).first
 
         assert_equal helper.message, unpinned.first.message, "the same message as the helper's"
         assert_equal :warning, unpinned.first.severity
-        assert_empty Check.lint(source, catalog: ISLAND_CATALOG, importmap_pins: %w[islands community @acme/scene])
+        assert_empty Check.lint(source, catalog: ISLAND_CATALOG,
+                                        importmap_pins: %w[islands community @acme/scene acme/places])
         assert_empty Check.lint(source, catalog: ISLAND_CATALOG), "no importmap known: the pin rule stands down"
       end
 
       # A component's Ruby builds its island with the import in a
       # constant (a port's MODULE): the runner reads the constant the file
-      # assigns, against the importmap of the app the file sits in.
+      # assigns, against the importmap of the app the file sits in, and
+      # reports it beside the findings of the other Ruby rules.
       def test_an_island_built_in_a_components_ruby_warns_when_the_importmap_does_not_pin_its_module
         Dir.mktmpdir("check-island") do |root|
           FileUtils.mkdir_p(File.join(root, "config"))
@@ -2296,6 +2309,7 @@ module Poetry
               def unknown = Poetry::Island::Island::Component.new(import: ELSEWHERE)
               def sized = Poetry::Island::Island::Component.new(import: SIZE)
               def self.build = new(import: "community/islands/weather")
+              def self.hosts = Poetry::Core::HostComponents.discover(root: ".")
             end
           RUBY
           unpinned = lambda do |runner, **root|
@@ -2305,6 +2319,8 @@ module Poetry
           found = unpinned.call(runner, root: root)
 
           assert_equal([[ruby, 6]], found.map { |finding| [finding.file, finding.line] })
+          assert_equal([["internal-constant", 14], ["island-import-unpinned", 6]],
+                       Check::Runner.new(INTERNALS_CATALOG).run([ruby], root: root).map { |f| [f.rule, f.line] })
           assert_includes found.first.message, %(loads "community/islands/weather" through the importmap)
           assert_empty unpinned.call(runner), "no app root, no importmap: the rule stands down"
 

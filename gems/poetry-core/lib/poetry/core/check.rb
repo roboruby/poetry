@@ -2327,7 +2327,7 @@ module Poetry
 
           strings = assigned_strings(tree)
           islands(tree).filter_map do |call|
-            self.class.finding(import_of(call, strings), pins, base_line + call.location.start_line - 1)
+            self.class.finding(import_of(call, strings), pins, base_line + call.start_line - 1)
           end
         end
 
@@ -2348,14 +2348,24 @@ module Poetry
         # The import: keyword's value, a literal string or a constant the
         # source assigns one; nil for anything else.
         def import_of(call, strings)
-          hash = call.arguments&.arguments&.find { |argument| argument.is_a?(Prism::KeywordHashNode) }
-          pair = hash&.elements&.find do |element|
-            element.is_a?(Prism::AssocNode) && element.key.is_a?(Prism::SymbolNode) && element.key.unescaped == "import"
-          end
-          value = pair&.value
+          value = import_value(call)
           return value.unescaped if value.is_a?(Prism::StringNode)
 
           strings[value.name] if value.is_a?(Prism::ConstantReadNode)
+        end
+
+        # The node given as import:, or nil. A call's keywords are its last
+        # argument; a **splat among them is passed over.
+        def import_value(call)
+          return unless call.arguments
+
+          keywords = call.arguments.arguments.last
+          return unless keywords.is_a?(Prism::KeywordHashNode)
+
+          pair = keywords.elements.find do |element|
+            element.is_a?(Prism::AssocNode) && element.key.is_a?(Prism::SymbolNode) && element.key.unescaped == "import"
+          end
+          pair&.value
         end
 
         # The constants the source assigns a literal string, by name.
