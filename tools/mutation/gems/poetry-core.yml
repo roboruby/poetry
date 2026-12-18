@@ -16,7 +16,7 @@ guarded:
 floor:
   files: 7
   mutants: 934
-  ignores: 22
+  ignores: 23
 
 # Mutants left alone, each with the reason. Two kinds: a mutant no test can
 # tell from the original, and a mutant a test does kill, in a process of its
@@ -120,3 +120,9 @@ ignore:
     reason: >-
       api_internals.rb, tagged?: false or nil, the answer is only read as a
       condition (with_namespace, visit_constant_write_node).
+  - id: 0066e9eb4c85
+    reason: >-
+      check.rb, IslandImports#lint without its require of prism: a test
+      process has loaded prism long before (the template linter requires
+      it), so no test can tell; the require is for a process whose first
+      parse is this one.
