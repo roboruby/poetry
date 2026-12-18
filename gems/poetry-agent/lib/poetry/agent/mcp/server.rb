@@ -1006,8 +1006,10 @@ module Poetry
           targets = recipe["files"].map { |file| file["target"] }
           return targets.join(", ") if targets.size <= LISTED_FILES
 
-          folders = targets.map { |target| target.split("/")[0...-1] }
-          shared = folders.first.take_while.with_index { |part, at| folders.all? { |folder| folder[at] == part } }
+          # The parts the least and the greatest of the folders open with
+          # are the parts every folder opens with.
+          least, greatest = targets.map { |target| target.split("/")[0...-1] }.minmax
+          shared = least.take_while.with_index { |part, at| greatest[at] == part }
           shared.empty? ? "#{targets.size} files" : "#{targets.size} files under #{shared.join("/")}/"
         end
 

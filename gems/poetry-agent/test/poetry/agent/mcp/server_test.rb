@@ -545,6 +545,9 @@ module Poetry
         assert_equal "[installs: 13 files under .claude/skills/]",
                      installs.call([".claude/skills/poetry-design/SKILL.md"] + dozen)
         assert_equal "[installs: 13 files]", installs.call(dozen + ["docs/skills/poetry.md"])
+        assert_equal "[installs: 13 files]", installs.call(dozen.first(6) + ["docs/skills/poetry.md"] + dozen.last(6))
+        assert_equal "[installs: 13 files under .claude/skills/poetry/references/]",
+                     installs.call(dozen.first(6) + [".claude/skills/poetry/references/data/0.md"] + dozen.last(6))
         assert_equal "[installs: 13 files]", installs.call(dozen + ["README.md"])
       end
 
