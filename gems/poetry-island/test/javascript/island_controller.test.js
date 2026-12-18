@@ -33,6 +33,25 @@ const settle = async (element) => {
   return element
 }
 
+// A morph refresh of the island element, carrying the server's new shell
+// and props; the event, to read whether the controller cancelled it.
+const morph = (element) => {
+  const incoming = document.createElement("div")
+  incoming.innerHTML = `<p>new shell</p><script type="application/json">{"zoom":15}</script>`
+  const event = new CustomEvent("turbo:before-morph-element", {
+    bubbles: true, cancelable: true, detail: { currentElement: element, newElement: incoming }
+  })
+  element.dispatchEvent(event)
+  return event
+}
+
+// The stages of the error events the islands on the page dispatch.
+const failures = () => {
+  const stages = []
+  document.addEventListener("poetry--island--island:error", (event) => stages.push(event.detail.stage))
+  return stages
+}
+
 beforeEach(() => {
   module = {
     mount: vi.fn((root, props) => {
@@ -229,6 +248,17 @@ describe("ready", () => {
       "poetry island islands/demo failed to mount; the shell stays", expect.any(Error))
   })
 
+  it("after a rejection a morph refresh goes through to the shell", async () => {
+    const { handle, settle: done } = slow()
+    document.body.innerHTML = island()
+    const element = await settle(document.body.firstElementChild)
+    done.reject(new Error("the editor did not load"))
+    await tick()
+
+    expect(morph(element).defaultPrevented).toBe(false)
+    expect(handle.update).not.toHaveBeenCalled()
+  })
+
   it("an island that left before it resolves is unmounted once and marked by nothing", async () => {
     const { handle, settle: done } = slow()
     const seen = events(["mount", "error"])
@@ -308,6 +338,55 @@ describe("the Turbo lifecycle", () => {
     expect(handle.update).toHaveBeenCalledWith({ zoom: 15, input: null })
     expect(handle.unmount).not.toHaveBeenCalled()
     expect(element.querySelector("[data-island-root]").textContent).toBe("island 12")
+  })
+
+  // With no island up the controller has nothing to keep: the morph goes
+  // through and the shell takes the server's new markup.
+  it("lets a morph through to the shell of an island that declined", async () => {
+    module.mount = vi.fn(() => null)
+    document.body.innerHTML = island()
+    const element = await settle(document.body.firstElementChild)
+
+    expect(morph(element).defaultPrevented).toBe(false)
+  })
+
+  it("lets a morph through to the shell of an island whose import failed", async () => {
+    IslandController.load = vi.fn(async () => { throw new Error("404") })
+    const stages = failures()
+    document.body.innerHTML = island()
+    const element = document.body.firstElementChild
+    for (let i = 0; i < 50 && stages.length === 0; i++) await wait(5)
+
+    expect(stages).toEqual(["load"])
+    expect(morph(element).defaultPrevented).toBe(false)
+  })
+
+  it("lets a morph through to the shell of an island whose mount threw", async () => {
+    module.mount = vi.fn(() => { throw new Error("no WebGL") })
+    const stages = failures()
+    document.body.innerHTML = island()
+    const element = document.body.firstElementChild
+    for (let i = 0; i < 50 && stages.length === 0; i++) await wait(5)
+
+    expect(stages).toEqual(["mount"])
+    expect(morph(element).defaultPrevented).toBe(false)
+  })
+
+  it("lets a morph through while the module loads, and keeps the island once it is up", async () => {
+    let resolve
+    IslandController.load = vi.fn(() => new Promise((r) => { resolve = r }))
+    document.body.innerHTML = island()
+    const element = document.body.firstElementChild
+    await tick()
+
+    expect(morph(element).defaultPrevented).toBe(false)
+
+    resolve(module)
+    await settle(element)
+    const handle = module.mount.mock.results[0].value
+
+    expect(morph(element).defaultPrevented).toBe(true)
+    expect(handle.update).toHaveBeenCalledWith({ zoom: 15, input: null })
   })
 
   it("leaves a morph of something inside the island alone", async () => {

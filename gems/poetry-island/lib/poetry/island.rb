@@ -13,10 +13,11 @@ module Poetry
   # renders a shell; the island's module, any file the importmap serves
   # that exports mount(element, props), mounts beside it on connect and
   # unmounts on disconnect. One controller handles the Turbo lifecycle for
-  # every island: a morph refresh keeps the island and hands it the new
-  # props, a cached snapshot's dead root is cleared, a preview shows the
-  # shell, a failed import leaves the shell. State that must outlive the
-  # page leaves through a form field rendered inside the island.
+  # every island: a morph refresh keeps an island that is up and hands it
+  # the new props, a cached snapshot's dead root is cleared, a preview
+  # shows the shell, a failed import leaves the shell. State that must
+  # outlive the page leaves through a form field rendered inside the
+  # island.
   module Island
     # The gem root.
     #

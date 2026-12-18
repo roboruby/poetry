@@ -209,7 +209,7 @@
       <p>
         Inside the island the state changes sixty times a second; across the
         boundary it moves at the pace of a form. <code>name:</code> renders a
-        hidden input inside the island, where a morph refresh leaves it alone, and
+        hidden input inside the island, where a morph refresh leaves it alone while the island is up, and
         the module writes to <code>props.input</code>; a submit carries it, the
         server validates and renders it back into the shell. The counter above
         does exactly this.
@@ -255,7 +255,7 @@
       <h2 id="lifecycle">The Turbo lifecycle, handled once</h2>
       <ul>
         <li><strong>Mount on connect, unmount on disconnect.</strong> A visit away tears the island down and releases what it held; a visit back mounts it again. Each mount dispatches <code>poetry--island--island:mount</code> with the <code>import</code> it loaded, once the island is up: after its <code>ready</code> resolves, when it returned one. An island that left the page before then does nothing when it does.</li>
-        <li><strong>A morph refresh keeps the island.</strong> The controller cancels the morph of its element and hands the module the server's new props through <code>update</code>; focus and client state stay. Anything outside the island morphs as usual.</li>
+        <li><strong>A morph refresh keeps the island.</strong> While the island is up, or waiting on its <code>ready</code>, the controller cancels the morph of its element and hands the module the server's new props through <code>update</code>; focus and client state stay. An island that declined, failed or has not mounted yet lets the morph through, so its shell takes the server's new markup. Anything outside the island morphs as usual.</li>
         <li><strong>The cache shows the shell.</strong> A cached snapshot's dead root is cleared when the island reconnects, and a Turbo preview mounts nothing.</li>
         <li><strong>A failure leaves the shell.</strong> A module that does not load, throws on mount or whose <code>ready</code> rejects keeps the shell in place, logs, and dispatches <code>poetry--island--island:error</code>. A module that returns <code>null</code> keeps the shell too, and says nothing.</li>
       </ul>

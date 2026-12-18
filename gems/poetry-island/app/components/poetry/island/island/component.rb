@@ -10,9 +10,10 @@ module Poetry
       # module mounts and whenever it cannot. The module, an importmap
       # specifier exporting mount(element, props), mounts beside the shell
       # when the island connects and unmounts when it disconnects; a morph
-      # refresh keeps the island and hands it the server's new props. State
-      # that must outlive the page leaves through the form: name: renders a
-      # hidden input inside the island for the module to write to.
+      # refresh keeps an island that is up and hands it the server's new
+      # props, and reaches the shell of one that is not. State that must
+      # outlive the page leaves through the form: name: renders a hidden
+      # input inside the island for the module to write to.
       #
       # @example A map that paints the shell's box
       #   <%= poetry_island(import: "islands/map", props: { center: [lat, lng] }, class: "h-80") do %>

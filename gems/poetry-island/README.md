@@ -29,11 +29,14 @@ Documentation: https://poetryui.com/libraries/island
   motion) returns `null` from `mount`: the shell stays, and nothing is
   reported.
 - **One controller handles the Turbo lifecycle** for every island: mount on
-  connect, unmount on disconnect, a morph refresh keeps the island and hands
-  it the server's new props, a cached snapshot's dead root is cleared.
+  connect, unmount on disconnect, a morph refresh keeps an island that is up
+  (or waiting on its `ready`) and hands it the server's new props, a cached
+  snapshot's dead root is cleared. An island that declined, failed or has
+  not mounted yet lets the morph through, so its shell takes the server's
+  new markup.
 - **State leaves through the form.** `name:` renders a hidden input inside
-  the island, where a morph leaves it alone; the module writes to
-  `props.input`, and a submit carries it.
+  the island, where a morph leaves it alone while the island is up; the
+  module writes to `props.input`, and a submit carries it.
 
 ## Install
 

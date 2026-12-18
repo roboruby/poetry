@@ -5,8 +5,10 @@ import { Controller } from "@hotwired/stimulus"
  * renders the shell, the element's content before and without the module;
  * on connect the controller imports the island's module through the
  * importmap and mounts it in a root beside the shell, which steps aside
- * while the island is up. A morph refresh leaves the island alone and
- * hands it the server's new props; a cached snapshot's dead root is
+ * while the island is up. A morph refresh leaves an island that is up, or
+ * waiting on its ready, alone and hands it the server's new props; one
+ * that declined, failed or has not mounted lets the morph through, and the
+ * shell takes the server's markup. A cached snapshot's dead root is
  * cleared on connect; a preview shows the shell; a failed import or mount
  * leaves the shell in place and says so.
  *
@@ -140,14 +142,16 @@ export default class IslandController extends Controller {
   }
 
   /**
-   * A morph refresh keeps the island: the element is left as it is and the
-   * module receives the server's new props through update.
+   * A morph refresh keeps an island that is up or waiting on its ready:
+   * the element is left as it is and the module receives the server's new
+   * props through update. With no island (declined, failed, not yet
+   * mounted) the morph goes through and the shell takes the new markup.
    * @param {CustomEvent} event turbo:before-morph-element
    */
   #morph(event) {
-    if (event.target !== this.element) return
+    if (event.target !== this.element || !this.island) return
     event.preventDefault()
-    this.island?.update?.(this.#props({}, event.detail.newElement))
+    this.island.update?.(this.#props({}, event.detail.newElement))
   }
 
   /** Removes what a cached snapshot kept: a dead root and the mounted mark. */
