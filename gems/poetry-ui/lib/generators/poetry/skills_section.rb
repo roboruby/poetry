@@ -51,12 +51,9 @@ module Poetry
         # either: the run leaves every file it finds as it found it.
         force = !options[:skip]
         poetry_skill_sets.each do |name, files|
+          left_behind = force ? skill_files_left_behind(File.join(destination_root, place, name), files.keys) : []
+          left_behind.each { |relative| remove_file "#{place}/#{name}/#{relative}" }
           files.each { |relative, content| create_file "#{place}/#{name}/#{relative}", content, force: force }
-          next unless force
-
-          skill_files_left_behind(File.join(destination_root, place, name), files.keys).each do |relative|
-            remove_file "#{place}/#{name}/#{relative}"
-          end
         end
       end
 
