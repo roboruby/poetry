@@ -222,6 +222,10 @@ CODE
         time a boot takes (<%= link_to "what that run reads", cli_path(anchor: "check-reads") %>).
         Anything that is not an app template is ignored without running
         anything, and a check that cannot run at all fails open.
+        <code>bin/poetry check</code> comes with poetry-agent, so the hook
+        needs that gem in the bundle: without it nothing is checked, the
+        script says so on standard error with the line that adds the gem,
+        and <code>bin/poetry doctor</code> fails the hook.
       </p>
       <p>
         The hook reports what the edit brought in. The check is set against

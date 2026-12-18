@@ -142,6 +142,8 @@ module Poetry
       # --- the check hook ---
 
       HOOK = Generators::CheckHook
+      # A bundle that holds poetry-agent, whose `bin/poetry check` the hook runs.
+      WITH_AGENT = (FAMILY + [Spec.new("poetry-agent", "0.2.0")]).freeze
 
       def register(commands)
         hooks = { "PostToolUse" => [{ "matcher" => "Edit|Write",
@@ -159,13 +161,27 @@ module Poetry
         register(["bin/poetry-check-hook claude", "bin/poetry-check-hook claude stop"])
 
         assert_equal [[:ok, "bin/poetry-check-hook is this version's script", nil],
-                      [:ok, ".claude/settings.json runs it after an edit and at the finish", nil]], found("hook")
+                      [:ok, ".claude/settings.json runs it after an edit and at the finish", nil]],
+                     found("hook", specs: WITH_AGENT)
+      end
+
+      # The hook runs `bin/poetry check`, a command that comes with
+      # poetry-agent: in a bundle without the gem every editor still calls
+      # the script, and nothing is checked.
+      def test_a_registered_hook_fails_in_a_bundle_without_poetry_agent_with_the_line_that_adds_it
+        write(HOOK::SCRIPT, File.read(HOOK::TEMPLATE), mode: 0o755)
+        register(["bin/poetry-check-hook claude", "bin/poetry-check-hook claude stop"])
+
+        assert_equal [[:ok, "bin/poetry-check-hook is this version's script", nil],
+                      [:ok, ".claude/settings.json runs it after an edit and at the finish", nil],
+                      [:fail, "the hook runs bin/poetry check, which comes with poetry-agent, and poetry-agent " \
+                              "is not in the bundle: nothing is checked", "bundle add poetry-agent"]], found("hook")
       end
 
       def test_an_earlier_script_fails_and_so_does_a_registration_without_its_editors_name
         write(HOOK::SCRIPT, "#!/usr/bin/env ruby\n# an earlier script\n", mode: 0o755)
         register(["bin/poetry-check-hook"])
-        script, registration = found("hook")
+        script, registration = found("hook", specs: WITH_AGENT)
 
         assert_equal [:fail, "bin/rails g poetry:editor"], script.values_at(0, 2)
         assert_includes script[1], "is not the script this version writes"
@@ -177,10 +193,11 @@ module Poetry
         write(HOOK::SCRIPT, File.read(HOOK::TEMPLATE), mode: 0o755)
         register(["bin/poetry-check-hook claude"])
 
-        assert_equal %i[ok warn], status("hook")
+        assert_equal %i[ok warn], status("hook", specs: WITH_AGENT)
         write(".claude/settings.json", "// comments\n{ \"hooks\": \"bin/poetry-check-hook claude\" }\n")
 
-        assert_equal %i[ok warn], status("hook"), "a file that is not plain JSON is said, never guessed at"
+        assert_equal %i[ok warn], status("hook", specs: WITH_AGENT),
+                     "a file that is not plain JSON is said, never guessed at"
       end
 
       def test_a_hook_registered_and_missing_fails
@@ -198,6 +215,7 @@ module Poetry
         gemini = %("$GEMINI_PROJECT_DIR"/bin/poetry-check-hook)
         write(".gemini/settings.json", JSON.generate("hooks" => { "AfterTool" => running.call("#{gemini} gemini") }))
 
+        assert_equal %i[ok ok warn], status("hook", specs: WITH_AGENT)
         assert_equal [:ok, ".codex/hooks.json runs it after an edit and at the finish"], found("hook")[1].first(2)
         assert_equal :warn, found("hook")[2].first
       end
@@ -637,10 +655,10 @@ module Poetry
         settings("type" => "command", "command" => "bin/poetry-check-hook",
                  "note" => "was bin/poetry-check-hook claude")
 
-        assert_equal %i[ok fail], status("hook"), "a note that names the editor is no command"
+        assert_equal %i[ok fail], status("hook", specs: WITH_AGENT), "a note that names the editor is no command"
         settings("command" => { "command" => "bin/poetry-check-hook claude" })
 
-        assert_equal %i[ok warn], status("hook"), "a command inside a command is read"
+        assert_equal %i[ok warn], status("hook", specs: WITH_AGENT), "a command inside a command is read"
       end
 
       # --- the skills, at their edges ---

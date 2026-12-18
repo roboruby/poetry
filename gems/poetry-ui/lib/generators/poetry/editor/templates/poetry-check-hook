@@ -49,7 +49,9 @@
 # Anything that is not an app template exits 0 without running the check.
 # After an edit, a check that cannot run at all exits 1, which every editor
 # reads as "no verdict"; at a stop it answers {} and explains on stderr.
-# Either way the loop fails open, never closed.
+# Either way the loop fails open, never closed. `bin/poetry check` comes
+# with the poetry-agent gem: a bundle without it has no check to run, and
+# the explanation names the gem.
 
 require "json"
 require "open3"
@@ -61,6 +63,19 @@ EDITORS = %w[claude codex cursor gemini].freeze
 def quiet
   puts "{}"
   exit 0
+end
+
+# `check` is a command of poetry-agent's, and a bundle without the gem has
+# none. `bin/rails poetry:check` is not run in its place: after an edit
+# that is a boot of the app for every file an agent saves, which this
+# script stopped doing. It says what is missing, once, and ends as any
+# check that cannot run does.
+def no_check_command
+  warn "poetry check hook: nothing was checked. `bin/poetry check` comes with the poetry-agent gem, which is " \
+       "not in this app's bundle: `bundle add poetry-agent` adds it, and until then `bin/rails poetry:check` " \
+       "makes the same run."
+  quiet if ARGV.include?("stop")
+  exit 1
 end
 
 # `bin/poetry check` with these words, as parsed findings: each names its
@@ -80,6 +95,7 @@ def run_check(root, *words)
   findings = answer["data"]["findings"] if answer["data"].is_a?(Hash)
   return findings if findings.is_a?(Array)
 
+  no_check_command if answer["code"] == "ERR_UNKNOWN_COMMAND"
   why = answer["error"] || stderr.lines.last(10).join
   warn "poetry check hook: poetry check did not run (exit #{status.exitstatus})\n#{why}"
   nil

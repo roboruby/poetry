@@ -77,7 +77,7 @@
     ok    registry     the app has no components of its own to commit
     ok    controllers  the app commits no controllers manifest
     ok    mcp          `bin/poetry mcp` starts and lists 13 tools
-    FAIL  hook         bin/poetry-check-hook is not the script this version writes (an earlier one boots the app for every edit)
+    FAIL  hook         bin/poetry-check-hook is not the script this version writes (an earlier version's, or one edited since)
           fix: bin/rails g poetry:editor
     ok    hook         .claude/settings.json runs it after an edit and at the finish
     ok    agents       AGENTS.md's Poetry section is this version's
@@ -394,7 +394,7 @@
         <li><strong>launcher</strong>: <code>bin/poetry</code> is there and runs.</li>
         <li><strong>registry</strong> and <strong>controllers</strong>: the files you commit for your own components and Stimulus controllers name what the app's files declare. Names are compared; <code>bin/rails poetry:verify</code> compares the contracts, which needs the app booted.</li>
         <li><strong>mcp</strong>: the MCP server starts, the way an editor starts it, and lists its tools.</li>
-        <li><strong>hook</strong>: the check hook is the script this version writes, and each editor's registration names its editor and has the check at the agent's finish.</li>
+        <li><strong>hook</strong>: the check hook is the script this version writes, and each editor's registration names its editor and has the check at the agent's finish. Where an editor registers the hook, the bundle has to hold poetry-agent: the hook runs <code>bin/poetry check</code>, which comes with that gem, and without it nothing is checked.</li>
         <li><strong>agents</strong> and <strong>skills</strong>: the section in AGENTS.md and the skill files are the ones this version writes.</li>
         <li><strong>csp</strong>: a Content Security Policy, where the app sends one, allows style attributes (<%= link_to "why", installation_path(anchor: "content-security-policy") %>).</li>
         <li><strong>morphing</strong>: an app that uses optimistic forms has a layout that turns morphing refreshes on.</li>

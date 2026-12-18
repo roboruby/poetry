@@ -294,7 +294,8 @@ Poetry::Core::CLI.command("doctor") do |command|
   command.description = "Reads and never writes, and does not boot the app. It fails (exit 1) only where " \
                         "something is broken or behind this version: gems of two versions, a committed " \
                         "registry or controllers manifest behind the app's files, an MCP server that does " \
-                        "not answer, a check hook or agents' text from an earlier version, a Content Security " \
+                        "not answer, a check hook or agents' text from an earlier version, a check hook in a " \
+                        "bundle without poetry-agent (the check it runs is that gem's), a Content Security " \
                         "Policy that refuses style attributes, optimistic forms without morphing refreshes. " \
                         "It warns, and does not fail, where an MCP App links the app's assets and nothing " \
                         "in config/ answers them with CORS headers."

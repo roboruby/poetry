@@ -15,9 +15,10 @@ module Poetry
     # written. One finding for each thing checked, with the line that fixes
     # it. Each check is a thing that has gone wrong in an app: gems of two
     # versions in one bundle, a committed registry behind the components, a
-    # hook script from an earlier version, agents' text the gem has since
-    # rewritten, a Content Security Policy that blanks the components, an
-    # MCP App whose scripts a host's sandbox refuses.
+    # hook script from an earlier version, a hook in a bundle that has no
+    # check for it to run, agents' text the gem has since rewritten, a
+    # Content Security Policy that blanks the components, an MCP App whose
+    # scripts a host's sandbox refuses.
     #
     # The app is not booted. What only a booted app knows (its component
     # classes as loaded) is left to `bin/rails poetry:verify`, and a
@@ -285,13 +286,19 @@ module Poetry
       # app's launcher, else Bundler; nil without poetry-agent.
       def server_command
         return @server unless @server == :launcher
-        return nil unless @specs.any? { |spec| spec.name == "poetry-agent" }
+        return nil unless agent?
 
         @root.join("bin/poetry").executable? ? %w[bin/poetry mcp] : %w[bundle exec poetry-agent]
       end
 
+      # Whether poetry-agent is in the bundle: the MCP server comes with
+      # it, and so does `bin/poetry check`.
+      def agent?
+        @specs.any? { |spec| spec.name == "poetry-agent" }
+      end
+
       # The check hook: the script against the one this version writes,
-      # and each editor's registration of it.
+      # each editor's registration of it, and the check it runs.
       def hook
         names = Generators::CheckHook
         script = @root.join(names::SCRIPT)
@@ -303,7 +310,17 @@ module Poetry
                          "bin/rails g poetry:editor")
         end
 
-        [hook_script(script, names), *homes.map { |editor, (file, *)| hook_registration(editor, file) }]
+        findings = [hook_script(script, names), *homes.map { |editor, (file, *)| hook_registration(editor, file) }]
+        homes.empty? || agent? ? findings : findings + [hook_without_check]
+      end
+
+      # A hook an editor calls in a bundle without poetry-agent. The script
+      # runs `bin/poetry check`, which is the gem's command: without it the
+      # script is called after every edit and checks nothing, and nothing
+      # an agent reads says so.
+      def hook_without_check
+        finding("hook", :fail, "the hook runs bin/poetry check, which comes with poetry-agent, and poetry-agent " \
+                               "is not in the bundle: nothing is checked", "bundle add poetry-agent")
       end
 
       # The script in the app against the one this version writes.
@@ -315,8 +332,8 @@ module Poetry
                          "#{names::SCRIPT} is this version's script")
         end
 
-        finding("hook", :fail, "#{names::SCRIPT} is not the script this version writes (an earlier one boots the " \
-                               "app for every edit)", fix)
+        finding("hook", :fail, "#{names::SCRIPT} is not the script this version writes (an earlier version's, " \
+                               "or one edited since)", fix)
       end
 
       # One editor's registration: the edit event names its editor (an

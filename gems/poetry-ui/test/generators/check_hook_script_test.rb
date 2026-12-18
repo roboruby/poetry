@@ -212,6 +212,37 @@ module Poetry
       assert_includes stderr, "the herb gem is required to parse templates"
     end
 
+    # `check` comes with poetry-agent: the command line of a bundle
+    # without the gem answers that it is no command. The hook names the gem
+    # and the line that adds it, once, and holds nothing.
+    NO_CHECK_COMMAND = JSON.generate("poetry" => 1, "error" => '"check" is not a command',
+                                     "code" => "ERR_UNKNOWN_COMMAND",
+                                     "suggestions" => [{ "run" => "bin/poetry help", "reason" => "every command" }])
+    NOTHING_CHECKED = "poetry check hook: nothing was checked. `bin/poetry check` comes with the poetry-agent " \
+                      "gem, which is not in this app's bundle: `bundle add poetry-agent` adds it, and until then " \
+                      "`bin/rails poetry:check` makes the same run.\n"
+
+    def test_hook_names_the_gem_a_bundle_without_the_check_command_lacks
+      stdout, stderr, status = hook_run(claude_payload(HOOK_ERB), check_json: NO_CHECK_COMMAND, check_exit: 1,
+                                                                  arguments: %w[claude])
+
+      assert_equal 1, status.exitstatus, "no verdict, as for any check that cannot run"
+      assert_empty stdout
+      assert_equal NOTHING_CHECKED, stderr
+    end
+
+    def test_stop_names_the_missing_gem_once_and_does_not_ask_a_second_time
+      payload = { "hook_event_name" => "Stop", "stop_hook_active" => false, "cwd" => destination_root }
+      stdout, stderr, status = hook_run(payload, check_json: NO_CHECK_COMMAND, check_exit: 1,
+                                                 arguments: %w[claude stop])
+
+      assert_equal 0, status.exitstatus, "a stop is never held by a check that could not run"
+      assert_equal "{}", stdout.strip
+      assert_equal NOTHING_CHECKED, stderr
+      assert_equal ["check --changed --boot --json"], check_called,
+                   "the run from the committed files would be refused the same way, and is not made"
+    end
+
     # An app whose launcher was removed is still checked, through Bundler.
     def test_hook_asks_through_bundler_where_the_launcher_is_gone
       run_generator
