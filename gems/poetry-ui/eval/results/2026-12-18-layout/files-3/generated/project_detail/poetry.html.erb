@@ -1,0 +1,150 @@
+<%# Project detail: page-header furniture (breadcrumb, title, status, actions)
+    adapted so the status Badge sits beside the h1 and the actions are Edit
+    (navigation, styled as a button) plus Archive (a state change guarded by
+    an AlertDialog - reversible, so its action keeps the default variant,
+    never :destructive). Owner/dates are a MetadataList (the fact-sheet
+    component, never a hand-rolled grid), milestones are a Timeline (the
+    sequence component), and recent tasks share fields across rows so they
+    are a Table, each assignee named by an Avatar beside their visible name. %>
+<div class="mx-auto max-w-6xl space-y-6 p-6">
+  <header class="flex flex-col gap-4">
+    <%= poetry_breadcrumb do |crumb| %>
+      <% crumb.with_item("Home", href: "/") %>
+      <% crumb.with_item("Projects", href: "/projects") %>
+      <% crumb.with_item("Checkout Redesign") %>
+    <% end %>
+    <div class="flex flex-wrap items-start justify-between gap-4">
+      <div class="space-y-2">
+        <div class="flex flex-wrap items-center gap-3">
+          <h1 class="text-2xl font-semibold tracking-tight">Checkout Redesign</h1>
+          <%= poetry_badge(variant: :success) { "Active" } %>
+        </div>
+        <p class="max-w-2xl text-sm text-muted-foreground">
+          Rebuild the checkout flow on the new payments API, with a simplified
+          address form and support for saved payment methods. Targeting a
+          phased rollout starting with US customers.
+        </p>
+      </div>
+      <div class="flex items-center gap-2">
+        <%= poetry_button(variant: :outline, href: "/projects/checkout-redesign/edit") do |button| %>
+          <% button.with_leading { poetry_icon(name: :pencil) } %>
+          Edit
+        <% end %>
+        <%= poetry_alert_dialog(size: :sm) do |dialog| %>
+          <% dialog.with_trigger(variant: :outline) do %>
+            <%= poetry_icon(name: :archive) %>
+            Archive
+          <% end %>
+          <% dialog.with_title { "Archive this project?" } %>
+          <% dialog.with_description { "Checkout Redesign will be hidden from active project lists. Tasks and milestones stay as they are, and you can unarchive it later." } %>
+          <% dialog.with_cancel { "Cancel" } %>
+          <% dialog.with_action(submit: "archive-project-form") { "Archive project" } %>
+        <% end %>
+        <%= form_with url: "/projects/checkout-redesign/archive", method: :patch, id: "archive-project-form", class: "hidden" do %>
+        <% end %>
+      </div>
+    </div>
+    <%= poetry_separator %>
+  </header>
+
+  <div class="grid gap-6 lg:grid-cols-5">
+    <%= poetry_card(title_tag: :h2, class: "lg:col-span-2") do |card| %>
+      <% card.with_title { "Owner & key dates" } %>
+      <%= poetry_metadata_list(columns: :one, orientation: :horizontal) do |list| %>
+        <% list.with_item(label: "Owner") do %>
+          <span class="flex items-center gap-2">
+            <%= poetry_avatar(size: :sm, label: "Priya Nair") { "PN" } %>
+            Priya Nair
+          </span>
+        <% end %>
+        <% list.with_item(label: "Start date") { "Oct 6, 2026" } %>
+        <% list.with_item(label: "Target date") { "Jan 15, 2027" } %>
+        <% list.with_item(label: "Created") { "Sep 28, 2026" } %>
+        <% list.with_item(label: "Last updated") { "2 hours ago" } %>
+      <% end %>
+    <% end %>
+
+    <%= poetry_card(title_tag: :h2, class: "lg:col-span-3") do |card| %>
+      <% card.with_title { "Milestones" } %>
+      <% card.with_description { "Checkout Redesign's path from kickoff to general availability." } %>
+      <%= poetry_timeline do |timeline| %>
+        <% timeline.with_item(title: "Discovery complete", time: "Oct 17", completed: true) do %>
+          Interviews and funnel analysis wrapped; scope locked for the new flow.
+        <% end %>
+        <% timeline.with_item(title: "Design review", time: "Nov 7", completed: true) do %>
+          Address form and saved-payment-method designs approved.
+        <% end %>
+        <% timeline.with_item(title: "Beta launch", time: "Dec 22", completed: true) do %>
+          Rolled out to 5% of US checkout traffic behind a flag.
+        <% end %>
+        <% timeline.with_item(title: "Phased rollout", time: "Jan 5", icon: :flag) do %>
+          Ramp to 50% of US traffic, watching conversion and error rate.
+        <% end %>
+        <% timeline.with_item(title: "General availability", time: "Jan 15") do %>
+          Full rollout to all customers and removal of the old checkout flow.
+        <% end %>
+      <% end %>
+    <% end %>
+  </div>
+
+  <%= poetry_card(title_tag: :h2) do |card| %>
+    <% card.with_title { "Recent tasks" } %>
+    <% card.with_description { "The five most recently updated tasks on this project." } %>
+    <% card.with_action do %>
+      <%= poetry_link(href: "/projects/checkout-redesign/tasks", underline: :always) { "View all tasks" } %>
+    <% end %>
+    <%= poetry_table do %>
+      <%= poetry_table_caption(class: "sr-only") { "The five most recently updated tasks, with assignee, status and due date." } %>
+      <%= poetry_table_header do %>
+        <%= poetry_table_row do %>
+          <%= poetry_table_head { "Task" } %>
+          <%= poetry_table_head { "Assignee" } %>
+          <%= poetry_table_head { "Status" } %>
+          <%= poetry_table_head(class: "text-right") { "Due" } %>
+        <% end %>
+      <% end %>
+      <%= poetry_table_body do %>
+        <%= poetry_table_row do %>
+          <%= poetry_table_cell(class: "font-medium") { "Wire saved payment methods to checkout form" } %>
+          <%= poetry_table_cell do %>
+            <span class="flex items-center gap-2"><%= poetry_avatar(size: :sm) { "AL" } %> Alex Lee</span>
+          <% end %>
+          <%= poetry_table_cell { poetry_badge(variant: :warning) { "In progress" } } %>
+          <%= poetry_table_cell(class: "text-right") { "Dec 23" } %>
+        <% end %>
+        <%= poetry_table_row do %>
+          <%= poetry_table_cell(class: "font-medium") { "Simplify address form validation" } %>
+          <%= poetry_table_cell do %>
+            <span class="flex items-center gap-2"><%= poetry_avatar(size: :sm) { "JK" } %> Jamie Kim</span>
+          <% end %>
+          <%= poetry_table_cell { poetry_badge(variant: :success) { "Done" } } %>
+          <%= poetry_table_cell(class: "text-right") { "Dec 19" } %>
+        <% end %>
+        <%= poetry_table_row do %>
+          <%= poetry_table_cell(class: "font-medium") { "QA beta cohort error rates" } %>
+          <%= poetry_table_cell do %>
+            <span class="flex items-center gap-2"><%= poetry_avatar(size: :sm) { "RS" } %> Riley Santos</span>
+          <% end %>
+          <%= poetry_table_cell { poetry_badge(variant: :warning) { "In progress" } } %>
+          <%= poetry_table_cell(class: "text-right") { "Dec 24" } %>
+        <% end %>
+        <%= poetry_table_row do %>
+          <%= poetry_table_cell(class: "font-medium") { "Draft rollout comms for support team" } %>
+          <%= poetry_table_cell do %>
+            <span class="flex items-center gap-2"><%= poetry_avatar(size: :sm) { "PN" } %> Priya Nair</span>
+          <% end %>
+          <%= poetry_table_cell { poetry_badge(variant: :outline) { "Not started" } } %>
+          <%= poetry_table_cell(class: "text-right") { "Dec 30" } %>
+        <% end %>
+        <%= poetry_table_row do %>
+          <%= poetry_table_cell(class: "font-medium") { "Add saved-card unit tests" } %>
+          <%= poetry_table_cell do %>
+            <span class="flex items-center gap-2"><%= poetry_avatar(size: :sm) { "AL" } %> Alex Lee</span>
+          <% end %>
+          <%= poetry_table_cell { poetry_badge(variant: :destructive) { "Blocked" } } %>
+          <%= poetry_table_cell(class: "text-right") { "Dec 20" } %>
+        <% end %>
+      <% end %>
+    <% end %>
+  <% end %>
+</div>

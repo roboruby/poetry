@@ -1,0 +1,46 @@
+<div class="flex min-h-screen w-full items-center justify-center bg-background px-4 py-12">
+  <div class="w-full max-w-sm">
+    <div class="mb-8 flex flex-col items-center gap-3 text-center">
+      <div class="flex aspect-square size-10 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+        <%= poetry_icon(name: :"audio-waveform", class: "size-5") %>
+      </div>
+      <div>
+        <h1 class="text-xl font-semibold tracking-tight">Welcome back</h1>
+        <p class="mt-1 text-sm text-muted-foreground">Sign in to your Meridian account</p>
+      </div>
+    </div>
+
+    <%= poetry_card do %>
+      <%= form_with(url: "#", scope: "session", method: :post) do %>
+        <%= poetry_field_group do %>
+          <%= poetry_field(id: "session_email", label_text: "Email", required: true) do |field| %>
+            <%= poetry_input(**field.control_attributes, type: "email", name: "session[email]",
+                              placeholder: "you@company.com", autocomplete: "email", autofocus: true) %>
+          <% end %>
+
+          <div>
+            <div class="mb-2 flex items-center justify-between">
+              <%= poetry_label(for_id: "session_password") { "Password" } %>
+              <%= poetry_link(href: "#", underline: :hover, class: "text-sm") { "Forgot password?" } %>
+            </div>
+            <%= poetry_field(id: "session_password", required: true) do |field| %>
+              <%= poetry_input(**field.control_attributes, type: "password", name: "session[password]",
+                                placeholder: "Enter your password", autocomplete: "current-password") %>
+            <% end %>
+          </div>
+
+          <%= poetry_button(type: :submit, class: "w-full") { "Sign in" } %>
+
+          <%= poetry_field_separator { "Or continue with" } %>
+
+          <%= poetry_button(type: :button, variant: :outline, class: "w-full") { "Continue with Single Sign-On" } %>
+        <% end %>
+      <% end %>
+    <% end %>
+
+    <p class="mt-6 text-center text-sm text-muted-foreground">
+      New to Meridian?
+      <%= poetry_link(href: "#", underline: :hover) { "Request access" } %>
+    </p>
+  </div>
+</div>

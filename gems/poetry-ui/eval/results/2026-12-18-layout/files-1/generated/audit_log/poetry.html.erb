@@ -1,0 +1,329 @@
+<%# Audit log: a filterable, day-grouped record of security-relevant
+    workspace events (who, what, when, from where), with severity carried
+    by the badge vocabulary and an export affordance beside the title.
+    Page framing: this section IS the page's subject, so it keeps its
+    own container and breathing room; drop the wrapper if the layout
+    already pads its content area. %>
+<div class="mx-auto max-w-6xl space-y-6 p-6">
+  <header class="flex flex-col gap-4">
+    <div class="flex flex-wrap items-end justify-between gap-4">
+      <div class="space-y-1">
+        <h1 class="text-2xl font-semibold tracking-tight">Audit log</h1>
+        <p class="text-sm text-muted-foreground">Security-relevant activity in the Acme Robotics workspace: sign-ins, permission changes, and data exports, newest first.</p>
+      </div>
+      <%= poetry_dropdown_menu(align: :end) do |menu| %>
+        <% menu.with_trigger(variant: :outline) do %>
+          <span class="flex items-center gap-1.5">
+            <%= poetry_icon(name: :download) %>
+            Export
+            <%= poetry_icon(name: :"chevron-down") %>
+          </span>
+        <% end %>
+        <% menu.with_item { "Export as CSV" } %>
+        <% menu.with_item { "Export as JSON" } %>
+        <% menu.with_separator %>
+        <% menu.with_item { "Export current filter only" } %>
+      <% end %>
+    </div>
+    <%= poetry_separator %>
+  </header>
+
+  <%# Filter bar: one bordered surface, one Tab stop's worth of controls -
+      search, category, severity, and a date range, with Apply/Reset. A
+      GET form keeps filtering native (no JS wiring exists for this page). %>
+  <form action="" method="get" class="flex flex-wrap items-end gap-3 rounded-lg border bg-card p-4">
+    <div class="flex min-w-48 flex-1 flex-col gap-1.5">
+      <%= poetry_label(for_id: "audit-search") { "Search" } %>
+      <%= poetry_input_group do %>
+        <%= poetry_input_group_addon do %>
+          <%= poetry_icon(name: :search) %>
+        <% end %>
+        <%= poetry_input_group_input(id: "audit-search", name: "q", placeholder: "Search by actor, action, or target…") %>
+      <% end %>
+    </div>
+    <div class="flex w-44 flex-col gap-1.5">
+      <%= poetry_label(for_id: "audit-category") { "Event type" } %>
+      <%= poetry_native_select(name: "category", id: "audit-category",
+                               options: [["All event types", "all"], ["Authentication", "authentication"],
+                                         ["Members & roles", "members"], ["Workspace settings", "settings"],
+                                         ["Billing", "billing"], ["Integrations", "integrations"],
+                                         ["Data export", "export"]]) %>
+    </div>
+    <div class="flex w-40 flex-col gap-1.5">
+      <%= poetry_label(for_id: "audit-severity") { "Severity" } %>
+      <%= poetry_native_select(name: "severity", id: "audit-severity",
+                               options: [["All severities", "all"], ["Critical", "critical"],
+                                         ["Warning", "warning"], ["Info", "info"]]) %>
+    </div>
+    <div class="flex w-36 flex-col gap-1.5">
+      <%= poetry_date_field(name: "from", label: "From date") %>
+    </div>
+    <div class="flex w-36 flex-col gap-1.5">
+      <%= poetry_date_field(name: "to", label: "To date") %>
+    </div>
+    <div class="ml-auto flex items-center gap-2">
+      <%= poetry_button(variant: :ghost, tag: :a, href: "?") { "Reset" } %>
+      <%= poetry_button(variant: :outline, type: :submit) do |button| %>
+        <% button.with_leading { poetry_icon(name: :funnel) } %>
+        Apply filters
+      <% end %>
+    </div>
+  </form>
+
+  <%# Containment: one bordered region holds the whole log; day groups are
+      tbody sections inside ONE table rather than a card per day, so the
+      list reads as a single region, not a wall of identical boxes. %>
+  <div class="overflow-hidden rounded-lg border">
+    <%= poetry_table do %>
+      <%= poetry_table_caption(class: "sr-only") { "Security-relevant workspace events, grouped by day, with actor, action, origin, and severity." } %>
+      <%= poetry_table_header do %>
+        <%= poetry_table_row do %>
+          <%= poetry_table_head(class: "w-24") { "Time" } %>
+          <%= poetry_table_head(class: "w-48") { "Actor" } %>
+          <%= poetry_table_head { "Event" } %>
+          <%= poetry_table_head(class: "w-48") { "From" } %>
+          <%= poetry_table_head(class: "w-28") { "Severity" } %>
+        <% end %>
+      <% end %>
+
+      <%= poetry_table_body do %>
+        <%= poetry_table_row do %>
+          <%= poetry_table_cell(colspan: 5, class: "bg-muted/50 py-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground") { "Today · December 19, 2026" } %>
+        <% end %>
+        <%= poetry_table_row do %>
+          <%= poetry_table_cell(class: "whitespace-nowrap tabular-nums text-muted-foreground") { "9:42 AM" } %>
+          <%= poetry_table_cell do %>
+            <span class="flex items-center gap-2"><%= poetry_avatar(size: :sm, label: "Priya Nair") { "PN" } %> Priya Nair</span>
+          <% end %>
+          <%= poetry_table_cell do %>
+            <span class="flex items-start gap-2">
+              <%= poetry_icon(name: :"log-in", class: "mt-0.5 size-4 text-muted-foreground") %>
+              <span>
+                <span class="block">Signed in</span>
+                <span class="block text-xs text-muted-foreground">Password + passkey</span>
+              </span>
+            </span>
+          <% end %>
+          <%= poetry_table_cell do %>
+            <span class="block">San Francisco, US</span>
+            <span class="block font-mono text-xs text-muted-foreground">198.51.100.24</span>
+          <% end %>
+          <%= poetry_table_cell { poetry_badge(variant: :info) { "Info" } } %>
+        <% end %>
+        <%= poetry_table_row do %>
+          <%= poetry_table_cell(class: "whitespace-nowrap tabular-nums text-muted-foreground") { "9:15 AM" } %>
+          <%= poetry_table_cell do %>
+            <span class="flex items-center gap-2"><%= poetry_avatar(size: :sm, label: "ci-deploy API key") { "CI" } %> ci-deploy</span>
+          <% end %>
+          <%= poetry_table_cell do %>
+            <span class="flex items-start gap-2">
+              <%= poetry_icon(name: :download, class: "mt-0.5 size-4 text-muted-foreground") %>
+              <span>
+                <span class="block">Exported workspace data</span>
+                <span class="block text-xs text-muted-foreground">audit_log.csv, 4,218 rows</span>
+              </span>
+            </span>
+          <% end %>
+          <%= poetry_table_cell do %>
+            <span class="block">Austin, US</span>
+            <span class="block font-mono text-xs text-muted-foreground">203.0.113.88</span>
+          <% end %>
+          <%= poetry_table_cell { poetry_badge(variant: :warning) { "Warning" } } %>
+        <% end %>
+        <%= poetry_table_row do %>
+          <%= poetry_table_cell(class: "whitespace-nowrap tabular-nums text-muted-foreground") { "8:03 AM" } %>
+          <%= poetry_table_cell do %>
+            <span class="flex items-center gap-2"><%= poetry_avatar(size: :sm, label: "Jordan Lee") { "JL" } %> Jordan Lee</span>
+          <% end %>
+          <%= poetry_table_cell do %>
+            <span class="flex items-start gap-2">
+              <%= poetry_icon(name: :"user-pen", class: "mt-0.5 size-4 text-muted-foreground") %>
+              <span>
+                <span class="block">Changed Sam Okafor's role</span>
+                <span class="block text-xs text-muted-foreground">Member → Admin</span>
+              </span>
+            </span>
+          <% end %>
+          <%= poetry_table_cell do %>
+            <span class="block">San Francisco, US</span>
+            <span class="block font-mono text-xs text-muted-foreground">198.51.100.24</span>
+          <% end %>
+          <%= poetry_table_cell { poetry_badge(variant: :warning) { "Warning" } } %>
+        <% end %>
+        <%= poetry_table_row do %>
+          <%= poetry_table_cell(class: "whitespace-nowrap tabular-nums text-muted-foreground") { "7:51 AM" } %>
+          <%= poetry_table_cell do %>
+            <span class="flex items-center gap-2"><%= poetry_avatar(size: :sm, label: "Unknown actor") { "?" } %> Unknown</span>
+          <% end %>
+          <%= poetry_table_cell do %>
+            <span class="flex items-start gap-2">
+              <%= poetry_icon(name: :"shield-alert", class: "mt-0.5 size-4 text-muted-foreground") %>
+              <span>
+                <span class="block">5 failed sign-in attempts</span>
+                <span class="block text-xs text-muted-foreground">Account locked for 15 minutes</span>
+              </span>
+            </span>
+          <% end %>
+          <%= poetry_table_cell do %>
+            <span class="block">Lagos, NG</span>
+            <span class="block font-mono text-xs text-muted-foreground">203.0.113.142</span>
+          <% end %>
+          <%= poetry_table_cell { poetry_badge(variant: :destructive) { "Critical" } } %>
+        <% end %>
+
+        <%= poetry_table_row do %>
+          <%= poetry_table_cell(colspan: 5, class: "bg-muted/50 py-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground") { "Yesterday · December 18, 2026" } %>
+        <% end %>
+        <%= poetry_table_row do %>
+          <%= poetry_table_cell(class: "whitespace-nowrap tabular-nums text-muted-foreground") { "6:40 PM" } %>
+          <%= poetry_table_cell do %>
+            <span class="flex items-center gap-2"><%= poetry_avatar(size: :sm, label: "Dana Park") { "DP" } %> Dana Park</span>
+          <% end %>
+          <%= poetry_table_cell do %>
+            <span class="flex items-start gap-2">
+              <%= poetry_icon(name: :settings, class: "mt-0.5 size-4 text-muted-foreground") %>
+              <span>
+                <span class="block">Updated billing payment method</span>
+                <span class="block text-xs text-muted-foreground">Visa ····4242</span>
+              </span>
+            </span>
+          <% end %>
+          <%= poetry_table_cell do %>
+            <span class="block">Chicago, US</span>
+            <span class="block font-mono text-xs text-muted-foreground">192.0.2.10</span>
+          <% end %>
+          <%= poetry_table_cell { poetry_badge(variant: :info) { "Info" } } %>
+        <% end %>
+        <%= poetry_table_row do %>
+          <%= poetry_table_cell(class: "whitespace-nowrap tabular-nums text-muted-foreground") { "2:12 PM" } %>
+          <%= poetry_table_cell do %>
+            <span class="flex items-center gap-2"><%= poetry_avatar(size: :sm, label: "Riley Santos") { "RS" } %> Riley Santos</span>
+          <% end %>
+          <%= poetry_table_cell do %>
+            <span class="flex items-start gap-2">
+              <%= poetry_icon(name: :blocks, class: "mt-0.5 size-4 text-muted-foreground") %>
+              <span>
+                <span class="block">Removed integration</span>
+                <span class="block text-xs text-muted-foreground">Slack</span>
+              </span>
+            </span>
+          <% end %>
+          <%= poetry_table_cell do %>
+            <span class="block">Chicago, US</span>
+            <span class="block font-mono text-xs text-muted-foreground">192.0.2.10</span>
+          <% end %>
+          <%= poetry_table_cell { poetry_badge(variant: :warning) { "Warning" } } %>
+        <% end %>
+        <%= poetry_table_row do %>
+          <%= poetry_table_cell(class: "whitespace-nowrap tabular-nums text-muted-foreground") { "11:05 AM" } %>
+          <%= poetry_table_cell do %>
+            <span class="flex items-center gap-2"><%= poetry_avatar(size: :sm, label: "Morgan Tate") { "MT" } %> Morgan Tate</span>
+          <% end %>
+          <%= poetry_table_cell do %>
+            <span class="flex items-start gap-2">
+              <%= poetry_icon(name: :"user-plus", class: "mt-0.5 size-4 text-muted-foreground") %>
+              <span>
+                <span class="block">Invited a new member</span>
+                <span class="block text-xs text-muted-foreground">alex.fischer@acme-robotics.com</span>
+              </span>
+            </span>
+          <% end %>
+          <%= poetry_table_cell do %>
+            <span class="block">Denver, US</span>
+            <span class="block font-mono text-xs text-muted-foreground">192.0.2.55</span>
+          <% end %>
+          <%= poetry_table_cell { poetry_badge(variant: :info) { "Info" } } %>
+        <% end %>
+        <%= poetry_table_row do %>
+          <%= poetry_table_cell(class: "whitespace-nowrap tabular-nums text-muted-foreground") { "9:30 AM" } %>
+          <%= poetry_table_cell do %>
+            <span class="flex items-center gap-2"><%= poetry_avatar(size: :sm, label: "Jordan Lee") { "JL" } %> Jordan Lee</span>
+          <% end %>
+          <%= poetry_table_cell do %>
+            <span class="flex items-start gap-2">
+              <%= poetry_icon(name: :key, class: "mt-0.5 size-4 text-muted-foreground") %>
+              <span>
+                <span class="block">Rotated API key</span>
+                <span class="block text-xs text-muted-foreground">ci-deploy</span>
+              </span>
+            </span>
+          <% end %>
+          <%= poetry_table_cell do %>
+            <span class="block">San Francisco, US</span>
+            <span class="block font-mono text-xs text-muted-foreground">198.51.100.24</span>
+          <% end %>
+          <%= poetry_table_cell { poetry_badge(variant: :info) { "Info" } } %>
+        <% end %>
+
+        <%= poetry_table_row do %>
+          <%= poetry_table_cell(colspan: 5, class: "bg-muted/50 py-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground") { "December 17, 2026" } %>
+        <% end %>
+        <%= poetry_table_row do %>
+          <%= poetry_table_cell(class: "whitespace-nowrap tabular-nums text-muted-foreground") { "5:58 PM" } %>
+          <%= poetry_table_cell do %>
+            <span class="flex items-center gap-2"><%= poetry_avatar(size: :sm, label: "Sam Okafor") { "SO" } %> Sam Okafor</span>
+          <% end %>
+          <%= poetry_table_cell do %>
+            <span class="flex items-start gap-2">
+              <%= poetry_icon(name: :trash, class: "mt-0.5 size-4 text-muted-foreground") %>
+              <span>
+                <span class="block">Deleted project</span>
+                <span class="block text-xs text-muted-foreground">Phoenix</span>
+              </span>
+            </span>
+          <% end %>
+          <%= poetry_table_cell do %>
+            <span class="block">Remote (VPN)</span>
+            <span class="block font-mono text-xs text-muted-foreground">203.0.113.19</span>
+          <% end %>
+          <%= poetry_table_cell { poetry_badge(variant: :destructive) { "Critical" } } %>
+        <% end %>
+        <%= poetry_table_row do %>
+          <%= poetry_table_cell(class: "whitespace-nowrap tabular-nums text-muted-foreground") { "1:20 PM" } %>
+          <%= poetry_table_cell do %>
+            <span class="flex items-center gap-2"><%= poetry_avatar(size: :sm, label: "Priya Nair") { "PN" } %> Priya Nair</span>
+          <% end %>
+          <%= poetry_table_cell do %>
+            <span class="flex items-start gap-2">
+              <%= poetry_icon(name: :download, class: "mt-0.5 size-4 text-muted-foreground") %>
+              <span>
+                <span class="block">Downloaded audit log export</span>
+                <span class="block text-xs text-muted-foreground">Last 30 days, JSON</span>
+              </span>
+            </span>
+          <% end %>
+          <%= poetry_table_cell do %>
+            <span class="block">San Francisco, US</span>
+            <span class="block font-mono text-xs text-muted-foreground">198.51.100.24</span>
+          <% end %>
+          <%= poetry_table_cell { poetry_badge(variant: :info) { "Info" } } %>
+        <% end %>
+        <%= poetry_table_row do %>
+          <%= poetry_table_cell(class: "whitespace-nowrap tabular-nums text-muted-foreground") { "10:02 AM" } %>
+          <%= poetry_table_cell do %>
+            <span class="flex items-center gap-2"><%= poetry_avatar(size: :sm, label: "Alex Fischer") { "AF" } %> Alex Fischer</span>
+          <% end %>
+          <%= poetry_table_cell do %>
+            <span class="flex items-start gap-2">
+              <%= poetry_icon(name: :"log-in", class: "mt-0.5 size-4 text-muted-foreground") %>
+              <span>
+                <span class="block">Signed in from a new device</span>
+                <span class="block text-xs text-muted-foreground">Chrome on Windows</span>
+              </span>
+            </span>
+          <% end %>
+          <%= poetry_table_cell do %>
+            <span class="block">Berlin, DE</span>
+            <span class="block font-mono text-xs text-muted-foreground">203.0.113.77</span>
+          <% end %>
+          <%= poetry_table_cell { poetry_badge(variant: :warning) { "Warning" } } %>
+        <% end %>
+      <% end %>
+    <% end %>
+  </div>
+
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    <p class="text-sm text-muted-foreground">Showing 11 of 284 events</p>
+    <%= poetry_pagination(current: 1, total: 26, edges: :icons, path: ->(page) { "?page=#{page}" }) %>
+  </div>
+</div>

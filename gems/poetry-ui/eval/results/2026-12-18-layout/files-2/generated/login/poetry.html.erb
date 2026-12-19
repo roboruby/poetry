@@ -1,0 +1,35 @@
+<div class="flex min-h-dvh flex-col items-center justify-center gap-8 bg-muted/30 px-4 py-16">
+  <%= poetry_link(href: "/", underline: :none, class: "inline-flex items-center gap-2 text-lg font-semibold") do %>
+    <%= poetry_icon(name: :"audio-waveform", class: "size-5") %>
+    Maple
+  <% end %>
+
+  <%= poetry_card(class: "w-full max-w-sm") do |card| %>
+    <% card.with_title { "Sign in" } %>
+    <% card.with_description { "Enter your email and password to continue to Maple." } %>
+    <% card.with_footer(class: "justify-center text-sm text-muted-foreground") do %>
+      Don't have an account?
+      <%= poetry_link(href: "#", class: "font-medium") { "Request access" } %>
+    <% end %>
+
+    <%= form_with url: "#", scope: :session, builder: Poetry::Ui::FormBuilder do |f| %>
+      <%= poetry_field_group do %>
+        <%= f.input :email, as: :email, label: "Email", placeholder: "you@company.com", required: true, autofocus: true %>
+        <%= f.input :password, as: :sensitive, label: "Password", placeholder: "Enter your password", required: true %>
+
+        <div class="-mt-4 flex justify-end">
+          <%= poetry_link(href: "#", class: "text-sm") { "Forgot password?" } %>
+        </div>
+
+        <%= f.submit "Sign in", class: "w-full" %>
+
+        <%= poetry_field_separator do %>Or continue with<% end %>
+
+        <%= poetry_button(tag: :a, href: "#", variant: :outline, class: "w-full") do |button| %>
+          <% button.with_leading { poetry_icon(name: :"shield-check") } %>
+          Continue with SSO
+        <% end %>
+      <% end %>
+    <% end %>
+  <% end %>
+</div>

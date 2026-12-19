@@ -1,0 +1,120 @@
+<%# Public status page: overall banner, per-service state + 90-day uptime,
+    the active incident's timeline, and a subscribe form. Page framing: this
+    section IS the page's subject, so it keeps its own container and
+    breathing room (mx-auto max-w-* p-6). Outline: the page's h1, then each
+    region's heading as an h2, each card's title as an h3. %>
+<div class="mx-auto max-w-5xl space-y-8 p-6">
+  <header class="space-y-1">
+    <h1 class="text-2xl font-semibold tracking-tight">Northwind Cloud Status</h1>
+    <p class="text-sm text-muted-foreground">Current status of Northwind Cloud services. Last updated December 19, 2026 at 10:05 UTC.</p>
+  </header>
+
+  <%# The overall banner: role rides the variant, so this reads as a live
+      region naming the page's current state at a glance. %>
+  <%= poetry_alert(variant: :default) do |alert| %>
+    <% alert.with_icon(name: :"triangle-alert") %>
+    <% alert.with_title { "Degraded Performance" } %>
+    The API is experiencing elevated error rates. See the active incident below for live updates.
+  <% end %>
+
+  <section aria-labelledby="services-heading" class="space-y-4">
+    <h2 id="services-heading" class="text-lg font-semibold tracking-tight">Services</h2>
+
+    <%# One bordered band for the service list, not a wall of cards - each
+        row carries its state past the badge into a matching status dot. %>
+    <div class="divide-y rounded-xl border bg-card">
+      <div class="flex flex-col gap-3 p-4 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2">
+            <span class="size-2 shrink-0 rounded-full bg-warning" aria-hidden="true"></span>
+            <span class="font-medium">API</span>
+          </div>
+          <%= poetry_badge(variant: :warning) { "Degraded Performance" } %>
+        </div>
+        <%= poetry_meter(label: "API uptime, last 90 days", value: 9876, max: 10_000, value_text: "98.76% uptime over the last 90 days") %>
+      </div>
+
+      <div class="flex flex-col gap-3 p-4 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2">
+            <span class="size-2 shrink-0 rounded-full bg-success" aria-hidden="true"></span>
+            <span class="font-medium">Web Dashboard</span>
+          </div>
+          <%= poetry_badge(variant: :success) { "Operational" } %>
+        </div>
+        <%= poetry_meter(label: "Web Dashboard uptime, last 90 days", value: 9995, max: 10_000, value_text: "99.95% uptime over the last 90 days") %>
+      </div>
+
+      <div class="flex flex-col gap-3 p-4 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2">
+            <span class="size-2 shrink-0 rounded-full bg-success" aria-hidden="true"></span>
+            <span class="font-medium">Authentication</span>
+          </div>
+          <%= poetry_badge(variant: :success) { "Operational" } %>
+        </div>
+        <%= poetry_meter(label: "Authentication uptime, last 90 days", value: 9999, max: 10_000, value_text: "99.99% uptime over the last 90 days") %>
+      </div>
+
+      <div class="flex flex-col gap-3 p-4 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2">
+            <span class="size-2 shrink-0 rounded-full bg-success" aria-hidden="true"></span>
+            <span class="font-medium">Database</span>
+          </div>
+          <%= poetry_badge(variant: :success) { "Operational" } %>
+        </div>
+        <%= poetry_meter(label: "Database uptime, last 90 days", value: 10_000, max: 10_000, value_text: "100.00% uptime over the last 90 days") %>
+      </div>
+
+      <div class="flex flex-col gap-3 p-4 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2">
+            <span class="size-2 shrink-0 rounded-full bg-success" aria-hidden="true"></span>
+            <span class="font-medium">Email Delivery</span>
+          </div>
+          <%= poetry_badge(variant: :success) { "Operational" } %>
+        </div>
+        <%= poetry_meter(label: "Email Delivery uptime, last 90 days", value: 9988, max: 10_000, value_text: "99.88% uptime over the last 90 days") %>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="incident-heading" class="space-y-4">
+    <h2 id="incident-heading" class="text-lg font-semibold tracking-tight">Active incident</h2>
+
+    <%= poetry_card(title_tag: :h3) do |card| %>
+      <% card.with_title { "Elevated error rates on the API" } %>
+      <% card.with_description { "Affected: API" } %>
+      <% card.with_action do %>
+        <%= poetry_badge(variant: :warning) { "Monitoring" } %>
+      <% end %>
+      <%= poetry_timeline do |timeline| %>
+        <% timeline.with_item(title: "Investigating", time: "Dec 19, 09:12 UTC", completed: true) do %>
+          We are investigating reports of elevated error rates on API requests to the v2 endpoints.
+        <% end %>
+        <% timeline.with_item(title: "Identified", time: "Dec 19, 09:40 UTC", completed: true) do %>
+          We've identified the cause as a misbehaving upstream database connection pool and are deploying a fix.
+        <% end %>
+        <% timeline.with_item(title: "Monitoring", time: "Dec 19, 10:05 UTC") do %>
+          A fix has been deployed. We are monitoring the results before marking this incident resolved.
+        <% end %>
+      <% end %>
+    <% end %>
+  </section>
+
+  <section aria-labelledby="subscribe-heading" class="space-y-4">
+    <h2 id="subscribe-heading" class="text-lg font-semibold tracking-tight">Stay informed</h2>
+
+    <%= poetry_card(title_tag: :h3) do |card| %>
+      <% card.with_title { "Subscribe to updates" } %>
+      <% card.with_description { "Get an email the moment a service's status changes." } %>
+      <%= form_with(url: "/subscriptions", scope: :subscriber, method: :post, class: "flex flex-col gap-4 sm:flex-row sm:items-end") do |f| %>
+        <div class="flex-1">
+          <%= f.input :email, as: :email, label: "Email address", placeholder: "you@example.com", required: true %>
+        </div>
+        <%= f.submit "Subscribe" %>
+      <% end %>
+    <% end %>
+  </section>
+</div>

@@ -1,0 +1,52 @@
+<div class="mx-auto max-w-2xl space-y-8 p-6">
+  <div class="space-y-2 text-center">
+    <h1 class="text-2xl font-semibold tracking-tight">Welcome to your new workspace</h1>
+    <p class="text-sm text-muted-foreground">
+      Finish a few quick steps to get everything set up. Nothing here is required right now -
+      you can always pick it back up later.
+    </p>
+  </div>
+
+  <%= poetry_card(title_tag: :h2) do |card| %>
+    <% card.with_title { "Setup checklist" } %>
+    <% card.with_description { "Three steps to get your team and codebase ready." } %>
+    <% card.with_action do %>
+      <%= poetry_badge(variant: :secondary) { "1 of 3 complete" } %>
+    <% end %>
+
+    <%= poetry_item_group do %>
+      <%= poetry_item(role: "listitem", variant: :muted, media_variant: :icon) do |item| %>
+        <% item.with_media { poetry_icon(name: :"git-branch", label: "Connect a repository") } %>
+        <% item.with_title { "Connect a repository" } %>
+        <% item.with_description { "Link your codebase so deploys and activity show up on the dashboard." } %>
+        <% item.with_actions do %>
+          <%= poetry_badge(variant: :success) { "Connected" } %>
+        <% end %>
+      <% end %>
+      <%= poetry_item_separator %>
+      <%= poetry_item(role: "listitem", media_variant: :icon) do |item| %>
+        <% item.with_media { poetry_icon(name: :users, label: "Invite the team") } %>
+        <% item.with_title { "Invite your team" } %>
+        <% item.with_description { "Bring in teammates so they can collaborate on projects right away." } %>
+        <% item.with_actions do %>
+          <%= poetry_button(tag: :a, href: "#", variant: :outline) { "Invite teammates" } %>
+        <% end %>
+      <% end %>
+      <%= poetry_item_separator %>
+      <%= poetry_item(role: "listitem", media_variant: :icon) do |item| %>
+        <% item.with_media { poetry_icon(name: :"folder-plus", label: "Create the first project") } %>
+        <% item.with_title { "Create your first project" } %>
+        <% item.with_description { "Start a project to organize your team's work." } %>
+        <% item.with_actions do %>
+          <%= poetry_button(tag: :a, href: "#", variant: :outline) { "Create project" } %>
+        <% end %>
+      <% end %>
+    <% end %>
+
+    <% card.with_footer(class: "border-t") do %>
+      <div class="flex w-full items-center justify-end">
+        <%= poetry_button(tag: :a, href: "#", variant: :ghost) { "Skip for now" } %>
+      </div>
+    <% end %>
+  <% end %>
+</div>

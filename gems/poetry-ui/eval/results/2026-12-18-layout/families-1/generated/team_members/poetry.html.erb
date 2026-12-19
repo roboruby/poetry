@@ -1,0 +1,155 @@
+<%# locals: () %>
+<%# Workspace admin > Team members: invite a teammate, browse the current
+    member list, and manage invitations still waiting to be accepted. %>
+<% member_struct = Struct.new(:id, :name, :email, :role, :last_active) %>
+<% invitation_struct = Struct.new(:id, :email, :role, :invited_at) %>
+<% members = [
+     member_struct.new(1, "Jamie Kim", "jamie.kim@acmeco.com", "Owner", "2 minutes ago"),
+     member_struct.new(2, "Alex Lee", "alex.lee@acmeco.com", "Admin", "1 hour ago"),
+     member_struct.new(3, "Morgan Tate", "morgan.tate@acmeco.com", "Member", "Yesterday"),
+     member_struct.new(4, "Riley Santos", "riley.santos@acmeco.com", "Member", "3 days ago"),
+     member_struct.new(5, "Priya Nair", "priya.nair@acmeco.com", "Admin", "5 hours ago"),
+     member_struct.new(6, "Sam Okafor", "sam.okafor@acmeco.com", "Viewer", "2 weeks ago")
+   ] %>
+<% invitations = [
+     invitation_struct.new(1, "dana.park@acmeco.com", "Member", "2 days ago"),
+     invitation_struct.new(2, "morgan.diaz@acmeco.com", "Viewer", "5 days ago"),
+     invitation_struct.new(3, "lee.santana@acmeco.com", "Admin", "1 week ago")
+   ] %>
+<div class="mx-auto max-w-6xl space-y-8 p-6">
+  <header class="space-y-1">
+    <h1 class="text-2xl font-semibold tracking-tight">Team members</h1>
+    <p class="text-sm text-muted-foreground">Manage who has access to this workspace and what they can do.</p>
+  </header>
+
+  <%# Invite is the page's one primary action, so it earns its own bordered
+      surface above the lists rather than a header button. %>
+  <%= poetry_card(title_tag: :h2) do |card| %>
+    <% card.with_title { "Invite a teammate" } %>
+    <% card.with_description { "They'll get an email with a link to join this workspace." } %>
+    <%= form_with(url: "#", method: :post, class: "flex flex-wrap items-end gap-3") do %>
+      <div class="min-w-64 flex-1 space-y-1.5">
+        <%= poetry_label(for_id: "invite-email") { "Email address" } %>
+        <%= poetry_input_group do %>
+          <%= poetry_input_group_input(id: "invite-email", name: "email", type: "email",
+                                       placeholder: "teammate@company.com", required: true) %>
+        <% end %>
+      </div>
+      <div class="w-44 space-y-1.5">
+        <%= poetry_label(for_id: "invite-role") { "Role" } %>
+        <%= poetry_native_select(id: "invite-role", name: "role",
+                                 options: [["Admin", "admin"], ["Member", "member"], ["Viewer", "viewer"]]) %>
+      </div>
+      <%= poetry_button(type: :submit) do |button| %>
+        <% button.with_leading { poetry_icon(name: :plus) } %>
+        Send invite
+      <% end %>
+    <% end %>
+  <% end %>
+
+  <%# Members: a searchable, role-filterable table with avatar, name, role
+      and last-active - the records-screen pattern (one bordered table, a
+      role badge per row, never a wall of individual cards). %>
+  <section class="space-y-4">
+    <div class="space-y-1">
+      <h2 class="text-lg font-semibold tracking-tight">Members</h2>
+      <p class="text-sm text-muted-foreground">Everyone with access to this workspace.</p>
+    </div>
+    <div class="flex flex-wrap items-center gap-3">
+      <%= poetry_label(for_id: "members-search", class: "sr-only") { "Search members" } %>
+      <%= poetry_search_field(id: "members-search", name: "q",
+                              placeholder: "Search by name or email…", class: "max-w-xs") %>
+      <div class="w-44">
+        <%= poetry_label(for_id: "members-role-filter", class: "sr-only") { "Filter by role" } %>
+        <%= poetry_native_select(id: "members-role-filter", name: "role",
+                                 options: [["All roles", "all"], ["Owner", "owner"], ["Admin", "admin"],
+                                           ["Member", "member"], ["Viewer", "viewer"]]) %>
+      </div>
+    </div>
+    <div class="overflow-hidden rounded-lg border">
+      <%= poetry_table do %>
+        <%= poetry_table_caption(class: "sr-only") { "Workspace members with role and last active time." } %>
+        <%= poetry_table_header do %>
+          <%= poetry_table_row do %>
+            <%= poetry_table_head { "Member" } %>
+            <%= poetry_table_head { "Role" } %>
+            <%= poetry_table_head(class: "text-right") { "Last active" } %>
+          <% end %>
+        <% end %>
+        <%= poetry_table_body do %>
+          <% members.each do |member| %>
+            <%= poetry_table_row(key: "member-#{member.id}") do %>
+              <%= poetry_table_cell do %>
+                <div class="flex items-center gap-3">
+                  <%= poetry_avatar(label: member.name, key: "member-avatar-#{member.id}") do %>
+                    <%= member.name.split.map { |part| part[0] }.join.upcase %>
+                  <% end %>
+                  <div class="min-w-0">
+                    <p class="truncate font-medium"><%= member.name %></p>
+                    <p class="truncate text-xs text-muted-foreground"><%= member.email %></p>
+                  </div>
+                </div>
+              <% end %>
+              <%= poetry_table_cell { poetry_badge(variant: :secondary, key: "member-role-#{member.id}") { member.role } } %>
+              <%= poetry_table_cell(class: "text-right text-muted-foreground") { member.last_active } %>
+            <% end %>
+          <% end %>
+        <% end %>
+      <% end %>
+    </div>
+    <p class="text-sm text-muted-foreground">Showing <%= members.length %> of <%= members.length %> members</p>
+  </section>
+
+  <%# Pending invitations: same table shape, with a per-row action pair -
+      Resend (a plain submit) and Revoke (destructive, guarded by a
+      confirmation dialog, as the destructive-panel pattern prescribes). %>
+  <section class="space-y-4">
+    <div class="space-y-1">
+      <h2 class="text-lg font-semibold tracking-tight">Pending invitations</h2>
+      <p class="text-sm text-muted-foreground">Invites waiting to be accepted.</p>
+    </div>
+    <% if invitations.any? %>
+      <div class="overflow-hidden rounded-lg border">
+        <%= poetry_table do %>
+          <%= poetry_table_caption(class: "sr-only") { "Pending invitations with role, invited date, and actions." } %>
+          <%= poetry_table_header do %>
+            <%= poetry_table_row do %>
+              <%= poetry_table_head { "Email" } %>
+              <%= poetry_table_head { "Role" } %>
+              <%= poetry_table_head { "Invited" } %>
+              <%= poetry_table_head(class: "text-right") { "Actions" } %>
+            <% end %>
+          <% end %>
+          <%= poetry_table_body do %>
+            <% invitations.each do |invite| %>
+              <%= poetry_table_row(key: "invite-#{invite.id}") do %>
+                <%= poetry_table_cell(class: "font-medium") { invite.email } %>
+                <%= poetry_table_cell { poetry_badge(variant: :secondary, key: "invite-role-#{invite.id}") { invite.role } } %>
+                <%= poetry_table_cell(class: "text-muted-foreground") { invite.invited_at } %>
+                <%= poetry_table_cell(class: "text-right") do %>
+                  <%= form_with(url: "#", method: :post, id: "resend-invite-#{invite.id}", class: "hidden") { } %>
+                  <%= form_with(url: "#", method: :delete, id: "revoke-invite-#{invite.id}", class: "hidden") { } %>
+                  <div class="flex items-center justify-end gap-2">
+                    <%= poetry_button(variant: :outline, size: :sm, type: :submit, form: "resend-invite-#{invite.id}") { "Resend" } %>
+                    <%= poetry_alert_dialog(key: "revoke-dialog-#{invite.id}") do |dialog| %>
+                      <% dialog.with_trigger(variant: :outline, size: :sm) { "Revoke" } %>
+                      <% dialog.with_title { "Revoke this invitation?" } %>
+                      <% dialog.with_description { "#{invite.email} will no longer be able to join with this invitation's link." } %>
+                      <% dialog.with_cancel { "Keep invitation" } %>
+                      <% dialog.with_action(variant: :destructive, submit: "revoke-invite-#{invite.id}") { "Revoke invitation" } %>
+                    <% end %>
+                  </div>
+                <% end %>
+              <% end %>
+            <% end %>
+          <% end %>
+        <% end %>
+      </div>
+    <% else %>
+      <%= poetry_empty(title_tag: :h3) do |empty| %>
+        <% empty.with_title { "No pending invitations" } %>
+        <% empty.with_description { "Everyone you've invited has already joined the workspace." } %>
+      <% end %>
+    <% end %>
+  </section>
+</div>

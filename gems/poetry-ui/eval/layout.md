@@ -164,3 +164,55 @@ $60.77, in 72 minutes), approved before the run. The harness calls the
 `claude` command line and holds no key of its own, so the run is paid by
 whatever that command is signed in with on the machine that starts it.
 Never in CI.
+
+## The result (2026-12-19)
+
+72 units, none errored and none out of turns, $58.31 in 74 minutes.
+`eval/results/2026-12-18-layout/` holds the six manifests, the pages and
+`results.json`.
+
+| A unit, on average | `families` (shipped before the cut) | `files` |
+|---|---|---|
+| Units | 36 | 36 |
+| Cost | $0.906 | $0.713 |
+| Turns (median) | 23 | 35.5 |
+| Seconds (median) | 207 | 210 |
+| Characters of reference files read | 158,239 | 38,534 |
+| Reference files opened (median) | 4 | 15 |
+| Characters from every tool | 193,600 | 79,259 |
+| Units that opened no reference file | 4 | 4 |
+| Units that ran `bin/poetry check` themselves | 25 | 17 |
+| Pages left with an error | 0 | 0 |
+| Warnings the check left | 0 | 0 |
+| Warnings the design tier left | 1 | 1 |
+
+- **1 held.** A `files` unit read 24% of the reference characters a
+  `families` unit read, and fewer on every one of the 12 briefs.
+- **2 held.** A `files` unit cost 21.3% less. Set brief against brief, the
+  difference is $0.193 a unit with a standard error of $0.033, and `files`
+  was the cheaper on all 12 briefs.
+- **3 held.** No page was left with an error under either layout: 72
+  pages, none.
+- **4 held.** One warning was left under each layout, the design tier's,
+  on the audit log brief both times.
+- **5 failed.** The median is 35.5 turns against 23: 12.5 above, where the
+  prediction allowed 3. Set brief against brief, a `files` unit took 11.9
+  more turns with a standard error of 1.9, and more on 11 of the 12 briefs.
+
+By the rule written before the run, the layout is not to ship as it
+stands: 5 failed.
+
+What the run shows:
+
+- **The turns are the files.** A `files` unit read reference files 12.8
+  times against 3.4, 15 files at the median against 4. A read is a turn.
+- **The turns added no time and no cost here.** A unit took 210 seconds at
+  the median against 207 (brief against brief, 7.6 seconds more with a
+  standard error of 7.5), and cost less on every brief. In the runs read
+  for the plan a run's cost went with its turns as closely as with its
+  reading; in this one it went with its reading.
+- **An agent opens what it needs and little more.** One `files` unit of 36
+  read over 100,000 characters of reference files, against 25 `families`
+  units of 36. The widest `files` unit opened 29 files.
+- **Fewer units ran the check themselves** under `files`, 17 against 25.
+  The hook checks every edit in both, and no page was left with an error.

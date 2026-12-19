@@ -1,0 +1,176 @@
+<div class="mx-auto max-w-4xl space-y-8 p-6">
+  <header class="space-y-4">
+    <div class="space-y-1">
+      <h1 class="text-2xl font-semibold tracking-tight">Search results</h1>
+      <p class="text-sm text-muted-foreground">
+        7 results for <span class="font-medium text-foreground">&ldquo;deployment&rdquo;</span> across projects, documents and people.
+      </p>
+    </div>
+    <form action="#" method="get" role="search" class="max-w-md">
+      <%= poetry_label(for_id: "global-search", class: "sr-only") { "Search" } %>
+      <%= poetry_search_field(id: "global-search", name: "q", value: "deployment",
+                              placeholder: "Search projects, documents and people…") %>
+    </form>
+  </header>
+
+  <section aria-labelledby="results-projects-heading" class="space-y-3">
+    <div class="flex items-center gap-2">
+      <h2 id="results-projects-heading" class="text-lg font-semibold tracking-tight">Projects</h2>
+      <%= poetry_badge(variant: :secondary) { "3" } %>
+    </div>
+    <%= poetry_item_group do %>
+      <%= poetry_item(tag: :a, href: "#", media_variant: :icon, role: "listitem") do |item| %>
+        <% item.with_media { poetry_icon(name: :folder) } %>
+        <% item.with_title do %>
+          <mark class="rounded bg-warning/30 px-0.5 text-foreground">Deployment</mark> Pipeline Revamp
+        <% end %>
+        <% item.with_description do %>
+          Rebuilding the release pipeline so every <mark class="rounded bg-warning/30 px-0.5 text-foreground">deployment</mark> ships to three regions in parallel, cutting release time from 40 minutes to 12.
+        <% end %>
+        <% item.with_footer do %>
+          <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+            <span>Atlas workspace</span>
+            <%= poetry_separator(orientation: :vertical, class: "h-3") %>
+            <span>Owner: Jamie Kim</span>
+            <%= poetry_separator(orientation: :vertical, class: "h-3") %>
+            <span>Updated 2 days ago</span>
+          </div>
+        <% end %>
+      <% end %>
+      <%= poetry_item_separator %>
+      <%= poetry_item(tag: :a, href: "#", media_variant: :icon, role: "listitem") do |item| %>
+        <% item.with_media { poetry_icon(name: :folder) } %>
+        <% item.with_title do %>
+          Q3 <mark class="rounded bg-warning/30 px-0.5 text-foreground">Deployment</mark> Readiness
+        <% end %>
+        <% item.with_description do %>
+          Checklist tracking every service's readiness for the next <mark class="rounded bg-warning/30 px-0.5 text-foreground">deployment</mark> window, with sign-off from each team lead.
+        <% end %>
+        <% item.with_footer do %>
+          <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+            <span>Atlas workspace</span>
+            <%= poetry_separator(orientation: :vertical, class: "h-3") %>
+            <span>Owner: Alex Lee</span>
+            <%= poetry_separator(orientation: :vertical, class: "h-3") %>
+            <span>Updated 5 days ago</span>
+          </div>
+        <% end %>
+      <% end %>
+      <%= poetry_item_separator %>
+      <%= poetry_item(tag: :a, href: "#", media_variant: :icon, role: "listitem") do |item| %>
+        <% item.with_media { poetry_icon(name: :folder) } %>
+        <% item.with_title do %>
+          Edge <mark class="rounded bg-warning/30 px-0.5 text-foreground">Deployment</mark> Rollout
+        <% end %>
+        <% item.with_description do %>
+          Staged <mark class="rounded bg-warning/30 px-0.5 text-foreground">deployment</mark> to edge nodes across four markets, with automatic rollback if error rates climb past 1%.
+        <% end %>
+        <% item.with_footer do %>
+          <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+            <span>Meridian workspace</span>
+            <%= poetry_separator(orientation: :vertical, class: "h-3") %>
+            <span>Owner: Riley Santos</span>
+            <%= poetry_separator(orientation: :vertical, class: "h-3") %>
+            <span>Updated 1 week ago</span>
+          </div>
+        <% end %>
+      <% end %>
+    <% end %>
+  </section>
+
+  <section aria-labelledby="results-documents-heading" class="space-y-3">
+    <div class="flex items-center gap-2">
+      <h2 id="results-documents-heading" class="text-lg font-semibold tracking-tight">Documents</h2>
+      <%= poetry_badge(variant: :secondary) { "4" } %>
+    </div>
+    <%= poetry_item_group do %>
+      <%= poetry_item(tag: :a, href: "#", media_variant: :icon, role: "listitem") do |item| %>
+        <% item.with_media { poetry_icon(name: :"file-text") } %>
+        <% item.with_title do %>
+          <mark class="rounded bg-warning/30 px-0.5 text-foreground">Deployment</mark> Runbook.md
+        <% end %>
+        <% item.with_description do %>
+          Step-by-step <mark class="rounded bg-warning/30 px-0.5 text-foreground">deployment</mark> runbook covering rollback, feature flags, and the on-call escalation path.
+        <% end %>
+        <% item.with_footer do %>
+          <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+            <span>Docs / Engineering / Runbooks</span>
+            <%= poetry_separator(orientation: :vertical, class: "h-3") %>
+            <span>Edited by Priya Nair</span>
+            <%= poetry_separator(orientation: :vertical, class: "h-3") %>
+            <span>3 hours ago</span>
+          </div>
+        <% end %>
+      <% end %>
+      <%= poetry_item_separator %>
+      <%= poetry_item(tag: :a, href: "#", media_variant: :icon, role: "listitem") do |item| %>
+        <% item.with_media { poetry_icon(name: :"file-text") } %>
+        <% item.with_title do %>
+          Zero-downtime <mark class="rounded bg-warning/30 px-0.5 text-foreground">deployment</mark> guide
+        <% end %>
+        <% item.with_description do %>
+          How the blue-green <mark class="rounded bg-warning/30 px-0.5 text-foreground">deployment</mark> strategy keeps traffic flowing while a new release rolls out behind it.
+        <% end %>
+        <% item.with_footer do %>
+          <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+            <span>Docs / Engineering / Guides</span>
+            <%= poetry_separator(orientation: :vertical, class: "h-3") %>
+            <span>Edited by Sam Okafor</span>
+            <%= poetry_separator(orientation: :vertical, class: "h-3") %>
+            <span>Yesterday</span>
+          </div>
+        <% end %>
+      <% end %>
+      <%= poetry_item_separator %>
+      <%= poetry_item(tag: :a, href: "#", media_variant: :icon, role: "listitem") do |item| %>
+        <% item.with_media { poetry_icon(name: :"file-text") } %>
+        <% item.with_title do %>
+          <mark class="rounded bg-warning/30 px-0.5 text-foreground">Deployment</mark> checklist — staging
+        <% end %>
+        <% item.with_description do %>
+          The sign-off checklist QA runs before every staging <mark class="rounded bg-warning/30 px-0.5 text-foreground">deployment</mark>, from migrations to smoke tests.
+        <% end %>
+        <% item.with_footer do %>
+          <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+            <span>Docs / QA / Checklists</span>
+            <%= poetry_separator(orientation: :vertical, class: "h-3") %>
+            <span>Edited by Dana Park</span>
+            <%= poetry_separator(orientation: :vertical, class: "h-3") %>
+            <span>2 days ago</span>
+          </div>
+        <% end %>
+      <% end %>
+      <%= poetry_item_separator %>
+      <%= poetry_item(tag: :a, href: "#", media_variant: :icon, role: "listitem") do |item| %>
+        <% item.with_media { poetry_icon(name: :"file-text") } %>
+        <% item.with_title do %>
+          Incident postmortem: <mark class="rounded bg-warning/30 px-0.5 text-foreground">deployment</mark> failure
+        <% end %>
+        <% item.with_description do %>
+          Root cause of the Oct 14 outage: a bad config shipped with a <mark class="rounded bg-warning/30 px-0.5 text-foreground">deployment</mark> that skipped the canary stage.
+        <% end %>
+        <% item.with_footer do %>
+          <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+            <span>Docs / Postmortems</span>
+            <%= poetry_separator(orientation: :vertical, class: "h-3") %>
+            <span>Edited by Morgan Tate</span>
+            <%= poetry_separator(orientation: :vertical, class: "h-3") %>
+            <span>3 weeks ago</span>
+          </div>
+        <% end %>
+      <% end %>
+    <% end %>
+  </section>
+
+  <section aria-labelledby="results-people-heading" class="space-y-3">
+    <div class="flex items-center gap-2">
+      <h2 id="results-people-heading" class="text-lg font-semibold tracking-tight">People</h2>
+      <%= poetry_badge(variant: :secondary) { "0" } %>
+    </div>
+    <%= poetry_empty(media_variant: :icon) do |empty| %>
+      <% empty.with_media { poetry_icon(name: :users) } %>
+      <% empty.with_title { "No people matched “deployment”" } %>
+      <% empty.with_description { "Try a person's name, team, or title instead — people aren't matched by activity keywords." } %>
+    <% end %>
+  </section>
+</div>

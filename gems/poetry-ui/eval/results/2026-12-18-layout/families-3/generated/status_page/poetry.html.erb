@@ -1,0 +1,114 @@
+<%
+  service_status = Struct.new(:name, :icon, :status, :uptime, :history)
+
+  services = [
+    service_status.new("API", :server, :operational, "99.98%",
+      Array.new(90) { |i| [12, 47].include?(i) ? 99 : 100 }),
+    service_status.new("Web Dashboard", :"layout-dashboard", :operational, "100.00%",
+      Array.new(90) { 100 }),
+    service_status.new("Authentication", :lock, :operational, "99.97%",
+      Array.new(90) { |i| i == 33 ? 98 : 100 }),
+    service_status.new("Webhooks", :webhook, :degraded, "98.42%",
+      Array.new(90) { |i| i >= 85 ? 92 : (i.between?(20, 22) ? 97 : 100) }),
+    service_status.new("Email Delivery", :mail, :operational, "99.95%",
+      Array.new(90) { |i| i == 5 ? 96 : 100 }),
+    service_status.new("Billing & Invoicing", :"credit-card", :operational, "100.00%",
+      Array.new(90) { 100 }),
+  ]
+
+  status_meta = {
+    operational: { label: "Operational", variant: :success, spark: :success },
+    degraded: { label: "Degraded Performance", variant: :warning, spark: :warning },
+    outage: { label: "Major Outage", variant: :destructive, spark: :destructive },
+  }
+%>
+<div class="mx-auto max-w-4xl space-y-8 p-6">
+  <header class="space-y-1">
+    <h1 class="text-2xl font-semibold tracking-tight">Acme Status</h1>
+    <p class="text-sm text-muted-foreground">Real-time status and 90-day uptime history for every Acme service.</p>
+  </header>
+
+  <section class="rounded-lg border border-warning/50 bg-warning/10 p-4 sm:p-5" aria-labelledby="overall-status-title">
+    <div class="flex items-start gap-3">
+      <%= poetry_icon(name: :"triangle-alert", class: "mt-0.5 size-5 shrink-0 text-warning") %>
+      <div class="space-y-1">
+        <div class="flex flex-wrap items-center gap-2">
+          <h2 id="overall-status-title" class="text-base font-semibold">Degraded Performance</h2>
+          <%= poetry_badge(variant: :warning) { "Degraded" } %>
+        </div>
+        <p class="text-sm text-muted-foreground">Webhook delivery is experiencing elevated error rates. See the incident below for details.</p>
+        <p class="text-xs text-muted-foreground">Last updated December 19, 2026 at 9:42 AM UTC</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="space-y-4" aria-labelledby="services-title">
+    <h2 id="services-title" class="text-lg font-semibold tracking-tight">Service status</h2>
+    <div class="overflow-hidden rounded-lg border">
+      <%= poetry_table do %>
+        <%= poetry_table_caption(class: "sr-only") { "Current status and 90-day uptime for each service." } %>
+        <%= poetry_table_header do %>
+          <%= poetry_table_row do %>
+            <%= poetry_table_head { "Service" } %>
+            <%= poetry_table_head { "Status" } %>
+            <%= poetry_table_head(class: "text-right") { "Uptime (90 days)" } %>
+          <% end %>
+        <% end %>
+        <%= poetry_table_body do %>
+          <% services.each do |service| %>
+            <% meta = status_meta[service.status] %>
+            <%= poetry_table_row do %>
+              <%= poetry_table_cell(class: "font-medium") do %>
+                <span class="flex items-center gap-2">
+                  <%= poetry_icon(name: service.icon, class: "size-4 text-muted-foreground") %>
+                  <%= service.name %>
+                </span>
+              <% end %>
+              <%= poetry_table_cell { poetry_badge(variant: meta[:variant]) { meta[:label] } } %>
+              <%= poetry_table_cell(class: "text-right") do %>
+                <span class="flex items-center justify-end gap-3">
+                  <span class="text-sm tabular-nums text-muted-foreground"><%= service.uptime %></span>
+                  <%= poetry_sparkline(values: service.history, variant: meta[:spark], class: "h-8 w-24", label: "#{service.name} uptime over the last 90 days") %>
+                </span>
+              <% end %>
+            <% end %>
+          <% end %>
+        <% end %>
+      <% end %>
+    </div>
+  </section>
+
+  <section class="space-y-4" aria-labelledby="incident-title">
+    <h2 id="incident-title" class="text-lg font-semibold tracking-tight">Active incident</h2>
+    <%= poetry_card do |card| %>
+      <% card.with_title(title_tag: :h3) { "Elevated error rates on Webhooks delivery" } %>
+      <% card.with_description { "Affected: Webhooks" } %>
+      <% card.with_action { poetry_badge(variant: :info) { "Monitoring" } } %>
+      <%= poetry_timeline do |timeline| %>
+        <% timeline.with_item(title: "Monitoring", time: "Dec 19, 2026 · 9:42 AM UTC", completed: true) do %>
+          We've applied a fix and are monitoring webhook delivery latency. Error rates have returned to normal levels.
+        <% end %>
+        <% timeline.with_item(title: "Identified", time: "Dec 19, 2026 · 8:55 AM UTC", completed: true) do %>
+          We've identified a misconfigured rate limiter as the root cause and are rolling out a fix.
+        <% end %>
+        <% timeline.with_item(title: "Investigating", time: "Dec 19, 2026 · 8:10 AM UTC", completed: true) do %>
+          We are investigating reports of delayed and failed webhook deliveries.
+        <% end %>
+      <% end %>
+    <% end %>
+  </section>
+
+  <section class="space-y-4" aria-labelledby="subscribe-title">
+    <%= poetry_card do |card| %>
+      <% card.with_title(title_tag: :h2, id: "subscribe-title") { "Subscribe to updates" } %>
+      <% card.with_description { "Get an email the moment we open, update, or resolve an incident." } %>
+      <%= form_with(url: "#", method: :post, local: true, class: "flex flex-col gap-3 sm:flex-row sm:items-end") do %>
+        <div class="flex-1 space-y-1.5">
+          <%= poetry_label(for_id: "subscribe-email") { "Email address" } %>
+          <%= poetry_input(type: "email", name: "email", id: "subscribe-email", placeholder: "you@example.com") %>
+        </div>
+        <%= poetry_button(type: :submit) { "Subscribe" } %>
+      <% end %>
+    <% end %>
+  </section>
+</div>

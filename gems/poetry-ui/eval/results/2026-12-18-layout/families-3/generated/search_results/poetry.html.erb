@@ -1,0 +1,117 @@
+<div class="mx-auto max-w-4xl space-y-8 p-6">
+  <header class="space-y-4">
+    <div class="space-y-1">
+      <h1 class="text-2xl font-semibold tracking-tight">Search results</h1>
+      <p class="text-sm text-muted-foreground">7 results for &ldquo;deployment&rdquo;, across projects, documents and people.</p>
+    </div>
+    <form action="#" method="get" class="max-w-md">
+      <%= poetry_search_field(name: "q", value: "deployment", label: "Search everything") %>
+    </form>
+  </header>
+
+  <div class="space-y-10">
+    <section class="space-y-4" aria-labelledby="results-projects-heading">
+      <div class="flex items-center justify-between gap-4">
+        <h2 id="results-projects-heading" class="flex items-center gap-2 text-lg font-semibold tracking-tight">
+          <%= poetry_icon(name: :folder) %>
+          Projects
+        </h2>
+        <%= poetry_badge(variant: :secondary) { "3 results" } %>
+      </div>
+      <%= poetry_separator %>
+      <%= poetry_item_group do %>
+        <%= poetry_item(tag: :a, href: "#", media_variant: :icon, role: "listitem") do |item| %>
+          <% item.with_media { poetry_icon(name: :folder, label: "Project") } %>
+          <% item.with_title { "Deployment Pipeline Revamp" } %>
+          <% item.with_description do %>
+            &hellip;automating the <mark class="rounded-sm bg-warning/15 px-0.5 font-medium text-foreground">deployment</mark> pipeline to cut release time from 40 minutes to under 5&hellip;
+          <% end %>
+          <% item.with_footer { "Project · Engineering · Updated 2 days ago · Owner: Priya Nair" } %>
+        <% end %>
+        <%= poetry_item_separator %>
+        <%= poetry_item(tag: :a, href: "#", media_variant: :icon, role: "listitem") do |item| %>
+          <% item.with_media { poetry_icon(name: :folder, label: "Project") } %>
+          <% item.with_title { "Q3 Infrastructure Deployment" } %>
+          <% item.with_description do %>
+            &hellip;coordinating the <mark class="rounded-sm bg-warning/15 px-0.5 font-medium text-foreground">deployment</mark> of the new cluster across three regions&hellip;
+          <% end %>
+          <% item.with_footer { "Project · Platform · Updated 1 week ago · Owner: Alex Lee" } %>
+        <% end %>
+        <%= poetry_item_separator %>
+        <%= poetry_item(tag: :a, href: "#", media_variant: :icon, role: "listitem") do |item| %>
+          <% item.with_media { poetry_icon(name: :folder, label: "Project") } %>
+          <% item.with_title { "Mobile App v2" } %>
+          <% item.with_description do %>
+            &hellip;staged <mark class="rounded-sm bg-warning/15 px-0.5 font-medium text-foreground">deployment</mark> rollout plan for the v2 release, gated behind a feature flag&hellip;
+          <% end %>
+          <% item.with_footer { "Project · Mobile · Updated 3 days ago · Owner: Jamie Kim" } %>
+        <% end %>
+      <% end %>
+    </section>
+
+    <section class="space-y-4" aria-labelledby="results-documents-heading">
+      <div class="flex items-center justify-between gap-4">
+        <h2 id="results-documents-heading" class="flex items-center gap-2 text-lg font-semibold tracking-tight">
+          <%= poetry_icon(name: :file) %>
+          Documents
+        </h2>
+        <%= poetry_badge(variant: :secondary) { "4 results" } %>
+      </div>
+      <%= poetry_separator %>
+      <%= poetry_item_group do %>
+        <%= poetry_item(tag: :a, href: "#", media_variant: :icon, role: "listitem") do |item| %>
+          <% item.with_media { poetry_icon(name: :file, label: "Document") } %>
+          <% item.with_title { "Deployment Runbook" } %>
+          <% item.with_description do %>
+            &hellip;describes the manual and automated steps for a production <mark class="rounded-sm bg-warning/15 px-0.5 font-medium text-foreground">deployment</mark>, including rollback&hellip;
+          <% end %>
+          <% item.with_footer { "Doc · Engineering Wiki · Edited yesterday by Riley Santos" } %>
+        <% end %>
+        <%= poetry_item_separator %>
+        <%= poetry_item(tag: :a, href: "#", media_variant: :icon, role: "listitem") do |item| %>
+          <% item.with_media { poetry_icon(name: :file, label: "Document") } %>
+          <% item.with_title { "Incident Postmortem: Failed Deployment on Nov 12" } %>
+          <% item.with_description do %>
+            &hellip;the <mark class="rounded-sm bg-warning/15 px-0.5 font-medium text-foreground">deployment</mark> failed health checks and was automatically rolled back within 90 seconds&hellip;
+          <% end %>
+          <% item.with_footer { "Doc · Incident Reports · Edited 4 days ago by Sam Okafor" } %>
+        <% end %>
+        <%= poetry_item_separator %>
+        <%= poetry_item(tag: :a, href: "#", media_variant: :icon, role: "listitem") do |item| %>
+          <% item.with_media { poetry_icon(name: :file, label: "Document") } %>
+          <% item.with_title { "Release & Deployment Checklist" } %>
+          <% item.with_description do %>
+            &hellip;confirm before every <mark class="rounded-sm bg-warning/15 px-0.5 font-medium text-foreground">deployment</mark>: migrations, feature flags, on-call handoff&hellip;
+          <% end %>
+          <% item.with_footer { "Doc · Engineering Wiki · Edited 2 weeks ago by Morgan Tate" } %>
+        <% end %>
+        <%= poetry_item_separator %>
+        <%= poetry_item(tag: :a, href: "#", media_variant: :icon, role: "listitem") do |item| %>
+          <% item.with_media { poetry_icon(name: :file, label: "Document") } %>
+          <% item.with_title { "Deployment Architecture Overview" } %>
+          <% item.with_description do %>
+            &hellip;overview of the blue-green <mark class="rounded-sm bg-warning/15 px-0.5 font-medium text-foreground">deployment</mark> architecture used across production services&hellip;
+          <% end %>
+          <% item.with_footer { "Doc · Architecture · Edited 1 month ago by Dana Park" } %>
+        <% end %>
+      <% end %>
+    </section>
+
+    <section class="space-y-4" aria-labelledby="results-people-heading">
+      <div class="flex items-center justify-between gap-4">
+        <h2 id="results-people-heading" class="flex items-center gap-2 text-lg font-semibold tracking-tight">
+          <%= poetry_icon(name: :user) %>
+          People
+        </h2>
+        <%= poetry_badge(variant: :outline) { "0 results" } %>
+      </div>
+      <%= poetry_separator %>
+      <%= poetry_empty(media_variant: :icon, title_tag: :h3) do |empty| %>
+        <% empty.with_media { poetry_icon(name: :"user-search") } %>
+        <% empty.with_title { "No people matched &ldquo;deployment&rdquo;".html_safe } %>
+        <% empty.with_description { "Nobody's name, title or bio mentions it. Try a teammate's name instead, or browse the team directory." } %>
+        <%= poetry_link(href: "#", underline: :always) { "Browse the team directory" } %>
+      <% end %>
+    </section>
+  </div>
+</div>

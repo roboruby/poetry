@@ -1,0 +1,101 @@
+<%# Public status page: overall banner, per-service 90-day uptime, the
+    active incident's timeline, and a subscribe form. No model backs this
+    view, so the services/incident data is declared inline as plain Ruby -
+    swap it for real records when this page gets a controller. %>
+<% bar_class = {
+     success: "h-6 w-1 rounded-full bg-success",
+     warning: "h-6 w-1 rounded-full bg-warning",
+     destructive: "h-6 w-1 rounded-full bg-destructive",
+   } %>
+<% bar_label = { success: "Operational", warning: "Degraded performance", destructive: "Outage" } %>
+<% badge_variant = { operational: :success, degraded: :warning, outage: :destructive } %>
+<% badge_label = { operational: "Operational", degraded: "Degraded performance", outage: "Major outage" } %>
+<% services = [
+     { name: "API", icon: :server, status: :operational, uptime: "99.98%",
+       incidents: { 71 => :warning } },
+     { name: "Web dashboard", icon: :"layout-dashboard", status: :operational, uptime: "100%",
+       incidents: {} },
+     { name: "Database", icon: :database, status: :operational, uptime: "99.99%",
+       incidents: { 45 => :warning } },
+     { name: "Authentication", icon: :"shield-check", status: :degraded, uptime: "98.42%",
+       incidents: { 62 => :warning, 0 => :warning } },
+     { name: "Email delivery", icon: :mail, status: :operational, uptime: "99.95%",
+       incidents: { 12 => :warning, 11 => :warning } },
+   ] %>
+<div class="mx-auto max-w-3xl space-y-8 p-6">
+  <header class="space-y-1">
+    <h1 class="text-2xl font-semibold tracking-tight">Nimbus Status</h1>
+    <p class="text-sm text-muted-foreground">Current status and incident history for every Nimbus service.</p>
+  </header>
+
+  <%# Overall banner: the worst state across services, worded plainly -
+      the tint rides the border/background only, so the copy stays
+      AA-clean (the destructive-panel block's lesson). %>
+  <section class="flex items-start gap-3 rounded-lg border border-warning/50 bg-warning/10 p-4"
+            role="status" aria-live="polite">
+    <%= poetry_icon(name: :"triangle-alert", class: "mt-0.5 size-5 shrink-0 text-warning") %>
+    <div class="space-y-0.5">
+      <p class="text-sm font-medium">Degraded performance</p>
+      <p class="text-sm text-muted-foreground">Authentication is experiencing intermittent failures. See the incident below for details.</p>
+    </div>
+  </section>
+
+  <%= poetry_card(title_tag: :h2) do |card| %>
+    <% card.with_title { "Services" } %>
+    <% card.with_description { "Uptime over the last 90 days." } %>
+    <div role="list" class="divide-y">
+      <% services.each do |service| %>
+        <div role="listitem">
+          <%= poetry_item(media_variant: :icon) do |item| %>
+            <% item.with_media { poetry_icon(name: service[:icon], class: "text-muted-foreground") } %>
+            <% item.with_title do %>
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="font-medium"><%= service[:name] %></span>
+                <%= poetry_badge(variant: badge_variant.fetch(service[:status])) { badge_label.fetch(service[:status]) } %>
+              </div>
+            <% end %>
+            <% item.with_description { "#{service[:uptime]} uptime" } %>
+            <% item.with_footer do %>
+              <div class="mt-2 space-y-1.5">
+                <div class="flex items-end gap-0.5" aria-hidden="true">
+                  <% (0..89).each do |offset| %>
+                    <% days_ago = 89 - offset %>
+                    <% status = service[:incidents][days_ago] || :success %>
+                    <% date = days_ago.days.ago.to_date %>
+                    <span class="<%= bar_class.fetch(status) %>" title="<%= date.strftime("%b %-d") %>: <%= bar_label.fetch(status) %>"></span>
+                  <% end %>
+                </div>
+                <div class="flex justify-between text-xs text-muted-foreground">
+                  <span>90 days ago</span>
+                  <span>Today</span>
+                </div>
+              </div>
+            <% end %>
+          <% end %>
+        </div>
+      <% end %>
+    </div>
+  <% end %>
+
+  <%= poetry_card(title_tag: :h2) do |card| %>
+    <% card.with_title { "Authentication: degraded performance" } %>
+    <% card.with_description { "Started today at 9:52 AM UTC." } %>
+    <% card.with_action { poetry_badge(variant: :warning) { "Investigating" } } %>
+    <%= poetry_timeline do |timeline| %>
+      <% timeline.with_item(title: "Monitoring", time: "Today, 10:51 AM UTC") { "A fix has been deployed. Error rates are declining and we're monitoring the results closely." } %>
+      <% timeline.with_item(title: "Identified", time: "Today, 10:18 AM UTC") { "We've identified the cause as an expired certificate on one of our authentication nodes and are deploying a fix." } %>
+      <% timeline.with_item(title: "Investigating", time: "Today, 9:52 AM UTC") { "We're investigating reports of intermittent login failures on the Authentication service." } %>
+    <% end %>
+  <% end %>
+
+  <section class="rounded-lg border bg-card p-6" aria-labelledby="subscribe-heading">
+    <h2 id="subscribe-heading" class="text-base font-semibold">Subscribe to updates</h2>
+    <p class="mt-1 text-sm text-muted-foreground">Get an email when we create, update, or resolve an incident.</p>
+    <form action="#" method="get" class="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end">
+      <%= poetry_field(id: "subscribe-email", label_text: "Email address", class: "flex-1") do |field| %>
+        <%= poetry_input(**field.control_attributes, type: "email", name: "email", placeholder: "you@example.com") %>
+      <% end %>
+      <%= poetry_button(type: :submit) { "Subscribe" } %>
+    </form>
+  </section>
+</div>

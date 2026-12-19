@@ -247,8 +247,8 @@ other, its five predictions and its rule for shipping are in
 `eval/layout.md`. `rake eval:layout:run` is the whole of it as one command
 (six trials that alternate, 72 units, real token cost;
 `POETRY_LAYOUT_DRY=1` builds both layouts' hosts and calls no agent), and
-`rake eval:layout:report` folds its manifests into `results.json`. Not yet
-run.
+`rake eval:layout:report` folds its manifests into `results.json`. Run on
+2026-12-19; the result is in `eval/layout.md`.
 
 ### A brand color for both arms
 

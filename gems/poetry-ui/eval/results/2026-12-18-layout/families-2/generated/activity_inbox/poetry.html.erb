@@ -1,0 +1,106 @@
+<%
+  activity_item = Struct.new(:type, :unread, :actor, :title, :project, :time, :status_label, :status_variant, keyword_init: true)
+
+  items = [
+    activity_item.new(type: "mention", unread: true, actor: "Priya Nair",
+                      title: "mentioned you in a comment on PR #482", project: "Checkout redesign", time: "2m ago"),
+    activity_item.new(type: "assignment", unread: true, actor: "Alex Lee",
+                      title: "assigned you Fix Safari date-picker overflow", project: "Mobile app v2", time: "18m ago"),
+    activity_item.new(type: "status", unread: true, actor: nil,
+                      title: "Billing overhaul moved to In Review", project: "Billing overhaul", time: "41m ago",
+                      status_label: "In review", status_variant: :info),
+    activity_item.new(type: "mention", unread: false, actor: "Jamie Kim",
+                      title: "mentioned you in Release notes draft", project: "Website redesign", time: "3h ago"),
+    activity_item.new(type: "status", unread: false, actor: nil,
+                      title: "ORD-1042 marked fulfilled", project: "Orders", time: "5h ago",
+                      status_label: "Fulfilled", status_variant: :success),
+    activity_item.new(type: "assignment", unread: false, actor: "Morgan Tate",
+                      title: "assigned you Update onboarding copy — completed", project: "Onboarding flow", time: "Yesterday"),
+    activity_item.new(type: "status", unread: false, actor: nil,
+                      title: "API migration flagged blocked", project: "API migration", time: "Yesterday",
+                      status_label: "Blocked", status_variant: :destructive),
+  ]
+
+  type_options = [["mention", "Mentions"], ["assignment", "Assignments"], ["status", "Status changes"]]
+  type_label = type_options.to_h
+  type_filter = type_label.key?(params[:type]) ? params[:type] : nil
+  visible_items = type_filter ? items.select { |i| i.type == type_filter } : items
+  unread_count = items.count(&:unread)
+%>
+<div class="mx-auto max-w-2xl space-y-6 p-6">
+  <header class="flex flex-col gap-4">
+    <div class="flex flex-wrap items-end justify-between gap-4">
+      <div class="space-y-1">
+        <h1 class="text-2xl font-semibold tracking-tight">Activity</h1>
+        <p class="text-sm text-muted-foreground">Mentions, assignments and status changes across your work.</p>
+      </div>
+      <%= poetry_button(variant: :outline, disabled: unread_count.zero?) do |button| %>
+        <% button.with_leading { poetry_icon(name: :check) } %>
+        Mark all as read
+      <% end %>
+    </div>
+    <%= poetry_separator %>
+  </header>
+
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <%= poetry_button_group("aria-label": "Filter by activity type") do %>
+      <%= poetry_button(tag: :a, href: "?", size: :sm, variant: type_filter.nil? ? :default : :outline,
+                        "aria-pressed": type_filter.nil?.to_s) { "All" } %>
+      <% type_options.each do |value, label| %>
+        <%= poetry_button(tag: :a, href: "?type=#{value}", size: :sm, variant: type_filter == value ? :default : :outline,
+                          "aria-pressed": (type_filter == value).to_s) { label } %>
+      <% end %>
+    <% end %>
+    <p class="text-sm text-muted-foreground"><%= pluralize(unread_count, "unread notification") %></p>
+  </div>
+
+  <%= poetry_item_group do %>
+    <% visible_items.each_with_index do |item, index| %>
+      <%= poetry_item(variant: item.unread ? :default : :muted, role: "listitem", key: index) do |row| %>
+        <% row.with_media do %>
+          <% initials = (item.actor || item.project).to_s.split.map { |word| word[0] }.first(2).join.upcase %>
+          <%= poetry_avatar(size: :sm, label: item.actor) { initials } %>
+        <% end %>
+        <% row.with_title do %>
+          <div class="flex items-center gap-2">
+            <% if item.unread %>
+              <span class="sr-only">Unread: </span>
+              <span class="size-2 shrink-0 rounded-full bg-primary" aria-hidden="true"></span>
+            <% else %>
+              <span class="size-2 shrink-0" aria-hidden="true"></span>
+            <% end %>
+            <span>
+              <% if item.actor %><span class="font-medium"><%= item.actor %></span> <% end %><%= item.title %>
+            </span>
+          </div>
+        <% end %>
+        <% row.with_description do %>
+          <span class="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <%= poetry_badge(variant: :outline) { type_label[item.type] } %>
+            <% if item.status_label %><%= poetry_badge(variant: item.status_variant) { item.status_label } %><% end %>
+            <span><%= item.project %> · <%= item.time %></span>
+          </span>
+        <% end %>
+        <% row.with_actions do %>
+          <div class="flex items-center gap-2">
+            <% if item.unread %>
+              <%= poetry_button(variant: :ghost, size: :"icon-sm", label: "Mark as read") do %>
+                <%= poetry_icon(name: :check) %>
+              <% end %>
+            <% end %>
+            <%= poetry_button(tag: :a, href: "#", variant: :outline, size: :sm) do |button| %>
+              <% button.with_trailing { poetry_icon(name: :"arrow-right") } %>
+              Open
+            <% end %>
+          </div>
+        <% end %>
+      <% end %>
+    <% end %>
+  <% end %>
+
+  <div class="flex flex-col items-center gap-2 py-10 text-center text-muted-foreground">
+    <%= poetry_icon(name: :check, class: "size-5") %>
+    <p class="text-sm font-medium text-foreground">You're all caught up</p>
+    <p class="text-sm">No more activity below this point.</p>
+  </div>
+</div>

@@ -1,0 +1,79 @@
+<%# First-run screen after a workspace is created: short welcome, three
+    setup steps with completion states, and a way to skip for now. %>
+<div class="mx-auto max-w-2xl space-y-8 p-6">
+  <div class="space-y-2">
+    <h1 class="text-2xl font-semibold tracking-tight">Welcome to Maple</h1>
+    <p class="text-muted-foreground">Your workspace is ready. Finish these steps to get your team up and running - you can always pick them back up later.</p>
+  </div>
+
+  <%= poetry_progress(label: "Setup progress", value: 1, max: 3, value_text: "1 of 3 steps complete") %>
+
+  <div class="space-y-4">
+    <%= poetry_card(title_tag: :h2) do |card| %>
+      <% card.with_media do %>
+        <span class="flex size-10 items-center justify-center rounded-full bg-success/10 text-success">
+          <%= poetry_icon(name: :check, class: "size-5") %>
+        </span>
+      <% end %>
+      <% card.with_title { "Connect a repository" } %>
+      <% card.with_description { "Link your codebase so Maple can track commits, branches, and deploys." } %>
+      <% card.with_action do %>
+        <%= poetry_badge(variant: :success) { "Complete" } %>
+      <% end %>
+      <% card.with_footer do %>
+        <div class="flex w-full items-center justify-between gap-4">
+          <span class="text-xs text-muted-foreground">acme/storefront connected</span>
+          <%= poetry_button(tag: :a, href: "#", variant: :outline, size: :sm) { "Manage" } %>
+        </div>
+      <% end %>
+    <% end %>
+
+    <%= poetry_card(title_tag: :h2) do |card| %>
+      <% card.with_media do %>
+        <span class="flex size-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
+          <%= poetry_icon(name: :users, class: "size-5") %>
+        </span>
+      <% end %>
+      <% card.with_title { "Invite your team" } %>
+      <% card.with_description { "Bring in teammates so they can review changes and share ownership." } %>
+      <% card.with_action do %>
+        <%= poetry_badge(variant: :outline) { "Not started" } %>
+      <% end %>
+      <% card.with_footer do %>
+        <div class="flex w-full items-center justify-between gap-4">
+          <span class="text-xs text-muted-foreground">No teammates invited yet</span>
+          <%= poetry_button(tag: :a, href: "#", size: :sm) do |button| %>
+            <% button.with_leading { poetry_icon(name: :plus) } %>
+            Invite teammates
+          <% end %>
+        </div>
+      <% end %>
+    <% end %>
+
+    <%= poetry_card(title_tag: :h2) do |card| %>
+      <% card.with_media do %>
+        <span class="flex size-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
+          <%= poetry_icon(name: :"folder-plus", class: "size-5") %>
+        </span>
+      <% end %>
+      <% card.with_title { "Create your first project" } %>
+      <% card.with_description { "Group related work, set a timeline, and start tracking progress." } %>
+      <% card.with_action do %>
+        <%= poetry_badge(variant: :outline) { "Not started" } %>
+      <% end %>
+      <% card.with_footer do %>
+        <div class="flex w-full items-center justify-between gap-4">
+          <span class="text-xs text-muted-foreground">No projects yet</span>
+          <%= poetry_button(tag: :a, href: "#", variant: :outline, size: :sm) { "Create project" } %>
+        </div>
+      <% end %>
+    <% end %>
+  </div>
+
+  <%= poetry_separator %>
+
+  <div class="flex items-center justify-between gap-4">
+    <p class="text-sm text-muted-foreground">You can finish setup anytime from workspace settings.</p>
+    <%= poetry_link(href: "#", underline: :hover) { "Skip for now" } %>
+  </div>
+</div>

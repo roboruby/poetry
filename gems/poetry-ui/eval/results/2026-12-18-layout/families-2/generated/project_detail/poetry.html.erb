@@ -1,0 +1,133 @@
+<%# Project detail: adapted from the page-header block (breadcrumb, h1 +
+    actions, grounding rule) plus metadata_list for the fact sheet, timeline
+    for the milestone sequence, and a table for the five most recent tasks.
+    Archive is a state change worth confirming, so it reads as an
+    AlertDialog over a real hidden form - never an auto-submitted link.
+    Outline: the project's name is the page's h1; each panel below is h2. %>
+<div class="mx-auto max-w-5xl space-y-6 p-6">
+  <%= form_with(url: "/projects/atlas-platform-migration/archive", method: :patch, id: "archive-project-form", class: "hidden") { } %>
+
+  <header class="flex flex-col gap-4">
+    <%= poetry_breadcrumb do |crumb| %>
+      <% crumb.with_item("Home", href: "/") %>
+      <% crumb.with_item("Projects", href: "/projects") %>
+      <% crumb.with_item("Atlas Platform Migration") %>
+    <% end %>
+
+    <div class="flex flex-wrap items-start justify-between gap-4">
+      <div class="max-w-2xl space-y-1.5">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <h1 class="text-2xl font-semibold tracking-tight">Atlas Platform Migration</h1>
+          <%= poetry_badge(variant: :warning) { "At risk" } %>
+        </div>
+        <p class="text-sm text-pretty text-muted-foreground">
+          Moves billing, entitlements and the customer portal off the legacy Atlas
+          stack onto the new platform APIs, with zero downtime for existing
+          customers during cutover.
+        </p>
+      </div>
+      <div class="flex items-center gap-2">
+        <%= poetry_button(tag: :a, href: "/projects/atlas-platform-migration/edit", variant: :outline) do |button| %>
+          <% button.with_leading { poetry_icon(name: :pencil) } %>
+          Edit
+        <% end %>
+        <%= poetry_alert_dialog do |dialog| %>
+          <% dialog.with_trigger(variant: :outline) do %>
+            <%= poetry_icon(name: :archive) %>
+            Archive
+          <% end %>
+          <% dialog.with_title { "Archive this project?" } %>
+          <% dialog.with_description { "Atlas Platform Migration moves to the archived list. Tasks and milestones stay intact, and reopening it later unarchives everything as it was." } %>
+          <% dialog.with_cancel { "Keep active" } %>
+          <% dialog.with_action(variant: :destructive, submit: "archive-project-form") { "Archive project" } %>
+        <% end %>
+      </div>
+    </div>
+    <%= poetry_separator %>
+  </header>
+
+  <section aria-label="Project facts" class="rounded-xl border bg-card p-6">
+    <%= poetry_metadata_list(columns: :three) do |list| %>
+      <% list.with_item(label: "Owner") do %>
+        <span class="flex items-center gap-2">
+          <%= poetry_avatar(size: :sm, label: "Priya Nair") { "PN" } %>
+          <span>
+            Priya Nair
+            <span class="block text-xs text-muted-foreground">Program manager</span>
+          </span>
+        </span>
+      <% end %>
+      <% list.with_item(label: "Started") { "Aug 4, 2026" } %>
+      <% list.with_item(label: "Target completion") { "Feb 15, 2027" } %>
+      <% list.with_item(label: "Last updated") { "Dec 18, 2026" } %>
+      <% list.with_item(label: "Team") { "Platform Engineering" } %>
+      <% list.with_item(label: "Budget") { poetry_badge(variant: :outline) { "Within plan" } } %>
+    <% end %>
+  </section>
+
+  <%= poetry_card(title_tag: :h2) do |card| %>
+    <% card.with_title { "Milestones" } %>
+    <% card.with_description { "The program's major checkpoints, in order." } %>
+    <%= poetry_timeline do |timeline| %>
+      <% timeline.with_item(title: "Kickoff & discovery", time: "Aug 4, 2026", completed: true) { "Scope, stakeholders and the cutover plan signed off." } %>
+      <% timeline.with_item(title: "Design sign-off", time: "Oct 10, 2026", completed: true) { "API contracts and data-migration plan approved by every downstream team." } %>
+      <% timeline.with_item(title: "Beta rollout", time: "Jan 12, 2027", completed: true) { "Entitlements and billing cut over for the first 5% of accounts." } %>
+      <% timeline.with_item(title: "General availability", time: "Feb 15, 2027") { "Every account moved to the new platform; legacy Atlas stack decommissioned." } %>
+    <% end %>
+  <% end %>
+
+  <%= poetry_card(title_tag: :h2) do |card| %>
+    <% card.with_title { "Recent tasks" } %>
+    <% card.with_description { "The five most recently updated tasks on this project." } %>
+    <% card.with_action do %>
+      <%= poetry_link(href: "/projects/atlas-platform-migration/tasks", underline: :always) { "View all" } %>
+    <% end %>
+    <%= poetry_table do %>
+      <%= poetry_table_caption(class: "sr-only") { "The five most recently updated tasks, with assignee and due date." } %>
+      <%= poetry_table_header do %>
+        <%= poetry_table_row do %>
+          <%= poetry_table_head { "Task" } %>
+          <%= poetry_table_head { "Assignee" } %>
+          <%= poetry_table_head(class: "text-right") { "Due" } %>
+        <% end %>
+      <% end %>
+      <%= poetry_table_body do %>
+        <%= poetry_table_row do %>
+          <%= poetry_table_cell(class: "font-medium") { "Cut over billing webhooks" } %>
+          <%= poetry_table_cell do %>
+            <span class="flex items-center gap-2"><%= poetry_avatar(size: :sm) { "RS" } %> Riley Santos</span>
+          <% end %>
+          <%= poetry_table_cell(class: "text-right") { "Dec 22, 2026" } %>
+        <% end %>
+        <%= poetry_table_row do %>
+          <%= poetry_table_cell(class: "font-medium") { "Reconcile entitlement snapshots" } %>
+          <%= poetry_table_cell do %>
+            <span class="flex items-center gap-2"><%= poetry_avatar(size: :sm) { "AL" } %> Alex Lee</span>
+          <% end %>
+          <%= poetry_table_cell(class: "text-right") { "Dec 23, 2026" } %>
+        <% end %>
+        <%= poetry_table_row do %>
+          <%= poetry_table_cell(class: "font-medium") { "Write cutover runbook" } %>
+          <%= poetry_table_cell do %>
+            <span class="flex items-center gap-2"><%= poetry_avatar(size: :sm) { "PN" } %> Priya Nair</span>
+          <% end %>
+          <%= poetry_table_cell(class: "text-right") { "Jan 5, 2027" } %>
+        <% end %>
+        <%= poetry_table_row do %>
+          <%= poetry_table_cell(class: "font-medium") { "Load-test the new portal API" } %>
+          <%= poetry_table_cell do %>
+            <span class="flex items-center gap-2"><%= poetry_avatar(size: :sm) { "SO" } %> Sam Okafor</span>
+          <% end %>
+          <%= poetry_table_cell(class: "text-right") { "Jan 9, 2027" } %>
+        <% end %>
+        <%= poetry_table_row do %>
+          <%= poetry_table_cell(class: "font-medium") { "Draft customer migration notice" } %>
+          <%= poetry_table_cell do %>
+            <span class="flex items-center gap-2"><%= poetry_avatar(size: :sm) { "MT" } %> Morgan Tate</span>
+          <% end %>
+          <%= poetry_table_cell(class: "text-right") { "Jan 12, 2027" } %>
+        <% end %>
+      <% end %>
+    <% end %>
+  <% end %>
+</div>

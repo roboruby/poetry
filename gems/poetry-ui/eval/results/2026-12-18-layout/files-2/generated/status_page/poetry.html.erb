@@ -1,0 +1,114 @@
+<%
+  status_variant = { operational: :success, degraded: :warning, outage: :destructive, maintenance: :info }
+  status_label   = { operational: "Operational", degraded: "Degraded Performance", outage: "Major Outage", maintenance: "Maintenance" }
+
+  spark = ->(base, dip: false) do
+    Array.new(90) do |i|
+      wobble = (Math.sin(i / 6.0) * 0.35).round(2)
+      value = base + wobble
+      value -= [0, 0, 2, 9, 14, 7, 3, 1][i - 82] if dip && i >= 82 && i <= 89
+      value.clamp(0, 100).round(2)
+    end
+  end
+
+  services = [
+    { name: "API", description: "Core REST and GraphQL API", status: :operational, uptime: 99.98, values: spark.call(99.9) },
+    { name: "Web Dashboard", description: "Customer-facing web application", status: :operational, uptime: 99.99, values: spark.call(99.95) },
+    { name: "Authentication", description: "Login, SSO, and session management", status: :operational, uptime: 100.0, values: spark.call(100) },
+    { name: "Realtime Sync", description: "WebSocket sync and live notifications", status: :degraded, uptime: 98.42, values: spark.call(99.8, dip: true) },
+    { name: "Billing", description: "Invoicing and payment processing", status: :operational, uptime: 99.95, values: spark.call(99.9) },
+    { name: "File Storage", description: "Uploads, exports, and backups", status: :operational, uptime: 99.99, values: spark.call(99.95) },
+  ]
+%>
+
+<div class="mx-auto max-w-5xl space-y-8 p-6">
+  <header class="flex flex-wrap items-end justify-between gap-4">
+    <div class="space-y-1">
+      <h1 class="text-2xl font-semibold tracking-tight">Acme Cloud Status</h1>
+      <p class="text-sm text-muted-foreground">Live status and uptime history for every Acme Cloud service.</p>
+    </div>
+    <p class="text-sm text-muted-foreground">Last updated Dec 19, 2026 · 11:03 AM UTC</p>
+  </header>
+
+  <%= poetry_alert(variant: :default) do |alert| %>
+    <% alert.with_icon(name: :"triangle-alert", class: "size-5 text-warning") %>
+    <% alert.with_title { "Partial System Outage" } %>
+    <% alert.with_action do %>
+      <%= poetry_link(href: "#active-incident", underline: :always) { "View incident" } %>
+    <% end %>
+    <p>We're seeing degraded performance in Realtime Sync. All other services are operating normally. Follow the incident below for live updates.</p>
+  <% end %>
+
+  <%= poetry_card(title_tag: :h2) do |card| %>
+    <% card.with_title { "Services" } %>
+    <% card.with_description { "Current state of every component, with uptime over the last 90 days." } %>
+    <%= poetry_table do %>
+      <%= poetry_table_header do %>
+        <%= poetry_table_row do %>
+          <%= poetry_table_head { "Service" } %>
+          <%= poetry_table_head { "Status" } %>
+          <%= poetry_table_head { "Uptime (90 days)" } %>
+        <% end %>
+      <% end %>
+      <%= poetry_table_body do %>
+        <% services.each do |service| %>
+          <%= poetry_table_row(key: service[:name]) do %>
+            <%= poetry_table_cell do %>
+              <div class="space-y-0.5">
+                <p class="font-medium"><%= service[:name] %></p>
+                <p class="text-xs text-muted-foreground"><%= service[:description] %></p>
+              </div>
+            <% end %>
+            <%= poetry_table_cell do %>
+              <%= poetry_badge(variant: status_variant.fetch(service[:status])) { status_label.fetch(service[:status]) } %>
+            <% end %>
+            <%= poetry_table_cell do %>
+              <div class="flex items-center gap-3">
+                <%= poetry_sparkline(values: service[:values], variant: status_variant.fetch(service[:status]), area: true, label: "#{service[:name]} uptime over the last 90 days") %>
+                <span class="text-sm font-medium tabular-nums"><%= format("%.2f", service[:uptime]) %>%</span>
+              </div>
+            <% end %>
+          <% end %>
+        <% end %>
+      <% end %>
+    <% end %>
+  <% end %>
+
+  <%= poetry_card(id: "active-incident", title_tag: :h2) do |card| %>
+    <% card.with_title { "Active Incident" } %>
+    <% card.with_description { "Elevated latency and dropped connections on Realtime Sync." } %>
+    <% card.with_action do %>
+      <%= poetry_badge(variant: :warning) { "Monitoring" } %>
+    <% end %>
+    <%= poetry_timeline do |timeline| %>
+      <% timeline.with_item(title: "Monitoring", time: "Dec 19, 2026 · 10:42 AM UTC") do %>
+        A mitigation has been applied and latency has returned to normal ranges. We're continuing to monitor before marking this resolved.
+      <% end %>
+      <% timeline.with_item(title: "Identified", time: "Dec 19, 2026 · 09:15 AM UTC") do %>
+        We've traced the issue to a saturated connection pool in one region and are rolling out a fix.
+      <% end %>
+      <% timeline.with_item(title: "Investigating", time: "Dec 19, 2026 · 08:50 AM UTC") do %>
+        We're investigating reports of elevated latency and dropped connections on Realtime Sync. Other services are unaffected.
+      <% end %>
+    <% end %>
+  <% end %>
+
+  <%= poetry_card(title_tag: :h2) do |card| %>
+    <% card.with_title { "Subscribe to updates" } %>
+    <% card.with_description { "Get notified by email when we open or resolve an incident, or schedule maintenance." } %>
+    <form action="#" method="get" class="flex flex-col gap-3 sm:flex-row sm:items-end">
+      <div class="flex-1">
+        <%= poetry_field(id: "subscribe-email", label_text: "Email address", hint: "We'll only email you about incidents and maintenance.") do |field| %>
+          <%= poetry_input(**field.control_attributes, type: "email", name: "email", placeholder: "you@example.com") %>
+        <% end %>
+      </div>
+      <%= poetry_button(type: :submit) do |button| %>
+        <% button.with_leading { poetry_icon(name: :mail) } %>
+        Subscribe
+      <% end %>
+    </form>
+    <% card.with_footer do %>
+      <p class="text-xs text-muted-foreground">You can unsubscribe at any time from the link in any update email.</p>
+    <% end %>
+  <% end %>
+</div>

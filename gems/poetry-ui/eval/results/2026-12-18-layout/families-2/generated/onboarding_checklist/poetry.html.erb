@@ -1,0 +1,56 @@
+<%# locals: (workspace_name: "Acme Inc", repo_connected: true, team_invited: false, project_created: false, skip_path: "#") %>
+<% steps = [
+     { title: "Connect a repository", description: "Link a GitHub or GitLab repo so deploys and activity show up on your dashboard.",
+       icon: :"book-copy", cta: "Connect repository", href: "#", done: repo_connected },
+     { title: "Invite your team", description: "Bring in teammates by email so they can see and work on this workspace with you.",
+       icon: :"user-group", cta: "Invite teammates", href: "#", done: team_invited },
+     { title: "Create your first project", description: "Projects group your work, environments and deploys into one place.",
+       icon: :"folder-kanban", cta: "Create project", href: "#", done: project_created }
+   ] %>
+<% completed_count = steps.count { |step| step[:done] } %>
+
+<div class="mx-auto max-w-2xl space-y-8 p-6">
+  <header class="space-y-1">
+    <h1 class="text-2xl font-semibold tracking-tight">Welcome to <%= workspace_name %></h1>
+    <p class="text-sm text-pretty text-muted-foreground">Your workspace is ready. Finish these three steps to get your team up and running — or skip for now and come back to them later.</p>
+  </header>
+
+  <%= poetry_progress(value: completed_count, max: steps.length, label: "Setup progress",
+                      value_text: "#{completed_count} of #{steps.length} steps complete",
+                      variant: :success) %>
+
+  <section class="space-y-4" aria-labelledby="onboarding-checklist-title">
+    <div class="space-y-1">
+      <h2 id="onboarding-checklist-title" class="text-lg font-semibold tracking-tight">Setup checklist</h2>
+      <p class="text-sm text-muted-foreground">Complete these to finish setting up your workspace.</p>
+    </div>
+
+    <div role="list" class="space-y-3">
+      <% steps.each do |step| %>
+        <%= poetry_item(variant: :outline, media_variant: :icon, role: "listitem") do |item| %>
+          <% item.with_media do %>
+            <% if step[:done] %>
+              <span class="text-success"><%= poetry_icon(name: :"circle-check", label: "Completed") %></span>
+            <% else %>
+              <%= poetry_icon(name: step[:icon]) %>
+            <% end %>
+          <% end %>
+          <% item.with_title { step[:title] } %>
+          <% item.with_description { step[:description] } %>
+          <% item.with_actions do %>
+            <% if step[:done] %>
+              <%= poetry_badge(variant: :success) { "Done" } %>
+            <% else %>
+              <%= poetry_button(tag: :a, href: step[:href], variant: :outline, size: :sm) { step[:cta] } %>
+            <% end %>
+          <% end %>
+        <% end %>
+      <% end %>
+    </div>
+  </section>
+
+  <div class="flex flex-wrap items-center justify-between gap-4 border-t pt-6">
+    <p class="text-sm text-muted-foreground">You can finish these steps anytime from workspace settings.</p>
+    <%= poetry_button(tag: :a, href: skip_path, variant: :ghost) { "Skip for now" } %>
+  </div>
+</div>

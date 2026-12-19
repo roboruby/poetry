@@ -1,0 +1,218 @@
+<section class="mx-auto max-w-5xl space-y-8 p-6">
+  <div class="flex flex-wrap items-end justify-between gap-4">
+    <div class="space-y-1">
+      <h1 class="text-2xl font-semibold tracking-tight">Team members</h1>
+      <p class="text-sm text-muted-foreground">Manage who has access to this workspace and what they can do.</p>
+    </div>
+    <%= poetry_dialog(content_class: "sm:max-w-md") do |dialog| %>
+      <% dialog.with_trigger do %>
+        <%= poetry_icon(name: :plus) %>
+        Invite member
+      <% end %>
+      <% dialog.with_title { "Invite a teammate" } %>
+      <% dialog.with_description { "Send an email invite with a role. They can accept it to join this workspace." } %>
+      <form id="invite-member-form" method="post" action="#" class="pt-2">
+        <%= poetry_field_group do %>
+          <%= poetry_field(id: "invite-email", label_text: "Email address", required: true) do |field| %>
+            <%= poetry_input(**field.control_attributes, type: "email", name: "invite[email]", placeholder: "teammate@company.com") %>
+          <% end %>
+          <%= poetry_field(id: "invite-role", label_text: "Role") do |field| %>
+            <%= poetry_native_select(**field.control_attributes, name: "invite[role]",
+                  options: [["Admin — full access to workspace settings", "admin"],
+                            ["Member — can view and edit projects", "member"],
+                            ["Viewer — read-only access", "viewer"]],
+                  selected: "member") %>
+          <% end %>
+        <% end %>
+      </form>
+      <% dialog.with_footer do %>
+        <%= poetry_button(type: :submit, form: "invite-member-form") { "Send invite" } %>
+      <% end %>
+    <% end %>
+  </div>
+
+  <form method="get" action="#" class="flex flex-wrap items-center gap-3">
+    <%= poetry_label(for_id: "members-search", class: "sr-only") { "Search members" } %>
+    <%= poetry_input_group(class: "max-w-xs") do %>
+      <%= poetry_input_group_addon do %>
+        <%= poetry_icon(name: :search) %>
+      <% end %>
+      <%= poetry_input_group_input(id: "members-search", name: "q", placeholder: "Search by name or email…") %>
+    <% end %>
+    <%= poetry_label(for_id: "members-role-filter", class: "sr-only") { "Filter by role" } %>
+    <%= poetry_native_select(name: "role", id: "members-role-filter",
+          options: [["All roles", "all"], ["Owner", "owner"], ["Admin", "admin"],
+                    ["Member", "member"], ["Viewer", "viewer"]]) %>
+    <span class="ml-auto text-sm text-muted-foreground">6 members</span>
+  </form>
+
+  <div class="overflow-hidden rounded-lg border">
+    <%= poetry_table do %>
+      <%= poetry_table_caption(class: "sr-only") { "Workspace members with role and last-active time." } %>
+      <%= poetry_table_header do %>
+        <%= poetry_table_row do %>
+          <%= poetry_table_head { "Member" } %>
+          <%= poetry_table_head { "Role" } %>
+          <%= poetry_table_head(class: "text-right") { "Last active" } %>
+        <% end %>
+      <% end %>
+      <%= poetry_table_body do %>
+        <%= poetry_table_row do %>
+          <%= poetry_table_cell do %>
+            <div class="flex items-center gap-3">
+              <%= poetry_avatar(label: "Priya Natarajan", size: :sm) { "PN" } %>
+              <div class="leading-tight">
+                <div class="font-medium">Priya Natarajan</div>
+                <div class="text-xs text-muted-foreground">priya@acmeco.com</div>
+              </div>
+            </div>
+          <% end %>
+          <%= poetry_table_cell { poetry_badge(variant: :outline) { "Owner" } } %>
+          <%= poetry_table_cell(class: "text-right text-sm text-muted-foreground") { "Online now" } %>
+        <% end %>
+        <%= poetry_table_row do %>
+          <%= poetry_table_cell do %>
+            <div class="flex items-center gap-3">
+              <%= poetry_avatar(label: "Marcus Webb", size: :sm) { "MW" } %>
+              <div class="leading-tight">
+                <div class="font-medium">Marcus Webb</div>
+                <div class="text-xs text-muted-foreground">marcus@acmeco.com</div>
+              </div>
+            </div>
+          <% end %>
+          <%= poetry_table_cell { poetry_badge(variant: :outline) { "Admin" } } %>
+          <%= poetry_table_cell(class: "text-right text-sm text-muted-foreground") { "2 hours ago" } %>
+        <% end %>
+        <%= poetry_table_row do %>
+          <%= poetry_table_cell do %>
+            <div class="flex items-center gap-3">
+              <%= poetry_avatar(label: "Sofia Alvarez", size: :sm) { "SA" } %>
+              <div class="leading-tight">
+                <div class="font-medium">Sofia Alvarez</div>
+                <div class="text-xs text-muted-foreground">sofia@acmeco.com</div>
+              </div>
+            </div>
+          <% end %>
+          <%= poetry_table_cell { poetry_badge(variant: :outline) { "Member" } } %>
+          <%= poetry_table_cell(class: "text-right text-sm text-muted-foreground") { "Yesterday" } %>
+        <% end %>
+        <%= poetry_table_row do %>
+          <%= poetry_table_cell do %>
+            <div class="flex items-center gap-3">
+              <%= poetry_avatar(label: "Devon Chukwu", size: :sm) { "DC" } %>
+              <div class="leading-tight">
+                <div class="font-medium">Devon Chukwu</div>
+                <div class="text-xs text-muted-foreground">devon@acmeco.com</div>
+              </div>
+            </div>
+          <% end %>
+          <%= poetry_table_cell { poetry_badge(variant: :outline) { "Member" } } %>
+          <%= poetry_table_cell(class: "text-right text-sm text-muted-foreground") { "3 days ago" } %>
+        <% end %>
+        <%= poetry_table_row do %>
+          <%= poetry_table_cell do %>
+            <div class="flex items-center gap-3">
+              <%= poetry_avatar(label: "Lena Park", size: :sm) { "LP" } %>
+              <div class="leading-tight">
+                <div class="font-medium">Lena Park</div>
+                <div class="text-xs text-muted-foreground">lena@acmeco.com</div>
+              </div>
+            </div>
+          <% end %>
+          <%= poetry_table_cell { poetry_badge(variant: :outline) { "Admin" } } %>
+          <%= poetry_table_cell(class: "text-right text-sm text-muted-foreground") { "Online now" } %>
+        <% end %>
+        <%= poetry_table_row do %>
+          <%= poetry_table_cell do %>
+            <div class="flex items-center gap-3">
+              <%= poetry_avatar(label: "Owen Fitzgerald", size: :sm) { "OF" } %>
+              <div class="leading-tight">
+                <div class="font-medium">Owen Fitzgerald</div>
+                <div class="text-xs text-muted-foreground">owen@acmeco.com</div>
+              </div>
+            </div>
+          <% end %>
+          <%= poetry_table_cell { poetry_badge(variant: :outline) { "Viewer" } } %>
+          <%= poetry_table_cell(class: "text-right text-sm text-muted-foreground") { "1 week ago" } %>
+        <% end %>
+      <% end %>
+    <% end %>
+  </div>
+
+  <%= poetry_card(title_tag: :h2) do |card| %>
+    <% card.with_title { "Pending invitations" } %>
+    <% card.with_description { "Invited people who haven't joined yet." } %>
+    <div class="overflow-hidden rounded-lg border">
+      <%= poetry_table do %>
+        <%= poetry_table_caption(class: "sr-only") { "Pending invitations with role, invited date, and actions." } %>
+        <%= poetry_table_header do %>
+          <%= poetry_table_row do %>
+            <%= poetry_table_head { "Email" } %>
+            <%= poetry_table_head { "Role" } %>
+            <%= poetry_table_head { "Invited" } %>
+            <%= poetry_table_head(class: "text-right") { "Actions" } %>
+          <% end %>
+        <% end %>
+        <%= poetry_table_body do %>
+          <%= poetry_table_row do %>
+            <%= poetry_table_cell(class: "font-medium") { "jordan.lee@acmeco.com" } %>
+            <%= poetry_table_cell { poetry_badge(variant: :outline) { "Admin" } } %>
+            <%= poetry_table_cell(class: "text-sm text-muted-foreground") { "3 days ago" } %>
+            <%= poetry_table_cell(class: "text-right") do %>
+              <form method="post" action="#" class="inline-flex justify-end">
+                <%= poetry_button_group("aria-label": "Actions for invitation to jordan.lee@acmeco.com") do %>
+                  <%= poetry_button(variant: :outline, size: :sm, type: :submit, name: "commit", value: "resend") do |b| %>
+                    <% b.with_leading { poetry_icon(name: :send) } %>
+                    Resend
+                  <% end %>
+                  <%= poetry_button(variant: :destructive, size: :sm, type: :submit, name: "commit", value: "revoke") do |b| %>
+                    <% b.with_leading { poetry_icon(name: :x) } %>
+                    Revoke
+                  <% end %>
+                <% end %>
+              </form>
+            <% end %>
+          <% end %>
+          <%= poetry_table_row do %>
+            <%= poetry_table_cell(class: "font-medium") { "harper.quinn@acmeco.com" } %>
+            <%= poetry_table_cell { poetry_badge(variant: :outline) { "Member" } } %>
+            <%= poetry_table_cell(class: "text-sm text-muted-foreground") { "5 hours ago" } %>
+            <%= poetry_table_cell(class: "text-right") do %>
+              <form method="post" action="#" class="inline-flex justify-end">
+                <%= poetry_button_group("aria-label": "Actions for invitation to harper.quinn@acmeco.com") do %>
+                  <%= poetry_button(variant: :outline, size: :sm, type: :submit, name: "commit", value: "resend") do |b| %>
+                    <% b.with_leading { poetry_icon(name: :send) } %>
+                    Resend
+                  <% end %>
+                  <%= poetry_button(variant: :destructive, size: :sm, type: :submit, name: "commit", value: "revoke") do |b| %>
+                    <% b.with_leading { poetry_icon(name: :x) } %>
+                    Revoke
+                  <% end %>
+                <% end %>
+              </form>
+            <% end %>
+          <% end %>
+          <%= poetry_table_row do %>
+            <%= poetry_table_cell(class: "font-medium") { "noa.weiss@acmeco.com" } %>
+            <%= poetry_table_cell { poetry_badge(variant: :outline) { "Viewer" } } %>
+            <%= poetry_table_cell(class: "text-sm text-muted-foreground") { "1 week ago" } %>
+            <%= poetry_table_cell(class: "text-right") do %>
+              <form method="post" action="#" class="inline-flex justify-end">
+                <%= poetry_button_group("aria-label": "Actions for invitation to noa.weiss@acmeco.com") do %>
+                  <%= poetry_button(variant: :outline, size: :sm, type: :submit, name: "commit", value: "resend") do |b| %>
+                    <% b.with_leading { poetry_icon(name: :send) } %>
+                    Resend
+                  <% end %>
+                  <%= poetry_button(variant: :destructive, size: :sm, type: :submit, name: "commit", value: "revoke") do |b| %>
+                    <% b.with_leading { poetry_icon(name: :x) } %>
+                    Revoke
+                  <% end %>
+                <% end %>
+              </form>
+            <% end %>
+          <% end %>
+        <% end %>
+      <% end %>
+    </div>
+  <% end %>
+</section>

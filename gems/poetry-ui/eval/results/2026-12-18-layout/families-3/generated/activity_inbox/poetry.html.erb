@@ -1,0 +1,147 @@
+<%
+  activities = [
+    { id: "activity-1", type: :mention, unread: true, day: "Today", time: "12 minutes ago",
+      actor: "Priya Nair", target: "Checkout flow QA", project: "Website redesign",
+      quote: "Can you confirm this still reproduces on Safari?" },
+    { id: "activity-2", type: :assignment, unread: true, day: "Today", time: "45 minutes ago",
+      actor: "Alex Lee", target: "Fix payment gateway timeout", project: "Mobile app v2" },
+    { id: "activity-3", type: :status, unread: false, day: "Today", time: "1 hour ago",
+      actor: "Riley Santos", target: "ORD-1042", project: "Orders",
+      status_label: "Fulfilled", status_variant: :success },
+    { id: "activity-4", type: :mention, unread: true, day: "Yesterday", time: "4:10 PM",
+      actor: "Jamie Kim", target: "Design review notes", project: "Website redesign",
+      quote: "Loop in @you before Friday's sync." },
+    { id: "activity-5", type: :status, unread: false, day: "Yesterday", time: "2:30 PM",
+      actor: "Morgan Tate", target: "Vendor contract review", project: "Customer portal",
+      status_label: "Blocked", status_variant: :destructive },
+    { id: "activity-6", type: :assignment, unread: false, day: "Yesterday", time: "11:05 AM",
+      actor: "Sam Okafor", target: "Write migration rollback plan", project: "Data pipeline" },
+    { id: "activity-7", type: :status, unread: false, day: "Earlier", time: "Dec 15",
+      actor: "Dana Park", target: "Billing overhaul", project: "Billing overhaul",
+      status_label: "At risk", status_variant: :warning },
+    { id: "activity-8", type: :mention, unread: false, day: "Earlier", time: "Dec 14",
+      actor: "Alex Lee", target: "Sprint retro", project: "API migration",
+      quote: "Nice catch on the flaky test." },
+    { id: "activity-9", type: :assignment, unread: false, day: "Earlier", time: "Dec 12",
+      actor: "Priya Nair", target: "Review onboarding copy", project: "Onboarding flow" },
+  ]
+
+  day_order = ["Today", "Yesterday", "Earlier"]
+  type_labels = { "mention" => "Mentions", "assignment" => "Assignments", "status" => "Status changes" }
+  type_icons = { mention: :"at-sign", assignment: :"user-plus", status: :"refresh-cw" }
+  type_icon_classes = { mention: "text-info", assignment: "text-primary", status: "text-muted-foreground" }
+
+  valid_types = type_labels.keys
+  current_type = valid_types.include?(params[:type]) ? params[:type] : "all"
+
+  counts = { "all" => activities.size }
+  valid_types.each { |t| counts[t] = activities.count { |a| a[:type].to_s == t } }
+
+  filtered = current_type == "all" ? activities : activities.select { |a| a[:type].to_s == current_type }
+  unread_count = activities.count { |a| a[:unread] }
+%>
+<div class="mx-auto max-w-3xl space-y-6 p-6">
+  <header class="flex flex-wrap items-end justify-between gap-4">
+    <div class="space-y-1">
+      <h1 class="text-2xl font-semibold tracking-tight">Activity</h1>
+      <p class="text-sm text-muted-foreground">Mentions, assignments and status changes across your projects.</p>
+    </div>
+    <% if unread_count > 0 %>
+      <%= poetry_button(variant: :outline) do |button| %>
+        <% button.with_leading { poetry_icon(name: :"check-check") } %>
+        Mark all as read
+      <% end %>
+    <% end %>
+  </header>
+
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    <%= poetry_button_group("aria-label": "Filter activity by type") do %>
+      <%= poetry_button(tag: :a, href: "?type=all", variant: current_type == "all" ? :default : :outline,
+                        size: :sm, "aria-current": current_type == "all" ? "true" : nil) do %>
+        All
+      <% end %>
+      <% valid_types.each do |t| %>
+        <%= poetry_button(tag: :a, href: "?type=#{t}", variant: current_type == t ? :default : :outline,
+                          size: :sm, "aria-current": current_type == t ? "true" : nil) do %>
+          <%= type_labels[t] %>
+        <% end %>
+      <% end %>
+    <% end %>
+    <p class="text-sm text-muted-foreground">
+      <%= unread_count %> unread &middot; showing <%= filtered.size %> of <%= activities.size %>
+    </p>
+  </div>
+
+  <% if filtered.empty? %>
+    <%= poetry_empty(media_variant: :icon, title_tag: :h2) do |empty| %>
+      <% empty.with_media { poetry_icon(name: :"funnel-x") } %>
+      <% empty.with_title { "No matching activity" } %>
+      <% empty.with_description { "Nothing in this filter right now." } %>
+      <%= poetry_button(tag: :a, href: "?type=all", variant: :outline, size: :sm) { "Clear filter" } %>
+    <% end %>
+  <% else %>
+    <div class="space-y-6">
+      <% day_order.each do |day| %>
+        <% day_items = filtered.select { |a| a[:day] == day } %>
+        <% next if day_items.empty? %>
+        <section class="space-y-3" aria-labelledby="activity-day-<%= day.parameterize %>">
+          <div id="activity-day-<%= day.parameterize %>">
+            <%= poetry_marker(variant: :separator) { day } %>
+          </div>
+          <%= poetry_item_group do %>
+            <% day_items.each_with_index do |activity, index| %>
+              <%= poetry_item(size: :default, variant: activity[:unread] ? :default : :muted, role: "listitem") do |item| %>
+                <% item.with_media { poetry_icon(name: type_icons[activity[:type]], class: type_icon_classes[activity[:type]]) } %>
+                <% item.with_title do %>
+                  <span class="flex flex-wrap items-center gap-2">
+                    <% if activity[:unread] %>
+                      <%= poetry_badge(variant: :info) { "Unread" } %>
+                    <% end %>
+                    <span class="<%= activity[:unread] ? "font-semibold" : "font-medium" %>">
+                      <% case activity[:type] %>
+                      <% when :mention %>
+                        <strong><%= activity[:actor] %></strong> mentioned you in a comment on <strong><%= activity[:target] %></strong>
+                      <% when :assignment %>
+                        <strong><%= activity[:actor] %></strong> assigned you &ldquo;<%= activity[:target] %>&rdquo;
+                      <% when :status %>
+                        <strong><%= activity[:actor] %></strong> marked <strong><%= activity[:target] %></strong> as
+                        <%= poetry_badge(variant: activity[:status_variant]) { activity[:status_label] } %>
+                      <% end %>
+                    </span>
+                  </span>
+                <% end %>
+                <% item.with_description do %>
+                  <% if activity[:quote] %>
+                    <p class="italic">&ldquo;<%= activity[:quote] %>&rdquo;</p>
+                  <% end %>
+                  <p><%= activity[:project] %> &middot; <%= activity[:time] %></p>
+                <% end %>
+                <% item.with_actions do %>
+                  <div class="flex items-center gap-1">
+                    <% if activity[:unread] %>
+                      <%= poetry_button(variant: :ghost, size: :"icon-sm", label: "Mark as read") do %>
+                        <%= poetry_icon(name: :check) %>
+                      <% end %>
+                    <% end %>
+                    <%= poetry_button(tag: :a, href: "/activity/#{activity[:id]}", variant: :ghost, size: :"icon-sm", label: "Open") do %>
+                      <%= poetry_icon(name: :"arrow-up-right") %>
+                    <% end %>
+                  </div>
+                <% end %>
+              <% end %>
+              <% unless index == day_items.length - 1 %>
+                <%= poetry_item_separator %>
+              <% end %>
+            <% end %>
+          <% end %>
+        </section>
+      <% end %>
+
+      <%= poetry_empty(media_variant: :icon, title_tag: :h2) do |empty| %>
+        <% empty.with_media { poetry_icon(name: :"circle-check") } %>
+        <% empty.with_title { "You're all caught up" } %>
+        <% empty.with_description { "No more activity to show." } %>
+      <% end %>
+    </div>
+  <% end %>
+</div>

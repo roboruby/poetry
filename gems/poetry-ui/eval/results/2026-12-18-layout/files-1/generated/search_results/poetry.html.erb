@@ -1,0 +1,129 @@
+<%
+  projects = [
+    {
+      id: "proj-1",
+      title: "Deployment Pipeline Revamp",
+      path: "Engineering / Platform",
+      snippet_pre: "Tracking the migration to the new ",
+      snippet_match: "deployment",
+      snippet_post: " pipeline, including blue-green rollout and canary gates.",
+      owner: "Priya Shah",
+      updated: "2 days ago",
+    },
+    {
+      id: "proj-2",
+      title: "Atlas Deployment",
+      path: "Engineering / Atlas",
+      snippet_pre: "Shipping schedule and release health for the Atlas program's next ",
+      snippet_match: "deployment",
+      snippet_post: " milestone this quarter.",
+      owner: "Marcus Webb",
+      updated: "1 week ago",
+    },
+  ]
+
+  documents = [
+    {
+      id: "doc-1",
+      title: "Deployment Runbook.md",
+      path: "Docs / Engineering",
+      snippet_pre: "Step-by-step checklist for a production ",
+      snippet_match: "deployment",
+      snippet_post: ", including the rollback procedure and on-call handoff.",
+      owner: "Priya Shah",
+      updated: "3 hours ago",
+    },
+    {
+      id: "doc-2",
+      title: "Q3 Deployment Postmortem",
+      path: "Docs / Incidents",
+      snippet_pre: "Root cause analysis for the failed ",
+      snippet_match: "deployment",
+      snippet_post: " on September 14th and the guardrails added since.",
+      owner: "Leah Ndiaye",
+      updated: "5 days ago",
+    },
+    {
+      id: "doc-3",
+      title: "CI/CD Deployment Policy",
+      path: "Docs / Platform",
+      snippet_pre: "Approval requirements and environment gates for every ",
+      snippet_match: "deployment",
+      snippet_post: " to staging and production.",
+      owner: "Marcus Webb",
+      updated: "2 weeks ago",
+    },
+  ]
+
+  total_matches = projects.size + documents.size
+%>
+<div class="mx-auto max-w-5xl space-y-8 p-6">
+  <header class="space-y-1">
+    <h1 class="text-2xl font-semibold tracking-tight">Search results</h1>
+    <p class="text-sm text-muted-foreground">
+      <%= total_matches %> results for <span class="font-medium text-foreground">&ldquo;deployment&rdquo;</span> across projects, documents, and people.
+    </p>
+  </header>
+
+  <%= poetry_card(title_tag: :h2) do |card| %>
+    <% card.with_title { "Projects" } %>
+    <% card.with_action { poetry_badge(variant: :outline) { "#{projects.size} #{projects.size == 1 ? "match" : "matches"}" } } %>
+    <%= poetry_item_group do %>
+      <% projects.each_with_index do |result, index| %>
+        <%= poetry_item(key: result[:id], variant: :muted, media_variant: :icon, role: "listitem") do |item| %>
+          <% item.with_media { poetry_icon(name: :folder, label: "Project") } %>
+          <% item.with_title { poetry_link(href: "#", underline: :hover) { result[:title] } } %>
+          <% item.with_description do %>
+            <%= result[:snippet_pre] %><mark class="rounded-sm bg-accent px-0.5 text-accent-foreground"><%= result[:snippet_match] %></mark><%= result[:snippet_post] %>
+          <% end %>
+          <% item.with_footer do %>
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+              <span class="inline-flex items-center gap-1"><%= poetry_icon(name: :folder) %><%= result[:path] %></span>
+              <span aria-hidden="true">&middot;</span>
+              <span class="inline-flex items-center gap-1"><%= poetry_icon(name: :user) %><%= result[:owner] %></span>
+              <span aria-hidden="true">&middot;</span>
+              <span class="inline-flex items-center gap-1"><%= poetry_icon(name: :clock) %>Updated <%= result[:updated] %></span>
+            </div>
+          <% end %>
+        <% end %>
+        <% poetry_item_separator unless index == projects.size - 1 %>
+      <% end %>
+    <% end %>
+  <% end %>
+
+  <%= poetry_card(title_tag: :h2) do |card| %>
+    <% card.with_title { "Documents" } %>
+    <% card.with_action { poetry_badge(variant: :outline) { "#{documents.size} #{documents.size == 1 ? "match" : "matches"}" } } %>
+    <%= poetry_item_group do %>
+      <% documents.each_with_index do |result, index| %>
+        <%= poetry_item(key: result[:id], variant: :muted, media_variant: :icon, role: "listitem") do |item| %>
+          <% item.with_media { poetry_icon(name: :file, label: "Document") } %>
+          <% item.with_title { poetry_link(href: "#", underline: :hover) { result[:title] } } %>
+          <% item.with_description do %>
+            <%= result[:snippet_pre] %><mark class="rounded-sm bg-accent px-0.5 text-accent-foreground"><%= result[:snippet_match] %></mark><%= result[:snippet_post] %>
+          <% end %>
+          <% item.with_footer do %>
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+              <span class="inline-flex items-center gap-1"><%= poetry_icon(name: :file) %><%= result[:path] %></span>
+              <span aria-hidden="true">&middot;</span>
+              <span class="inline-flex items-center gap-1"><%= poetry_icon(name: :user) %><%= result[:owner] %></span>
+              <span aria-hidden="true">&middot;</span>
+              <span class="inline-flex items-center gap-1"><%= poetry_icon(name: :clock) %>Updated <%= result[:updated] %></span>
+            </div>
+          <% end %>
+        <% end %>
+        <% poetry_item_separator unless index == documents.size - 1 %>
+      <% end %>
+    <% end %>
+  <% end %>
+
+  <%= poetry_card(title_tag: :h2) do |card| %>
+    <% card.with_title { "People" } %>
+    <% card.with_action { poetry_badge(variant: :outline) { "0 matches" } } %>
+    <%= poetry_empty(media_variant: :icon, title_tag: :h3) do |empty| %>
+      <% empty.with_media { poetry_icon(name: :users) } %>
+      <% empty.with_title { "No matching people" } %>
+      <% empty.with_description { "Nobody's name, title, or profile matched &ldquo;deployment&rdquo;. Try a different search term or check the spelling.".html_safe } %>
+    <% end %>
+  <% end %>
+</div>

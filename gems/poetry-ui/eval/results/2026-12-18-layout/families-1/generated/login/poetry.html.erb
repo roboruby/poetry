@@ -1,0 +1,44 @@
+<div class="flex min-h-screen items-center justify-center bg-background px-6 py-12">
+  <div class="w-full max-w-sm space-y-6">
+    <div class="flex flex-col items-center gap-2">
+      <div class="flex size-10 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+        <%= poetry_icon(name: :"audio-waveform", class: "size-5") %>
+      </div>
+      <span class="text-sm font-medium text-muted-foreground">Meridian</span>
+    </div>
+
+    <%= poetry_card(title_tag: :h1) do |card| %>
+      <% card.with_title { "Sign in" } %>
+      <% card.with_description { "Enter your email and password to access your workspace." } %>
+
+      <%= form_with(url: "#", method: :post, class: "space-y-4") do %>
+        <%= poetry_field_group do %>
+          <%= poetry_field(id: "login-email", label_text: "Email", required: true) do |field| %>
+            <%= poetry_input(type: "email", name: "email", placeholder: "you@company.com", **field.control_attributes) %>
+          <% end %>
+          <div class="space-y-2">
+            <%= poetry_field(id: "login-password", label_text: "Password", required: true) do |field| %>
+              <%= poetry_input(type: "password", name: "password", placeholder: "••••••••", **field.control_attributes) %>
+            <% end %>
+            <div class="flex justify-end">
+              <%= poetry_link(href: "#", underline: :hover, class: "text-sm") { "Forgot password?" } %>
+            </div>
+          </div>
+        <% end %>
+
+        <%= poetry_button(type: :submit, class: "w-full") { "Sign in" } %>
+
+        <%= poetry_field_separator do %>Or continue with<% end %>
+
+        <%= poetry_button(variant: :outline, href: "#", class: "w-full") { "Continue with SSO" } %>
+      <% end %>
+
+      <% card.with_footer do %>
+        <p class="w-full text-center text-sm text-muted-foreground">
+          New here?
+          <%= poetry_link(href: "#", underline: :always) { "Request access" } %>
+        </p>
+      <% end %>
+    <% end %>
+  </div>
+</div>

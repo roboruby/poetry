@@ -1,0 +1,114 @@
+<%
+  day_offsets = (0...90).to_a
+  days_for = lambda do |exceptions = {}|
+    day_offsets.map { |i| exceptions[i] || "operational" }
+  end
+  day_tone = lambda do |status|
+    case status
+    when "outage" then "bg-destructive"
+    when "degraded" then "bg-warning"
+    else "bg-success"
+    end
+  end
+  day_label = lambda do |status|
+    case status
+    when "outage" then "Outage"
+    when "degraded" then "Degraded performance"
+    else "Operational"
+    end
+  end
+  dot_tone = lambda do |variant|
+    { success: "bg-success", warning: "bg-warning", destructive: "bg-destructive" }.fetch(variant, "bg-muted-foreground")
+  end
+
+  services = [
+    { name: "API", variant: :success, label: "Operational", uptime: "99.98", days: days_for.call },
+    { name: "Web dashboard", variant: :success, label: "Operational", uptime: "99.95", days: days_for.call },
+    { name: "Database", variant: :success, label: "Operational", uptime: "100.00", days: days_for.call },
+    { name: "Authentication", variant: :success, label: "Operational", uptime: "99.99", days: days_for.call(44 => "degraded") },
+    { name: "Email delivery", variant: :warning, label: "Degraded performance", uptime: "98.42", days: days_for.call(88 => "degraded", 89 => "degraded") },
+  ]
+%>
+<div class="mx-auto max-w-3xl space-y-8 p-6">
+  <header class="space-y-1">
+    <h1 class="text-2xl font-semibold tracking-tight">Nimbus Status</h1>
+    <p class="text-sm text-muted-foreground">Current status and 90-day uptime history for every Nimbus service. Last checked 2 minutes ago.</p>
+  </header>
+
+  <div class="space-y-2">
+    <section class="flex items-center gap-3 rounded-xl border border-warning/30 bg-warning/10 p-4">
+      <%= poetry_icon(name: :"triangle-alert", class: "size-5 shrink-0 text-warning") %>
+      <p class="font-semibold text-warning">Degraded performance</p>
+    </section>
+    <p class="text-sm text-muted-foreground">Email delivery is experiencing delays. Every other service is operating normally — see the incident below for details.</p>
+  </div>
+
+  <section aria-labelledby="services-heading" class="space-y-3">
+    <h2 id="services-heading" class="text-lg font-semibold tracking-tight">Services</h2>
+    <div class="divide-y rounded-xl border bg-card">
+      <% services.each do |service| %>
+        <% degraded_days = service[:days].count { |d| d != "operational" } %>
+        <div class="space-y-3 p-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="size-2 rounded-full <%= dot_tone.call(service[:variant]) %>" aria-hidden="true"></span>
+              <span class="text-sm font-medium"><%= service[:name] %></span>
+            </div>
+            <div class="flex items-center gap-3">
+              <span class="text-xs text-muted-foreground tabular-nums"><%= service[:uptime] %>% uptime</span>
+              <%= poetry_badge(variant: service[:variant]) { service[:label] } %>
+            </div>
+          </div>
+          <div class="flex items-center gap-0.5" aria-hidden="true">
+            <% service[:days].each_with_index do |status, index| %>
+              <% date = Date.current - (89 - index) %>
+              <span class="h-6 flex-1 rounded-sm <%= day_tone.call(status) %>" title="<%= date.strftime("%b %-d, %Y") %>: <%= day_label.call(status) %>"></span>
+            <% end %>
+          </div>
+          <div class="flex items-center justify-between text-xs text-muted-foreground">
+            <span>90 days ago</span>
+            <span>Today</span>
+          </div>
+          <p class="sr-only">90-day uptime for <%= service[:name] %>: <%= service[:uptime] %>%<% if degraded_days.positive? %>, including <%= pluralize(degraded_days, "day") %> of degraded or interrupted service<% end %>.</p>
+        </div>
+      <% end %>
+    </div>
+  </section>
+
+  <section aria-labelledby="incident-heading" class="space-y-3">
+    <h2 id="incident-heading" class="text-lg font-semibold tracking-tight">Active incident</h2>
+    <%= poetry_card(title_tag: :h3) do |card| %>
+      <% card.with_title { "Delayed email delivery" } %>
+      <% card.with_description { "Email delivery · Started Dec 19, 2026, 08:12 UTC" } %>
+      <% card.with_action do %>
+        <%= poetry_badge(variant: :warning) { "Monitoring" } %>
+      <% end %>
+      <%= poetry_timeline do |timeline| %>
+        <% timeline.with_item(title: "Monitoring", time: "Dec 19, 09:40 UTC") do %>
+          A fix has been applied and the backlog is clearing. We're monitoring delivery times before marking this resolved.
+        <% end %>
+        <% timeline.with_item(title: "Identified", time: "Dec 19, 08:55 UTC") do %>
+          We've traced the delay to a backlog in our outbound mail queue, caused by a rate limit on our delivery provider.
+        <% end %>
+        <% timeline.with_item(title: "Investigating", time: "Dec 19, 08:12 UTC") do %>
+          We're investigating reports of delayed delivery for outgoing emails, including password resets and notifications.
+        <% end %>
+      <% end %>
+    <% end %>
+  </section>
+
+  <section aria-labelledby="subscribe-heading" class="space-y-3">
+    <h2 id="subscribe-heading" class="text-lg font-semibold tracking-tight">Subscribe to updates</h2>
+    <%= poetry_card do |card| %>
+      <% card.with_description { "Get an email the moment a service's status changes or an incident is posted." } %>
+      <%= form_with(url: "#", method: :post, class: "flex flex-col gap-3 sm:flex-row sm:items-end") do %>
+        <div class="flex-1">
+          <%= poetry_field(id: "status-page-subscribe-email", label_text: "Email address") do |field| %>
+            <%= poetry_input(**field.control_attributes, type: "email", name: "subscription[email]", placeholder: "you@company.com", required: true) %>
+          <% end %>
+        </div>
+        <%= poetry_button(type: :submit) { "Subscribe" } %>
+      <% end %>
+    <% end %>
+  </section>
+</div>

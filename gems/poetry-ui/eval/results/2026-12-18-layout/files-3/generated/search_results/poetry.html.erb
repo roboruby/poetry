@@ -1,0 +1,206 @@
+<section class="mx-auto max-w-4xl space-y-8 p-6">
+  <header class="space-y-4">
+    <%= poetry_breadcrumb do |crumb| %>
+      <% crumb.with_item("Home", href: "/") %>
+      <% crumb.with_item("Search") %>
+    <% end %>
+
+    <div class="space-y-1">
+      <h1 class="text-2xl font-semibold tracking-tight">Search results</h1>
+      <p class="text-sm text-muted-foreground">7 results for &ldquo;deployment&rdquo;</p>
+    </div>
+
+    <form action="#" method="get" class="max-w-md">
+      <%= poetry_search_field(name: "q", id: "global-search", value: "deployment",
+                               label: "Search projects, documents, and people",
+                               placeholder: "Search projects, documents, and people…") %>
+    </form>
+
+    <%= poetry_separator %>
+  </header>
+
+  <%= poetry_card(title_tag: :h2) do |card| %>
+    <% card.with_title { "Projects" } %>
+    <% card.with_description { "Project names and activity mentioning the term." } %>
+    <% card.with_action { poetry_badge(variant: :secondary) { "3 results" } } %>
+
+    <%= poetry_item_group do %>
+      <%= poetry_item(role: "listitem", tag: :a, href: "#", media_variant: :icon) do |item| %>
+        <% item.with_media { poetry_icon(name: :folder) } %>
+        <% item.with_title { "Atlas Deployment Pipeline" } %>
+        <% item.with_description do %>
+          Updated the <span class="font-semibold text-foreground">deployment</span> pipeline to support blue-green rollouts for the Atlas service ahead of next week&rsquo;s release.
+        <% end %>
+        <% item.with_footer do %>
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+            <span class="inline-flex items-center gap-1">
+              <%= poetry_icon(name: :folder, class: "size-3.5") %>
+              Project
+            </span>
+            <span class="inline-flex items-center gap-1">
+              <%= poetry_icon(name: :clock, class: "size-3.5") %>
+              Updated 2 days ago
+            </span>
+            <span>Owner: Priya Shah</span>
+          </div>
+        <% end %>
+      <% end %>
+
+      <%= poetry_item_separator %>
+
+      <%= poetry_item(role: "listitem", tag: :a, href: "#", media_variant: :icon) do |item| %>
+        <% item.with_media { poetry_icon(name: :folder) } %>
+        <% item.with_title { "Maple Infra Migration" } %>
+        <% item.with_description do %>
+          Coordinating the <span class="font-semibold text-foreground">deployment</span> schedule with the infra team before the Q1 change freeze goes into effect.
+        <% end %>
+        <% item.with_footer do %>
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+            <span class="inline-flex items-center gap-1">
+              <%= poetry_icon(name: :folder, class: "size-3.5") %>
+              Project
+            </span>
+            <span class="inline-flex items-center gap-1">
+              <%= poetry_icon(name: :clock, class: "size-3.5") %>
+              Updated 5 days ago
+            </span>
+            <span>Owner: Diego Ruiz</span>
+          </div>
+        <% end %>
+      <% end %>
+
+      <%= poetry_item_separator %>
+
+      <%= poetry_item(role: "listitem", tag: :a, href: "#", media_variant: :icon) do |item| %>
+        <% item.with_media { poetry_icon(name: :folder) } %>
+        <% item.with_title { "Customer Portal Revamp" } %>
+        <% item.with_description do %>
+          The final <span class="font-semibold text-foreground">deployment</span> checklist still needs sign-off from security before Friday&rsquo;s launch window.
+        <% end %>
+        <% item.with_footer do %>
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+            <span class="inline-flex items-center gap-1">
+              <%= poetry_icon(name: :folder, class: "size-3.5") %>
+              Project
+            </span>
+            <span class="inline-flex items-center gap-1">
+              <%= poetry_icon(name: :clock, class: "size-3.5") %>
+              Updated 1 week ago
+            </span>
+            <span>Owner: Lena Ortiz</span>
+          </div>
+        <% end %>
+      <% end %>
+    <% end %>
+  <% end %>
+
+  <%= poetry_card(title_tag: :h2) do |card| %>
+    <% card.with_title { "Documents" } %>
+    <% card.with_description { "Files and pages whose contents mention the term." } %>
+    <% card.with_action { poetry_badge(variant: :secondary) { "4 results" } } %>
+
+    <%= poetry_item_group do %>
+      <%= poetry_item(role: "listitem", tag: :a, href: "#", media_variant: :icon) do |item| %>
+        <% item.with_media { poetry_icon(name: :file) } %>
+        <% item.with_title { "Deployment Runbook v3.docx" } %>
+        <% item.with_description do %>
+          Step-by-step <span class="font-semibold text-foreground">deployment</span> runbook covering rollback procedures and on-call escalation paths.
+        <% end %>
+        <% item.with_footer do %>
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+            <span class="inline-flex items-center gap-1">
+              <%= poetry_icon(name: :file, class: "size-3.5") %>
+              Document
+            </span>
+            <span class="inline-flex items-center gap-1">
+              <%= poetry_icon(name: :clock, class: "size-3.5") %>
+              Modified yesterday
+            </span>
+            <span>Engineering / Runbooks</span>
+          </div>
+        <% end %>
+      <% end %>
+
+      <%= poetry_item_separator %>
+
+      <%= poetry_item(role: "listitem", tag: :a, href: "#", media_variant: :icon) do |item| %>
+        <% item.with_media { poetry_icon(name: :file) } %>
+        <% item.with_title { "Q4 Release Deployment Plan.pdf" } %>
+        <% item.with_description do %>
+          The <span class="font-semibold text-foreground">deployment</span> plan outlines a phased rollout across three regions starting in January.
+        <% end %>
+        <% item.with_footer do %>
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+            <span class="inline-flex items-center gap-1">
+              <%= poetry_icon(name: :file, class: "size-3.5") %>
+              Document
+            </span>
+            <span class="inline-flex items-center gap-1">
+              <%= poetry_icon(name: :clock, class: "size-3.5") %>
+              Modified 3 days ago
+            </span>
+            <span>Releases</span>
+          </div>
+        <% end %>
+      <% end %>
+
+      <%= poetry_item_separator %>
+
+      <%= poetry_item(role: "listitem", tag: :a, href: "#", media_variant: :icon) do |item| %>
+        <% item.with_media { poetry_icon(name: :file) } %>
+        <% item.with_title { "Incident Postmortem – Failed Deployment" } %>
+        <% item.with_description do %>
+          The failed <span class="font-semibold text-foreground">deployment</span> on Nov 12 was traced to a misconfigured feature flag in the rollout config.
+        <% end %>
+        <% item.with_footer do %>
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+            <span class="inline-flex items-center gap-1">
+              <%= poetry_icon(name: :file, class: "size-3.5") %>
+              Document
+            </span>
+            <span class="inline-flex items-center gap-1">
+              <%= poetry_icon(name: :clock, class: "size-3.5") %>
+              Modified 2 weeks ago
+            </span>
+            <span>Postmortems</span>
+          </div>
+        <% end %>
+      <% end %>
+
+      <%= poetry_item_separator %>
+
+      <%= poetry_item(role: "listitem", tag: :a, href: "#", media_variant: :icon) do |item| %>
+        <% item.with_media { poetry_icon(name: :file) } %>
+        <% item.with_title { "Infra Access Policy" } %>
+        <% item.with_description do %>
+          Requests for <span class="font-semibold text-foreground">deployment</span> access to production must be approved by two reviewers.
+        <% end %>
+        <% item.with_footer do %>
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+            <span class="inline-flex items-center gap-1">
+              <%= poetry_icon(name: :file, class: "size-3.5") %>
+              Document
+            </span>
+            <span class="inline-flex items-center gap-1">
+              <%= poetry_icon(name: :clock, class: "size-3.5") %>
+              Modified 1 month ago
+            </span>
+            <span>Policies</span>
+          </div>
+        <% end %>
+      <% end %>
+    <% end %>
+  <% end %>
+
+  <%= poetry_card(title_tag: :h2) do |card| %>
+    <% card.with_title { "People" } %>
+    <% card.with_description { "Teammates whose name or profile mentions the term." } %>
+    <% card.with_action { poetry_badge(variant: :secondary) { "0 results" } } %>
+
+    <%= poetry_empty(media_variant: :icon, title_tag: :h3) do |empty| %>
+      <% empty.with_media { poetry_icon(name: :"folder-search") } %>
+      <% empty.with_title { "No people matched &ldquo;deployment&rdquo;".html_safe } %>
+      <% empty.with_description { "Try a person's name, title, or team instead of a project or document term." } %>
+    <% end %>
+  <% end %>
+</section>

@@ -1,0 +1,131 @@
+<%# Activity inbox: mentions, assignments and status changes in one stream,
+    filterable by type, each row carrying its own read state and actions. %>
+<% type_icon = { mention: :"at-sign", assignment: :"user-plus", status: :"refresh-cw" } %>
+<% type_label = { mention: "Mention", assignment: "Assignment", status: "Status change" } %>
+
+<% activities = [
+     { id: 1, type: :mention, unread: true, actor: "Jamie Kim",
+       action: "mentioned you in", subject: "Website redesign",
+       context: "“Can you take a look at the new checkout flow before Friday?”",
+       time: "2m ago", badge_variant: :outline, badge_text: "Mention" },
+     { id: 2, type: :assignment, unread: true, actor: "Alex Lee",
+       action: "assigned you to", subject: "Payment gateway integration",
+       context: "Due December 20, part of the Mobile app v2 milestone.",
+       time: "18m ago", badge_variant: :outline, badge_text: "Assignment" },
+     { id: 3, type: :status, unread: true, actor: "Riley Santos",
+       action: "changed the status of", subject: "API migration",
+       context: "Moved from At risk to On track.",
+       time: "1h ago", badge_variant: :success, badge_text: "On track" },
+     { id: 4, type: :mention, unread: false, actor: "Morgan Tate",
+       action: "mentioned you in", subject: "Customer portal",
+       context: "“Thanks for the quick turnaround on this one.”",
+       time: "3h ago", badge_variant: :outline, badge_text: "Mention" },
+     { id: 5, type: :assignment, unread: false, actor: "Sam Okafor",
+       action: "assigned you to", subject: "Data pipeline QA",
+       context: "Due December 18, flagged as high priority.",
+       time: "5h ago", badge_variant: :outline, badge_text: "Assignment" },
+     { id: 6, type: :status, unread: true, actor: "Priya Nair",
+       action: "changed the status of", subject: "Onboarding flow",
+       context: "Moved from On track to Blocked, waiting on design review.",
+       time: "Yesterday", badge_variant: :destructive, badge_text: "Blocked" },
+     { id: 7, type: :mention, unread: false, actor: "Dana Park",
+       action: "mentioned you in", subject: "Billing overhaul",
+       context: "“Added you as a reviewer on this pull request.”",
+       time: "Yesterday", badge_variant: :outline, badge_text: "Mention" },
+     { id: 8, type: :status, unread: false, actor: "Jamie Kim",
+       action: "changed the status of", subject: "ORD-1042",
+       context: "Moved from Processing to Fulfilled.",
+       time: "2 days ago", badge_variant: :success, badge_text: "Fulfilled" },
+   ] %>
+
+<% mention_items = activities.select { |a| a[:type] == :mention } %>
+<% assignment_items = activities.select { |a| a[:type] == :assignment } %>
+<% status_items = activities.select { |a| a[:type] == :status } %>
+<% all_unread = activities.count { |a| a[:unread] } %>
+
+<%# One row renderer, called once per tab panel - keeps every panel's
+    markup identical without a partial. %>
+<% render_activity_group = lambda do |items, group_label| %>
+  <% group_html = capture do %>
+  <div class="overflow-hidden rounded-lg border">
+    <%= poetry_item_group do %>
+      <% items.each_with_index do |activity, index| %>
+        <%= poetry_item(variant: activity[:unread] ? :default : :muted, role: "listitem") do |item| %>
+          <% item.with_media(variant: :icon) do %>
+            <%= poetry_icon(name: type_icon[activity[:type]], label: type_label[activity[:type]]) %>
+          <% end %>
+          <% item.with_title do %>
+            <span class="inline-flex items-center gap-2">
+              <span aria-hidden="true" class="size-2 shrink-0 rounded-full <%= activity[:unread] ? "bg-primary" : "bg-transparent" %>"></span>
+              <span class="<%= activity[:unread] ? "font-semibold" : "font-medium" %>">
+                <%= activity[:actor] %> <span class="font-normal text-muted-foreground"><%= activity[:action] %></span> <%= activity[:subject] %>
+              </span>
+              <% if activity[:unread] %><span class="sr-only">, unread</span><% end %>
+            </span>
+          <% end %>
+          <% item.with_description { activity[:context] } %>
+          <% item.with_actions do %>
+            <% if activity[:unread] %>
+              <%= poetry_button(variant: :ghost, size: :"icon-sm", label: "Mark as read") do %>
+                <%= poetry_icon(name: :check) %>
+              <% end %>
+            <% end %>
+            <%= poetry_button(tag: :a, href: "#activity-#{activity[:id]}", variant: :ghost, size: :"icon-sm", label: "Open #{activity[:subject]}") do %>
+              <%= poetry_icon(name: :"external-link") %>
+            <% end %>
+          <% end %>
+          <div class="mt-1.5 flex flex-wrap items-center gap-2">
+            <%= poetry_badge(variant: activity[:badge_variant]) { activity[:badge_text] } %>
+            <span class="text-xs text-muted-foreground tabular-nums"><%= activity[:time] %></span>
+          </div>
+        <% end %>
+        <% poetry_item_separator unless index == items.length - 1 %>
+      <% end %>
+    <% end %>
+  </div>
+  <%= poetry_empty(media_variant: :icon, class: "mt-6") do |empty| %>
+    <% empty.with_media { poetry_icon(name: :"circle-check") } %>
+    <% empty.with_title { "You’re all caught up" } %>
+    <% empty.with_description { "No more new #{group_label} right now." } %>
+  <% end %>
+  <% end %>
+  <% group_html %>
+<% end %>
+
+<div class="mx-auto max-w-3xl space-y-6 p-6">
+  <header class="flex flex-wrap items-end justify-between gap-4">
+    <div class="space-y-1">
+      <h1 class="text-2xl font-semibold tracking-tight">Activity inbox</h1>
+      <p class="text-sm text-muted-foreground">
+        <%= all_unread %> unread of <%= activities.length %> updates - mentions, assignments and status changes across your projects.
+      </p>
+    </div>
+    <%= poetry_button do |button| %>
+      <% button.with_leading { poetry_icon(name: :"check-check") } %>
+      Mark all as read
+    <% end %>
+  </header>
+
+  <%= poetry_tabs(default: "all", variant: :line, label: "Filter activity by type") do |tabs| %>
+    <% tabs.with_tab("All (#{all_unread})", value: "all") do %>
+      <div class="pt-4">
+        <%= render_activity_group.call(activities, "activity") %>
+      </div>
+    <% end %>
+    <% tabs.with_tab("Mentions (#{mention_items.count { |a| a[:unread] }})", value: "mentions") do %>
+      <div class="pt-4">
+        <%= render_activity_group.call(mention_items, "mentions") %>
+      </div>
+    <% end %>
+    <% tabs.with_tab("Assignments (#{assignment_items.count { |a| a[:unread] }})", value: "assignments") do %>
+      <div class="pt-4">
+        <%= render_activity_group.call(assignment_items, "assignments") %>
+      </div>
+    <% end %>
+    <% tabs.with_tab("Status changes (#{status_items.count { |a| a[:unread] }})", value: "status") do %>
+      <div class="pt-4">
+        <%= render_activity_group.call(status_items, "status changes") %>
+      </div>
+    <% end %>
+  <% end %>
+</div>

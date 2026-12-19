@@ -1,0 +1,261 @@
+<%
+  activity_items = [
+    { type: :mention, type_label: "Mention", icon: :"at-sign", unread: true,
+      sentence: "Priya Nair mentioned you in #design-review",
+      detail: "“Can you take a look at the empty states before Friday?”",
+      time: "2 minutes ago" },
+    { type: :assignment, type_label: "Assignment", icon: :"user-plus", unread: true,
+      sentence: "Jordan Blake assigned you Fix checkout timeout",
+      detail: "Website redesign · Due Thursday",
+      time: "18 minutes ago" },
+    { type: :status, type_label: "Status change", icon: :"refresh-cw", unread: true,
+      sentence: "Alex Lee flagged Payment gateway task",
+      detail: "Mobile app v2",
+      state_label: "Blocked", state_variant: :destructive,
+      time: "1 hour ago" },
+    { type: :mention, type_label: "Mention", icon: :"at-sign", unread: false,
+      sentence: "Morgan Tate mentioned you in #billing-overhaul",
+      detail: "“Looping you in on the invoicing edge case.”",
+      time: "3 hours ago" },
+    { type: :assignment, type_label: "Assignment", icon: :"user-plus", unread: false,
+      sentence: "Sam Okafor reassigned Vendor contract review to you",
+      detail: "Customer portal · Due Dec 22",
+      time: "5 hours ago" },
+    { type: :status, type_label: "Status change", icon: :"refresh-cw", unread: true,
+      sentence: "Riley Santos marked Onboarding flow QA",
+      detail: "Onboarding flow",
+      state_label: "Complete", state_variant: :success,
+      time: "Yesterday" },
+    { type: :mention, type_label: "Mention", icon: :"at-sign", unread: false,
+      sentence: "Dana Park mentioned you in #customer-portal",
+      detail: "“Added a note on the retry policy.”",
+      time: "Yesterday" },
+    { type: :assignment, type_label: "Assignment", icon: :"user-plus", unread: false,
+      sentence: "Jamie Kim assigned you Update pricing copy",
+      detail: "Atlas · Due Dec 29",
+      time: "2 days ago" },
+    { type: :status, type_label: "Status change", icon: :"refresh-cw", unread: false,
+      sentence: "Taylor Reed closed 9 tasks in the ingest sprint",
+      detail: "Data pipeline",
+      state_label: "Done", state_variant: :success,
+      time: "3 days ago" },
+  ]
+  unread_count = activity_items.count { |item| item[:unread] }
+  mentions = activity_items.select { |item| item[:type] == :mention }
+  assignments = activity_items.select { |item| item[:type] == :assignment }
+  status_changes = activity_items.select { |item| item[:type] == :status }
+%>
+
+<div class="mx-auto max-w-3xl space-y-6 p-6">
+  <header class="flex flex-wrap items-end justify-between gap-4">
+    <div class="space-y-1">
+      <h1 class="text-2xl font-semibold tracking-tight">Activity</h1>
+      <p class="text-sm text-muted-foreground">Mentions, assignments, and status changes across your work.</p>
+    </div>
+    <%= poetry_button(variant: :outline) do |button| %>
+      <% button.with_leading { poetry_icon(name: :"check-check") } %>
+      Mark all as read
+    <% end %>
+  </header>
+
+  <%= poetry_card(title_tag: :h2) do |card| %>
+    <% card.with_title { "Inbox" } %>
+    <% card.with_description { "#{unread_count} unread" } %>
+
+    <%= poetry_tabs(default: "all", label: "Filter activity by type", variant: :line) do |tabs| %>
+      <% tabs.with_tab("All", value: "all") do %>
+        <div class="pt-4 space-y-6">
+          <% if activity_items.any? %>
+            <%= poetry_item_group do %>
+              <% activity_items.each_with_index do |item, index| %>
+                <%= poetry_item(variant: item[:unread] ? :default : :muted, media_variant: :icon, role: "listitem") do |it| %>
+                  <% it.with_media { poetry_icon(name: item[:icon]) } %>
+                  <% it.with_header do %>
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <span class="flex items-center gap-2">
+                        <% if item[:unread] %>
+                          <span class="size-2 shrink-0 rounded-full bg-primary" aria-hidden="true"></span>
+                        <% end %>
+                        <%= poetry_badge(variant: :outline) { item[:type_label] } %>
+                        <% if item[:state_label] %>
+                          <%= poetry_badge(variant: item[:state_variant]) { item[:state_label] } %>
+                        <% end %>
+                      </span>
+                      <span class="text-xs text-muted-foreground"><%= item[:time] %></span>
+                    </div>
+                  <% end %>
+                  <% it.with_title do %>
+                    <span class="<%= item[:unread] ? "font-semibold" : "font-medium" %>"><%= item[:sentence] %></span>
+                  <% end %>
+                  <% it.with_description { item[:detail] } %>
+                  <% it.with_actions do %>
+                    <div class="flex items-center gap-1">
+                      <% if item[:unread] %>
+                        <%= poetry_button(variant: :ghost, size: :"icon-sm", label: "Mark as read") do %>
+                          <%= poetry_icon(name: :check) %>
+                        <% end %>
+                      <% end %>
+                      <%= poetry_button(variant: :outline, size: :sm, href: "#") { "Open" } %>
+                    </div>
+                  <% end %>
+                <% end %>
+                <% unless index == activity_items.length - 1 %>
+                  <%= poetry_item_separator %>
+                <% end %>
+              <% end %>
+            <% end %>
+          <% end %>
+          <%= poetry_empty(media_variant: :icon) do |empty| %>
+            <% empty.with_media { poetry_icon(name: :"circle-check-big") } %>
+            <% empty.with_title { "You're all caught up" } %>
+            <% empty.with_description { "No more activity to review right now." } %>
+          <% end %>
+        </div>
+      <% end %>
+
+      <% tabs.with_tab("Mentions", value: "mentions") do %>
+        <div class="pt-4 space-y-6">
+          <% if mentions.any? %>
+            <%= poetry_item_group do %>
+              <% mentions.each_with_index do |item, index| %>
+                <%= poetry_item(variant: item[:unread] ? :default : :muted, media_variant: :icon, role: "listitem") do |it| %>
+                  <% it.with_media { poetry_icon(name: item[:icon]) } %>
+                  <% it.with_header do %>
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <span class="flex items-center gap-2">
+                        <% if item[:unread] %>
+                          <span class="size-2 shrink-0 rounded-full bg-primary" aria-hidden="true"></span>
+                        <% end %>
+                        <%= poetry_badge(variant: :outline) { item[:type_label] } %>
+                      </span>
+                      <span class="text-xs text-muted-foreground"><%= item[:time] %></span>
+                    </div>
+                  <% end %>
+                  <% it.with_title do %>
+                    <span class="<%= item[:unread] ? "font-semibold" : "font-medium" %>"><%= item[:sentence] %></span>
+                  <% end %>
+                  <% it.with_description { item[:detail] } %>
+                  <% it.with_actions do %>
+                    <div class="flex items-center gap-1">
+                      <% if item[:unread] %>
+                        <%= poetry_button(variant: :ghost, size: :"icon-sm", label: "Mark as read") do %>
+                          <%= poetry_icon(name: :check) %>
+                        <% end %>
+                      <% end %>
+                      <%= poetry_button(variant: :outline, size: :sm, href: "#") { "Open" } %>
+                    </div>
+                  <% end %>
+                <% end %>
+                <% unless index == mentions.length - 1 %>
+                  <%= poetry_item_separator %>
+                <% end %>
+              <% end %>
+            <% end %>
+          <% end %>
+          <%= poetry_empty(media_variant: :icon) do |empty| %>
+            <% empty.with_media { poetry_icon(name: :"circle-check-big") } %>
+            <% empty.with_title { "You're all caught up" } %>
+            <% empty.with_description { "No new mentions right now." } %>
+          <% end %>
+        </div>
+      <% end %>
+
+      <% tabs.with_tab("Assignments", value: "assignments") do %>
+        <div class="pt-4 space-y-6">
+          <% if assignments.any? %>
+            <%= poetry_item_group do %>
+              <% assignments.each_with_index do |item, index| %>
+                <%= poetry_item(variant: item[:unread] ? :default : :muted, media_variant: :icon, role: "listitem") do |it| %>
+                  <% it.with_media { poetry_icon(name: item[:icon]) } %>
+                  <% it.with_header do %>
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <span class="flex items-center gap-2">
+                        <% if item[:unread] %>
+                          <span class="size-2 shrink-0 rounded-full bg-primary" aria-hidden="true"></span>
+                        <% end %>
+                        <%= poetry_badge(variant: :outline) { item[:type_label] } %>
+                      </span>
+                      <span class="text-xs text-muted-foreground"><%= item[:time] %></span>
+                    </div>
+                  <% end %>
+                  <% it.with_title do %>
+                    <span class="<%= item[:unread] ? "font-semibold" : "font-medium" %>"><%= item[:sentence] %></span>
+                  <% end %>
+                  <% it.with_description { item[:detail] } %>
+                  <% it.with_actions do %>
+                    <div class="flex items-center gap-1">
+                      <% if item[:unread] %>
+                        <%= poetry_button(variant: :ghost, size: :"icon-sm", label: "Mark as read") do %>
+                          <%= poetry_icon(name: :check) %>
+                        <% end %>
+                      <% end %>
+                      <%= poetry_button(variant: :outline, size: :sm, href: "#") { "Open" } %>
+                    </div>
+                  <% end %>
+                <% end %>
+                <% unless index == assignments.length - 1 %>
+                  <%= poetry_item_separator %>
+                <% end %>
+              <% end %>
+            <% end %>
+          <% end %>
+          <%= poetry_empty(media_variant: :icon) do |empty| %>
+            <% empty.with_media { poetry_icon(name: :"circle-check-big") } %>
+            <% empty.with_title { "You're all caught up" } %>
+            <% empty.with_description { "No new assignments right now." } %>
+          <% end %>
+        </div>
+      <% end %>
+
+      <% tabs.with_tab("Status changes", value: "status") do %>
+        <div class="pt-4 space-y-6">
+          <% if status_changes.any? %>
+            <%= poetry_item_group do %>
+              <% status_changes.each_with_index do |item, index| %>
+                <%= poetry_item(variant: item[:unread] ? :default : :muted, media_variant: :icon, role: "listitem") do |it| %>
+                  <% it.with_media { poetry_icon(name: item[:icon]) } %>
+                  <% it.with_header do %>
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <span class="flex items-center gap-2">
+                        <% if item[:unread] %>
+                          <span class="size-2 shrink-0 rounded-full bg-primary" aria-hidden="true"></span>
+                        <% end %>
+                        <%= poetry_badge(variant: :outline) { item[:type_label] } %>
+                        <% if item[:state_label] %>
+                          <%= poetry_badge(variant: item[:state_variant]) { item[:state_label] } %>
+                        <% end %>
+                      </span>
+                      <span class="text-xs text-muted-foreground"><%= item[:time] %></span>
+                    </div>
+                  <% end %>
+                  <% it.with_title do %>
+                    <span class="<%= item[:unread] ? "font-semibold" : "font-medium" %>"><%= item[:sentence] %></span>
+                  <% end %>
+                  <% it.with_description { item[:detail] } %>
+                  <% it.with_actions do %>
+                    <div class="flex items-center gap-1">
+                      <% if item[:unread] %>
+                        <%= poetry_button(variant: :ghost, size: :"icon-sm", label: "Mark as read") do %>
+                          <%= poetry_icon(name: :check) %>
+                        <% end %>
+                      <% end %>
+                      <%= poetry_button(variant: :outline, size: :sm, href: "#") { "Open" } %>
+                    </div>
+                  <% end %>
+                <% end %>
+                <% unless index == status_changes.length - 1 %>
+                  <%= poetry_item_separator %>
+                <% end %>
+              <% end %>
+            <% end %>
+          <% end %>
+          <%= poetry_empty(media_variant: :icon) do |empty| %>
+            <% empty.with_media { poetry_icon(name: :"circle-check-big") } %>
+            <% empty.with_title { "You're all caught up" } %>
+            <% empty.with_description { "No new status changes right now." } %>
+          <% end %>
+        </div>
+      <% end %>
+    <% end %>
+  <% end %>
+</div>

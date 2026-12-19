@@ -1,0 +1,61 @@
+<%# First-run screen shown right after a workspace is created. %>
+<div class="mx-auto max-w-2xl p-6">
+  <%= poetry_card do |card| %>
+    <% card.with_title(title_tag: :h1) { "Welcome to your new workspace" } %>
+    <% card.with_description { "Finish a few quick steps to get your team up and running." } %>
+
+    <div class="space-y-6">
+      <%= poetry_progress(label: "Setup progress", value: 1, max: 3, value_text: "1 of 3 steps complete") %>
+
+      <%= poetry_item_group do %>
+        <%= poetry_item(role: "listitem") do |item| %>
+          <% item.with_media do %>
+            <span class="flex size-9 items-center justify-center rounded-full bg-success/10 text-success">
+              <%= poetry_icon(name: :check) %>
+            </span>
+          <% end %>
+          <% item.with_title { "Connect a repository" } %>
+          <% item.with_description { "Linked to acme/storefront - pushes to main now trigger a build." } %>
+          <% item.with_actions do %>
+            <%= poetry_badge(variant: :success) { "Completed" } %>
+          <% end %>
+        <% end %>
+
+        <%= poetry_item_separator %>
+
+        <%= poetry_item(role: "listitem") do |item| %>
+          <% item.with_media do %>
+            <span class="flex size-9 items-center justify-center rounded-full border border-border text-muted-foreground">
+              <%= poetry_icon(name: :"user-group") %>
+            </span>
+          <% end %>
+          <% item.with_title { "Invite your team" } %>
+          <% item.with_description { "Bring teammates in so they can review changes and ship alongside you." } %>
+          <% item.with_actions do %>
+            <%= poetry_button(href: "#") { "Invite team" } %>
+          <% end %>
+        <% end %>
+
+        <%= poetry_item_separator %>
+
+        <%= poetry_item(role: "listitem") do |item| %>
+          <% item.with_media do %>
+            <span class="flex size-9 items-center justify-center rounded-full border border-border text-muted-foreground">
+              <%= poetry_icon(name: :"folder-plus") %>
+            </span>
+          <% end %>
+          <% item.with_title { "Create your first project" } %>
+          <% item.with_description { "Projects group your repositories, environments, and deploys in one place." } %>
+          <% item.with_actions do %>
+            <%= poetry_button(variant: :outline, href: "#") { "Create project" } %>
+          <% end %>
+        <% end %>
+      <% end %>
+    </div>
+
+    <% card.with_footer(class: "flex items-center justify-between gap-4 border-t") do %>
+      <p class="text-sm text-muted-foreground">You can finish setup later from Settings.</p>
+      <%= poetry_button(variant: :ghost, href: "#") { "Skip for now" } %>
+    <% end %>
+  <% end %>
+</div>
