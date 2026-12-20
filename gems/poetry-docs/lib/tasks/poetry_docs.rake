@@ -72,6 +72,23 @@ namespace :poetry_docs do
     end
   end
 
+  desc "Regenerate data/changelog.json from the gems' CHANGELOG.md files and the release tags (the /changelog " \
+       "page, its feed and the New and Updated badges)"
+  task changelog: :environment do
+    monorepo_only.call("poetry_docs:changelog")
+    changelog = Poetry::Docs::Changelog
+    count = changelog.write!
+    latest = changelog.latest
+    puts "wrote data/changelog.json (#{count} releases; #{latest["version"]}: #{latest["new"].size} new, " \
+         "#{latest["updated"].size} updated)" if latest
+    # Helpers the entries name that match no catalog item, reported and
+    # never guessed at (a sub-helper such as poetry_composer_prompt).
+    unmatched = changelog.releases.flat_map { |release| release["gems"] }.flat_map { |gem| gem["sections"] }
+                         .flat_map { |section| section["entries"] }.flat_map { |entry| entry.scan(/`(poetry_[a-z0-9_]+)/).flatten }
+                         .reject { |helper| changelog.mention_path(helper) }.tally.sort_by { |_, n| -n }
+    puts "not linked (no catalog item of that name): #{unmatched.map { |helper, n| "#{helper} #{n}" }.join(", ")}" if unmatched.any?
+  end
+
   desc "Regenerate data/search-index.json from the rendered pages"
   task search_index: :environment do
     monorepo_only.call("poetry_docs:search_index")
@@ -237,12 +254,12 @@ namespace :poetry_docs do
   end
 
   desc "Everything the engine regenerates after the gems change: the skills, the plugin, the eval ledger, " \
-       "the API reference, the search index, the vendored CSS, the stylesheet"
+       "the API reference, the changelog, the search index, the vendored CSS, the stylesheet"
   task :refresh do
     monorepo_only.call("poetry_docs:refresh")
     # The vendored copies before the stylesheet, which is built from them.
     %w[poetry_docs:skill poetry_docs:plugin poetry_docs:eval_ledger poetry_docs:api_reference
-       poetry_docs:search_index poetry_docs:vendored poetry_docs:css].each do |name|
+       poetry_docs:changelog poetry_docs:search_index poetry_docs:vendored poetry_docs:css].each do |name|
       Rake::Task[name].invoke
     end
   end

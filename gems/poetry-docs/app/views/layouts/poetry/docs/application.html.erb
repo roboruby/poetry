@@ -99,7 +99,8 @@
                   <%# The item list is the expensive part (~150 buttons per page) and
                       depends only on the catalog, the gem version and which page is
                       active; the disclosure state above stays outside the cache. %>
-                  <% cache [ "docs", "sidebar-items", Poetry::Ui::VERSION, title, request.path ] do %>
+                  <% cache [ "docs", "sidebar-items", Poetry::Ui::VERSION, Poetry::Docs::Changelog.digest, title,
+                             request.path ] do %>
                   <%= poetry_sidebar_menu do %>
                     <% if gallery %>
                       <%= poetry_sidebar_menu_item do %>
@@ -113,6 +114,10 @@
                         <%= poetry_sidebar_menu_button(href: entry.path, active: current_page?(entry.path)) do %>
                           <% if entry.icon %><%= poetry_icon(name: entry.icon) %><% end %>
                           <span><%= entry.title %></span>
+                        <% end %>
+                        <%# New or Updated while the latest release is current. %>
+                        <% if (badge = Poetry::Docs::Changelog.badge(entry.path)) %>
+                          <%= poetry_sidebar_menu_badge(data: { sidebar_badge: badge }) { badge } %>
                         <% end %>
                       <% end %>
                     <% end %>
@@ -128,7 +133,10 @@
               the suite. The rail keeps just the number. %>
           <div class="px-2 py-1 text-xs text-muted-foreground group-data-[collapsible=icon]:px-0
                       group-data-[collapsible=icon]:text-center">
-            <span class="group-data-[collapsible=icon]:hidden">poetry </span><%= Poetry::Ui::VERSION %>
+            <%= link_to poetry_docs.changelog_path, class: "hover:text-foreground hover:underline hover:underline-offset-4",
+                                                    title: "Changelog" do %>
+              <span class="group-data-[collapsible=icon]:hidden">poetry </span><%= Poetry::Ui::VERSION %>
+            <% end %>
           </div>
         <% end %>
       <% end %>

@@ -49,7 +49,7 @@ module Poetry
         # host serves a community registry, absent where it serves none.
         community = CommunityRegistry.items.map { |item| "/community/components/#{item.name}" }
         galleries = Gallery::SECTIONS.map { |section| "/#{section}" }
-        paths = [ "/", "/docs" ] + galleries + DocsCatalog.all.map(&:path) + community +
+        paths = [ "/", "/docs", "/changelog" ] + galleries + DocsCatalog.all.map(&:path) + community +
                 Poetry::Docs.config.host_sitemap_paths
         urls = paths.uniq.map do |path|
           "  <url><loc>#{request.base_url}#{path}</loc></url>"

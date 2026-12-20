@@ -272,9 +272,29 @@ module Poetry
       ].freeze
 
       class << self
+        # The slug a registry key has in a gallery section, or nil for a key
+        # that has no page of its own (the chart chrome). The catalog and the
+        # changelog, which reads registries from earlier releases, both
+        # derive addresses here.
+        #
+        # @param section [String] components, charts, motion or blocks
+        # @param key [String] the registry key (poetry/ui/alert_dialog), a block's slug for blocks
+        # @return [String, nil]
+        def slug_for(section, key)
+          case section
+          when "components" then key.split("/")[2..].join("-").tr("_", "-")
+          when "charts"
+            name = key.split("/").last
+            name.delete_suffix("_chart").tr("_", "-") unless CHART_CHROME.include?(name)
+          when "motion" then key.split("/").last.tr("_", "-")
+          when "blocks" then key
+          else raise ArgumentError, "no gallery section #{section.inspect}"
+          end
+        end
+
         def components
           @components ||= registry_components(Poetry::Ui.root).map do |key, entry|
-            slug = key.split("/")[2..].join("-").tr("_", "-")
+            slug = slug_for("components", key)
             Entry.new(slug: slug, title: titleize(slug), section: "components",
                       description: entry["description"])
           end.sort_by(&:slug)
@@ -282,10 +302,8 @@ module Poetry
 
         def charts
           @charts ||= registry_components(Poetry::Charts.root).filter_map do |key, entry|
-            name = key.split("/").last
-            next if CHART_CHROME.include?(name)
+            next unless (slug = slug_for("charts", key))
 
-            slug = name.delete_suffix("_chart").tr("_", "-")
             Entry.new(slug: slug, title: "#{titleize(slug)} Chart", section: "charts",
                       description: entry["description"])
           end.sort_by(&:slug)
@@ -294,7 +312,7 @@ module Poetry
         # The poetry-motion effects, one page each at /motion/<slug>.
         def motion
           @motion ||= registry_components(Poetry::Motion.root).map do |key, entry|
-            slug = key.split("/").last.tr("_", "-")
+            slug = slug_for("motion", key)
             Entry.new(slug: slug, title: titleize(slug), section: "motion", description: entry["description"])
           end.sort_by(&:slug)
         end

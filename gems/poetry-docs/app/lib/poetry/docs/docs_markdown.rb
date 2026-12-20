@@ -721,6 +721,7 @@ Removing it: delete the installed views and the helper, revert the stylesheet, i
             - [Agent skills inventory](/.well-known/skills/index.json) with per-file serving, and the [discovery index](/.well-known/agent-skills/index.json) (agentskills.io schema 0.2.0, sha256 digests) - `npx skills add <origin>/agent-skills` installs from it
             - [Agent install instructions](/installation.md), and the cold-start prompt for an assistant without the skills or MCP server: `bin/rails poetry:prompt` in an installed app (the text is on the [Installation page](/installation#prompts))
             - [OpenAPI description](/openapi.json) and [API catalog](/.well-known/api-catalog)
+            - [Changelog](/changelog.md), every release of the gems newest first, and its [Atom feed](/changelog.xml)
           MD
           out.join("\n\n")
         end

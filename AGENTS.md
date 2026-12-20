@@ -212,10 +212,11 @@ tests and gates; read the gem's file before working in it.
 ## Releases
 
 - `VERSION` at the root. `tools/releaser`'s `versions` task stamps every
-  `version.rb`, `package.json` and `package-lock.json`; the bump also runs
-  the docs engine's `poetry_docs:refresh`, because the reference data
-  carries the version. `changelog:date` dates each gem's `## [X]`
-  heading or inserts a no-changes section.
+  `version.rb`, `package.json` and `package-lock.json`. `changelog:date`
+  dates each gem's `## [X]` heading or inserts a no-changes section. The
+  bump then runs the docs engine's `poetry_docs:refresh`, after the dating:
+  the reference data carries the version, and the docs' changelog
+  (`data/changelog.json`) takes the new release from its dated headings.
 - The train tags `vX` (annotated) and opens a draft GitHub release with
   notes assembled from every gem's changelog; the docs engine is in the
   family for versions and notes and out of the publish list. Publishing that release is the

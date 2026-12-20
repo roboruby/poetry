@@ -1,0 +1,36 @@
+<%# One gallery card: the picture of the entry's first example in light
+    and in dark, its name linking to its page, its description, how many
+    examples its page has and, while the latest release is current, a New
+    or Updated badge. The gallery indexes and the changelog both list
+    entries with it.
+    Locals: entry, heading (the tag of its name, :h2 to :h4), badge
+    (false to leave the badge off). %>
+<% gallery = Poetry::Docs::Gallery %>
+<% badge = Poetry::Docs::Changelog.badge(entry.path) unless local_assigns[:badge] == false %>
+<li class="group relative flex flex-col overflow-hidden rounded-xl border bg-card"
+    data-gallery-filter-target="card" data-gallery-card="<%= entry.slug %>"
+    data-words="<%= gallery.words(entry) %>">
+  <div class="overflow-hidden border-b bg-background">
+    <%= image_tag gallery.image(entry, "light"), alt: "", loading: "lazy", decoding: "async",
+                                                 width: 720, height: 450, class: "block h-auto w-full dark:hidden" %>
+    <%= image_tag gallery.image(entry, "dark"), alt: "", loading: "lazy", decoding: "async",
+                                                width: 720, height: 450, class: "hidden h-auto w-full dark:block" %>
+  </div>
+  <div class="flex flex-1 flex-col gap-2 p-4">
+    <%# The badge's negative margin keeps a badged card's lines level with its neighbours'. %>
+    <div class="flex items-start justify-between gap-2">
+      <%= content_tag(heading, class: "text-sm font-medium leading-snug") do %>
+        <%= link_to entry.title, entry.path,
+                    class: "after:absolute after:inset-0 group-hover:underline group-hover:underline-offset-4" %>
+      <% end %>
+      <% if badge %>
+        <%= poetry_badge(variant: badge == "New" ? :default : :secondary, class: "-my-0.5",
+                         data: { gallery_badge: badge }) { badge } %>
+      <% end %>
+    </div>
+    <p class="line-clamp-2 text-sm text-muted-foreground"><%= entry.description %></p>
+    <% if (examples = gallery.example_count(entry)) %>
+      <p class="mt-auto pt-1 text-xs text-muted-foreground"><%= pluralize(examples, "example") %></p>
+    <% end %>
+  </div>
+</li>

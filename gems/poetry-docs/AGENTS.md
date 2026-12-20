@@ -31,9 +31,18 @@ tag: "vX", glob: "gems/poetry-docs/*.gemspec"`).
   nothing) and regenerates the safelist from the loaded gems. Never edit a
   copy by hand, the safelist included
 - `bundle exec rake poetry_docs:refresh` — the skills (`.claude/skills`),
-  the API reference (`data/api`), the search index (`data/search-index.json`),
+  the API reference (`data/api`), the changelog (`data/changelog.json`),
+  the search index (`data/search-index.json`),
   the vendored CSS and the stylesheet; CI's "Reference data is fresh" job runs it and fails
   on a diff, and the release train runs it at bump time
+- `bundle exec rake poetry_docs:changelog` — `/changelog`, its feed and the
+  New and Updated badges read `data/changelog.json`, built from every gem's
+  CHANGELOG.md. Only a dated `## [X] - date` is a release, so the file
+  changes when a release is dated or a released entry is edited, and the
+  changelog test fails until it is written again. A release's catalog (what
+  it added) is read from its `vX` tag once and then kept in the file; the
+  release being dated, with no tag yet, takes the tree's catalog. Never edit
+  the file by hand
 - `bundle exec rake poetry_docs:previews` — REQUIRED after adding a component,
   chart, motion effect or block (`MISSING=1` takes only the new pictures), and
   after changing how one looks (`ONLY=components/button`): the gallery

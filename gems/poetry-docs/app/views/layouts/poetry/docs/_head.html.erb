@@ -15,6 +15,8 @@
 <% if respond_to?(:markdown_alternate_path) && (md_path = markdown_alternate_path) %>
   <link rel="alternate" type="text/markdown" href="<%= md_path %>">
 <% end %>
+<%# The releases' Atom feed, for a reader pointed at any page. %>
+<link rel="alternate" type="application/atom+xml" title="Poetry releases" href="<%= poetry_docs.changelog_feed_path %>">
 
 <%# Apply the stored dark mode AND component style BEFORE first paint.
     The style axis swaps the server-rendered style-default for

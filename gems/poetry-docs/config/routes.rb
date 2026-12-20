@@ -125,6 +125,9 @@ Poetry::Docs::Engine.routes.draw do
   get "api" => "api#index", as: :api_index
   get "api/:slug" => "api#show", as: :api_page, constraints: { slug: /[a-z_-]+/ }
 
+  # Every release of the gems, its markdown twin (.md) and its Atom feed.
+  get "changelog.xml" => "changelog#feed", as: :changelog_feed, format: false
+  get "changelog" => "changelog#show", as: :changelog
   # The gallery indexes: a card for every component, chart, effect and block.
   Poetry::Docs::Gallery::SECTIONS.each do |section|
     get section => "gallery#index", as: :"#{section}_index", defaults: { section: section }

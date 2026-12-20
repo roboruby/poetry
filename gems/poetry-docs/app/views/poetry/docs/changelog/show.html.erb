@@ -1,0 +1,69 @@
+<%# Every release of the gems, newest first (Changelog): what the release
+    added as gallery cards, then each gem's notes, whose helpers link to
+    their pages. Built from data/changelog.json. The notes are cached by
+    the file's digest, since they change only when it does; the cards are
+    not, as their pictures' addresses change with the pictures. %>
+<% changelog = Poetry::Docs::Changelog %>
+<% content_for :title, "Changelog" %>
+<% content_for :description, "Every release of the Poetry gems, newest first: what each one added, changed and fixed." %>
+<% content_for :breadcrumb do %>
+  <%= poetry_breadcrumb do |crumb| %>
+    <% crumb.with_item("Docs", href: introduction_path) %>
+    <% crumb.with_item("Changelog") %>
+  <% end %>
+<% end %>
+
+<div class="flex flex-col gap-12">
+  <header class="flex flex-col gap-2">
+    <h1 class="text-3xl font-semibold tracking-tight">Changelog</h1>
+    <p class="max-w-2xl text-muted-foreground">
+      Every release of the Poetry gems, newest first, from each gem's CHANGELOG.md. The gems release together
+      at one version. Follow along with the
+      <%= poetry_link(href: changelog_feed_path) { "Atom feed" } %>.
+    </p>
+  </header>
+
+  <% @releases.each do |release| %>
+    <% anchor = changelog.anchor(release["version"]) %>
+    <section id="<%= anchor %>" class="flex scroll-mt-20 flex-col gap-6" aria-labelledby="<%= anchor %>-heading"
+             data-changelog-release="<%= release["version"] %>">
+      <header class="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b pb-3">
+        <h2 class="text-2xl font-semibold tracking-tight" id="<%= anchor %>-heading">
+          <%= link_to release["version"], "##{anchor}", class: "hover:underline hover:underline-offset-4" %>
+        </h2>
+        <time class="text-sm text-muted-foreground" datetime="<%= release["date"] %>">
+          <%= Date.iso8601(release["date"]).strftime("%B %-d, %Y") %>
+        </time>
+      </header>
+
+      <% news = release["new"].filter_map { |path| Poetry::Docs::DocsCatalog.find_by_path(path) } %>
+      <% if news.any? %>
+        <div class="flex flex-col gap-4">
+          <h3 class="text-lg font-medium">New in <%= release["version"] %></h3>
+          <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <% news.each do |entry| %>
+              <%= render "poetry/docs/gallery/card", entry: entry, heading: :h4, badge: false %>
+            <% end %>
+          </ul>
+        </div>
+      <% end %>
+
+      <% cache [ "docs", "changelog-notes", changelog.digest, Poetry::Ui::VERSION, release["version"] ] do %>
+        <% release["gems"].each do |gem| %>
+          <div class="flex flex-col gap-3" data-changelog-gem="<%= gem["name"] %>">
+            <h3 class="font-mono text-base font-medium"><%= gem["name"] %></h3>
+            <% if gem["intro"].present? %>
+              <%= poetry_markdown(text: gem["intro"], heading_level: 4) %>
+            <% end %>
+            <% gem["sections"].each do |section| %>
+              <% if section["title"] %>
+                <h4 class="text-sm font-medium text-muted-foreground"><%= section["title"] %></h4>
+              <% end %>
+              <%= poetry_markdown(text: changelog.linked(section["entries"].join("\n")), heading_level: 5) %>
+            <% end %>
+          </div>
+        <% end %>
+      <% end %>
+    </section>
+  <% end %>
+</div>
