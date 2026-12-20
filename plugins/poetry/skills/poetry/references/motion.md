@@ -7,7 +7,7 @@ scroll link or interruption means a CSS keyframe, not an effect.
 
 One line each: the helper, what it is for, and what a call must
 give it. The full contract of each (options, slots, parts, wiring,
-`RULE` lines) is `references/motion/<name>.md`.
+`RULE` and `TROUBLE` lines) is `references/motion/<name>.md`.
 
 - animated_list (`poetry_animated_list`): A list whose Turbo Stream changes animate: new items fade in, removed ones fade out, the rest slide into place. [requires: a content block]
 - background (`poetry_background`): A decorative background in CSS alone: a grid or dot pattern, with aurora, meteors, a retro grid or ripples.

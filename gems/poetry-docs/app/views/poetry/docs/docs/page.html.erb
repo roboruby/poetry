@@ -96,4 +96,8 @@
                                behaviors: Poetry::Docs::DocsCatalog.behaviors_for(@entry.section, @entry.slug),
                                tools: Poetry::Docs::DocsCatalog.tools_for(@entry.section, @entry.slug) %>
   <% end %>
+
+  <% if (troubles = Poetry::Docs::DocsCatalog.troubleshooting_for(@entry.section, @entry.slug)).any? %>
+    <%= render "poetry/docs/docs/troubleshooting", troubles: troubles %>
+  <% end %>
 </div>

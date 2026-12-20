@@ -32,6 +32,12 @@ module Poetry
                                        values: %w[horizontal vertical] }
              }
 
+        # The problems a host can meet with it, on its docs page and in its full contract.
+        troubleshoot "A vertical separator with a set height sits at the top of its row, not in the middle.",
+                     "A vertical separator stretches to its row (`data-vertical:self-stretch`), and a plain " \
+                     "`self-center` loses to that. Override it under the same variant: `class: \"h-4 " \
+                     "data-vertical:self-center\"`."
+
         # Renders the separator.
         # @api private
         def call

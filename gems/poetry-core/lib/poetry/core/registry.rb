@@ -551,8 +551,9 @@ module Poetry
         controllers.empty? ? {} : { "controllers" => plain(controllers) }
       end
 
-      # The contracts a call is held to: agent rules, required content,
-      # required slots, any-of groups, and whether the component mints an id.
+      # The contracts a call is held to: agent rules, known problems,
+      # required content, required slots, any-of groups, and whether the
+      # component mints an id.
       def contract_facts(component, props)
         facts = {}
         # Component-specific constraints agents must honor (the contract's
@@ -563,6 +564,10 @@ module Poetry
                 else []
                 end
         facts["agent_rules"] = rules.dup if rules.any?
+        # The problems a host can meet with it (troubleshoot declarations,
+        # its behaviors' first), each a symptom and its fix.
+        troubles = component.respond_to?(:troubleshooting) ? component.troubleshooting : []
+        facts["troubleshooting"] = plain(troubles) if troubles.any?
         # The requires_content declaration: the same fact that raises at
         # render lets poetry check flag a blockless call statically.
         if component.respond_to?(:required_content) && (hint = component.required_content)

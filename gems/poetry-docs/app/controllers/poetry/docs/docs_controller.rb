@@ -44,6 +44,9 @@ module Poetry
       def where_state_lives
       end
 
+      def troubleshooting
+      end
+
       def accessibility
       end
 
@@ -244,6 +247,7 @@ module Poetry
         when "i18n" then DocsMarkdown.i18n(guide_entry("i18n"))
         when "stimulus" then DocsMarkdown.stimulus(guide_entry("stimulus"))
         when "where_state_lives" then DocsMarkdown.where_state_lives(guide_entry("where-state-lives"))
+        when "troubleshooting" then TroubleshootingGuide.markdown(guide_entry("troubleshooting"))
         when "accessibility" then DocsMarkdown.accessibility(guide_entry("accessibility"))
         when "caching" then DocsMarkdown.caching(guide_entry("caching"))
         when "uploads" then DocsMarkdown.uploads(guide_entry("uploads"))

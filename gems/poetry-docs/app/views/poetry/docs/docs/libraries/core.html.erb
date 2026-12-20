@@ -290,6 +290,13 @@
           statically.
         </li>
         <li>
+          <code>troubleshoot</code> declares a problem a host can meet, as the
+          person building the page sees it, then its fix. The registry
+          carries it: the component's page lists it under Troubleshooting,
+          the <%= link_to "Troubleshooting guide", troubleshooting_path %>
+          gathers every component's, and agents read it in the full contract.
+        </li>
+        <li>
           <code>html_attributes</code> merges everything the caller passed
           (<code>class:</code>, <code>data:</code>, <code>aria:</code>)
           over your defaults, with class conflicts resolved by the

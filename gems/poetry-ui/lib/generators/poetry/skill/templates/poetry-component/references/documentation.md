@@ -101,8 +101,9 @@ private method whose name states its job needs no comment.
 
 ## Projected strings
 
-Part descriptions, agent rules, option and slot descriptions, and
-`requires_content` hints are machine-published documentation:
+Part descriptions, agent rules, known problems, option and slot
+descriptions, and `requires_content` hints are machine-published
+documentation:
 
 - Write for the consumer who has never seen the source: name the DOM
   reality ("the rendered control itself"), the condition ("loading: is
@@ -113,6 +114,12 @@ Part descriptions, agent rules, option and slot descriptions, and
 - A behavior's `agent_rule` strings project verbatim too, into EVERY
   component that uses the behavior, ahead of that component's own
   `AGENT_RULES`: write the rule for the behavior, never for one consumer.
+- A known problem (`troubleshoot "symptom", "fix"`) starts from what the
+  person building the page sees: what they typed, what the page did.
+  Then the fix, and the check that catches it when one does. Declare
+  one only for a problem you have reproduced against the code; a
+  generic line ("check the console") helps no one. A behavior's
+  problems lead every consumer's, so write them for the behavior.
 
 ## What comments never contain
 

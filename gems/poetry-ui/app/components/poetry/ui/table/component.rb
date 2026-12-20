@@ -62,6 +62,12 @@ module Poetry
         # No content = an empty <table> in a scroll container.
         requires_content "the table sections (poetry_table_* helpers)"
 
+        # The problems a host can meet with it, on its docs page and in its full contract.
+        troubleshoot "A table in a narrow column scrolls sideways instead of wrapping its text.",
+                     "Cells keep their text on one line (`whitespace-nowrap`), which suits prices, dates and " \
+                     "buttons. Give the cells that hold prose `class: \"whitespace-normal\"`, and fold a " \
+                     "secondary fact into a note under the main one rather than adding a column."
+
         # Raises without content, or with a sticky header and no scroll label.
         # @api private
         def before_render

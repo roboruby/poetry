@@ -135,18 +135,27 @@ files against the manifest stamped at last bless.
   WebMCP rules; poetry-agent registers them at runtime.
 - A behavior (`Poetry::Core::Behavior`) is a named piece of client behavior
   several components share, declared once: a module declares `behavior
-  :name, "description"`, `agent_rule`, `wiring` (a block run in the element
-  DSL with the caller's options) and `contributes`. A component uses it
-  with `behavior :name, **options` inside a `use_stimulus` element, where it
-  lands in declaration order beside the element's own controllers, or at
-  class level with `use_behavior :name` (a runtime behavior the JS activates
-  when a layer opens; `on:` for a wired one). Its rules lead the component's
-  agent rules; the registry, llms.txt, the skills and `describe_component`
-  list it. Core ships `roving_focus`, `popper`, `checked`, `file_drop`,
-  `focus_scope` and `dismissable`; another gem adds its namespace to
-  `Behavior.namespaces`, and a name two namespaces define raises. Poetry
-  behaviors are not Herb's client behaviors, which follow elements the
-  client adds and removes.
+  :name, "description"`, `agent_rule`, `troubleshoot`, `wiring` (a block run
+  in the element DSL with the caller's options) and `contributes`. A
+  component uses it with `behavior :name, **options` inside a `use_stimulus`
+  element, where it lands in declaration order beside the element's own
+  controllers, or at class level with `use_behavior :name` (a runtime
+  behavior the JS activates when a layer opens; `on:` for a wired one). Its
+  rules and known problems lead the component's own; the registry, llms.txt,
+  the skills and `describe_component` list it. Core ships `roving_focus`,
+  `popper`, `checked`, `file_drop`, `focus_scope` and `dismissable`; another
+  gem adds its namespace to `Behavior.namespaces`, and a name two namespaces
+  define raises. Poetry behaviors are not Herb's client behaviors, which
+  follow elements the client adds and removes.
+- `troubleshoot "symptom", "fix"` declares a problem a host can meet: the
+  symptom as the person building the page sees it (what they typed, what
+  the page did), then the fix, and the check that catches it when one
+  does. The registry's `troubleshooting` fact carries them, a behavior's
+  first; the component's docs page lists them under Troubleshooting, the
+  /troubleshooting guide gathers them, and llms-full, the skill reference
+  files and `describe_component` at `full` give each as a `TROUBLE:` line
+  (never the default `show` answer). Write one only for a problem verified
+  against the code, never a generic line.
 
 ## Controller conventions
 
@@ -218,7 +227,7 @@ files against the manifest stamped at last bless.
 
 ### The order inside a component class
 
-Declarations first, then methods, and neither interrupts the other. The declarations run: identity (`internal_component!`, `helper`, `css_mode`), includes and constants, slots (`renders_one` / `renders_many`), `style` and `option` with their `validates`, `use_stimulus`, `tool`, `part`, `requires_content`, and any `attr_*`. Then `initialize`, `before_render` or `call`; then the public methods, the instance-level agent hooks (`webmcp_tool_definition`) and a slot writer's override among them; then the attribute builders; then `private`. A method never sits between two declarations and a declaration never trails the methods. The one exception is a class-method hook an `include` consumes (BarChart's `value_axis_slot` before `CartesianFamily`), which must exist before that include and says so in its comment. `rake arch:order` checks this, `rake arch:check` runs the dependency rules in `Archspec.rb` (suppress a deliberate exception inline with `# archspec:disable-next-line <rule> -- reason`), and `rake arch:lint` runs the gem's Rubydex rules under `rubydex_linter/rules`; all three sit in the default task. `rake quality:report` prints the ten densest methods (flog) and the ten largest duplicates (flay), shipped code, tooling and templates apart; it is a report and a refactor queue, never a gate, so it stays out of the default task. `.mcp.json` runs the Rubydex MCP server (`bundle exec rdx mcp`) for an agent working in the checkout: exact declarations, references and descendants from the indexed workspace instead of a text search.
+Declarations first, then methods, and neither interrupts the other. The declarations run: identity (`internal_component!`, `helper`, `css_mode`), includes and constants, slots (`renders_one` / `renders_many`), `style` and `option` with their `validates`, `use_stimulus`, `tool`, `part`, `requires_content`, `troubleshoot`, and any `attr_*`. Then `initialize`, `before_render` or `call`; then the public methods, the instance-level agent hooks (`webmcp_tool_definition`) and a slot writer's override among them; then the attribute builders; then `private`. A method never sits between two declarations and a declaration never trails the methods. The one exception is a class-method hook an `include` consumes (BarChart's `value_axis_slot` before `CartesianFamily`), which must exist before that include and says so in its comment. `rake arch:order` checks this, `rake arch:check` runs the dependency rules in `Archspec.rb` (suppress a deliberate exception inline with `# archspec:disable-next-line <rule> -- reason`), and `rake arch:lint` runs the gem's Rubydex rules under `rubydex_linter/rules`; all three sit in the default task. `rake quality:report` prints the ten densest methods (flog) and the ten largest duplicates (flay), shipped code, tooling and templates apart; it is a report and a refactor queue, never a gate, so it stays out of the default task. `.mcp.json` runs the Rubydex MCP server (`bundle exec rdx mcp`) for an agent working in the checkout: exact declarations, references and descendants from the indexed workspace instead of a text search.
 
 ## Known traps
 

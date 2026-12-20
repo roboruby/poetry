@@ -1,0 +1,53 @@
+<%# The Troubleshooting guide: problems with the install, then every
+    component's, all as you see them, each with its fix (TroubleshootingGuide;
+    the component entries come from the registries' troubleshooting facts). %>
+<% guide = Poetry::Docs::TroubleshootingGuide %>
+<% content_for :title, "Troubleshooting" %>
+<% content_for :breadcrumb do %>
+  <%= poetry_breadcrumb do |crumb| %>
+    <% crumb.with_item("Docs", href: introduction_path) %>
+    <% crumb.with_item("Troubleshooting") %>
+  <% end %>
+<% end %>
+
+<div class="flex flex-col gap-10">
+  <header class="flex flex-col gap-3">
+    <h1 class="text-4xl font-semibold tracking-tight">Troubleshooting</h1>
+    <p class="max-w-2xl text-lg text-muted-foreground">
+      Each problem as you see it, then the fix, and the check that catches it when one does. A component's
+      problems are on its own page too, and in the full contract agents read.
+    </p>
+  </header>
+
+  <section class="flex flex-col gap-6" aria-labelledby="your-install">
+    <h2 class="text-2xl font-semibold tracking-tight" id="your-install">Your install</h2>
+    <% guide::INSTALL.each do |problem| %>
+      <div class="flex max-w-2xl flex-col gap-2" data-problem="<%= problem.id %>">
+        <h3 class="font-medium" id="<%= problem.id %>"><%= docs_inline_code(problem.symptom) %></h3>
+        <%= poetry_markdown(text: problem.fix) %>
+        <% if problem.check %>
+          <%= poetry_markdown(text: "Caught by #{problem.check}.", class: "text-muted-foreground") %>
+        <% end %>
+      </div>
+    <% end %>
+  </section>
+
+  <section class="flex flex-col gap-6" aria-labelledby="components">
+    <h2 class="text-2xl font-semibold tracking-tight" id="components">Components</h2>
+    <% guide.components.each do |entry, troubles| %>
+      <div class="flex max-w-2xl flex-col gap-3" data-problem-component="<%= entry.slug %>">
+        <h3 class="text-lg font-semibold" id="<%= "#{entry.section}-#{entry.slug}" %>">
+          <%= poetry_link(href: entry.path) { entry.title } %>
+        </h3>
+        <dl class="flex flex-col gap-3">
+          <% troubles.each do |trouble| %>
+            <div class="flex flex-col gap-1">
+              <dt class="font-medium"><%= docs_inline_code(trouble["symptom"]) %></dt>
+              <dd><%= poetry_markdown(text: trouble["fix"]) %></dd>
+            </div>
+          <% end %>
+        </dl>
+      </div>
+    <% end %>
+  </section>
+</div>

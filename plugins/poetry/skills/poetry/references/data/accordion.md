@@ -30,3 +30,4 @@ In blocks: `pricing` - for a screen, start from the block (MCP compose/describe_
 - RULE: heading_level: fits the page outline (h3 default) - the trigger button lives inside it.
 - RULE: The chevron is built in - never add another indicator icon to the trigger.
 - RULE: disabled: true on with_item locks that item (native disabled on the trigger; roving focus skips it).
+- TROUBLE: The open section will not close when its trigger is clicked. FIX: With `type: :single`, the default, one section always stays open. Pass `collapsible: true` to let the open one close.

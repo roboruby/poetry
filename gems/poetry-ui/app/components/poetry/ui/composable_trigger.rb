@@ -34,6 +34,38 @@ module Poetry
 
       private
 
+      # The classic trigger: a Button with the overlay's wiring and the
+      # caller's options. A Stimulus action or controller the caller gives
+      # (`"data-action": "click->demo#reset"`, or `data: { action: ... }`)
+      # joins the wiring's after it, through the configured merger, so the
+      # overlay still opens; any other option the caller gives wins, as it
+      # always has.
+      #
+      # @param wiring [Hash] the trigger's own attributes and Stimulus wiring
+      # @param options [Hash] the caller's with_trigger options
+      # @return [Button::Component]
+      def wired_trigger_button(wiring, options, &)
+        Button::Component.new(**join_trigger_wiring(wiring, options), &)
+      end
+
+      # The wiring under the caller's options, their Stimulus actions and
+      # controllers joined rather than replaced.
+      def join_trigger_wiring(wiring, options)
+        merger = Poetry::Core::Config.current.stimulus_merger
+        joined = { **wiring, **options }
+        data = joined[:data].is_a?(Hash) ? joined[:data].dup : nil
+        { "action" => :merge_actions, "controller" => :merge_controllers }.each do |name, merge|
+          key = "data-#{name}"
+          given = [options[key], options[key.to_sym], data&.delete(name.to_sym), data&.delete(name)].compact
+          next if given.empty?
+
+          joined.delete(key.to_sym)
+          joined[key] = merger.public_send(merge, wiring[key] || wiring[key.to_sym], *given)
+        end
+        joined[:data] = data if data
+        joined
+      end
+
       # The custom-trigger markup when compose: true, or nil for the
       # default path. Other slot options don't combine with compose -
       # style the composed control itself.

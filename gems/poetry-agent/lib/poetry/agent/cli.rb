@@ -253,9 +253,9 @@ Poetry::Core::CLI.command("show") do |command|
   cli = Poetry::Agent::CLI
   command.summary = "One component's contract, or one block's contract and source; several names in one call"
   command.description = "A component's answer is what a call needs: what it requires, its options with their " \
-                        "values, its slots. It ends with the line that prints the rest (the rules, parts and " \
-                        "wiring) and says how much that is. A name that is neither a component nor a block is " \
-                        "refused with the names it most likely meant."
+                        "values, its slots. It ends with the line that prints the rest (the rules, known " \
+                        "problems, parts and wiring) and says how much that is. A name that is neither a " \
+                        "component nor a block is refused with the names it most likely meant."
   command.tools = %w[describe_component describe_block]
   command.arguments = [Poetry::Core::CLI::Argument.new(
     name: "name", required: true, rest: true, list: true,

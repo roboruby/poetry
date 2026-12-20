@@ -26,3 +26,4 @@ In blocks: `dashboard`, `data-index` - for a screen, start from the block (MCP c
 - RULE: Mark a selected row with data-selected on poetry_table_row - never a bespoke highlight class.
 - RULE: sticky_header: true pins the thead while the container scrolls - it only scrolls once container_class: caps the height ("max-h-96"); without a cap nothing sticks.
 - RULE: sticky_header requires scroll_label: - the container becomes a focusable scroll region (tabindex=0 + role=region) and a keyboard-reachable region needs a name (the ScrollArea rule).
+- TROUBLE: A table in a narrow column scrolls sideways instead of wrapping its text. FIX: Cells keep their text on one line (`whitespace-nowrap`), which suits prices, dates and buttons. Give the cells that hold prose `class: "whitespace-normal"`, and fold a secondary fact into a note under the main one rather than adding a column.

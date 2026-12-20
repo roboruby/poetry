@@ -5,7 +5,7 @@ not suggestions. Options are keywords; content is the block.
 
 One line each: the helper, what it is for, and what a call must
 give it. The full contract of each (options, slots, parts, wiring,
-`RULE` lines) is `references/navigation/<name>.md`.
+`RULE` and `TROUBLE` lines) is `references/navigation/<name>.md`.
 
 - breadcrumb (`poetry_breadcrumb`): Shows the path to the current page as a trail of links. [requires: `with_item`]
 - navigation_menu (`poetry_navigation_menu`): A site-navigation bar with links and optional dropdown panels. [requires: `label:`]

@@ -18,6 +18,17 @@ module Poetry
         end
       end
 
+      # A probe with a known problem: the troubleshooting fact.
+      module TroubleProbe
+        class Component < Poetry::Core::Component
+          troubleshoot "The probe renders nothing.", "Give it `content`."
+
+          def call
+            content_tag(:span, content)
+          end
+        end
+      end
+
       # A styled probe with a sidecar dictionary: the introspected-surface
       # fields (styles, bem_block, capsule) need a component that carries
       # them.
@@ -467,6 +478,15 @@ module Poetry
         assert_equal "the probe body", probe["requires_content"]
         refute entries.fetch("poetry/core/box").key?("requires_content"),
                "no declaration means no requirement claimed"
+      end
+
+      def test_troubleshooting_is_emitted_as_plain_data_when_declared_and_absent_otherwise
+        registry = Registry.new(components: [TroubleProbe::Component, Poetry::Core::Box::Component])
+        probe = YAML.safe_load(registry.to_yaml).dig("components", TroubleProbe::Component.component_path)
+
+        assert_equal [{ "symptom" => "The probe renders nothing.", "fix" => "Give it `content`." }],
+                     probe["troubleshooting"]
+        refute registry.entries.fetch("poetry/core/box").key?("troubleshooting"), "no declaration means no entry"
       end
 
       def test_ensure_content_raises_the_declared_hint

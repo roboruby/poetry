@@ -129,6 +129,83 @@ module Poetry
         assert_survival page.find("[data-slot=hover-card-trigger]", visible: :all)["data-action"], "hover card trigger"
       end
 
+      # Every overlay's with_trigger, in both spellings of a host action
+      # and with a host controller: the classic Button trigger joins them
+      # to its own wiring. The flat spelling replaced the wiring on five
+      # triggers, which then never opened.
+      TRIGGERS = {
+        "tooltip" => lambda { |attrs|
+          render_inline(Tooltip::Component.new) do |c|
+            c.with_trigger(**attrs) { "Hover" }
+            "Tip"
+          end
+        },
+        "popover" => lambda { |attrs|
+          render_inline(Popover::Component.new(label: "Filters")) do |c|
+            c.with_trigger(**attrs) { "Open" }
+            "Panel"
+          end
+        },
+        "dropdown menu" => lambda { |attrs|
+          render_inline(DropdownMenu::Component.new) do |c|
+            c.with_trigger(**attrs) { "Open" }
+            c.with_item { "One" }
+          end
+        },
+        "collapsible" => lambda { |attrs|
+          render_inline(Collapsible::Component.new) do |c|
+            c.with_trigger(**attrs) { "Show" }
+            "Body"
+          end
+        },
+        "hover card (button)" => lambda { |attrs|
+          render_inline(HoverCard::Component.new) do |c|
+            c.with_trigger(href: "https://example.test", variant: :link, **attrs) { "@nextjs" }
+            "Card"
+          end
+        },
+        "hover card (link)" => lambda { |attrs|
+          render_inline(HoverCard::Component.new) do |c|
+            c.with_trigger(href: "https://example.test", **attrs) { "@nextjs" }
+            "Card"
+          end
+        },
+        "dialog" => lambda { |attrs|
+          render_inline(Dialog::Component.new) do |c|
+            c.with_trigger(**attrs) { "Open" }
+            c.with_title { "Title" }
+            "Body"
+          end
+        }
+      }.freeze
+
+      TRIGGERS.each do |surface, build|
+        { "flat" => { "data-action": HOST_ACTION },
+          "data hash" => { data: { action: HOST_ACTION } } }.each do |spelling, attrs|
+          define_method("test_#{surface.tr(" ()",
+                                           "_")}_trigger_keeps_wiring_under_a_#{spelling.tr(" ", "_")}_host_action") do
+            instance_exec(attrs, &build)
+
+            trigger = page.all("[data-action*='host#probe']", visible: :all)
+
+            assert_equal 1, trigger.size, "#{surface} (#{spelling}): one element carries the host action"
+            assert_survival trigger.first["data-action"], "#{surface} trigger (#{spelling})"
+          end
+        end
+      end
+
+      def test_a_trigger_joins_a_host_controller_to_its_wiring
+        render_inline(Tooltip::Component.new) do |c|
+          c.with_trigger("data-controller": HOST_CONTROLLER, "data-action": HOST_ACTION) { "Hover" }
+          "Tip"
+        end
+
+        trigger = page.find("[data-slot=tooltip-trigger]", visible: :all)
+
+        assert_includes trigger["data-controller"].to_s.split, HOST_CONTROLLER
+        assert_survival trigger["data-action"], "tooltip trigger"
+      end
+
       def test_dialog_and_alert_dialog_slots_keep_wiring
         render_inline(Dialog::Component.new.tap do |dialog|
           dialog.with_trigger(data: { action: HOST_ACTION }) { "Open" }

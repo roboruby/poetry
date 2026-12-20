@@ -5,7 +5,7 @@ not suggestions. Options are keywords; content is the block.
 
 One line each: the helper, what it is for, and what a call must
 give it. The full contract of each (options, slots, parts, wiring,
-`RULE` lines) is `references/feedback/<name>.md`.
+`RULE` and `TROUBLE` lines) is `references/feedback/<name>.md`.
 
 - alert (`poetry_alert`): A callout that highlights an important inline message.
 - deferred (`poetry_deferred`): A region that lazily loads its content on visibility, with skeleton and error states. [requires: `src:`]

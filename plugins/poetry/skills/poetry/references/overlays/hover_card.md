@@ -36,3 +36,4 @@ Slots: trigger (The enriched LINK: a real navigable <a> - THE no-JS fallback. ta
 - RULE: Don't add aria-expanded/haspopup to the trigger - advertising an unreachable surface is worse than silence.
 - RULE: Never use HoverCard for hints (Tooltip) or for content users act on (Popover).
 - RULE: Prefer defer: for expensive previews - a lazy turbo-frame that fetches on first open.
+- TROUBLE: On a phone the card never opens, and a tap follows the link. FIX: By design: the card is a preview for a pointer or keyboard focus, and touch goes straight to the link. Put everything the card shows on the page the link opens; for content a tap should open, use a Popover.

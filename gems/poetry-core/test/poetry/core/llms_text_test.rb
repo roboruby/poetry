@@ -133,6 +133,22 @@ module Poetry
         end
       end
 
+      # A component's known problems follow its rules in the full text, one
+      # TROUBLE line each, and stay out of the index.
+      def test_full_gives_each_known_problem_after_the_rules
+        with_registry do |registry|
+          entry = APP_ENTRY.merge("troubleshooting" => [{ "symptom" => "The badge never updates.",
+                                                          "fix" => "Render it again from the server." }])
+          host = FakeRegistry.new(entries: { "demo/badge" => entry }, blocks: nil, source_root: registry.source_root)
+          text = LlmsText.new(registry: registry, host_registry: host)
+          trouble = "- TROUBLE: The badge never updates. FIX: Render it again from the server."
+
+          assert_includes text.full, trouble
+          assert_operator text.full.index("- RULE: Demo badges are read-only labels."), :<, text.full.index(trouble)
+          refute_includes text.index, "TROUBLE"
+        end
+      end
+
       # A host's other gem registries (poetry-charts', poetry-motion's,
       # poetry-island's) join the catalog after the registry's own
       # components, in the index and the full text alike; a later one wins

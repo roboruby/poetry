@@ -84,6 +84,16 @@ module Poetry
             (from_behaviors + own).uniq
           end
 
+          # The problems a host can meet with this component: each used
+          # behavior's troubleshoot entries in use order, then the
+          # component's own (Component.troubleshoot).
+          #
+          # @return [Array<Hash{String => String}>] symptom and fix
+          def troubleshooting
+            from_behaviors = behavior_uses.map(&:behavior).uniq.flat_map(&:troubleshooting)
+            (from_behaviors + declared_troubleshooting).uniq
+          end
+
           # Records one use and runs the behavior's class-level
           # contributions on this class.
           #

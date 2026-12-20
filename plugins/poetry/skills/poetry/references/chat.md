@@ -5,7 +5,7 @@ not suggestions. Options are keywords; content is the block.
 
 One line each: the helper, what it is for, and what a call must
 give it. The full contract of each (options, slots, parts, wiring,
-`RULE` lines) is `references/chat/<name>.md`.
+`RULE` and `TROUBLE` lines) is `references/chat/<name>.md`.
 
 - attachment (`poetry_attachment`): A file or image chip showing its name, type, and size.
 - bubble (`poetry_bubble`): A chat message bubble aligned to its sender. [requires: a content block]

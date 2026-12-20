@@ -14,6 +14,6 @@ input inside the island. Reach for it last.
 
 One line each: the helper, what it is for, and what a call must
 give it. The full contract of each (options, slots, parts, wiring,
-`RULE` lines) is `references/islands/<name>.md`.
+`RULE` and `TROUBLE` lines) is `references/islands/<name>.md`.
 
 - island (`poetry_island`): A bounded client mount: a module from the importmap takes over a server-rendered shell, for a widget whose state lives on the client. [requires: `import:`]

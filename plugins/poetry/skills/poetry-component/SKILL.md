@@ -28,8 +28,8 @@ review.
   declare before writing wiring of your own, and how to write one.
 - **document** (`references/documentation.md`) - the documentation
   standard: the class docblock, YARD on public methods, and how to write
-  the projected strings (part descriptions, agent rules, a behavior's
-  rules) that machines consume verbatim.
+  the projected strings (part descriptions, agent rules, known problems,
+  a behavior's rules) that machines consume verbatim.
 - **audit** (`references/checklist.md`) - review an existing component
   against the anatomy and the documentation standard; the checklist is
   ordered so violations surface in file order.

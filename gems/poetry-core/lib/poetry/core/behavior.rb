@@ -145,6 +145,24 @@ module Poetry
         @agent_rules ||= []
       end
 
+      # Declares a problem a host can meet wherever the behavior is used:
+      # the symptom as the person building the page sees it, then the fix.
+      # The entry projects into every using component's troubleshooting,
+      # ahead of the component's own, as agent rules do.
+      #
+      # @param symptom [String] what goes wrong, as it looks
+      # @param fix [String] what to do about it, naming the check that catches it if one does
+      # @return [void]
+      def troubleshoot(symptom, fix)
+        troubleshooting << Poetry::Core::Troubleshooting.entry(self, symptom, fix)
+      end
+
+      # The declared troubleshooting, in order.
+      # @return [Array<Hash{String => String}>] symptom and fix
+      def troubleshooting
+        @troubleshooting ||= []
+      end
+
       # The wiring the behavior adds to the element that uses it, as a
       # block evaluated in that element's use_stimulus context (controller,
       # event, and the behavior_value helper) with the caller's options as

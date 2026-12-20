@@ -18151,7 +18151,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/mcp/tools.rb",
-          "line": 277
+          "line": 278
         },
         {
           "name": "added_tools",
@@ -18168,7 +18168,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/mcp/tools.rb",
-          "line": 284
+          "line": 285
         }
       ],
       "constants": [

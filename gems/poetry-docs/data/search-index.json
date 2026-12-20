@@ -432,6 +432,108 @@
     "path": "/where-state-lives#morph"
   },
   {
+    "title": "Troubleshooting",
+    "page": "Troubleshooting",
+    "section": "docs",
+    "path": "/troubleshooting"
+  },
+  {
+    "title": "Your install",
+    "page": "Troubleshooting",
+    "section": "docs",
+    "path": "/troubleshooting#your-install"
+  },
+  {
+    "title": "Poetry's styling disappears in development, and a full build brings it back.",
+    "page": "Troubleshooting",
+    "section": "docs",
+    "path": "/troubleshooting#styles-vanish"
+  },
+  {
+    "title": "No component responds: menus, dialogs and tabs do nothing.",
+    "page": "Troubleshooting",
+    "section": "docs",
+    "path": "/troubleshooting#controllers-dead"
+  },
+  {
+    "title": "Progress bars stay empty and the sidebar ignores its width, with Content Security Policy errors in the console.",
+    "page": "Troubleshooting",
+    "section": "docs",
+    "path": "/troubleshooting#csp-styles"
+  },
+  {
+    "title": "Components render slightly off: a button keeps the browser's background or border, a heading inside one changes size, a table gains gaps between its cells.",
+    "page": "Troubleshooting",
+    "section": "docs",
+    "path": "/troubleshooting#no-preflight"
+  },
+  {
+    "title": "A class you pass to a component does nothing.",
+    "page": "Troubleshooting",
+    "section": "docs",
+    "path": "/troubleshooting#class-loses"
+  },
+  {
+    "title": "A Poetry component paints in one of your app's colours, or its corners change size.",
+    "page": "Troubleshooting",
+    "section": "docs",
+    "path": "/troubleshooting#shared-tokens"
+  },
+  {
+    "title": "Components",
+    "page": "Troubleshooting",
+    "section": "docs",
+    "path": "/troubleshooting#components"
+  },
+  {
+    "title": "Accordion",
+    "page": "Troubleshooting",
+    "section": "docs",
+    "path": "/troubleshooting#components-accordion"
+  },
+  {
+    "title": "Hover Card",
+    "page": "Troubleshooting",
+    "section": "docs",
+    "path": "/troubleshooting#components-hover-card"
+  },
+  {
+    "title": "Icon",
+    "page": "Troubleshooting",
+    "section": "docs",
+    "path": "/troubleshooting#components-icon"
+  },
+  {
+    "title": "Separator",
+    "page": "Troubleshooting",
+    "section": "docs",
+    "path": "/troubleshooting#components-separator"
+  },
+  {
+    "title": "Table",
+    "page": "Troubleshooting",
+    "section": "docs",
+    "path": "/troubleshooting#components-table"
+  },
+  {
+    "title": "Textarea",
+    "page": "Troubleshooting",
+    "section": "docs",
+    "path": "/troubleshooting#components-textarea"
+  },
+  {
+    "title": "Toast",
+    "page": "Troubleshooting",
+    "section": "docs",
+    "path": "/troubleshooting#components-toast"
+  },
+  {
+    "title": "Tooltip",
+    "page": "Troubleshooting",
+    "section": "docs",
+    "path": "/troubleshooting#components-tooltip"
+  },
+  {
     "title": "Form Builder",
     "page": "Form Builder",
     "section": "docs",
@@ -1906,6 +2008,12 @@
     "page": "Accordion",
     "section": "components",
     "path": "/components/accordion#wiring"
+  },
+  {
+    "title": "Troubleshooting",
+    "page": "Accordion",
+    "section": "components",
+    "path": "/components/accordion#troubleshooting"
   },
   {
     "title": "Alert",
@@ -4200,6 +4308,12 @@
     "path": "/components/hover-card#wiring"
   },
   {
+    "title": "Troubleshooting",
+    "page": "Hover Card",
+    "section": "components",
+    "path": "/components/hover-card#troubleshooting"
+  },
+  {
     "title": "Icon",
     "page": "Icon",
     "section": "components",
@@ -4264,6 +4378,12 @@
     "page": "Icon",
     "section": "components",
     "path": "/components/icon#your-own-set"
+  },
+  {
+    "title": "Troubleshooting",
+    "page": "Icon",
+    "section": "components",
+    "path": "/components/icon#troubleshooting"
   },
   {
     "title": "Input",
@@ -5754,6 +5874,12 @@
     "path": "/components/separator#vertical-semantic"
   },
   {
+    "title": "Troubleshooting",
+    "page": "Separator",
+    "section": "components",
+    "path": "/components/separator#troubleshooting"
+  },
+  {
     "title": "Sheet",
     "page": "Sheet",
     "section": "components",
@@ -6264,6 +6390,12 @@
     "path": "/components/table#sticky"
   },
   {
+    "title": "Troubleshooting",
+    "page": "Table",
+    "section": "components",
+    "path": "/components/table#troubleshooting"
+  },
+  {
     "title": "Tabs",
     "page": "Tabs",
     "section": "components",
@@ -6432,6 +6564,12 @@
     "path": "/components/textarea#with-label"
   },
   {
+    "title": "Troubleshooting",
+    "page": "Textarea",
+    "section": "components",
+    "path": "/components/textarea#troubleshooting"
+  },
+  {
     "title": "Time Field",
     "page": "Time Field",
     "section": "components",
@@ -6532,6 +6670,12 @@
     "page": "Toast",
     "section": "components",
     "path": "/components/toast#wiring"
+  },
+  {
+    "title": "Troubleshooting",
+    "page": "Toast",
+    "section": "components",
+    "path": "/components/toast#troubleshooting"
   },
   {
     "title": "Toast Trigger",
@@ -6802,6 +6946,12 @@
     "page": "Tooltip",
     "section": "components",
     "path": "/components/tooltip#wiring"
+  },
+  {
+    "title": "Troubleshooting",
+    "page": "Tooltip",
+    "section": "components",
+    "path": "/components/tooltip#troubleshooting"
   },
   {
     "title": "Trace",

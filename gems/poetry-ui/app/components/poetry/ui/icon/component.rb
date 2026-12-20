@@ -39,6 +39,10 @@ module Poetry
         part "icon", "The <svg> root itself - the vendored icon markup renders inside; " \
                      "ARIA (label: vs decorative) rides here"
 
+        # The problems a host can meet with it, on its docs page and in its full contract.
+        troubleshoot "`poetry_icon(:check)` raises ArgumentError (wrong number of arguments).",
+                     "The icon is named with a keyword: `poetry_icon(name: :check)`."
+
         # Renders the <svg> with the icon's inner markup.
         # @api private
         def call

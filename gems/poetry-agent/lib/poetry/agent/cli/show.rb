@@ -6,15 +6,16 @@ module Poetry
       # The run of `bin/poetry show`: one component's contract or one
       # block's source, or several in one call. Each answer is the
       # describe tool's own; what the command line adds is the line that
-      # prints the rest of a component (its rules, parts and wiring, with
-      # how many there are), and, for a name that is none, the names it
-      # most likely meant.
+      # prints the rest of a component (its rules, known problems, parts
+      # and wiring, with how many there are), and, for a name that is none,
+      # the names it most likely meant.
       #
       # @api private
       module Show
         # What the full answer adds to the one printed by default, by how
         # its lines begin, in the order the rest is described.
-        REST = { "- RULE:" => "rule", "- part [" => "part", "- tool " => "tool", "- wiring " => "wiring" }.freeze
+        REST = { "- RULE:" => "rule", "- TROUBLE:" => "known problem", "- part [" => "part", "- tool " => "tool",
+                 "- wiring " => "wiring" }.freeze
 
         module_function
 
@@ -59,7 +60,7 @@ module Poetry
 
         # What a component's answer leaves out, and the line that prints
         # it: the contract after a summary, and after the contract the
-        # rules, parts, tools and wiring, counted. Nothing when the answer
+        # rules, known problems, parts, tools and wiring, counted. Nothing when the answer
         # is already the whole of it.
         # @api private
         def more(name, detail, text)

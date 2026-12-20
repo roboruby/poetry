@@ -26,3 +26,4 @@ Slots: title (The message (REQUIRED - the announced payload's first line).), des
 - RULE: variant: :destructive is for failures the user must hear about (it announces ASSERTIVELY); do not use it for styling.
 - RULE: Never put required interactions in a toast (toasts are missable) - that is AlertDialog.
 - RULE: Toasts are supplementary: never the only place an outcome is recorded.
+- TROUBLE: `turbo_stream.poetry_toast` streams, but no toast appears. FIX: The stream appends to the toaster region, `#poetry-toaster`, and a page without one has nowhere to put the toast. Render `poetry_toaster` once in the layout, so every page has it.

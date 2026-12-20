@@ -2,6 +2,10 @@
 
 ## [0.2.1]
 
+### Added
+
+- The MCP server's `describe_component` at `full` gives a component's known problems, a `TROUBLE:` line each after its rules, and `bin/poetry show` counts them on the line that prints the rest ("4 rules, 1 known problem, 3 parts"). The default answer leaves them out.
+
 ### Changed
 
 - The MCP server's `get_skill`, `list_recipes` and `bin/poetry search` read the usage skill as it is now cut (poetry-core's entry has the layout). `get_skill` with no `file:` lists a family's index once, with how many files it names (`references/forms.md (an index: it names the 32 files under references/forms/)`), where it would have listed every file of every folder; a file an index names is fetched by its path (`references/forms/button.md`). A path that misses is answered with where to look: the file of that name in another folder when the family was guessed, the files beside it when the name was. `list_recipes` (and `bin/poetry list recipes`) counts a recipe's files past twelve and names the folder they share, so the usage skill's line is 288 characters where it would have been 7,195. `bin/poetry search` passes over a component's or a block's own file, so Button is found once, as the component; the indexes, the form builder's rules and every other file of the guidance are found as before.

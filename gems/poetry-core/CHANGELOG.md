@@ -2,6 +2,10 @@
 
 ## [0.2.1]
 
+### Added
+
+- A component or a behavior declares the problems a host can meet with `troubleshoot "symptom", "fix"`: the symptom as the person building the page sees it, then the fix. The registry carries them as a `troubleshooting` fact, a behavior's ahead of the component's own, and llms-full.txt and the usage skill's file for each component give each as a `TROUBLE:` line after the `RULE:` lines. `rake arch:order` counts `troubleshoot` among the declarations.
+
 ### Changed
 
 - The skill's islands reference says what an island module's `mount` returns: `{ unmount, update?, ready? }`, with the shell kept up until `ready` resolves, or `null` to decline and keep the shell.

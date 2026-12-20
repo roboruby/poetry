@@ -14,3 +14,4 @@ Class: Poetry::Ui::Separator::Component - BEM block `poetry-ui-separator`.
 In blocks: `app-shell`, `page-header` - for a screen, start from the block (MCP compose/describe_block, or `bin/rails g poetry:block`), not from scratch.
 - RULE: A purely visual divider stays decorative (the default): aria-hidden, role absent.
 - RULE: Set decorative: false only when the divide is semantically meaningful (role=separator).
+- TROUBLE: A vertical separator with a set height sits at the top of its row, not in the middle. FIX: A vertical separator stretches to its row (`data-vertical:self-stretch`), and a plain `self-center` loses to that. Override it under the same variant: `class: "h-4 data-vertical:self-center"`.

@@ -121,7 +121,7 @@ module Poetry
           menu = skill(registry).files.fetch("SKILL.md")
 
           assert_includes menu, "Every component has a file of its own that holds its full contract\n" \
-                                "(options, variants, slots, parts, wiring, RULE lines), at\n" \
+                                "(options, variants, slots, parts, wiring, RULE and TROUBLE lines), at\n" \
                                 "`references/<family>/<name>.md` (badge: `references/data/badge.md`).\n" \
                                 "The lines below give each family and its names."
           assert_includes menu, "A family's\nown file is an index, one line a component"
@@ -169,7 +169,7 @@ module Poetry
 
             One line each: the helper, what it is for, and what a call must
             give it. The full contract of each (options, slots, parts, wiring,
-            `RULE` lines) is `references/data/<name>.md`.
+            `RULE` and `TROUBLE` lines) is `references/data/<name>.md`.
 
             - badge (`poetry_badge`): variant: default|success
           MD

@@ -11,6 +11,7 @@ module Poetry
 
           behavior :ruled, "A rule-only behavior for the test.", runtime: true
           agent_rule "Follow the ruled behavior."
+          troubleshoot "The ruled mark is missing.", "Use the behavior on an element that renders."
 
           contributes do |base, **|
             base.part "ruled-mark", "A part the behavior adds"
@@ -29,6 +30,7 @@ module Poetry
           AGENT_RULES = ["The component's own rule."].freeze
 
           use_behavior Ruled
+          troubleshoot "The list never moves focus.", "Give it items with tabindex."
 
           use_stimulus do
             on :list do
@@ -92,6 +94,30 @@ module Poetry
 
         def test_behavior_rules_lead_the_components_own
           assert_equal ["Follow the ruled behavior.", "The component's own rule."], ListComponent.agent_rules
+        end
+
+        def test_behavior_troubleshooting_leads_the_components_own
+          assert_equal [
+            { "symptom" => "The ruled mark is missing.", "fix" => "Use the behavior on an element that renders." },
+            { "symptom" => "The list never moves focus.", "fix" => "Give it items with tabindex." }
+          ], ListComponent.troubleshooting
+        end
+
+        def test_a_subclass_inherits_troubleshooting_and_adds_its_own
+          subclass = Class.new(ListComponent) { troubleshoot "Only the subclass.", "Its fix." }
+          symptoms = subclass.troubleshooting.map { |entry| entry["symptom"] }
+
+          assert_equal ["The ruled mark is missing.", "The list never moves focus.", "Only the subclass."], symptoms
+          assert_equal 2, ListComponent.troubleshooting.size, "the subclass's entry stays its own"
+        end
+
+        def test_troubleshoot_refuses_a_blank_symptom_or_fix
+          error = assert_raises(ArgumentError) { Class.new(Poetry::Core::Component) { troubleshoot "Broken.", " " } }
+
+          assert_match(/troubleshoot needs a symptom and a fix/, error.message)
+          behavior = Module.new { extend Poetry::Core::Behavior }
+
+          assert_raises(ArgumentError) { behavior.troubleshoot "", "Fix." }
         end
 
         def test_contributions_run_on_the_using_class

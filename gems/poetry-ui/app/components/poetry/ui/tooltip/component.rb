@@ -75,7 +75,7 @@ module Poetry
                       wiring["data-popup-open"] = "" if open
                       wiring["aria-describedby"] = content_id if open
                       composed_trigger(wiring, options, &block) ||
-                        Button::Component.new(**wiring, **options, &block)
+                        wired_trigger_button(wiring, options, &block)
                     }
 
         use_stimulus do
@@ -153,6 +153,12 @@ module Poetry
                                            "resolved side, for per-side restyling",
                                 values: SIDES.map(&:to_s) }
              }
+
+        # The problems a host can meet with it, on its docs page and in its full contract.
+        troubleshoot "The tooltip never shows on a phone or a tablet.",
+                     "By design: a tooltip opens on hover and on keyboard focus, and touch has neither. Keep " \
+                     "anything a reader needs out of it: name an icon button with `label:`, put the hint in the " \
+                     "page, or use a Popover, which opens on a tap."
 
         # Raises without a trigger.
         # @api private

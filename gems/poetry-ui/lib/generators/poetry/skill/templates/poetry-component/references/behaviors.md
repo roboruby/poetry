@@ -53,8 +53,9 @@ rest); the Motion library page lists them.
 ## Writing one
 
 A module extends `Poetry::Core::Behavior` and declares a name, a one-line
-description, the rules agents must follow wherever it is used, and the
-wiring it adds to the element. The block runs in the element DSL with the
+description, the rules agents must follow wherever it is used, the
+problems a host can meet with it (`troubleshoot`, as a component
+declares them), and the wiring it adds to the element. The block runs in the element DSL with the
 caller's options; `behavior_value` writes a value only when the caller
 passed one. A gem or an app adds its namespace once, at load.
 

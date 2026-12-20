@@ -5,7 +5,7 @@ not suggestions. Options are keywords; content is the block.
 
 One line each: the helper, what it is for, and what a call must
 give it. The full contract of each (options, slots, parts, wiring,
-`RULE` lines) is `references/foundations/<name>.md`.
+`RULE` and `TROUBLE` lines) is `references/foundations/<name>.md`.
 
 - icon (`poetry_icon`): Renders an inline SVG icon from the icon set. [requires: `name:`]
 - kbd (`poetry_kbd`): Displays a keyboard key or shortcut. [requires: a content block]

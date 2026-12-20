@@ -5,7 +5,7 @@ not suggestions. Options are keywords; content is the block.
 
 One line each: the helper, what it is for, and what a call must
 give it. The full contract of each (options, slots, parts, wiring,
-`RULE` lines) is `references/overlays/<name>.md`.
+`RULE` and `TROUBLE` lines) is `references/overlays/<name>.md`.
 
 - alert_dialog (`poetry_alert_dialog`): A modal dialog that interrupts the user and expects a response. [requires: `with_title`; `with_description`; `with_action`; `with_cancel`]
 - command (`poetry_command`): A command palette for fast, keyboard-driven search and actions. [requires: one of id: / aria-label: / aria-labelledby: / aria: (the input's accessible name)]

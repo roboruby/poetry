@@ -82,7 +82,8 @@ module Poetry
         {
           "name" => "describe_component",
           "description" => "The contract for one component. detail: brief (summary), detailed " \
-                           "(+ options/variants/slots), full (+ Stimulus wiring + agent rules).",
+                           "(+ options/variants/slots), full (+ Stimulus wiring + agent rules + known problems " \
+                           "and their fixes).",
           "inputSchema" => {
             "type" => "object",
             "properties" => {

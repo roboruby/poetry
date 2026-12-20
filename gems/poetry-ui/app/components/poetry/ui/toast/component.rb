@@ -131,6 +131,11 @@ module Poetry
         part "toast-title", "The message - the announced payload's first line (required slot)"
         part "toast-description", "Supporting copy under the title"
 
+        # The problems a host can meet with it, on its docs page and in its full contract.
+        troubleshoot "`turbo_stream.poetry_toast` streams, but no toast appears.",
+                     "The stream appends to the toaster region, `#poetry-toaster`, and a page without one has " \
+                     "nowhere to put the toast. Render `poetry_toaster` once in the layout, so every page has it."
+
         # Raises without a title.
         # @api private
         def before_render

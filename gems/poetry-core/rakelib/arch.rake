@@ -15,7 +15,8 @@ namespace :arch do
   desc "Check the order inside every component class: declarations first, then methods"
   task :order do
     declaration = /\A\s*(style|option|renders_one|renders_many|part|use_stimulus|tool|helper|validates|requires_content|
-                      internal_component!|css_mode|delegate|attr_\w+|class_attribute|include|extend|alias)\b/x
+                      internal_component!|css_mode|delegate|attr_\w+|class_attribute|include|extend|alias|
+                      troubleshoot)\b/x
     findings = []
     Dir.glob("app/components/**/*.rb").each do |file|
       lines = File.readlines(file)

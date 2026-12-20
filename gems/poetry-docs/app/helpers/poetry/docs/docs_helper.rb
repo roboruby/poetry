@@ -1,6 +1,14 @@
 module Poetry
   module Docs
     module DocsHelper
+      # A line of plain text whose `backtick` spans are code: a troubleshooting
+      # symptom, which names what you typed or saw. Everything else is escaped.
+      def docs_inline_code(text)
+        safe_join(text.to_s.split(/(`[^`]+`)/).map do |piece|
+          piece.match?(/\A`[^`]+`\z/) ? tag.code(piece[1...-1]) : piece
+        end)
+      end
+
       # An example section: title + Preview/Code tabs inside a Card. The
       # preview renders the partial; the code tab shows ITS OWN source (the
       # reader sees exactly what they would write).

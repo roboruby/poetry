@@ -250,6 +250,7 @@ module Poetry
         lines.concat(LlmsText.behavior_lines(entry))
         lines.concat(tool_lines(entry))
         (entry["agent_rules"] || []).each { |rule| lines << "- RULE: #{rule}" }
+        lines.concat(Troubleshooting.lines(Troubleshooting.of(entry)))
         "#{lines.join("\n")}\n"
       end
 

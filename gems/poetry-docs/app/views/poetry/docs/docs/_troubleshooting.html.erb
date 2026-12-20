@@ -1,0 +1,16 @@
+<%# The problems a host can meet with the component, from its registry
+    entry's troubleshooting fact (troubleshoot declarations, its
+    behaviors' first): each symptom as the person building the page sees
+    it, then the fix. The same entries reach the markdown twin, the full
+    contract agents read and the skill reference file. %>
+<section class="flex flex-col gap-4" aria-labelledby="troubleshooting" data-troubleshooting>
+  <h2 class="text-lg font-medium" id="troubleshooting">Troubleshooting</h2>
+  <dl class="flex flex-col gap-4">
+    <% troubles.each do |trouble| %>
+      <div class="flex flex-col gap-1">
+        <dt class="font-medium"><%= docs_inline_code(trouble["symptom"]) %></dt>
+        <dd><%= poetry_markdown(text: trouble["fix"]) %></dd>
+      </div>
+    <% end %>
+  </dl>
+</section>

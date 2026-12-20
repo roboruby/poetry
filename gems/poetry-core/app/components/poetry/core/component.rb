@@ -248,6 +248,43 @@ module Poetry
           superclass.respond_to?(:required_content) ? superclass.required_content : nil
         end
 
+        # Declares a problem a host can meet with this component: the
+        # symptom as the person building the page sees it, then the fix,
+        # naming the check that catches it if one does. One declaration
+        # reaches the registry's troubleshooting fact and through it the
+        # docs page, the full contract agents read, the component's skill
+        # reference file and llms-full.txt. Entries of the behaviors the
+        # component uses come first (Behaviors.troubleshooting).
+        #
+        # @param symptom [String] what goes wrong, as it looks
+        # @param fix [String] what to do about it
+        # @return [void]
+        # @example
+        #   class Textarea::Component < Poetry::Core::Component
+        #     troubleshoot "rows: 3 renders a one-line field.",
+        #                  "The field sizes to its text, so give it a floor: class: \"min-h-24\"."
+        #   end
+        def troubleshoot(symptom, fix)
+          own_troubleshooting << Poetry::Core::Troubleshooting.entry(self, symptom, fix)
+        end
+
+        # The troubleshooting declared on this class and the classes it
+        # inherits from, the inherited first.
+        #
+        # @return [Array<Hash{String => String}>] symptom and fix
+        def declared_troubleshooting
+          inherited = superclass.respond_to?(:declared_troubleshooting) ? superclass.declared_troubleshooting : []
+          inherited + own_troubleshooting
+        end
+
+        # This class's own troubleshoot declarations.
+        #
+        # @return [Array<Hash{String => String}>]
+        # @api private
+        def own_troubleshooting
+          @own_troubleshooting ||= []
+        end
+
         # Names the options whose addresses the component reads through a
         # check of its own: it is handed text that is not the host's (a
         # model's reply, a tool's source) and keeps only what the page may

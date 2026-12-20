@@ -1244,6 +1244,8 @@ module Poetry
           lines.concat(Poetry::Core::LlmsText.behavior_lines(entry))
           (entry["tools"] || []).each { |tool| lines << tool_line(tool) }
           (entry["agent_rules"] || []).each { |rule| lines << "- RULE: #{rule}" }
+          # The problems a host can meet with it, each with its fix.
+          lines.concat(Poetry::Core::Troubleshooting.lines(Poetry::Core::Troubleshooting.of(entry)))
           lines
         end
 

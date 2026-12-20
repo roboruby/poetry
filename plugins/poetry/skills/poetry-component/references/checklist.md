@@ -41,8 +41,9 @@ itself the finding.
       (internal components).
 - [ ] Public methods with non-obvious signatures carry `@param` /
       `@return`; examples where usage isn't clear from the signature.
-- [ ] Projected strings (part descriptions, agent rules, option
-      descriptions, `requires_content` hints) read consumer-facing:
+- [ ] Projected strings (part descriptions, agent rules, known
+      problems, option descriptions, `requires_content` hints) read
+      consumer-facing:
       concrete DOM reality, explicit conditions, imperative rules.
 - [ ] No internal references anywhere in comments: no planning-doc or
       decision-index citations, no milestone names, no links to

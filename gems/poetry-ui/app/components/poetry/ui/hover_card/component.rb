@@ -72,7 +72,7 @@ module Poetry
                       attrs["data-popup-open"] = "" if open
                       next composed_trigger(attrs, options, &block) if options[:compose]
                       if options.key?(:variant) || options.key?(:size)
-                        next Button::Component.new(href: href, **attrs, **options, &block)
+                        next wired_trigger_button(attrs.merge(href: href), options, &block)
                       end
 
                       attrs["href"] = href if href.present?
@@ -140,6 +140,12 @@ module Poetry
                                  values: ALIGNS.map(&:to_s) }
              },
              vars: Poetry::Ui::PopperConsumer.content_vars
+
+        # The problems a host can meet with it, on its docs page and in its full contract.
+        troubleshoot "On a phone the card never opens, and a tap follows the link.",
+                     "By design: the card is a preview for a pointer or keyboard focus, and touch goes straight " \
+                     "to the link. Put everything the card shows on the page the link opens; for content a tap " \
+                     "should open, use a Popover."
 
         # Enforces the required trigger; warns when it has no href.
         # @api private

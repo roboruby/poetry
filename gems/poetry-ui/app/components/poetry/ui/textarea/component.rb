@@ -29,8 +29,9 @@ module Poetry
         option :value, :string, doc: "The initial text, rendered as the element's content."
         option :placeholder, :string, doc: "Hint text shown while empty - never a substitute for a label."
         option :rows, :integer,
-               doc: "The initial visual rows - the minimum height under CSS auto-grow, and the fixed size in " \
-                    "browsers without it."
+               doc: "The visual rows in a browser without CSS auto-grow. Under auto-grow (field-sizing: " \
+                    "content) the field sizes to its text and rows sets no height: give it a floor with " \
+                    "class: \"min-h-24\"."
         option :disabled, :boolean, default: false, doc: "Disables the control and forwards to the native element."
         option :invalid, :boolean, default: false,
                                    doc: "Marks the field errored (aria-invalid + the destructive ring); set by " \
@@ -38,6 +39,13 @@ module Poetry
 
         part "textarea", "The <textarea> element itself - value renders as content; " \
                          "auto-grow is the field-sizing-content CSS property, zero JS"
+
+        # The problems a host can meet with it, on its docs page and in its full contract.
+        troubleshoot "`rows: 4` still renders a one-line field.",
+                     "The field grows with its text (CSS `field-sizing: content`), and under that `rows` sets no " \
+                     "height. Give it a floor with a minimum height, `class: \"min-h-24\"`, and a ceiling with " \
+                     "`max-h-*` when long text should scroll. `rows` still sizes the field in a browser without " \
+                     "`field-sizing`."
 
         # Renders the textarea with its value as content.
         # @api private

@@ -74,7 +74,7 @@ module Poetry
                       # attribute while closed (absence IS the state).
                       wiring["data-popup-open"] = "" if open
                       composed_trigger(wiring, options, &block) ||
-                        Button::Component.new(**wiring, **options, &block)
+                        wired_trigger_button(wiring, options, &block)
                     }
 
         renders_one :anchor,

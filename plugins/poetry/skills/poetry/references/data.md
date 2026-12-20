@@ -5,7 +5,7 @@ not suggestions. Options are keywords; content is the block.
 
 One line each: the helper, what it is for, and what a call must
 give it. The full contract of each (options, slots, parts, wiring,
-`RULE` lines) is `references/data/<name>.md`.
+`RULE` and `TROUBLE` lines) is `references/data/<name>.md`.
 
 - accordion (`poetry_accordion`): A vertically stacked set of interactive headings that each reveal a section of content. [requires: `with_item`]
 - avatar (`poetry_avatar`): A user's image with an initials fallback. [requires: a content block]

@@ -30,7 +30,7 @@ module Poetry
         end
 
         def taller_start
-          render_component(rows: 8, placeholder: "Starts eight rows tall.")
+          render_component(class: "min-h-48", placeholder: "Starts taller: min-h-48 sets the floor.")
         end
 
         # @!endgroup

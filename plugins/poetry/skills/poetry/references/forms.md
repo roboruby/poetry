@@ -5,7 +5,7 @@ not suggestions. Options are keywords; content is the block.
 
 One line each: the helper, what it is for, and what a call must
 give it. The full contract of each (options, slots, parts, wiring,
-`RULE` lines) is `references/forms/<name>.md`.
+`RULE` and `TROUBLE` lines) is `references/forms/<name>.md`.
 
 - autocomplete (`poetry_autocomplete`): An input that suggests options as you type - the text itself is the value. [requires: `name:`]
 - button (`poetry_button`): Triggers an action or event, such as submitting a form or opening a dialog. [requires: one of a content block / with_leading / with_trailing / loading: (nothing visible renders without one - label: is only the accessible name)]

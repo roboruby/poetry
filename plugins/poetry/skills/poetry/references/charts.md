@@ -6,7 +6,7 @@ chart type as its one positional argument.
 
 One line each: the helper, what it is for, and what a call must
 give it. The full contract of each (options, slots, parts, wiring,
-`RULE` lines) is `references/charts/<name>.md`.
+`RULE` and `TROUBLE` lines) is `references/charts/<name>.md`.
 
 - adapter_chart (`poetry_adapter_chart`): The bring-your-own-engine path: a themed mount and chart-spec JSON for a client library (Chart.js, etc.) to draw, instead of poetry's server-side SVG. [requires: `config:`; `data:`; `engine:`; `series:`; `type:`]
 - area_chart (`poetry_area_chart`): An area chart for volume or cumulative totals over a continuous axis. [requires: `config:`; `data:`]

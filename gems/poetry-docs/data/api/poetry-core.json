@@ -543,7 +543,7 @@
           },
           "examples": [],
           "file": "lib/poetry/core/behavior.rb",
-          "line": 167
+          "line": 185
         },
         {
           "name": "runtime?",
@@ -563,6 +563,55 @@
           "line": 125
         },
         {
+          "name": "troubleshoot",
+          "scope": "instance",
+          "group": null,
+          "signature": "troubleshoot(symptom, fix)",
+          "docstring": "Declares a problem a host can meet wherever the behavior is used:\nthe symptom as the person building the page sees it, then the fix.\nThe entry projects into every using component's troubleshooting,\nahead of the component's own, as agent rules do.",
+          "params": [
+            {
+              "name": "symptom",
+              "types": [
+                "String"
+              ],
+              "text": "what goes wrong, as it looks"
+            },
+            {
+              "name": "fix",
+              "types": [
+                "String"
+              ],
+              "text": "what to do about it, naming the check that catches it if one does"
+            }
+          ],
+          "return": {
+            "types": [
+              "void"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/core/behavior.rb",
+          "line": 156
+        },
+        {
+          "name": "troubleshooting",
+          "scope": "instance",
+          "group": null,
+          "signature": "troubleshooting",
+          "docstring": "The declared troubleshooting, in order.",
+          "params": [],
+          "return": {
+            "types": [
+              "Array<Hash{String => String}>"
+            ],
+            "text": "symptom and fix"
+          },
+          "examples": [],
+          "file": "lib/poetry/core/behavior.rb",
+          "line": 162
+        },
+        {
           "name": "wiring",
           "scope": "instance",
           "group": null,
@@ -578,7 +627,7 @@
           },
           "examples": [],
           "file": "lib/poetry/core/behavior.rb",
-          "line": 155
+          "line": 173
         }
       ],
       "constants": [
@@ -2583,7 +2632,7 @@
             }
           ],
           "file": "app/components/poetry/core/component.rb",
-          "line": 263
+          "line": 300
         },
         {
           "name": "component_identifier",
@@ -2689,6 +2738,23 @@
           "examples": [],
           "file": "app/components/poetry/core/component.rb",
           "line": 176
+        },
+        {
+          "name": "declared_troubleshooting",
+          "scope": "class",
+          "group": null,
+          "signature": "declared_troubleshooting",
+          "docstring": "The troubleshooting declared on this class and the classes it\ninherits from, the inherited first.",
+          "params": [],
+          "return": {
+            "types": [
+              "Array<Hash{String => String}>"
+            ],
+            "text": "symptom and fix"
+          },
+          "examples": [],
+          "file": "app/components/poetry/core/component.rb",
+          "line": 275
         },
         {
           "name": "helper",
@@ -2810,6 +2876,43 @@
           "line": 238
         },
         {
+          "name": "troubleshoot",
+          "scope": "class",
+          "group": null,
+          "signature": "troubleshoot(symptom, fix)",
+          "docstring": "Declares a problem a host can meet with this component: the\nsymptom as the person building the page sees it, then the fix,\nnaming the check that catches it if one does. One declaration\nreaches the registry's troubleshooting fact and through it the\ndocs page, the full contract agents read, the component's skill\nreference file and llms-full.txt. Entries of the behaviors the\ncomponent uses come first (Behaviors.troubleshooting).",
+          "params": [
+            {
+              "name": "symptom",
+              "types": [
+                "String"
+              ],
+              "text": "what goes wrong, as it looks"
+            },
+            {
+              "name": "fix",
+              "types": [
+                "String"
+              ],
+              "text": "what to do about it"
+            }
+          ],
+          "return": {
+            "types": [
+              "void"
+            ],
+            "text": ""
+          },
+          "examples": [
+            {
+              "title": "",
+              "text": "class Textarea::Component < Poetry::Core::Component\n  troubleshoot \"rows: 3 renders a one-line field.\",\n               \"The field sizes to its text, so give it a floor: class: \\\"min-h-24\\\".\"\nend"
+            }
+          ],
+          "file": "app/components/poetry/core/component.rb",
+          "line": 267
+        },
+        {
           "name": "attributes",
           "scope": "instance",
           "group": null,
@@ -2824,7 +2927,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/core/component.rb",
-          "line": 718
+          "line": 755
         },
         {
           "name": "classname_merger",
@@ -2841,7 +2944,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/core/component.rb",
-          "line": 786
+          "line": 823
         },
         {
           "name": "classnames",
@@ -2871,7 +2974,7 @@
             }
           ],
           "file": "app/components/poetry/core/component.rb",
-          "line": 778
+          "line": 815
         },
         {
           "name": "component_data_attributes",
@@ -2888,7 +2991,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/core/component.rb",
-          "line": 296
+          "line": 333
         },
         {
           "name": "content",
@@ -2906,7 +3009,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/core/component.rb",
-          "line": 438
+          "line": 475
         },
         {
           "name": "dom_id_token",
@@ -2932,7 +3035,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/core/component.rb",
-          "line": 820
+          "line": 857
         },
         {
           "name": "element_attributes",
@@ -2981,7 +3084,7 @@
             }
           ],
           "file": "app/components/poetry/core/component.rb",
-          "line": 373
+          "line": 410
         },
         {
           "name": "ensure_content!",
@@ -2998,7 +3101,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/core/component.rb",
-          "line": 404
+          "line": 441
         },
         {
           "name": "html_attributes",
@@ -3020,7 +3123,7 @@
             }
           ],
           "file": "app/components/poetry/core/component.rb",
-          "line": 736
+          "line": 773
         },
         {
           "name": "initialize",
@@ -3058,7 +3161,7 @@
             }
           ],
           "file": "app/components/poetry/core/component.rb",
-          "line": 497
+          "line": 534
         },
         {
           "name": "persisted?",
@@ -3075,7 +3178,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/core/component.rb",
-          "line": 469
+          "line": 506
         },
         {
           "name": "poetry_instance_id",
@@ -3100,7 +3203,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/core/component.rb",
-          "line": 755
+          "line": 792
         },
         {
           "name": "render_in",
@@ -3125,7 +3228,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/core/component.rb",
-          "line": 417
+          "line": 454
         },
         {
           "name": "root_attributes",
@@ -3159,7 +3262,7 @@
             }
           ],
           "file": "app/components/poetry/core/component.rb",
-          "line": 331
+          "line": 368
         },
         {
           "name": "root_slot",
@@ -3176,7 +3279,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/core/component.rb",
-          "line": 341
+          "line": 378
         },
         {
           "name": "script_json",
@@ -3202,7 +3305,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/core/component.rb",
-          "line": 806
+          "line": 843
         },
         {
           "name": "slot_data_attributes",
@@ -3228,7 +3331,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/core/component.rb",
-          "line": 305
+          "line": 342
         },
         {
           "name": "stable_key",
@@ -3268,7 +3371,7 @@
             }
           ],
           "file": "app/components/poetry/core/component.rb",
-          "line": 833
+          "line": 870
         }
       ],
       "constants": [
@@ -4200,6 +4303,23 @@
           "examples": [],
           "file": "app/components/poetry/core/concerns/behaviors.rb",
           "line": 47
+        },
+        {
+          "name": "troubleshooting",
+          "scope": "class",
+          "group": null,
+          "signature": "troubleshooting",
+          "docstring": "The problems a host can meet with this component: each used\nbehavior's troubleshoot entries in use order, then the\ncomponent's own (Component.troubleshoot).",
+          "params": [],
+          "return": {
+            "types": [
+              "Array<Hash{String => String}>"
+            ],
+            "text": "symptom and fix"
+          },
+          "examples": [],
+          "file": "app/components/poetry/core/concerns/behaviors.rb",
+          "line": 92
         },
         {
           "name": "use_behavior",
@@ -13129,6 +13249,106 @@
           "examples": [],
           "file": "lib/poetry/core/tokens/color.rb",
           "line": 26
+        }
+      ],
+      "constants": []
+    },
+    {
+      "path": "Poetry::Core::Troubleshooting",
+      "type": "module",
+      "superclass": null,
+      "docstring": "A registry entry's troubleshooting: the problems a host can meet with\nthe component, each a symptom as the person building the page sees\nit and the fix. Components and behaviors declare them with\n`troubleshoot`; a behavior's entries come first in every component\nthat uses it. Built and phrased once here for the registry, the full\ncontract agents read, the skill reference files, llms-full.txt and\nthe docs page.",
+      "examples": [],
+      "file": "lib/poetry/core/troubleshooting.rb",
+      "methods": [
+        {
+          "name": "entry",
+          "scope": "class",
+          "group": null,
+          "signature": "entry(owner, symptom, fix)",
+          "docstring": "One entry, checked: both texts present, stripped and frozen.",
+          "params": [
+            {
+              "name": "owner",
+              "types": [
+                "Module"
+              ],
+              "text": "the component or behavior declaring it, for the error"
+            },
+            {
+              "name": "symptom",
+              "types": [
+                "String"
+              ],
+              "text": "what goes wrong, as it looks"
+            },
+            {
+              "name": "fix",
+              "types": [
+                "String"
+              ],
+              "text": "what to do about it"
+            }
+          ],
+          "return": {
+            "types": [
+              "Hash{String => String}"
+            ],
+            "text": "symptom and fix"
+          },
+          "examples": [],
+          "file": "lib/poetry/core/troubleshooting.rb",
+          "line": 22
+        },
+        {
+          "name": "lines",
+          "scope": "class",
+          "group": null,
+          "signature": "lines(entries)",
+          "docstring": "The entries as plain lines for an agent's text, one a problem.",
+          "params": [
+            {
+              "name": "entries",
+              "types": [
+                "Array<Hash>"
+              ],
+              "text": ""
+            }
+          ],
+          "return": {
+            "types": [
+              "Array<String>"
+            ],
+            "text": "e.g. \"- TROUBLE: The tooltip never opens. FIX: ...\""
+          },
+          "examples": [],
+          "file": "lib/poetry/core/troubleshooting.rb",
+          "line": 42
+        },
+        {
+          "name": "of",
+          "scope": "class",
+          "group": null,
+          "signature": "of(entry)",
+          "docstring": "A registry entry's troubleshooting, read safely from its fact.",
+          "params": [
+            {
+              "name": "entry",
+              "types": [
+                "Hash"
+              ],
+              "text": "a registry entry"
+            }
+          ],
+          "return": {
+            "types": [
+              "Array<Hash{String => String}>"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/core/troubleshooting.rb",
+          "line": 34
         }
       ],
       "constants": []

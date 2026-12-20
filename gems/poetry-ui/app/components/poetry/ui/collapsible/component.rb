@@ -61,7 +61,7 @@ module Poetry
                       # classic path; a composed control receives disabled in its wiring.
                       options[:disabled] = true if disabled && !options.key?(:compose)
                       composed_trigger(disabled ? wiring.merge("disabled" => true) : wiring, options, &block) ||
-                        Button::Component.new(**wiring, **options, &block)
+                        wired_trigger_button(wiring, options, &block)
                     }
 
         use_stimulus do

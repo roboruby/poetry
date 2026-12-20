@@ -83,7 +83,7 @@ module Poetry
                       wiring["data-popup-open"] = "" if open
                       composed_trigger(wiring, options, &block) || begin
                         options[:disabled] = true if disabled && !options.key?(:disabled)
-                        Button::Component.new(**wiring, **options, &block)
+                        wired_trigger_button(wiring, options, &block)
                       end
                     }
 

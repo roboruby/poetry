@@ -68,6 +68,11 @@ module Poetry
                            "the record and the form, the URL, a cookie or localStorage, a reactive " \
                            "template's state, attributes on the element - each with the component that " \
                            "ships it, and what a Turbo morph does to each."),
+        Entry.new(slug: "troubleshooting", title: "Troubleshooting", section: "docs", icon: :"life-buoy",
+                  description: "Problems as you see them, each with its fix and the check that catches it: " \
+                               "styles that vanish under the watcher, controllers that never start, a policy " \
+                               "that refuses style attributes, a missing reset, a class that loses to a " \
+                               "variant, shared token names, and every component's known problems."),
         Entry.new(slug: "forms", title: "Form Builder", section: "docs", icon: :pencil,
                   description: "The model-bound FormBuilder: form_with(builder:) + f.input for one-call " \
                                "fields - label, value, errors, aria, and validation attributes all derived " \
@@ -327,7 +332,8 @@ module Poetry
         # The sidebar's guide sections. Order within a section is the display
         # order; Agent stays last in AI Native while it is experimental.
         DOC_SECTIONS = {
-          "Get Started" => %w[installation theming typography testing i18n stimulus where-state-lives editors api],
+          "Get Started" => %w[installation theming typography testing i18n stimulus where-state-lives editors api
+                              troubleshooting],
           "Community" => %w[community community-items community-updates community-publishing],
           "Advanced" => %w[accessibility forms uploads pagination data-table deferred optimistic-forms caching stable-ids
                            engines
@@ -562,6 +568,19 @@ module Poetry
           when "charts" then chart_behaviors[slug]
           when "motion" then motion_registry_fact(slug, "behaviors")
           end
+        end
+
+        # The problems a host can meet with an entry, each a symptom and its
+        # fix (the registry's troubleshooting fact): the page's
+        # Troubleshooting section.
+        #
+        # @param section [String] components, charts or motion
+        # @param slug [String]
+        # @return [Array<Hash{String => String}>] symptom and fix; empty for none
+        def troubleshooting_for(section, slug)
+          read = { "components" => :component_entries, "charts" => :chart_entries, "motion" => :motion_entries }[section]
+          entry = read && send(read)[slug]
+          entry ? Poetry::Core::Troubleshooting.of(entry) : []
         end
 
         # One controller's manifest entry, or nil for a host identifier.

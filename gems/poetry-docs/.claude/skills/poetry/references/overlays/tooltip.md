@@ -37,3 +37,4 @@ Slots: trigger (The described control - commonly a poetry Button (with_trigger(v
 - RULE: Wrap toolbar/button rows in ONE poetry_tooltip_provider so the warm grace makes the row feel continuous.
 - RULE: Rich visual content needs label: (the plain-text announcement).
 - RULE: Do not pin tooltips open as onboarding callouts - that is a Popover.
+- TROUBLE: The tooltip never shows on a phone or a tablet. FIX: By design: a tooltip opens on hover and on keyboard focus, and touch has neither. Keep anything a reader needs out of it: name an icon button with `label:`, put the hint in the page, or use a Popover, which opens on a tap.

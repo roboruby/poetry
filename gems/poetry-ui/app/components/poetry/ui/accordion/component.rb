@@ -115,6 +115,11 @@ module Poetry
                                              "feeds the accordion-down/up keyframes"
              }
 
+        # The problems a host can meet with it, on its docs page and in its full contract.
+        troubleshoot "The open section will not close when its trigger is clicked.",
+                     "With `type: :single`, the default, one section always stays open. Pass `collapsible: true` " \
+                     "to let the open one close."
+
         # Enforces the required item slot.
         # @api private
         def before_render

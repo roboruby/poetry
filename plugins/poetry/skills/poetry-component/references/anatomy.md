@@ -17,6 +17,7 @@ arguments, structure, then implementation.
 | 5 | Styles & options | `style` declarations, then `option` declarations |
 | 6 | Validations | `validates` / `validate` |
 | 7 | Parts | `part` declarations |
+| 7b | Known problems | `troubleshoot "symptom", "fix"`, one a problem (optional) |
 | 8 | Lifecycle | `initialize`, `before_render`, `call` - in that order |
 | 9 | Public methods | everything else callable from templates or callers |
 | 10 | Private methods | under a single `private` |

@@ -940,6 +940,21 @@ module Poetry
         assert_includes call("describe_component", "name" => "button", "detail" => "full"), "RULE: Use poetry_button"
       end
 
+      # A known problem is a TROUBLE line in the full contract, after the
+      # rules, and only there.
+      def test_describe_full_carries_known_problems_and_detailed_does_not
+        trouble = { "symptom" => "The click does nothing.", "fix" => "Give it `type: :submit` inside a form." }
+        entries = ENTRIES.merge("poetry/ui/button" => ENTRIES.fetch("poetry/ui/button")
+                                                             .merge("troubleshooting" => [trouble]))
+        troubled = MCP::Server.new(entries: entries, catalog: Poetry::Core::Check::Catalog.new(entries))
+        full = call_on(troubled, "describe_component", "name" => "button", "detail" => "full")
+        line = "- TROUBLE: The click does nothing. FIX: Give it `type: :submit` inside a form."
+
+        assert_includes full, line
+        assert_operator full.index("RULE: Use poetry_button"), :<, full.index(line)
+        refute_includes call_on(troubled, "describe_component", "name" => "button", "detail" => "detailed"), "TROUBLE:"
+      end
+
       def test_describe_an_unknown_component_guides_to_the_list
         assert_equal %(no such component: "zzzqq" - call list_components),
                      call("describe_component", "name" => "zzzqq")

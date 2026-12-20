@@ -319,6 +319,17 @@ module Poetry
         assert_equal "#{rules} rules, #{parts} parts, #{tools} tools, wiring", data.dig("data", "more", "holds")
       end
 
+      # A component's known problems are counted with its rules, so the
+      # line says the full answer holds them.
+      def test_the_rest_counts_the_known_problems
+        _status, data = run_json("show", "textarea")
+        full = tool_text("describe_component", { "name" => "textarea", "detail" => "full" })
+
+        assert_equal(1, full.lines.count { |line| line.start_with?("- TROUBLE:") })
+        assert_includes data.dig("data", "more", "holds"), "1 known problem"
+        refute_includes data.dig("data", "text"), "TROUBLE:", "the default answer leaves them to the full one"
+      end
+
       # What the full answer adds that is none of the four kinds is counted
       # in lines, and an answer already whole has no rest.
       def test_a_rest_of_no_known_kind_is_counted_in_lines

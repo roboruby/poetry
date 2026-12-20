@@ -299,7 +299,7 @@ module Poetry
           INTERACTION MODEL (what the user does), never the visual look.
 
           Every component has a file of its own that holds its full contract
-          (options, variants, slots, parts, wiring, RULE lines), at
+          (options, variants, slots, parts, wiring, RULE and TROUBLE lines), at
           `references/<family>/<name>.md`#{path_example}.
           The lines below give each family and its names. Open the files of
           the components you are composing with, and only those. A family's
@@ -424,7 +424,7 @@ module Poetry
 
           One line each: the helper, what it is for, and what a call must
           give it. The full contract of each (options, slots, parts, wiring,
-          `RULE` lines) is `references/#{family.name}/<name>.md`.
+          `RULE` and `TROUBLE` lines) is `references/#{family.name}/<name>.md`.
 
           #{lines.join("\n")}
         MD

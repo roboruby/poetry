@@ -1085,7 +1085,7 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/ui/accordion/component.rb",
-          "line": 125
+          "line": 130
         },
         {
           "name": "type",
@@ -22266,7 +22266,7 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/ui/separator/component.rb",
-          "line": 42
+          "line": 48
         }
       ],
       "constants": [
@@ -26899,7 +26899,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/textarea/component.rb",
-          "line": 34
+          "line": 35
         },
         {
           "name": "invalid",
@@ -26916,7 +26916,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/textarea/component.rb",
-          "line": 35
+          "line": 36
         },
         {
           "name": "name",
@@ -26962,14 +26962,14 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/ui/textarea/component.rb",
-          "line": 51
+          "line": 59
         },
         {
           "name": "rows",
           "scope": "instance",
           "group": "Options",
           "signature": "",
-          "docstring": "The initial visual rows - the minimum height under CSS auto-grow, and the fixed size in browsers without it.\n\nConstructor option `rows:`.",
+          "docstring": "The visual rows in a browser without CSS auto-grow. Under auto-grow (field-sizing: content) the field sizes to its text and rows sets no height: give it a floor with class: \"min-h-24\".\n\nConstructor option `rows:`.",
           "params": [],
           "return": {
             "types": [
@@ -27604,7 +27604,7 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/ui/toast/component.rb",
-          "line": 159
+          "line": 164
         },
         {
           "name": "show_close_button",
