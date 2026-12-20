@@ -216,3 +216,21 @@ What the run shows:
   units of 36. The widest `files` unit opened 29 files.
 - **Fewer units ran the check themselves** under `files`, 17 against 25.
   The hook checks every edit in both, and no page was left with an error.
+
+## The decision (2026-12-19)
+
+Shipped as built, against the rule. The decision was made with the result
+above and two facts read from the 72 transcripts after it.
+
+- **The turns counted are tool calls**, the command line's `num_turns`. A
+  `files` unit made 32.5 calls at the median against 20.
+- **The reads were already made together.** 396 of the 460 reads of
+  reference files under `files` shared a message with another. A unit sent
+  20.5 messages that made a call at the median against 16: 4.5 more round
+  trips.
+
+By calls or by round trips, 5 failed. What it was written to guard, a
+run's cost and its time, did not rise: a run cost less on every brief and
+took as long. A second run was chosen first, with a sentence in the skill
+asking for the files to be opened together, and was not bought: the
+transcripts showed agents already open them together.
