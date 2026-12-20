@@ -68,6 +68,12 @@ module Poetry
                            "the record and the form, the URL, a cookie or localStorage, a reactive " \
                            "template's state, attributes on the element - each with the component that " \
                            "ships it, and what a Turbo morph does to each."),
+        Entry.new(slug: "themes", title: "Theme Builder", section: "docs", icon: :palette,
+                  description: "Build a theme on the page: a base theme, a neutral palette, a primary color " \
+                               "(a preset or your own) and a radius, previewed on real components. The " \
+                               "contrast gate the import runs holds every pair at 4.5:1 or says what it moved; " \
+                               "copy the CSS, download the DESIGN.md, or hand an agent the prompt that " \
+                               "imports it."),
         Entry.new(slug: "troubleshooting", title: "Troubleshooting", section: "docs", icon: :"life-buoy",
                   description: "Problems as you see them, each with its fix and the check that catches it: " \
                                "styles that vanish under the watcher, controllers that never start, a policy " \
@@ -332,7 +338,7 @@ module Poetry
         # The sidebar's guide sections. Order within a section is the display
         # order; Agent stays last in AI Native while it is experimental.
         DOC_SECTIONS = {
-          "Get Started" => %w[installation theming typography testing i18n stimulus where-state-lives editors api
+          "Get Started" => %w[installation theming themes typography testing i18n stimulus where-state-lives editors api
                               troubleshooting],
           "Community" => %w[community community-items community-updates community-publishing],
           "Advanced" => %w[accessibility forms uploads pagination data-table deferred optimistic-forms caching stable-ids

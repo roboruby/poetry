@@ -33,6 +33,10 @@ Poetry::Docs::Engine.routes.draw do
   get "stimulus" => "docs#stimulus", as: :stimulus
   get "where-state-lives" => "docs#where_state_lives", as: :where_state_lives
   get "troubleshooting" => "docs#troubleshooting", as: :troubleshooting
+  # The theme builder: the query string is the theme. Its DESIGN.md
+  # downloads under the file name the import reads.
+  get "themes/DESIGN.md" => "themes#design", as: :theme_design, format: false
+  get "themes" => "themes#show", as: :themes
   get "accessibility" => "docs#accessibility", as: :accessibility
   get "caching" => "docs#caching", as: :caching
   get "engines" => "docs#engines", as: :engines_guide

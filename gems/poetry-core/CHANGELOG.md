@@ -4,6 +4,7 @@
 
 ### Added
 
+- `Poetry::Core::DesignMd::Import::Plan#css(source:)` renders an import plan as the design-overrides.css `bin/rails poetry:design:import` writes, so anything that shows a theme before it is imported shows the same bytes. The task writes its file through it.
 - A component or a behavior declares the problems a host can meet with `troubleshoot "symptom", "fix"`: the symptom as the person building the page sees it, then the fix. The registry carries them as a `troubleshooting` fact, a behavior's ahead of the component's own, and llms-full.txt and the usage skill's file for each component give each as a `TROUBLE:` line after the `RULE:` lines. `rake arch:order` counts `troubleshoot` among the declarations.
 
 ### Changed

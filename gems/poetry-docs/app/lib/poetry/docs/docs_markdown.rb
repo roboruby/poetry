@@ -59,7 +59,7 @@ module Poetry
 
             Available themes: #{themes.join(', ')}.
 
-            Token-level restyling goes through `poetry:design:import` (design-overrides.css), which also ingests Figma variable exports and Paper themes and drops any swatch failing WCAG AA.
+            Token-level restyling goes through `poetry:design:import` (design-overrides.css), which also ingests Figma variable exports and Paper themes and drops any swatch failing WCAG AA. The theme builder (/themes, its twin /themes.md) writes the DESIGN.md from a base theme, a neutral palette, a primary color and a radius, and shows the overrides the import writes for it.
 
             Status colors as text: `--success`, `--warning` and `--info` are fills and tints, each with a text-safe companion (`--success-strong`, `--warning-strong`, `--info-strong`: the role at 0.85 of its lightness in light mode, the role itself in dark), derived from the role so a theme that sets `--success` gets the companion for free, and held to AA by the contrast gate on the page, on muted and on the role's tint. `text-success`, `text-warning` and `text-info` paint the companion while `bg-`, `border-` and `ring-` keep the role; write the plain class for status text. Dark mode: `poetry_color_scheme_script` in `<head>` applies the stored or OS mode before first paint and installs `Poetry.colorScheme`; a component refuses an inline handler passed to it, so a toggle marks its own as the app's with `trusted_attributes:` (`poetry_button(label: "Toggle dark mode", trusted_attributes: { onclick: "Poetry.colorScheme.toggle()" })`).
           MD

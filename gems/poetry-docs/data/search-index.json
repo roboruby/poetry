@@ -432,6 +432,30 @@
     "path": "/where-state-lives#morph"
   },
   {
+    "title": "Theme Builder",
+    "page": "Theme Builder",
+    "section": "docs",
+    "path": "/themes"
+  },
+  {
+    "title": "Preview",
+    "page": "Theme Builder",
+    "section": "docs",
+    "path": "/themes#preview"
+  },
+  {
+    "title": "Contrast",
+    "page": "Theme Builder",
+    "section": "docs",
+    "path": "/themes#contrast"
+  },
+  {
+    "title": "Use it",
+    "page": "Theme Builder",
+    "section": "docs",
+    "path": "/themes#use-it"
+  },
+  {
     "title": "Troubleshooting",
     "page": "Troubleshooting",
     "section": "docs",

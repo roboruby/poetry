@@ -20,3 +20,9 @@ names the source and where the copy lives here.
 - Source: https://github.com/primer/octicons (the `mark-github` 16px path)
 - License: MIT
 - Copy: the inline SVG in `app/views/shared/_project_links.html.erb`, used as the icon of the link to the project's GitHub repository. GitHub's logo usage guidelines permit the mark for linking to GitHub.
+
+## Tailwind CSS (the color palette)
+
+- Source: https://github.com/tailwindlabs/tailwindcss, the npm package `tailwindcss@4.3.3`, `theme.css` (the `--color-*` palette, every family from 50 to 950)
+- License: MIT
+- Copy: transcribed in `app/lib/poetry/docs/theme_palette.rb`, with lightness as a fraction and an absent hue as 0: the neutral palettes and primary colors the theme builder (`/themes`) offers.

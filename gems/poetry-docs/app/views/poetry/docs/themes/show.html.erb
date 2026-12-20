@@ -1,0 +1,190 @@
+<%# The theme builder (ThemeBuilder, ThemesController): a GET form whose
+    query is the theme, a preview of real components under the theme's
+    overrides scoped to [data-theme-preview], the contrast report, and the
+    three ways out: the CSS, the DESIGN.md, the prompt. The scoped CSS and
+    the swatch colors ride one nonce'd <style> in the head; every value in
+    it comes from the palette or a parsed color, never the request's text. %>
+<% builder = @builder %>
+<% content_for :title, "Theme Builder" %>
+<% content_for :head do %>
+  <meta name="turbo-visit-control" content="reload">
+  <style nonce="<%= content_security_policy_nonce %>">
+<%= builder.preview_css %>
+<%= builder.swatch_css %>
+  </style>
+<% end %>
+<% content_for :breadcrumb do %>
+  <%= poetry_breadcrumb do |crumb| %>
+    <% crumb.with_item("Docs", href: introduction_path) %>
+    <% crumb.with_item("Theme Builder") %>
+  <% end %>
+<% end %>
+
+<div class="flex flex-col gap-10">
+  <header class="flex flex-col gap-3">
+    <h1 class="text-4xl font-semibold tracking-tight">Theme Builder</h1>
+    <p class="max-w-2xl text-lg text-muted-foreground">
+      Pick a base theme, a neutral palette, a primary color and a radius. The preview is the real components; the
+      CSS is what <code>bin/rails poetry:design:import</code> writes for the theme's DESIGN.md, byte for byte, after
+      the same contrast gate. The address is the theme: share it, or come back to it.
+    </p>
+  </header>
+
+  <% if builder.errors.any? %>
+    <%= poetry_alert(variant: :destructive, class: "max-w-2xl") do |alert| %>
+      <% alert.with_title { "Some choices were not understood, so their defaults stand" } %>
+      <ul class="list-disc pl-5">
+        <% builder.errors.each do |error| %>
+          <li><%= error %></li>
+        <% end %>
+      </ul>
+    <% end %>
+  <% end %>
+
+  <div class="grid gap-10 lg:grid-cols-[18rem_minmax(0,1fr)]">
+    <form action="<%= themes_path %>" method="get" class="flex flex-col gap-6" aria-label="Theme choices">
+      <div class="grid gap-2">
+        <%= poetry_label(for_id: "theme-base") { "Base theme" } %>
+        <%= poetry_native_select(name: "base", id: "theme-base",
+                                 options: Poetry::Docs::ThemeBuilder.bases.map { |name| [name.capitalize, name] },
+                                 selected: builder.base) %>
+        <p class="text-sm text-muted-foreground">
+          How the components are drawn. Default leaves an app's installed theme as it is.
+        </p>
+      </div>
+
+      <div class="grid gap-2">
+        <%= poetry_label(for_id: "theme-neutral") { "Neutral palette" } %>
+        <%= poetry_native_select(name: "neutral", id: "theme-neutral",
+                                 options: Poetry::Docs::ThemePalette::NEUTRALS.map { |name| [name.capitalize, name] },
+                                 selected: builder.neutral) %>
+      </div>
+
+      <div class="grid gap-3">
+        <div class="text-sm font-medium" id="theme-primary">Primary color</div>
+        <%= poetry_radio_group(name: "primary", value: builder.primary, "aria-labelledby": "theme-primary",
+                               class: "grid grid-cols-2 gap-x-3 gap-y-2") do |group| %>
+          <% Poetry::Docs::ThemeBuilder::PRIMARIES.each do |name| %>
+            <% group.with_item(
+                 value: name,
+                 label: tag.span(class: "flex items-center gap-2") {
+                   safe_join([
+                     tag.span(class: "size-3.5 shrink-0 rounded-full border border-foreground/10",
+                              data: { swatch: (name unless name == "custom" && !builder.custom?) }),
+                     name == "custom" ? "Your own" : name.capitalize
+                   ])
+                 }
+               ) %>
+          <% end %>
+        <% end %>
+        <div class="grid gap-2">
+          <%= poetry_label(for_id: "theme-color") { "Your own color" } %>
+          <%= poetry_input(name: "color", id: "theme-color", placeholder: "#2f5d50 or oklch(0.55 0.2 260)",
+                           value: params[:color].to_s[0, Poetry::Docs::ThemeBuilder::COLOR_LIMIT],
+                           "aria-describedby": "theme-color-help") %>
+          <p class="text-sm text-muted-foreground" id="theme-color-help">
+            Hex, rgb() or oklch(); pick Your own above to use it.
+          </p>
+        </div>
+      </div>
+
+      <div class="grid gap-3">
+        <div class="text-sm font-medium" id="theme-radius">Radius (rem)</div>
+        <%= poetry_radio_group(name: "radius", value: builder.radius, "aria-labelledby": "theme-radius",
+                               class: "grid grid-cols-3 gap-x-3 gap-y-2") do |group| %>
+          <% Poetry::Docs::ThemeBuilder::RADII.each do |radius| %>
+            <% group.with_item(value: radius, label: radius.delete_suffix("rem").then { |n| n == "0" ? "None" : n }) %>
+          <% end %>
+        <% end %>
+      </div>
+
+      <div class="flex items-start gap-3">
+        <%= poetry_checkbox(name: "keep", id: "theme-keep", checked: builder.keep, unchecked_value: nil,
+                            "aria-describedby": "theme-keep-help") %>
+        <div class="grid gap-1">
+          <%= poetry_label(for_id: "theme-keep") { "Keep my colors exactly" } %>
+          <p class="text-sm text-muted-foreground" id="theme-keep-help">
+            Off, a color that leaves text under 4.5:1 moves to the nearest lightness that passes. On, the colors
+            stay as chosen and the import is forced, so the failing pairs ship and are listed.
+          </p>
+        </div>
+      </div>
+
+      <%= poetry_button(type: "submit") { "Build theme" } %>
+    </form>
+
+    <section class="flex min-w-0 flex-col gap-4" aria-labelledby="preview">
+      <div class="flex items-center justify-between gap-4">
+        <h2 class="text-2xl font-semibold tracking-tight" id="preview">Preview</h2>
+        <%= poetry_button(variant: :outline, size: :sm, data: { action: "click->theme#toggle" }) do %>
+          <%= poetry_icon(name: :sun, class: "dark:hidden") %>
+          <%= poetry_icon(name: :moon, class: "hidden dark:block") %>
+          Light or dark
+        <% end %>
+      </div>
+      <%= render "poetry/docs/themes/preview" %>
+    </section>
+  </div>
+
+  <section class="flex max-w-3xl flex-col gap-4" aria-labelledby="contrast">
+    <h2 class="text-2xl font-semibold tracking-tight" id="contrast">Contrast</h2>
+    <% if builder.failing.any? %>
+      <p>The colors are kept as chosen. These pairs are under 4.5:1, and the forced import ships them:</p>
+      <ul class="flex list-disc flex-col gap-1 pl-5 font-mono text-sm" data-contrast="failing">
+        <% builder.failing.each do |result| %>
+          <li><%= result.to_s %></li>
+        <% end %>
+      </ul>
+    <% elsif builder.adjustments.any? %>
+      <p>These colors moved to the nearest lightness that passes 4.5:1:</p>
+      <ul class="flex list-disc flex-col gap-1 pl-5 font-mono text-sm" data-contrast="adjusted">
+        <% builder.adjustments.each do |move| %>
+          <li><%= move.to_s %></li>
+        <% end %>
+      </ul>
+    <% else %>
+      <p data-contrast="pass">Every gated pair passes 4.5:1 as chosen, in light and dark.</p>
+    <% end %>
+  </section>
+
+  <section class="flex max-w-3xl flex-col gap-6" aria-labelledby="use-it">
+    <h2 class="text-2xl font-semibold tracking-tight" id="use-it">Use it</h2>
+
+    <div class="flex flex-col gap-3">
+      <h3 class="text-lg font-semibold">Hand it to an agent</h3>
+      <p>The prompt downloads the DESIGN.md, imports it, and checks the app.</p>
+      <%= poetry_code_block(code: builder.prompt(design_url: theme_design_url(builder.query)), language: "text",
+                            label: "Prompt", wrap: true) %>
+    </div>
+
+    <div class="flex flex-col gap-3">
+      <h3 class="text-lg font-semibold">Download the DESIGN.md</h3>
+      <p>
+        Save it at the root of your app, then run <code><%= builder.import_command %></code>. Keep it in the
+        repository: the import regenerates the overrides from it.
+      </p>
+      <div>
+        <%= poetry_button(variant: :outline, href: theme_design_path(builder.query), download: Poetry::Docs::ThemeBuilder::SOURCE) do %>
+          <%= poetry_icon(name: :download) %>
+          <%= Poetry::Docs::ThemeBuilder::SOURCE %>
+        <% end %>
+      </div>
+    </div>
+
+    <div class="flex flex-col gap-3">
+      <h3 class="text-lg font-semibold">Copy the CSS</h3>
+      <p>
+        The file the import writes. It loads after Poetry's theme imports, so its values win.
+      </p>
+      <%= poetry_code_block(code: builder.css, language: "css", content_class: "max-h-96") do |block| %>
+        <% block.with_title { "app/assets/tailwind/poetry/design-overrides.css" } %>
+      <% end %>
+    </div>
+
+    <p class="text-sm text-muted-foreground">
+      The theme sets no fonts: the import never writes a font into CSS.
+      <%= link_to "Theming", theming_path, class: "underline underline-offset-4" %> covers the tokens and the
+      base themes.
+    </p>
+  </section>
+</div>

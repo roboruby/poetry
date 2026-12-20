@@ -1,0 +1,64 @@
+<%# The theme builder's preview: real components inside
+    [data-theme-preview], where the theme's overrides apply (scoped by
+    ThemeBuilder#preview_css). Only components that render in place: a menu
+    or a dialog would portal to <body>, outside the scope. %>
+<div data-theme-preview class="@container rounded-xl border bg-background p-6 text-foreground">
+  <%# Two columns only where the preview itself has room for them. %>
+  <div class="grid gap-6 @2xl:grid-cols-2">
+    <%= poetry_card do |card| %>
+      <% card.with_title { "Create an account" } %>
+      <% card.with_description { "Enter your email to get started." } %>
+      <div class="flex flex-col gap-4">
+        <%= poetry_field(id: "preview-email", label_text: "Email") do |field| %>
+          <%= poetry_input(type: "email", name: "preview_email", placeholder: "you@example.com",
+                           **field.control_attributes.transform_keys(&:to_sym)) %>
+        <% end %>
+        <div class="flex items-center gap-3">
+          <%= poetry_switch(id: "preview-updates", checked: true, label: "Product updates") %>
+          <%= poetry_label(for_id: "preview-updates") { "Product updates" } %>
+        </div>
+        <div class="flex items-center gap-3">
+          <%= poetry_checkbox(id: "preview-terms", label: "Accept the terms") %>
+          <%= poetry_label(for_id: "preview-terms") { "Accept the terms" } %>
+        </div>
+      </div>
+      <% card.with_footer do %>
+        <div class="flex w-full justify-end gap-2">
+          <%= poetry_button(variant: :outline) { "Cancel" } %>
+          <%= poetry_button { "Create account" } %>
+        </div>
+      <% end %>
+    <% end %>
+
+    <div class="flex flex-col gap-6">
+      <div class="flex flex-wrap items-center gap-2">
+        <%= poetry_button { "Default" } %>
+        <%= poetry_button(variant: :secondary) { "Secondary" } %>
+        <%= poetry_button(variant: :outline) { "Outline" } %>
+        <%= poetry_button(variant: :ghost) { "Ghost" } %>
+        <%= poetry_button(variant: :destructive) { "Destructive" } %>
+        <%= poetry_button(variant: :link) { "Link" } %>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <%= poetry_badge { "Default" } %>
+        <%= poetry_badge(variant: :secondary) { "Secondary" } %>
+        <%= poetry_badge(variant: :outline) { "Outline" } %>
+        <%= poetry_badge(variant: :destructive) { "Destructive" } %>
+        <%= poetry_badge(variant: :success) { "Success" } %>
+      </div>
+      <%= poetry_alert do |alert| %>
+        <% alert.with_icon(name: :info) %>
+        <% alert.with_title { "Heads up" } %>
+        The import keeps every text pair at 4.5:1 or better.
+      <% end %>
+      <%= poetry_progress(value: 60, label: "Setup progress") %>
+      <div class="flex items-center gap-3 rounded-lg bg-muted p-3">
+        <%= poetry_avatar(label: "Ada Lovelace") { "AL" } %>
+        <div class="grid gap-0.5">
+          <span class="text-sm font-medium">Ada Lovelace</span>
+          <span class="text-sm text-muted-foreground">Muted text on the muted surface</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

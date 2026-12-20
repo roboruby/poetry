@@ -20,7 +20,8 @@
 
 <%# Apply the stored dark mode AND component style BEFORE first paint.
     The style axis swaps the server-rendered style-default for
-    the stored choice; style_controller.js switches it live. The script
+    the stored choice, unless the page pins its style (data-style-pinned);
+    style_controller.js switches it live. The script
     carries the page's nonce, so a host that sends a Content Security
     Policy runs it. %>
 <script nonce="<%= content_security_policy_nonce %>">
@@ -30,7 +31,8 @@
       document.documentElement.classList.add("dark")
     }
     const style = localStorage.getItem("poetry-docs-style")
-    if (style && style !== "default" && /^[a-z]{4,7}$/.test(style)) {
+    const pinned = document.documentElement.hasAttribute("data-style-pinned")
+    if (!pinned && style && style !== "default" && /^[a-z]{4,7}$/.test(style)) {
       document.documentElement.classList.replace("style-default", "style-" + style)
     }
   } catch {}
