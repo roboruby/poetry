@@ -807,7 +807,8 @@ data-active:bg-muted/50
 data-active:focus:bg-muted
 data-active:hover:bg-muted
 data-active:text-foreground
-data-autoscrolling:scrollbar-none
+data-autoscrolling:scrollbar-thumb-transparent
+data-autoscrolling:scrollbar-track-transparent
 data-closed:overflow-hidden
 data-disabled:cursor-default
 data-disabled:cursor-not-allowed

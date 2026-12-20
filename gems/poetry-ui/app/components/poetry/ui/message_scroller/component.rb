@@ -136,7 +136,9 @@ module Poetry
                                           "runtime attributes here",
              states: {
                "data-scrollable" => "overflow exists - the same edge tokens as the root",
-               "data-autoscrolling" => "a programmatic scroll is settling",
+               "data-autoscrolling" => "a programmatic scroll is settling - the dictionary hides " \
+                                       "the scrollbar by colour while it is set, never by width " \
+                                       "(the rows would reflow at every scroll)",
                "data-pending-scroll" => "the opening-position hold (the root's) - the " \
                                         "dictionary hides the viewport while it is set"
              }

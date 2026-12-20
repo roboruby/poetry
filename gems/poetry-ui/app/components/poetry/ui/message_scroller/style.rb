@@ -21,8 +21,21 @@ module Poetry
         # opening position. The noscript pair lifts it when scripts are off -
         # the plain scrollable region stays readable, this component's no-JS
         # contract.
+        #
+        # data-autoscrolling hides the scrollbar by colour, never by width.
+        # scrollbar-gutter-stable reserves room only for a scrollbar that
+        # has a width, so where scrollbars take room (Linux, Windows) a
+        # scrollbar set to no width took its gutter with it: the rows
+        # reflowed at every programmatic scroll, and a transcript whose
+        # wrapped height differs between the two widths was pinned to the
+        # end again for ever (a pin hid the scrollbar, the reflow was a
+        # resize, the resize pinned). A move up that came with no wheel,
+        # key or touch, a script's, then never released it. A state the
+        # controller writes during a scroll changes no layout.
         element :viewport, "size-full min-h-0 min-w-0 scroll-fade-b scrollbar-thin scrollbar-gutter-stable " \
-                           "overflow-y-auto overscroll-contain contain-content data-autoscrolling:scrollbar-none " \
+                           "overflow-y-auto overscroll-contain contain-content " \
+                           "data-autoscrolling:scrollbar-thumb-transparent " \
+                           "data-autoscrolling:scrollbar-track-transparent " \
                            "data-pending-scroll:invisible noscript:data-pending-scroll:visible"
 
         element :content, "cn-message-scroller-content flex h-max min-h-full flex-col"

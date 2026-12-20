@@ -55,6 +55,25 @@ module Poetry
           refute_includes html, "data-pending-scroll="
         end
 
+        # The controller sets data-autoscrolling around every programmatic
+        # scroll. Where a scrollbar takes room (Linux, Windows) the stable
+        # gutter is held only for a scrollbar that has a width, so a rule
+        # under the attribute that takes the width away reflows the rows;
+        # the reflow is a resize, a resize pins the thread to the end, and
+        # the pin sets the attribute again. What the attribute declares is
+        # read from a real Tailwind build: a colour, and nothing that lays
+        # out.
+        def test_a_programmatic_scroll_hides_the_scrollbar_by_colour_and_keeps_its_gutter
+          viewport = Nokogiri::HTML5.fragment(render_scroller { "x" }).at_css('[data-slot="message-scroller-viewport"]')
+          classes = viewport["class"].split
+          declared = declarations_under("[data-autoscrolling]", classes)
+
+          assert_includes classes, "scrollbar-gutter-stable"
+          assert_equal %w[scrollbar-color], declared.keys.grep_v(/\A--/),
+                       "data-autoscrolling may repaint the scrollbar and nothing else: #{declared}"
+          assert_equal %w[transparent], declared.values_at("--tw-scrollbar-thumb", "--tw-scrollbar-track").uniq
+        end
+
         def test_aria_contract
           html = render_scroller { "x" }
 
@@ -125,6 +144,29 @@ module Poetry
 
           assert_includes html, 'data-poetry--core--message-scroller-default-scroll-position-value="last-anchor"'
           assert_includes html, 'data-poetry--core--message-scroller-track-visibility-value="true"'
+        end
+
+        private
+
+        # Every declaration (property => value) the real Tailwind binary
+        # gives the rules that select the attribute, out of the classes
+        # alone, the way a host's build reads them from the safelist.
+        def declarations_under(attribute, classes)
+          require "open3"
+          require "tmpdir"
+          require "tailwindcss/ruby"
+
+          Dir.mktmpdir("poetry-scroller-css") do |dir|
+            File.write(File.join(dir, "classes.txt"), classes.join("\n"))
+            File.write(File.join(dir, "entry.css"), %(@import "tailwindcss" source(none);\n@source "./classes.txt";\n))
+            _out, err, status = Open3.capture3(Tailwindcss::Ruby.executable, "-i", "entry.css", "-o", "out.css",
+                                               chdir: dir)
+
+            assert_predicate status, :success?, "the classes failed to compile:\n#{err}"
+            rules = File.read(File.join(dir, "out.css")).scan(/^[^{}\n]*#{Regexp.escape(attribute)}\s*\{([^{}]*)\}/)
+
+            rules.flatten.flat_map { |body| body.scan(/^\s*([\w-]+):\s*([^;]+);/) }.to_h
+          end
         end
       end
     end

@@ -8793,7 +8793,7 @@ components:
     - content
     - item
     - button
-    capsule: 7baeb0a95efa
+    capsule: e9c2b576d667
     controllers:
     - identifier: poetry--core--message-scroller
       targets:
@@ -8879,7 +8879,9 @@ components:
       - attr: data-scrollable
         condition: overflow exists - the same edge tokens as the root
       - attr: data-autoscrolling
-        condition: a programmatic scroll is settling
+        condition: a programmatic scroll is settling - the dictionary hides the scrollbar
+          by colour while it is set, never by width (the rows would reflow at every
+          scroll)
       - attr: data-pending-scroll
         condition: the opening-position hold (the root's) - the dictionary hides the
           viewport while it is set

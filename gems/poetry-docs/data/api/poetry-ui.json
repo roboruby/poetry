@@ -18395,7 +18395,7 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/ui/message_scroller/component.rb",
-          "line": 159
+          "line": 161
         },
         {
           "name": "track_visibility",
