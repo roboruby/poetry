@@ -50,6 +50,7 @@ poetry/ui/fieldset: A named group of related fields, in a real fieldset and lege
 poetry/ui/file_input: A control for selecting, previewing, and removing files to upload.
 poetry/ui/hover_card: A card that reveals preview content when its trigger is hovered.
 poetry/ui/icon: Renders an inline SVG icon from the icon set.
+poetry/ui/inbox_link: A link to the inbox an email just went to, with a line naming its sender.
 poetry/ui/input: A form control for entering a single line of text.
 poetry/ui/input_group: One bordered surface combining an input with buttons, icons,
   or add-ons.

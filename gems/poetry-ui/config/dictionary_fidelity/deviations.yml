@@ -42,6 +42,7 @@ poetry_components:
   - date-picker
   - date-time-field
   - file-input
+  - inbox-link
   - link
   - markdown
   - metadata-list

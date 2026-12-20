@@ -1,0 +1,72 @@
+<%# After the examples: where the link goes in an app that sends its own
+    sign-in email, the inboxes it can name (read from the table itself),
+    the lookup that names a company's, and the name the pattern is known by. %>
+<section class="flex flex-col gap-3">
+  <h2 class="text-lg font-medium" id="where-it-goes">Where it goes</h2>
+  <p class="max-w-2xl text-muted-foreground">
+    On the page that tells someone to check their email. The page after the form is a new request,
+    so keep the address in the flash on the way there. With Rails' authentication generator, that is
+    the password reset: set the flash in <code class="text-foreground">PasswordsController#create</code>
+    and render the link where the sign-in page shows its notice.
+  </p>
+  <%= poetry_code_block(code: inbox_link_rails_usage, language: "ruby", label: "The password reset") %>
+  <%= poetry_code_block(code: inbox_link_rails_view, language: "erb", label: "The sign-in page") %>
+  <p class="max-w-2xl text-muted-foreground">
+    With Devise and <code class="text-foreground">:confirmable</code>, it is the page after sign-up.
+    Keep the address in <code class="text-foreground">after_inactive_sign_up_path_for</code>, and
+    name the address Devise sends from.
+  </p>
+  <%= poetry_code_block(code: inbox_link_devise_usage, language: "ruby", label: "The registrations controller") %>
+  <%= poetry_code_block(code: inbox_link_devise_view, language: "erb", label: "The layout") %>
+</section>
+
+<section class="flex flex-col gap-3">
+  <h2 class="text-lg font-medium" id="providers">Providers</h2>
+  <p class="max-w-2xl text-muted-foreground">
+    Each entry is taken from the provider's own help pages: the addresses it serves, the mail
+    servers of a domain it hosts, and the address of its web inbox. The link opens that inbox.
+  </p>
+  <div class="overflow-x-auto">
+    <%= poetry_table do %>
+      <%= poetry_table_header do %>
+        <%= poetry_table_row do %>
+          <%= poetry_table_head { "Provider" } %>
+          <%= poetry_table_head { "Addresses" } %>
+          <%= poetry_table_head { "The link opens" } %>
+        <% end %>
+      <% end %>
+      <%= poetry_table_body do %>
+        <% Poetry::Ui::Inboxes::PROVIDERS.each do |provider| %>
+          <%= poetry_table_row do %>
+            <%= poetry_table_cell(class: "whitespace-nowrap") { provider.name } %>
+            <%= poetry_table_cell(class: "font-mono text-xs text-muted-foreground") { inbox_link_domains(provider) } %>
+            <%= poetry_table_cell(class: "font-mono text-xs text-muted-foreground") { provider.inbox.delete_prefix("https://") } %>
+          <% end %>
+        <% end %>
+      <% end %>
+    <% end %>
+  </div>
+</section>
+
+<section class="flex flex-col gap-3">
+  <h2 class="text-lg font-medium" id="company-addresses">Company addresses</h2>
+  <p class="max-w-2xl text-muted-foreground">
+    An address on a company's own domain names no provider by itself. With
+    <code class="text-foreground">provider: :auto</code> the server also reads the domain's mail
+    servers (its MX records), so an address hosted by Google Workspace or Microsoft 365 gets its link.
+    The lookup gives up after a second and its answer is kept for an hour, and it is off unless you
+    ask for it.
+  </p>
+  <%= poetry_code_block(code: %(poetry_inbox_link(email: "jane@acme.com", from: "hello@example.com", provider: :auto)),
+                        language: "ruby", label: "Read the mail servers") %>
+</section>
+
+<section class="flex flex-col gap-3">
+  <h2 class="text-lg font-medium" id="sniper-links">Sniper links</h2>
+  <p class="max-w-2xl text-muted-foreground">
+    The pattern is also called a sniper link. Those usually open the inbox already searched for the
+    sender, through search addresses no provider documents, so they stop working when a provider
+    changes its app. This one opens the inbox each provider documents and names the sender under
+    the link. It needs no script and never asks another site for a provider's logo.
+  </p>
+</section>

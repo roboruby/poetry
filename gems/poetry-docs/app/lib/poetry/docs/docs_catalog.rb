@@ -375,7 +375,7 @@ module Poetry
                                       toggle-group],
           "Overlays & menus" => %w[alert-dialog command command-dialog context-menu dialog drawer
                                    dropdown-menu hover-card menubar popover sheet tooltip],
-          "Actions & navigation" => %w[breadcrumb button button-group link navigation-menu pagination
+          "Actions & navigation" => %w[breadcrumb button button-group inbox-link link navigation-menu pagination
                                        sidebar tabs toolbar],
           "Layout & structure" => %w[accordion aspect-ratio card carousel collapsible resizable
                                      scroll-area separator],

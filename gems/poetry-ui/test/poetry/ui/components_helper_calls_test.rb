@@ -46,6 +46,7 @@ module Poetry
         poetry_hover_card: 'poetry_hover_card { |card| card.with_trigger(href: "/x") { "@x" }; "x" }',
         poetry_icon: "poetry_icon(name: :plus)",
         poetry_id_integrity_script: "poetry_id_integrity_script(force: true)",
+        poetry_inbox_link: 'poetry_inbox_link(email: "jane@gmail.com")',
         poetry_input_otp: 'poetry_input_otp(name: "code", length: 6)',
         poetry_link: 'poetry_link(href: "/docs") { "Docs" }',
         poetry_menubar: 'poetry_menubar(label: "App") ' \

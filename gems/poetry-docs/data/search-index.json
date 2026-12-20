@@ -4410,6 +4410,66 @@
     "path": "/components/icon#troubleshooting"
   },
   {
+    "title": "Inbox Link",
+    "page": "Inbox Link",
+    "section": "components",
+    "path": "/components/inbox-link"
+  },
+  {
+    "title": "Installation",
+    "page": "Inbox Link",
+    "section": "components",
+    "path": "/components/inbox-link#installation"
+  },
+  {
+    "title": "Default",
+    "page": "Inbox Link",
+    "section": "components",
+    "path": "/components/inbox-link#default"
+  },
+  {
+    "title": "Check your email",
+    "page": "Inbox Link",
+    "section": "components",
+    "path": "/components/inbox-link#check-your-email"
+  },
+  {
+    "title": "In a notice",
+    "page": "Inbox Link",
+    "section": "components",
+    "path": "/components/inbox-link#in-a-notice"
+  },
+  {
+    "title": "No provider",
+    "page": "Inbox Link",
+    "section": "components",
+    "path": "/components/inbox-link#no-provider"
+  },
+  {
+    "title": "Where it goes",
+    "page": "Inbox Link",
+    "section": "components",
+    "path": "/components/inbox-link#where-it-goes"
+  },
+  {
+    "title": "Providers",
+    "page": "Inbox Link",
+    "section": "components",
+    "path": "/components/inbox-link#providers"
+  },
+  {
+    "title": "Company addresses",
+    "page": "Inbox Link",
+    "section": "components",
+    "path": "/components/inbox-link#company-addresses"
+  },
+  {
+    "title": "Sniper links",
+    "page": "Inbox Link",
+    "section": "components",
+    "path": "/components/inbox-link#sniper-links"
+  },
+  {
     "title": "Input",
     "page": "Input",
     "section": "components",

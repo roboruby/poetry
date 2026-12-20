@@ -64,6 +64,68 @@ module Poetry
         ERB
       end
 
+      # The InboxLink page's snippets for an app built on Rails' authentication
+      # generator: the line the password reset adds, then the sign-in page's.
+      def inbox_link_rails_usage
+        <<~RUBY.strip
+          # app/controllers/passwords_controller.rb, in create, before the redirect
+          flash[:inbox_for] = params[:email_address]
+        RUBY
+      end
+
+      # The sign-in page's half of the Rails snippet (ERB tags can't live in
+      # Ruby strings inside a template).
+      def inbox_link_rails_view
+        <<~ERB.strip
+          <%# app/views/sessions/new.html.erb, under the notice %>
+          <% if flash[:inbox_for] %>
+            <%= poetry_inbox_link(email: flash[:inbox_for], from: ApplicationMailer.default[:from],
+                                  variant: :inline) %>
+          <% end %>
+        ERB
+      end
+
+      # The InboxLink page's snippets for Devise with :confirmable: the
+      # registrations controller that keeps the address.
+      def inbox_link_devise_usage
+        <<~RUBY.strip
+          # config/routes.rb
+          devise_for :users, controllers: { registrations: "users/registrations" }
+
+          # app/controllers/users/registrations_controller.rb
+          class Users::RegistrationsController < Devise::RegistrationsController
+            protected
+
+            def after_inactive_sign_up_path_for(resource)
+              flash[:inbox_for] = resource.email
+              super
+            end
+          end
+        RUBY
+      end
+
+      # The layout's half of the Devise snippet.
+      def inbox_link_devise_view
+        <<~ERB.strip
+          <%# app/views/layouts/application.html.erb, where the flash renders %>
+          <% if flash[:inbox_for] %>
+            <%= poetry_inbox_link(email: flash[:inbox_for], from: Devise.mailer_sender,
+                                  variant: :inline) %>
+          <% end %>
+        ERB
+      end
+
+      # The domains the InboxLink page's provider table lists for one
+      # provider: the first few, and how many more. A provider with none of
+      # its own serves companies' domains (found by provider: :auto).
+      def inbox_link_domains(provider, shown: 4)
+        return "a company's own domain" if provider.domains.empty?
+
+        listed = provider.domains.first(shown).join(", ")
+        more = provider.domains.size - shown
+        more.positive? ? "#{listed} and #{more} more" : listed
+      end
+
       # The AlertDialog page's submit: snippet (same reason as above: ERB tags
       # can't live in Ruby strings inside a template).
       def alert_dialog_submit_usage

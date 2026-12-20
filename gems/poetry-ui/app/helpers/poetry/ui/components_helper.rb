@@ -40,6 +40,15 @@ module Poetry
         render(Poetry::Ui::Link::Component.new(**), &)
       end
 
+      # A link to the inbox an email just went to, with a line naming its sender.
+      #
+      # @example On a "check your email" page
+      #     poetry_inbox_link(email: user.email_address, from: "hello@example.com")
+      # @see Poetry::Ui::InboxLink::Component
+      def poetry_inbox_link(**, &)
+        render(Poetry::Ui::InboxLink::Component.new(**), &)
+      end
+
       # A small count or status descriptor.
       #
       # @example A soft status pill

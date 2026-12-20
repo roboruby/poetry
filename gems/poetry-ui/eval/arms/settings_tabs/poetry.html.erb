@@ -3,6 +3,9 @@
 <%= poetry_tabs(label: "Account settings") do |tabs| %>
   <% tabs.with_tab("Account", value: "account") do %>
     <p>Make changes to your account here.</p>
+    <%= poetry_inbox_link(email: "jane@gmail.com", from: "hello@example.com", variant: :inline) do %>
+      We sent a confirmation link to your new address, jane@gmail.com.
+    <% end %>
     <%= poetry_clipboard_text(value: "pk_live_51Nx…9fQ2", label: "API key",
                               text_to_copy: "pk_live_51NxAbCdEfGhIjKlMnOpQrStUvWxYz0123456789fQ2") %>
   <% end %>

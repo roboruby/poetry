@@ -28,7 +28,8 @@ module Poetry
                       poetry/ui/field poetry/ui/field_group poetry/ui/field_separator
                       poetry/ui/fieldset poetry/ui/file_input
                       poetry/ui/hover_card
-                      poetry/ui/icon poetry/ui/input poetry/ui/input_group poetry/ui/input_otp poetry/ui/item
+                      poetry/ui/icon poetry/ui/inbox_link poetry/ui/input poetry/ui/input_group poetry/ui/input_otp
+                      poetry/ui/item
                       poetry/ui/kbd
                       poetry/ui/label
                       poetry/ui/link poetry/ui/markdown poetry/ui/marker poetry/ui/menubar poetry/ui/message

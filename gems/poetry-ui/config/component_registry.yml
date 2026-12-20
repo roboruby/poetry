@@ -7399,6 +7399,120 @@ components:
     - name: icon
       description: 'The <svg> root itself - the vendored icon markup renders inside;
         ARIA (label: vs decorative) rides here'
+  poetry/ui/inbox_link:
+    class_name: Poetry::Ui::InboxLink::Component
+    identifier: poetry--ui--inbox_link
+    bem_block: poetry-ui-inbox_link
+    styles:
+    - name: variant
+      type: symbol
+      variants:
+      - button
+      - inline
+      default: button
+      required: true
+      description: ":button is a full-width button for a card; :inline is a link for
+        a banner or a sentence."
+    options:
+    - name: email
+      type: string
+      required: true
+      description: The address the email went to; its domain names the provider.
+    - name: fallback
+      type: string
+      description: The line shown when no inbox can be named; defaults to one that
+        names the sender.
+    - name: from
+      type: string
+      description: The address the email was sent from, named under the link; "Acme
+        <hello@acme.com>" reads as hello@acme.com.
+    - name: label
+      type: string
+      description: The link's text; defaults to "Open" and the provider's name.
+    - name: provider
+      type: symbol
+      variants:
+      - auto
+      - gmail
+      - outlook
+      - microsoft365
+      - yahoo
+      - aol
+      - icloud
+      - proton
+      - fastmail
+      - zoho
+      - hey
+      - gmx_com
+      - gmx_net
+      - mail_com
+      - yandex
+      - tuta
+      - web_de
+      description: nil names the provider from the address; :auto also reads the domain's
+        mail servers; a provider's key (:gmail, :outlook) names that one.
+    slots: []
+    helper: poetry_inbox_link
+    description: A link to the inbox an email just went to, with a line naming its
+      sender.
+    elements:
+    - action
+    - hint
+    - fallback
+    capsule: 94a7535c2d80
+    agent_rules:
+    - 'Put poetry_inbox_link on every page that says "check your email": after sign-up,
+      a password reset, an email confirmation or a sign-in link (the notice pages
+      Rails'' authentication generator and Devise render).'
+    - 'email: is the address the message went to; from: is the address it was sent
+      from, named in the line under the link so the message can be found (pass the
+      mailer''s own, such as ApplicationMailer.default[:from]).'
+    - 'The link opens the provider''s inbox, never a search: no provider documents
+      a search address.'
+    - 'provider: :auto also reads the domain''s mail servers (one DNS lookup, cached),
+      so a company address hosted by Google or Microsoft gets a link; leave it out
+      to decide from the address alone.'
+    - 'Where no inbox can be named it renders a plain line and the sender''s address
+      to copy: keep it on the page rather than hiding the step.'
+    - The link opens a new tab and says so to assistive technology; never add target
+      or rel by hand.
+    content: true
+    identity: false
+    parts:
+    - name: inbox-link
+      description: The root - data-provider names the provider found, and is absent
+        when none was
+      states:
+      - attr: data-variant
+        condition: always - the resolved variant
+        values:
+        - button
+        - inline
+      - attr: data-provider
+        condition: when a provider was named - its key
+        values:
+        - gmail
+        - outlook
+        - microsoft365
+        - yahoo
+        - aol
+        - icloud
+        - proton
+        - fastmail
+        - zoho
+        - hey
+        - gmx_com
+        - gmx_net
+        - mail_com
+        - yandex
+        - tuta
+        - web_de
+    - name: inbox-link-hint
+      description: 'The line under the link naming the sender - renders when from:
+        is given'
+    - name: inbox-link-fallback
+      description: The plain line rendered when no inbox can be named, before the
+        sender's address to copy
   poetry/ui/input:
     class_name: Poetry::Ui::Input::Component
     identifier: poetry--ui--input
@@ -14912,6 +15026,7 @@ helper_args:
   poetry_hover_card: 0
   poetry_icon: 0
   poetry_id_integrity_script: 0
+  poetry_inbox_link: 0
   poetry_input: 0
   poetry_input_group: 0
   poetry_input_group_addon: 0

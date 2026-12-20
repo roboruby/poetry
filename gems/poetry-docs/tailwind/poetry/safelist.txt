@@ -800,6 +800,11 @@ data-[variant=image]:group-data-[upload-state=done]/attachment:opacity-100
 data-[variant=image]:group-data-[upload-state=idle]/attachment:opacity-100
 data-[variant=image]:opacity-60
 data-[variant=info]:text-info
+data-[variant=inline]:flex-row
+data-[variant=inline]:flex-wrap
+data-[variant=inline]:gap-x-1.5
+data-[variant=inline]:gap-y-2
+data-[variant=inline]:items-baseline
 data-[variant=success]:text-success
 data-[variant=warning]:text-warning
 data-active:bg-background

@@ -53,7 +53,7 @@ module Poetry
         breadcrumb bubble button_group card carousel citation clipboard_text
         code_block collapsible command command_dialog composer context_menu
         data_table deferred dialog drawer dropdown_menu empty
-        field_separator hover_card icon input_group item kbd label link
+        field_separator hover_card icon inbox_link input_group item kbd label link
         markdown marker menubar message message_scroller metadata_list meter
         navigation_menu pagination popover progress questionnaire
         resizable scroll_area separator sheet sidebar skeleton sources sparkline

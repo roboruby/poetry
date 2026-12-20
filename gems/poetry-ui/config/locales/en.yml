@@ -67,6 +67,18 @@ en:
     clipboard_text:
       copy: "Copy"
       copied: "Copied to clipboard"
+    inbox_link:
+      # The link's text; %{provider} is the provider's name ("Open Gmail").
+      open: "Open %{provider}"
+      # Read after the link's text; the link opens a new tab.
+      new_tab: "(opens in a new tab)"
+      # The line under the link; %{from} is the sender's address.
+      hint: "It comes from %{from}. If it isn't in your inbox, look in spam."
+      # The line where no inbox can be named; %{from} is the sender's address.
+      fallback: "Look in your inbox for an email from %{from}, and in spam if it isn't there."
+      fallback_unnamed: "Look in your inbox for our email, and in spam if it isn't there."
+      # The accessible name of the sender's address to copy.
+      sender: "The sender's address"
     code_block:
       label: "Code"
     citation:

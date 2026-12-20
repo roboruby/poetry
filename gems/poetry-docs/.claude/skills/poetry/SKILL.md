@@ -9,7 +9,7 @@ description: >-
 
 # poetry - component usage
 
-Generated from the Poetry registry (94 components + 13 chart components + 21 motion effects + 1 island component + 11 blocks). After updating
+Generated from the Poetry registry (95 components + 13 chart components + 21 motion effects + 1 island component + 11 blocks). After updating
 Poetry gems, regenerate with `bin/rails g poetry:skill`.
 
 ## Guardrails
@@ -75,7 +75,7 @@ them. A block's file holds its source.
 - **data** (`references/data.md`): accordion, avatar, badge, card, carousel, clipboard_text, code_block, collapsible, data_table, empty, item, metadata_list, meter, sparkline, stat, table, tag_group, timeline, toolbar, tree, typeset
 - **feedback** (`references/feedback.md`): alert, deferred, progress, skeleton, spinner, toast, toast_trigger, toaster
 - **navigation** (`references/navigation.md`): breadcrumb, navigation_menu, pagination, sidebar, tabs
-- **foundations** (`references/foundations.md`): icon, kbd, link, marker, separator
+- **foundations** (`references/foundations.md`): icon, inbox_link, kbd, link, marker, separator
 - **chat** (`references/chat.md`): attachment, bubble, citation, composer, markdown, message, message_scroller, sources, trace
 - **layout** (`references/layout.md`): aspect_ratio, resizable, scroll_area
 - **blocks** (`references/blocks.md`): action-bar, app-shell, chat, dashboard, data-index, destructive-panel, page-header, pricing, section-card, stepper, top-nav

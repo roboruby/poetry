@@ -1,0 +1,29 @@
+<%# The content first, then the link to the inbox: a Button for a card, a
+    Link for a sentence, both opening a new tab and saying so, then the
+    line naming the sender. With no inbox to name, a plain line and the
+    sender's address to copy. %>
+<%= element_tag(:div, **root_attributes) do %>
+  <%= content %>
+  <% if inbox %>
+    <% name, library = icon %>
+    <% if variant == :inline %>
+      <%= render Poetry::Ui::Link::Component.new(href: href, external: true, underline: :always) do %>
+        <%= link_text %><%= element_tag(:span, class: "sr-only") { " #{new_tab_text}" } %>
+      <% end %>
+    <% else %>
+      <%= render Poetry::Ui::Button::Component.new(href: href, class: css(:action), target: "_blank",
+                                                   rel: "noopener noreferrer") do %>
+        <% if name %><%= render Poetry::Ui::Icon::Component.new(name: name, library: library) %><% end %>
+        <%= link_text %><%= element_tag(:span, class: "sr-only") { " #{new_tab_text}" } %>
+      <% end %>
+    <% end %>
+    <% if sender %>
+      <%= element_tag(:p, "data-slot" => "inbox-link-hint", class: css(:hint)) { hint_text } %>
+    <% end %>
+  <% else %>
+    <%= element_tag(:p, "data-slot" => "inbox-link-fallback", class: css(:fallback)) { fallback_text } %>
+    <% if sender %>
+      <%= render Poetry::Ui::ClipboardText::Component.new(value: sender, label: sender_label, id: sender_field_id) %>
+    <% end %>
+  <% end %>
+<% end %>

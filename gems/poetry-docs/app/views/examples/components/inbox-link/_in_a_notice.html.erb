@@ -1,0 +1,6 @@
+<%= poetry_alert(class: "w-full max-w-md") do |alert| %>
+  <% alert.with_title { "Reset instructions sent" } %>
+  <%= poetry_inbox_link(email: "jane@proton.me", from: "hello@example.com", variant: :inline) do %>
+    If an account uses that address, the email is on its way.
+  <% end %>
+<% end %>
