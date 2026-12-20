@@ -1,0 +1,68 @@
+<%# A gallery index: a card for every entry of the section, under its
+    family's heading for the components. The filter hides the cards whose
+    words do not hold every word typed (gallery_filter_controller); with
+    no JavaScript every card shows. Each picture comes in light and in
+    dark, and the page's scheme picks which one shows. %>
+<% gallery = Poetry::Docs::Gallery %>
+<% title = gallery.title(@section) %>
+<% noun = gallery.noun(@section) %>
+<% content_for :title, title %>
+<% content_for :description, gallery.intro(@section) %>
+<% content_for :breadcrumb do %>
+  <%= poetry_breadcrumb do |crumb| %>
+    <% crumb.with_item("Docs", href: introduction_path) %>
+    <% crumb.with_item(title) %>
+  <% end %>
+<% end %>
+
+<div class="flex flex-col gap-10" data-controller="gallery-filter" data-gallery-filter-noun-value="<%= noun %>">
+  <header class="flex flex-col gap-2">
+    <h1 class="text-3xl font-semibold tracking-tight"><%= title %></h1>
+    <p class="max-w-2xl text-muted-foreground"><%= gallery.intro(@section) %></p>
+  </header>
+
+  <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"
+       data-action="input->gallery-filter#filter">
+    <%= poetry_search_field(name: "filter", label: "Filter #{noun}", placeholder: "Filter #{noun}…", class: "sm:w-72") %>
+    <p class="text-sm text-muted-foreground" aria-live="polite" data-gallery-filter-target="count">
+      <%= @count %> <%= noun %>
+    </p>
+  </div>
+
+  <% @groups.each do |heading, entries| %>
+    <%= content_tag :section, class: "flex flex-col gap-4", data: { gallery_filter_target: "group" },
+                              "aria-labelledby": (heading.parameterize if heading) do %>
+      <% if heading %>
+        <h2 class="text-lg font-medium" id="<%= heading.parameterize %>"><%= heading %></h2>
+      <% end %>
+      <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <% entries.each do |entry| %>
+          <li class="group relative flex flex-col overflow-hidden rounded-xl border bg-card"
+              data-gallery-filter-target="card" data-gallery-card="<%= entry.slug %>"
+              data-words="<%= gallery.words(entry) %>">
+            <div class="overflow-hidden border-b bg-background">
+              <%= image_tag gallery.image(entry, "light"), alt: "", loading: "lazy", decoding: "async",
+                                                           width: 720, height: 450, class: "block h-auto w-full dark:hidden" %>
+              <%= image_tag gallery.image(entry, "dark"), alt: "", loading: "lazy", decoding: "async",
+                                                          width: 720, height: 450, class: "hidden h-auto w-full dark:block" %>
+            </div>
+            <div class="flex flex-1 flex-col gap-2 p-4">
+              <%= content_tag(heading ? :h3 : :h2, class: "text-sm font-medium leading-snug") do %>
+                <%= link_to entry.title, entry.path,
+                            class: "after:absolute after:inset-0 group-hover:underline group-hover:underline-offset-4" %>
+              <% end %>
+              <p class="line-clamp-2 text-sm text-muted-foreground"><%= entry.description %></p>
+              <% if (examples = gallery.example_count(entry)) %>
+                <p class="mt-auto pt-1 text-xs text-muted-foreground"><%= pluralize(examples, "example") %></p>
+              <% end %>
+            </div>
+          </li>
+        <% end %>
+      </ul>
+    <% end %>
+  <% end %>
+
+  <p class="text-muted-foreground" hidden data-gallery-filter-target="empty">
+    Nothing here matches every word of that filter.
+  </p>
+</div>

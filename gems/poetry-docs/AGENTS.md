@@ -34,6 +34,16 @@ tag: "vX", glob: "gems/poetry-docs/*.gemspec"`).
   the API reference (`data/api`), the search index (`data/search-index.json`),
   the vendored CSS and the stylesheet; CI's "Reference data is fresh" job runs it and fails
   on a diff, and the release train runs it at bump time
+- `bundle exec rake poetry_docs:previews` — REQUIRED after adding a component,
+  chart, motion effect or block (`MISSING=1` takes only the new pictures), and
+  after changing how one looks (`ONLY=components/button`): the gallery
+  indexes (`/components`, `/charts`, `/motion`, `/blocks`) show a picture of
+  each entry's first example, in light and in dark, committed under
+  `app/assets/images/poetry_docs/previews`. The task starts the dummy app on
+  a free port, drives the Chrome the screenshot tool finds and frames each
+  shot with ImageMagick's `magick`, keeping a picture whose page looks the
+  same, so a full run rewrites only what changed; the gallery
+  test fails while an entry has no picture
 - `bin/dev` — the dummy host on port 4110 (`PORT=` to change); it runs
   `rails server` from `test/dummy`, no watcher, so rebuild the stylesheet by
   hand. Headless sessions: `cd test/dummy && bundle exec rails server -p

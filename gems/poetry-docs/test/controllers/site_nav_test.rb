@@ -67,7 +67,7 @@ class SiteNavTest < ActionDispatch::IntegrationTest
 
     links = css_select("header nav [data-slot='navigation-menu-link']").map { |a| [ a.text.strip, a["href"] ] }
 
-    assert_equal [ [ "Docs", "/docs" ], [ "Components", Poetry::Docs::DocsCatalog.components.first.path ],
+    assert_equal [ [ "Docs", "/docs" ], [ "Components", "/components" ],
 
                    [ "Libraries", "/libraries/poetry" ], [ "AI", "/mcp-server" ] ], links
   end

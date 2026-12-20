@@ -2,6 +2,10 @@
 
 ## [0.2.1]
 
+### Added
+
+- An index page for each gallery, at `/components`, `/charts`, `/motion` and `/blocks`: a card for every entry, with a picture of its first example in light and in dark, its description and how many examples its page has. The components are grouped by family, and a filter above the cards matches names, descriptions and the headings on each entry's page. Each index has a markdown twin (`/components.md`), the sitemap and `llms.txt` list the four, each gallery's sidebar section opens with a link to its index, and the landing page's Components link opens `/components`. `bundle exec rake poetry_docs:previews` takes the pictures again (`ONLY=` for some, `MISSING=1` for new entries), and a test fails when an entry has no picture.
+
 ### Changed
 
 - The Islands page and its markdown mirror cover poetry-island 0.2.1's module contract: `mount` returns `{ unmount, update?, ready? }` or `null`, with a section ("Ready, or not at all", `#ready`) and a scene module that declines under reduced motion or without WebGL2 and keeps the shell up until its first frame. The lifecycle says the `mount` event waits for `ready` and that a `ready` that rejects is a failure, and the install's islands pin is shown with `preload: false`, which a re-run of the installer writes in place of the line 0.2.0 wrote.

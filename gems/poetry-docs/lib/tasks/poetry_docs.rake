@@ -79,6 +79,44 @@ namespace :poetry_docs do
     puts "wrote data/search-index.json (#{count} entries)"
   end
 
+  desc "Take the gallery indexes' pictures again under app/assets/images/poetry_docs/previews, every entry in " \
+       "light and in dark (ONLY=components/button,charts/bar for some, MISSING=1 for the ones not taken yet); " \
+       "starts the docs app itself and needs Chrome and ImageMagick"
+  task previews: :environment do
+    monorepo_only.call("poetry_docs:previews")
+    load Poetry::Docs.root.join("script/shoot_previews.rb").to_s
+    gallery = Poetry::Docs::Gallery
+    entries = gallery.all_entries
+    if (only = ENV["ONLY"].presence)
+      wanted = only.split(",").map(&:strip)
+      unknown = wanted - entries.map { |entry| "#{entry.section}/#{entry.slug}" }
+      abort "poetry_docs:previews: no gallery entry #{unknown.join(", ")}" if unknown.any?
+      entries = entries.select { |entry| wanted.include?("#{entry.section}/#{entry.slug}") }
+    end
+    jobs = entries.product(gallery::SCHEMES)
+    jobs = jobs.reject { |entry, scheme| gallery.file(entry, scheme).exist? } if ENV["MISSING"].present?
+
+    # A full run also takes away the pictures of entries the catalog no
+    # longer has.
+    unless ENV["ONLY"].present? || ENV["MISSING"].present?
+      kept = entries.product(gallery::SCHEMES).map { |entry, scheme| gallery.file(entry, scheme).to_s }
+      Dir.glob(Poetry::Docs.root.join("app/assets/images/poetry_docs/previews/**/*.webp").to_s).each do |file|
+        next if kept.include?(file)
+
+        File.delete(file)
+        puts "removed #{file.delete_prefix("#{Poetry::Docs.root}/")}"
+      end
+    end
+    next puts("poetry_docs:previews: nothing to take") if jobs.empty?
+
+    abort "poetry_docs:previews: needs ImageMagick's magick on the PATH" unless
+      system("magick", "-version", out: File::NULL, err: File::NULL)
+    browser = Poetry::Core::Screenshot.new.browser
+    failed = Poetry::Docs::PreviewCamera.new(jobs: jobs, browser: browser).run
+    abort "poetry_docs:previews: #{failed.size} failed - #{failed.join(", ")}" if failed.any?
+    puts "#{jobs.size} pictures: taken, or kept where the page looks the same"
+  end
+
   desc "Install the poetry agent skills into the engine's .claude/skills (the docs' own authoring copy)"
   task skill: :environment do
     monorepo_only.call("poetry_docs:skill")

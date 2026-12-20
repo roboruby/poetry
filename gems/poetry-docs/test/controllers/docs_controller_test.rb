@@ -60,7 +60,7 @@ class DocsControllerTest < ActionDispatch::IntegrationTest
   test "the landing section links open their sidebar section on arrival" do
     get root_url
 
-    sections = { Poetry::Docs::DocsCatalog.components.first.path => "Components", "/libraries/poetry" => "Libraries",
+    sections = { "/components" => "Components", "/libraries/poetry" => "Libraries",
                  "/mcp-server" => "AI Native" }
     openers = css_select(%([data-controller="sidebar-sections"][data-action="click->sidebar-sections#open"]))
     assert_equal 3, openers.size, "the header menu, the mobile sheet and the footer each carry the opener"
@@ -270,10 +270,10 @@ class DocsControllerTest < ActionDispatch::IntegrationTest
                     { count: 1, text: /Built for Rails 8 — Read the announcement/ }
   end
 
-  test "the landing nav links Components at the catalog's first page" do
+  test "the landing nav links Components at the components index" do
     get root_url
 
-    assert_select "nav[aria-label=Site] a[href=?]", Poetry::Docs::DocsCatalog.components.first.path, minimum: 1
+    assert_select "nav[aria-label=Site] a[href=?]", "/components", minimum: 1
   end
 
   test "the parked components flyout still resolves the whole catalog" do

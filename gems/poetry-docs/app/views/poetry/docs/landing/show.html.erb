@@ -14,7 +14,7 @@
         the sidebar-sections controller records the section as open
         before the browser follows the link, so it is open on arrival
         even for a visitor who once collapsed it. %>
-    <% site_links = [ [ "Docs", introduction_path, nil ], [ "Components", Poetry::Docs::DocsCatalog.components.first.path, "Components" ],
+    <% site_links = [ [ "Docs", introduction_path, nil ], [ "Components", components_index_path, "Components" ],
                       [ "Libraries", library_path("poetry"), "Libraries" ], [ "AI", mcp_path, "AI Native" ] ] %>
     <% site_links << [ "Community", community_path, "Community" ] if Poetry::Docs.config.community_section? %>
     <% opener = sidebar_opener(site_links.filter_map { |_, href, section| [ href, section ] if section }.to_h) %>

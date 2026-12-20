@@ -705,7 +705,13 @@ Removing it: delete the installed views and the helper, revert the stylesheet, i
           # this index still leaves with the doctrine.
           out << Poetry::Core::LlmsText::USAGE_RULES_SECTION.chomp
           DocsCatalog.listing.each do |title, entries|
-            out << "## #{title}\n\n" + entries.map { |e| [ "- [#{e.title}](#{e.path})", e.description.presence ].compact.join(": ") }.join("\n")
+            lines = entries.map { |e| [ "- [#{e.title}](#{e.path})", e.description.presence ].compact.join(": ") }
+            # A gallery section opens with its index, the page of cards.
+            if Gallery::SECTIONS.include?(section = title.downcase)
+              lines.unshift("- [All #{Gallery.noun(section)}](/#{section}): the index, a card for each with a " \
+                            "picture of its first example")
+            end
+            out << "## #{title}\n\n#{lines.join("\n")}"
           end
           out << <<~MD
             ## Machine-readable resources

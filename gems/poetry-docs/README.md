@@ -65,6 +65,7 @@ bin/dev                       # the dummy host on http://localhost:4110
 bundle exec rake              # tests, RuboCop, the stylesheet freshness gate
 bundle exec rake poetry_docs:css      # after a change that affects scanned classes
 bundle exec rake poetry_docs:refresh  # skills, API reference, search index, stylesheet
+bundle exec rake poetry_docs:previews # the gallery indexes' pictures (Chrome, ImageMagick)
 ```
 
 One bundle, one family: the Gemfile takes the Poetry gems from the tree by

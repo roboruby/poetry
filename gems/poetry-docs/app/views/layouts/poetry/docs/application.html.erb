@@ -51,6 +51,8 @@
               ["API", :braces, "/api/", Poetry::Docs::DocsCatalog.apis]].each do |title, icon, prefix, entries| %>
             <%= poetry_sidebar_group(class: "py-1") do %>
               <% section_active = prefix ? request.path.start_with?(prefix) : entries.any? { |e| e.path == request.path } %>
+              <%# A gallery section opens with its index, the page of cards. %>
+              <% gallery = title.downcase if Poetry::Docs::Gallery::SECTIONS.include?(title.downcase) %>
               <% section_open = sidebar_section_states.key?(title) ? sidebar_section_states[title] == true : section_active %>
               <div class="hidden group-data-[collapsible=icon]:block">
                 <%= poetry_hover_card(side: :right, align: :start, side_offset: 8, open_delay: 150,
@@ -64,6 +66,12 @@
                   <% end %>
                   <div class="px-2 py-1.5 text-xs font-medium text-muted-foreground"><%= title %></div>
                   <nav class="flex flex-col gap-0.5" aria-label="<%= title %>">
+                    <% if gallery %>
+                      <%= link_to "All #{Poetry::Docs::Gallery.noun(gallery)}", "/#{gallery}",
+                                  class: "rounded-md px-2 py-1.5 text-sm transition-colors " \
+                                         "hover:bg-accent hover:text-accent-foreground " \
+                                         "#{"bg-accent text-accent-foreground" if current_page?("/#{gallery}")}" %>
+                    <% end %>
                     <% entries.each do |entry| %>
                       <%= link_to entry.title, entry.path,
                                   class: "rounded-md px-2 py-1.5 text-sm transition-colors " \
@@ -93,6 +101,13 @@
                       active; the disclosure state above stays outside the cache. %>
                   <% cache [ "docs", "sidebar-items", Poetry::Ui::VERSION, title, request.path ] do %>
                   <%= poetry_sidebar_menu do %>
+                    <% if gallery %>
+                      <%= poetry_sidebar_menu_item do %>
+                        <%= poetry_sidebar_menu_button(href: "/#{gallery}", active: current_page?("/#{gallery}")) do %>
+                          <span>All <%= Poetry::Docs::Gallery.noun(gallery) %></span>
+                        <% end %>
+                      <% end %>
+                    <% end %>
                     <% entries.each do |entry| %>
                       <%= poetry_sidebar_menu_item do %>
                         <%= poetry_sidebar_menu_button(href: entry.path, active: current_page?(entry.path)) do %>
