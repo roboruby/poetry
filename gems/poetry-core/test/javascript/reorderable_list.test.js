@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { Application } from "@hotwired/stimulus"
 import { registerPoetryControllers } from "@poetry/controllers"
 import { hasScope } from "@poetry/controllers/helpers/scope"
@@ -48,6 +48,9 @@ const markup = (rows = [["a", "Alpha"], ["b", "Bravo"], ["c", "Charlie"]], id = 
 
 const order = (id = "slides") => [...el(`list-${id}`).children].map((child) => child.dataset.key)
 const polite = () => document.querySelector("[aria-live=polite]")?.textContent ?? ""
+// An announcement lands after the live region's warmup and a frame, which a
+// loaded machine stretches past any fixed wait: wait for the words instead.
+const announced = (text) => vi.waitFor(() => expect(polite()).toContain(text), { timeout: 2000 })
 
 // jsdom has no layout: each row's place is its index in its list, HEIGHT
 // pixels apart, the list starting at TOP.
@@ -85,6 +88,18 @@ async function mount(html = markup()) {
   application = Application.start()
   registerPoetryControllers(application)
   await wait()
+}
+
+// Takes the page away the way a visit does, while the application still
+// runs, so every controller disconnects (its listeners and the busy timer
+// go with it), and only then stops the application. application.stop()
+// alone stops watching the page but disconnects nothing: the controllers
+// lived on, and a busy timer from an earlier test settled a later test's
+// move SETTLE_WAIT later, once a loaded machine had made the file that long.
+async function unmount() {
+  document.body.innerHTML = ""
+  await wait()
+  application?.stop()
 }
 
 // Turbo's place: a submit that reaches the document is recorded and not
@@ -125,11 +140,10 @@ describe("poetry--core--reorderable-list", () => {
     document.addEventListener("submit", turbo)
   })
 
-  afterEach(() => {
+  afterEach(async () => {
     document.removeEventListener("submit", turbo)
-    application?.stop()
+    await unmount()
     window.matchMedia = keep
-    document.body.innerHTML = ""
   })
 
   it("moves the rows a held row passes, and sends it after the row above", async () => {
@@ -229,7 +243,7 @@ describe("poetry--core--reorderable-list", () => {
     document.dispatchEvent(new Event("turbo:morph"))
     await wait(250)
 
-    expect(polite()).toContain("Alpha moved after Bravo.")
+    await announced("Alpha moved after Bravo.")
     expect(el("slides").hasAttribute("aria-busy")).toBe(false)
   })
 
@@ -243,7 +257,7 @@ describe("poetry--core--reorderable-list", () => {
     el("list-slides").prepend(el("reorderable-list-item-b"))
     document.dispatchEvent(new Event("turbo:render"))
     await wait(250)
-    expect(polite()).toContain("Bravo moved to the top.")
+    await announced("Bravo moved to the top.")
 
     el("top-c").click()
     submitEnd("form-c", { success: true, fetchResponse: { redirected: false, contentType: "text/vnd.turbo-stream.html; charset=utf-8" } })
@@ -252,7 +266,7 @@ describe("poetry--core--reorderable-list", () => {
     expect(el("slides").getAttribute("aria-busy"), "still waiting until the stream is drawn").toBe("true")
     await drawStream("update", () => el("list-slides").prepend(el("reorderable-list-item-c")))
     await wait(250)
-    expect(polite()).toContain("Charlie moved to the top.")
+    await announced("Charlie moved to the top.")
     expect(el("slides").hasAttribute("aria-busy")).toBe(false)
   })
 
@@ -270,8 +284,8 @@ describe("poetry--core--reorderable-list", () => {
 
     document.dispatchEvent(new Event("turbo:render"))
     await wait(250)
+    await announced("Alpha could not be moved.")
     expect(el("status-slides").textContent).toBe("Alpha could not be moved.")
-    expect(polite()).toContain("Alpha could not be moved.")
     expect(el("slides").hasAttribute("aria-busy")).toBe(false)
   })
 
@@ -288,7 +302,7 @@ describe("poetry--core--reorderable-list", () => {
     document.dispatchEvent(new Event("turbo:morph"))
     await wait(250)
 
-    expect(polite()).toContain("Alpha was not moved.")
+    await announced("Alpha was not moved.")
   })
 
   it("settles a move when the server's answer is a new list with the same rows", async () => {
@@ -305,7 +319,7 @@ describe("poetry--core--reorderable-list", () => {
     lay()
     await wait(250)
 
-    expect(polite()).toContain("Alpha moved after Zulu.")
+    await announced("Alpha moved after Zulu.")
     expect(el("slides").hasAttribute("aria-busy")).toBe(false)
   })
 
@@ -318,7 +332,7 @@ describe("poetry--core--reorderable-list", () => {
     document.dispatchEvent(new Event("turbo:morph"))
     await wait(250)
 
-    expect(polite()).toContain("Alpha moved after Zulu.")
+    await announced("Alpha moved after Zulu.")
   })
 
   it("leaves a nested list's rows and forms to that list", async () => {
@@ -425,7 +439,7 @@ describe("poetry--core--reorderable-list", () => {
     await mount()
 
     el("top-b").click()
-    application.stop()
+    await unmount() // the page is left mid-request
     await mount()
     await wait(250)
 
@@ -445,7 +459,7 @@ describe("poetry--core--reorderable-list", () => {
     el("list-slides").prepend(el("reorderable-list-item-b"))
     document.dispatchEvent(new Event("turbo:render"))
     await wait(250)
-    expect(polite()).toContain("Bravo moved to the top.")
+    await announced("Bravo moved to the top.")
   })
 
   it("does not settle a move still out when another render lands", async () => {
@@ -461,7 +475,7 @@ describe("poetry--core--reorderable-list", () => {
     el("list-slides").prepend(el("reorderable-list-item-b"))
     document.dispatchEvent(new Event("turbo:morph"))
     await wait(250)
-    expect(polite()).toContain("Bravo moved to the top.")
+    await announced("Bravo moved to the top.")
   })
 
   it("leaves nothing behind when it disconnects", async () => {

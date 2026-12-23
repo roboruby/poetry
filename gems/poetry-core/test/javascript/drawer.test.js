@@ -446,9 +446,12 @@ describe("poetry--core--drawer snap points", () => {
     await mountSnap([0.25, 0.5, 1])
 
     key("ArrowUp")
-    await new Promise((resolve) => setTimeout(resolve, 200))
 
-    expect(document.querySelector("[aria-live=polite]")?.textContent).toContain("Height 2 of 3")
+    // the words land after the live region's warmup and a frame, which a
+    // loaded machine stretches past a fixed wait: wait for them instead
+    await vi.waitFor(() => {
+      expect(document.querySelector("[aria-live=polite]")?.textContent).toContain("Height 2 of 3")
+    }, { timeout: 2000 })
   })
 
   it("raises the sheet when a control below the window takes focus, and leaves it for one in view", async () => {
