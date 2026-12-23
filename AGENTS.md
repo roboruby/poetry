@@ -93,9 +93,11 @@ tests and gates; read the gem's file before working in it.
 - Heavy jobs share the machine through one pool of slots, a slot for each
   processor (`HEAVY_SLOTS=<n>` names another count, `HEAVY_SLOTS=off`
   switches the pool off). `bin/gate` holds slots for each unit it runs,
-  `bin/mutation` for the workers of a run given no `--jobs` (it waits
-  until half of them are free and tells mutineer the count it holds; a run
-  given `-- --jobs N` takes none), and
+  `bin/mutation` for the workers of a run given no `--jobs` (it asks for a
+  slot a worker but never for the last quarter of the pool, so a gate
+  started beside a long run finds slots free; it waits until half of what
+  it asks for is free and tells mutineer the count it holds; a run given
+  `-- --jobs N` takes none), and
   `bin/heavy [--want N] [--at-least N] -- <command>` runs any other
   command holding them, with `{slots}` in the command replaced by the
   count it was granted: `bin/heavy --want 4 -- bin/rails test` for a suite

@@ -37,12 +37,20 @@ class MutationWorkersTest < Minitest::Test
 
   def test_a_run_takes_what_the_other_jobs_left_and_says_so
     in_machine_pool(4) do |pool|
-      hold_elsewhere(pool, want: 1)
+      hold_elsewhere(pool, want: 2)
       jobs = nil
       said = capture_io { jobs = Workers.hold(request, processors: 4) { |flags, _env| flags } }.last
 
-      assert_equal %w[--jobs 3], jobs
-      assert_equal "[poetry] 3 jobs: the slots free in the machine's pool\n", said
+      assert_equal %w[--jobs 2], jobs
+      assert_equal "[poetry] 2 jobs: the slots free in the machine's pool\n", said
+    end
+  end
+
+  # A run can last an hour: a gate started beside one finds slots free.
+  def test_a_run_leaves_a_quarter_of_the_pool_to_the_other_jobs
+    in_machine_pool(8) do |pool|
+      assert_equal [%w[--jobs 6], 6], Workers.hold(request, processors: 8) { |jobs, _env| [jobs, pool.holders.size] }
+      assert_equal([1, 2, 3, 3, 12], [1, 2, 3, 4, 16].map { |size| Workers.asked(99, size) })
     end
   end
 
@@ -54,7 +62,7 @@ class MutationWorkersTest < Minitest::Test
       assert_nil run.join(0.5), "one slot is free, and it waits for two"
       release(holder)
 
-      assert_equal %w[--jobs 4], Timeout.timeout(10) { run.value }
+      assert_equal %w[--jobs 3], Timeout.timeout(10) { run.value }
     end
   end
 
