@@ -118,6 +118,20 @@ module Poetry
       assert_no_file "test/poetry_check_test.rb"
     end
 
+    # A container build or a CI job says where gems go through BUNDLE_* variables. The bundle step
+    # has to install herb there too, or the app's next command cannot find it.
+    def test_the_bundle_step_keeps_the_bundler_settings_of_the_shell_it_was_started_from
+      generator = Poetry::InstallGenerator.new([], {}, destination_root: destination_root)
+      seen = nil
+      generator.define_singleton_method(:run) { |*| seen = ENV.to_h.slice("BUNDLE_PATH", "BUNDLE_WITHOUT") }
+
+      with_shell_env("BUNDLE_PATH" => "vendor/bundle", "BUNDLE_WITHOUT" => "production") do
+        generator.send(:bundle_install)
+      end
+
+      assert_equal({ "BUNDLE_PATH" => "vendor/bundle", "BUNDLE_WITHOUT" => "production" }, seen)
+    end
+
     def test_skip_ci_leaves_tests_ci_and_the_test_group_alone_and_is_remembered
       FileUtils.mkdir_p(File.join(destination_root, "config"))
       File.write(File.join(destination_root, "config/ci.rb"), CI_FILE)
@@ -834,6 +848,15 @@ module Poetry
     # for the loaded one for the length of the block, with herb among its
     # runtime dependencies (8.2 on) or without it (before). The suite runs
     # on both, so no test here reads the Rails it happens to be loaded on.
+    # The shell the install was started from, with these variables set in it.
+    def with_shell_env(extra)
+      original = Bundler.method(:original_env)
+      Bundler.define_singleton_method(:original_env) { original.call.merge(extra) }
+      yield
+    ensure
+      Bundler.define_singleton_method(:original_env, original)
+    end
+
     def with_action_view(herb:)
       real = Gem.loaded_specs.fetch("actionview")
       Gem.loaded_specs["actionview"] = Gem::Specification.new do |spec|

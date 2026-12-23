@@ -571,8 +571,18 @@ module Poetry
       if options[:skip_bundle]
         say_status :note, "run `bundle install` to fetch herb before `bin/rails poetry:check`", :cyan
       else
-        in_root { Bundler.with_unbundled_env { run "bundle install" } }
+        bundle_install
       end
+    end
+
+    # Runs `bundle install` in the environment the person's shell had before
+    # this process loaded Bundler. What they set for Bundler by variable
+    # stays (BUNDLE_PATH, as a dev container or a CI job sets it), so herb
+    # lands where the rest of the app's gems are; only what this process's
+    # Bundler added is taken back out.
+    # @api private
+    def bundle_install
+      in_root { Bundler.with_original_env { run "bundle install" } }
     end
 
     # The llms.txt / llms-full.txt agent docs are engine routes - without
