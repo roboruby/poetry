@@ -422,11 +422,13 @@ describe("poetry--core--hover-card", () => {
       await mount({ open: true })
 
       // (the deferral itself is a rAF, whose timer a loaded machine runs
-      // late, so the test waits for the OUTCOME, the pin, not a fixed time)
+      // late, so the test waits for the OUTCOME, the pin, not a fixed time;
+      // up to 5 s, since under the whole suite's parallel load the frame
+      // came after waitFor's default 1 s)
       await vi.waitFor(() => {
         expect(el("hc-content").parentNode).toBe(document.body)
         expect(el("root").getAttribute("data-poetry--core--popper-strategy-value")).toBe("absolute")
-      })
+      }, { timeout: 5000 })
     })
 
     it("disconnecting an open card never strands content at body (drop-never-strand)", async () => {
