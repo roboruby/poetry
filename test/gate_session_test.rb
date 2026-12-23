@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "test_helper"
+require "json"
 require_relative "support/gate_runs"
 
 # A whole run of the gate (session.rb) over a small family: what it runs
@@ -42,6 +43,26 @@ class GateSessionTest < Minitest::Test
       assert_match(/\Aran now: poetry-docs exit 0 \(\d+ s\)\z/, closing.first)
       assert_equal ["passed earlier: none", "not reached: poetry-core, poetry-ui"], closing[1, 2]
       assert_equal "gate: passed (1 ran now, 0 passed earlier)", closing.last
+    end
+  end
+
+  def test_the_closing_lines_name_what_ran_in_the_plan_s_order_whichever_started_first
+    in_gated_tree do |root|
+      write(@beside, "store/seconds.json", JSON.generate("poetry-core" => 5, "poetry-ui" => 50))
+      closing = gate(root, "poetry-core", "poetry-ui", "--jobs", "1").last.lines(chomp: true).last(4)
+
+      assert_equal ["bundle poetry-ui", "bundle poetry-core"], ran
+      assert_match(/\Aran now: poetry-core exit 0 \(\d+ s\), poetry-ui exit 0 \(\d+ s\)\z/, closing.first)
+    end
+  end
+
+  def test_many_units_not_reached_are_counted_and_the_plan_names_them
+    in_gated_tree do |root|
+      write(root, "lib/poetry.rb", "module Poetry; VERSION = 1; end\n")
+      said = gate(root, "--since", "HEAD").last
+
+      assert_includes said, "not reached: 4 of 5 units (--plan names them)\n"
+      assert_includes said, "gate: passed (1 ran now, 0 passed earlier)"
     end
   end
 

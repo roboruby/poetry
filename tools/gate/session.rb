@@ -9,6 +9,8 @@ module Gate
   class Session
     # What a unit's line says when its files moved under it.
     MOVED = "not remembered: its files changed while it ran"
+    # The most units the closing lines name as not reached. More are counted: `--plan` names each.
+    FEW = 3
 
     # @param root [String] the checkout
     # @param options [Options]
@@ -81,11 +83,12 @@ module Gate
     # @return [Boolean] whether a pass of the unit is remembered: not while it reads a checkout outside the tree
     def kept?(unit) = unit.outside.nil? || ENV[unit.outside].to_s.empty?
 
+    # @return [Array<Result>] what each unit did, in the plan's order
     def run(plan)
-      units = slowest_first(plan.to_run.map(&:unit))
+      units = plan.to_run.map(&:unit)
       @out.puts "running #{units.size}, #{@options.jobs} at a time; logs in #{logs}"
       runner = Run.new(root: @root, logs: logs, jobs: @options.jobs, out: @out)
-      runner.call(units) { |result| remember(result) if result.passed? }
+      runner.call(slowest_first(units)) { |result| remember(result) }.sort_by { |result| units.index(result.unit) }
     end
 
     # @return [Array<Unit>] the units by how long each last took, the ones never timed first
@@ -104,6 +107,7 @@ module Gate
     # @return [String, nil] why the pass is not remembered, when it is not
     def remember(result)
       unit = result.unit
+      return unless result.passed?
       return "not remembered: it reads #{unit.outside}" unless kept?(unit)
 
       after = Content.read(@root).digests(@family)
@@ -123,7 +127,14 @@ module Gate
     def closing(plan, results)
       earlier = plan.passed.map { |entry| "#{entry.unit.name} (#{Plan.earlier(entry.pass)})" }
       [listed("ran now", results.map { |result| ran(result) }), listed("passed earlier", earlier),
-       listed("not reached", plan.unreached.map { |entry| entry.unit.name }), verdict(plan, results)]
+       unreached(plan), verdict(plan, results)]
+    end
+
+    def unreached(plan)
+      names = plan.unreached.map { |entry| entry.unit.name }
+      return listed("not reached", names) if names.size <= FEW
+
+      "not reached: #{names.size} of #{plan.entries.size} units (--plan names them)"
     end
 
     def ran(result) = "#{result.unit.name} exit #{result.status} (#{result.seconds} s)"

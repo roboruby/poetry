@@ -84,11 +84,12 @@ tests and gates; read the gem's file before working in it.
   exits 0 only when every unit reached passed. It installs nothing: a
   unit's bundle and packages are installed first, as for `bundle exec
   rake`. A new gem needs no entry. A gem whose chain forks workers, starts
-  Node or drives a browser says so in `tools/gate/units.rb`, and one whose
-  chain reads a file outside its own folder and its bundle says so in
-  `tools/gate/family.rb`; `test/gate_units_test.rb` and
-  `test/gate_family_test.rb` hold both tables to the tree. The gate's own
-  decisions are tested in `test/gate_*_test.rb`.
+  Node, drives a browser or reads a folder outside the tree says so in
+  `tools/gate/units.rb`, and one whose chain reads a file outside its own
+  folder and its bundle says so in `tools/gate/family.rb`;
+  `test/gate_units_test.rb` and `test/gate_family_test.rb` hold both
+  tables to the tree. The gate's own decisions are tested in
+  `test/gate_*_test.rb`.
 - Heavy jobs share the machine through one pool of slots, a slot for each
   processor (`HEAVY_SLOTS=<n>` names another count, `HEAVY_SLOTS=off`
   switches the pool off). `bin/gate` holds slots for each unit it runs,
