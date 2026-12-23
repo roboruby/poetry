@@ -49,6 +49,10 @@ class PoetryTesterProofs
                              "header's mixed state",
     data_table_follows_sort_and_filter: "data table reads the sorted column, follows a heading's link and " \
                                         "submits the filter",
+    reorderable_list_moves_by_button_and_keyboard: "reorderable list moves a row by button and by keyboard, " \
+                                                   "keeps focus, and the order on the page is the server's",
+    reorderable_list_drags_and_refuses: "reorderable list drags a row by its grip, and puts back a move the " \
+                                        "server refuses, saying so",
     registration_guard_passes: "registration guard finds every poetry controller registered",
     registration_guard_names_the_stray: "registration guard names an unregistered poetry controller"
   }.freeze
@@ -637,6 +641,51 @@ class PoetryTesterProofs
 
   # The tree: a closed parent hides its rows, opens from the keyboard and
   # closes from its toggle.
+  # The gate keeps the order and answers a move with 204, so the list asks
+  # for a refresh and the morph brings the server's order back.
+  def reorderable_list_moves_by_button_and_keyboard
+    visit("/rgate/reset")
+    slides = Poetry::Ui::Testing::ReorderableList.new("#slides", session: @session)
+
+    raise "rows #{slides.labels.inspect}" unless slides.labels == %w[Intro Pricing Demo Thanks Pinned]
+    raise "keys #{slides.row_keys.inspect}" unless slides.row_keys == %w[intro pricing demo thanks pinned]
+    raise "Intro can #{slides.moves("Intro").inspect}" unless slides.moves("Intro") == %i[down bottom]
+
+    slides.move("Demo", :up)
+    raise "after Demo up: #{slides.labels.inspect}" unless slides.labels == %w[Intro Demo Pricing Thanks Pinned]
+    raise "said #{slides.announced.inspect}" unless slides.announced.include?("Demo moved before Pricing.")
+
+    slides.move("Intro", :down, via: :keyboard)
+    order = %w[Demo Intro Pricing Thanks Pinned]
+    raise "after Intro down: #{slides.labels.inspect}" unless slides.labels == order
+
+    focused = @session.evaluate_script("document.activeElement?.getAttribute('aria-label')")
+    raise "focus is on #{focused.inspect}" unless focused == "Move Intro down"
+
+    visit("/rgate")
+    raise "the server kept #{slides.labels.inspect}" unless slides.labels == order
+  end
+
+  # A drag by the grip sends one move; the gate refuses to move "Pinned".
+  def reorderable_list_drags_and_refuses
+    visit("/rgate/reset")
+    slides = Poetry::Ui::Testing::ReorderableList.new("#slides", session: @session)
+
+    slides.drag("Thanks", before: "Intro")
+    raise "after the drag up: #{slides.labels.inspect}" unless slides.labels == %w[Thanks Intro Pricing Demo Pinned]
+
+    slides.drag("Intro", after: "Demo")
+    order = %w[Thanks Pricing Demo Intro Pinned]
+    raise "after the drag down: #{slides.labels.inspect}" unless slides.labels == order
+
+    slides.move("Pinned", :top)
+    raise "a refused move moved: #{slides.labels.inspect}" unless slides.labels == order
+    raise "status #{slides.status.inspect}" unless slides.status.start_with?("Pinned could not be moved.")
+
+    visit("/rgate")
+    raise "the server kept #{slides.labels.inspect}" unless slides.labels == order
+  end
+
   def tree_opens_and_closes_a_parent
     visit("/previews/poetry/ui/tree/default")
     tree = Poetry::Ui::Testing::Tree.new(root_for("tree"), session: @session)

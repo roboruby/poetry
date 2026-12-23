@@ -224,6 +224,29 @@ module Poetry
         ERB
       end
 
+      # A system test that moves rows through the Reorderable List's tester.
+      def reorderable_list_tester
+        <<~RUBY.strip
+          # test/system/slides_test.rb
+          require "poetry/ui/testing"
+
+          class SlidesTest < ApplicationSystemTestCase
+            include Poetry::Ui::Testing
+
+            test "putting the slides in order" do
+              visit carousel_path(carousels(:launch))
+              slides = poetry_reorderable_list("#slides")
+
+              slides.move("Pricing", :up, via: :keyboard)
+              slides.drag("Thanks", before: "Intro")
+
+              assert_equal ["Thanks", "Intro", "Pricing", "Demo"], slides.labels
+              assert_equal %w[Thanks Intro Pricing Demo], carousels(:launch).slides.reload.map(&:title)
+            end
+          end
+        RUBY
+      end
+
       # One page of a longer Reorderable List.
       def reorderable_list_paged
         <<~ERB.strip

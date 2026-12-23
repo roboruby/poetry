@@ -1,0 +1,10 @@
+<%# The reorderable list gate (ReorderableListGateController): the order on
+    this page is the one the server keeps. %>
+<main class="p-8">
+  <%= poetry_reorderable_list(label: "Slides", id: "slides", class: "w-96") do |list| %>
+    <% @order.each do |key| %>
+      <% label = ReorderableListGateController::ROWS.fetch(key) %>
+      <% list.with_item(key: key, url: "/rgate/#{key}", label: label) { label } %>
+    <% end %>
+  <% end %>
+</main>

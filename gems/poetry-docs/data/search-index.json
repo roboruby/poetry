@@ -5766,6 +5766,12 @@
     "path": "/components/reorderable-list#a-page-of-a-longer-list"
   },
   {
+    "title": "Testing it",
+    "page": "Reorderable List",
+    "section": "components",
+    "path": "/components/reorderable-list#testing-it"
+  },
+  {
     "title": "Without JavaScript",
     "page": "Reorderable List",
     "section": "components",

@@ -25244,7 +25244,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/testing.rb",
-          "line": 194
+          "line": 205
         },
         {
           "name": "poetry_accordion",
@@ -25278,7 +25278,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/testing.rb",
-          "line": 150
+          "line": 151
         },
         {
           "name": "poetry_checkbox",
@@ -25312,7 +25312,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/testing.rb",
-          "line": 99
+          "line": 100
         },
         {
           "name": "poetry_combobox",
@@ -25346,7 +25346,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/testing.rb",
-          "line": 67
+          "line": 68
         },
         {
           "name": "poetry_composer",
@@ -25380,7 +25380,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/testing.rb",
-          "line": 109
+          "line": 110
         },
         {
           "name": "poetry_data_table",
@@ -25414,7 +25414,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/testing.rb",
-          "line": 160
+          "line": 161
         },
         {
           "name": "poetry_dialog",
@@ -25448,7 +25448,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/testing.rb",
-          "line": 88
+          "line": 89
         },
         {
           "name": "poetry_dropdown_menu",
@@ -25482,7 +25482,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/testing.rb",
-          "line": 77
+          "line": 78
         },
         {
           "name": "poetry_radio_group",
@@ -25516,7 +25516,41 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/testing.rb",
-          "line": 120
+          "line": 121
+        },
+        {
+          "name": "poetry_reorderable_list",
+          "scope": "instance",
+          "group": null,
+          "signature": "poetry_reorderable_list(root, session: nil)",
+          "docstring": "A ReorderableList tester rooted at the component.",
+          "params": [
+            {
+              "name": "root",
+              "types": [
+                "String",
+                "Capybara::Node::Element"
+              ],
+              "text": "the component root"
+            },
+            {
+              "name": "session",
+              "types": [
+                "Capybara::Session",
+                "nil"
+              ],
+              "text": "defaults to the test's\n`page` (or Capybara.current_session)"
+            }
+          ],
+          "return": {
+            "types": [
+              "ReorderableList"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/ui/testing.rb",
+          "line": 171
         },
         {
           "name": "poetry_select",
@@ -25550,7 +25584,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/testing.rb",
-          "line": 57
+          "line": 58
         },
         {
           "name": "poetry_tabs",
@@ -25584,7 +25618,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/testing.rb",
-          "line": 130
+          "line": 131
         },
         {
           "name": "poetry_tree",
@@ -25618,7 +25652,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/testing.rb",
-          "line": 140
+          "line": 141
         },
         {
           "name": "poetry_unregistered_controllers",
@@ -25651,7 +25685,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/testing.rb",
-          "line": 178
+          "line": 189
         }
       ],
       "constants": []
@@ -27260,6 +27294,218 @@
       "file": "lib/poetry/ui/testing/registration.rb",
       "methods": [],
       "constants": []
+    },
+    {
+      "path": "Poetry::Ui::Testing::ReorderableList",
+      "type": "class",
+      "superclass": "Poetry::Ui::Testing::Tester",
+      "docstring": "The ReorderableList interaction contract: each row has four move\nbuttons (to the top, up, down, to the bottom) that send a move to the\nserver, and a grip a pointer drags it by. While a move waits for its\nanswer the list is busy; when the server's order is back the rows on\nthe page are that order, a refused move says so on the status line,\nand the move is announced. Every action here returns once the list\nis no longer busy, so the order read next is the server's. A row is\nnamed by its label or its key.",
+      "examples": [
+        {
+          "title": "Moving a row from the keyboard, then by dragging",
+          "text": "slides = poetry_reorderable_list(\"#slides\")\nslides.move(\"Pricing\", :up, via: :keyboard)\nassert_equal [\"Pricing\", \"Intro\", \"Demo\"], slides.labels\nslides.drag(\"Demo\", before: \"Pricing\")\nassert_equal [\"Demo\", \"Pricing\", \"Intro\"], slides.labels"
+        }
+      ],
+      "file": "lib/poetry/ui/testing/reorderable_list.rb",
+      "methods": [
+        {
+          "name": "announced",
+          "scope": "instance",
+          "group": null,
+          "signature": "announced",
+          "docstring": "What the page announced to assistive technology, waiting a moment\nfor the last move's announcement to land: it is written a little after the\nlist stops being busy (a region a morph took out is made again\nand warms up first). Empty when nothing is announced.",
+          "params": [],
+          "return": {
+            "types": [
+              "String"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/ui/testing/reorderable_list.rb",
+          "line": 68
+        },
+        {
+          "name": "busy?",
+          "scope": "instance",
+          "group": null,
+          "signature": "busy?",
+          "docstring": "Whether a move is waiting for the server's answer.",
+          "params": [],
+          "return": {
+            "types": [
+              "Boolean"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/ui/testing/reorderable_list.rb",
+          "line": 51
+        },
+        {
+          "name": "drag",
+          "scope": "instance",
+          "group": null,
+          "signature": "drag(row, before: nil, after: nil)",
+          "docstring": "Drags a row by its grip to just before or just after another row\nwith a real pointer, then waits for the server's order.",
+          "params": [
+            {
+              "name": "row",
+              "types": [
+                "String"
+              ],
+              "text": "the row's label or key"
+            },
+            {
+              "name": "before",
+              "types": [
+                "String",
+                "nil"
+              ],
+              "text": "the row it should land above"
+            },
+            {
+              "name": "after",
+              "types": [
+                "String",
+                "nil"
+              ],
+              "text": "the row it should land below"
+            }
+          ],
+          "return": {
+            "types": [
+              "ReorderableList"
+            ],
+            "text": "self"
+          },
+          "examples": [],
+          "file": "lib/poetry/ui/testing/reorderable_list.rb",
+          "line": 113
+        },
+        {
+          "name": "labels",
+          "scope": "instance",
+          "group": null,
+          "signature": "labels",
+          "docstring": "Every row's label, in order.",
+          "params": [],
+          "return": {
+            "types": [
+              "Array<String>"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/ui/testing/reorderable_list.rb",
+          "line": 28
+        },
+        {
+          "name": "move",
+          "scope": "instance",
+          "group": null,
+          "signature": "move(row, move, via: :mouse)",
+          "docstring": "Moves a row with one of its buttons, then waits for the server's\norder. via: :keyboard focuses the button and presses Enter;\n:mouse presses it.",
+          "params": [
+            {
+              "name": "row",
+              "types": [
+                "String"
+              ],
+              "text": "the row's label or key"
+            },
+            {
+              "name": "move",
+              "types": [
+                "Symbol"
+              ],
+              "text": ":top, :up, :down or :bottom"
+            },
+            {
+              "name": "via",
+              "types": [
+                "Symbol"
+              ],
+              "text": ":mouse or :keyboard"
+            }
+          ],
+          "return": {
+            "types": [
+              "ReorderableList"
+            ],
+            "text": "self"
+          },
+          "examples": [],
+          "file": "lib/poetry/ui/testing/reorderable_list.rb",
+          "line": 86
+        },
+        {
+          "name": "moves",
+          "scope": "instance",
+          "group": null,
+          "signature": "moves(row)",
+          "docstring": "The moves a row's buttons can make now (the first row has no Up).",
+          "params": [
+            {
+              "name": "row",
+              "types": [
+                "String"
+              ],
+              "text": "the row's label or key"
+            }
+          ],
+          "return": {
+            "types": [
+              "Array<Symbol>"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/ui/testing/reorderable_list.rb",
+          "line": 44
+        },
+        {
+          "name": "row_keys",
+          "scope": "instance",
+          "group": null,
+          "signature": "row_keys",
+          "docstring": "Every row's key (the id a move names), in order. Named apart from\nthe base's keys, which types on the keyboard.",
+          "params": [],
+          "return": {
+            "types": [
+              "Array<String>"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/ui/testing/reorderable_list.rb",
+          "line": 36
+        },
+        {
+          "name": "status",
+          "scope": "instance",
+          "group": null,
+          "signature": "status",
+          "docstring": "The status line's text: what a refused move says, empty otherwise.",
+          "params": [],
+          "return": {
+            "types": [
+              "String"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/ui/testing/reorderable_list.rb",
+          "line": 58
+        }
+      ],
+      "constants": [
+        {
+          "name": "MOVES",
+          "value": "%i[top up down bottom].freeze",
+          "docstring": "The four moves a row's buttons make."
+        }
+      ]
     },
     {
       "path": "Poetry::Ui::Testing::Select",

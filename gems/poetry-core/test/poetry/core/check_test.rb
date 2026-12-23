@@ -2020,6 +2020,52 @@ module Poetry
         assert_includes rules(%(<div onclick="<%= handler %>">x</div>)), "fake-button"
       end
 
+      # --- rows reordered only by dragging ---
+
+      def test_rows_reordered_only_by_dragging_are_flagged
+        sortable = first(%(<ul data-controller="list sortable"><li><span>::</span> One</li></ul>), "drag-only-reorder")
+        draggable = first(%(<ol>\n<li draggable="true">One</li><li draggable="true">Two</li></ol>), "drag-only-reorder")
+        attribute = first(%(<tbody data-sortable-url="/rows"><tr><td>One</td></tr></tbody>), "drag-only-reorder")
+
+        assert_equal :warning, sortable.severity
+        assert_includes sortable.message, %(data-controller="sortable")
+        assert_includes sortable.message, "WCAG 2.5.7"
+        assert_includes sortable.message, "poetry_reorderable_list"
+        assert_equal 2, draggable.line
+        assert_includes draggable.message, %(<li draggable="true">)
+        assert_includes attribute.message, "data-sortable"
+      end
+
+      def test_one_finding_for_a_template_however_many_rows_it_marks
+        many = %(<ul data-controller="sortable"><li draggable="true">A</li><li draggable="true">B</li></ul>)
+
+        assert_equal 1, rules(many).count("drag-only-reorder")
+      end
+
+      def test_a_button_that_moves_a_row_is_the_other_way
+        {
+          "text" => %(<button type="submit" name="position" value="first">To the top</button>),
+          "label" => %(<button aria-label="Move Intro down"><svg></svg></button>),
+          "value" => %(<input type="submit" value="Move up">),
+          "button_to" => %(<%= button_to "Move up", move_path(row) %>),
+          "poetry_button" => %(<%= poetry_button(type: :submit) { "Move down" } %>)
+        }.each do |kind, control|
+          source = %(<ul data-controller="sortable"><li>One #{control}</li></ul>)
+
+          refute_includes rules(source), "drag-only-reorder", kind
+        end
+      end
+
+      def test_poetry_reorderable_list_and_other_drags_are_left_alone
+        list = %(<%= poetry_reorderable_list(label: "Slides") { |list| } %>)
+
+        refute_includes rules(list), "drag-only-reorder"
+        card = %(<div draggable="true" class="p-4">A card to drop on a column</div>)
+
+        refute_includes rules(card), "drag-only-reorder"
+        refute_includes rules(%(<div data-controller="tabs"><button>Save</button></div>)), "drag-only-reorder"
+      end
+
       # --- output ---
 
       def test_json_output_is_structured

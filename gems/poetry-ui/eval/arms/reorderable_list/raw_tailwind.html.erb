@@ -1,0 +1,22 @@
+<%# The raw arm, a representative generation: a sortable Stimulus wrapper
+    over a list, rows moved only by dragging their handles, the new index
+    sent by the script (the tell: no keyboard, switch or other page can
+    move a row, and nothing moves without JavaScript). %>
+<div class="mx-auto max-w-md">
+  <h2 class="mb-3 text-lg font-semibold text-gray-900">Launch checklist</h2>
+  <ul data-controller="sortable" data-sortable-resource-name-value="step"
+      data-sortable-param-name-value="position" class="space-y-2">
+    <% ["Write the announcement", "Record the demo", "Update the docs", "Tell the newsletter",
+        "Tag the release"].each_with_index do |step, index| %>
+      <li data-sortable-update-url="/steps/<%= index + 1 %>"
+          class="flex items-center gap-3 rounded-lg border border-gray-200 bg-white px-3 py-2 shadow-sm">
+        <svg class="size-4 cursor-grab text-gray-400" data-sortable-handle viewBox="0 0 24 24" fill="currentColor"
+             aria-hidden="true">
+          <circle cx="9" cy="6" r="1.5"/><circle cx="15" cy="6" r="1.5"/><circle cx="9" cy="12" r="1.5"/>
+          <circle cx="15" cy="12" r="1.5"/><circle cx="9" cy="18" r="1.5"/><circle cx="15" cy="18" r="1.5"/>
+        </svg>
+        <span class="text-sm text-gray-700"><%= step %></span>
+      </li>
+    <% end %>
+  </ul>
+</div>

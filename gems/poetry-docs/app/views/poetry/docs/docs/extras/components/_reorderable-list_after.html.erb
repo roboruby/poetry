@@ -102,6 +102,20 @@
 </section>
 
 <section class="flex flex-col gap-3">
+  <h2 class="text-lg font-medium" id="testing-it">Testing it</h2>
+  <p class="max-w-2xl text-muted-foreground">
+    In a system test, move rows through the tester, which presses the buttons, types the keys or drags the
+    grip with a real pointer, and returns once the server's order is on the page:
+  </p>
+  <%= poetry_code_block(code: reorderable_list_tester, language: "ruby", label: "A system test") %>
+  <p class="max-w-2xl text-muted-foreground">
+    <code class="text-foreground">bin/poetry check</code> warns about a list a template reorders only by
+    dragging (a <code class="text-foreground">sortable</code> controller, or rows marked draggable) with no
+    button that moves a row: a keyboard, a switch and a row on another page cannot move one.
+  </p>
+</section>
+
+<section class="flex flex-col gap-3">
   <h2 class="text-lg font-medium" id="without-javascript">Without JavaScript</h2>
   <p class="max-w-2xl text-muted-foreground">
     The buttons are forms, so the list works before its script loads and where it never does. The

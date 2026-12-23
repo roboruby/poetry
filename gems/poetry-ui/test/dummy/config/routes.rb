@@ -42,6 +42,12 @@ Rails.application.routes.draw do
   get "/cgate/broken" => "composer_menu_gate#broken"
   get "/cgate/missing" => "composer_menu_gate#missing"
 
+  # The reorderable list gate (rake test:testers): moves the server keeps,
+  # under real Turbo - permanent for the same reason.
+  get "/rgate" => "reorderable_list_gate#index"
+  get "/rgate/reset" => "reorderable_list_gate#reset"
+  patch "/rgate/:id" => "reorderable_list_gate#update"
+
   get "/phost/kaminari" => "pagination_host#kaminari_page"
   get "/phost/kaminari_options" => "pagination_host#kaminari_options_page"
   get "/phost/pagy" => "pagination_host#pagy_page"

@@ -355,6 +355,11 @@
             <td>DataTable</td>
             <td><code>select(*ids, via:)</code>, <code>deselect(*ids, via:)</code>, <code>select_range(from, to)</code> (a Shift press), <code>select_all</code>, <code>deselect_all</code>, <code>selected</code>, <code>all_state</code>, <code>sort_by(heading)</code>, <code>filter(text)</code>, <code>sorted</code>, <code>headers</code>, <code>rows</code></td>
           </tr>
+          <tr>
+            <td><code>poetry_reorderable_list(root)</code></td>
+            <td>ReorderableList</td>
+            <td><code>move(row, :up, via:)</code> (<code>:top</code>, <code>:up</code>, <code>:down</code>, <code>:bottom</code>), <code>drag(row, before:)</code> or <code>after:</code> (a real pointer), <code>labels</code>, <code>row_keys</code>, <code>moves(row)</code>, <code>busy?</code>, <code>status</code>, <code>announced</code>; every move returns once the server's order is on the page</td>
+          </tr>
         </tbody>
       </table></div>
       <p>

@@ -1,0 +1,12 @@
+<%# The poetry arm: each step a row with four move buttons (forms that
+    send the move with no JavaScript) and a grip to drag it by; a move
+    names the step it goes beside, and the order shown is the server's. %>
+<section class="flex w-96 flex-col gap-3">
+  <h2 class="text-lg font-semibold">Launch checklist</h2>
+  <%= poetry_reorderable_list(label: "Launch checklist") do |list| %>
+    <% ["Write the announcement", "Record the demo", "Update the docs", "Tell the newsletter",
+        "Tag the release"].each_with_index do |step, index| %>
+      <% list.with_item(key: "step-#{index + 1}", url: "/steps/#{index + 1}", label: step) { step } %>
+    <% end %>
+  <% end %>
+</section>

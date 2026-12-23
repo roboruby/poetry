@@ -553,6 +553,13 @@ module Poetry
         # Elements with no interactive semantics of their own: a click
         # handler or role=button on one of these is a button in costume.
         INERT_TAGS = %w[div span p li tr td th section article header footer nav main aside figure img svg].freeze
+        # A Stimulus controller whose name says it reorders rows by dragging
+        # (the sortable wrappers an app writes or installs).
+        REORDER_CONTROLLER = /sortable|reorder/i
+        # Words that name a move on a button: the way a row moves without a drag.
+        MOVE_WORDS = /\b(?:move|up|down|top|bottom|earlier|later|first|last)\b/i
+        # The calls that render a button, read for a move's words.
+        BUTTON_CALLS = /\b(?:button_to|button_tag|poetry_button)\b/
         # A literal `nil` argument, distinct from "no literal to check"
         # (dynamic values return plain nil and are left alone).
         NIL_LITERAL = Object.new.tap { |sentinel| sentinel.define_singleton_method(:inspect) { "nil" } }.freeze
@@ -589,6 +596,8 @@ module Poetry
           @instances = []
           @headings = []
           @webmcp_names = {}
+          @reorder_markers = []
+          @move_controls = false
           document = Herb.parse(source)
           findings = document.errors.map do |error|
             Finding.new(rule: "parse-error", severity: :error, message: error.message,
@@ -609,9 +618,11 @@ module Poetry
             findings.concat(attribute_findings(node)) if node.is_a?(Herb::AST::HTMLAttributeNode)
             findings.concat(form_autosubmit_findings(node)) if open_tag?(node, "form")
             findings.concat(fake_button_findings(node)) if INERT_TAGS.include?(open_tag_name(node))
+            note_reorder(node)
           end
           findings.concat(missing_slot_findings)
           findings.concat(heading_findings)
+          findings.concat(drag_only_findings)
           findings.concat(transform_overlay_findings(document.value))
           findings.concat(nested_control_findings(document.value, bindings))
           findings.sort_by { |finding| [finding.line || 0, finding.rule] }
@@ -2019,6 +2030,66 @@ module Poetry
                        message: "<#{tag}> with #{tell} acts as a button without a button's focus, keyboard " \
                                 "activation, and accessible role - render a <button type=\"button\"> " \
                                 "(poetry_button) instead", line: line_of(node))]
+        end
+
+        # Notes what a template says about reordering: markup that drags rows
+        # (a controller named for it, a data-sortable attribute, rows marked
+        # draggable), and any control that moves a row without a drag (a
+        # button named for a move, or poetry_reorderable_list, whose buttons
+        # come with it).
+        def note_reorder(node)
+          kind = node.class.name.to_s
+          if kind.end_with?("HTMLOpenTagNode")
+            note_reorder_tag(node)
+          elsif kind.end_with?("HTMLElementNode") && node.respond_to?(:open_tag) && open_tag?(node.open_tag, "button")
+            @move_controls = true if element_text(node).match?(MOVE_WORDS)
+          elsif erb?(node)
+            code = node.content.value.to_s
+            @move_controls = true if code.match?(/\bpoetry_reorderable_list\b/) ||
+                                     (code.match?(BUTTON_CALLS) && code.match?(MOVE_WORDS))
+          end
+        end
+
+        # One open tag's part in the reorder rule: a drag marker, or a button
+        # whose name, label or value names a move.
+        def note_reorder_tag(node)
+          tag = open_tag_name(node)
+          attributes = node.child_nodes.compact.grep(Herb::AST::HTMLAttributeNode)
+          names = attributes.to_h { |attribute| [attribute_name(attribute)&.downcase, attribute_value(attribute).to_s] }
+          controller = names["data-controller"].to_s.split.find { |token| token.match?(REORDER_CONTROLLER) }
+          marker = if controller then %(data-controller="#{controller}")
+                   elsif names.keys.compact.any? { |name| name.start_with?("data-sortable") } then "data-sortable"
+                   elsif names["draggable"] == "true" && %w[li tr].include?(tag) then %(<#{tag} draggable="true">)
+                   end
+          @reorder_markers << [line_of(node), marker] if marker
+          return unless tag == "button" || (tag == "input" && %w[submit button].include?(names["type"].to_s.downcase))
+
+          @move_controls = true if names.values_at("aria-label", "title", "value", "name").join(" ").match?(MOVE_WORDS)
+        end
+
+        # The text inside an element, literal and in ERB.
+        def element_text(node)
+          texts = []
+          walk(node) do |child|
+            texts << child.content.to_s if child.class.name.to_s.end_with?("HTMLTextNode")
+            texts << child.content.value.to_s if erb?(child)
+          end
+          texts.join(" ")
+        end
+
+        # Rows a template reorders only by dragging: a keyboard, a switch and
+        # a row that belongs on another page cannot move one (WCAG 2.5.7).
+        # One finding, on the first marker, when nothing else moves a row.
+        def drag_only_findings
+          return [] if @reorder_markers.empty? || @move_controls
+
+          line, marker = @reorder_markers.first
+          [Finding.new(rule: "drag-only-reorder", severity: :warning,
+                       message: "rows reordered only by dragging (#{marker}): a keyboard, a switch and a row on " \
+                                "another page have no way to move one (WCAG 2.5.7) - render " \
+                                "poetry_reorderable_list, whose move buttons work with no JavaScript, or give each " \
+                                "row buttons that move it",
+                       line: line)]
         end
 
         # The lowercase tag name of an open tag, nil for any other node.

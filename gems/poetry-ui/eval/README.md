@@ -12,7 +12,7 @@ experiment that tests it. Two halves:
 
 ## Layout
 
-- `arms/<task>/{poetry,raw_tailwind}.html.erb` — 31 frozen task pairs, one per
+- `arms/<task>/{poetry,raw_tailwind}.html.erb` — 37 frozen task pairs, one per
   component family. Raw arms are FROZEN representative generations, realistic
   and never strawmen, authored WITH the typical failure modes (the A/B tell).
 - `captures/<task>/<arm>.png` — the judge's evidence: every arm rendered in

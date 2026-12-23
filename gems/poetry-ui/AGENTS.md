@@ -158,7 +158,7 @@ all nine themes).
   contracts (`poetry_select("#plan").select_option("Pro", via: :keyboard)`;
   also `poetry_combobox`, `poetry_dropdown_menu`, `poetry_dialog`, `poetry_checkbox`,
   `poetry_composer`, `poetry_radio_group`, `poetry_tabs`, `poetry_tree`,
-  `poetry_accordion`, `poetry_data_table`). Write consumer
+  `poetry_accordion`, `poetry_data_table`, `poetry_reorderable_list`). Write consumer
   tests THROUGH the testers, never with hand-rolled click sequences — they
   assert on the data-open/aria contract, and `bundle exec rake test:testers`
   proves them against the live preview pages (it needs Chrome, like the

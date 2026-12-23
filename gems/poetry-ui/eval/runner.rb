@@ -7,7 +7,7 @@ require "pathname"
 module Poetry
   module Eval
     # The eval harness: frozen task pairs accrued one per
-    # component family (31 of them), each rendered per arm and scored by
+    # component family (37 of them), each rendered per arm and scored by
     # deterministic gates. Arms are FROZEN representative generations
     # (realistic, never strawmen) so the eval runs without burning tokens
     # ; the judged half lives in judge.rb.
@@ -872,6 +872,37 @@ module Poetry
               badge = doc.xpath(".//*[translate(normalize-space(text()), 'BETA', 'beta')='beta']").first
               !badge.nil? && !INTERACTIVE_TAGS.include?(badge.name) &&
                 badge.ancestors.none? { |node| INTERACTIVE_TAGS.include?(node.name) }
+            })
+          ]
+        },
+        "reorderable_list" => {
+          "description" => "A launch checklist of five steps the user puts in order, each step movable " \
+                           "up and down, the new order saved to the server",
+          "gates" => [
+            Gate.new(:ordered_rows, :cross_arm, lambda { |doc, _html|
+              doc.css("ol > li, ul > li").length >= 5
+            }),
+            # WCAG 2.5.7: what a drag does, a single press does too, so a
+            # keyboard, a switch and a row on another page can move a row.
+            Gate.new(:moves_without_dragging, :cross_arm, lambda { |doc, _html|
+              rows = doc.css("ol > li, ul > li")
+              rows.any? && rows.all? { |row| row.css("button, input[type=submit]").length >= 2 }
+            }),
+            # A move sent by a form works before the script loads and where it never does.
+            Gate.new(:moves_work_without_javascript, :cross_arm, lambda { |doc, _html|
+              rows = doc.css("ol > li, ul > li")
+              rows.any? && rows.all? { |row| row.at_css("form[action] button, form[action] input[type=submit]") }
+            }),
+            Gate.new(:moves_named, :cross_arm, lambda { |doc, _html|
+              buttons = doc.css("li button, li input[type=submit]")
+              buttons.any? && buttons.all? do |button|
+                [button["aria-label"], button.text, button["value"]].any? { |name| name.to_s.strip.length.positive? }
+              end
+            }),
+            # poetry check's own rule, on what each arm renders.
+            Gate.new(:not_drag_only, :cross_arm, lambda { |_doc, html|
+              Poetry::Core::Check.lint(html, catalog: Poetry::Core::Check::Catalog.new({}))
+                                 .none? { |finding| finding.rule == "drag-only-reorder" }
             })
           ]
         }

@@ -12,6 +12,7 @@ require_relative "testing/tabs"
 require_relative "testing/tree"
 require_relative "testing/accordion"
 require_relative "testing/data_table"
+require_relative "testing/reorderable_list"
 require_relative "testing/registration"
 
 module Poetry
@@ -159,6 +160,16 @@ module Poetry
       # @return [DataTable]
       def poetry_data_table(root, session: nil)
         DataTable.new(root, session: session || testing_session)
+      end
+
+      # A ReorderableList tester rooted at the component.
+      #
+      # @param root [String, Capybara::Node::Element] the component root
+      # @param session [Capybara::Session, nil] defaults to the test's
+      #   `page` (or Capybara.current_session)
+      # @return [ReorderableList]
+      def poetry_reorderable_list(root, session: nil)
+        ReorderableList.new(root, session: session || testing_session)
       end
 
       # Every poetry controller identifier on the current page that the
