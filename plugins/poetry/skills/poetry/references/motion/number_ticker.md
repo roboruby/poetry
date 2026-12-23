@@ -21,6 +21,7 @@ Class: Poetry::Motion::NumberTicker::Component - BEM block `poetry-motion-number
 - PART `number-ticker` - The number; the count runs in the aria-hidden display
 - PART `number-ticker-display` - The visible digits, counted up by the controller and restored to the server's text when the count lands
 - WIRING root: `poetry--motion--number-ticker` registers; values value, from, locale (if), format (if), spring, trigger, delay (if), animate (unless animate)
+- WIRING reader: `poetry--motion--number-ticker` targets reader
 - WIRING display: `poetry--motion--number-ticker` targets display
 - BEHAVIOR animate (activated by its JS) - One engine animation toward the element's server-rendered style; skipped under reduced motion and on return visits.
 - BEHAVIOR spring (activated by its JS) - A value that springs to each new target and is retargeted without a jump.
@@ -29,3 +30,4 @@ Class: Poetry::Motion::NumberTicker::Component - BEM block `poetry-motion-number
 - RULE: Animate toward the server-rendered state: the last keyframe is the element's own style.
 - RULE: The value is the real number, rendered by the server; never put a placeholder there and let the count fill it in.
 - RULE: format: takes Intl.NumberFormat options (style, currency, minimumFractionDigits, ...); the server formats the same number the browser counts to.
+- RULE: A number that changes while the page is open: render it again with a Turbo morph (a refresh, or a stream with method="morph") and the digits spring to the new value. A stream that replaces the element starts the count over from from:.

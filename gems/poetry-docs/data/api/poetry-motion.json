@@ -671,7 +671,7 @@
           "name": "poetry_word_rotate",
           "scope": "instance",
           "group": null,
-          "signature": "poetry_word_rotate(**)",
+          "signature": "poetry_word_rotate(**, &)",
           "docstring": "A word that turns over into the next, in place.",
           "params": [],
           "return": null,
@@ -686,15 +686,53 @@
       "path": "Poetry::Motion::Confetti::Component",
       "type": "class",
       "superclass": "Poetry::Core::Component",
-      "docstring": "A burst of confetti over the page: from a click on the control it\nwraps (trigger: :click), or once when it renders (trigger: :load, for\na success message a Turbo Stream delivers). The full-viewport canvas\nis server-rendered, aria-hidden and never takes a pointer; the\ncanvas-confetti kernel loads on the first burst. Reduced motion\nbursts nothing.\n\n**Anatomy** (`data-slot` parts):\n\n- `confetti` - The control the burst comes from, or the moment it marks\n- `confetti-canvas` - The full-viewport, aria-hidden canvas the pieces fly on",
+      "docstring": "A burst of confetti over the page: from a click on the control it\nwraps (trigger: :click), or once when it renders (trigger: :load, for\na success message a Turbo Stream delivers). The full-viewport canvas\nis server-rendered, aria-hidden and never takes a pointer; the\ncanvas-confetti kernel loads on the first burst. Reduced motion\nbursts nothing.\n\ncolors:, shapes:, scalar: and angle: change the pieces and their\npath. A click bursts from the pointer and a load from just below the\nmiddle of the page; origin: starts every burst somewhere else.\n\n**Anatomy** (`data-slot` parts):\n\n- `confetti` - The control the burst comes from, or the moment it marks\n- `confetti-canvas` - The full-viewport, aria-hidden canvas the pieces fly on",
       "examples": [
         {
           "title": "",
           "text": "<%= poetry_confetti do %>\n  <%= poetry_button { \"Ship it\" } %>\n<% end %>"
+        },
+        {
+          "title": "Brand-colored stars from the middle of the button",
+          "text": "<%= poetry_confetti(colors: %w[#f97316 #facc15], shapes: :star, origin: :center) do %>\n  <%= poetry_button { \"Ship it\" } %>\n<% end %>"
         }
       ],
       "file": "app/components/poetry/motion/confetti/component.rb",
       "methods": [
+        {
+          "name": "angle",
+          "scope": "instance",
+          "group": "Options",
+          "signature": "",
+          "docstring": "The direction it bursts in, in degrees: 90 is up, 0 is right.\n\nConstructor option `angle:`.",
+          "params": [],
+          "return": {
+            "types": [
+              "Integer"
+            ],
+            "text": "defaults to `90`"
+          },
+          "examples": [],
+          "file": "app/components/poetry/motion/confetti/component.rb",
+          "line": 64
+        },
+        {
+          "name": "colors",
+          "scope": "instance",
+          "group": "Options",
+          "signature": "",
+          "docstring": "The pieces' colors, as hex; a bright mix when left out.\n\nConstructor option `colors:`.",
+          "params": [],
+          "return": {
+            "types": [
+              "Array"
+            ],
+            "text": "defaults to `[]`"
+          },
+          "examples": [],
+          "file": "app/components/poetry/motion/confetti/component.rb",
+          "line": 66
+        },
         {
           "name": "count",
           "scope": "instance",
@@ -710,7 +748,58 @@
           },
           "examples": [],
           "file": "app/components/poetry/motion/confetti/component.rb",
-          "line": 42
+          "line": 62
+        },
+        {
+          "name": "origin",
+          "scope": "instance",
+          "group": "Options",
+          "signature": "",
+          "docstring": "Where every burst starts: :center for the middle of what it wraps, or { x:, y: } as fractions of the page from its top left. Left out, a click bursts from the pointer.\n\nConstructor option `origin:`.",
+          "params": [],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "app/components/poetry/motion/confetti/component.rb",
+          "line": 69
+        },
+        {
+          "name": "scalar",
+          "scope": "instance",
+          "group": "Options",
+          "signature": "",
+          "docstring": "How large the pieces are, 1 their usual size.\n\nConstructor option `scalar:`.",
+          "params": [],
+          "return": {
+            "types": [
+              "Float"
+            ],
+            "text": "defaults to `1.0`"
+          },
+          "examples": [],
+          "file": "app/components/poetry/motion/confetti/component.rb",
+          "line": 65
+        },
+        {
+          "name": "shapes",
+          "scope": "instance",
+          "group": "Options",
+          "signature": "",
+          "docstring": "The pieces' shapes: , ; squares and circles when left out.\n\nConstructor option `shapes:`.",
+          "params": [],
+          "return": {
+            "types": [
+              "Array"
+            ],
+            "text": "defaults to `[]`"
+          },
+          "examples": [],
+          "file": "app/components/poetry/motion/confetti/component.rb",
+          "line": 67
         },
         {
           "name": "spread",
@@ -727,7 +816,24 @@
           },
           "examples": [],
           "file": "app/components/poetry/motion/confetti/component.rb",
-          "line": 43
+          "line": 63
+        },
+        {
+          "name": "z_index",
+          "scope": "instance",
+          "group": "Options",
+          "signature": "",
+          "docstring": "The canvas's z-index, when the page has something above 50 to burst over.\n\nConstructor option `z_index:`.",
+          "params": [],
+          "return": {
+            "types": [
+              "Integer"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "app/components/poetry/motion/confetti/component.rb",
+          "line": 72
         }
       ],
       "constants": [
@@ -745,6 +851,16 @@
           "name": "EASINGS",
           "value": "%i[standard emphasized exit].freeze",
           "docstring": "The easing tokens (--motion-ease-*)."
+        },
+        {
+          "name": "HEX",
+          "value": "/\\A#?(?:\\h{3}|\\h{6})\\z/",
+          "docstring": "A color the kernel can read: hex, three digits or six."
+        },
+        {
+          "name": "SHAPES",
+          "value": "%w[square circle star].freeze",
+          "docstring": "The shapes a piece can have."
         },
         {
           "name": "SPRINGS",
@@ -787,11 +903,15 @@
       "path": "Poetry::Motion::Dock::Component",
       "type": "class",
       "superclass": "Poetry::Core::Component",
-      "docstring": "A row of items, links or buttons, that swell toward a fine pointer,\nthe nearest most - the magnifying launcher. Each direct child is\none item. The items keep their size in the layout and scale from\nthe edge the dock sits on, so nothing reflows; the server renders\nthem at rest, and touch and reduced motion leave them there.\n\n**Anatomy** (`data-slot` parts):\n\n- `dock` - The row of items; the swell reaches across it",
+      "docstring": "A row of items, links or buttons, that swell toward a fine pointer,\nthe nearest most - the magnifying launcher. Each direct child is\none item. The items keep their size in the layout and scale from\nthe edge the dock sits on, so nothing reflows; with reflow: true\nthey take the room they grow into, so the row widens and the\nneighbours slide aside while the bar keeps its thickness. The\nserver renders them at rest, and touch and reduced motion leave\nthem there.\n\n**Anatomy** (`data-slot` parts):\n\n- `dock` - The row of items; the swell reaches across it",
       "examples": [
         {
           "title": "",
           "text": "<%= poetry_dock(label: \"Apps\") do %>\n  <% apps.each do |app| %><%= link_to app.icon, app, aria: { label: app.name } %><% end %>\n<% end %>"
+        },
+        {
+          "title": "Items that push their neighbours aside, one of them larger",
+          "text": "<%= poetry_dock(label: \"Apps\", reflow: true, spring: { stiffness: 150, damping: 12, mass: 0.1 }) do %>\n  <%= link_to icon, root_path, aria: { label: \"Home\" }, data: { dock_magnification: 2 } %>\n  <%= poetry_separator(orientation: :vertical) %>\n  <%= link_to icon, notes_path, aria: { label: \"Notes\" } %>\n<% end %>"
         }
       ],
       "file": "app/components/poetry/motion/dock/component.rb",
@@ -811,7 +931,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/motion/dock/component.rb",
-          "line": 48
+          "line": 61
         },
         {
           "name": "label",
@@ -828,7 +948,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/motion/dock/component.rb",
-          "line": 45
+          "line": 58
         },
         {
           "name": "magnification",
@@ -845,7 +965,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/motion/dock/component.rb",
-          "line": 47
+          "line": 60
         },
         {
           "name": "orientation",
@@ -862,7 +982,24 @@
           },
           "examples": [],
           "file": "app/components/poetry/motion/dock/component.rb",
-          "line": 46
+          "line": 59
+        },
+        {
+          "name": "reflow",
+          "scope": "instance",
+          "group": "Options",
+          "signature": "",
+          "docstring": "Gives each item the room it grows into: the row widens and the neighbours slide aside. Off, an item scales in place and nothing else moves.\n\nConstructor option `reflow:`.",
+          "params": [],
+          "return": {
+            "types": [
+              "Boolean"
+            ],
+            "text": "defaults to `false`"
+          },
+          "examples": [],
+          "file": "app/components/poetry/motion/dock/component.rb",
+          "line": 62
         }
       ],
       "constants": [
@@ -1195,7 +1332,7 @@
       "path": "Poetry::Motion::LayoutGroup::Component",
       "type": "class",
       "superclass": "Poetry::Core::Component",
-      "docstring": "A region where elements that share a data-layout-id are one thing in\ndifferent places: an active-tab indicator, a selected-item\nhighlight. When the visible one changes, it slides and resizes from\nwhere the last one was. Mark every candidate with the same\ndata-layout-id and show only the current one; the server renders it\nin place.\n\n**Anatomy** (`data-slot` parts):\n\n- `layout-group` - The region whose data-layout-id elements move between places\n- `layout-group-item` - One place a moving element can be; the visible one is current",
+      "docstring": "A region where elements that share a data-layout-id are one thing in\ndifferent places: an active-tab indicator, a selected-item\nhighlight. When the visible one changes, it slides and resizes from\nwhere the last one was, its corners keeping their shape on the way.\nIt moves over duration:, or on a spring:. Mark every candidate with the same\ndata-layout-id and show only the current one; the server renders it\nin place.\n\n**Anatomy** (`data-slot` parts):\n\n- `layout-group` - The region whose data-layout-id elements move between places\n- `layout-group-item` - One place a moving element can be; the visible one is current",
       "examples": [
         {
           "title": "A highlight that follows the checked item",
@@ -1519,7 +1656,7 @@
       "path": "Poetry::Motion::NumberTicker::Component",
       "type": "class",
       "superclass": "Poetry::Core::Component",
-      "docstring": "A number that counts up to its value when it comes into view. The\nserver renders the final number, formatted, so the page is right\nbefore any script runs; the count is decoration on top. Screen\nreaders get the final number once, never the count.\n\n**Anatomy** (`data-slot` parts):\n\n- `number-ticker` - The number; the count runs in the aria-hidden display\n- `number-ticker-display` - The visible digits, counted up by the controller and restored to the server's text when the count lands",
+      "docstring": "A number that counts up to its value when it comes into view. The\nserver renders the final number, formatted, so the page is right\nbefore any script runs; the count is decoration on top. Screen\nreaders get the final number once, never the count. When the value\nchanges on the page, by a Turbo morph or a script, the digits spring\nfrom the number they show to the new one.\n\n**Anatomy** (`data-slot` parts):\n\n- `number-ticker` - The number; the count runs in the aria-hidden display\n- `number-ticker-display` - The visible digits, counted up by the controller and restored to the server's text when the count lands",
       "examples": [
         {
           "title": "",
@@ -1543,7 +1680,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/motion/number_ticker/component.rb",
-          "line": 52
+          "line": 60
         },
         {
           "name": "formatted",
@@ -1560,7 +1697,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/motion/number_ticker/component.rb",
-          "line": 92
+          "line": 100
         },
         {
           "name": "from",
@@ -1577,7 +1714,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/motion/number_ticker/component.rb",
-          "line": 51
+          "line": 59
         },
         {
           "name": "locale",
@@ -1594,7 +1731,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/motion/number_ticker/component.rb",
-          "line": 55
+          "line": 63
         },
         {
           "name": "value",
@@ -1611,7 +1748,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/motion/number_ticker/component.rb",
-          "line": 50
+          "line": 58
         }
       ],
       "constants": [
@@ -1676,7 +1813,7 @@
       "path": "Poetry::Motion::Options",
       "type": "module",
       "superclass": null,
-      "docstring": "The motion options an effect declares, each validated against the\nmotion tokens: an effect calls `motion_options` with the options it\ntakes and their defaults, and every effect also gets `animate:` to\nturn its motion off.\n\n  motion_options spring: :gentle, trigger: :in_view, delay: 0\n\nThe values reach the effect's controller as Stimulus values, and the\nmotion policy reads the tokens they name. A spring also takes its own\nnumbers, `spring: { stiffness: 100, damping: 60 }`, which reach the\ncontroller in the token's shape, \"100 60 1\".",
+      "docstring": "The motion options an effect declares, each validated against the\nmotion tokens: an effect calls `motion_options` with the options it\ntakes and their defaults, and every effect also gets `animate:` to\nturn its motion off, unless it says it has none to turn off. A spring\nan effect can do without defaults to nil.\n\n  motion_options spring: :gentle, trigger: :in_view, delay: 0\n  motion_options spring: nil, animate: false\n\nThe values reach the effect's controller as Stimulus values, and the\nmotion policy reads the tokens they name. A spring also takes its own\nnumbers, `spring: { stiffness: 100, damping: 60 }`, which reach the\ncontroller in the token's shape, \"100 60 1\".",
       "examples": [],
       "file": "app/components/poetry/motion/options.rb",
       "methods": [
@@ -1684,7 +1821,7 @@
           "name": "motion_options",
           "scope": "class",
           "group": null,
-          "signature": "motion_options(triggers: TRIGGERS, **defaults)",
+          "signature": "motion_options(triggers: TRIGGERS, animate: true, **defaults)",
           "docstring": "Declares `animate:` and the motion options given, with their\ndefaults.",
           "params": [
             {
@@ -1694,6 +1831,13 @@
                 "nil"
               ],
               "text": "the triggers this effect supports, when not all of {TRIGGERS}"
+            },
+            {
+              "name": "animate",
+              "types": [
+                "Boolean"
+              ],
+              "text": "false leaves `animate:` out, for an effect that answers the reader's own\nmovement and so keeps going under reduced motion"
             },
             {
               "name": "defaults",
@@ -1711,7 +1855,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/motion/options.rb",
-          "line": 88
+          "line": 92
         },
         {
           "name": "ensure_motion_options!",
@@ -1728,7 +1872,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/motion/options.rb",
-          "line": 144
+          "line": 150
         },
         {
           "name": "ensure_within!",
@@ -1760,7 +1904,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/motion/options.rb",
-          "line": 180
+          "line": 186
         },
         {
           "name": "spring_number",
@@ -1772,7 +1916,7 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/motion/options.rb",
-          "line": 203
+          "line": 209
         },
         {
           "name": "spring_number_text",
@@ -1784,7 +1928,7 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/motion/options.rb",
-          "line": 212
+          "line": 218
         },
         {
           "name": "spring_numbers",
@@ -1796,7 +1940,7 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/motion/options.rb",
-          "line": 189
+          "line": 195
         },
         {
           "name": "spring_value",
@@ -1814,7 +1958,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/motion/options.rb",
-          "line": 167
+          "line": 173
         }
       ],
       "constants": [
@@ -1901,7 +2045,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/motion/options.rb",
-          "line": 43
+          "line": 45
         }
       ],
       "constants": []
@@ -2213,15 +2357,36 @@
       "path": "Poetry::Motion::ScrollProgress::Component",
       "type": "class",
       "superclass": "Poetry::Core::Component",
-      "docstring": "A thin bar that fills as the reader scrolls the page, or one long\nelement (target:). It is decorative feedback on the reader's own\nscrolling, so it keeps following under reduced motion; the server\nrenders it empty. Place it in the layout, or at the top of the\nelement it follows.\n\n**Anatomy** (`data-slot` parts):\n\n- `scroll-progress` - The bar; it fills from the start edge",
+      "docstring": "A thin bar that fills as the reader scrolls the page, one long\nelement (target:), or an element that scrolls inside the page\n(container:). It follows exactly, or trails on a spring:. It is\ndecorative feedback on the reader's own scrolling, so it keeps\nfollowing under reduced motion, without the spring; the server\nrenders it empty. Place it in the layout, or at the top of the\nelement it follows.\n\n**Anatomy** (`data-slot` parts):\n\n- `scroll-progress` - The bar; it fills from the start edge",
       "examples": [
         {
           "title": "A reading bar for an article",
           "text": "<%= poetry_scroll_progress(target: \"article\") %>\n<article id=\"article\">...</article>"
+        },
+        {
+          "title": "A bar over a panel that scrolls",
+          "text": "<div class=\"relative\">\n  <%= poetry_scroll_progress(container: \"log\", position: :inline, class: \"absolute top-0\", spring: :gentle) %>\n  <div id=\"log\" class=\"h-64 overflow-y-auto\">...</div>\n</div>"
         }
       ],
       "file": "app/components/poetry/motion/scroll_progress/component.rb",
       "methods": [
+        {
+          "name": "container",
+          "scope": "instance",
+          "group": "Options",
+          "signature": "",
+          "docstring": "The id of the element that scrolls; the page when blank.\n\nConstructor option `container:`.",
+          "params": [],
+          "return": {
+            "types": [
+              "String"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "app/components/poetry/motion/scroll_progress/component.rb",
+          "line": 50
+        },
         {
           "name": "position",
           "scope": "instance",
@@ -2237,7 +2402,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/motion/scroll_progress/component.rb",
-          "line": 36
+          "line": 52
         },
         {
           "name": "target",
@@ -2254,14 +2419,54 @@
           },
           "examples": [],
           "file": "app/components/poetry/motion/scroll_progress/component.rb",
-          "line": 35
+          "line": 51
         }
       ],
       "constants": [
         {
+          "name": "DOCS",
+          "value": "{\n  duration: \"How long the motion runs: a duration token (#{DURATIONS.join(\", \")}) or milliseconds.\",\n  easing: \"The easing token: #{EASINGS.join(\", \")}.\",\n  spring: \"The spring: a token (#{SPRINGS.j",
+          "docstring": "What each option means, for the registry and the docs."
+        },
+        {
+          "name": "DURATIONS",
+          "value": "%i[fast normal slow].freeze",
+          "docstring": "The duration tokens (--motion-duration-*); duration: also takes milliseconds."
+        },
+        {
+          "name": "EASINGS",
+          "value": "%i[standard emphasized exit].freeze",
+          "docstring": "The easing tokens (--motion-ease-*)."
+        },
+        {
           "name": "POSITIONS",
           "value": "%i[top bottom inline].freeze",
           "docstring": "Where the bar sits."
+        },
+        {
+          "name": "SPRINGS",
+          "value": "%i[gentle snappy bouncy].freeze",
+          "docstring": "The spring tokens (--motion-spring-*)."
+        },
+        {
+          "name": "SPRING_KEYS",
+          "value": "%i[stiffness damping mass].freeze",
+          "docstring": "The keys a spring given as numbers takes; mass may be left out."
+        },
+        {
+          "name": "SPRING_MASS",
+          "value": "1",
+          "docstring": "The mass of a spring given as numbers without one, as in every token."
+        },
+        {
+          "name": "SPRING_VOCABULARY",
+          "value": "SpringVocabulary.new(SPRINGS).freeze",
+          "docstring": "What the runtime values check lets through for spring:."
+        },
+        {
+          "name": "TRIGGERS",
+          "value": "%i[load in_view hover].freeze",
+          "docstring": "When an effect starts: on connect, when it scrolls into view, or on hover."
         }
       ]
     },
@@ -3003,7 +3208,7 @@
       "path": "Poetry::Motion::WordRotate::Component",
       "type": "class",
       "superclass": "Poetry::Core::Component",
-      "docstring": "A word that turns over into the next, in place: \"Build faster\",\n\"Build safer\". The words are server-rendered and stacked in one cell\nsized to the longest, so the line never reflows; the first shows,\nand a screen reader hears only it. Hover and focus pause it, and it\nstops after its rounds, back on the first word.\n\nThe word leaving carries data-ending-style from its turn until its\ntransition ends, so a stylesheet can send it on its own path.\n\n**Anatomy** (`data-slot` parts):\n\n- `word-rotate` - The cell the words share, sized to the longest\n- `word-rotate-word` - One word; the active one shows",
+      "docstring": "A word that turns over into the next, in place: \"Build faster\",\n\"Build safer\". The words are server-rendered and stacked in one cell\nsized to the longest, so the line never reflows; the first shows,\nand a screen reader hears only it. Hover and focus pause it, and it\nstops after its rounds, back on the first word.\n\nA word can be more than text: with_word takes markup, an icon beside\nthe word or a styled part of it.\n\nThe word leaving carries data-ending-style from its turn until its\ntransition ends, so a stylesheet can send it on its own path.\n\n**Anatomy** (`data-slot` parts):\n\n- `word-rotate` - The cell the words share, sized to the longest\n- `word-rotate-word` - One word; the active one shows",
       "examples": [
         {
           "title": "",
@@ -3012,6 +3217,10 @@
         {
           "title": "Words that drop in from above",
           "text": "Build <%= poetry_word_rotate(words: %w[faster safer together], direction: :down) %>"
+        },
+        {
+          "title": "Words with an icon",
+          "text": "<%= poetry_word_rotate do |rotate| %>\n  <% rotate.with_word { safe_join([poetry_icon(name: :zap), \"faster\"]) } %>\n  <% rotate.with_word { safe_join([poetry_icon(name: :shield), \"safer\"]) } %>\n<% end %>"
         }
       ],
       "file": "app/components/poetry/motion/word_rotate/component.rb",
@@ -3026,7 +3235,7 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/motion/word_rotate/component.rb",
-          "line": 64
+          "line": 88
         },
         {
           "name": "direction",
@@ -3043,7 +3252,24 @@
           },
           "examples": [],
           "file": "app/components/poetry/motion/word_rotate/component.rb",
-          "line": 49
+          "line": 73
+        },
+        {
+          "name": "faces",
+          "scope": "instance",
+          "group": "Slots",
+          "signature": "",
+          "docstring": "The words as markup, in place of words: with_word (label: what a screen reader hears, its own text when left out; other options ride onto the word's element).\n\nSlot collection: the rendered `faces` set.",
+          "params": [],
+          "return": {
+            "types": [
+              "Array"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "app/components/poetry/motion/word_rotate/component.rb",
+          "line": 42
         },
         {
           "name": "interval",
@@ -3060,7 +3286,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/motion/word_rotate/component.rb",
-          "line": 47
+          "line": 71
         },
         {
           "name": "rounds",
@@ -3077,24 +3303,41 @@
           },
           "examples": [],
           "file": "app/components/poetry/motion/word_rotate/component.rb",
-          "line": 48
+          "line": 72
+        },
+        {
+          "name": "with_word",
+          "scope": "instance",
+          "group": "Slots",
+          "signature": "",
+          "docstring": "The words as markup, in place of words: with_word (label: what a screen reader hears, its own text when left out; other options ride onto the word's element).\n\nSlot writer for the `faces` slot (repeatable).",
+          "params": [],
+          "return": {
+            "types": [
+              "void"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "app/components/poetry/motion/word_rotate/component.rb",
+          "line": 42
         },
         {
           "name": "words",
           "scope": "instance",
           "group": "Options",
           "signature": "",
-          "docstring": "The words, the first one first.\n\nConstructor option `words:`.",
+          "docstring": "The words, the first one first; or give each its markup using with_word.\n\nConstructor option `words:`.",
           "params": [],
           "return": {
             "types": [
               "Array"
             ],
-            "text": "required"
+            "text": "defaults to `[]`"
           },
           "examples": [],
           "file": "app/components/poetry/motion/word_rotate/component.rb",
-          "line": 46
+          "line": 69
         }
       ],
       "constants": [

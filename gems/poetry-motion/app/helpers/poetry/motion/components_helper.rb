@@ -42,7 +42,7 @@ module Poetry
       def poetry_typewriter(text = nil, **) = render(Poetry::Motion::Typewriter::Component.new(text, **))
 
       # A word that turns over into the next, in place.
-      def poetry_word_rotate(**) = render(Poetry::Motion::WordRotate::Component.new(**))
+      def poetry_word_rotate(**, &) = render(Poetry::Motion::WordRotate::Component.new(**), &)
 
       # A field of drifting dots behind the block's content.
       def poetry_particles(**, &) = render(Poetry::Motion::Particles::Component.new(**), &)

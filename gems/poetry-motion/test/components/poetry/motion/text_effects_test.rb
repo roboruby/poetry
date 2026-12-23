@@ -77,6 +77,48 @@ module Poetry
         assert_equal %w[up down], states["word-rotate"]["data-direction"]["values"]
       end
 
+      # with_word takes markup; a screen reader hears the first one's text.
+      def test_word_rotate_takes_words_with_markup
+        render_preview(:markup, from: WordRotate::Preview)
+        words = page.all("[data-slot=word-rotate-word]", visible: :all)
+
+        assert_equal ["much faster", "far safer"], words.map(&:text)
+        assert_selector "[data-slot=word-rotate-word] > em", text: "much", visible: :all
+        assert_equal "much faster", page.find(".sr-only", visible: :all).text
+        assert_no_selector ".sr-only em", visible: :all
+        assert words.first.matches_css?("[data-active]", visible: :all)
+        assert_includes words.last[:class], "text-primary"
+        assert_equal "word", words.last["data-poetry--motion--word-rotate-target"]
+      end
+
+      # As a template writes it: through the helper, in a loop, each word an ERB block.
+      def test_the_word_rotate_helper_passes_its_words_on
+        html = ApplicationController.new.view_context.render(inline: <<~ERB)
+          <%= poetry_word_rotate do |rotate| %>
+            <% %w[faster safer].each do |word| %>
+              <% rotate.with_word(class: "gap-2") do %><b><%= word %></b><% end %>
+            <% end %>
+          <% end %>
+        ERB
+        words = Capybara.string(html).all("[data-slot=word-rotate-word].gap-2 > b", visible: :all)
+
+        assert_equal %w[faster safer], words.map(&:text)
+      end
+
+      def test_word_rotate_hears_a_words_label_and_wants_one_way_of_giving_words
+        render_inline(WordRotate::Component.new) do |rotate|
+          rotate.with_word(label: "faster") { "<svg></svg>".html_safe }
+          rotate.with_word { "safer" }
+        end
+
+        assert_equal "faster", page.find(".sr-only", visible: :all).text
+        assert_raises(ArgumentError) { render_inline(WordRotate::Component.new) }
+        assert_raises(ArgumentError) { render_inline(WordRotate::Component.new) { |rotate| rotate.with_word { "alone" } } }
+        assert_raises(ArgumentError) do
+          render_inline(WordRotate::Component.new(words: %w[a b])) { |rotate| rotate.with_word { "c" } }
+        end
+      end
+
       def test_without_motion_nothing_is_wired
         render_inline(Typewriter::Component.new("Still", animate: false))
 

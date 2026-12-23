@@ -13,9 +13,10 @@ Class: Poetry::Motion::LayoutGroup::Component - BEM block `poetry-motion-layout_
 Content block REQUIRED (the elements that carry data-layout-id) - a blockless call raises.
 - `animate:` (boolean) - default true - Turns the motion off; the effect renders its finished state either way.
 - `duration:` (any) - default "normal" - How long the motion runs: a duration token (fast, normal, slow) or milliseconds.
+- `spring:` (any) - one of gentle|snappy|bouncy, default nil - The spring: a token (gentle, snappy, bouncy), or its own numbers as { stiffness:, damping:, mass: } (stiffness and mass above 0, damping 0 or more, mass 1 when left out).
 - PART `layout-group` - The region whose data-layout-id elements move between places
 - PART `layout-group-item` - One place a moving element can be; the visible one is current | states: data-layout-id (always - the id every place of one moving element shares)
-- WIRING root: `poetry--motion--layout-group` (if animate) registers; values duration
+- WIRING root: `poetry--motion--layout-group` (if animate) registers; values duration, spring (if)
 - BEHAVIOR animate (activated by its JS) - One engine animation toward the element's server-rendered style; skipped under reduced motion and on return visits.
 - RULE: Effects are decoration; the server-rendered content stands alone and reads right with motion off.
 - RULE: No spring, pointer input, scroll link or interruption means a CSS keyframe, not poetry-motion.

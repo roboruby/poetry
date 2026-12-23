@@ -126,6 +126,93 @@ describe("dock", () => {
     }
   })
 
+  const under = (root, id) => parseFloat(root.querySelector(id).style.getPropertyValue("--dock-scale"))
+  const until = (check) => vi.waitFor(check, { timeout: 3000, interval: 10 })
+
+  it("gives an item its own scale, holds a separator still and takes in an item added later", async () => {
+    const root = await mount(dock, "poetry--motion--dock")
+    root.querySelector("#one").dataset.dockMagnification = "3"
+    root.querySelector("#two").dataset.slot = "separator"
+    lay(root)
+    pointer(root, "pointermove", { clientX: 20, clientY: 20 })
+    await until(() => expect(under(root, "#one")).toBeCloseTo(3, 1))
+    expect(under(root, "#two")).toBeCloseTo(1, 5)
+
+    root.insertAdjacentHTML("beforeend", `<a id="four">4</a>`)
+    lay(root)
+    pointer(root, "pointermove", { clientX: 170, clientY: 20 })
+    await until(() => expect(under(root, "#four")).toBeCloseTo(2, 1))
+  })
+
+  it("scales in place without data-reflow: nothing is held to size", async () => {
+    const root = await mount(dock, "poetry--motion--dock")
+    lay(root)
+    pointer(root, "pointermove", { clientX: 20, clientY: 20 })
+    await until(() => expect(under(root, "#one")).toBeCloseTo(2, 1))
+    expect(root.hasAttribute("data-swelling")).toBe(false)
+    expect(root.querySelector("#one").style.getPropertyValue("--dock-width")).toBe("")
+  })
+
+  describe("with data-reflow", () => {
+    const reflowing = dock.replace("<nav ", `<nav data-reflow style="height: 58px" `)
+      .replaceAll("<a ", `<a style="width: 40px; height: 30px" `)
+    const held = (element) => ["--dock-bar", "--dock-width", "--dock-height"].map((name) => element.style.getPropertyValue(name))
+
+    it("holds the bar and the resting sizes while the pointer is in, and lets go once settled", async () => {
+      const root = await mount(reflowing, "poetry--motion--dock")
+      const one = root.querySelector("#one")
+      lay(root)
+      pointer(root, "pointermove", { clientX: 20, clientY: 20 })
+      expect(held(root)).toEqual(["58px", "", ""])
+      expect(held(one)).toEqual(["", "40px", "30px"])
+      expect(root.hasAttribute("data-swelling") && one.hasAttribute("data-swelling")).toBe(true)
+      await until(() => expect(under(root, "#one")).toBeCloseTo(2, 1))
+
+      pointer(root, "pointerleave")
+      expect(root.hasAttribute("data-swelling"), "still held on the way back").toBe(true)
+      await until(() => expect(root.hasAttribute("data-swelling")).toBe(false))
+      expect(held(one)).toEqual(["", "", ""])
+      expect(under(root, "#one")).toBeCloseTo(1, 1)
+    })
+
+    it("keeps holding when the pointer comes back before the items settle", async () => {
+      const root = await mount(reflowing, "poetry--motion--dock")
+      lay(root)
+      pointer(root, "pointermove", { clientX: 20, clientY: 20 })
+      await until(() => expect(under(root, "#one")).toBeCloseTo(2, 1))
+      pointer(root, "pointerleave")
+      await wait(30)
+      pointer(root, "pointermove", { clientX: 20, clientY: 20 })
+      await wait(900)
+      expect(root.hasAttribute("data-swelling")).toBe(true)
+      expect(under(root, "#one")).toBeCloseTo(2, 1)
+    })
+
+    it("holds again what a Turbo morph took away", async () => {
+      const root = await mount(reflowing, "poetry--motion--dock")
+      const one = root.querySelector("#one")
+      lay(root)
+      pointer(root, "pointermove", { clientX: 20, clientY: 20 })
+      for (const element of [root, one]) element.removeAttribute("data-swelling")
+      one.setAttribute("style", "width: 44px; height: 30px")
+      pointer(root, "pointermove", { clientX: 21, clientY: 20 })
+      expect(held(one)).toEqual(["", "44px", "30px"])
+      expect(root.hasAttribute("data-swelling")).toBe(true)
+    })
+
+    it("lets go before Turbo caches the page and when it disconnects", async () => {
+      for (const leave of [() => document.dispatchEvent(new Event("turbo:before-cache")), (root) => root.remove()]) {
+        const root = await mount(reflowing, "poetry--motion--dock")
+        lay(root)
+        pointer(root, "pointermove", { clientX: 20, clientY: 20 })
+        await until(() => expect(under(root, "#one")).toBeGreaterThan(1))
+        leave(root)
+        await wait(10)
+        expect(root.outerHTML).not.toMatch(/data-swelling|--dock-(bar|width|height|scale)/)
+      }
+    })
+  })
+
   it("stays still for touch and under reduced motion", async () => {
     const root = await mount(dock, "poetry--motion--dock")
     lay(root)

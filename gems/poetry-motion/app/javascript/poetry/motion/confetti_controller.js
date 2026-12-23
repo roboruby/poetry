@@ -21,7 +21,19 @@ export default class ConfettiController extends Controller {
     // How many pieces per burst.
     count: { type: Number, default: 120 },
     // The burst's spread, in degrees.
-    spread: { type: Number, default: 70 }
+    spread: { type: Number, default: 70 },
+    // The direction it bursts in, in degrees: 90 is up, 0 is right.
+    angle: { type: Number, default: 90 },
+    // How large the pieces are, 1 the kernel's own size.
+    scalar: { type: Number, default: 1 },
+    // The pieces' colors, as hex; the kernel's own when empty.
+    colors: Array,
+    // The pieces' shapes, "square", "circle" or "star"; the kernel's own when empty.
+    shapes: Array,
+    // Where it starts: "center" of what it wraps, or "x y" as fractions of the canvas; the click or the page when blank.
+    origin: String,
+    // The canvas's z-index; the stylesheet's when 0.
+    zIndex: Number
   }
 
   /**
@@ -35,7 +47,10 @@ export default class ConfettiController extends Controller {
     const scope = scopeOf(this)
     let cannon = null
     let stopped = false
-    const clear = () => cannon?.reset()
+    const clear = () => {
+      cannon?.reset()
+      this.canvasTarget.style.removeProperty("z-index")
+    }
     scope.defer(() => {
       stopped = true
       clear()
@@ -46,20 +61,19 @@ export default class ConfettiController extends Controller {
       if (prefersReducedMotion()) return
       const { create } = await loadConfetti()
       if (stopped) return
+      if (this.zIndexValue) this.canvasTarget.style.zIndex = String(this.zIndexValue)
       cannon ??= create(this.canvasTarget, { resize: true, useWorker: false, disableForReducedMotion: true })
-      cannon({ particleCount: this.countValue, spread: this.spreadValue, origin })
+      cannon({ ...this.#pieces(), origin })
     }
 
     if (this.triggerValue === "load") {
-      if (entranceAllowed()) burst({ x: 0.5, y: 0.6 })
+      if (entranceAllowed()) burst(this.#origin() ?? { x: 0.5, y: 0.6 })
       return
     }
     scope.listen(this.element, "click", (event) => {
       const fromKeyboard = event.detail === 0
-      const rect = this.element.getBoundingClientRect()
-      const x = fromKeyboard ? rect.left + rect.width / 2 : event.clientX
-      const y = fromKeyboard ? rect.top + rect.height / 2 : event.clientY
-      burst({ x: x / window.innerWidth, y: y / window.innerHeight })
+      const pointer = fromKeyboard ? this.#center() : this.#onCanvas(event.clientX, event.clientY)
+      burst(this.#origin() ?? pointer)
     })
   }
 
@@ -70,5 +84,55 @@ export default class ConfettiController extends Controller {
    */
   disconnect() {
     teardown(this)
+  }
+
+  /**
+   * What each burst throws, in the kernel's own names.
+   *
+   * @returns {Object}
+   */
+  #pieces() {
+    const pieces = {
+      particleCount: this.countValue, spread: this.spreadValue, angle: this.angleValue, scalar: this.scalarValue
+    }
+    if (this.colorsValue.length > 0) pieces.colors = this.colorsValue
+    if (this.shapesValue.length > 0) pieces.shapes = this.shapesValue
+    return pieces
+  }
+
+  /**
+   * The origin the markup asks for, or null for the trigger's own.
+   *
+   * @returns {{ x: number, y: number }|null}
+   */
+  #origin() {
+    if (this.originValue === "") return null
+    if (this.originValue === "center") return this.#center()
+
+    const [x, y] = this.originValue.split(" ").map(Number)
+    return { x, y }
+  }
+
+  /**
+   * The middle of what the effect wraps.
+   *
+   * @returns {{ x: number, y: number }}
+   */
+  #center() {
+    const rect = this.element.getBoundingClientRect()
+    return this.#onCanvas(rect.left + rect.width / 2, rect.top + rect.height / 2)
+  }
+
+  /**
+   * A point of the viewport as fractions of the canvas, which covers the
+   * viewport unless a stylesheet keeps it to a box.
+   *
+   * @param {number} x
+   * @param {number} y
+   * @returns {{ x: number, y: number }}
+   */
+  #onCanvas(x, y) {
+    const { left, top, width, height } = this.canvasTarget.getBoundingClientRect()
+    return { x: (x - left) / (width || window.innerWidth), y: (y - top) / (height || window.innerHeight) }
   }
 }

@@ -1,0 +1,13 @@
+<%# spring: in place of the duration. The highlight keeps its rounded corners
+    while it stretches from a short label to a long one. %>
+<%= poetry_layout_group(spring: :bouncy) do %>
+  <%= poetry_toggle_group(type: :single, default: "day", label: "Range") do |group| %>
+    <% { "day" => "Day", "month" => "This month", "all" => "All of it" }.each do |value, range| %>
+      <% group.with_item(value: value, class: "relative aria-checked:bg-transparent") do %>
+        <span data-slot="layout-group-item" data-layout-id="range-pill" aria-hidden="true"
+              class="absolute inset-0 hidden rounded-md bg-accent in-aria-checked:block"></span>
+        <span class="relative"><%= range %></span>
+      <% end %>
+    <% end %>
+  <% end %>
+<% end %>

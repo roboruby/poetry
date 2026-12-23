@@ -161,6 +161,30 @@
   transform-origin: left center;
 }
 
+/*
+ * reflow: true - an item takes the room it grows into. While the pointer is
+ * near (data-swelling) its size is the one it had at rest times its scale,
+ * and the bar keeps its thickness, so the items grow past its far edge.
+ */
+[data-slot="dock"][data-reflow] > * {
+  scale: 1;
+  flex-shrink: 0;
+}
+
+[data-slot="dock"][data-reflow] > [data-swelling] {
+  width: calc(var(--dock-width) * var(--dock-scale, 1));
+  height: calc(var(--dock-height) * var(--dock-scale, 1));
+}
+
+[data-slot="dock"][data-reflow][data-swelling] {
+  height: var(--dock-bar);
+}
+
+[data-slot="dock"][data-reflow][data-swelling][data-orientation="vertical"] {
+  width: var(--dock-bar);
+  height: auto;
+}
+
 /* Typewriter: a caret follows the text while it types. */
 @keyframes poetry-caret {
   50% { opacity: 0; }

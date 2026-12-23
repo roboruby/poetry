@@ -42,6 +42,38 @@ module Poetry
         assert_raises(ArgumentError) { render_inline(Globe::Component.new(markers: [[1]])) }
       end
 
+      def test_confetti_says_nothing_about_the_pieces_unless_told
+        render_inline(Confetti::Component.new) { "x" }
+        root = page.find("[data-slot=confetti]")
+
+        %w[colors shapes origin z-index].each do |name|
+          assert_nil root["data-poetry--motion--confetti-#{name}-value"], name
+        end
+      end
+
+      def test_confetti_takes_its_pieces_and_where_they_start
+        render_preview(:pieces, from: Confetti::Preview)
+        root = page.find("[data-slot=confetti]")
+
+        assert_equal %w[#f97316 #facc15 #fde68a], JSON.parse(root["data-poetry--motion--confetti-colors-value"])
+        assert_equal %w[star circle], JSON.parse(root["data-poetry--motion--confetti-shapes-value"])
+        assert_equal "center", root["data-poetry--motion--confetti-origin-value"]
+        assert_equal "1.4", root["data-poetry--motion--confetti-scalar-value"]
+        assert_equal "60", root["data-poetry--motion--confetti-angle-value"]
+        assert_equal "60", root["data-poetry--motion--confetti-z-index-value"]
+
+        render_inline(Confetti::Component.new(origin: { x: 0.5, y: 0.25 })) { "x" }
+
+        assert_equal "0.5 0.25", page.find("[data-slot=confetti]")["data-poetry--motion--confetti-origin-value"]
+      end
+
+      def test_confetti_refuses_pieces_the_canvas_cannot_draw
+        [{ colors: ["tomato"] }, { colors: ["#12345"] }, { shapes: [:triangle] }, { scalar: 0 }, { angle: 400 },
+         { origin: :corner }, { origin: { x: 1 } }, { origin: { x: "1", y: 2 } }].each do |options|
+          assert_raises(ArgumentError, options.inspect) { render_inline(Confetti::Component.new(**options)) { "x" } }
+        end
+      end
+
       def test_the_helpers_render_each_effect
         view = ApplicationController.new.view_context
 

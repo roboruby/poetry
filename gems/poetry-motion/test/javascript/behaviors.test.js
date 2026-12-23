@@ -285,6 +285,18 @@ describe("the behaviors with the engine", () => {
     expect(first).toBeLessThan(3)
   })
 
+  // A settled spring keeps its value on the page, but a snapshot taken
+  // then would restore a swollen item or a leaning card with no pointer
+  // near it: the cache gets the element's own style.
+  it("useSpring takes a settled value away before Turbo caches the page", async () => {
+    const element = box()
+    await useSpring(controller(), element, "--lean", { from: 1 }).set(2)
+    await wait(50)
+    expect(parseFloat(element.style.getPropertyValue("--lean"))).toBeCloseTo(2, 1)
+    document.dispatchEvent(new Event("turbo:before-cache"))
+    expect(element.style.getPropertyValue("--lean")).toBe("")
+  })
+
   it("usePointer reports the position from -1 to 1, once a frame, fine pointers only", async () => {
     const element = box()
     const moves = vi.fn()

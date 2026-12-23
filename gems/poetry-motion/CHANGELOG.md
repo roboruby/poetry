@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.2.1]
+
+### Added
+
+- `poetry_dock` takes `reflow: true`: each item gets the room it grows into, so the row widens and the neighbours slide aside while the bar keeps its thickness. Without it an item scales in place, as before. `data-dock-magnification` on an item sets its own scale, and an item added to the page later joins in.
+- `poetry_layout_group` takes `spring:` in place of its duration, and so does the `useLayout` behavior.
+- `poetry_number_ticker` follows a value that changes while the page is open, by a Turbo morph or a script: the digits spring from the number they show to the new one, keeping their speed when they are still counting, and the screen reader's copy changes once.
+- `poetry_scroll_progress` takes `container:`, the id of an element that scrolls inside the page, and `spring:`, on which the bar trails the scroll. Under reduced motion it follows exactly.
+- `poetry_confetti` takes `colors:`, `shapes:`, `scalar:`, `angle:`, `origin:` and `z_index:`. `origin: :center` starts every burst from the middle of what it wraps.
+- `poetry_word_rotate` takes words with markup, `with_word { ... }`, in place of `words:`. A screen reader hears the first one's text, or its `label:`.
+- `useSpring` takes `restDelta`, how near its target the spring may stop.
+
+### Changed
+
+- A `poetry_separator` in a dock stays still while the items swell.
+
+### Fixed
+
+- `poetry_layout_group` keeps the corners' shape while the moving element is scaled, starts a change made in the middle of a move from where the element is, and draws the first move of a page at its starting place at once. It gives back inline styles the element had of its own.
+- A settled spring's value no longer goes into Turbo's page cache, so a page restored from it shows no swollen dock item or leaning card.
+
 ## [0.2.0] - 2026-12-15
 
 ### Added

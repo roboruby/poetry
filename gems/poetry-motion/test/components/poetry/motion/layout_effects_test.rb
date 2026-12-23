@@ -37,6 +37,21 @@ module Poetry
         assert_equal "150", group["data-poetry--motion--layout-group-duration-value"]
       end
 
+      def test_layout_group_takes_a_spring_in_place_of_its_duration
+        render_preview(:spring, from: LayoutGroup::Preview)
+
+        assert_equal "bouncy", page.find("[data-slot=layout-group]")["data-poetry--motion--layout-group-spring-value"]
+
+        render_inline(LayoutGroup::Component.new) { "x" }
+
+        assert_nil page.find("[data-slot=layout-group]")["data-poetry--motion--layout-group-spring-value"]
+
+        render_inline(LayoutGroup::Component.new(spring: { stiffness: 200, damping: 20 })) { "x" }
+
+        assert_equal "200 20 1", page.find("[data-slot=layout-group]")["data-poetry--motion--layout-group-spring-value"]
+        assert_raises(ArgumentError) { render_inline(LayoutGroup::Component.new(spring: { stiffness: 0, damping: 1 })) { "x" } }
+      end
+
       def test_shared_element_names_its_view_transition
         render_inline(SharedElement::Component.new(name: "product-42", as: :article)) { "card" }
 

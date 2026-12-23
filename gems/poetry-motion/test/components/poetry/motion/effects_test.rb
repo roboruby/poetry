@@ -111,6 +111,15 @@ module Poetry
         assert_equal({ "style" => "currency", "currency" => "USD" }, kept)
       end
 
+      # The controller keeps the screen reader's copy in step when the value
+      # changes on the page.
+      def test_number_ticker_targets_the_readers_number_and_the_digits
+        render_inline(NumberTicker::Component.new(value: 12))
+
+        assert_equal "reader", page.find(".sr-only", visible: :all)["data-poetry--motion--number-ticker-target"]
+        assert_equal "display", page.find("[aria-hidden]", visible: :all)["data-poetry--motion--number-ticker-target"]
+      end
+
       def test_number_ticker_rejects_tokens_it_does_not_know
         assert_raises(ActiveModel::ValidationError, ArgumentError) do
           render_inline(NumberTicker::Component.new(value: 1, spring: :limp))

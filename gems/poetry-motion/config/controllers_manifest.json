@@ -39,6 +39,32 @@
         "type": "Number",
         "default": 70,
         "doc": "The burst's spread, in degrees."
+      },
+      "angle": {
+        "type": "Number",
+        "default": 90,
+        "doc": "The direction it bursts in, in degrees: 90 is up, 0 is right."
+      },
+      "scalar": {
+        "type": "Number",
+        "default": 1,
+        "doc": "How large the pieces are, 1 the kernel's own size."
+      },
+      "colors": {
+        "type": "Array",
+        "doc": "The pieces' colors, as hex; the kernel's own when empty."
+      },
+      "shapes": {
+        "type": "Array",
+        "doc": "The pieces' shapes, \"square\", \"circle\" or \"star\"; the kernel's own when empty."
+      },
+      "origin": {
+        "type": "String",
+        "doc": "Where it starts: \"center\" of what it wraps, or \"x y\" as fractions of the canvas; the click or the page when blank."
+      },
+      "zIndex": {
+        "type": "Number",
+        "doc": "The canvas's z-index; the stylesheet's when 0."
       }
     },
     "methods": [
@@ -52,7 +78,7 @@
     }
   },
   "poetry--motion--dock": {
-    "doc": "Dock: the items nearest a fine pointer swell, each by how close it is, and settle back when the pointer leaves - the magnifying launcher. Each item springs its own --dock-scale; the motion stylesheet scales it from the edge the dock sits on, so the layout never reflows. Touch, coarse pointers and reduced motion leave the items still.",
+    "doc": "Dock: the items nearest a fine pointer swell, each by how close it is, and settle back when the pointer leaves - the magnifying launcher. Each item springs its own --dock-scale. The motion stylesheet scales it from the edge the dock sits on, so the layout never reflows; or, when the dock carries data-reflow, gives it that much more width and height, so the row widens and the neighbours slide aside while the bar keeps its thickness. An item's own data-dock-magnification wins over the dock's, and a separator stays still. Touch, coarse pointers and reduced motion leave the items still.",
     "targets": [],
     "values": {
       "magnification": {
@@ -148,13 +174,17 @@
     }
   },
   "poetry--motion--layout-group": {
-    "doc": "Layout group: elements that share a data-layout-id are one thing in different places, an active-tab indicator or a selected-item highlight. When the visible one changes (a class, an attribute or a child changes inside the group), the new one animates from where the old one was to where it is, by translate and scale, and ends at its own style. The group remembers each id's last box relative to itself, so scrolling between changes does not throw the move off.",
+    "doc": "Layout group: elements that share a data-layout-id are one thing in different places, an active-tab indicator or a selected-item highlight. When the visible one changes (a class, an attribute or a child changes inside the group), the new one moves from where the old one was to where it is, by translate and scale, and ends at its own style. Its corners keep their shape on the way: a scaled box would stretch them, so each frame gives them the radius that draws right at that scale. A change in the middle of a move starts from where the moving one is. The group remembers each id's last box relative to itself, so scrolling between changes does not throw the move off.",
     "targets": [],
     "values": {
       "duration": {
         "type": "Number",
         "default": 300,
         "doc": "Milliseconds for each move."
+      },
+      "spring": {
+        "type": "String",
+        "doc": "The spring each move follows in place of the duration: a token, or \"stiffness damping mass\"."
       }
     },
     "methods": [
@@ -217,9 +247,10 @@
     }
   },
   "poetry--motion--number-ticker": {
-    "doc": "Number ticker: counts up to a number the server already rendered. The visible digits are aria-hidden; a screen reader reads the final number beside them. The count springs from `from` to `value`, formatted with Intl.NumberFormat, and the server's own text comes back when it lands, at teardown and before Turbo caches the page. Reduced motion, a cache preview and a restore visit show the final number at once.",
+    "doc": "Number ticker: counts up to a number the server already rendered. The visible digits are aria-hidden; a screen reader reads the final number beside them. The count springs from `from` to `value`, formatted with Intl.NumberFormat, and the server's own text comes back when it lands, at teardown and before Turbo caches the page. When the value changes later, by a Turbo morph or by a script that sets it, the digits spring from the number they show to the new one, keeping their speed when they are still on the way. Reduced motion, a cache preview and a restore visit show the final number at once.",
     "targets": [
-      "display"
+      "display",
+      "reader"
     ],
     "values": {
       "value": {
@@ -262,12 +293,14 @@
     },
     "methods": [
       "connect",
-      "disconnect"
+      "disconnect",
+      "valueValueChanged"
     ],
     "events": [],
     "method_docs": {
       "connect": "Starts the effect for this connect.",
-      "disconnect": "Undoes everything this connect started, leaving the finished state."
+      "disconnect": "Undoes everything this connect started, leaving the finished state.",
+      "valueValueChanged": "Springs the digits from the number they show to the new value. The first call comes before every connect and is not a change; one that comes while the count waits to be seen only changes where it will end."
     }
   },
   "poetry--motion--parallax": {
@@ -360,12 +393,20 @@
     }
   },
   "poetry--motion--scroll-progress": {
-    "doc": "Scroll progress: a bar that fills as the reader scrolls the page, or one element (target-id). The controller writes --scroll-progress (0 to 1); the motion stylesheet scales the bar. It is feedback on the reader's own scrolling, so it keeps following under reduced motion. The bar is decorative; the server renders it empty, and teardown and the Turbo cache empty it again.",
+    "doc": "Scroll progress: a bar that fills as the reader scrolls the page, an element that scrolls inside it (container-id), or past one element (target-id). The controller writes --scroll-progress (0 to 1); the motion stylesheet scales the bar. With a spring the bar trails the scroll and settles on it. It is feedback on the reader's own scrolling, so it keeps following under reduced motion, exactly and with no spring. The bar is decorative; the server renders it empty, and teardown and the Turbo cache empty it again.",
     "targets": [],
     "values": {
       "targetId": {
         "type": "String",
         "doc": "The id of the element whose scroll the bar follows; the page when blank."
+      },
+      "containerId": {
+        "type": "String",
+        "doc": "The id of the element that scrolls; the page when blank."
+      },
+      "spring": {
+        "type": "String",
+        "doc": "The spring the bar trails the scroll on: a token, or \"stiffness damping mass\"; blank follows it exactly."
       }
     },
     "methods": [

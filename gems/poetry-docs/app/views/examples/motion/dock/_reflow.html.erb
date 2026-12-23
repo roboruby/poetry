@@ -1,0 +1,13 @@
+<%# reflow: true gives each item the room it grows into, so its neighbours
+    slide aside. One item takes its own scale, and the separator stays still. %>
+<%= poetry_dock(label: "Apps", reflow: true, magnification: 1.8, distance: 140, spring: { stiffness: 150, damping: 12, mass: 0.1 }) do %>
+  <% { "Mail" => :mail, "Calendar" => :calendar, "Music" => :music }.each do |app, icon| %>
+    <button type="button" aria-label="<%= app %>" class="flex size-10 items-center justify-center rounded-xl bg-muted">
+      <%= poetry_icon(name: icon, class: "size-1/2") %>
+    </button>
+  <% end %>
+  <%= poetry_separator(orientation: :vertical) %>
+  <button type="button" aria-label="Settings" data-dock-magnification="1.3" class="flex size-10 items-center justify-center rounded-xl bg-muted">
+    <%= poetry_icon(name: :settings, class: "size-1/2") %>
+  </button>
+<% end %>

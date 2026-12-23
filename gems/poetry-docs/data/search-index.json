@@ -7764,6 +7764,12 @@
     "path": "/motion/confetti#on-render"
   },
   {
+    "title": "Pieces",
+    "page": "Confetti",
+    "section": "motion",
+    "path": "/motion/confetti#pieces"
+  },
+  {
     "title": "Behaviors",
     "page": "Confetti",
     "section": "motion",
@@ -7792,6 +7798,12 @@
     "page": "Dock",
     "section": "motion",
     "path": "/motion/dock#default"
+  },
+  {
+    "title": "Reflow",
+    "page": "Dock",
+    "section": "motion",
+    "path": "/motion/dock#reflow"
   },
   {
     "title": "Behaviors",
@@ -7882,6 +7894,12 @@
     "page": "Layout Group",
     "section": "motion",
     "path": "/motion/layout-group#default"
+  },
+  {
+    "title": "Spring",
+    "page": "Layout Group",
+    "section": "motion",
+    "path": "/motion/layout-group#spring"
   },
   {
     "title": "Behaviors",
@@ -8100,6 +8118,12 @@
     "path": "/motion/scroll-progress#default"
   },
   {
+    "title": "Spring",
+    "page": "Scroll Progress",
+    "section": "motion",
+    "path": "/motion/scroll-progress#spring"
+  },
+  {
     "title": "Behaviors",
     "page": "Scroll Progress",
     "section": "motion",
@@ -8302,6 +8326,12 @@
     "page": "Word Rotate",
     "section": "motion",
     "path": "/motion/word-rotate#from-above"
+  },
+  {
+    "title": "Markup",
+    "page": "Word Rotate",
+    "section": "motion",
+    "path": "/motion/word-rotate#markup"
   },
   {
     "title": "Wiring",

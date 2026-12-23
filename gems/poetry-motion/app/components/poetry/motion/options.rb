@@ -5,9 +5,11 @@ module Poetry
     # The motion options an effect declares, each validated against the
     # motion tokens: an effect calls `motion_options` with the options it
     # takes and their defaults, and every effect also gets `animate:` to
-    # turn its motion off.
+    # turn its motion off, unless it says it has none to turn off. A spring
+    # an effect can do without defaults to nil.
     #
     #   motion_options spring: :gentle, trigger: :in_view, delay: 0
+    #   motion_options spring: nil, animate: false
     #
     # The values reach the effect's controller as Stimulus values, and the
     # motion policy reads the tokens they name. A spring also takes its own
@@ -82,15 +84,19 @@ module Poetry
         # defaults.
         #
         # @param triggers [Array<Symbol>, nil] the triggers this effect supports, when not all of {TRIGGERS}
+        # @param animate [Boolean] false leaves `animate:` out, for an effect that answers the reader's own
+        #   movement and so keeps going under reduced motion
         # @param defaults [Hash{Symbol => Object}] option name => default
         # @return [void]
         # @raise [ArgumentError] for an option poetry-motion does not define
-        def motion_options(triggers: TRIGGERS, **defaults)
+        def motion_options(triggers: TRIGGERS, animate: true, **defaults)
           unknown = defaults.keys - DOCS.keys
           raise ArgumentError, "#{self}: unknown motion option(s) #{unknown.join(", ")}" if unknown.any?
 
-          option :animate, :boolean, default: true,
-                                     doc: "Turns the motion off; the effect renders its finished state either way."
+          if animate
+            option :animate, :boolean, default: true,
+                                       doc: "Turns the motion off; the effect renders its finished state either way."
+          end
           defaults.each { |name, default| motion_option(name, default, triggers) }
           self.motion_option_names = defaults.keys.freeze
         end
@@ -130,7 +136,7 @@ module Poetry
         # @api private
         def spring_option(default)
           option :spring, SpringType.new, default: default, doc: DOCS[:spring]
-          validates :spring, inclusion: { in: SPRINGS }, unless: -> { spring.is_a?(Hash) }
+          validates :spring, inclusion: { in: SPRINGS }, unless: -> { spring.nil? || spring.is_a?(Hash) }
           record_declared_value(:spring, variants: SPRING_VOCABULARY, required: false)
         end
       end

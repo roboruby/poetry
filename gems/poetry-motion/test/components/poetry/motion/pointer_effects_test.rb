@@ -43,6 +43,20 @@ module Poetry
         assert_raises(ArgumentError) { render_inline(Dock::Component.new(orientation: :diagonal)) { "x" } }
       end
 
+      # Scaling in place stays the default; reflow: is what the stylesheet
+      # and the controller read to give the items room.
+      def test_dock_reflows_only_when_asked
+        render_preview(:reflow, from: Dock::Preview)
+        dock = page.find("nav[data-reflow]")
+
+        assert_equal "150 12 0.1", dock["data-poetry--motion--dock-spring-value"]
+        refute dock.matches_css?("[data-swelling]"), "the server renders the items at rest"
+
+        render_inline(Dock::Component.new) { "x" }
+
+        assert_nil page.find("nav")["data-reflow"], "a dock scales in place unless told to reflow"
+      end
+
       def test_the_helpers_render_each_effect
         view = ApplicationController.new.view_context
 

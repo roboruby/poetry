@@ -10,9 +10,13 @@ scroll link or interruption means a CSS keyframe, not an effect.
 A thin bar that fills as the reader scrolls the page or one long element.
 
 Class: Poetry::Motion::ScrollProgress::Component - BEM block `poetry-motion-scroll_progress`.
+- `container:` (string) - The id of the element that scrolls; the page when blank.
 - `position:` (symbol) - one of top|bottom|inline, default "top" - top or bottom pins the bar to the viewport edge; inline leaves it in place.
+- `spring:` (any) - one of gentle|snappy|bouncy, default nil - The spring: a token (gentle, snappy, bouncy), or its own numbers as { stiffness:, damping:, mass: } (stiffness and mass above 0, damping 0 or more, mass 1 when left out).
 - `target:` (string) - The id of the element whose scroll the bar follows; the page when blank.
 - PART `scroll-progress` - The bar; it fills from the start edge | states: data-position=top|bottom|inline (always - where the bar sits) | vars: --scroll-progress (how far the reader has scrolled, 0 to 1)
-- WIRING root: `poetry--motion--scroll-progress` registers; values target_id (if)
+- WIRING root: `poetry--motion--scroll-progress` registers; values target_id (if), container_id (if), spring (if)
 - BEHAVIOR scroll_value (activated by its JS) - Progress from 0 to 1 tied to scrolling; the finished state under reduced motion.
+- BEHAVIOR spring (activated by its JS) - A value that springs to each new target and is retargeted without a jump.
 - RULE: Use one scroll progress bar per page, for long reading; it is decorative and never the only sign of where the reader is.
+- RULE: For an element that scrolls, pass its id as container: and place the bar beside it, not inside: position: :inline, with a class that pins it to the element's edge.

@@ -9,11 +9,14 @@ import { prefersReducedMotion, entranceAllowed, spring, track, release } from "@
  * visible digits are aria-hidden; a screen reader reads the final number
  * beside them. The count springs from `from` to `value`, formatted with
  * Intl.NumberFormat, and the server's own text comes back when it lands,
- * at teardown and before Turbo caches the page. Reduced motion, a cache
- * preview and a restore visit show the final number at once.
+ * at teardown and before Turbo caches the page. When the value changes
+ * later, by a Turbo morph or by a script that sets it, the digits spring
+ * from the number they show to the new one, keeping their speed when they
+ * are still on the way. Reduced motion, a cache preview and a restore
+ * visit show the final number at once.
  */
 export default class NumberTickerController extends Controller {
-  static targets = ["display"]
+  static targets = ["display", "reader"]
 
   static values = {
     // The final number, already rendered by the server.
@@ -40,10 +43,28 @@ export default class NumberTickerController extends Controller {
    * @returns {void}
    */
   connect() {
-    if (!this.animateValue || prefersReducedMotion() || !entranceAllowed() || !this.hasDisplayTarget) return
+    if (!this.hasDisplayTarget) return
 
-    if (this.triggerValue === "load") this.#count()
-    else useInView(this, this.element, (inView) => { if (inView) this.#count() }, { once: true })
+    this.final = this.displayTarget.textContent
+    this.shown = this.valueValue
+    this.speed = 0
+    this.run = 0
+    this.waiting = false
+    this.ready = true
+    scopeOf(this).defer(() => {
+      this.ready = false
+      this.#land()
+    })
+    if (!this.animateValue || prefersReducedMotion() || !entranceAllowed()) return
+
+    this.waiting = true
+    const start = () => {
+      this.waiting = false
+      this.shown = this.fromValue
+      this.#count(this.delayValue)
+    }
+    if (this.triggerValue === "load") start()
+    else useInView(this, this.element, (inView) => { if (inView) start() }, { once: true })
   }
 
   /**
@@ -55,29 +76,90 @@ export default class NumberTickerController extends Controller {
     teardown(this)
   }
 
-  // Springs the visible digits from `from` to `value`.
-  async #count() {
-    const scope = scopeOf(this)
-    const display = this.displayTarget
-    const final = display.textContent
-    // A whole number counts in whole numbers unless the format says otherwise.
-    const digits = Number.isInteger(this.valueValue) ? { maximumFractionDigits: 0 } : {}
-    const formatter = new Intl.NumberFormat(this.localeValue || undefined, { ...digits, ...this.formatValue })
-    let animation = null
-    let stopped = false
-    scope.defer(() => {
-      stopped = true
-      if (animation) release(animation)
-    })
+  /**
+   * Springs the digits from the number they show to the new value. The
+   * first call comes before every connect and is not a change; one that
+   * comes while the count waits to be seen only changes where it will end.
+   *
+   * @returns {void}
+   */
+  valueValueChanged() {
+    if (!this.ready) return
 
+    this.#retitle()
+    if (this.waiting || !this.animateValue || prefersReducedMotion()) this.#land()
+    else this.#count()
+  }
+
+  /**
+   * The finished text for the value now. A morph has already written the
+   * server's own into the screen reader's copy; a change made on the page
+   * has not, so it is formatted here and the copy follows it.
+   *
+   * @returns {void}
+   */
+  #retitle() {
+    const reader = this.hasReaderTarget ? this.readerTarget : null
+    const served = reader && reader.textContent !== this.final
+    this.final = served ? reader.textContent : this.#formatter().format(this.valueValue)
+    if (reader && !served) reader.textContent = this.final
+  }
+
+  /**
+   * Ends any count and shows the finished text.
+   *
+   * @returns {void}
+   */
+  #land() {
+    this.run += 1
+    if (this.animation) release(this.animation)
+    this.animation = null
+    this.speed = 0
+    this.shown = this.valueValue
+    if (this.hasDisplayTarget) this.displayTarget.textContent = this.final
+  }
+
+  /**
+   * The number format the digits count in: a whole number counts in whole
+   * numbers unless the format says otherwise.
+   *
+   * @returns {Intl.NumberFormat}
+   */
+  #formatter() {
+    const digits = Number.isInteger(this.valueValue) ? { maximumFractionDigits: 0 } : {}
+    return new Intl.NumberFormat(this.localeValue || undefined, { ...digits, ...this.formatValue })
+  }
+
+  /**
+   * Springs the visible digits from the number they show to the value, at
+   * the speed they are moving.
+   *
+   * @param {number} [delay] milliseconds to wait first
+   * @returns {Promise<void>}
+   */
+  async #count(delay = 0) {
+    if (this.shown === this.valueValue && this.speed === 0) return this.#land()
+
+    const run = ++this.run
     const { animate } = await loadEngine()
-    if (stopped) return
-    animation = track(animate(this.fromValue, this.valueValue, {
+    if (run !== this.run) return
+
+    const previous = this.animation
+    const formatter = this.#formatter()
+    let last = performance.now()
+    const animation = track(animate(this.shown, this.valueValue, {
       ...spring(this.springValue),
-      delay: this.delayValue / 1000,
-      onUpdate: (latest) => { display.textContent = formatter.format(latest) }
-    }), { finish: () => { display.textContent = final } })
-    await animation.finished
-    if (!stopped) display.textContent = final
+      velocity: this.speed,
+      delay: delay / 1000,
+      onUpdate: (latest) => {
+        const now = performance.now()
+        if (now > last) this.speed = ((latest - this.shown) * 1000) / (now - last)
+        last = now
+        this.shown = latest
+        this.displayTarget.textContent = formatter.format(latest)
+      }
+    }), { finish: () => { if (run === this.run) this.#land() } })
+    this.animation = animation
+    previous?.stop()
   }
 }

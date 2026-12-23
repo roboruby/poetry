@@ -1,0 +1,11 @@
+<%# with_word takes markup. A screen reader hears the first word's text. %>
+<p class="text-3xl font-semibold">
+  Build
+  <%= poetry_word_rotate(class: "text-primary") do |rotate| %>
+    <% { "faster" => :zap, "safer" => :shield, "together" => :users }.each do |word, icon| %>
+      <% rotate.with_word(class: "inline-flex items-center gap-2") do %>
+        <%= poetry_icon(name: icon, class: "size-7") %><%= word %>
+      <% end %>
+    <% end %>
+  <% end %>
+</p>

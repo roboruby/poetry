@@ -72,6 +72,46 @@ describe("confetti", () => {
   })
 })
 
+describe("confetti's pieces and origin", () => {
+  const given = (attributes, trigger) => confetti(trigger).replace("<span ", `<span ${attributes} `)
+  const value = (name, given) => `data-poetry--motion--confetti-${name}-value='${given}'`
+  const click = (root, init = {}) =>
+    root.querySelector("button").dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: 100, clientY: 50, detail: 1, ...init }))
+  const thrown = async () => { await wait(30); return cannon.mock.calls.at(-1)[0] }
+
+  it("passes what the markup asks for, and nothing about what it does not", async () => {
+    const root = await mount(given([value("colors", `["#f00","#0f0"]`), value("shapes", `["star"]`), value("scalar", "1.5"),
+      value("angle", "45")].join(" ")), "poetry--motion--confetti")
+    click(root)
+    expect(await thrown()).toMatchObject({ colors: ["#f00", "#0f0"], shapes: ["star"], scalar: 1.5, angle: 45 })
+
+    click(await mount(confetti(), "poetry--motion--confetti"))
+    const plain = await thrown()
+    expect(Object.keys(plain).sort()).toEqual(["angle", "origin", "particleCount", "scalar", "spread"])
+    expect(plain).toMatchObject({ angle: 90, scalar: 1 })
+  })
+
+  it("starts from the middle of what it wraps, or a point, whatever the click says", async () => {
+    const centered = await mount(given(value("origin", "center")), "poetry--motion--confetti")
+    centered.getBoundingClientRect = () => ({ left: 200, top: 100, width: 100, height: 40 })
+    click(centered)
+    expect((await thrown()).origin).toEqual({ x: 250 / window.innerWidth, y: 120 / window.innerHeight })
+
+    await mount(given(value("origin", "0.5 0.5"), "load"), "poetry--motion--confetti")
+    expect((await thrown()).origin).toEqual({ x: 0.5, y: 0.5 })
+  })
+
+  it("lifts its canvas for the burst and puts it back at teardown", async () => {
+    const root = await mount(given(value("z-index", "90")), "poetry--motion--confetti")
+    const canvas = root.querySelector("canvas")
+    click(root)
+    await thrown()
+    expect(canvas.style.zIndex).toBe("90")
+    document.dispatchEvent(new Event("turbo:before-cache"))
+    expect(canvas.style.zIndex).toBe("")
+  })
+})
+
 const globeHtml = `<div data-slot="globe" data-controller="poetry--motion--globe"
     data-poetry--motion--globe-markers-value="[[37.77,-122.42]]">
   <canvas data-slot="globe-canvas" data-poetry--motion--globe-target="canvas"></canvas></div>`

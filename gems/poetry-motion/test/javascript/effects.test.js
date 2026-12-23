@@ -106,6 +106,61 @@ describe("number ticker", () => {
     expect(second.textContent).toBe("1,200")
   })
 
+  describe("when the value changes on the page", () => {
+    const targeted = (attrs) => ticker(attrs).replace(`class="sr-only"`,
+      `class="sr-only" data-poetry--motion--number-ticker-target="reader"`)
+    const digits = (root) => root.querySelector("[data-slot=number-ticker-display]")
+    const number = (root) => Number(digits(root).textContent.replace(/,/g, ""))
+    const change = (root, value) => root.setAttribute("data-poetry--motion--number-ticker-value-value", String(value))
+    const shows = (root, text) => vi.waitFor(() => expect(digits(root).textContent).toBe(text), { timeout: 5000, interval: 10 })
+
+    it("springs from the number it shows to the new one, and tells the screen reader once", async () => {
+      const root = await mount(targeted())
+      await wait(20)
+      await shows(root, "1,200")
+      await wait(300)
+      change(root, 2400)
+      const seen = []
+      for (let i = 0; i < 30; i++) { seen.push(number(root)); await wait(8) }
+      expect(Math.min(...seen)).toBeGreaterThanOrEqual(1200)
+      expect(seen.some((value) => value > 1200 && value < 2400)).toBe(true)
+      expect(root.querySelector(".sr-only").textContent).toBe("2,400")
+      await shows(root, "2,400")
+    })
+
+    it("turns round in the middle of a count without a jump", async () => {
+      const root = await mount(targeted())
+      // Until it counts, the digits are the number it will end on.
+      const counting = () => number(root) > 300 && number(root) < 1200
+      await vi.waitFor(() => expect(counting()).toBe(true), { timeout: 3000, interval: 4 })
+      const before = number(root)
+      change(root, 0)
+      await wait(30)
+      expect(number(root)).toBeGreaterThan(before * 0.5)
+      await shows(root, "0")
+    })
+
+    it("lands on the text a Turbo morph wrote, not on its own formatting of it", async () => {
+      const root = await mount(targeted())
+      await shows(root, "1,200")
+      await wait(300)
+      digits(root).textContent = "2.400,00"
+      root.querySelector(".sr-only").textContent = "2.400,00"
+      change(root, 2400)
+      await shows(root, "2.400,00")
+      expect(root.querySelector(".sr-only").textContent).toBe("2.400,00")
+    })
+
+    it("shows it at once under reduced motion", async () => {
+      reduce = true
+      const root = await mount(targeted())
+      change(root, 50)
+      await wait(20)
+      expect(digits(root).textContent).toBe("50")
+      expect(root.querySelector(".sr-only").textContent).toBe("50")
+    })
+  })
+
   it("animate: false leaves the number alone", async () => {
     const root = await mount(ticker('data-poetry--motion--number-ticker-animate-value="false"'))
     await wait(80)

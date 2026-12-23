@@ -29,4 +29,4 @@ give it. The full contract of each (options, slots, parts, wiring,
 - text_reveal (`poetry_text_reveal`): A short passage whose words brighten one after another as it scrolls into view. [requires: `text:`]
 - tilt_card (`poetry_tilt_card`): A surface that leans toward a fine pointer and springs back flat. [requires: a content block]
 - typewriter (`poetry_typewriter`): A line typed out a character at a time when it comes into view. [requires: `text:`]
-- word_rotate (`poetry_word_rotate`): A word that turns over into the next in place, then settles on the first. [requires: `words:`]
+- word_rotate (`poetry_word_rotate`): A word that turns over into the next in place, then settles on the first.

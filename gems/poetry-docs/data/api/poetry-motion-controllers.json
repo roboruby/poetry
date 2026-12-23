@@ -330,7 +330,7 @@
       "path": "@poetry/motion/behaviors/layout",
       "type": "module",
       "superclass": null,
-      "docstring": "useLayout: a DOM change animated as a layout transition through the\nengine's animateView (the View Transitions API): reorder a list, add and\nremove items, share an element between two places. The change always\nhappens; it animates only when the motion policy allows a view\ntransition, so never during a Turbo visit transition, under reduced\nmotion, or without the API. `configure` receives the transition before\nit starts, to name its subjects: view.add(selector).enter(...).exit(...).",
+      "docstring": "useLayout: a DOM change animated as a layout transition through the\nengine's animateView (the View Transitions API): reorder a list, add and\nremove items, share an element between two places. The change always\nhappens; it animates only when the motion policy allows a view\ntransition, so never during a Turbo visit transition, under reduced\nmotion, or without the API. `configure` receives the transition before\nit starts, to name its subjects: view.add(selector).enter(...).exit(...).\n\n`spring` runs the transition on a spring instead of a timed ease: a\ntoken's name or `{ stiffness, damping, mass }`. The browser plays a view\ntransition, so the engine writes the spring out as a CSS linear() easing\nover the time it takes to settle; a browser without linear() eases.",
       "examples": [],
       "file": "app/javascript/poetry/motion/behaviors/layout.js",
       "methods": [
@@ -351,9 +351,9 @@
             {
               "name": "}",
               "types": [
-                "{ duration?: number "
+                "{ duration?: number, spring?: string|Object "
               ],
-              "text": "[options] - milliseconds for the transition"
+              "text": "[options] - milliseconds for the transition, or the spring it follows, which wins"
             }
           ],
           "return": {
@@ -364,7 +364,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/motion/behaviors/layout.js",
-          "line": 19
+          "line": 25
         }
       ],
       "constants": []
@@ -480,7 +480,7 @@
       "path": "@poetry/motion/behaviors/spring",
       "type": "module",
       "superclass": null,
-      "docstring": "useSpring: a value that springs to each new target, interrupted and\nretargeted without a jump, written to one CSS property (a custom\nproperty or an individual transform like `scale`). Under reduced motion\nset() writes the target at once. Teardown removes the property, so the\nelement returns to its own style.\n\nA value with no unit goes to the engine as the number it is: a numeric\nstring is no value to the engine, and the property would land on its\ntarget in one frame. The engine reads a property the element does not\ncarry yet as 0, so a property that rests anywhere else (a scale of 1)\nsays so with `from`, and the first spring starts there.\n\n`spring` is a token's name (\"snappy\", the default) or the spring's own\nnumbers, `{ stiffness: 300, damping: 60, mass: 1 }` (mass 1 when left\nout) or \"300 60 1\", read by the motion policy as a token is.",
+      "docstring": "useSpring: a value that springs to each new target, interrupted and\nretargeted without a jump, written to one CSS property (a custom\nproperty or an individual transform like `scale`). Under reduced motion\nset() writes the target at once. Teardown removes the property, so the\nelement returns to its own style, and so does the Turbo cache, whether\nthe spring is still moving or has settled: a snapshot holds no lean and\nno swell.\n\nA value with no unit goes to the engine as the number it is: a numeric\nstring is no value to the engine, and the property would land on its\ntarget in one frame. The engine reads a property the element does not\ncarry yet as 0, so a property that rests anywhere else (a scale of 1)\nsays so with `from`, and the first spring starts there.\n\n`spring` is a token's name (\"snappy\", the default) or the spring's own\nnumbers, `{ stiffness: 300, damping: 60, mass: 1 }` (mass 1 when left\nout) or \"300 60 1\", read by the motion policy as a token is. A spring on\na value from 0 to 1 that is drawn large (a bar across the page) passes\n`restDelta`, how near its target it may stop, or the last step shows.",
       "examples": [],
       "file": "app/javascript/poetry/motion/behaviors/spring.js",
       "methods": [
@@ -515,9 +515,9 @@
             {
               "name": "}",
               "types": [
-                "{ spring?: string|Object, unit?: string, from?: number "
+                "{ spring?: string|Object, unit?: string, from?: number, restDelta?: number "
               ],
-              "text": "[options] `spring` is a token's name or `{ stiffness, damping, mass }`; `from` is where the property rests before the first set (what the stylesheet falls back to); left out, the first spring starts from 0"
+              "text": "[options] `spring` is a token's name or `{ stiffness, damping, mass }`; `from` is where the property rests before the first set (what the stylesheet falls back to); left out, the first spring starts from 0; `restDelta` is how near the target the spring may stop, the engine's own when left out"
             }
           ],
           "return": {
@@ -528,7 +528,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/motion/behaviors/spring.js",
-          "line": 31
+          "line": 37
         }
       ],
       "constants": []
@@ -1056,7 +1056,7 @@
       "path": "poetry--motion--confetti",
       "type": "controller",
       "superclass": null,
-      "docstring": "Confetti: a burst over the page from the server-rendered, full-viewport\ncanvas - on a click inside the effect (from where the click landed), or\nonce when it connects (trigger \"load\": a success message a Turbo Stream\nrendered). The canvas-confetti kernel loads on the first burst. Reduced\nmotion, a cache preview and a restore visit burst nothing; teardown and\nthe Turbo cache clear the canvas.\n\n**Targets**: `canvas`\n\n**Values**:\n- `trigger` (String, default: \"click\"): When it bursts: \"click\" or \"load\".\n- `count` (Number, default: 120): How many pieces per burst.\n- `spread` (Number, default: 70): The burst's spread, in degrees.",
+      "docstring": "Confetti: a burst over the page from the server-rendered, full-viewport\ncanvas - on a click inside the effect (from where the click landed), or\nonce when it connects (trigger \"load\": a success message a Turbo Stream\nrendered). The canvas-confetti kernel loads on the first burst. Reduced\nmotion, a cache preview and a restore visit burst nothing; teardown and\nthe Turbo cache clear the canvas.\n\n**Targets**: `canvas`\n\n**Values**:\n- `trigger` (String, default: \"click\"): When it bursts: \"click\" or \"load\".\n- `count` (Number, default: 120): How many pieces per burst.\n- `spread` (Number, default: 70): The burst's spread, in degrees.\n- `angle` (Number, default: 90): The direction it bursts in, in degrees: 90 is up, 0 is right.\n- `scalar` (Number, default: 1): How large the pieces are, 1 the kernel's own size.\n- `colors` (Array): The pieces' colors, as hex; the kernel's own when empty.\n- `shapes` (Array): The pieces' shapes, \"square\", \"circle\" or \"star\"; the kernel's own when empty.\n- `origin` (String): Where it starts: \"center\" of what it wraps, or \"x y\" as fractions of the canvas; the click or the page when blank.\n- `zIndex` (Number): The canvas's z-index; the stylesheet's when 0.",
       "examples": [],
       "file": "app/javascript/poetry/motion/confetti_controller.js",
       "methods": [
@@ -1075,7 +1075,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/motion/confetti_controller.js",
-          "line": 32
+          "line": 44
         },
         {
           "name": "disconnect",
@@ -1092,7 +1092,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/motion/confetti_controller.js",
-          "line": 71
+          "line": 85
         }
       ],
       "constants": []
@@ -1101,7 +1101,7 @@
       "path": "poetry--motion--dock",
       "type": "controller",
       "superclass": null,
-      "docstring": "Dock: the items nearest a fine pointer swell, each by how close it is,\nand settle back when the pointer leaves - the magnifying launcher. Each\nitem springs its own --dock-scale; the motion stylesheet scales it from\nthe edge the dock sits on, so the layout never reflows. Touch, coarse\npointers and reduced motion leave the items still.\n\n**Values**:\n- `magnification` (Number, default: 1.5): The scale of the item right under the pointer.\n- `distance` (Number, default: 120): How far, in pixels, the swell reaches from the pointer.\n- `spring` (String, default: \"snappy\"): The spring the items follow: a token, or \"stiffness damping mass\".",
+      "docstring": "Dock: the items nearest a fine pointer swell, each by how close it is,\nand settle back when the pointer leaves - the magnifying launcher. Each\nitem springs its own --dock-scale. The motion stylesheet scales it from\nthe edge the dock sits on, so the layout never reflows; or, when the\ndock carries data-reflow, gives it that much more width and height, so\nthe row widens and the neighbours slide aside while the bar keeps its\nthickness. An item's own data-dock-magnification wins over the dock's,\nand a separator stays still. Touch, coarse pointers and reduced motion\nleave the items still.\n\n**Values**:\n- `magnification` (Number, default: 1.5): The scale of the item right under the pointer.\n- `distance` (Number, default: 120): How far, in pixels, the swell reaches from the pointer.\n- `spring` (String, default: \"snappy\"): The spring the items follow: a token, or \"stiffness damping mass\".",
       "examples": [],
       "file": "app/javascript/poetry/motion/dock_controller.js",
       "methods": [
@@ -1120,7 +1120,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/motion/dock_controller.js",
-          "line": 28
+          "line": 33
         },
         {
           "name": "disconnect",
@@ -1137,7 +1137,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/motion/dock_controller.js",
-          "line": 53
+          "line": 80
         }
       ],
       "constants": []
@@ -1236,7 +1236,7 @@
       "path": "poetry--motion--layout-group",
       "type": "controller",
       "superclass": null,
-      "docstring": "Layout group: elements that share a data-layout-id are one thing in\ndifferent places, an active-tab indicator or a selected-item highlight.\nWhen the visible one changes (a class, an attribute or a child changes\ninside the group), the new one animates from where the old one was to\nwhere it is, by translate and scale, and ends at its own style. The\ngroup remembers each id's last box relative to itself, so scrolling\nbetween changes does not throw the move off.\n\n**Values**:\n- `duration` (Number, default: 300): Milliseconds for each move.",
+      "docstring": "Layout group: elements that share a data-layout-id are one thing in\ndifferent places, an active-tab indicator or a selected-item highlight.\nWhen the visible one changes (a class, an attribute or a child changes\ninside the group), the new one moves from where the old one was to\nwhere it is, by translate and scale, and ends at its own style. Its\ncorners keep their shape on the way: a scaled box would stretch them,\nso each frame gives them the radius that draws right at that scale. A\nchange in the middle of a move starts from where the moving one is. The\ngroup remembers each id's last box relative to itself, so scrolling\nbetween changes does not throw the move off.\n\n**Values**:\n- `duration` (Number, default: 300): Milliseconds for each move.\n- `spring` (String): The spring each move follows in place of the duration: a token, or \"stiffness damping mass\".",
       "examples": [],
       "file": "app/javascript/poetry/motion/layout_group_controller.js",
       "methods": [
@@ -1255,7 +1255,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/motion/layout_group_controller.js",
-          "line": 27
+          "line": 42
         },
         {
           "name": "disconnect",
@@ -1272,7 +1272,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/motion/layout_group_controller.js",
-          "line": 43
+          "line": 60
         }
       ],
       "constants": []
@@ -1379,7 +1379,7 @@
       "path": "poetry--motion--number-ticker",
       "type": "controller",
       "superclass": null,
-      "docstring": "Number ticker: counts up to a number the server already rendered. The\nvisible digits are aria-hidden; a screen reader reads the final number\nbeside them. The count springs from `from` to `value`, formatted with\nIntl.NumberFormat, and the server's own text comes back when it lands,\nat teardown and before Turbo caches the page. Reduced motion, a cache\npreview and a restore visit show the final number at once.\n\n**Targets**: `display`\n\n**Values**:\n- `value` (Number): The final number, already rendered by the server.\n- `from` (Number, default: 0): Where the count starts.\n- `locale` (String): The locale for Intl.NumberFormat; the page's when blank.\n- `format` (Object): Intl.NumberFormat options, as the server formatted the final number.\n- `spring` (String, default: \"gentle\"): The spring the count follows: a token, or \"stiffness damping mass\".\n- `trigger` (String, default: \"in_view\"): When the count starts: \"load\" or \"in_view\".\n- `delay` (Number, default: 0): Milliseconds to wait before counting.\n- `animate` (Boolean, default: true): false renders the final number with no count.",
+      "docstring": "Number ticker: counts up to a number the server already rendered. The\nvisible digits are aria-hidden; a screen reader reads the final number\nbeside them. The count springs from `from` to `value`, formatted with\nIntl.NumberFormat, and the server's own text comes back when it lands,\nat teardown and before Turbo caches the page. When the value changes\nlater, by a Turbo morph or by a script that sets it, the digits spring\nfrom the number they show to the new one, keeping their speed when they\nare still on the way. Reduced motion, a cache preview and a restore\nvisit show the final number at once.\n\n**Targets**: `display`, `reader`\n\n**Values**:\n- `value` (Number): The final number, already rendered by the server.\n- `from` (Number, default: 0): Where the count starts.\n- `locale` (String): The locale for Intl.NumberFormat; the page's when blank.\n- `format` (Object): Intl.NumberFormat options, as the server formatted the final number.\n- `spring` (String, default: \"gentle\"): The spring the count follows: a token, or \"stiffness damping mass\".\n- `trigger` (String, default: \"in_view\"): When the count starts: \"load\" or \"in_view\".\n- `delay` (Number, default: 0): Milliseconds to wait before counting.\n- `animate` (Boolean, default: true): false renders the final number with no count.",
       "examples": [],
       "file": "app/javascript/poetry/motion/number_ticker_controller.js",
       "methods": [
@@ -1398,7 +1398,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/motion/number_ticker_controller.js",
-          "line": 42
+          "line": 45
         },
         {
           "name": "disconnect",
@@ -1415,7 +1415,24 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/motion/number_ticker_controller.js",
-          "line": 54
+          "line": 75
+        },
+        {
+          "name": "valueValueChanged",
+          "scope": "instance",
+          "group": null,
+          "signature": "valueValueChanged()",
+          "docstring": "Springs the digits from the number they show to the new value. The\nfirst call comes before every connect and is not a change; one that\ncomes while the count waits to be seen only changes where it will end.",
+          "params": [],
+          "return": {
+            "types": [
+              "void"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "app/javascript/poetry/motion/number_ticker_controller.js",
+          "line": 86
         }
       ],
       "constants": []
@@ -1559,7 +1576,7 @@
       "path": "poetry--motion--scroll-progress",
       "type": "controller",
       "superclass": null,
-      "docstring": "Scroll progress: a bar that fills as the reader scrolls the page, or\none element (target-id). The controller writes --scroll-progress (0 to\n1); the motion stylesheet scales the bar. It is feedback on the reader's\nown scrolling, so it keeps following under reduced motion. The bar is\ndecorative; the server renders it empty, and teardown and the Turbo\ncache empty it again.\n\n**Values**:\n- `targetId` (String): The id of the element whose scroll the bar follows; the page when blank.",
+      "docstring": "Scroll progress: a bar that fills as the reader scrolls the page, an\nelement that scrolls inside it (container-id), or past one element\n(target-id). The controller writes --scroll-progress (0 to 1); the\nmotion stylesheet scales the bar. With a spring the bar trails the\nscroll and settles on it. It is feedback on the reader's own scrolling,\nso it keeps following under reduced motion, exactly and with no spring.\nThe bar is decorative; the server renders it empty, and teardown and\nthe Turbo cache empty it again.\n\n**Values**:\n- `targetId` (String): The id of the element whose scroll the bar follows; the page when blank.\n- `containerId` (String): The id of the element that scrolls; the page when blank.\n- `spring` (String): The spring the bar trails the scroll on: a token, or \"stiffness damping mass\"; blank follows it exactly.",
       "examples": [],
       "file": "app/javascript/poetry/motion/scroll_progress_controller.js",
       "methods": [
@@ -1578,7 +1595,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/motion/scroll_progress_controller.js",
-          "line": 25
+          "line": 36
         },
         {
           "name": "disconnect",
@@ -1595,7 +1612,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/motion/scroll_progress_controller.js",
-          "line": 39
+          "line": 51
         }
       ],
       "constants": []

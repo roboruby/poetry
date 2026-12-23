@@ -165,15 +165,37 @@ components:
     bem_block: poetry-motion-confetti
     styles: []
     options:
+    - name: angle
+      type: integer
+      default: 90
+      description: 'The direction it bursts in, in degrees: 90 is up, 0 is right.'
     - name: animate
       type: boolean
       default: true
       description: Turns the motion off; the effect renders its finished state either
         way.
+    - name: colors
+      type: list
+      default: []
+      description: The pieces' colors, as hex; a bright mix when left out.
     - name: count
       type: integer
       default: 120
       description: How many pieces per burst.
+    - name: origin
+      type:
+      description: 'Where every burst starts: :center for the middle of what it wraps,
+        or { x:, y: } as fractions of the page from its top left. Left out, a click
+        bursts from the pointer.'
+    - name: scalar
+      type: float
+      default: 1.0
+      description: How large the pieces are, 1 their usual size.
+    - name: shapes
+      type: list
+      default: []
+      description: 'The pieces'' shapes: square, circle, star; squares and circles
+        when left out.'
     - name: spread
       type: integer
       default: 70
@@ -185,6 +207,10 @@ components:
       - load
       default: click
       description: 'When the motion starts: click, load.'
+    - name: z_index
+      type: integer
+      description: The canvas's z-index, when the page has something above 50 to burst
+        over.
     slots: []
     helper: poetry_confetti
     description: A burst of confetti over the page from a click, or once when a success
@@ -197,15 +223,23 @@ components:
       targets:
       - canvas
       values:
+      - angle
+      - colors
       - count
+      - origin
+      - scalar
+      - shapes
       - spread
       - trigger
+      - zIndex
       actions: []
       events: []
     agent_rules:
     - 'Confetti celebrates a moment the user caused - a finished task, a purchase.
       It never carries the message: say what happened in text, and let the confetti
       decorate it.'
+    - 'colors: takes hex only, not a theme token or a CSS color name: the canvas cannot
+      read them.'
     content: true
     identity: false
     parts:
@@ -223,6 +257,16 @@ components:
         - name: trigger
         - name: count
         - name: spread
+        - name: angle
+        - name: scalar
+        - name: colors
+          conditional: if
+        - name: shapes
+          conditional: if
+        - name: origin
+          conditional: if
+        - name: z_index
+          conditional: if
     - element: canvas
       controllers:
       - identifier: poetry--motion--confetti
@@ -263,6 +307,11 @@ components:
       - vertical
       default: horizontal
       description: Which way the dock runs.
+    - name: reflow
+      type: boolean
+      default: false
+      description: 'Gives each item the room it grows into: the row widens and the
+        neighbours slide aside. Off, an item scales in place and nothing else moves.'
     - name: spring
       type:
       variants:
@@ -293,8 +342,12 @@ components:
       would miss.
     - Each item is a real link or button with an accessible name; the swell is decoration
       and the dock works the same without it.
-    - 'Leave room around the dock for the swell: items scale past their box without
-      moving others.'
+    - 'Leave room around the dock for the swell: items grow past the bar, and with
+      reflow: true the row widens too, so center it or give it space at its end.'
+    - An item's own size is its class; data-dock-magnification on it sets its own
+      scale (1 holds it still). A poetry_separator between groups stays still. Give
+      a poetry_button item transition-colors, since its transition-all makes the swell
+      lag.
     requires_content: the items, each a direct child
     content: true
     identity: false
@@ -307,6 +360,14 @@ components:
         values:
         - horizontal
         - vertical
+      - attr: data-reflow
+        condition: 'reflow: true - the items take the room they grow into'
+      - attr: data-swelling
+        condition: 'reflow: true, on it and each item while they are held to size'
+      vars:
+      - name: "--dock-scale"
+        description: 'on each item: its swell, 1 at rest; what is inside can grow
+          by it'
     stimulus:
     - element: root
       controllers:
@@ -501,6 +562,16 @@ components:
       default: normal
       description: 'How long the motion runs: a duration token (fast, normal, slow)
         or milliseconds.'
+    - name: spring
+      type:
+      variants:
+      - gentle
+      - snappy
+      - bouncy
+      default:
+      description: 'The spring: a token (gentle, snappy, bouncy), or its own numbers
+        as { stiffness:, damping:, mass: } (stiffness and mass above 0, damping 0
+        or more, mass 1 when left out).'
     slots: []
     helper: poetry_layout_group
     description: Elements that share a data-layout-id move as one thing between places,
@@ -512,6 +583,7 @@ components:
       targets: []
       values:
       - duration
+      - spring
       actions: []
       events: []
     agent_rules:
@@ -543,6 +615,8 @@ components:
         registers: true
         values:
         - name: duration
+        - name: spring
+          conditional: if
     behaviors:
     - name: animate
       description: One engine animation toward the element's server-rendered style;
@@ -797,6 +871,7 @@ components:
     - identifier: poetry--motion--number-ticker
       targets:
       - display
+      - reader
       values:
       - animate
       - delay
@@ -806,7 +881,8 @@ components:
       - spring
       - trigger
       - value
-      actions: []
+      actions:
+      - valueValueChanged
       events: []
     agent_rules:
     - Effects are decoration; the server-rendered content stands alone and reads right
@@ -819,6 +895,10 @@ components:
       there and let the count fill it in.
     - 'format: takes Intl.NumberFormat options (style, currency, minimumFractionDigits,
       ...); the server formats the same number the browser counts to.'
+    - 'A number that changes while the page is open: render it again with a Turbo
+      morph (a refresh, or a stream with method="morph") and the digits spring to
+      the new value. A stream that replaces the element starts the count over from
+      from:.'
     content: false
     identity: false
     parts:
@@ -845,6 +925,11 @@ components:
           conditional: if
         - name: animate
           conditional: unless animate
+    - element: reader
+      controllers:
+      - identifier: poetry--motion--number-ticker
+        targets:
+        - name: reader
     - element: display
       controllers:
       - identifier: poetry--motion--number-ticker
@@ -1071,6 +1156,9 @@ components:
     bem_block: poetry-motion-scroll_progress
     styles: []
     options:
+    - name: container
+      type: string
+      description: The id of the element that scrolls; the page when blank.
     - name: position
       type: symbol
       variants:
@@ -1080,6 +1168,16 @@ components:
       default: top
       description: top or bottom pins the bar to the viewport edge; inline leaves
         it in place.
+    - name: spring
+      type:
+      variants:
+      - gentle
+      - snappy
+      - bouncy
+      default:
+      description: 'The spring: a token (gentle, snappy, bouncy), or its own numbers
+        as { stiffness:, damping:, mass: } (stiffness and mass above 0, damping 0
+        or more, mass 1 when left out).'
     - name: target
       type: string
       description: The id of the element whose scroll the bar follows; the page when
@@ -1094,12 +1192,17 @@ components:
     - identifier: poetry--motion--scroll-progress
       targets: []
       values:
+      - containerId
+      - spring
       - targetId
       actions: []
       events: []
     agent_rules:
     - Use one scroll progress bar per page, for long reading; it is decorative and
       never the only sign of where the reader is.
+    - 'For an element that scrolls, pass its id as container: and place the bar beside
+      it, not inside: position: :inline, with a class that pins it to the element''s
+      edge.'
     content: false
     identity: false
     parts:
@@ -1123,10 +1226,18 @@ components:
         values:
         - name: target_id
           conditional: if
+        - name: container_id
+          conditional: if
+        - name: spring
+          conditional: if
     behaviors:
     - name: scroll_value
       description: Progress from 0 to 1 tied to scrolling; the finished state under
         reduced motion.
+      runtime: true
+    - name: spring
+      description: A value that springs to each new target and is retargeted without
+        a jump.
       runtime: true
   poetry/motion/shared_element:
     class_name: Poetry::Motion::SharedElement::Component
@@ -1601,9 +1712,20 @@ components:
       description: How many times it goes through the words; 0 keeps going.
     - name: words
       type: list
-      required: true
-      description: The words, the first one first.
-    slots: []
+      default: []
+      description: The words, the first one first; or give each its markup using with_word.
+    slots:
+    - name: faces
+      many: true
+      description: 'The words as markup, in place of words: with_word (label: what
+        a screen reader hears, its own text when left out; other options ride onto
+        the word''s element).'
+      types:
+      - word
+      setter_args:
+        word: 0
+      yieldless:
+      - word
     helper: poetry_word_rotate
     description: A word that turns over into the next in place, then settles on the
       first.
@@ -1628,6 +1750,9 @@ components:
       with only it.'
     - 'Keep rounds: small. A rotation that runs past five seconds is auto-updating
       content and needs a way to stop it (WCAG 2.2.2); rounds: 0 never stops.'
+    - 'with_word is for how a word looks: it is drawn aria-hidden, so never put a
+      link or a button in it. Give the first one label: when its text alone does not
+      read right.'
     content: false
     identity: false
     parts:

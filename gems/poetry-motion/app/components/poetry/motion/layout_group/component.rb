@@ -6,7 +6,8 @@ module Poetry
       # A region where elements that share a data-layout-id are one thing in
       # different places: an active-tab indicator, a selected-item
       # highlight. When the visible one changes, it slides and resizes from
-      # where the last one was. Mark every candidate with the same
+      # where the last one was, its corners keeping their shape on the way.
+      # It moves over duration:, or on a spring:. Mark every candidate with the same
       # data-layout-id and show only the current one; the server renders it
       # in place.
       #
@@ -38,11 +39,12 @@ module Poetry
             controller :layout_group, if: :animate do
               register
               value :duration, from: :duration_ms
+              value :spring, from: :spring_value, if: -> { spring.present? }
             end
           end
         end
 
-        motion_options duration: :normal
+        motion_options duration: :normal, spring: nil
 
         part "layout-group", "The region whose data-layout-id elements move between places"
         part "layout-group-item", "One place a moving element can be; the visible one is current",

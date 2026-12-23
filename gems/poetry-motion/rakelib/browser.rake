@@ -101,7 +101,9 @@ namespace :browser do
       end
       imports[package] = "/assets/#{subpath}/index.js"
     end
-    imports["@poetry/motion/engine"] = "/assets/poetry/motion-kernel/engine.js"
+    %w[engine confetti].each do |kernel|
+      imports["@poetry/motion/#{kernel}"] = "/assets/poetry/motion-kernel/#{kernel}.js"
+    end
     File.write(dir.join("importmap.json"), JSON.pretty_generate({ "imports" => imports }))
     puts "browser assets generated in #{dir}"
   end

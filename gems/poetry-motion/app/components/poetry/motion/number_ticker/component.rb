@@ -6,7 +6,9 @@ module Poetry
       # A number that counts up to its value when it comes into view. The
       # server renders the final number, formatted, so the page is right
       # before any script runs; the count is decoration on top. Screen
-      # readers get the final number once, never the count.
+      # readers get the final number once, never the count. When the value
+      # changes on the page, by a Turbo morph or a script, the digits spring
+      # from the number they show to the new one.
       #
       # @example
       #   <%= poetry_number_ticker(value: 12_480, format: { style: "currency", currency: "USD" }) %>
@@ -17,7 +19,10 @@ module Poetry
           "The value is the real number, rendered by the server; never put a placeholder there and let " \
           "the count fill it in.",
           "format: takes Intl.NumberFormat options (style, currency, minimumFractionDigits, ...); the " \
-          "server formats the same number the browser counts to."
+          "server formats the same number the browser counts to.",
+          "A number that changes while the page is open: render it again with a Turbo morph (a refresh, or a " \
+          "stream with method=\"morph\") and the digits spring to the new value. A stream that replaces the " \
+          "element starts the count over from from:."
         ].freeze
 
         # The symbols the server writes for common currencies; any other code renders before the number.
@@ -40,6 +45,9 @@ module Poetry
               value :delay, if: -> { delay.positive? }
               value :animate, false, unless: :animate
             end
+          end
+          on :reader do
+            controller(:number_ticker) { target :reader }
           end
           on :display do
             controller(:number_ticker) { target :display }
@@ -79,7 +87,7 @@ module Poetry
 
         def call
           tag.span(**root_attributes) do
-            safe_join([tag.span(formatted, class: css(:reader)),
+            safe_join([tag.span(formatted, class: css(:reader), **stimulus_attributes_for(:reader)),
                        tag.span(formatted, "aria-hidden" => "true", "data-slot" => "number-ticker-display",
                                            class: css(:display), **stimulus_attributes_for(:display))])
           end

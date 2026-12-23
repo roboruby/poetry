@@ -130,6 +130,91 @@ describe("layout group", () => {
     expect(x).toBeGreaterThan(-100)
   })
 
+  // The group with its pill at 10..90 and the hidden one at 110..150, each
+  // measured as it is drawn: the element's own box, moved by its style.
+  const mounted = async (attributes = "", corners = "") => {
+    document.body.innerHTML = group.replace("<div ", `<div ${attributes} `)
+      .replaceAll(`data-layout-id="pill"`, `data-layout-id="pill" style="${corners}"`)
+    const root = document.body.firstElementChild
+    root.getBoundingClientRect = () => ({ left: 0, top: 0, width: 400, height: 40 })
+    const drawn = (element, own) => {
+      element.getBoundingClientRect = () => {
+        if (element.hidden) return { left: 0, top: 0, width: 0, height: 0 }
+        const [x = 0, y = 0] = (element.style.translate || "0px 0px").split(" ").map(parseFloat)
+        const [across = 1, down = across] = (element.style.scale || "1 1").split(" ").map(parseFloat)
+        return { left: own.left + x, top: own.top + y, width: own.width * across, height: own.height * down }
+      }
+    }
+    const [a, b] = ["#a", "#b"].map((id) => root.querySelector(id))
+    drawn(a, { left: 10, top: 5, width: 80, height: 30 })
+    drawn(b, { left: 110, top: 5, width: 40, height: 30 })
+    for (let i = 0; i < 100 && !connected(root, "poetry--motion--layout-group"); i++) await wait(10)
+    return { root, a, b, swap: (from, to) => { from.hidden = true; to.hidden = false } }
+  }
+  const moving = (element) => vi.waitFor(() => expect(element.style.translate).not.toBe(""), { timeout: 3000, interval: 4 })
+  const landed = (element) => vi.waitFor(() => expect(element.style.translate).toBe(""), { timeout: 4000, interval: 10 })
+
+  // A radius is drawn at its own size times the scale: 8px across a box
+  // drawn twice as wide has to be written as 4px.
+  it("keeps the corners' shape while the box is scaled", async () => {
+    const { a, b, swap } = await mounted("", "border-radius: 8px")
+    swap(a, b)
+    await moving(b)
+    const [across, down] = b.style.scale.split(" ").map(parseFloat)
+    const [x, y = x] = b.style.borderTopLeftRadius.split(" ").map(parseFloat)
+    expect(across).toBeGreaterThan(1)
+    expect(x * across).toBeCloseTo(8, 2)
+    expect(y * (down || across)).toBeCloseTo(8, 2)
+    await landed(b)
+    expect(b.getAttribute("style")).toBe("border-radius: 8px;")
+  })
+
+  it("starts a change in the middle of a move from where the moving one is", async () => {
+    const { a, b, swap } = await mounted("data-poetry--motion--layout-group-duration-value='2000'")
+    swap(a, b)
+    await moving(b)
+    await vi.waitFor(() => expect(b.getBoundingClientRect().left).toBeGreaterThan(30), { timeout: 4000, interval: 4 })
+    swap(b, a)
+    await moving(a)
+    const start = a.getBoundingClientRect().left
+    expect(start).toBeGreaterThan(25)
+    expect(start).toBeLessThan(110)
+    expect(b.style.translate, "the one that left is back at its own style").toBe("")
+  })
+
+  // The observer runs before the browser paints, so the first frame is
+  // already drawn at the old place, engine or no engine.
+  it("is drawn where the last one was before anything is painted", async () => {
+    const { a, b, swap } = await mounted("", "border-radius: 8px")
+    swap(a, b)
+    await Promise.resolve()
+    expect(b.getBoundingClientRect()).toEqual({ left: 10, top: 5, width: 80, height: 30 })
+    document.dispatchEvent(new Event("turbo:before-cache"))
+    expect(b.getAttribute("style"), "caught before the engine arrived").toBe("border-radius: 8px;")
+    await wait(60)
+    expect(b.getAttribute("style")).toBe("border-radius: 8px;")
+  })
+  it("is back at its own style before Turbo caches the page mid-move", async () => {
+    const { b, a, swap } = await mounted("data-poetry--motion--layout-group-duration-value='2000'", "border-radius: 8px")
+    swap(a, b)
+    await moving(b)
+    document.dispatchEvent(new Event("turbo:before-cache"))
+    await wait(40)
+    expect(b.getAttribute("style")).toBe("border-radius: 8px;")
+  })
+  it("follows a spring, which passes its target and still lands on the element's own style", async () => {
+    const { a, b, swap } = await mounted("data-poetry--motion--layout-group-spring-value='300 10 1'")
+    const lefts = []
+    swap(a, b)
+    await moving(b)
+    while (b.style.translate !== "" && lefts.length < 1000) {
+      lefts.push(b.getBoundingClientRect().left)
+      await wait(8)
+    }
+    expect(Math.max(...lefts)).toBeGreaterThan(112)
+    expect(b.style.scale + b.style.transformOrigin + b.style.borderTopLeftRadius).toBe("")
+  })
+
   it("under reduced motion the change simply happens", async () => {
     reduce = true
     document.body.innerHTML = group

@@ -1,0 +1,4 @@
+<%# Your own colors (hex) and shapes, from the middle of the button however it was pressed. %>
+<%= poetry_confetti(colors: %w[#f97316 #facc15 #fde68a], shapes: %w[star circle], scalar: 1.4, origin: :center) do %>
+  <%= poetry_button { "Give it five stars" } %>
+<% end %>

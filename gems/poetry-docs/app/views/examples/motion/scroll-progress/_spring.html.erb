@@ -1,0 +1,7 @@
+<%# With a spring the bar trails the scroll and settles on it. %>
+<div class="w-full max-w-md space-y-2">
+  <%= poetry_scroll_progress(container: "release-notes", spring: :gentle, position: :inline, class: "rounded-full") %>
+  <div id="release-notes" tabindex="0" role="region" aria-label="Release notes" class="h-40 overflow-y-auto rounded-md border p-4 text-sm">
+    <% 12.times do |i| %><p class="mb-3">Note <%= i + 1 %> of a long release.</p><% end %>
+  </div>
+</div>

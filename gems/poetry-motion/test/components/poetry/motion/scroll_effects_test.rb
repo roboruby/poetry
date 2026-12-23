@@ -29,6 +29,26 @@ module Poetry
         assert_nil page.find("[data-slot=parallax]")["data-controller"]
       end
 
+      def test_scroll_progress_follows_a_container_on_a_spring
+        render_preview(:container, from: ScrollProgress::Preview)
+        bar = page.find("[data-slot=scroll-progress]", visible: :all)
+
+        assert_equal "scroll-progress-panel", bar["data-poetry--motion--scroll-progress-container-id-value"]
+        assert_equal "gentle", bar["data-poetry--motion--scroll-progress-spring-value"]
+
+        render_inline(ScrollProgress::Component.new)
+        bar = page.find("[data-slot=scroll-progress]", visible: :all)
+
+        assert_nil bar["data-poetry--motion--scroll-progress-container-id-value"]
+        assert_nil bar["data-poetry--motion--scroll-progress-spring-value"], "it follows exactly unless given a spring"
+        assert_raises(ArgumentError) { render_inline(ScrollProgress::Component.new(spring: { stiffness: 1 })) }
+      end
+
+      # Feedback on the reader's own scrolling has no motion to turn off.
+      def test_scroll_progress_has_no_animate_option
+        refute_includes ScrollProgress::Component.attribute_names, "animate"
+      end
+
       def test_the_helpers_render_each_effect
         view = ApplicationController.new.view_context
 
