@@ -168,9 +168,21 @@ module Poetry
           @controller_pages[identifier]
         end
 
+        # A short digest of a gem's export, for the cache key of the page
+        # drawn from it; read again when the file changes.
+        def digest(slug)
+          path = path_for(slug)
+          stamp = path.mtime
+          kept = (@digests ||= {})[slug]
+          return kept.last if kept&.first == stamp
+
+          (@digests[slug] = [ stamp, Digest::SHA256.file(path).hexdigest[0, 16] ]).last
+        end
+
         def reset!
           @objects = nil
           @controller_pages = nil
+          @digests = nil
         end
 
         private

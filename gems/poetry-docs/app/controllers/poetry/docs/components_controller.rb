@@ -15,20 +15,17 @@ module Poetry
 
       # The markdown mirror (the append-.md contract): the same page
       # address serves the component's registry-derived contract section -
-      # what an agent wants from the page, without the chrome. The key lookup
-      # inverts DocsCatalog's slug derivation, so nested keys (command/dialog
-      # -> command-dialog) mirror too - a plain tr("-", "_") missed them.
+      # what an agent wants from the page, without the chrome. It is written
+      # from the committed registry once (ComponentTwins), never from a
+      # registry built for the request.
       def markdown_mirror
-        registry = Poetry::Ui.registry
-        path = registry.entries.keys.find do |key|
-          key.split("/")[2..].join("-").tr("_", "-") == params[:slug]
-        end
-        raise ActionController::RoutingError, "unknown component #{params[:slug]}" unless path
-
-        Poetry::Core::SkillText.new(
-          registry: registry, families: Poetry::Ui::SKILL_FAMILIES
-        ).sections([ path ])
+        ComponentTwins.text(params[:slug]) or
+          raise ActionController::RoutingError, "unknown component #{params[:slug]}"
       end
+
+      # Whether the page has a twin, for its head's link and Link header:
+      # the slug's registry key, with nothing written.
+      def markdown_mirror? = ComponentTwins.key(params[:slug]).present?
     end
   end
 end

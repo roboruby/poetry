@@ -24,6 +24,8 @@
 
 ### Fixed
 
+- A component's page no longer builds Poetry's component registry to link to its markdown twin. The head asked whether the page had a twin, and the answer built a fresh registry (every component introspected, about a hundred source files parsed) and wrote the twin, on every request: on poetryui.com about 600 ms of a component page's 900 ms. The twin is now written from the committed registry, read once and again only when the file changes, each component's once; the page asks only whether its slug has a registry key. In the test app a component page allocates 84,000 objects where it took 450,000, and its `.md` address answers in about a millisecond.
+- An API reference page renders its objects once for its export and Poetry's version (a fragment cache): poetry-core's is 2.7 MB of components, which took about 1.3 s on poetryui.com.
 - The Scroll Progress page's first example follows the box it shows. It named the box as `target:`, which watches an element pass through the page, so the bar never moved with the box's own scroll; it is `container:` now.
 - Installation, Content Security Policy: the nonce is kept in the session (`request.session[:csp_nonce] ||= SecureRandom.base64(16)`). The generator Rails' file ships, `request.session.id`, is empty while a page renders for a visitor with no session cookie, so the first page went out with an empty nonce and its inline scripts were refused.
 - The MCP Apps guide's resource server sample retires a used refresh token (`revoke_previous_refresh_token!` in the verifier), and says why; the guide said refresh tokens were rotated while its sample left a used one working.

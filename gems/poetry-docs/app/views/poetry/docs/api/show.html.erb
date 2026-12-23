@@ -21,13 +21,18 @@
     </p>
   </header>
 
-  <nav class="flex flex-wrap gap-2" aria-label="On this page">
-    <% @objects.each do |object| %>
-      <%= poetry_badge(variant: :outline, class: "h-auto max-w-full whitespace-normal break-all") do %>
-        <a href="#<%= object["path"].parameterize %>" class="font-mono text-xs"><%= object["path"] %></a>
+  <%# The reference changes only with its export and with Poetry's own
+      markup, so it renders once for both: poetry-core's is 2.7 MB of
+      components, about 1.3 s on poetryui.com's half vCPU. %>
+  <% cache [ "docs", "api", @slug, Poetry::Ui::VERSION, Poetry::Docs::ApiReference.digest(@slug) ] do %>
+    <nav class="flex flex-wrap gap-2" aria-label="On this page">
+      <% @objects.each do |object| %>
+        <%= poetry_badge(variant: :outline, class: "h-auto max-w-full whitespace-normal break-all") do %>
+          <a href="#<%= object["path"].parameterize %>" class="font-mono text-xs"><%= object["path"] %></a>
+        <% end %>
       <% end %>
-    <% end %>
-  </nav>
+    </nav>
 
-  <%= render partial: "poetry/docs/api/object", collection: @objects, as: :object %>
+    <%= render partial: "poetry/docs/api/object", collection: @objects, as: :object %>
+  <% end %>
 </div>

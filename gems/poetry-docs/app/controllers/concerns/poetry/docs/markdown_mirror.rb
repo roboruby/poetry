@@ -41,6 +41,11 @@ module Poetry
 
       def markdown_mirror = nil
 
+      # Whether this page has a markdown twin. A controller whose twin costs
+      # something to write answers this without writing it: every HTML page
+      # asks, for its <link rel="alternate"> and Link header.
+      def markdown_mirror? = markdown_mirror.present?
+
       # Where this page's markdown twin lives, or nil. The docs home's twin
       # is the llms.txt index (the same bytes; one canonical address).
       def markdown_alternate_path
@@ -48,7 +53,7 @@ module Poetry
 
         @markdown_alternate_path =
           begin
-            if readable_request? && markdown_mirror.present?
+            if readable_request? && markdown_mirror?
               request.path == "/docs" ? "/llms.txt" : "#{request.path}.md"
             end
           rescue ActionController::RoutingError
