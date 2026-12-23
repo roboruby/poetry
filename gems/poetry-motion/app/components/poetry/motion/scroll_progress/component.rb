@@ -59,10 +59,6 @@ module Poetry
                                             values: POSITIONS.map(&:to_s) } },
              vars: { "--scroll-progress" => "how far the reader has scrolled, 0 to 1" }
 
-        def before_render
-          ensure_motion_options!
-        end
-
         def call
           tag.div(**root_attributes)
         end

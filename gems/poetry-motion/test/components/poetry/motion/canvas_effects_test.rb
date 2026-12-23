@@ -55,6 +55,7 @@ module Poetry
         render_preview(:pieces, from: Confetti::Preview)
         root = page.find("[data-slot=confetti]")
 
+        assert_equal "Ship it", root.find("button").text
         assert_equal %w[#f97316 #facc15 #fde68a], JSON.parse(root["data-poetry--motion--confetti-colors-value"])
         assert_equal %w[star circle], JSON.parse(root["data-poetry--motion--confetti-shapes-value"])
         assert_equal "center", root["data-poetry--motion--confetti-origin-value"]
@@ -72,6 +73,28 @@ module Poetry
          { origin: :corner }, { origin: { x: 1 } }, { origin: { x: "1", y: 2 } }].each do |options|
           assert_raises(ArgumentError, options.inspect) { render_inline(Confetti::Component.new(**options)) { "x" } }
         end
+      end
+
+      def test_confetti_names_the_first_color_it_refuses
+        error = assert_raises(ArgumentError) do
+          render_inline(Confetti::Component.new(colors: %w[#f97316 tomato plum])) { "x" }
+        end
+
+        assert_equal "confetti colors: takes hex colors (got \"tomato\")", error.message
+      end
+
+      # Without motion no controller value is written, which is where the
+      # origin is read otherwise.
+      def test_confetti_refuses_a_wrong_origin_with_motion_off_too
+        assert_raises(ArgumentError) do
+          render_inline(Confetti::Component.new(origin: :corner, animate: false)) { "x" }
+        end
+      end
+
+      def test_the_confetti_preview_bursts_from_a_button
+        render_preview(:default, from: Confetti::Preview)
+
+        assert_selector "[data-slot=confetti] > button", text: "Ship it"
       end
 
       def test_the_helpers_render_each_effect

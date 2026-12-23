@@ -114,9 +114,13 @@ module Poetry
         assert_equal "faster", page.find(".sr-only", visible: :all).text
         assert_raises(ArgumentError) { render_inline(WordRotate::Component.new) }
         assert_raises(ArgumentError) { render_inline(WordRotate::Component.new) { |rotate| rotate.with_word { "alone" } } }
-        assert_raises(ArgumentError) do
-          render_inline(WordRotate::Component.new(words: %w[a b])) { |rotate| rotate.with_word { "c" } }
+        both = assert_raises(ArgumentError) do
+          render_inline(WordRotate::Component.new(words: %w[a b])) do |rotate|
+            %w[c d].each { |word| rotate.with_word { word } }
+          end
         end
+
+        assert_equal "word_rotate takes words: or with_word, not both", both.message
       end
 
       def test_without_motion_nothing_is_wired

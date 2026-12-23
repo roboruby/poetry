@@ -44,6 +44,13 @@ module Poetry
         assert_raises(ArgumentError) { render_inline(ScrollProgress::Component.new(spring: { stiffness: 1 })) }
       end
 
+      # No spring, a token and numbers are all a spring: option may be.
+      def test_a_spring_option_that_may_be_left_out_takes_a_token_or_numbers
+        [nil, :gentle, { stiffness: 200, damping: 50 }].each do |spring|
+          assert_predicate ScrollProgress::Component.new(spring:), :valid?, spring.inspect
+        end
+      end
+
       # Feedback on the reader's own scrolling has no motion to turn off.
       def test_scroll_progress_has_no_animate_option
         refute_includes ScrollProgress::Component.attribute_names, "animate"

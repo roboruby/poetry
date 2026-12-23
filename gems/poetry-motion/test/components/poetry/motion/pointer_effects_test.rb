@@ -49,6 +49,7 @@ module Poetry
         render_preview(:reflow, from: Dock::Preview)
         dock = page.find("nav[data-reflow]")
 
+        assert_equal(%w[Mail Notes Music Photos Maps], dock.all("a").map { |app| app["aria-label"] })
         assert_equal "150 12 0.1", dock["data-poetry--motion--dock-spring-value"]
         refute dock.matches_css?("[data-swelling]"), "the server renders the items at rest"
 
