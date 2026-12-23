@@ -118,8 +118,9 @@ describe("poetry--core--clipboard-text", () => {
 
     const region = document.querySelector("[aria-live=polite]")
     expect(region).not.toBeNull()
-    await new Promise((resolve) => setTimeout(resolve, 150))
-    expect(region.textContent).toContain("Copied to clipboard")
+    // the text lands after the region's warmup and a frame, so the test
+    // waits for it rather than for a fixed time a loaded machine outruns
+    await vi.waitFor(() => expect(region.textContent).toContain("Copied to clipboard"), { timeout: 2000 })
   })
 
   it("falls back to execCommand and restores the user's selection", async () => {
