@@ -87,8 +87,12 @@ export default class NumberTickerController extends Controller {
     if (!this.ready) return
 
     this.#retitle()
-    if (this.waiting || !this.animateValue || prefersReducedMotion()) this.#land()
-    else this.#count()
+    if (this.waiting || !this.animateValue || prefersReducedMotion()) return this.#land()
+
+    // A morph has already written the new number: the one it springs from
+    // stands until the engine is here.
+    if (this.hasDisplayTarget) this.displayTarget.textContent = this.#formatter().format(this.shown)
+    this.#count()
   }
 
   /**
@@ -141,13 +145,20 @@ export default class NumberTickerController extends Controller {
     if (this.shown === this.valueValue && this.speed === 0) return this.#land()
 
     const run = ++this.run
-    const { animate } = await loadEngine()
+    let engine
+    try {
+      engine = await loadEngine()
+    } catch (error) {
+      console.warn("poetry--motion--number-ticker: the engine did not load, so the number shows without counting", error)
+      if (run === this.run) this.#land()
+      return
+    }
     if (run !== this.run) return
 
     const previous = this.animation
     const formatter = this.#formatter()
     let last = performance.now()
-    const animation = track(animate(this.shown, this.valueValue, {
+    const animation = track(engine.animate(this.shown, this.valueValue, {
       ...spring(this.springValue),
       velocity: this.speed,
       delay: delay / 1000,

@@ -144,10 +144,16 @@ export default class LayoutGroupController extends Controller {
     }
     write(0)
 
-    const { animate } = await loadEngine()
+    let engine
+    try {
+      engine = await loadEngine()
+    } catch (error) {
+      console.warn("poetry--motion--layout-group: the engine did not load, so the element moves at once", error)
+      return move.stop()
+    }
     if (stopped) return
     const transition = transitionFor(this.springValue ? { spring: this.springValue } : { duration: this.durationValue })
-    animation = track(animate(0, WHOLE, { ...transition, onUpdate: write }), { finish: land })
+    animation = track(engine.animate(0, WHOLE, { ...transition, onUpdate: write }), { finish: land })
     await animation.finished
     move.stop()
   }
