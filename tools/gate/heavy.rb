@@ -7,7 +7,7 @@ require_relative "slots"
 module Gate
   # bin/heavy: any command, run while it holds slots of the machine's pool
   # (slots.rb), so a script in another repository shares the limit with the
-  # gates here.
+  # gates and the mutation runs here.
   #
   #   bin/heavy -- bundle exec rake                       # one slot
   #   bin/heavy --want 4 -- npx vitest run --maxWorkers={slots}

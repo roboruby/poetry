@@ -12,6 +12,7 @@ require_relative "reading"
 require_relative "request"
 require_relative "settings"
 require_relative "tree"
+require_relative "workers"
 
 # Mutation testing for any gem of the family, through mutineer: it makes one
 # small change inside one method (a mutant) and runs the tests that reach
@@ -45,6 +46,9 @@ require_relative "tree"
 # can let a mutant stand that its tests kill. Only a mutant the second run
 # does not kill either fails the run, and the verdict says how many went
 # each way (alone.rb).
+#
+# A run given no `--jobs` takes its workers from the machine's pool of
+# slots, which the gates and the other heavy jobs share (workers.rb).
 module Mutation
   # The mutineer release every run uses. Exact: a mutant's id, which an
   # ignore entry names, can shift between releases.
@@ -159,7 +163,7 @@ module Mutation
   end
 
   # Runs mutineer inside the gem's own bundle, with the caller's bundle
-  # settings dropped.
+  # settings dropped, holding the slots of its workers (workers.rb).
   #
   # @param dir [String] the gem's directory
   # @param request [Request]
@@ -172,7 +176,7 @@ module Mutation
     FileUtils.rm_f(report)
     sources = sources(dir, request, settings)
     env = { "RAILS_ENV" => "test", "COVERAGE" => "0", "POETRY_MUTATION_SOURCES" => files(dir, sources), **UNBUNDLED }
-    system(env, *command(sources, request, report), *(judges || tests(dir, request, settings)), chdir: dir)
+    Workers.start(request, env, [*command(sources, request, report), *(judges || tests(dir, request, settings))], dir)
     report if File.exist?(report)
   end
 
