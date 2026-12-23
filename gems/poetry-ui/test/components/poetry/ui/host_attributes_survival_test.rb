@@ -206,6 +206,44 @@ module Poetry
         assert_survival trigger["data-action"], "tooltip trigger"
       end
 
+      # The join under every classic trigger, by what it returns. The
+      # rendered sweep above cannot tell these cases apart: the Button the
+      # join feeds merges a data hash with a flat attribute on its own, and
+      # every overlay hands the join wiring keyed by string.
+      TRIGGER_ACTION = "click->poetry--popover#toggle"
+
+      def test_the_trigger_join_returns_wiring_and_options_as_given_when_there_is_nothing_to_join
+        wiring = { id: "t", "data-action": TRIGGER_ACTION }
+
+        assert_equal({ id: "t", "data-action": TRIGGER_ACTION, variant: :outline },
+                     join_trigger_wiring(wiring, { variant: :outline }))
+      end
+
+      def test_the_trigger_join_takes_a_host_action_out_of_a_data_hash_and_keeps_the_rest_of_it
+        joined = join_trigger_wiring({ "data-action" => TRIGGER_ACTION },
+                                     { data: { action: HOST_ACTION, test_id: "x" } })
+
+        assert_equal({ "data-action" => "#{TRIGGER_ACTION} #{HOST_ACTION}", data: { test_id: "x" } }, joined)
+      end
+
+      # `data: tracked && { event: "open" }` is false when the condition is.
+      def test_the_trigger_join_passes_along_a_data_option_that_is_not_a_hash
+        joined = join_trigger_wiring({ "data-action" => TRIGGER_ACTION }, { data: false })
+
+        assert_equal({ "data-action" => TRIGGER_ACTION, data: false }, joined)
+      end
+
+      def test_the_trigger_join_reads_wiring_keyed_by_symbol_too
+        wiring = { "data-action": TRIGGER_ACTION, "data-controller": "poetry--popover" }
+
+        assert_equal({ "data-controller": "poetry--popover", "data-action" => "#{TRIGGER_ACTION} #{HOST_ACTION}" },
+                     join_trigger_wiring(wiring, { "data-action": HOST_ACTION }))
+      end
+
+      def join_trigger_wiring(wiring, options)
+        Popover::Component.new.send(:join_trigger_wiring, wiring, options)
+      end
+
       def test_dialog_and_alert_dialog_slots_keep_wiring
         render_inline(Dialog::Component.new.tap do |dialog|
           dialog.with_trigger(data: { action: HOST_ACTION }) { "Open" }
