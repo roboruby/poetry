@@ -13,7 +13,7 @@ require "rubocop/rake_task"
 RuboCop::RakeTask.new do |t|
   t.options = %w[--config .rubocop-umbrella.yml]
   t.patterns = %w[Gemfile Rakefile poetry.gemspec lib test rakelib .githooks/pre-commit bin/mutation
-                  bin/benchmark tools/mutation tools/visual tools/benchmark]
+                  bin/benchmark bin/gate bin/heavy tools/mutation tools/visual tools/benchmark tools/gate]
 end
 task default: %i[test rubocop yard:verify yard:coverage yard:coverage:all yard:lint]
 

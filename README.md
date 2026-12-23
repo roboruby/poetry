@@ -14,7 +14,7 @@ This repository holds the whole family. Each gem keeps its own bundle, tests and
 - `tools/releaser/` — the release tooling; `VERSION` at the root is the single source of truth for every gem in the family
 - this directory — the umbrella gem
 
-Work inside a gem's directory: `bundle install`, then `bundle exec rake` runs its default chain. At the root, `bundle exec rake family` runs every gem's chain in publish order, then the umbrella's.
+Work inside a gem's directory: `bundle install`, then `bundle exec rake` runs its default chain. At the root, `bundle exec rake family` runs every gem's chain in publish order, then the umbrella's. Before a change lands, `bin/gate --since <ref>` runs only the chains the change can reach and takes the ones that already passed on the same files from its store; `--plan` shows what it would run and why.
 
 ## What the umbrella installs
 

@@ -49,6 +49,10 @@ tests and gates; read the gem's file before working in it.
   (see Gates). No gem's bundle names the tool.
 - `tools/benchmark/` — what a change does to the speed of rendering, run by
   `bin/benchmark` (see Gates). Never a gate.
+- `tools/gate/` — the gate a change passes before it lands, run by
+  `bin/gate`, and the machine's pool of slots for heavy jobs, which
+  `bin/heavy` takes for any command (see Gates). Plain Ruby that needs no
+  bundle.
 - The root: the umbrella gem (`poetry.gemspec`, `lib/`, `test/`) plus
   `VERSION`, the single source of truth for every gem in the family. One
   `gem "poetry"` installs core, ui and lucide as hard runtime dependencies,
@@ -61,6 +65,41 @@ tests and gates; read the gem's file before working in it.
   root, `bundle exec rake` runs the umbrella's own chain (`test`, `rubocop`
   by explicit file list, the YARD gates) and `bundle exec rake family` runs
   every gem's chain in publish order, then this one.
+- Before a change lands, `bin/gate --since <ref>` runs what the change can
+  reach and nothing else. Its units are `bundle exec rake` in each gem and
+  at the root, and `npm test` in each package CI's `javascript` job lists.
+  A changed file reaches its own gem and every gem whose bundle holds that
+  gem (read from the gemspecs, the Gemfiles and the locks), a package is
+  reached when its gem is, the root runs whenever anything changed, and a
+  file of a kind the gate has no rule for reaches everything. `--plan`
+  prints each unit with its reason and runs nothing; `--all` runs every
+  unit; `bin/gate <unit>...` runs the ones named. A unit that passed on
+  exactly this content (its gem's files, those of the gems in its bundle,
+  its Ruby, its locked gems) is not run again: passes are kept in a store
+  every checkout on the machine shares (`~/Library/Caches/poetry-gate`, or
+  `POETRY_GATE_CACHE`), and the output always says which units ran now and
+  which passed earlier, when and on which commit. `--fresh` runs them
+  whatever is remembered. It runs two units at a time (`--jobs`), each to
+  a log of its own under `tmp/gate/`, judges each by its exit status and
+  exits 0 only when every unit reached passed. It installs nothing: a
+  unit's bundle and packages are installed first, as for `bundle exec
+  rake`. A new gem needs no entry. A gem whose chain forks workers, starts
+  Node or drives a browser says so in `tools/gate/units.rb`, and one whose
+  chain reads a file outside its own folder and its bundle says so in
+  `tools/gate/family.rb`; `test/gate_units_test.rb` and
+  `test/gate_family_test.rb` hold both tables to the tree. The gate's own
+  decisions are tested in `test/gate_*_test.rb`.
+- Heavy jobs share the machine through one pool of slots, a slot for each
+  processor (`HEAVY_SLOTS=<n>` names another count, `HEAVY_SLOTS=off`
+  switches the pool off). `bin/gate` holds slots for each unit it runs,
+  and `bin/heavy [--want N] [--at-least N] -- <command>` runs any other
+  command holding them, with `{slots}` in the command replaced by the
+  count it was granted: `bin/heavy --want 4 -- bin/rails test` for a suite
+  that forks workers. A job waits while fewer than it needs are free, and
+  one started by a job that holds slots takes none of its own. `bin/heavy
+  --status` says who holds what. The pool is lock files under
+  `~/Library/Caches/heavy-slots` (or `HEAVY_SLOTS_DIR`), so a job in
+  another repository shares it by taking the same locks.
 - CI (`.github/workflows/ci.yml`) runs every gem on Ruby 3.4 and 4.0 from
   its own directory, the JavaScript and Herb checks, `bundle-audit` per
   bundle, the docs engine's reference-data freshness check and the

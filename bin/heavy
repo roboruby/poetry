@@ -1,0 +1,11 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Any command, run while it holds slots of the machine-wide pool of heavy
+# jobs: tools/gate/slots.rb says what the pool is, tools/gate/heavy.rb what
+# this does.
+#   bin/heavy [--want N] [--at-least N] -- command...   # {slots} in the command is the count granted
+#   bin/heavy --status
+require_relative "../tools/gate/heavy"
+
+exit Gate::Heavy.run(ARGV)

@@ -1,0 +1,9 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# The gate a change passes before it lands, run for the units the change
+# can reach: tools/gate/runner.rb says what it does and why.
+#   bin/gate (--since REF | --all | UNIT...) [--plan] [--fresh] [--jobs N] [--logs DIR]
+require_relative "../tools/gate/runner"
+
+exit Gate.run(ARGV)
