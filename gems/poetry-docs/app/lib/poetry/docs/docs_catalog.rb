@@ -380,7 +380,7 @@ module Poetry
           "Layout & structure" => %w[accordion aspect-ratio card carousel collapsible resizable
                                      scroll-area separator],
           "Data display" => %w[avatar badge clipboard-text code-block data-table icon item kbd
-                               metadata-list sparkline stat table timeline tree typeset],
+                               metadata-list reorderable-list sparkline stat table timeline tree typeset],
           "Feedback & status" => %w[alert deferred empty meter progress skeleton spinner toast
                                     toast-trigger toaster],
           "Chat & streaming" => %w[attachment bubble citation composer markdown marker message message-scroller

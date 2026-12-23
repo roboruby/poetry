@@ -815,6 +815,21 @@ module Poetry
         render(Poetry::Ui::Resizable::Component.new(**), &)
       end
 
+      # A list a person puts in order: four move buttons on each row that
+      # work with no JavaScript, and a grip to drag it by. Each move is a
+      # PATCH to the row's url: naming the record it goes before or after.
+      #
+      # @example
+      #     poetry_reorderable_list(label: "Slides") do |list|
+      #       @slides.each do |slide|
+      #         list.with_item(key: slide, url: slide_path(slide), label: slide.title) { slide.title }
+      #       end
+      #     end
+      # @see Poetry::Ui::ReorderableList::Component
+      def poetry_reorderable_list(**, &)
+        render(Poetry::Ui::ReorderableList::Component.new(**), &)
+      end
+
       # The Drawer: the swipeable edge dialog - trigger/title/
       # description/footer slots, direction: down/up/left/right.
       #

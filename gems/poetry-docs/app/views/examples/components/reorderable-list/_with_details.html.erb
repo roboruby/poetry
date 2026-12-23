@@ -1,0 +1,4 @@
+<%# A row's content is any markup: here a task and who owns it. The row's
+    label: names it in its buttons and in what is announced. %>
+<%= render "poetry/docs/reorderable_list_demo/list", list: "tasks",
+           order: Poetry::Docs::ReorderableListDemoController.order("tasks", params[:tasks]) %>

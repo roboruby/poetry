@@ -16,5 +16,10 @@
   <% end %>
   <% tabs.with_tab("Notifications", value: "notifications") do %>
     <p>Choose what you hear about.</p>
+    <%= poetry_reorderable_list(label: "Channels, in the order we try them") do |list| %>
+      <% [%w[email Email], %w[push Push], ["sms", "Text message"]].each do |key, name| %>
+        <% list.with_item(key: key, url: "/settings/channels/#{key}", label: name) { name } %>
+      <% end %>
+    <% end %>
   <% end %>
 <% end %>

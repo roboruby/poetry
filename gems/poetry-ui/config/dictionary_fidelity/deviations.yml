@@ -48,6 +48,7 @@ poetry_components:
   - metadata-list
   - meter
   - number-field
+  - reorderable-list
   - search-field
   - sensitive-input
   - sources

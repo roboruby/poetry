@@ -56,6 +56,7 @@ import DrawerController from "@poetry/controllers/drawer_controller"
 import SheetController from "@poetry/controllers/sheet_controller"
 import CarouselController from "@poetry/controllers/carousel_controller"
 import ResizableController from "@poetry/controllers/resizable_controller"
+import ReorderableListController from "@poetry/controllers/reorderable_list_controller"
 import NumberFieldController from "@poetry/controllers/number_field_controller"
 import NavigationMenuController from "@poetry/controllers/navigation_menu_controller"
 import SidebarController from "@poetry/controllers/sidebar_controller"
@@ -114,6 +115,7 @@ export { default as DrawerController } from "@poetry/controllers/drawer_controll
 export { default as SheetController } from "@poetry/controllers/sheet_controller"
 export { default as CarouselController } from "@poetry/controllers/carousel_controller"
 export { default as ResizableController } from "@poetry/controllers/resizable_controller"
+export { default as ReorderableListController } from "@poetry/controllers/reorderable_list_controller"
 export { default as NumberFieldController } from "@poetry/controllers/number_field_controller"
 export { default as NavigationMenuController } from "@poetry/controllers/navigation_menu_controller"
 export { default as SidebarController } from "@poetry/controllers/sidebar_controller"
@@ -194,6 +196,7 @@ export const controllers = {
   "poetry--core--sheet": SheetController,
   "poetry--core--carousel": CarouselController,
   "poetry--core--resizable": ResizableController,
+  "poetry--core--reorderable-list": ReorderableListController,
   "poetry--core--number-field": NumberFieldController,
   "poetry--core--navigation-menu": NavigationMenuController,
   "poetry--core--sidebar": SidebarController,

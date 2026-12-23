@@ -1,0 +1,7 @@
+<%# reorderable: false renders the same rows with no grip and no buttons,
+    for someone who may see the order but not change it. %>
+<%= poetry_reorderable_list(label: "Launch checklist", reorderable: false, class: "w-full max-w-md") do |list| %>
+  <% ["Write the announcement", "Record the demo", "Update the docs"].each_with_index do |step, index| %>
+    <% list.with_item(key: "step-#{index + 1}", label: step) { step } %>
+  <% end %>
+<% end %>

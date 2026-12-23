@@ -31,6 +31,14 @@
         receives, and the page after the submit renders from the record
         again.
       </p>
+      <p>
+        An order is durable too: a
+        <%= link_to "Reorderable List", component_path("reorderable-list") %> keeps it in the
+        record's position column, and between a drop and the server's answer
+        what the page shows is a guess. The list takes no other move until
+        the answer comes, then shows the server's order, and puts back a
+        row the server refused.
+      </p>
     <% end %>
   </section>
 

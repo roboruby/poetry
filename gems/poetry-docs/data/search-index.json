@@ -5706,6 +5706,78 @@
     "path": "/components/radio-group#wiring"
   },
   {
+    "title": "Reorderable List",
+    "page": "Reorderable List",
+    "section": "components",
+    "path": "/components/reorderable-list"
+  },
+  {
+    "title": "Installation",
+    "page": "Reorderable List",
+    "section": "components",
+    "path": "/components/reorderable-list#installation"
+  },
+  {
+    "title": "Default",
+    "page": "Reorderable List",
+    "section": "components",
+    "path": "/components/reorderable-list#default"
+  },
+  {
+    "title": "Read only",
+    "page": "Reorderable List",
+    "section": "components",
+    "path": "/components/reorderable-list#read-only"
+  },
+  {
+    "title": "With details",
+    "page": "Reorderable List",
+    "section": "components",
+    "path": "/components/reorderable-list#with-details"
+  },
+  {
+    "title": "Sortable lists",
+    "page": "Reorderable List",
+    "section": "components",
+    "path": "/components/reorderable-list#sortable-lists"
+  },
+  {
+    "title": "What a move sends",
+    "page": "Reorderable List",
+    "section": "components",
+    "path": "/components/reorderable-list#what-a-move-sends"
+  },
+  {
+    "title": "What the server answers",
+    "page": "Reorderable List",
+    "section": "components",
+    "path": "/components/reorderable-list#what-the-server-answers"
+  },
+  {
+    "title": "The server half",
+    "page": "Reorderable List",
+    "section": "components",
+    "path": "/components/reorderable-list#the-server-half"
+  },
+  {
+    "title": "A page of a longer list",
+    "page": "Reorderable List",
+    "section": "components",
+    "path": "/components/reorderable-list#a-page-of-a-longer-list"
+  },
+  {
+    "title": "Without JavaScript",
+    "page": "Reorderable List",
+    "section": "components",
+    "path": "/components/reorderable-list#without-javascript"
+  },
+  {
+    "title": "Wiring",
+    "page": "Reorderable List",
+    "section": "components",
+    "path": "/components/reorderable-list#wiring"
+  },
+  {
     "title": "Resizable",
     "page": "Resizable",
     "section": "components",

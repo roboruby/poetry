@@ -38,6 +38,7 @@ module Poetry
                       poetry/ui/native_select poetry/ui/navigation_menu poetry/ui/number_field
                       poetry/ui/pagination poetry/ui/popover poetry/ui/progress poetry/ui/questionnaire
                       poetry/ui/radio_group
+                      poetry/ui/reorderable_list
                       poetry/ui/resizable
                       poetry/ui/scroll_area
                       poetry/ui/search_field poetry/ui/select

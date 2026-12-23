@@ -21,6 +21,7 @@
 *:has-[>[data-slot=trace-line]]:w-fit
 -bottom-12
 -left-12
+-ml-1
 -ml-4
 -mr-0.5
 -ms-2.5
@@ -118,6 +119,7 @@
 [--translate-y:calc(-1*var(--drawer-swipe-movement-y,0px))]
 [--translate-y:calc(var(--drawer-snap-point-offset,0px)+var(--drawer-swipe-movement-y,0px))]
 [:not([data-selected])>&]:hidden
+[@media(scripting:none)]:hidden
 [[data-copied]_&]:opacity-0
 [[data-copied]_&]:opacity-100
 [[data-copied]_&]:scale-0
@@ -736,6 +738,10 @@ data-[direction=start]:[&_svg]:rotate-180
 data-[direction=start]:data-[active=false]:-translate-y-full
 data-[direction=start]:top-4
 data-[disabled]:opacity-50
+data-[dragging]:relative
+data-[dragging]:select-none
+data-[dragging]:shadow-lg
+data-[dragging]:z-10
 data-[orientation=horizontal]:-translate-x-(--slider-end)
 data-[orientation=horizontal]:-translate-x-(--slider-mid)
 data-[orientation=horizontal]:-translate-x-(--slider-start)
@@ -940,6 +946,7 @@ group-data-[align=end]/bubble:self-end
 group-data-[align=end]/message:*:data-slot:self-end
 group-data-[align=end]/message:justify-end
 group-data-[align=end]/message:self-end
+group-data-[busy]/reorderable-list:cursor-progress
 group-data-[collapsible=icon]:-mt-8
 group-data-[collapsible=icon]:hidden
 group-data-[collapsible=icon]:opacity-0
@@ -966,6 +973,7 @@ group-data-[dragging]/file-input:bg-accent/40
 group-data-[dragging]/file-input:border-primary
 group-data-[dragging]/file-input:group-data-[drag-reject]/file-input:bg-destructive/10
 group-data-[dragging]/file-input:group-data-[drag-reject]/file-input:border-destructive
+group-data-[dragging]/reorderable-list:cursor-grabbing
 group-data-[empty]/composer:opacity-50
 group-data-[enhanced]/date-field:flex
 group-data-[enhanced]/date-field:sr-only
@@ -1085,6 +1093,7 @@ group/questionnaire-choice
 group/questionnaire-choices
 group/questionnaire-input
 group/radio-group-item
+group/reorderable-list
 group/sensitive
 group/sidebar-wrapper
 group/swipe
@@ -1330,6 +1339,7 @@ peer-data-active/menu-button:text-sidebar-accent-foreground
 peer-disabled:cursor-not-allowed
 peer/field-label
 peer/menu-button
+pl-2
 pl-4
 pl-[calc(0.5rem+(var(--poetry-tree-level)-1)*1.25rem)]
 place-content-center
@@ -1338,6 +1348,7 @@ place-self-center
 placeholder:text-muted-foreground
 pointer-events-auto
 pointer-events-none
+pr-1.5
 pr-2
 ps-2
 pt-1
@@ -1410,6 +1421,7 @@ size-3.5
 size-4
 size-5
 size-6
+size-7
 size-8
 size-auto
 size-full

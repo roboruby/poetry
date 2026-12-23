@@ -1,0 +1,6 @@
+<%# Each row's buttons are a PATCH to the row's url:, and the grip drags it.
+    Here the moves go to a demo endpoint that stores nothing and answers
+    with a Turbo Stream that replaces the list; in an app url: is the
+    record's own update route (see "The server half" below). %>
+<%= render "poetry/docs/reorderable_list_demo/list", list: "checklist",
+           order: Poetry::Docs::ReorderableListDemoController.order("checklist", params[:checklist]) %>

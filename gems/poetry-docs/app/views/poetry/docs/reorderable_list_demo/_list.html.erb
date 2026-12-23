@@ -1,0 +1,20 @@
+<%# One of the Reorderable List page's live lists, in an order. Each row's
+    address names the list and carries the order, which is all the demo
+    endpoint knows (ReorderableListDemoController); in an app it is the
+    record's own update route. %>
+<% rows = Poetry::Docs::ReorderableListDemoController::LISTS.fetch(list) %>
+<%= poetry_reorderable_list(label: list == "tasks" ? "Launch tasks" : "Launch checklist",
+                            id: "reorderable-list-#{list}", class: "w-full max-w-md") do |reorderable| %>
+  <% order.each do |key| %>
+    <% title, owner = Array(rows.fetch(key)) %>
+    <% reorderable.with_item(key: key, label: title,
+                             url: reorderable_list_demo_item_path(list, key, order: order.join("."))) do %>
+      <% if owner %>
+        <span class="block font-medium"><%= title %></span>
+        <span class="block text-muted-foreground"><%= owner %></span>
+      <% else %>
+        <%= title %>
+      <% end %>
+    <% end %>
+  <% end %>
+<% end %>

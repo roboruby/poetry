@@ -33,7 +33,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/index.js",
-          "line": 224
+          "line": 227
         }
       ],
       "constants": [
@@ -9228,6 +9228,161 @@
           "examples": [],
           "file": "app/javascript/poetry/core/radio_group_controller.js",
           "line": 115
+        }
+      ],
+      "constants": []
+    },
+    {
+      "path": "poetry--core--reorderable-list",
+      "type": "controller",
+      "superclass": null,
+      "docstring": "The reorderable list: rows a person moves with four buttons that work\nwithout JavaScript (each a PATCH naming the move), and that this\ncontroller also lets them drag by a grip. A move names records, never\nan index: \"first\", \"last\", or JSON {\"before\": key} / {\"after\": key},\nthe values the positioning gem reads.\n\nOne move at a time: from the submit until the server's order is back\nthe list is aria-busy, a drag does not start and a second submit is\nrefused. The server has the last word, read from its answer: a Turbo\nStream is the answer, a redirect is followed by Turbo, a 204 makes the\nlist ask for a refresh (a morph under turbo-refresh-method=morph), and\na failure puts a dragged row back at once, says so on the status line\nand asks for a refresh. Once the server's order is on the page the move\nis announced from the rows the server rendered.\n\nThe dragged row is never moved in the document while it is held - its\nneighbours move around it - so the grip keeps the pointer it captured.\n\n**Targets**: `list`, `status`\n\n**Values**:\n- `messages` (Object, default: {}): The announcements, with {label} and {other} filled in: before, after, first, last, unmoved and failed.",
+      "examples": [],
+      "file": "app/javascript/poetry/core/reorderable_list_controller.js",
+      "methods": [
+        {
+          "name": "connect",
+          "scope": "instance",
+          "group": null,
+          "signature": "connect()",
+          "docstring": "Holds the shared live regions, listens for the renders that bring the\nserver's order back, and settles a move this list answers for when it\narrives as a new element.",
+          "params": [],
+          "return": null,
+          "examples": [],
+          "file": "app/javascript/poetry/core/reorderable_list_controller.js",
+          "line": 73
+        },
+        {
+          "name": "disconnect",
+          "scope": "instance",
+          "group": null,
+          "signature": "disconnect()",
+          "docstring": "Lets go of a drag, its scrolling and the busy timer, then the connect's listeners.",
+          "params": [],
+          "return": null,
+          "examples": [],
+          "file": "app/javascript/poetry/core/reorderable_list_controller.js",
+          "line": 85
+        },
+        {
+          "name": "grab",
+          "scope": "instance",
+          "group": null,
+          "signature": "grab(event)",
+          "docstring": "The grip's pointerdown action: takes the row up, unless a move is\nstill waiting for its answer.",
+          "params": [
+            {
+              "name": "event",
+              "types": [
+                "PointerEvent"
+              ],
+              "text": ""
+            }
+          ],
+          "return": null,
+          "examples": [],
+          "file": "app/javascript/poetry/core/reorderable_list_controller.js",
+          "line": 99
+        },
+        {
+          "name": "drag",
+          "scope": "instance",
+          "group": null,
+          "signature": "drag(event)",
+          "docstring": "The grip's pointermove action: the row follows the pointer, and the\nrows it passes make way. Near a scrolling edge the view scrolls.",
+          "params": [
+            {
+              "name": "event",
+              "types": [
+                "PointerEvent"
+              ],
+              "text": ""
+            }
+          ],
+          "return": null,
+          "examples": [],
+          "file": "app/javascript/poetry/core/reorderable_list_controller.js",
+          "line": 126
+        },
+        {
+          "name": "drop",
+          "scope": "instance",
+          "group": null,
+          "signature": "drop(event)",
+          "docstring": "The grip's pointerup action: an unchanged order sends nothing;\notherwise the row's form sends where it now is, after the row above\nit or, at the top of what is shown, before the row below it.",
+          "params": [
+            {
+              "name": "event",
+              "types": [
+                "PointerEvent"
+              ],
+              "text": ""
+            }
+          ],
+          "return": null,
+          "examples": [],
+          "file": "app/javascript/poetry/core/reorderable_list_controller.js",
+          "line": 142
+        },
+        {
+          "name": "cancel",
+          "scope": "instance",
+          "group": null,
+          "signature": "cancel(event)",
+          "docstring": "The grip's pointercancel action, and Escape during a drag: the row\ngoes back where it was taken from.",
+          "params": [
+            {
+              "name": "[event]",
+              "types": [
+                "PointerEvent"
+              ],
+              "text": ""
+            }
+          ],
+          "return": null,
+          "examples": [],
+          "file": "app/javascript/poetry/core/reorderable_list_controller.js",
+          "line": 164
+        },
+        {
+          "name": "submit",
+          "scope": "instance",
+          "group": null,
+          "signature": "submit(event)",
+          "docstring": "The root's submit action, for every row's form: refuses a move while\nanother waits for its answer, and otherwise records the move and\nmarks the list busy. Turbo's own busy mark lands a moment later, so\nthe list sets its own at the moment of sending.",
+          "params": [
+            {
+              "name": "event",
+              "types": [
+                "SubmitEvent"
+              ],
+              "text": ""
+            }
+          ],
+          "return": null,
+          "examples": [],
+          "file": "app/javascript/poetry/core/reorderable_list_controller.js",
+          "line": 180
+        },
+        {
+          "name": "submitEnd",
+          "scope": "instance",
+          "group": null,
+          "signature": "submitEnd(event)",
+          "docstring": "The root's turbo:submit-end action: reads the server's answer. A\nfailure puts a dragged row back and asks for a refresh; a stream is\nthe answer; a redirect is a visit Turbo makes; anything else asks for\na refresh, so the order on the page is the server's.",
+          "params": [
+            {
+              "name": "event",
+              "types": [
+                "CustomEvent"
+              ],
+              "text": ""
+            }
+          ],
+          "return": null,
+          "examples": [],
+          "file": "app/javascript/poetry/core/reorderable_list_controller.js",
+          "line": 210
         }
       ],
       "constants": []

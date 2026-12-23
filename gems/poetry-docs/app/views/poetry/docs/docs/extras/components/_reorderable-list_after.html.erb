@@ -1,0 +1,112 @@
+<%# After the examples: the name the pattern is known by, what a move
+    sends, what the server answers, the server half as a recipe, a page of
+    a longer list, and the list with no JavaScript. %>
+<section class="flex flex-col gap-3">
+  <h2 class="text-lg font-medium" id="sortable-lists">Sortable lists</h2>
+  <p class="max-w-2xl text-muted-foreground">
+    A list like this is often called a sortable list. In Poetry that word means sorting a table by a
+    column, so this one is named for what it does: the person puts the rows in order, and the server
+    keeps it. The usual setup sends the row's index in the list as its new position; on the second page
+    of a list, or when two people move rows at once, that index is wrong. Here a move names the record
+    the row goes beside.
+  </p>
+</section>
+
+<section class="flex flex-col gap-3">
+  <h2 class="text-lg font-medium" id="what-a-move-sends">What a move sends</h2>
+  <p class="max-w-2xl text-muted-foreground">
+    Each row's buttons are one form, a <code class="text-foreground">PATCH</code> to the row's
+    <code class="text-foreground">url:</code>. A drag sends through the same form. The field, named by
+    <code class="text-foreground">param:</code> (<code class="text-foreground">position</code> unless
+    you say otherwise), carries one of four values. They are the values the positioning gem reads, so
+    the record can take the field as it comes.
+  </p>
+  <div class="overflow-x-auto">
+    <%= poetry_table do %>
+      <%= poetry_table_header do %>
+        <%= poetry_table_row do %>
+          <%= poetry_table_head { "Value" } %>
+          <%= poetry_table_head { "The row goes" } %>
+        <% end %>
+      <% end %>
+      <%= poetry_table_body do %>
+        <% reorderable_list_moves.each do |value, meaning| %>
+          <%= poetry_table_row do %>
+            <%= poetry_table_cell { tag.code(value) } %>
+            <%= poetry_table_cell { meaning } %>
+          <% end %>
+        <% end %>
+      <% end %>
+    <% end %>
+  </div>
+</section>
+
+<section class="flex flex-col gap-3">
+  <h2 class="text-lg font-medium" id="what-the-server-answers">What the server answers</h2>
+  <p class="max-w-2xl text-muted-foreground">
+    While a move waits for its answer the list is busy: it takes no other move, and a drag does not
+    start. The answer decides what the page shows next, so the order on it is always the server's.
+  </p>
+  <ul class="flex max-w-2xl list-disc flex-col gap-1.5 pl-5 text-muted-foreground">
+    <li><code class="text-foreground">204 No Content</code>: the list asks for a refresh, which morphs the page in place.</li>
+    <li>A Turbo Stream: the stream is the answer, such as the list rendered again in its new order.</li>
+    <li>A redirect: Turbo follows it, and the page it lands on shows the order.</li>
+    <li><code class="text-foreground">422</code>, or any failure: a dragged row goes back at once, the list says the move was refused, and it asks for a refresh.</li>
+  </ul>
+  <p class="max-w-2xl text-muted-foreground">
+    Once the order is back, the move is announced from the rows the server rendered: where the row
+    went, or that it was not moved, when someone else's move got there first.
+  </p>
+</section>
+
+<section class="flex flex-col gap-3">
+  <h2 class="text-lg font-medium" id="the-server-half">The server half</h2>
+  <p class="max-w-2xl text-muted-foreground">
+    The component cannot keep the order; the database does. A position scoped to the parent, numbered
+    for the rows already there before the unique index goes on:
+  </p>
+  <%= poetry_code_block(code: reorderable_list_migration, language: "ruby", label: "The migration") %>
+  <p class="max-w-2xl text-muted-foreground">
+    The positioning gem moves a row before or after another, takes a lock on the parent around every
+    change to the list, and refuses a row from another list. Put the order on the association, with
+    the id after it, and never in a <code class="text-foreground">default_scope</code>. Leave the
+    position out of the validations: it is set after they run.
+  </p>
+  <%= poetry_code_block(code: reorderable_list_models, language: "ruby", label: "The models") %>
+  <p class="max-w-2xl text-muted-foreground">
+    A move is an update, and it is authorized like one.
+  </p>
+  <%= poetry_code_block(code: reorderable_list_controller, language: "ruby", label: "The controller") %>
+  <%= poetry_code_block(code: reorderable_list_view, language: "erb", label: "The view") %>
+  <p class="max-w-2xl text-muted-foreground">
+    For the refresh after a 204 to keep the page where it was, set the page to morph:
+  </p>
+  <%= poetry_code_block(code: reorderable_list_layout, language: "erb", label: "The layout") %>
+  <p class="max-w-2xl text-muted-foreground">
+    With acts_as_list, read the field yourself: <code class="text-foreground">first</code> is
+    <code class="text-foreground">move_to_top</code> and <code class="text-foreground">last</code> is
+    <code class="text-foreground">move_to_bottom</code>, but its <code class="text-foreground">insert_at</code>
+    takes a position, and before or after a record has to be worked out from where both rows are.
+    The positioning gem does that for you.
+  </p>
+</section>
+
+<section class="flex flex-col gap-3">
+  <h2 class="text-lg font-medium" id="a-page-of-a-longer-list">A page of a longer list</h2>
+  <p class="max-w-2xl text-muted-foreground">
+    A move names records, so a list cut into pages moves rows correctly on every page. Pass
+    <code class="text-foreground">paged: true</code> and every row keeps its Top and Bottom buttons,
+    which move it to the start or the end of the whole list, onto another page.
+  </p>
+  <%= poetry_code_block(code: reorderable_list_paged, language: "erb", label: "One page") %>
+</section>
+
+<section class="flex flex-col gap-3">
+  <h2 class="text-lg font-medium" id="without-javascript">Without JavaScript</h2>
+  <p class="max-w-2xl text-muted-foreground">
+    The buttons are forms, so the list works before its script loads and where it never does. The
+    grip is hidden when scripting is off. The browser sends the form and follows the redirect back,
+    and the page shows the new order. A keyboard, a switch or a screen reader moves rows with the
+    same buttons, each named for its row.
+  </p>
+</section>

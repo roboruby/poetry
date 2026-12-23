@@ -79,6 +79,21 @@ en:
       fallback_unnamed: "Look in your inbox for our email, and in spam if it isn't there."
       # The accessible name of the sender's address to copy.
       sender: "The sender's address"
+    reorderable_list:
+      # The move buttons' names; %{label} is the row's name.
+      top: "Move %{label} to the top"
+      up: "Move %{label} up"
+      down: "Move %{label} down"
+      bottom: "Move %{label} to the bottom"
+      # Announced once the server's order is on the page. The controller
+      # fills in {label} (the row) and {other} (the row it went beside).
+      messages:
+        before: "{label} moved before {other}."
+        after: "{label} moved after {other}."
+        first: "{label} moved to the top."
+        last: "{label} moved to the bottom."
+        unmoved: "{label} was not moved. The list shows the saved order."
+        failed: "{label} could not be moved. The list shows the saved order."
     code_block:
       label: "Code"
     citation:

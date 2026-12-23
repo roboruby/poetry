@@ -126,6 +126,115 @@ module Poetry
         more.positive? ? "#{listed} and #{more} more" : listed
       end
 
+      # The four values a Reorderable List's move sends, and what each means.
+      def reorderable_list_moves
+        [
+          [ "first", "to the top of the whole list" ],
+          [ "last", "to the bottom of the whole list" ],
+          [ '{"before":42}', "just before record 42" ],
+          [ '{"after":42}', "just after record 42" ]
+        ]
+      end
+
+      # The Reorderable List page's migration: a position scoped to the
+      # parent, the rows already there numbered, then the constraints.
+      def reorderable_list_migration
+        <<~RUBY.strip
+          # db/migrate/20261222000000_add_position_to_slides.rb
+          class AddPositionToSlides < ActiveRecord::Migration[8.1]
+            def up
+              add_column :slides, :position, :integer
+              Slide.reset_column_information
+              Slide.heal_position_column!(created_at: :asc)
+              change_column_null :slides, :position, false
+              add_index :slides, [:carousel_id, :position], unique: true
+            end
+
+            def down
+              remove_index :slides, [:carousel_id, :position]
+              remove_column :slides, :position
+            end
+          end
+        RUBY
+      end
+
+      # The Reorderable List page's models.
+      def reorderable_list_models
+        <<~RUBY.strip
+          # Gemfile
+          gem "positioning"
+
+          # app/models/carousel.rb
+          class Carousel < ApplicationRecord
+            has_many :slides, -> { order(:position, :id) }, dependent: :destroy
+          end
+
+          # app/models/slide.rb
+          class Slide < ApplicationRecord
+            belongs_to :carousel, touch: true
+            positioned on: :carousel
+          end
+        RUBY
+      end
+
+      # The Reorderable List page's controller: the move, authorized, and
+      # the answer for Turbo and for a form sent with no JavaScript.
+      def reorderable_list_controller
+        <<~RUBY.strip
+          # app/controllers/slides_controller.rb
+          class SlidesController < ApplicationController
+            def update
+              slide = Current.user.slides.find(params.expect(:id))
+              slide.update!(position: params.expect(:position))
+
+              respond_to do |format|
+                format.turbo_stream { head :no_content }
+                format.html { redirect_back_or_to slide.carousel, status: :see_other }
+              end
+            rescue Positioning::Error
+              respond_to do |format|
+                format.turbo_stream { head :unprocessable_content }
+                format.html { redirect_back_or_to slide.carousel, alert: "That slide can't go there.", status: :see_other }
+              end
+            end
+          end
+        RUBY
+      end
+
+      # The Reorderable List page's view (ERB tags can't live in Ruby
+      # strings inside a template).
+      def reorderable_list_view
+        <<~ERB.strip
+          <%# app/views/carousels/show.html.erb %>
+          <%= poetry_reorderable_list(label: "Slides") do |list| %>
+            <% @carousel.slides.each do |slide| %>
+              <% list.with_item(key: slide, url: slide_path(slide), label: slide.title) do %>
+                <%= slide.title %>
+              <% end %>
+            <% end %>
+          <% end %>
+        ERB
+      end
+
+      # The layout line that makes a refresh a morph.
+      def reorderable_list_layout
+        <<~ERB.strip
+          <%# app/views/layouts/application.html.erb, in <head> %>
+          <%= turbo_refreshes_with method: :morph, scroll: :preserve %>
+        ERB
+      end
+
+      # One page of a longer Reorderable List.
+      def reorderable_list_paged
+        <<~ERB.strip
+          <%= poetry_reorderable_list(label: "Slides, page \#{@page.number}", paged: true) do |list| %>
+            <% @page.records.each do |slide| %>
+              <% list.with_item(key: slide, url: slide_path(slide), label: slide.title) { slide.title } %>
+            <% end %>
+          <% end %>
+        ERB
+      end
+
       # The AlertDialog page's submit: snippet (same reason as above: ERB tags
       # can't live in Ruby strings inside a template).
       def alert_dialog_submit_usage

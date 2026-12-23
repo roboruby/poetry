@@ -66,6 +66,8 @@ module Poetry
                               'title: "How?") { |item| item.with_choice(value: "good", label: "Good") } }',
         poetry_radio_group: 'poetry_radio_group(name: "plan", label: "Plan") ' \
                             '{ |group| group.with_item(value: "a", label: "A") }',
+        poetry_reorderable_list: 'poetry_reorderable_list(label: "Steps") ' \
+                                 '{ |list| list.with_item(key: "a", url: "/a", label: "A") { "A" } }',
         poetry_resizable: 'poetry_resizable { |group| group.with_panel { "a" }; group.with_panel { "b" } }',
         poetry_scroll_area: 'poetry_scroll_area(label: "Tags") { "x" }',
         poetry_search_field: 'poetry_search_field(name: "q")',

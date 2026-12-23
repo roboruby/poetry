@@ -74,7 +74,10 @@ module Poetry
         "mode" => "message-scroller scroll mode (JS)",
         "instant" => "tooltip instant-open reason (JS)",
         "queued" => "toast overflow queue marker (JS)",
-        "dragging" => "slider drag marker (JS)",
+        "dragging" => "slider and reorderable-list drag marker (JS)",
+        "busy" => "reorderable-list move waiting for the server's answer (poetry--core--reorderable-list " \
+                  "writes it with aria-busy; the server never renders it, so the render that brings " \
+                  "the order back clears it)",
         "drag-reject" => "file-input drag verdict while files the zone cannot take are over it " \
                          "(behaviors/file_drop.js via toggleAttribute, best effort mid-drag)",
         "drag-global" => "file-input files-over-the-window marker in overlay mode " \

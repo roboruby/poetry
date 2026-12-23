@@ -645,7 +645,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/ui.rb",
-          "line": 284
+          "line": 285
         },
         {
           "name": "block_components",
@@ -672,7 +672,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/ui.rb",
-          "line": 411
+          "line": 412
         },
         {
           "name": "charts_registry",
@@ -684,7 +684,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/ui.rb",
-          "line": 238
+          "line": 239
         },
         {
           "name": "committed_charts_registry",
@@ -696,7 +696,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/ui.rb",
-          "line": 317
+          "line": 318
         },
         {
           "name": "committed_island_registry",
@@ -708,7 +708,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/ui.rb",
-          "line": 337
+          "line": 338
         },
         {
           "name": "committed_motion_registry",
@@ -720,7 +720,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/ui.rb",
-          "line": 327
+          "line": 328
         },
         {
           "name": "helper_names",
@@ -732,7 +732,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/ui.rb",
-          "line": 117
+          "line": 118
         },
         {
           "name": "host_registry",
@@ -744,7 +744,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/ui.rb",
-          "line": 215
+          "line": 216
         },
         {
           "name": "island_registry",
@@ -756,7 +756,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/ui.rb",
-          "line": 260
+          "line": 261
         },
         {
           "name": "motion_registry",
@@ -768,7 +768,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/ui.rb",
-          "line": 249
+          "line": 250
         },
         {
           "name": "other_registries",
@@ -785,7 +785,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui.rb",
-          "line": 232
+          "line": 233
         },
         {
           "name": "recipe_items",
@@ -797,7 +797,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/ui.rb",
-          "line": 171
+          "line": 172
         },
         {
           "name": "registry",
@@ -809,7 +809,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/ui.rb",
-          "line": 132
+          "line": 133
         },
         {
           "name": "registry_blocks",
@@ -829,7 +829,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/ui.rb",
-          "line": 385
+          "line": 386
         },
         {
           "name": "registry_descriptions",
@@ -841,7 +841,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/ui.rb",
-          "line": 149
+          "line": 150
         },
         {
           "name": "registry_helpers",
@@ -861,7 +861,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/ui.rb",
-          "line": 369
+          "line": 370
         },
         {
           "name": "registry_items",
@@ -873,7 +873,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/ui.rb",
-          "line": 159
+          "line": 160
         },
         {
           "name": "root",
@@ -885,7 +885,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/ui.rb",
-          "line": 101
+          "line": 102
         },
         {
           "name": "skill_files",
@@ -906,7 +906,7 @@
           "return": null,
           "examples": [],
           "file": "lib/poetry/ui.rb",
-          "line": 190
+          "line": 191
         },
         {
           "name": "template_classes",
@@ -923,7 +923,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui.rb",
-          "line": 107
+          "line": 108
         },
         {
           "name": "theme_owned_names",
@@ -948,7 +948,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui.rb",
-          "line": 207
+          "line": 208
         }
       ],
       "constants": [
@@ -8464,7 +8464,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1832
+          "line": 1847
         },
         {
           "name": "poetry_alert",
@@ -8498,7 +8498,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1153
+          "line": 1168
         },
         {
           "name": "poetry_aspect_ratio",
@@ -8532,7 +8532,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1607
+          "line": 1622
         },
         {
           "name": "poetry_attachment_for",
@@ -8553,7 +8553,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1636
+          "line": 1651
         },
         {
           "name": "poetry_attachment_group",
@@ -8570,7 +8570,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1618
+          "line": 1633
         },
         {
           "name": "poetry_attachments_for",
@@ -8587,7 +8587,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1665
+          "line": 1680
         },
         {
           "name": "poetry_autocomplete",
@@ -8672,7 +8672,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1523
+          "line": 1538
         },
         {
           "name": "poetry_bubble_group",
@@ -8689,7 +8689,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1536
+          "line": 1551
         },
         {
           "name": "poetry_button",
@@ -8723,7 +8723,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 867
+          "line": 882
         },
         {
           "name": "poetry_button_group_separator",
@@ -8740,7 +8740,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 887
+          "line": 902
         },
         {
           "name": "poetry_button_group_text",
@@ -8757,7 +8757,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 876
+          "line": 891
         },
         {
           "name": "poetry_calendar",
@@ -8825,7 +8825,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1351
+          "line": 1366
         },
         {
           "name": "poetry_checkbox_group",
@@ -8846,7 +8846,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1377
+          "line": 1392
         },
         {
           "name": "poetry_checkbox_group_all",
@@ -8863,7 +8863,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1392
+          "line": 1407
         },
         {
           "name": "poetry_checkbox_group_item",
@@ -8880,7 +8880,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1402
+          "line": 1417
         },
         {
           "name": "poetry_citation",
@@ -8914,7 +8914,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1416
+          "line": 1431
         },
         {
           "name": "poetry_code_block",
@@ -8935,7 +8935,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1434
+          "line": 1449
         },
         {
           "name": "poetry_collapsible",
@@ -8952,7 +8952,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1819
+          "line": 1834
         },
         {
           "name": "poetry_color_scheme_script",
@@ -8969,7 +8969,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 2028
+          "line": 2043
         },
         {
           "name": "poetry_combobox",
@@ -8986,7 +8986,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1936
+          "line": 1951
         },
         {
           "name": "poetry_command",
@@ -9003,7 +9003,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1962
+          "line": 1977
         },
         {
           "name": "poetry_command_dialog",
@@ -9020,7 +9020,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1975
+          "line": 1990
         },
         {
           "name": "poetry_composer",
@@ -9037,7 +9037,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1724
+          "line": 1739
         },
         {
           "name": "poetry_composer_action",
@@ -9058,7 +9058,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1741
+          "line": 1756
         },
         {
           "name": "poetry_composer_menu_options",
@@ -9079,7 +9079,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1778
+          "line": 1793
         },
         {
           "name": "poetry_composer_prompt",
@@ -9096,7 +9096,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1757
+          "line": 1772
         },
         {
           "name": "poetry_context_menu",
@@ -9113,7 +9113,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1949
+          "line": 1964
         },
         {
           "name": "poetry_data_table",
@@ -9147,7 +9147,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1218
+          "line": 1233
         },
         {
           "name": "poetry_date_picker",
@@ -9181,7 +9181,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1242
+          "line": 1257
         },
         {
           "name": "poetry_deferred",
@@ -9215,7 +9215,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1125
+          "line": 1140
         },
         {
           "name": "poetry_drawer",
@@ -9232,7 +9232,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 829
+          "line": 844
         },
         {
           "name": "poetry_dropdown_menu",
@@ -9249,7 +9249,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1906
+          "line": 1921
         },
         {
           "name": "poetry_empty",
@@ -9283,7 +9283,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1303
+          "line": 1318
         },
         {
           "name": "poetry_field_group",
@@ -9300,7 +9300,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1331
+          "line": 1346
         },
         {
           "name": "poetry_field_separator",
@@ -9317,7 +9317,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1341
+          "line": 1356
         },
         {
           "name": "poetry_fieldset",
@@ -9334,7 +9334,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1315
+          "line": 1330
         },
         {
           "name": "poetry_file_input",
@@ -9368,7 +9368,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1893
+          "line": 1908
         },
         {
           "name": "poetry_icon",
@@ -9402,7 +9402,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 2007
+          "line": 2022
         },
         {
           "name": "poetry_inbox_link",
@@ -9436,7 +9436,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1163
+          "line": 1178
         },
         {
           "name": "poetry_input_group",
@@ -9453,7 +9453,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 941
+          "line": 956
         },
         {
           "name": "poetry_input_group_addon",
@@ -9470,7 +9470,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 954
+          "line": 969
         },
         {
           "name": "poetry_input_group_button",
@@ -9487,7 +9487,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1008
+          "line": 1023
         },
         {
           "name": "poetry_input_group_input",
@@ -9504,7 +9504,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 983
+          "line": 998
         },
         {
           "name": "poetry_input_group_text",
@@ -9521,7 +9521,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 971
+          "line": 986
         },
         {
           "name": "poetry_input_group_textarea",
@@ -9538,7 +9538,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 994
+          "line": 1009
         },
         {
           "name": "poetry_input_otp",
@@ -9555,7 +9555,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1185
+          "line": 1200
         },
         {
           "name": "poetry_item",
@@ -9640,7 +9640,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1194
+          "line": 1209
         },
         {
           "name": "poetry_link",
@@ -9695,7 +9695,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1595
+          "line": 1610
         },
         {
           "name": "poetry_menubar",
@@ -9712,7 +9712,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1991
+          "line": 2006
         },
         {
           "name": "poetry_message",
@@ -9729,7 +9729,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1574
+          "line": 1589
         },
         {
           "name": "poetry_message_group",
@@ -9746,7 +9746,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1586
+          "line": 1601
         },
         {
           "name": "poetry_message_scroller",
@@ -9763,7 +9763,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1676
+          "line": 1691
         },
         {
           "name": "poetry_message_scroller_item",
@@ -9784,7 +9784,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1698
+          "line": 1713
         },
         {
           "name": "poetry_metadata_list",
@@ -9818,7 +9818,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1252
+          "line": 1267
         },
         {
           "name": "poetry_native_select",
@@ -9835,7 +9835,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 902
+          "line": 917
         },
         {
           "name": "poetry_native_select_optgroup",
@@ -9852,7 +9852,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 924
+          "line": 939
         },
         {
           "name": "poetry_native_select_option",
@@ -9869,7 +9869,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 911
+          "line": 926
         },
         {
           "name": "poetry_navigation_menu",
@@ -9920,7 +9920,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1207
+          "line": 1222
         },
         {
           "name": "poetry_optimistic_form",
@@ -9971,7 +9971,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1845
+          "line": 1860
         },
         {
           "name": "poetry_progress",
@@ -10009,7 +10009,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1486
+          "line": 1501
         },
         {
           "name": "poetry_radio_group",
@@ -10026,7 +10026,24 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1503
+          "line": 1518
+        },
+        {
+          "name": "poetry_reorderable_list",
+          "scope": "instance",
+          "group": null,
+          "signature": "poetry_reorderable_list(**, &)",
+          "docstring": "A list a person puts in order: four move buttons on each row that\nwork with no JavaScript, and a grip to drag it by. Each move is a\nPATCH to the row's url: naming the record it goes before or after.",
+          "params": [],
+          "return": null,
+          "examples": [
+            {
+              "title": "",
+              "text": "poetry_reorderable_list(label: \"Slides\") do |list|\n  @slides.each do |slide|\n    list.with_item(key: slide, url: slide_path(slide), label: slide.title) { slide.title }\n  end\nend"
+            }
+          ],
+          "file": "app/helpers/poetry/ui/components_helper.rb",
+          "line": 829
         },
         {
           "name": "poetry_resizable",
@@ -10060,7 +10077,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 840
+          "line": 855
         },
         {
           "name": "poetry_search_field",
@@ -10077,7 +10094,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1262
+          "line": 1277
         },
         {
           "name": "poetry_select",
@@ -10094,7 +10111,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1921
+          "line": 1936
         },
         {
           "name": "poetry_sensitive_input",
@@ -10111,7 +10128,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1460
+          "line": 1475
         },
         {
           "name": "poetry_separator",
@@ -10145,7 +10162,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1138
+          "line": 1153
         },
         {
           "name": "poetry_sidebar",
@@ -10383,7 +10400,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1514
+          "line": 1529
         },
         {
           "name": "poetry_sources",
@@ -10468,7 +10485,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1471
+          "line": 1486
         },
         {
           "name": "poetry_table",
@@ -10502,7 +10519,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 853
+          "line": 868
         },
         {
           "name": "poetry_tag_group",
@@ -10519,7 +10536,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1275
+          "line": 1290
         },
         {
           "name": "poetry_textarea",
@@ -10536,7 +10553,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1175
+          "line": 1190
         },
         {
           "name": "poetry_time_field",
@@ -10553,7 +10570,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1230
+          "line": 1245
         },
         {
           "name": "poetry_timeline",
@@ -10587,7 +10604,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1790
+          "line": 1805
         },
         {
           "name": "poetry_toast_trigger",
@@ -10621,7 +10638,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1806
+          "line": 1821
         },
         {
           "name": "poetry_toggle",
@@ -10638,7 +10655,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1548
+          "line": 1563
         },
         {
           "name": "poetry_toggle_group",
@@ -10655,7 +10672,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1561
+          "line": 1576
         },
         {
           "name": "poetry_toolbar",
@@ -10689,7 +10706,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1859
+          "line": 1874
         },
         {
           "name": "poetry_tooltip_provider",
@@ -10706,7 +10723,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1874
+          "line": 1889
         },
         {
           "name": "poetry_trace",
@@ -10723,7 +10740,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1447
+          "line": 1462
         },
         {
           "name": "poetry_tree",
@@ -10740,7 +10757,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1290
+          "line": 1305
         },
         {
           "name": "poetry_typeset",
@@ -21677,6 +21694,347 @@
           "docstring": "Gem-relative path holding the screen-slice and embed sources."
         }
       ]
+    },
+    {
+      "path": "Poetry::Ui::ReorderableList",
+      "type": "module",
+      "superclass": null,
+      "docstring": "A list a person puts in order, saved by the server one move at a time.",
+      "examples": [],
+      "file": "app/components/poetry/ui/reorderable_list/component.rb",
+      "methods": [],
+      "constants": []
+    },
+    {
+      "path": "Poetry::Ui::ReorderableList::Component",
+      "type": "class",
+      "superclass": "Poetry::Core::Component",
+      "docstring": "A list whose rows a person moves: four buttons on each row (to the\ntop, up, down, to the bottom), each a form that sends a PATCH and\nworks with no JavaScript, and a grip to drag the row by. A move\nnames records, never an index: the field carries `first`, `last`,\nor JSON `{\"before\":id}` / `{\"after\":id}`, the values the\npositioning gem reads, so the server's whole move is\n`@record.update!(position: params.expect(:position))`.\n\nThe server has the last word. While a move waits for its answer the\nlist is busy and takes no other; then the order on the page is the\nserver's (a refresh, a Turbo Stream or a redirect), a refused move\nputs the row back and says so, and the move is announced from the\nrows the server rendered.\n\n**Anatomy** (`data-slot` parts):\n\n- `reorderable-list` - The root - the controller rides here; the status line sits beside the list\n- `reorderable-list-items` - The ordered list, named by label:, with only the rows in it\n- `reorderable-list-item` - One row: the grip, the content and the move buttons\n- `reorderable-list-grip` - What a pointer drags the row by: hidden from assistive technology, which moves rows with the buttons, and hidden when scripting is off\n- `reorderable-list-content` - The row's own content\n- `reorderable-list-form` - The row's form: a PATCH to its url: whose buttons each send one move\n- `reorderable-list-field` - The hidden field a drag sends its move in, switched off otherwise\n- `reorderable-list-status` - The line that says a move was refused, empty and hidden otherwise (the announcement reaches assistive technology)",
+      "examples": [
+        {
+          "title": "",
+          "text": "<%= poetry_reorderable_list(label: \"Slides\") do |list| %>\n  <% @slides.each do |slide| %>\n    <% list.with_item(key: slide, url: slide_path(slide), label: slide.title) do %>\n      <%= slide.title %>\n    <% end %>\n  <% end %>\n<% end %>"
+        }
+      ],
+      "file": "app/components/poetry/ui/reorderable_list/component.rb",
+      "methods": [
+        {
+          "name": "items",
+          "scope": "instance",
+          "group": "Slots",
+          "signature": "",
+          "docstring": "One row per call: key: (the record or id a move names, required), url: (where the row's PATCH goes, required unless reorderable: false), label: (the row's name, required), classes:; the content block is the row.\n\nSlot collection: the rendered `items` set.",
+          "params": [],
+          "return": {
+            "types": [
+              "Array"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "app/components/poetry/ui/reorderable_list/component.rb",
+          "line": 55
+        },
+        {
+          "name": "label",
+          "scope": "instance",
+          "group": "Options",
+          "signature": "",
+          "docstring": "The list's accessible name. Two lists of the same name on one page also take id:.\n\nConstructor option `label:`.",
+          "params": [],
+          "return": {
+            "types": [
+              "String"
+            ],
+            "text": "required"
+          },
+          "examples": [],
+          "file": "app/components/poetry/ui/reorderable_list/component.rb",
+          "line": 91
+        },
+        {
+          "name": "paged",
+          "scope": "instance",
+          "group": "Options",
+          "signature": "",
+          "docstring": "The list is one page of a longer one: Top and Bottom stay on every row, since they move a row across pages.\n\nConstructor option `paged:`.",
+          "params": [],
+          "return": {
+            "types": [
+              "Boolean"
+            ],
+            "text": "defaults to `false`"
+          },
+          "examples": [],
+          "file": "app/components/poetry/ui/reorderable_list/component.rb",
+          "line": 94
+        },
+        {
+          "name": "param",
+          "scope": "instance",
+          "group": "Options",
+          "signature": "",
+          "docstring": "The name of the field a move is sent in.\n\nConstructor option `param:`.",
+          "params": [],
+          "return": {
+            "types": [
+              "String"
+            ],
+            "text": "defaults to `\"position\"`"
+          },
+          "examples": [],
+          "file": "app/components/poetry/ui/reorderable_list/component.rb",
+          "line": 93
+        },
+        {
+          "name": "reorderable",
+          "scope": "instance",
+          "group": "Options",
+          "signature": "",
+          "docstring": "false renders the rows with no grip and no move buttons.\n\nConstructor option `reorderable:`.",
+          "params": [],
+          "return": {
+            "types": [
+              "Boolean"
+            ],
+            "text": "defaults to `true`"
+          },
+          "examples": [],
+          "file": "app/components/poetry/ui/reorderable_list/component.rb",
+          "line": 97
+        },
+        {
+          "name": "with_item",
+          "scope": "instance",
+          "group": "Slots",
+          "signature": "",
+          "docstring": "One row per call: key: (the record or id a move names, required), url: (where the row's PATCH goes, required unless reorderable: false), label: (the row's name, required), classes:; the content block is the row.\n\nSlot writer for the `items` slot (repeatable).",
+          "params": [],
+          "return": {
+            "types": [
+              "void"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "app/components/poetry/ui/reorderable_list/component.rb",
+          "line": 55
+        }
+      ],
+      "constants": [
+        {
+          "name": "AGENT_RULES",
+          "value": "[\n  \"Give every row key: (the record), url: (where its PATCH goes, the record's own update route) and \" \\\n  \"label: (its name in the buttons and in what is announced).\",\n  \"A move names records, never",
+          "docstring": "Projected into the registry, llms.txt, and the agent surface."
+        },
+        {
+          "name": "MESSAGES",
+          "value": "%i[before after first last unmoved failed].freeze",
+          "docstring": "The announcements the controller fills in ({label}, {other})."
+        },
+        {
+          "name": "MOVES",
+          "value": "%i[top up down bottom].freeze",
+          "docstring": "The four moves on every row, in the order the buttons render."
+        },
+        {
+          "name": "SLOT_REQUIRED_CONTENT",
+          "value": "{ item: \"the row's content\" }.freeze",
+          "docstring": "The with_item content-block requirement, stated statically for\nstatic checks."
+        }
+      ]
+    },
+    {
+      "path": "Poetry::Ui::ReorderableList::Component::Move",
+      "type": "class",
+      "superclass": "Data",
+      "docstring": "One move button: its name, the value it sends and whether it is off.",
+      "examples": [],
+      "file": "app/components/poetry/ui/reorderable_list/component.rb",
+      "methods": [
+        {
+          "name": "disabled",
+          "scope": "instance",
+          "group": null,
+          "signature": "disabled",
+          "docstring": "Returns the value of attribute disabled",
+          "params": [],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the current value of disabled"
+          },
+          "examples": [],
+          "file": "app/components/poetry/ui/reorderable_list/component.rb",
+          "line": 244
+        },
+        {
+          "name": "name",
+          "scope": "instance",
+          "group": null,
+          "signature": "name",
+          "docstring": "Returns the value of attribute name",
+          "params": [],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the current value of name"
+          },
+          "examples": [],
+          "file": "app/components/poetry/ui/reorderable_list/component.rb",
+          "line": 244
+        },
+        {
+          "name": "value",
+          "scope": "instance",
+          "group": null,
+          "signature": "value",
+          "docstring": "Returns the value of attribute value",
+          "params": [],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the current value of value"
+          },
+          "examples": [],
+          "file": "app/components/poetry/ui/reorderable_list/component.rb",
+          "line": 244
+        }
+      ],
+      "constants": []
+    },
+    {
+      "path": "Poetry::Ui::ReorderableList::Component::Row",
+      "type": "class",
+      "superclass": "Data",
+      "docstring": "One row as declared.",
+      "examples": [],
+      "file": "app/components/poetry/ui/reorderable_list/component.rb",
+      "methods": [
+        {
+          "name": "block",
+          "scope": "instance",
+          "group": null,
+          "signature": "block",
+          "docstring": "Returns the value of attribute block",
+          "params": [],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the current value of block"
+          },
+          "examples": [],
+          "file": "app/components/poetry/ui/reorderable_list/component.rb",
+          "line": 235
+        },
+        {
+          "name": "classes",
+          "scope": "instance",
+          "group": null,
+          "signature": "classes",
+          "docstring": "Returns the value of attribute classes",
+          "params": [],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the current value of classes"
+          },
+          "examples": [],
+          "file": "app/components/poetry/ui/reorderable_list/component.rb",
+          "line": 235
+        },
+        {
+          "name": "key",
+          "scope": "instance",
+          "group": null,
+          "signature": "key",
+          "docstring": "Returns the value of attribute key",
+          "params": [],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the current value of key"
+          },
+          "examples": [],
+          "file": "app/components/poetry/ui/reorderable_list/component.rb",
+          "line": 235
+        },
+        {
+          "name": "label",
+          "scope": "instance",
+          "group": null,
+          "signature": "label",
+          "docstring": "Returns the value of attribute label",
+          "params": [],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the current value of label"
+          },
+          "examples": [],
+          "file": "app/components/poetry/ui/reorderable_list/component.rb",
+          "line": 235
+        },
+        {
+          "name": "move_id",
+          "scope": "instance",
+          "group": null,
+          "signature": "move_id",
+          "docstring": "The id a move names: a record's id, else the key itself.",
+          "params": [],
+          "return": null,
+          "examples": [],
+          "file": "app/components/poetry/ui/reorderable_list/component.rb",
+          "line": 240
+        },
+        {
+          "name": "token",
+          "scope": "instance",
+          "group": null,
+          "signature": "token",
+          "docstring": "The token a row's id is made from (a record's dom_id).",
+          "params": [],
+          "return": null,
+          "examples": [],
+          "file": "app/components/poetry/ui/reorderable_list/component.rb",
+          "line": 237
+        },
+        {
+          "name": "url",
+          "scope": "instance",
+          "group": null,
+          "signature": "url",
+          "docstring": "Returns the value of attribute url",
+          "params": [],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the current value of url"
+          },
+          "examples": [],
+          "file": "app/components/poetry/ui/reorderable_list/component.rb",
+          "line": 235
+        }
+      ],
+      "constants": []
+    },
+    {
+      "path": "Poetry::Ui::ReorderableList::Style",
+      "type": "class",
+      "superclass": "Poetry::Core::Style",
+      "docstring": "Style dictionary for the ReorderableList - structural utilities on\nsemantic tokens, written once for every theme. The list is the\nmeasuring box for its rows (relative), a held row is drawn above\nthe others, and the grip takes touches as a drag, not a scroll.",
+      "examples": [],
+      "file": "app/components/poetry/ui/reorderable_list/style.rb",
+      "methods": [],
+      "constants": []
     },
     {
       "path": "Poetry::Ui::Resizable",

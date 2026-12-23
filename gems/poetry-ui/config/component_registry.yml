@@ -10612,6 +10612,161 @@ components:
       description: Arrow, Home and End keys move focus across the group's items.
       elements:
       - root
+  poetry/ui/reorderable_list:
+    class_name: Poetry::Ui::ReorderableList::Component
+    identifier: poetry--ui--reorderable_list
+    bem_block: poetry-ui-reorderable_list
+    styles: []
+    options:
+    - name: label
+      type: string
+      required: true
+      description: The list's accessible name. Two lists of the same name on one page
+        also take id:.
+    - name: paged
+      type: boolean
+      default: false
+      description: 'The list is one page of a longer one: Top and Bottom stay on every
+        row, since they move a row across pages.'
+    - name: param
+      type: string
+      default: position
+      description: The name of the field a move is sent in.
+    - name: reorderable
+      type: boolean
+      default: true
+      description: false renders the rows with no grip and no move buttons.
+    slots:
+    - name: items
+      many: true
+      description: 'One row per call: key: (the record or id a move names, required),
+        url: (where the row''s PATCH goes, required unless reorderable: false), label:
+        (the row''s name, required), classes:; the content block is the row.'
+      setter_args:
+        item: 0
+      setter_kwargs:
+        item:
+        - key
+        - label
+        - url
+        - classes
+      yieldless:
+      - item
+      required_content:
+        item: the row's content
+    helper: poetry_reorderable_list
+    description: A list a person puts in order, one move at a time, saved by the server.
+    elements:
+    - items
+    - item
+    - grip
+    - content
+    - form
+    - status
+    capsule: e3c4aac5a6c4
+    controllers:
+    - identifier: poetry--core--reorderable-list
+      targets:
+      - list
+      - status
+      values:
+      - messages
+      actions:
+      - cancel
+      - drag
+      - drop
+      - grab
+      - submit
+      - submitEnd
+      events: []
+    agent_rules:
+    - 'Give every row key: (the record), url: (where its PATCH goes, the record''s
+      own update route) and label: (its name in the buttons and in what is announced).'
+    - 'A move names records, never an index: the field (param:, default position)
+      is first, last, or JSON {"before":id} / {"after":id}, the positioning gem''s
+      own values, so the controller is @record.update!(position: params.expect(:position)).'
+    - 'Answer a move sent by Turbo with 204 (the list asks for a refresh) or a Turbo
+      Stream, a refused one with 422, and a form sent with no JavaScript with a 303
+      redirect back; put turbo_refreshes_with method: :morph, scroll: :preserve in
+      the layout so the refresh keeps the page.'
+    - 'The four move buttons are the way for a keyboard, a switch and a row that belongs
+      on another page: never hide them. On one page of a longer list pass paged: true,
+      so Top and Bottom stay on every row.'
+    - 'reorderable: false renders the same list with no grip and no buttons; the server
+      still refuses a move the person may not make.'
+    content: true
+    identity: false
+    parts:
+    - name: reorderable-list
+      description: The root - the controller rides here; the status line sits beside
+        the list
+      states:
+      - attr: data-busy
+        condition: a move is waiting for the server's answer (aria-busy is its twin);
+          written by the controller, and gone when the server's order is rendered
+      - attr: data-dragging
+        condition: a row is held
+    - name: reorderable-list-items
+      description: The ordered list, named by label:, with only the rows in it
+    - name: reorderable-list-item
+      description: 'One row: the grip, the content and the move buttons'
+      states:
+      - attr: data-key
+        condition: always - the id a move names (the key's id for a record)
+      - attr: data-label
+        condition: always - the row's name in what is announced
+      - attr: data-dragging
+        condition: the row is held
+    - name: reorderable-list-grip
+      description: 'What a pointer drags the row by: hidden from assistive technology,
+        which moves rows with the buttons, and hidden when scripting is off'
+    - name: reorderable-list-content
+      description: The row's own content
+    - name: reorderable-list-form
+      description: 'The row''s form: a PATCH to its url: whose buttons each send one
+        move'
+    - name: reorderable-list-field
+      description: The hidden field a drag sends its move in, switched off otherwise
+    - name: reorderable-list-status
+      description: The line that says a move was refused, empty and hidden otherwise
+        (the announcement reaches assistive technology)
+    stimulus:
+    - element: root
+      conditional: if reorderable
+      controllers:
+      - identifier: poetry--core--reorderable-list
+        registers: true
+        values:
+        - name: messages
+        actions:
+        - method: submit
+          'on': submit
+        - method: submitEnd
+          'on': turbo:submit-end
+    - element: items
+      conditional: if reorderable
+      controllers:
+      - identifier: poetry--core--reorderable-list
+        targets:
+        - name: list
+    - element: status
+      conditional: if reorderable
+      controllers:
+      - identifier: poetry--core--reorderable-list
+        targets:
+        - name: status
+    - element: grip
+      controllers:
+      - identifier: poetry--core--reorderable-list
+        actions:
+        - method: grab
+          'on': pointerdown
+        - method: drag
+          'on': pointermove
+        - method: drop
+          'on': pointerup
+        - method: cancel
+          'on': pointercancel
   poetry/ui/resizable:
     class_name: Poetry::Ui::Resizable::Component
     identifier: poetry--ui--resizable
@@ -15063,6 +15218,7 @@ helper_args:
   poetry_progress: 0
   poetry_questionnaire: 0
   poetry_radio_group: 0
+  poetry_reorderable_list: 0
   poetry_resizable: 0
   poetry_scroll_area: 0
   poetry_search_field: 0

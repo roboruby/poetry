@@ -1,0 +1,30 @@
+<%# Only rows live in the list; the status line sits beside it. Each row's
+    form works with no JavaScript, and a drag sends its move through the
+    same form. %>
+<%= element_tag(:div, **root_attributes) do %>
+  <%= element_tag(:ol, **list_attributes) do %>
+    <% row_defs.each_with_index do |row, index| %>
+      <%= element_tag(:li, **item_attributes(row)) do %>
+        <% if reorderable %>
+          <%= element_tag(:span, **grip_attributes) do %>
+            <%= render Poetry::Ui::Icon::Component.new(name: :"grip-vertical") %>
+          <% end %>
+        <% end %>
+        <%= element_tag(:div, capture(&row.block), **element_attributes(:content, {})) %>
+        <% if reorderable %>
+          <%= form_with(url: row.url, method: :patch, html: form_attributes) do %>
+            <%= element_tag(:input, **field_attributes) %>
+            <% moves_for(index).each do |move| %>
+              <%= render Poetry::Ui::Button::Component.new(**move_options(row, move)) do %>
+                <%= render Poetry::Ui::Icon::Component.new(name: icon_for(move)) %>
+              <% end %>
+            <% end %>
+          <% end %>
+        <% end %>
+      <% end %>
+    <% end %>
+  <% end %>
+  <% if reorderable %>
+    <%= element_tag(:p, nil, **status_attributes) %>
+  <% end %>
+<% end %>

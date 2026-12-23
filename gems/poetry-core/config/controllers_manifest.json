@@ -1799,6 +1799,42 @@
       "valueValueChanged": "Stimulus value callback: re-writes the DOM when the Value changes after connect (an Outlet or a host writing the attribute directly)."
     }
   },
+  "poetry--core--reorderable-list": {
+    "doc": "The reorderable list: rows a person moves with four buttons that work without JavaScript (each a PATCH naming the move), and that this controller also lets them drag by a grip. A move names records, never an index: \"first\", \"last\", or JSON {\"before\": key} / {\"after\": key}, the values the positioning gem reads.\n\nOne move at a time: from the submit until the server's order is back the list is aria-busy, a drag does not start and a second submit is refused. The server has the last word, read from its answer: a Turbo Stream is the answer, a redirect is followed by Turbo, a 204 makes the list ask for a refresh (a morph under turbo-refresh-method=morph), and a failure puts a dragged row back at once, says so on the status line and asks for a refresh. Once the server's order is on the page the move is announced from the rows the server rendered.\n\nThe dragged row is never moved in the document while it is held - its neighbours move around it - so the grip keeps the pointer it captured.",
+    "targets": [
+      "list",
+      "status"
+    ],
+    "values": {
+      "messages": {
+        "type": "Object",
+        "default": {},
+        "doc": "The announcements, with {label} and {other} filled in: before, after, first, last, unmoved and failed."
+      }
+    },
+    "classes": [],
+    "methods": [
+      "cancel",
+      "connect",
+      "disconnect",
+      "drag",
+      "drop",
+      "grab",
+      "submit",
+      "submitEnd"
+    ],
+    "events": [],
+    "method_docs": {
+      "cancel": "The grip's pointercancel action, and Escape during a drag: the row goes back where it was taken from.",
+      "connect": "Holds the shared live regions, listens for the renders that bring the server's order back, and settles a move this list answers for when it arrives as a new element.",
+      "disconnect": "Lets go of a drag, its scrolling and the busy timer, then the connect's listeners.",
+      "drag": "The grip's pointermove action: the row follows the pointer, and the rows it passes make way. Near a scrolling edge the view scrolls.",
+      "drop": "The grip's pointerup action: an unchanged order sends nothing; otherwise the row's form sends where it now is, after the row above it or, at the top of what is shown, before the row below it.",
+      "grab": "The grip's pointerdown action: takes the row up, unless a move is still waiting for its answer.",
+      "submit": "The root's submit action, for every row's form: refuses a move while another waits for its answer, and otherwise records the move and marks the list busy. Turbo's own busy mark lands a moment later, so the list sets its own at the moment of sending.",
+      "submitEnd": "The root's turbo:submit-end action: reads the server's answer. A failure puts a dragged row back and asks for a refresh; a stream is the answer; a redirect is a visit Turbo makes; anything else asks for a refresh, so the order on the page is the server's."
+    }
+  },
   "poetry--core--reply-announcer": {
     "doc": "What a transcript says about a reply that is still being written. It sits on the transcript's log, whose rows a screen reader hears as they are added. A reply that streams is the same row drawn again and again with more of its text, and left to the log each drawing would be heard: the opening words over and over, or the first word of every paragraph.\n\nSo a row being written is rendered silent (aria-live=\"off\") and marked (data-streaming, the mark this controller reads), and three things are said in its place. The mark is not aria-busy on purpose: a reply that is stopped can be left as its last drawing, and a stale aria-busy can hide a row's text from a screen reader for good, where a stale mark of Poetry's own hides nothing.\n\nWhen a row starts being written, the replying value is said once in the shared live region, so the silence that follows has a reason.\n\nWhen the server replaces the row with a finished one, a new element with neither mark, the log itself says it, once and whole, as it says any row added to it. This controller says nothing then.\n\nWhen the row is finished in place (a morph takes the marks off the same element), nothing was added and the log is silent, so the row's text is said in the shared live region. The row is kept out of the log's hearing for that moment, since the same morph may add the last paragraph as a new element, which the log would say as a fragment.\n\nRows already being written when the page opens say nothing: a live region speaks of changes, never of what was there.\n\nA row here is whatever element carries the two attributes: the transcript's own row (poetry_message_scroller_item's streaming:), or an element inside one, for a page that draws only that element again.",
     "targets": [],
