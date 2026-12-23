@@ -5,7 +5,7 @@ require "test_helper"
 # An API reference page renders its objects once for its export and
 # Poetry's markup (the fragment cache in api/show), not on every request.
 class ApiPageCacheTest < ActionDispatch::IntegrationTest
-  setup { Rails.cache.clear }
+  setup { Poetry::Docs.config.cache_store.clear }
 
   def object_renders
     count = 0

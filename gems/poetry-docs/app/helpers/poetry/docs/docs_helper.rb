@@ -611,7 +611,7 @@ module Poetry
     # per-request ids, so the fragment caches safely across requests.
     def highlight_erb(source)
       key = [ "docs", "highlight", Poetry::Ui::VERSION, Digest::SHA256.hexdigest(source) ]
-      Rails.cache.fetch(key, expires_in: 1.week) do
+      Poetry::Docs.config.cache_store.fetch(key, expires_in: 1.week) do
         poetry_code_block(code: source, language: "erb", label: "Example source", line_numbers: true).to_str
       end.html_safe # rubocop:disable Rails/OutputSafety
     end

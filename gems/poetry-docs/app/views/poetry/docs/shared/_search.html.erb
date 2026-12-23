@@ -7,7 +7,7 @@
     docs-search loads it from its own address once the page has loaded,
     or as soon as the palette is reached (hovered, focused, opened). %>
 <div data-controller="docs-search"
-     data-docs-search-reference-url-value="<%= search_reference_path(v: Poetry::Docs::SearchIndex.reference_version) %>"
+     data-docs-search-reference-url-value="<%= poetry_docs.search_reference_path(v: Poetry::Docs::SearchIndex.reference_version) %>"
      data-action="poetry:command:select->docs-search#go focusin->docs-search#load pointerover->docs-search#load turbo:morph@document->docs-search#load">
   <%= poetry_command_dialog(hotkey: "meta+k", placeholder: "Search documentation…",
                             label: "Search documentation") do |palette| %>

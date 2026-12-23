@@ -5,17 +5,20 @@ require "test_helper"
 # controller caching on, so a cached sidebar must still mark the right page
 # active and a cached code block must not repeat an id across the page.
 class CachedFragmentsTest < ActionDispatch::IntegrationTest
-  # Fragment caching writes through the controller's store (wired from
-  # config.cache_store at boot), so both stores are swapped here.
+  # The docs cache in a store of their own (Poetry::Docs.config.cache_store),
+  # swapped here with the app's two for a fresh one.
   def with_caching
     store, controller_store, caching = Rails.cache, ActionController::Base.cache_store, ActionController::Base.perform_caching
+    docs_store = Poetry::Docs.config.cache_store
     memory = ActiveSupport::Cache::MemoryStore.new
+    Poetry::Docs.config.cache_store = memory
     Rails.cache = memory
     ActionController::Base.cache_store = memory
     ActionController::Base.perform_caching = true
     yield
   ensure
     Rails.cache = store
+    Poetry::Docs.config.cache_store = docs_store
     ActionController::Base.cache_store = controller_store
     ActionController::Base.perform_caching = caching
   end

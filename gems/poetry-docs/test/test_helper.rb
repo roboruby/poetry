@@ -8,6 +8,11 @@ require "minitest/autorun"
 module ActiveSupport
   class TestCase
     parallelize(workers: :number_of_processors)
+
+    # The docs keep their fragments in a store of their own for the life of
+    # the process (Poetry::Docs.config.cache_store); a test starts it empty,
+    # so what another test cached under its own settings never shows here.
+    setup { Poetry::Docs.config.cache_store.clear }
   end
 end
 

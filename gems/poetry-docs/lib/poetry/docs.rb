@@ -86,6 +86,15 @@ module Poetry
       # paths from the host's root ("app/views/community").
       # @return [Array<String>]
       attr_writer :stylesheet_sources
+      # Where the docs keep what they cache: the sidebar's pieces, the palette,
+      # each example's highlighted source, the API references. It is the same
+      # for every request until a deploy, and a page reads 13 to 22 entries,
+      # so the default is a store in the process (128 MB at most): in a
+      # networked store (Solid Cache, Redis) each read is a round trip, which
+      # on poetryui.com cost 45 ms apiece when the app ran far from its
+      # database (2026-12-23).
+      # @return [ActiveSupport::Cache::Store]
+      attr_writer :cache_store
 
       def community_section?
         @community_section.nil? ? CommunityRegistry.items.any? : @community_section == true
@@ -96,6 +105,8 @@ module Poetry
       def stylesheet = @stylesheet || "poetry_docs"
 
       def stylesheet_sources = Array(@stylesheet_sources)
+
+      def cache_store = @cache_store ||= ActiveSupport::Cache::MemoryStore.new(size: 128.megabytes)
 
       # The host's sitemap paths, resolved.
       # @return [Array<String>]
