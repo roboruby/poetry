@@ -3,7 +3,12 @@
     section reaches both at once. The Command engine dispatches
     poetry:command:select and does nothing further - the docs-search
     controller navigates. %>
-<div data-controller="docs-search" data-action="poetry:command:select->docs-search#go">
+<%# The Reference group (a deep link to every heading) is not in the page:
+    docs-search loads it from its own address once the page has loaded,
+    or as soon as the palette is reached (hovered, focused, opened). %>
+<div data-controller="docs-search"
+     data-docs-search-reference-url-value="<%= search_reference_path(v: Poetry::Docs::SearchIndex.reference_version) %>"
+     data-action="poetry:command:select->docs-search#go focusin->docs-search#load pointerover->docs-search#load turbo:morph@document->docs-search#load">
   <%= poetry_command_dialog(hotkey: "meta+k", placeholder: "Search documentation…",
                             label: "Search documentation") do |palette| %>
     <% palette.with_trigger(variant: :outline, size: :sm,
@@ -17,17 +22,6 @@
       <% palette.with_group(heading: heading) do |group| %>
         <% entries.each do |entry| %>
           <% group.with_item(value: entry.path) { entry.title } %>
-        <% end %>
-      <% end %>
-    <% end %>
-    <%# Full-text tier: heading-level deep links from the committed
-        search index - server-rendered, the Command engine filters them like
-        any other item. %>
-    <% if Poetry::Docs::SearchIndex.headings.any? %>
-      <% palette.with_separator %>
-      <% palette.with_group(heading: "Reference") do |group| %>
-        <% Poetry::Docs::SearchIndex.headings.each do |hit| %>
-          <% group.with_item(value: hit["path"]) { "#{hit["page"]} — #{hit["title"]}" } %>
         <% end %>
       <% end %>
     <% end %>

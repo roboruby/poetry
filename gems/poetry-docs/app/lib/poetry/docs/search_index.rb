@@ -55,6 +55,12 @@ module Poetry
           @digest ||= PATH.exist? ? Digest::SHA256.file(PATH).hexdigest[0, 16] : "none"
         end
 
+        # The version the palette's Reference address carries: the index and
+        # Poetry's own markup, so a browser keeps the group until either changes.
+        def reference_version
+          @reference_version ||= Digest::SHA256.hexdigest("#{Poetry::Ui::VERSION}:#{digest}")[0, 16]
+        end
+
         def entries
           @entries ||= PATH.exist? ? JSON.parse(PATH.read) : []
         end

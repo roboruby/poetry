@@ -323,9 +323,35 @@ class DocsControllerTest < ActionDispatch::IntegrationTest
 
     get introduction_url
 
+    # The Reference tier is not in the page: docs-search loads it from its
+    # own address, which carries the index's version.
+    url = css_select("[data-controller=docs-search]").sole["data-docs-search-reference-url-value"]
+
+    assert_equal "/search/reference?v=#{Poetry::Docs::SearchIndex.reference_version}", url
+    assert_select "[data-slot=command-item][data-value=?]", "/typography#headings", 0
+
+    get url
+
+    assert_response :success
+    assert_select "[data-slot=command-group]", 1
     assert_select "[data-slot=command-item][data-value=?]", "/typography#headings"
     assert_select "[data-slot=command-item][data-value=?]", "/theming#the-font-pairing"
-    assert_select "[data-slot=command-item]", minimum: 300 # the Reference tier is in the DOM
+    assert_select "[data-slot=command-item]", minimum: 300
+    assert_select "[data-slot=command-item]:not([id^=docs-search-reference-])", 0, "its ids are its own"
+  end
+
+  test "the palette's Reference address is kept a year at its version, and not at another" do
+    version = Poetry::Docs::SearchIndex.reference_version
+    get "/search/reference?v=#{version}"
+
+    assert_equal "max-age=31556952, public, immutable", response.headers["Cache-Control"]
+    assert_nil response.headers["Set-Cookie"], "a page a cache keeps sets no cookie"
+    assert_no_match(/<html/, response.body, "the group alone, no layout")
+
+    get "/search/reference?v=0000000000000000"
+
+    assert_response :success
+    assert_equal "no-cache", response.headers["Cache-Control"]
   end
 
   test "the palette lists every catalog page, blocks and API pages included" do

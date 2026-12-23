@@ -137,6 +137,8 @@ Poetry::Docs::Engine.routes.draw do
   Poetry::Docs::Gallery::SECTIONS.each do |section|
     get section => "gallery#index", as: :"#{section}_index", defaults: { section: section }
   end
+  # The ⌘K palette's Reference group, loaded after the page (SearchController).
+  get "search/reference" => "search#reference", as: :search_reference, format: false
   get "components/:slug" => "components#show", as: :component
   get "charts/:slug" => "charts#show", as: :chart
   get "motion/:slug" => "motion#show", as: :motion_effect
