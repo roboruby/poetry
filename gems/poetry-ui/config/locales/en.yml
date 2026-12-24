@@ -139,6 +139,7 @@ en:
       selected_count: "%{count} selected"
     tag_group:
       remove: "Remove"
+      selected_count: "%{count} selected"
     date_field:
       empty: "Empty"
       year: "year"

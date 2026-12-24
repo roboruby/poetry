@@ -6660,6 +6660,24 @@
     "path": "/components/tag-group#link-tags"
   },
   {
+    "title": "Multiple selection",
+    "page": "Tag Group",
+    "section": "components",
+    "path": "/components/tag-group#multiple-selection"
+  },
+  {
+    "title": "Selection as form value",
+    "page": "Tag Group",
+    "section": "components",
+    "path": "/components/tag-group#selection-as-form-value"
+  },
+  {
+    "title": "Single selection",
+    "page": "Tag Group",
+    "section": "components",
+    "path": "/components/tag-group#single-selection"
+  },
+  {
     "title": "Behaviors",
     "page": "Tag Group",
     "section": "components",

@@ -860,7 +860,9 @@ data-pending-scroll:invisible
 data-popup-open:bg-accent
 data-popup-open:text-accent-foreground
 data-selected:bg-accent
+data-selected:bg-primary
 data-selected:hover:bg-accent
+data-selected:text-primary-foreground
 data-snap-points:h-dvh
 data-snap-points:max-h-none
 data-starting-style:h-0

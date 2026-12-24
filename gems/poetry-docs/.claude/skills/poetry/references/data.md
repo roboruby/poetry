@@ -24,7 +24,7 @@ give it. The full contract of each (options, slots, parts, wiring,
 - sparkline (`poetry_sparkline`): A trend at a glance: a small line through a series of numbers. [requires: `values:`]
 - stat (`poetry_stat`): A single KPI: a muted label over a large metric value. [requires: `label:`; a content block]
 - table (`poetry_table`): A semantic table for rows and columns of data. [requires: a content block]
-- tag_group (`poetry_tag_group`): A set of removable chips or tokens. [requires: `label:`]
+- tag_group (`poetry_tag_group`): A set of chips that can be removed or selected. [requires: `label:`]
 - timeline (`poetry_timeline`): A sequence of dated events as an ordered list. [requires: `with_item`]
 - toolbar (`poetry_toolbar`): A horizontal group of controls that acts as one keyboard tab stop - Tab passes over the group, Arrow keys move between its controls. [requires: `label:`; `with_button`]
 - tree (`poetry_tree`): A hierarchical list of expandable, selectable nodes. [requires: `label:`]

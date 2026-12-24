@@ -95,7 +95,7 @@ poetry/ui/stat: 'A single KPI: a muted label over a large metric value.'
 poetry/ui/switch: A toggle for turning a setting on or off.
 poetry/ui/table: A semantic table for rows and columns of data.
 poetry/ui/tabs: A tablist of triggers that switch between content panels.
-poetry/ui/tag_group: A set of removable chips or tokens.
+poetry/ui/tag_group: A set of chips that can be removed or selected.
 poetry/ui/textarea: A form control for entering multiple lines of text.
 poetry/ui/time_field: A segmented input for typing a time one part at a time.
 poetry/ui/timeline: A sequence of dated events as an ordered list.

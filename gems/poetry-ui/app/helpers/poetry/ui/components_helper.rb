@@ -1278,13 +1278,21 @@ module Poetry
         render(Poetry::Ui::SearchField::Component.new(**))
       end
 
-      # Removable-chip collection (grid semantics, roving arrows, Delete
-      # removal w/ focus recovery); name: serializes name[] per tag.
+      # Chip collection (grid semantics, roving arrows, Delete removal w/
+      # focus recovery); name: serializes name[] per tag. selection_mode:
+      # lets a person select tags (a click, Space or Enter toggles one),
+      # and selection_name: posts the selected ones.
       #
       # @example Removable recipients that submit as recipients[]
       #     poetry_tag_group(label: "Recipients", name: "recipients") do |group|
       #       group.with_tag(value: "ada", label: "Ada")
       #       group.with_tag(value: "grace", label: "Grace")
+      #     end
+      # @example Filter chips a person selects, posted as status[]
+      #     poetry_tag_group(label: "Status", selection_mode: :multiple, selected: params[:status],
+      #                      selection_name: "status") do |group|
+      #       group.with_tag(value: "open", label: "Open", removable: false)
+      #       group.with_tag(value: "mine", label: "Assigned to me", removable: false)
       #     end
       # @see Poetry::Ui::TagGroup::Component
       def poetry_tag_group(**, &)

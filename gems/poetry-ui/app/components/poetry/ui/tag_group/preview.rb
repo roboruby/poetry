@@ -55,6 +55,40 @@ module Poetry
             group.with_empty { "No topics yet." }
           end
         end
+
+        # selection_mode: :single - a click, Space or Enter selects one
+        # tag in place of the last, and a second press clears it. The
+        # page reads the choice from poetry:tag-group:selection-change.
+        def single_selection
+          render_component(label: "Size", selection_mode: :single, selected: "m") do |group|
+            group.with_tag(value: "s", label: "Small", removable: false)
+            group.with_tag(value: "m", label: "Medium", removable: false)
+            group.with_tag(value: "l", label: "Large", removable: false)
+          end
+        end
+
+        # selection_mode: :multiple - each tag toggles on its own. A
+        # disabled tag cannot be toggled: Locked stays selected.
+        def multiple_selection
+          render_component(label: "Status", selection_mode: :multiple, selected: %w[open locked]) do |group|
+            group.with_tag(value: "open", label: "Open", removable: false)
+            group.with_tag(value: "mine", label: "Assigned to me", removable: false)
+            group.with_tag(value: "review", label: "In review", removable: false)
+            group.with_tag(value: "locked", label: "Locked", removable: false, disabled: true)
+          end
+        end
+
+        # selection_name: posts the selected tags through one hidden
+        # checkbox each (cc[]), beside name:, which posts the tags present
+        # (to[]). Nothing posts as cc[] while no tag is selected.
+        def selection_as_form_value
+          render_component(label: "Recipients", name: "to", selection_mode: :multiple, selected: %w[grace],
+                           selection_name: "cc") do |group|
+            group.with_tag(value: "ada", label: "Ada")
+            group.with_tag(value: "grace", label: "Grace")
+            group.with_tag(value: "joan", label: "Joan")
+          end
+        end
       end
     end
   end

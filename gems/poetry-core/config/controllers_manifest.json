@@ -2348,24 +2348,38 @@
     }
   },
   "poetry--core--tag-group": {
-    "doc": "The TagGroup removal engine (the tag-group contract): navigation itself rides the roving-focus controller (the toolbar precedent) - this controller owns what tags add on top:\n\n- Delete/Backspace on a focused tag removes it (row-origin keys only; keys from a tag's inner remove button must not drive the grid). - Enter on a focused link tag follows its link. - The remove button removes exactly its own tag. - Focus recovery after removal is the reference walk: FORWARD through the pre-removal order to the first surviving enabled tag, then backward; when the last tag goes, the CONTAINER takes focus, flips role grid->group, and becomes the tab stop. - The container is a live region ONLY while focus is within (polite, additions) - SRs hear tags added while working in the group without spam from elsewhere.\n\nRemoval is CANCELABLE (poetry:tag-group:remove): a Turbo-driven host preventDefault()s and re-renders; otherwise this controller removes the row (and the hidden input riding it - form mode serializes name[] per tag).",
+    "doc": "The TagGroup removal and selection engine (the tag-group contract): navigation itself rides the roving-focus controller (the toolbar precedent) - this controller owns what tags add on top:\n\n- Delete/Backspace on a focused tag removes it (row-origin keys only; keys from a tag's inner remove button must not drive the grid). - Enter on a focused link tag follows its link. - The remove button removes exactly its own tag. - Focus recovery after removal is the reference walk: FORWARD through the pre-removal order to the first surviving enabled tag, then backward; when the last tag goes, the CONTAINER takes focus, flips role grid->group, and becomes the tab stop. - The container is a live region ONLY while focus is within (polite, additions) - SRs hear tags added while working in the group without spam from elsewhere.\n\nRemoval is CANCELABLE (poetry:tag-group:remove): a Turbo-driven host preventDefault()s and re-renders; otherwise this controller removes the row (and the hidden input riding it - form mode serializes name[] per tag).\n\nSelection (the selectionMode value: single or multiple) is a toggle: a click on a tag, or Space or Enter on the focused tag, selects it or clears it. single keeps at most one tag selected, and pressing the selected tag again leaves none; multiple toggles each tag on its own. The arrow keys move focus and select nothing. The state lives on the rows: the bare data-selected attribute is the truth, and aria-selected and the tag's native checkbox (the form value, when the group posts its selection) mirror it, re-derived on connect and read back from the checkboxes after a form reset. A link tag is never selected (its click and its Enter follow the link), a press on a disabled tag changes nothing (in single, choosing another tag still takes the selection from it), and a click on the remove button or another control inside a tag keeps its own job. Each gesture fires one native change from the pressed tag's checkbox, says the count through the shared live region, and dispatches poetry:tag-group:selection-change with every selected value in tag order and the values the gesture added and dropped; removing a selected tag dispatches it too.",
     "targets": [],
-    "values": {},
+    "values": {
+      "selectionMode": {
+        "type": "String",
+        "default": "none",
+        "doc": "Whether a person can select tags: none (they cannot), single (at most one, and pressing it again clears it) or multiple (each tag toggles on its own)."
+      },
+      "selectedLabel": {
+        "type": "String",
+        "default": "%{count} selected",
+        "doc": "The selection announcement, with %{count} replaced by the number of selected tags."
+      }
+    },
     "classes": [],
     "methods": [
       "connect",
       "disconnect",
       "keydown",
-      "remove"
+      "remove",
+      "select"
     ],
     "events": [
-      "poetry:tag-group:remove"
+      "poetry:tag-group:remove",
+      "poetry:tag-group:selection-change"
     ],
     "method_docs": {
-      "connect": "Wires the focus-scoped live-region toggling and reflects emptiness (role, tab stop, data-empty).",
-      "disconnect": "Unwires the focus listeners.",
-      "keydown": "The container's keydown action: Delete/Backspace on a focused tag ROW removes it, and Enter on a link tag's row follows its link - row-origin keys only (keys from a tag's inner remove button must not drive the grid).",
-      "remove": "The remove button's click action: removes exactly its own tag."
+      "connect": "Wires the focus-scoped live-region toggling and reflects emptiness (role, tab stop, data-empty). A group that selects also re-derives each tag's aria-selected and checkbox from its data-selected, and follows a reset of the form around it.",
+      "disconnect": "Unwires the listeners and lets go of the shared live region.",
+      "keydown": "The container's keydown action: Delete/Backspace on a focused tag ROW removes it, Enter on a link tag's row follows its link, and in a group that selects Space or Enter on any other tag's row toggles it - row-origin keys only (keys from a tag's inner remove button must not drive the grid).",
+      "remove": "The remove button's click action: removes exactly its own tag.",
+      "select": "The container's click action in a group that selects: toggles the tag the click landed on. A click on a disabled tag, on a link tag, on the remove button or another control inside the tag, one something else already answered, or one that ends a text selection in the tag does nothing here."
     }
   },
   "poetry--core--toast": {

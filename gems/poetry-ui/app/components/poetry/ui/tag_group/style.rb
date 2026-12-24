@@ -19,7 +19,15 @@ module Poetry
                       "outline-none focus-visible:border-ring focus-visible:ring-[3px] " \
                       "focus-visible:ring-ring/50 " \
                       "data-disabled:pointer-events-none data-disabled:opacity-50"
+        # A tag a person can select: a pointer over it, and the primary
+        # badge's face while it is selected. An element of its own, worn
+        # only in a group that selects, so a group that does not keeps
+        # the classes it had.
+        element :selectable, "cursor-pointer data-selected:bg-primary data-selected:text-primary-foreground"
         element :cell, "contents"
+        # The checkbox that posts a tag's selection: visually hidden and
+        # out of the accessibility tree (the row says aria-selected).
+        element :selection_input, "sr-only"
         element :remove, "-mr-0.5 inline-flex size-3.5 items-center justify-center rounded-sm " \
                          "opacity-60 outline-none hover:opacity-100 " \
                          "focus-visible:ring-2 focus-visible:ring-ring/50 [&_svg]:size-3"

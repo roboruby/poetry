@@ -1,0 +1,11 @@
+<%# selection_mode: :single lets a person choose one tag: a click, Space
+    or Enter on a tag selects it in place of the last, and a second press
+    clears it. selected: names the tag rendered selected. With no
+    selection_name: nothing posts: the choice lives on the tags, and the
+    page hears poetry:tag-group:selection-change, whose detail lists the
+    selected values. %>
+<%= poetry_tag_group(label: "Size", selection_mode: :single, selected: "m") do |group| %>
+  <% group.with_tag(value: "s", label: "Small", removable: false) %>
+  <% group.with_tag(value: "m", label: "Medium", removable: false) %>
+  <% group.with_tag(value: "l", label: "Large", removable: false) %>
+<% end %>

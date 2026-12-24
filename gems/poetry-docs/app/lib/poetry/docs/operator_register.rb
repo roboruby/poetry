@@ -68,7 +68,7 @@ module Poetry
         "switch" => "click it or its label to toggle",
         "table" => "read it; if selectable, row checkboxes select",
         "tabs" => "click a tab to switch panels - scope to the NEAREST tab group",
-        "tag-group" => "click a tag's remove button to delete it",
+        "tag-group" => "click a tag's remove button to delete it; in a group that selects, click a tag to select it",
         "time-field" => "keyboard-first: click a segment, then TYPE the value (typed input works; clicking alone never sets it)",
         "toggle" => "click to press/unpress",
         "toggle-group" => "click one (or more, if multiple) of the pressed-state buttons",

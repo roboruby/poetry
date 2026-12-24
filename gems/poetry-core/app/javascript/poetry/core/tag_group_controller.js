@@ -1,9 +1,28 @@
 import { Controller } from "@hotwired/stimulus"
+import { useAnnounce } from "@poetry/controllers/behaviors/announce"
+import { useListen } from "@poetry/controllers/behaviors/listen"
+import { teardown } from "@poetry/controllers/helpers/scope"
+import { setState } from "@poetry/controllers/helpers/state"
 
 const EVENT_PREFIX = "poetry:tag-group"
 
+const ROW = "[data-slot='tag-group-tag']"
+const LINK = "a[data-slot='tag-group-link'][href]"
+const SELECTION_INPUT = "[data-slot='tag-group-selection-input']"
+
+// What in a tag keeps a click to itself: the remove button, a link tag's
+// link, and anything else a person operates that a tag's content holds,
+// native or by role.
+const TAG_CONTROLS = [
+  "a[href]", "area[href]", "button", "input", "select", "textarea", "label", "summary",
+  "audio[controls]", "video[controls]", "[contenteditable]:not([contenteditable='false'])",
+  "[role='button']", "[role='link']", "[role='checkbox']", "[role='radio']", "[role='switch']",
+  "[role='menuitem']", "[role='option']", "[role='tab']", "[role='slider']", "[role='combobox']",
+  "[role='textbox']", "[tabindex]:not([tabindex='-1'])"
+].join(", ")
+
 /**
- * The TagGroup removal engine (the tag-group contract):
+ * The TagGroup removal and selection engine (the tag-group contract):
  * navigation itself rides the roving-focus controller (the toolbar
  * precedent) - this controller owns what tags add on top:
  *
@@ -23,12 +42,40 @@ const EVENT_PREFIX = "poetry:tag-group"
  * preventDefault()s and re-renders; otherwise this controller removes the
  * row (and the hidden input riding it - form mode serializes name[] per
  * tag).
+ *
+ * Selection (the selectionMode value: single or multiple) is a toggle: a
+ * click on a tag, or Space or Enter on the focused tag, selects it or
+ * clears it. single keeps at most one tag selected, and pressing the
+ * selected tag again leaves none; multiple toggles each tag on its own.
+ * The arrow keys move focus and select nothing. The state lives on the
+ * rows: the bare data-selected attribute is the truth, and aria-selected
+ * and the tag's native checkbox (the form value, when the group posts its
+ * selection) mirror it, re-derived on connect and read back from the
+ * checkboxes after a form reset. A link tag is never selected (its click
+ * and its Enter follow the link), a press on a disabled tag changes
+ * nothing (in single, choosing another tag still takes the selection
+ * from it), and a click on the remove button or another control inside
+ * a tag keeps its own job. Each gesture fires one native change
+ * from the pressed tag's checkbox, says the count through the shared live
+ * region, and dispatches poetry:tag-group:selection-change with every
+ * selected value in tag order and the values the gesture added and
+ * dropped; removing a selected tag dispatches it too.
  */
 export default class TagGroupController extends Controller {
   // The events this controller dispatches (manifest surface;
   // events_declaration.test.js enforces the list stays honest).
-  static events = ["poetry:tag-group:remove"]
+  static events = ["poetry:tag-group:remove", "poetry:tag-group:selection-change"]
 
+  static values = {
+    // Whether a person can select tags: none (they cannot), single (at most one, and
+    // pressing it again clears it) or multiple (each tag toggles on its own).
+    selectionMode: { type: String, default: "none" },
+    // The selection announcement, with %{count} replaced by the number of selected
+    // tags.
+    selectedLabel: { type: String, default: "%{count} selected" }
+  }
+
+  #announce = null
   #onFocusin = () => this.element.setAttribute("aria-live", "polite")
   #onFocusout = (event) => {
     if (this.element.contains(event.relatedTarget)) return
@@ -38,44 +85,56 @@ export default class TagGroupController extends Controller {
 
   /**
    * Wires the focus-scoped live-region toggling and reflects emptiness
-   * (role, tab stop, data-empty).
+   * (role, tab stop, data-empty). A group that selects also re-derives
+   * each tag's aria-selected and checkbox from its data-selected, and
+   * follows a reset of the form around it.
    */
   connect() {
-    this.element.addEventListener("focusin", this.#onFocusin)
-    this.element.addEventListener("focusout", this.#onFocusout)
+    useListen(this, this.element, "focusin", this.#onFocusin)
+    useListen(this, this.element, "focusout", this.#onFocusout)
     this.#reflectEmpty()
+
+    if (!this.#selects()) return
+
+    this.#announce = useAnnounce(this)
+    this.#reconcile()
+    this.#followReset()
   }
 
-  /** Unwires the focus listeners. */
+  /** Unwires the listeners and lets go of the shared live region. */
   disconnect() {
-    this.element.removeEventListener("focusin", this.#onFocusin)
-    this.element.removeEventListener("focusout", this.#onFocusout)
+    teardown(this)
+    this.#announce = null
   }
 
   /**
    * The container's keydown action: Delete/Backspace on a focused tag ROW
-   * removes it, and Enter on a link tag's row follows its link - row-origin
-   * keys only (keys from a tag's inner remove button must not drive the
-   * grid).
+   * removes it, Enter on a link tag's row follows its link, and in a group
+   * that selects Space or Enter on any other tag's row toggles it -
+   * row-origin keys only (keys from a tag's inner remove button must not
+   * drive the grid).
    *
    * @param {KeyboardEvent} event
    */
   keydown(event) {
-    if (event.key !== "Delete" && event.key !== "Backspace" && event.key !== "Enter") return
+    const removes = event.key === "Delete" || event.key === "Backspace"
 
-    const row = event.target.closest("[data-slot='tag-group-tag']")
+    if (!removes && event.key !== "Enter" && event.key !== " ") return
+
+    const row = event.target.closest(ROW)
 
     // Row-origin only: the remove button's own keys stay its own.
     if (!row || event.target !== row) return
     if (row.hasAttribute("data-disabled")) return
 
-    if (event.key === "Enter") {
-      this.#follow(event, row)
-      return
+    if (removes) {
+      event.preventDefault()
+      this.#remove(row)
+    } else if (row.querySelector(LINK)) {
+      if (event.key === "Enter") this.#follow(event, row)
+    } else {
+      this.#press(event, row)
     }
-
-    event.preventDefault()
-    this.#remove(row)
   }
 
   /**
@@ -85,11 +144,32 @@ export default class TagGroupController extends Controller {
    */
   remove(event) {
     event.preventDefault()
-    const row = event.target.closest("[data-slot='tag-group-tag']")
+    const row = event.target.closest(ROW)
 
     if (!row || row.hasAttribute("data-disabled")) return
 
     this.#remove(row)
+  }
+
+  /**
+   * The container's click action in a group that selects: toggles the tag
+   * the click landed on. A click on a disabled tag, on a link tag, on the
+   * remove button or another control inside the tag, one something else
+   * already answered, or one that ends a text selection in the tag does
+   * nothing here.
+   *
+   * @param {MouseEvent} event
+   */
+  select(event) {
+    if (!this.#selects() || event.defaultPrevented) return
+
+    const row = event.target instanceof Element ? event.target.closest(ROW) : null
+
+    if (!row || !this.#selectable(row)) return // between the tags, or a link tag
+    if (row.hasAttribute("data-disabled")) return
+    if (this.#onControl(event.target, row) || this.#endsTextSelection(row)) return
+
+    this.#toggle(row)
   }
 
   /**
@@ -102,7 +182,7 @@ export default class TagGroupController extends Controller {
    * @param {HTMLElement} row
    */
   #follow(event, row) {
-    const link = row.querySelector("a[data-slot='tag-group-link'][href]")
+    const link = row.querySelector(LINK)
 
     if (!link) return
 
@@ -110,16 +190,126 @@ export default class TagGroupController extends Controller {
     link.click()
   }
 
+  /**
+   * Space or Enter on a tag that can be selected. The key is taken (Space
+   * would scroll the page) and the tag toggles once, however long the key
+   * is held. A group that does not select leaves the key alone, and so
+   * does a chord with Ctrl, Alt or Meta, which belongs to the page.
+   *
+   * @param {KeyboardEvent} event
+   * @param {HTMLElement} row
+   */
+  #press(event, row) {
+    if (!this.#selects() || event.ctrlKey || event.altKey || event.metaKey) return
+
+    event.preventDefault()
+
+    if (!event.repeat) this.#toggle(row)
+  }
+
+  /**
+   * One selection gesture on a tag: multiple flips that tag alone; single
+   * selects it in place of whichever tag was selected, or clears it when
+   * it was the selected one. The form hears one native change, from the
+   * pressed tag's checkbox, and the count is said.
+   *
+   * @param {HTMLElement} row
+   */
+  #toggle(row) {
+    const on = !row.hasAttribute("data-selected")
+    const deselected = []
+
+    // single: the tag takes the selection from whichever tag held it (the
+    // pressed tag is not selected here, so the walk never meets it).
+    if (on && this.selectionModeValue === "single") {
+      for (const other of this.#selectableRows()) {
+        if (!other.hasAttribute("data-selected")) continue
+
+        this.#write(other, false)
+        deselected.push(other.getAttribute("data-value"))
+      }
+    }
+
+    this.#write(row, on)
+
+    const value = row.getAttribute("data-value")
+    const values = this.#selectedValues()
+
+    row.querySelector(SELECTION_INPUT)?.dispatchEvent(new Event("change", { bubbles: true }))
+    this.#announce?.(this.selectedLabelValue.replace("%{count}", String(values.length)))
+    this.dispatch("selection-change", {
+      prefix: EVENT_PREFIX,
+      detail: { values, selected: on ? [value] : [], deselected: on ? deselected : [value] }
+    })
+  }
+
+  /**
+   * Writes one tag's selection: the bare data-selected attribute (only
+   * when it flips, so a tag already in that state announces no state
+   * change), its aria-selected twin, and the checkbox that posts it when
+   * the tag has one.
+   *
+   * @param {HTMLElement} row
+   * @param {boolean} on - whether the tag is selected
+   */
+  #write(row, on) {
+    const input = row.querySelector(SELECTION_INPUT)
+
+    if (row.hasAttribute("data-selected") !== on) setState(row, on ? "selected" : "unselected")
+
+    row.setAttribute("aria-selected", String(on))
+
+    if (input) input.checked = on
+  }
+
+  /**
+   * Reconcile-on-connect: the rendered data-selected is the truth, and
+   * aria-selected and the checkbox are derived from it again. single keeps
+   * the first selected tag only.
+   */
+  #reconcile() {
+    let held = false
+
+    for (const row of this.#selectableRows()) {
+      const on = row.hasAttribute("data-selected") && !(held && this.selectionModeValue === "single")
+
+      this.#write(row, on)
+      held ||= on
+    }
+  }
+
+  /**
+   * A reset of the form around the group puts each checkbox back as it was
+   * rendered, so the tags follow their checkboxes a frame later (reset
+   * fires before the browser restores the fields). A tag with no checkbox
+   * has nothing to go back to and keeps its state.
+   */
+  #followReset() {
+    const form = this.element.closest("form")
+
+    if (!form) return
+
+    useListen(this, form, "reset", () => window.requestAnimationFrame(() => {
+      for (const row of this.#selectableRows()) {
+        const input = row.querySelector(SELECTION_INPUT)
+
+        if (input) this.#write(row, input.checked)
+      }
+    }))
+  }
+
   #remove(row) {
+    const value = row.getAttribute("data-value")
     const removal = this.dispatch("remove", {
       prefix: EVENT_PREFIX,
-      detail: { value: row.getAttribute("data-value"), id: row.id },
+      detail: { value, id: row.id },
       cancelable: true
     })
 
     if (removal.defaultPrevented) return // the host re-renders instead
 
     const target = this.#recoveryTarget(row)
+    const selected = this.#selects() && this.#selectable(row) && row.hasAttribute("data-selected")
 
     row.remove()
     this.#reflectEmpty()
@@ -130,6 +320,14 @@ export default class TagGroupController extends Controller {
     } else if (this.element.contains(document.activeElement) ||
                document.activeElement === document.body) {
       this.element.focus()
+    }
+
+    // A selected tag that is gone has left the selection too.
+    if (selected) {
+      this.dispatch("selection-change", {
+        prefix: EVENT_PREFIX,
+        detail: { values: this.#selectedValues(), selected: [], deselected: [value] }
+      })
     }
   }
 
@@ -145,6 +343,8 @@ export default class TagGroupController extends Controller {
       null
   }
 
+  // An empty grid is a group, and a group takes no aria-multiselectable:
+  // it comes and goes with the role.
   #reflectEmpty() {
     const empty = this.#rows().length === 0
 
@@ -153,9 +353,80 @@ export default class TagGroupController extends Controller {
 
     if (empty) this.element.setAttribute("tabindex", "0")
     else this.element.removeAttribute("tabindex")
+
+    if (this.selectionModeValue !== "multiple") return
+
+    if (empty) this.element.removeAttribute("aria-multiselectable")
+    else this.element.setAttribute("aria-multiselectable", "true")
   }
 
   #rows() {
-    return Array.from(this.element.querySelectorAll("[data-slot='tag-group-tag']"))
+    return Array.from(this.element.querySelectorAll(ROW))
+  }
+
+  /**
+   * Whether the group selects at all.
+   *
+   * @returns {boolean}
+   */
+  #selects() {
+    return this.selectionModeValue === "single" || this.selectionModeValue === "multiple"
+  }
+
+  /**
+   * Whether a tag takes part in the selection: every tag but a link tag,
+   * whose press follows its link.
+   *
+   * @param {Element} row
+   * @returns {boolean}
+   */
+  #selectable(row) {
+    return row.querySelector(LINK) === null
+  }
+
+  /**
+   * The tags that take part in the selection, in tag order.
+   *
+   * @returns {HTMLElement[]}
+   */
+  #selectableRows() {
+    return this.#rows().filter((row) => this.#selectable(row))
+  }
+
+  /**
+   * The selected tags' values, in tag order.
+   *
+   * @returns {string[]}
+   */
+  #selectedValues() {
+    return this.#selectableRows()
+      .filter((row) => row.hasAttribute("data-selected"))
+      .map((row) => row.getAttribute("data-value"))
+  }
+
+  /**
+   * Whether a click landed on a control inside the tag.
+   *
+   * @param {EventTarget} target - where the click landed
+   * @param {Element} row - the tag it landed in
+   * @returns {boolean}
+   */
+  #onControl(target, row) {
+    const control = target instanceof Element ? target.closest(TAG_CONTROLS) : null
+
+    return control !== null && control !== row && row.contains(control)
+  }
+
+  /**
+   * Whether the click ends a drag that selected text in the tag: the
+   * person was selecting words to copy, not the tag.
+   *
+   * @param {Element} row
+   * @returns {boolean}
+   */
+  #endsTextSelection(row) {
+    const selection = window.getSelection?.()
+
+    return Boolean(selection && !selection.isCollapsed && row.contains(selection.anchorNode))
   }
 }

@@ -1,0 +1,10 @@
+<%# selection_mode: :multiple lets each tag toggle on its own, and
+    selected: takes the values rendered selected (params[:status] on a
+    page of filters). A disabled tag cannot be toggled, and a link tag
+    (href:) is never selected. %>
+<%= poetry_tag_group(label: "Status", selection_mode: :multiple, selected: %w[open locked]) do |group| %>
+  <% group.with_tag(value: "open", label: "Open", removable: false) %>
+  <% group.with_tag(value: "mine", label: "Assigned to me", removable: false) %>
+  <% group.with_tag(value: "review", label: "In review", removable: false) %>
+  <% group.with_tag(value: "locked", label: "Locked", removable: false, disabled: true) %>
+<% end %>

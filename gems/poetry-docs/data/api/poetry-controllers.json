@@ -10661,7 +10661,7 @@
       "path": "poetry--core--tag-group",
       "type": "controller",
       "superclass": null,
-      "docstring": "The TagGroup removal engine (the tag-group contract):\nnavigation itself rides the roving-focus controller (the toolbar\nprecedent) - this controller owns what tags add on top:\n\n- Delete/Backspace on a focused tag removes it (row-origin keys only;\n  keys from a tag's inner remove button must not drive the grid).\n- Enter on a focused link tag follows its link.\n- The remove button removes exactly its own tag.\n- Focus recovery after removal is the reference walk: FORWARD through\n  the pre-removal order to the first surviving enabled tag, then\n  backward; when the last tag goes, the CONTAINER takes focus, flips\n  role grid->group, and becomes the tab stop.\n- The container is a live region ONLY while focus is within (polite,\n  additions) - SRs hear tags added while working in the group without\n  spam from elsewhere.\n\nRemoval is CANCELABLE (poetry:tag-group:remove): a Turbo-driven host\npreventDefault()s and re-renders; otherwise this controller removes the\nrow (and the hidden input riding it - form mode serializes name[] per\ntag).\n\n**Events**: `poetry:tag-group:remove`",
+      "docstring": "The TagGroup removal and selection engine (the tag-group contract):\nnavigation itself rides the roving-focus controller (the toolbar\nprecedent) - this controller owns what tags add on top:\n\n- Delete/Backspace on a focused tag removes it (row-origin keys only;\n  keys from a tag's inner remove button must not drive the grid).\n- Enter on a focused link tag follows its link.\n- The remove button removes exactly its own tag.\n- Focus recovery after removal is the reference walk: FORWARD through\n  the pre-removal order to the first surviving enabled tag, then\n  backward; when the last tag goes, the CONTAINER takes focus, flips\n  role grid->group, and becomes the tab stop.\n- The container is a live region ONLY while focus is within (polite,\n  additions) - SRs hear tags added while working in the group without\n  spam from elsewhere.\n\nRemoval is CANCELABLE (poetry:tag-group:remove): a Turbo-driven host\npreventDefault()s and re-renders; otherwise this controller removes the\nrow (and the hidden input riding it - form mode serializes name[] per\ntag).\n\nSelection (the selectionMode value: single or multiple) is a toggle: a\nclick on a tag, or Space or Enter on the focused tag, selects it or\nclears it. single keeps at most one tag selected, and pressing the\nselected tag again leaves none; multiple toggles each tag on its own.\nThe arrow keys move focus and select nothing. The state lives on the\nrows: the bare data-selected attribute is the truth, and aria-selected\nand the tag's native checkbox (the form value, when the group posts its\nselection) mirror it, re-derived on connect and read back from the\ncheckboxes after a form reset. A link tag is never selected (its click\nand its Enter follow the link), a press on a disabled tag changes\nnothing (in single, choosing another tag still takes the selection\nfrom it), and a click on the remove button or another control inside\na tag keeps its own job. Each gesture fires one native change\nfrom the pressed tag's checkbox, says the count through the shared live\nregion, and dispatches poetry:tag-group:selection-change with every\nselected value in tag order and the values the gesture added and\ndropped; removing a selected tag dispatches it too.\n\n**Values**:\n- `selectionMode` (String, default: \"none\"): Whether a person can select tags: none (they cannot), single (at most one, and pressing it again clears it) or multiple (each tag toggles on its own).\n- `selectedLabel` (String, default: \"%{count} selected\"): The selection announcement, with %{count} replaced by the number of selected tags.\n\n**Events**: `poetry:tag-group:remove`, `poetry:tag-group:selection-change`",
       "examples": [],
       "file": "app/javascript/poetry/core/tag_group_controller.js",
       "methods": [
@@ -10670,31 +10670,31 @@
           "scope": "instance",
           "group": null,
           "signature": "connect()",
-          "docstring": "Wires the focus-scoped live-region toggling and reflects emptiness\n(role, tab stop, data-empty).",
+          "docstring": "Wires the focus-scoped live-region toggling and reflects emptiness\n(role, tab stop, data-empty). A group that selects also re-derives\neach tag's aria-selected and checkbox from its data-selected, and\nfollows a reset of the form around it.",
           "params": [],
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/tag_group_controller.js",
-          "line": 43
+          "line": 92
         },
         {
           "name": "disconnect",
           "scope": "instance",
           "group": null,
           "signature": "disconnect()",
-          "docstring": "Unwires the focus listeners.",
+          "docstring": "Unwires the listeners and lets go of the shared live region.",
           "params": [],
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/tag_group_controller.js",
-          "line": 50
+          "line": 105
         },
         {
           "name": "keydown",
           "scope": "instance",
           "group": null,
           "signature": "keydown(event)",
-          "docstring": "The container's keydown action: Delete/Backspace on a focused tag ROW\nremoves it, and Enter on a link tag's row follows its link - row-origin\nkeys only (keys from a tag's inner remove button must not drive the\ngrid).",
+          "docstring": "The container's keydown action: Delete/Backspace on a focused tag ROW\nremoves it, Enter on a link tag's row follows its link, and in a group\nthat selects Space or Enter on any other tag's row toggles it -\nrow-origin keys only (keys from a tag's inner remove button must not\ndrive the grid).",
           "params": [
             {
               "name": "event",
@@ -10707,7 +10707,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/tag_group_controller.js",
-          "line": 63
+          "line": 119
         },
         {
           "name": "remove",
@@ -10727,7 +10727,27 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/tag_group_controller.js",
-          "line": 86
+          "line": 145
+        },
+        {
+          "name": "select",
+          "scope": "instance",
+          "group": null,
+          "signature": "select(event)",
+          "docstring": "The container's click action in a group that selects: toggles the tag\nthe click landed on. A click on a disabled tag, on a link tag, on the\nremove button or another control inside the tag, one something else\nalready answered, or one that ends a text selection in the tag does\nnothing here.",
+          "params": [
+            {
+              "name": "event",
+              "types": [
+                "MouseEvent"
+              ],
+              "text": ""
+            }
+          ],
+          "return": null,
+          "examples": [],
+          "file": "app/javascript/poetry/core/tag_group_controller.js",
+          "line": 163
         }
       ],
       "constants": []

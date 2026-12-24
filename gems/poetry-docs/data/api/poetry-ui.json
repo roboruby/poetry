@@ -8464,7 +8464,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1847
+          "line": 1855
         },
         {
           "name": "poetry_alert",
@@ -8532,7 +8532,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1622
+          "line": 1630
         },
         {
           "name": "poetry_attachment_for",
@@ -8553,7 +8553,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1651
+          "line": 1659
         },
         {
           "name": "poetry_attachment_group",
@@ -8570,7 +8570,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1633
+          "line": 1641
         },
         {
           "name": "poetry_attachments_for",
@@ -8587,7 +8587,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1680
+          "line": 1688
         },
         {
           "name": "poetry_autocomplete",
@@ -8672,7 +8672,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1538
+          "line": 1546
         },
         {
           "name": "poetry_bubble_group",
@@ -8689,7 +8689,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1551
+          "line": 1559
         },
         {
           "name": "poetry_button",
@@ -8825,7 +8825,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1366
+          "line": 1374
         },
         {
           "name": "poetry_checkbox_group",
@@ -8846,7 +8846,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1392
+          "line": 1400
         },
         {
           "name": "poetry_checkbox_group_all",
@@ -8863,7 +8863,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1407
+          "line": 1415
         },
         {
           "name": "poetry_checkbox_group_item",
@@ -8880,7 +8880,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1417
+          "line": 1425
         },
         {
           "name": "poetry_citation",
@@ -8914,7 +8914,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1431
+          "line": 1439
         },
         {
           "name": "poetry_code_block",
@@ -8935,7 +8935,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1449
+          "line": 1457
         },
         {
           "name": "poetry_collapsible",
@@ -8952,7 +8952,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1834
+          "line": 1842
         },
         {
           "name": "poetry_color_scheme_script",
@@ -8969,7 +8969,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 2043
+          "line": 2051
         },
         {
           "name": "poetry_combobox",
@@ -8986,7 +8986,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1951
+          "line": 1959
         },
         {
           "name": "poetry_command",
@@ -9003,7 +9003,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1977
+          "line": 1985
         },
         {
           "name": "poetry_command_dialog",
@@ -9020,7 +9020,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1990
+          "line": 1998
         },
         {
           "name": "poetry_composer",
@@ -9037,7 +9037,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1739
+          "line": 1747
         },
         {
           "name": "poetry_composer_action",
@@ -9058,7 +9058,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1756
+          "line": 1764
         },
         {
           "name": "poetry_composer_menu_options",
@@ -9079,7 +9079,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1793
+          "line": 1801
         },
         {
           "name": "poetry_composer_prompt",
@@ -9096,7 +9096,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1772
+          "line": 1780
         },
         {
           "name": "poetry_context_menu",
@@ -9113,7 +9113,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1964
+          "line": 1972
         },
         {
           "name": "poetry_data_table",
@@ -9249,7 +9249,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1921
+          "line": 1929
         },
         {
           "name": "poetry_empty",
@@ -9283,7 +9283,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1318
+          "line": 1326
         },
         {
           "name": "poetry_field_group",
@@ -9300,7 +9300,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1346
+          "line": 1354
         },
         {
           "name": "poetry_field_separator",
@@ -9317,7 +9317,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1356
+          "line": 1364
         },
         {
           "name": "poetry_fieldset",
@@ -9334,7 +9334,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1330
+          "line": 1338
         },
         {
           "name": "poetry_file_input",
@@ -9368,7 +9368,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1908
+          "line": 1916
         },
         {
           "name": "poetry_icon",
@@ -9402,7 +9402,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 2022
+          "line": 2030
         },
         {
           "name": "poetry_inbox_link",
@@ -9695,7 +9695,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1610
+          "line": 1618
         },
         {
           "name": "poetry_menubar",
@@ -9712,7 +9712,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 2006
+          "line": 2014
         },
         {
           "name": "poetry_message",
@@ -9729,7 +9729,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1589
+          "line": 1597
         },
         {
           "name": "poetry_message_group",
@@ -9746,7 +9746,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1601
+          "line": 1609
         },
         {
           "name": "poetry_message_scroller",
@@ -9763,7 +9763,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1691
+          "line": 1699
         },
         {
           "name": "poetry_message_scroller_item",
@@ -9784,7 +9784,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1713
+          "line": 1721
         },
         {
           "name": "poetry_metadata_list",
@@ -9971,7 +9971,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1860
+          "line": 1868
         },
         {
           "name": "poetry_progress",
@@ -10009,7 +10009,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1501
+          "line": 1509
         },
         {
           "name": "poetry_radio_group",
@@ -10026,7 +10026,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1518
+          "line": 1526
         },
         {
           "name": "poetry_reorderable_list",
@@ -10111,7 +10111,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1936
+          "line": 1944
         },
         {
           "name": "poetry_sensitive_input",
@@ -10128,7 +10128,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1475
+          "line": 1483
         },
         {
           "name": "poetry_separator",
@@ -10400,7 +10400,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1529
+          "line": 1537
         },
         {
           "name": "poetry_sources",
@@ -10485,7 +10485,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1486
+          "line": 1494
         },
         {
           "name": "poetry_table",
@@ -10526,17 +10526,21 @@
           "scope": "instance",
           "group": null,
           "signature": "poetry_tag_group(**, &)",
-          "docstring": "Removable-chip collection (grid semantics, roving arrows, Delete\nremoval w/ focus recovery); name: serializes name[] per tag.",
+          "docstring": "Chip collection (grid semantics, roving arrows, Delete removal w/\nfocus recovery); name: serializes name[] per tag. selection_mode:\nlets a person select tags (a click, Space or Enter toggles one),\nand selection_name: posts the selected ones.",
           "params": [],
           "return": null,
           "examples": [
             {
               "title": "Removable recipients that submit as recipients[]",
               "text": "poetry_tag_group(label: \"Recipients\", name: \"recipients\") do |group|\n  group.with_tag(value: \"ada\", label: \"Ada\")\n  group.with_tag(value: \"grace\", label: \"Grace\")\nend"
+            },
+            {
+              "title": "Filter chips a person selects, posted as status[]",
+              "text": "poetry_tag_group(label: \"Status\", selection_mode: :multiple, selected: params[:status],\n                 selection_name: \"status\") do |group|\n  group.with_tag(value: \"open\", label: \"Open\", removable: false)\n  group.with_tag(value: \"mine\", label: \"Assigned to me\", removable: false)\nend"
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1290
+          "line": 1298
         },
         {
           "name": "poetry_textarea",
@@ -10604,7 +10608,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1805
+          "line": 1813
         },
         {
           "name": "poetry_toast_trigger",
@@ -10638,7 +10642,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1821
+          "line": 1829
         },
         {
           "name": "poetry_toggle",
@@ -10655,7 +10659,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1563
+          "line": 1571
         },
         {
           "name": "poetry_toggle_group",
@@ -10672,7 +10676,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1576
+          "line": 1584
         },
         {
           "name": "poetry_toolbar",
@@ -10706,7 +10710,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1874
+          "line": 1882
         },
         {
           "name": "poetry_tooltip_provider",
@@ -10723,7 +10727,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1889
+          "line": 1897
         },
         {
           "name": "poetry_trace",
@@ -10740,7 +10744,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1462
+          "line": 1470
         },
         {
           "name": "poetry_tree",
@@ -10757,7 +10761,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1305
+          "line": 1313
         },
         {
           "name": "poetry_typeset",
@@ -25053,7 +25057,7 @@
       "path": "Poetry::Ui::TagGroup",
       "type": "module",
       "superclass": null,
-      "docstring": "Removable-chip collections.",
+      "docstring": "Chip collections a person removes from, selects in, or both.",
       "examples": [],
       "file": "app/components/poetry/ui/tag_group/component.rb",
       "methods": [],
@@ -25063,11 +25067,15 @@
       "path": "Poetry::Ui::TagGroup::Component",
       "type": "class",
       "superclass": "Poetry::Core::Component",
-      "docstring": "A collection of removable chips - recipients, filters, labels.\nThe group is one Tab stop with grid semantics: arrow keys move\nbetween tags, Delete/Backspace removes the focused tag, each\nchip's remove button removes exactly its own, and focus recovers\nto a neighbor after a removal. With name: the group is a form\nvalue - one hidden name[] input submits per tag. Removal is\ncancelable via the poetry:tag-group:remove event, so a server\n(Turbo) re-render can own it instead. A tag with href: is a link\ntag: its text is the link and Enter on the focused tag follows it.\nwith_empty is what the group shows while it holds no tag, the\nmoment the last one is removed included.\n\nlabel: is required - it names the grid for assistive tech. Tags\nhere are removal-only: toggling fixed choices is ToggleGroup,\npicking from options is Combobox multiple.\n\n**Anatomy** (`data-slot` parts):\n\n- `tag-group` - The labelled wrapper - caption span + grid stack here\n- `tag-group-label` - The caption span (label:), wired via aria-labelledby (a grid is not a labelable form control - never a <label>)\n- `tag-group-grid` - The tag collection (role=grid; role=group + the tab stop when empty) - roving focus, removal keys, and the focus-scoped live region ride here\n- `tag-group-tag` - One chip (role=row > gridcell): content, the remove button, and - in form mode - the hidden name[] input\n- `tag-group-remove` - The per-tag remove button - tabbable (Tab steps from the row into it), removes exactly its own tag\n- `tag-group-link` - A link tag's text (href:) - an <a> off the tab order: the tag is the stop and Enter on it follows the link; a disabled tag renders its text bare\n- `tag-group-empty` - with_empty's content, inside the grid after the tags - hidden while the grid holds a tag (read from the rows with :has, so a removal or a streamed tag moves it)",
+      "docstring": "A collection of chips - recipients, filters, labels - that a\nperson removes, selects, or both.\nThe group is one Tab stop with grid semantics: arrow keys move\nbetween tags, Delete/Backspace removes the focused tag, each\nchip's remove button removes exactly its own, and focus recovers\nto a neighbor after a removal. With name: the group is a form\nvalue - one hidden name[] input submits per tag. Removal is\ncancelable via the poetry:tag-group:remove event, so a server\n(Turbo) re-render can own it instead. A tag with href: is a link\ntag: its text is the link and Enter on the focused tag follows it.\nwith_empty is what the group shows while it holds no tag, the\nmoment the last one is removed included.\n\nselection_mode: :single or :multiple lets a person select tags: a\nclick, Space or Enter toggles the tag, and in :single a second\npress clears it. selected: lists the values rendered selected, and\nselection_name: posts them through one visually hidden native\ncheckbox per tag. Without it the selection lives in the rows'\ndata-selected and aria-selected, and the page hears\npoetry:tag-group:selection-change. A link tag is never selected.\n\nlabel: is required - it names the grid for assistive tech. A\nTagGroup's selection is a choice among items that exist, in a grid\na screen reader walks, and it can post. A row of pressed buttons\nthat holds interface state and posts nothing is ToggleGroup, and\npicking from a list that is not all on screen is Combobox multiple.\n\n**Anatomy** (`data-slot` parts):\n\n- `tag-group` - The labelled wrapper - caption span + grid stack here\n- `tag-group-label` - The caption span (label:), wired via aria-labelledby (a grid is not a labelable form control - never a <label>)\n- `tag-group-grid` - The tag collection (role=grid; role=group + the tab stop when empty) - roving focus, removal keys, the selection keys and click, and the focus-scoped live region ride here\n- `tag-group-tag` - One chip (role=row > gridcell): content, the remove button, in form mode the hidden name[] input, and with selection_name: the checkbox that posts its selection\n- `tag-group-selection-input` - The visually hidden native checkbox that posts a tag's selection (selection_name: only) - checked while the tag is selected, disabled with its tag\n- `tag-group-remove` - The per-tag remove button - tabbable (Tab steps from the row into it), removes exactly its own tag\n- `tag-group-link` - A link tag's text (href:) - an <a> off the tab order: the tag is the stop and Enter on it follows the link; a disabled tag renders its text bare\n- `tag-group-empty` - with_empty's content, inside the grid after the tags - hidden while the grid holds a tag (read from the rows with :has, so a removal or a streamed tag moves it)",
       "examples": [
         {
           "title": "Removable recipients that submit as recipients[]",
           "text": "render Poetry::Ui::TagGroup::Component.new(label: \"Recipients\", name: \"recipients\") do |group|\n  group.with_tag(value: \"ada\", label: \"Ada\")\n  group.with_tag(value: \"grace\", label: \"Grace\")\nend"
+        },
+        {
+          "title": "Filter chips a person selects, posted as status[]",
+          "text": "render Poetry::Ui::TagGroup::Component.new(label: \"Status\", selection_mode: :multiple,\n                                           selected: params[:status], selection_name: \"status\") do |group|\n  group.with_tag(value: \"open\", label: \"Open\", removable: false)\n  group.with_tag(value: \"mine\", label: \"Assigned to me\", removable: false)\nend"
         }
       ],
       "file": "app/components/poetry/ui/tag_group/component.rb",
@@ -25087,7 +25095,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/tag_group/component.rb",
-          "line": 77
+          "line": 116
         },
         {
           "name": "empty",
@@ -25104,7 +25112,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/tag_group/component.rb",
-          "line": 46
+          "line": 78
         },
         {
           "name": "label",
@@ -25121,7 +25129,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/tag_group/component.rb",
-          "line": 76
+          "line": 115
         },
         {
           "name": "name",
@@ -25138,7 +25146,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/tag_group/component.rb",
-          "line": 75
+          "line": 114
         },
         {
           "name": "root_attributes",
@@ -25150,6 +25158,57 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/ui/tag_group/component.rb",
+          "line": 201
+        },
+        {
+          "name": "selected",
+          "scope": "instance",
+          "group": "Options",
+          "signature": "",
+          "docstring": "The values of the tags rendered selected. :single reads the first. A value that names no tag, or names a link tag, selects nothing. ArgumentError with selection_mode: :none.\n\nConstructor option `selected:`.",
+          "params": [],
+          "return": {
+            "types": [
+              "Array"
+            ],
+            "text": "defaults to `-> { [] }`"
+          },
+          "examples": [],
+          "file": "app/components/poetry/ui/tag_group/component.rb",
+          "line": 124
+        },
+        {
+          "name": "selection_mode",
+          "scope": "instance",
+          "group": "Options",
+          "signature": "",
+          "docstring": "Whether a person can select tags: :none (they cannot), :single (at most one; pressing it again clears it) or :multiple (each tag toggles on its own). A click, Space or Enter toggles a tag; a link tag (href:) is never selected.\n\nConstructor option `selection_mode:`.",
+          "params": [],
+          "return": {
+            "types": [
+              "Symbol"
+            ],
+            "text": "one of: `none, single, multiple`; defaults to `:none`"
+          },
+          "examples": [],
+          "file": "app/components/poetry/ui/tag_group/component.rb",
+          "line": 119
+        },
+        {
+          "name": "selection_name",
+          "scope": "instance",
+          "group": "Options",
+          "signature": "",
+          "docstring": "Posts the selection: each tag that can be selected carries a visually hidden native checkbox, checked while the tag is selected, named selection_name (:single) or selection_name[] (:multiple). Nothing posts while no tag is selected. A disabled tag's checkbox is disabled, so a disabled tag rendered selected shows selected and posts nothing. ArgumentError with selection_mode: :none.\n\nConstructor option `selection_name:`.",
+          "params": [],
+          "return": {
+            "types": [
+              "String"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "app/components/poetry/ui/tag_group/component.rb",
           "line": 128
         },
         {
@@ -25157,7 +25216,7 @@
           "scope": "instance",
           "group": "Slots",
           "signature": "",
-          "docstring": "Declares one chip. value: is its identity (and form value); label: is the accessible name and the visible text when no block is given; removable: false drops the remove button; href: makes it a link tag (its text is the link, Enter on the tag follows it).\n\nSlot collection: the rendered `tags` set.",
+          "docstring": "Declares one chip. value: is its identity (and form value); label: is the accessible name and the visible text when no block is given; removable: false drops the remove button; href: makes it a link tag (its text is the link, Enter on the tag follows it). In a group that selects, the group's selected: says which tags render selected; a link tag is never selected and a disabled tag cannot be toggled.\n\nSlot collection: the rendered `tags` set.",
           "params": [],
           "return": {
             "types": [
@@ -25167,7 +25226,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/tag_group/component.rb",
-          "line": 51
+          "line": 83
         },
         {
           "name": "with_empty",
@@ -25184,14 +25243,14 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/tag_group/component.rb",
-          "line": 46
+          "line": 78
         },
         {
           "name": "with_tag",
           "scope": "instance",
           "group": "Slots",
           "signature": "",
-          "docstring": "Declares one chip. value: is its identity (and form value); label: is the accessible name and the visible text when no block is given; removable: false drops the remove button; href: makes it a link tag (its text is the link, Enter on the tag follows it).\n\nSlot writer for the `tags` slot (repeatable).",
+          "docstring": "Declares one chip. value: is its identity (and form value); label: is the accessible name and the visible text when no block is given; removable: false drops the remove button; href: makes it a link tag (its text is the link, Enter on the tag follows it). In a group that selects, the group's selected: says which tags render selected; a link tag is never selected and a disabled tag cannot be toggled.\n\nSlot writer for the `tags` slot (repeatable).",
           "params": [],
           "return": {
             "types": [
@@ -25201,7 +25260,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/tag_group/component.rb",
-          "line": 51
+          "line": 83
         }
       ],
       "constants": [
@@ -25209,6 +25268,11 @@
           "name": "AGENT_RULES",
           "value": "[\n  \"Removable chips are a TagGroup - never hand-rolled badges with x buttons; removal \" \\\n  \"keyboard (Delete/Backspace), focus recovery, and the live region ride the controller.\",\n  \"label: is REQUI",
           "docstring": "Projected into the registry, llms.txt, and the agent surface."
+        },
+        {
+          "name": "SELECTION_MODES",
+          "value": "%i[none single multiple].freeze",
+          "docstring": "The closed vocabulary of the selection mode."
         }
       ]
     },

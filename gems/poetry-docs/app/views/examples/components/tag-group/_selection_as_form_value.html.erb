@@ -1,0 +1,15 @@
+<%# selection_name: posts the selection with the form around the group:
+    each tag carries a hidden checkbox, checked while the tag is
+    selected, so params[:cc] is the list of selected values (one value,
+    not a list, with selection_mode: :single). Nothing posts as cc[]
+    while no tag is selected, as with unchecked checkboxes: a form that
+    must be able to clear the list puts hidden_field_tag("cc[]", "")
+    ahead of the group. A disabled tag's selection does not post. name:
+    is the other list: it posts every tag present (to[]), selected or
+    not. %>
+<%= poetry_tag_group(label: "Recipients", name: "to", selection_mode: :multiple, selected: %w[grace],
+                     selection_name: "cc") do |group| %>
+  <% group.with_tag(value: "ada", label: "Ada") %>
+  <% group.with_tag(value: "grace", label: "Grace") %>
+  <% group.with_tag(value: "joan", label: "Joan") %>
+<% end %>

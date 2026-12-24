@@ -34,9 +34,14 @@ this (see `references/blocks.md`).
 ## Chips, toggles, badges
 
 - Exists until removed (recipients, filters): TagGroup.
-- On/off UI state: Toggle; exclusive set: ToggleGroup.
-- Picked from options: Combobox `multiple:` (its chips remove
-  back into the option list; TagGroup chips are just gone).
+- A choice among chips that exist, one or several, in a grid a
+  screen reader walks, and it can post: TagGroup
+  `selection_mode:` (`selection_name:` posts it).
+- On/off UI state: Toggle; a row of pressed buttons that holds
+  interface state and posts nothing: ToggleGroup.
+- Picked from a list that is not all on screen: Combobox
+  `multiple:` (its chips remove back into the option list;
+  TagGroup chips are just gone).
 - Static status: Badge - never clickable.
 
 ## Quantity, progress, waiting
