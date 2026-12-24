@@ -95,15 +95,24 @@ tests and gates; read the gem's file before working in it.
   switches the pool off). `bin/gate` holds slots for each unit it runs,
   `bin/mutation` for the workers of a run given no `--jobs` (it asks for a
   slot a worker but never for the last quarter of the pool, so a gate
-  started beside a long run finds slots free; it waits until half of what
-  it asks for is free and tells mutineer the count it holds; a run given
+  started beside one long run finds slots free; it waits for half of what
+  it asks for and tells mutineer the count it holds; a run given
   `-- --jobs N` takes none), and
   `bin/heavy [--want N] [--at-least N] -- <command>` runs any other
   command holding them, with `{slots}` in the command replaced by the
   count it was granted: `bin/heavy --want 4 -- bin/rails test` for a suite
-  that forks workers. A job waits while fewer than it needs are free, and
-  one started by a job that holds slots takes none of its own. `bin/heavy
-  --status` says who holds what. The pool is lock files under
+  that forks workers. A job waits while fewer slots than it needs are
+  free. One that needs more than one waits for them five minutes
+  (`HEAVY_SLOTS_PATIENCE=<seconds>` names another wait), and jobs that fit
+  in the free slots start past it meanwhile; after that it needs a single
+  slot, as any other job does, and starts with the slots that are free
+  then, so the count it is granted can be below the fewest it named. Jobs
+  that wait on a full pool take its next slots in no fixed order. A job
+  started by one that holds slots takes none of its own. A long job that
+  holds most of the
+  pool leaves the others little for hours: ask for what the job loads
+  through most of its run. `bin/heavy --status` says who holds what. The
+  pool is lock files under
   `~/Library/Caches/heavy-slots` (or `HEAVY_SLOTS_DIR`), so a job in
   another repository shares it by taking the same locks.
 - CI (`.github/workflows/ci.yml`) runs every gem on Ruby 3.4 and 4.0 from

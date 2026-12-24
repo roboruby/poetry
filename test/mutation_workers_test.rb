@@ -119,7 +119,7 @@ class MutationWorkersTest < Minitest::Test
   # A pool of that size as the machine's own, for the block.
   def in_machine_pool(size)
     in_pool(size) do |pool|
-      with_env("HEAVY_SLOTS" => size.to_s, "HEAVY_SLOTS_DIR" => pool.dir, "HEAVY_SLOTS_HELD" => nil) { yield pool }
+      with_env(machine(pool)) { yield pool }
     end
   end
 

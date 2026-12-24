@@ -16,8 +16,11 @@ module Gate
   #
   # It waits until `--at-least` slots are free (one unless named), holds up
   # to `--want` of the free ones, and puts the count it was granted in the
-  # place of each literal `{slots}` in the command's words. It ends with
-  # the command's own exit status, 127 when the command cannot be started.
+  # place of each literal `{slots}` in the command's words. A command that
+  # has waited five minutes for its `--at-least` needs a single slot from
+  # then on, and starts with the slots that are free (slots.rb), so
+  # `{slots}` can be fewer than `--at-least`. It ends with the command's own
+  # exit status, 127 when the command cannot be started.
   module Heavy
     USAGE = "usage: bin/heavy [--want N] [--at-least N] -- command...\n       bin/heavy --status"
     # The signals handed on to the command. An interrupt from the keyboard

@@ -69,12 +69,13 @@ class GateSlotsTest < Minitest::Test
   end
 
   def test_the_pool_is_the_environment_s_and_one_slot_for_a_processor_unless_it_names_a_count
-    with_env("HEAVY_SLOTS" => "5", "HEAVY_SLOTS_DIR" => "/elsewhere/slots") do
-      assert_equal [5, "/elsewhere/slots"], [Slots.size, Slots.dir]
+    with_env("HEAVY_SLOTS" => "5", "HEAVY_SLOTS_DIR" => "/elsewhere/slots", "HEAVY_SLOTS_PATIENCE" => "7.5") do
+      assert_equal [5, "/elsewhere/slots", 7.5], [Slots.size, Slots.dir, Slots.patience]
     end
-    with_env("HEAVY_SLOTS" => nil, "HEAVY_SLOTS_DIR" => nil) do
-      assert_equal [Etc.nprocessors, Gate::Caches.dir("heavy-slots")], [Slots.size, Slots.dir]
+    with_env("HEAVY_SLOTS" => nil, "HEAVY_SLOTS_DIR" => nil, "HEAVY_SLOTS_PATIENCE" => nil) do
+      assert_equal [Etc.nprocessors, Gate::Caches.dir("heavy-slots"), 300], [Slots.size, Slots.dir, Slots.patience]
     end
+    assert_equal([300, 0.0], %w[-1 0].map { |named| with_env("HEAVY_SLOTS_PATIENCE" => named) { Slots.patience } })
   end
 
   def test_switched_off_a_job_is_granted_what_it_asked_for_and_takes_no_slot

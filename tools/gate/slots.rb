@@ -21,10 +21,19 @@ module Gate
   # folder (dir), held with flock: the lock goes with the process however
   # it ends, so a job that dies frees its slots. A job takes its slots
   # while it alone holds the taker lock, so two jobs never wait on each
-  # other with part of what each needs. One that finds too few free keeps
-  # the taker lock while it waits: the jobs after it wait behind it, so a
-  # job that asks for many is not passed over for ever by jobs that ask
-  # for one.
+  # other with part of what each needs. One that needs a single slot keeps
+  # the taker lock while none is free: the jobs after it wait behind it,
+  # none of them could start, and the next slot freed is its own. One that
+  # needs more and finds too few lets the lock go and looks again a moment
+  # later, so a job that fits in what is free starts past it: kept through
+  # that wait, the lock held every later job behind a run that waited for
+  # three slots while a long job held six of the eight, and three sessions'
+  # gates stood still for half an hour. Jobs that fit could pass such a job
+  # for ever, so it waits for the fewest it named only so long (five
+  # minutes, or HEAVY_SLOTS_PATIENCE seconds): after that it needs a single
+  # slot, as the other jobs do, and starts with the slots that are free.
+  # Only the job that holds the taker lock has a place: the jobs that wait
+  # for the lock get it in no fixed order.
   #
   # HEAVY_SLOTS=off takes no slot and grants what was asked for. A job
   # started by one that holds slots (HEAVY_SLOTS_HELD, which bin/gate and
@@ -37,16 +46,18 @@ module Gate
     FOLDER = "HEAVY_SLOTS_DIR"
     # The slots the job that started this one holds for it.
     HELD = "HEAVY_SLOTS_HELD"
+    # Seconds a job waits for the fewest slots it named, when not the pool's own five minutes.
+    WAIT = "HEAVY_SLOTS_PATIENCE"
 
     module_function
 
     # Runs the block holding slots of the machine's pool.
     #
     # @param want [Integer] the slots to hold when that many are free
-    # @param at_least [Integer] the fewest to start with
+    # @param at_least [Integer] the fewest to start with, until the job has waited out the pool's patience
     # @param label [String] what is running, for a job that finds the pool held
     # @param on_wait [Proc, nil] called once, when the job has waited a moment
-    # @yieldparam granted [Integer] the slots held, from at_least to want
+    # @yieldparam granted [Integer] the slots held: from at_least to want, or fewer after a long wait
     # @return [Object] what the block returns
     def take(want:, at_least: 1, label: $PROGRAM_NAME, on_wait: nil, &)
       return yield(want) if off?
@@ -69,7 +80,14 @@ module Gate
     def held_by_parent(granted) = off? ? {} : { HELD => granted.to_s }
 
     # @return [Pool] the machine's pool, as the environment sets it
-    def pool = Pool.new(dir: dir, size: size)
+    def pool = Pool.new(dir: dir, size: size, patience: patience)
+
+    # @return [Numeric] the seconds a job waits for the fewest slots it named: the pool's own, unless
+    #   HEAVY_SLOTS_PATIENCE names a count
+    def patience
+      seconds = Float(ENV.fetch(WAIT, nil), exception: false)
+      seconds && !seconds.negative? ? seconds : Pool::PATIENCE
+    end
 
     # @return [Integer] one slot for a processor, unless HEAVY_SLOTS names a count
     def size
@@ -86,7 +104,9 @@ module Gate
       POLL = 0.2
       # Seconds a job waits before it says that it is waiting.
       NOTICE = 2
-      # The lock a job holds while it takes its slots, and while it waits for them.
+      # Seconds a job waits for the fewest slots it named before it starts with the ones that are free.
+      PATIENCE = 300
+      # The lock a job holds for each look at the slots, and through its wait when it needs a single slot.
       TAKER = "taker.lock"
 
       # @return [String] the folder of the lock files
@@ -97,17 +117,20 @@ module Gate
       # @param dir [String]
       # @param size [Integer]
       # @param notice [Numeric] seconds a job waits before it says so
-      def initialize(dir:, size:, notice: NOTICE)
+      # @param patience [Numeric] seconds a job waits for the fewest slots it named
+      def initialize(dir:, size:, notice: NOTICE, patience: PATIENCE)
         @dir = dir
         @size = size
         @notice = notice
+        @patience = patience
       end
 
       # Waits until at_least slots are free, then holds up to want of the
-      # free ones for the block.
+      # free ones for the block. A job that has waited out the pool's
+      # patience needs a single slot.
       #
       # @param want [Integer] held when that many are free, and never more than the pool has
-      # @param at_least [Integer] the fewest to start with
+      # @param at_least [Integer] the fewest to start with, until the job has waited out the pool's patience
       # @param label [String] what is running, written into each slot held
       # @param on_wait [Proc, nil] called once, when the job has waited a moment
       # @yieldparam granted [Integer]
@@ -135,11 +158,34 @@ module Gate
       def acquire(want, at_least, label, notice)
         FileUtils.mkdir_p(dir)
         since = clock
-        File.open(File.join(dir, TAKER), File::RDWR | File::CREAT, 0o644) do |taker|
-          patiently(since, notice) { taker.flock(File::LOCK_EX | File::LOCK_NB) }
-          patiently(since, notice) { free(want, at_least) }.each { |slot| sign(slot, label) }
+        patiently(since, notice) do
+          alone { found(want, fewest(at_least, since), since, notice)&.each { |slot| sign(slot, label) } }
         end
       end
+
+      # Runs the block while this job alone holds the taker lock.
+      #
+      # @return [Object, nil] what the block returns, or nil when another job holds the lock
+      def alone
+        File.open(File.join(dir, TAKER), File::RDWR | File::CREAT, 0o644) do |taker|
+          yield if taker.flock(File::LOCK_EX | File::LOCK_NB)
+        end
+      end
+
+      # What a job that holds the taker lock finds free. One that needs a
+      # single slot waits here, the lock kept, until a slot is free. One
+      # that needs more looks once.
+      #
+      # @return [Array<File>, nil] the slots, each locked, or nil when fewer than it needs are free
+      def found(want, fewest, since, notice)
+        return free(want, fewest) if fewest > 1
+
+        patiently(since, notice) { free(want, 1) }
+      end
+
+      # @return [Integer] the fewest slots a job starts with: what it named, and one once it has
+      #   waited out the pool's patience
+      def fewest(at_least, since) = clock - since > @patience ? 1 : at_least
 
       # Asks again until the block answers, soon at first and then every
       # POLL seconds, and tells the notice once the job has waited a moment.

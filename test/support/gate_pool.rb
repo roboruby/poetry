@@ -10,13 +10,24 @@ module GatePool
 
   # A pool for the block, and the processes holding its slots released after.
   #
+  # @param size [Integer] how many slots the pool has
+  # @param patience [Numeric] seconds a job waits for the fewest slots it named
   # @yieldparam pool [Gate::Slots::Pool]
-  def in_pool(size)
+  def in_pool(size, patience: Gate::Slots::Pool::PATIENCE)
     Dir.mktmpdir do |dir|
-      yield Gate::Slots::Pool.new(dir: File.join(dir, "slots"), size: size, notice: 0.1)
+      yield Gate::Slots::Pool.new(dir: File.join(dir, "slots"), size: size, notice: 0.1, patience: patience)
     ensure
       @releases.to_h.each_key { |pid| release(pid) }
     end
+  end
+
+  # @param pool [Gate::Slots::Pool]
+  # @param extra [Hash{String => String, nil}] what else the block's environment names
+  # @return [Hash{String => String, nil}] the environment in which that pool is the machine's own, with
+  #   no slots held by a parent and no wait named but the pool's
+  def machine(pool, extra = {})
+    { "HEAVY_SLOTS" => pool.size.to_s, "HEAVY_SLOTS_DIR" => pool.dir, "HEAVY_SLOTS_HELD" => nil,
+      "HEAVY_SLOTS_PATIENCE" => nil }.merge(extra)
   end
 
   # Holds slots in a process of its own until it is released.

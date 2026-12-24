@@ -10,9 +10,10 @@ module Mutation
   # (tools/gate/slots.rb), which the gates and every other heavy job share.
   # It asks for one slot a worker, but never for the last quarter of the
   # pool: a run can last an hour, and a gate started beside one that held
-  # every slot would wait until it ended. It waits until half of what it
-  # asks for is free, holds the free slots up to that count, and tells
-  # mutineer the count it holds.
+  # every slot would wait until it ended. It waits for half of what it asks
+  # for, five minutes at most (the pool's patience: after that it needs a
+  # single slot), holds the free slots up to the count it asked for, and
+  # tells mutineer the count it holds.
   #
   # A run given a count (`-- --jobs N`) is started as it was asked and takes
   # no slot: the caller has chosen. The second judgement of a held run's

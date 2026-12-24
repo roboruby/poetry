@@ -43,7 +43,16 @@ class GateHeavyTest < Minitest::Test
     in_pool("2") do
       inner = [RbConfig.ruby, HEAVY, "--want", "2", *HELD]
 
-      assert_equal ["2", 0], Timeout.timeout(20) { heavy("--want", "2", "--", *inner) }.values_at(0, 2)
+      assert_equal ["2", 0], heavy_in_time(20, "--want", "2", "--", *inner)
+    end
+  end
+
+  # Jobs that fit in the free slots could pass it for ever.
+  def test_a_command_that_has_waited_out_the_pool_s_patience_is_given_the_slots_that_are_free
+    in_pool("3") do
+      @env["HEAVY_SLOTS_PATIENCE"] = "0.3"
+
+      holding_two { assert_equal ["1", 0], heavy_in_time(30, "--want", "3", "--at-least", "2", *GRANTED) }
     end
   end
 
@@ -68,9 +77,34 @@ class GateHeavyTest < Minitest::Test
   def in_pool(size)
     Dir.mktmpdir do |dir|
       @env = { "HEAVY_SLOTS" => size, "HEAVY_SLOTS_DIR" => File.join(dir, "slots"), "HEAVY_SLOTS_HELD" => nil,
-               "RUBYOPT" => nil }
+               "HEAVY_SLOTS_PATIENCE" => nil, "RUBYOPT" => nil }
       yield dir
     end
+  end
+
+  # Runs the block while another command holds two slots of the pool.
+  def holding_two
+    held = [RbConfig.ruby, "-e", "$stdout.sync = true\nputs :held\nsleep"]
+    holder = IO.popen(@env, [RbConfig.ruby, HEAVY, "--want", "2", "--", *held])
+    holder.gets
+    yield
+  ensure
+    Process.kill("TERM", holder.pid)
+    holder.close
+  end
+
+  # bin/heavy given that long: one that has not ended by then is ended with what it started, so a
+  # command that would wait for ever fails its test and does not hold the tests up.
+  #
+  # @return [Array(String, Integer), nil] what it printed and its exit status, or nil when it was ended
+  def heavy_in_time(seconds, *)
+    run = IO.popen(@env, [RbConfig.ruby, HEAVY, *], err: File::NULL, pgroup: true)
+    printed = Timeout.timeout(seconds) { run.read }
+    run.close
+    [printed, $CHILD_STATUS.exitstatus]
+  rescue Timeout::Error
+    Process.kill("KILL", -run.pid)
+    run.close
   end
 
   # @return [Array(String, String, Integer)] what bin/heavy printed, what it said, and its exit status
