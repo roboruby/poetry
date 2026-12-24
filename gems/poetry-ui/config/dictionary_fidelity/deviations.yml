@@ -666,6 +666,8 @@ drawer:
       reason: Poetry's drawer engine (native <dialog> + presence + its own swipe/inset
         vars) carries its transforms inline; the source's Base UI drawer vocabulary
         (nested-drawer, snap points, swipe direction groups) has no poetry emitter.
+        Under overscroll the popup shows its overflow and continues its surface past
+        the anchored edge as its own ::after, by the theme's --drawer-bleed.
       dropped:
       - duration-300
       - ease-[cubic-bezier(0.45,1.005,0,1.005)]
@@ -688,6 +690,12 @@ drawer:
       - "[--translate-x:var(--drawer-swipe-movement-x,0px)]"
       - "[--translate-y:calc(-1*var(--drawer-swipe-movement-y,0px))]"
       - "[--translate-y:calc(var(--drawer-snap-point-offset,0px)+var(--drawer-swipe-movement-y,0px))]"
+      - after:absolute
+      - after:bg-inherit
+      - after:h-(--drawer-bleed,0px)
+      - after:inset-x-0
+      - after:pointer-events-none
+      - after:top-full
       - backdrop:duration-450
       - backdrop:opacity-[calc(1-var(--drawer-swipe-progress,0))]
       - backdrop:transition-opacity
@@ -718,6 +726,7 @@ drawer:
       - my-(--drawer-inset,0px)
       - open:flex
       - outline-none
+      - overflow-visible
       - select-none
       - sm:max-w-sm
       - transform-[translate3d(var(--translate-x,0px),var(--translate-y,0px),0)]

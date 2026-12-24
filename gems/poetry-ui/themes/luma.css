@@ -685,9 +685,11 @@
 /* Floating drawer (source .cn-drawer-popup): --drawer-inset replaces
    the old before:inset-2 pseudo-panel emulation with the real gap - the
    surface itself floats, rounds, and borders on ALL sides; the
-   per-direction rules repeat the radius so they never re-square it. */
+   per-direction rules repeat the radius so they never re-square it.
+   --drawer-bleed is 0px: a card that floats off its edge has no
+   surface to continue past it under overscroll:. */
 .cn-drawer-content {
-  @apply bg-popover text-sm text-popover-foreground rounded-4xl border border-popover shadow-xl [--drawer-inset:--spacing(2)] backdrop:bg-black/30 supports-backdrop-filter:backdrop:backdrop-blur-sm dark:border-border;
+  @apply bg-popover text-sm text-popover-foreground rounded-4xl border border-popover shadow-xl [--drawer-inset:--spacing(2)] [--drawer-bleed:0px] backdrop:bg-black/30 supports-backdrop-filter:backdrop:backdrop-blur-sm dark:border-border;
 }
 
 .cn-drawer-direction-down {

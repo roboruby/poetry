@@ -17,7 +17,10 @@ module Poetry
       # too: the drawer the server decides is open slides in when the
       # page arrives, at its first snap point when it has them.
       #
-      # Nested drawer stacking visuals and bleed are not supported.
+      # overscroll: true lets a drag against the open edge give a little
+      # and spring back, with the drawer's surface continuing past that
+      # edge so no gap shows. Nested drawer stacking visuals are not
+      # supported.
       #
       # @example
       #   render Poetry::Ui::Drawer::Component.new(show_swipe_handle: true) do |drawer|
@@ -51,7 +54,10 @@ module Poetry
           "fractions or px/rem lengths; opens at the first) - direction: :down only.",
           "A sheet with snap_points: renders its handle as a button whether or not show_swipe_handle: " \
           "is set: a press or a key moves the sheet between its heights. Never hide it or stand a " \
-          "plain div in for it - what rests below the window is reached through it."
+          "plain div in for it - what rests below the window is reached through it.",
+          "overscroll: true lets a drag against the open edge give a little and spring back (the elastic " \
+          "bottom sheet) - a feel, never a function: nothing happens at the end of it, and it is off " \
+          "under reduced motion."
         ].freeze
 
         # Replace-on-redeclare: both elements re-controller to :drawer;
@@ -66,6 +72,7 @@ module Poetry
               value :modal
               value :snap_points, from: :snap_points_json, if: -> { snap_points.present? }
               value :snap_announcement, from: :snap_announcement, if: -> { snap_points.present? }
+              value :overscroll, if: :overscroll
             end
           end
           on :content do
@@ -124,6 +131,14 @@ module Poetry
                     "drags move between points, below the first dismisses, and the handle, a button here, " \
                     "steps between them on a press or a key. direction: :down only."
 
+        option :overscroll, :boolean, default: false,
+                                      doc: "A drag against the open edge gives a little (the square root of the " \
+                                           "distance) and springs back on release, and the drawer's surface " \
+                                           "continues past that edge by the theme's --drawer-bleed, so no gap " \
+                                           "shows. Any direction, with or without snap_points:. While it is on " \
+                                           "the popup no longer clips its content to its corners. The drawer " \
+                                           "stays put for a person who asked for reduced motion."
+
         part "drawer", "Root wrapper around the trigger and the <dialog> element"
         part "drawer-content", "The <dialog> popup - the edge chrome, presence animation, and " \
                                "the swipe contract all ride here (::backdrop inherits the " \
@@ -139,6 +154,9 @@ module Poetry
                                      "--drawer-snap-point-offset rests it at the current point",
                "data-snap-index" => "the snap point an open sheet rests at, counted from 0 " \
                                     "(the controller writes it)",
+               "data-overscroll" => "overscroll: true - a drag against the open edge gives, the " \
+                                    "popup's overflow shows and its ::after continues the surface " \
+                                    "past the anchored edge",
                "data-starting-style" => "the enter transition's first frame (the presence " \
                                         "helper's two-frame trick)",
                "data-ending-style" => "held through the exit transition before the native " \
@@ -153,7 +171,10 @@ module Poetry
                                             "fade rides it)",
                "--drawer-swipe-strength" => "remaining-travel factor set on release - scales " \
                                             "the exit duration so a mostly-swiped drawer " \
-                                            "closes fast"
+                                            "closes fast",
+               "--drawer-bleed" => "how far the surface continues past the anchored edge under " \
+                                   "overscroll: true (the theme states it: 3rem where the drawer " \
+                                   "sits flush, 0px where it floats)"
              }
         part "drawer-swipe-handle", "The grab pill - a drag may always start on it. With " \
                                     "show_swipe_handle: true it is decoration (aria-hidden); on a sheet " \
@@ -201,7 +222,8 @@ module Poetry
             # the direction margins and over-constraint sizing then work
             # exactly as they do in the top layer.
             "class" => css(:content, class: [Style.direction(direction),
-                                             (css(:nonmodal) unless modal)].compact.join(" ")),
+                                             (css(:nonmodal) unless modal),
+                                             (overscroll_classes if overscroll)].compact.join(" ")),
             "data-swipe-direction" => direction,
             "data-closed" => "",
             "aria-labelledby" => title_id
@@ -210,6 +232,9 @@ module Poetry
           # The attribute drives the dictionary's full-height sizing; the
           # controller reads the value for the offset physics.
           attrs["data-snap-points"] = "" if snap_points.present?
+          # The mark of a drawer that gives, for a host's own styles; the
+          # give itself is the controller's.
+          attrs["data-overscroll"] = "" if overscroll
           attrs["aria-describedby"] = description_id if description?
           attrs
         end
@@ -241,6 +266,12 @@ module Poetry
 
           raise ArgumentError, "Drawer snap_points: entries are fractions in (0, 1] or CSS " \
                                'px/rem lengths ("31rem", "400px"), ascending'
+        end
+
+        # The classes of a drawer that gives: its overflow shown, and its
+        # surface continued past the edge the direction anchors.
+        def overscroll_classes
+          [css(:overscroll), css(:"overscroll_#{direction}")].join(" ")
         end
 
         # The snap points as JSON.

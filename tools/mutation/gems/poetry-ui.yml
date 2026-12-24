@@ -330,10 +330,11 @@ ignore:
       map adds the same items, and nothing reads the result.
   - id: 679ac2aeae86
     reason: >-
-      drawer/component.rb, dialog_attributes joins the direction's classes
-      and the non-modal class without dropping the one that is absent: the
-      class handed to css() then ends in a space, and css() writes the same
-      class for it (a test holds the panel's class to single spaces).
+      drawer/component.rb, dialog_attributes joins the direction's classes,
+      the non-modal class and the overscroll classes without dropping the
+      ones that are absent: the class handed to css() then holds spare
+      spaces, and css() writes the same class for it (tests hold the panel's
+      class to single spaces, modal or not, with overscroll and without).
   - id: 411b462ded48
     reason: >-
       slider/component.rb, value_text_format never answers from its memo and

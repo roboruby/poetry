@@ -5649,6 +5649,15 @@ components:
         a render that still says open. Needs JavaScript, as the trigger does. It reaches
         the controller as its serverOpen value: the server''s word, not the dialog''s
         state, which is the open attribute on the <dialog>.'
+    - name: overscroll
+      type: boolean
+      default: false
+      description: A drag against the open edge gives a little (the square root of
+        the distance) and springs back on release, and the drawer's surface continues
+        past that edge by the theme's --drawer-bleed, so no gap shows. Any direction,
+        with or without snap_points:. While it is on the popup no longer clips its
+        content to its corners. The drawer stays put for a person who asked for reduced
+        motion.
     - name: show_swipe_handle
       type: boolean
       default: false
@@ -5685,6 +5694,11 @@ components:
     description: A gesture-driven panel that slides in from a screen edge.
     elements:
     - content
+    - overscroll
+    - overscroll_down
+    - overscroll_up
+    - overscroll_left
+    - overscroll_right
     - handle
     - handle_step
     - header
@@ -5693,7 +5707,7 @@ components:
     - title
     - description
     - body
-    capsule: 418989afb07c
+    capsule: 6573a39695a9
     controllers:
     - identifier: poetry--core--drawer
       targets:
@@ -5703,6 +5717,7 @@ components:
       - dismissible
       - hotkey
       - modal
+      - overscroll
       - serverOpen
       - snapAnnouncement
       - snapPoints
@@ -5743,6 +5758,9 @@ components:
       is set: a press or a key moves the sheet between its heights. Never hide it
       or stand a plain div in for it - what rests below the window is reached through
       it.'
+    - 'overscroll: true lets a drag against the open edge give a little and spring
+      back (the elastic bottom sheet) - a feel, never a function: nothing happens
+      at the end of it, and it is off under reduced motion.'
     content: true
     required_slots:
       title: the accessible name
@@ -5774,6 +5792,9 @@ components:
       - attr: data-snap-index
         condition: the snap point an open sheet rests at, counted from 0 (the controller
           writes it)
+      - attr: data-overscroll
+        condition: 'overscroll: true - a drag against the open edge gives, the popup''s
+          overflow shows and its ::after continues the surface past the anchored edge'
       - attr: data-starting-style
         condition: the enter transition's first frame (the presence helper's two-frame
           trick)
@@ -5792,6 +5813,10 @@ components:
       - name: "--drawer-swipe-strength"
         description: remaining-travel factor set on release - scales the exit duration
           so a mostly-swiped drawer closes fast
+      - name: "--drawer-bleed"
+        description: 'how far the surface continues past the anchored edge under overscroll:
+          true (the theme states it: 3rem where the drawer sits flush, 0px where it
+          floats)'
     - name: drawer-swipe-handle
       description: 'The grab pill - a drag may always start on it. With show_swipe_handle:
         true it is decoration (aria-hidden); on a sheet with snap_points: it is a
@@ -5822,6 +5847,8 @@ components:
           conditional: if
         - name: snap_announcement
           conditional: if
+        - name: overscroll
+          conditional: if overscroll
     - element: content
       controllers:
       - identifier: poetry--core--drawer

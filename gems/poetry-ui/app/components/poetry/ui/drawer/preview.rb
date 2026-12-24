@@ -66,6 +66,18 @@ module Poetry
           end
         end
 
+        # overscroll: true - a drag up against the open edge gives a little
+        # and springs back, and the sheet's surface continues below the
+        # window's edge, so no gap opens under it.
+        def overscroll
+          render_component(overscroll: true, show_swipe_handle: true) do |drawer|
+            drawer.with_trigger { "Open sheet" }
+            drawer.with_title { "Now playing" }
+            drawer.with_description { "A sheet that gives when it is pulled up." }
+            "Drag the handle up: the sheet gives a little and springs back."
+          end
+        end
+
         # open: true - the server decides the drawer is open, so it slides
         # up when the page arrives. It needs no trigger.
         def opened_by_the_server

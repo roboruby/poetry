@@ -585,6 +585,7 @@ vega:
       - flex-col
       - h-auto
       added:
+      - "[--drawer-bleed:3rem]"
       - "[--drawer-inset:0px]"
       - backdrop:bg-black/10
       - supports-backdrop-filter:backdrop:backdrop-blur-xs
@@ -1525,6 +1526,7 @@ nova:
       - flex-col
       - h-auto
       added:
+      - "[--drawer-bleed:3rem]"
       - "[--drawer-inset:0px]"
       - backdrop:bg-black/10
       - supports-backdrop-filter:backdrop:backdrop-blur-xs
@@ -2456,6 +2458,7 @@ mira:
       - p-2
       - relative
       added:
+      - "[--drawer-bleed:0px]"
       - "[--drawer-inset:--spacing(2)]"
       - backdrop:bg-black/80
       - bg-popover
@@ -3410,6 +3413,7 @@ rhea:
       - p-4
       - relative
       added:
+      - "[--drawer-bleed:0px]"
       - "[--drawer-inset:--spacing(2)]"
       - backdrop:bg-black/30
       - bg-popover
@@ -4389,6 +4393,7 @@ maia:
       - p-4
       - relative
       added:
+      - "[--drawer-bleed:0px]"
       - "[--drawer-inset:--spacing(2)]"
       - backdrop:bg-black/80
       - bg-popover
@@ -5323,6 +5328,7 @@ luma:
       - p-4
       - relative
       added:
+      - "[--drawer-bleed:0px]"
       - "[--drawer-inset:--spacing(2)]"
       - backdrop:bg-black/30
       - bg-popover
@@ -6252,6 +6258,7 @@ lyra:
       - flex-col
       - h-auto
       added:
+      - "[--drawer-bleed:3rem]"
       - "[--drawer-inset:0px]"
       - backdrop:bg-black/10
       - supports-backdrop-filter:backdrop:backdrop-blur-xs
@@ -7137,6 +7144,7 @@ sera:
       - flex-col
       - h-auto
       added:
+      - "[--drawer-bleed:3rem]"
       - "[--drawer-inset:0px]"
       - backdrop:bg-black/20
       - supports-backdrop-filter:backdrop:backdrop-blur-sm

@@ -15,6 +15,11 @@ const PRESS_CLICK_MS = 500 // a click this soon after a press on the handle is t
 const INTERACTIVE = "button, a[href], input, select, textarea, [contenteditable], [role=button]"
 const HANDLE = '[data-slot="drawer-swipe-handle"]'
 
+// A person who asked the system for less motion: the drawer does not give
+// against its open edge for them.
+const still = () => typeof window.matchMedia === "function" &&
+  window.matchMedia("(prefers-reduced-motion: reduce)").matches
+
 /**
  * The Drawer: the dialog machinery + the swipe-to-dismiss gesture.
  * Everything hard about the OVERLAY is inherited (native <dialog> platform
@@ -42,8 +47,17 @@ const HANDLE = '[data-slot="drawer-swipe-handle"]'
  * move is said to a screen reader, and a control that takes focus below
  * the window raises the sheet to its highest point.
  *
+ * With the overscroll value a drag against the open edge gives: past
+ * that edge the drawer moves by the square root of the pointer's
+ * distance, the backdrop stays as it is, and a release there always
+ * springs back, whichever way the pointer was moving. The give is decided
+ * once, at the press: always from the handle, elsewhere only where
+ * nothing between the press and the dialog can still scroll that way, and
+ * never for a person who asked for reduced motion. The dictionary
+ * continues the drawer's surface beyond the edge, so no gap shows.
+ *
  * Deferred with the rest of the stack machinery (see the Drawer style):
- * nested-drawer stacking, and bleed.
+ * nested-drawer stacking.
  */
 export default class DrawerController extends DialogController {
   static values = {
@@ -62,7 +76,10 @@ export default class DrawerController extends DialogController {
     snapPoints: { type: Array, default: [] },
     // What a screen reader hears when the sheet moves to another snap
     // point; {point} and {count} are filled in ("Height 2 of 3").
-    snapAnnouncement: { type: String, default: "" }
+    snapAnnouncement: { type: String, default: "" },
+    // overscroll: a drag against the open edge gives a little and
+    // springs back on release. Off, the drawer stops at that edge.
+    overscroll: { type: Boolean, default: false }
   }
 
   #swipe = null
@@ -188,10 +205,12 @@ export default class DrawerController extends DialogController {
 
     this.#swipe = {
       onHandle,
+      // Whether this drag gives past the open edge: decided here, once.
+      gives: this.overscrollValue && !still() && (onHandle || !this.#scrollsAway(target)),
       pointerId: event.pointerId,
       startX: event.clientX, startY: event.clientY,
       lastPosition: this.#along(event), lastTime: event.timeStamp,
-      velocity: 0, movement: 0, dragging: false, stationary: false
+      velocity: 0, movement: 0, past: false, dragging: false, stationary: false
     }
     this.dialogTarget.setPointerCapture(event.pointerId)
   }
@@ -212,10 +231,17 @@ export default class DrawerController extends DialogController {
     // current offset) expands toward fuller points. Plain drawers keep
     // the toward-dismissal clamp.
     const floor = this.#snapping() ? -this.#currentSnapOffset() : 0
-    const movement = Math.max(floor, this.#sign() * (this.#along(event) - start))
+    const travel = this.#sign() * (this.#along(event) - start)
+    // Past the open edge a drawer that gives moves by the square root of
+    // the distance (100px of pointer is 10px of drawer); one that does
+    // not stops at the edge.
+    const past = swipe.gives ? Math.max(0, floor - travel) : 0
+    const movement = Math.max(floor, travel) - Math.sqrt(past)
 
     if (!swipe.dragging) {
-      if (Math.abs(movement) < SWIPE_SLOP) return
+      // Where the drawer gives, the slop is the pointer's own travel: the
+      // damped figure would ask for 16px of it before the drag began.
+      if (Math.abs(swipe.gives ? travel : movement) < SWIPE_SLOP) return
 
       swipe.dragging = true
       this.dialogTarget.setAttribute("data-swiping", "")
@@ -239,6 +265,7 @@ export default class DrawerController extends DialogController {
     }
 
     swipe.movement = movement
+    swipe.past = past > 0
     this.#writeSwipeVars(movement)
   }
 
@@ -267,6 +294,7 @@ export default class DrawerController extends DialogController {
     }
     // The last moving sample is stale after a hold: no flick.
     if (event.timeStamp - swipe.lastTime > MAX_VELOCITY_AGE_MS) swipe.velocity = 0
+    if (swipe.past) return this.#springBack()
     if (this.#snapping()) return this.#settleSnap(swipe)
 
     const progress = swipe.movement / this.#size()
@@ -297,6 +325,19 @@ export default class DrawerController extends DialogController {
     this.#swipe = null
     this.dialogTarget.removeAttribute("data-swiping")
     this.#writeSwipeVars(0)
+  }
+
+  /**
+   * A release past the open edge: the drawer goes back to that edge, and a
+   * sheet with snap points to its highest. Never a dismissal and never a
+   * step to another point, whichever way the pointer was moving.
+   */
+  #springBack() {
+    this.dialogTarget.removeAttribute("data-swiping")
+    requestAnimationFrame(() => {
+      if (this.#snapping()) this.#applySnap(this.snapPointsValue.length - 1)
+      this.#writeSwipeVars(0)
+    })
   }
 
   // --- snap points -----------------------------------------------------------
@@ -512,6 +553,32 @@ export default class DrawerController extends DialogController {
         if (this.directionValue === "left" &&
             node.scrollLeft + node.clientWidth < node.scrollWidth) return true
       }
+    }
+    return false
+  }
+
+  /**
+   * Whether content between the press and the dialog can still scroll away
+   * from dismissal. A drag that way belongs to that content, so the drawer
+   * does not give under it. Only a box that scrolls counts: one whose
+   * content merely overflows it has nowhere to scroll to.
+   *
+   * @param {Element} target - where the press landed
+   * @returns {boolean}
+   */
+  #scrollsAway(target) {
+    const vertical = this.#axis() === "y"
+    // Dismissal toward the start of the axis (up, left) leaves the scroll
+    // back to that start as the way away from it.
+    const toStart = this.#sign() < 0
+
+    for (let node = target; node && node !== this.dialogTarget; node = node.parentElement) {
+      const style = getComputedStyle(node)
+      if (!/(auto|scroll|overlay)/.test(vertical ? style.overflowY : style.overflowX)) continue
+
+      const offset = vertical ? node.scrollTop : node.scrollLeft
+      const room = vertical ? node.scrollHeight - node.clientHeight : node.scrollWidth - node.clientWidth
+      if (toStart ? offset > 0 : offset < room) return true
     }
     return false
   }

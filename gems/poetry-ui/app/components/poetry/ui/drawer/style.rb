@@ -13,7 +13,7 @@ module Poetry
       # before (the split-side conflict rule, applied by keeping the
       # conflict on the inline side this time). Corners/edges/surface ride
       # the theme. Snap points landed 2026-08-01; nested-stack visuals
-      # and bleed stay deferred.
+      # stay deferred.
       class Style < Poetry::Core::Style
         # open:flex, not flex: never defeat the UA's dialog:not([open])
         # display:none (the Dialog browser-pass lesson).
@@ -77,6 +77,21 @@ module Poetry
                  "[--closed-transform:translate3d(calc(100%+var(--drawer-inset,0px)+2px),0,0)] " \
                  "[--translate-x:var(--drawer-swipe-movement-x,0px)]"
         }
+
+        # A drawer that gives against its open edge (overscroll: true): its
+        # ::after continues the surface past the anchored edge, by the
+        # length the theme states in --drawer-bleed, so a drawer pulled
+        # off that edge uncovers more drawer and never the page. The
+        # surface is drawn outside the popup's box, which is why the
+        # overflow shows: the UA scrolls a modal dialog's overflow, and a
+        # box grown to hold it would move every size the controller
+        # measures. Elements of their own, worn only by a drawer that
+        # gives, so every other drawer keeps the classes it had.
+        element :overscroll, "overflow-visible after:pointer-events-none after:absolute after:bg-inherit"
+        element :overscroll_down, "after:inset-x-0 after:top-full after:h-(--drawer-bleed,0px)"
+        element :overscroll_up, "after:inset-x-0 after:bottom-full after:h-(--drawer-bleed,0px)"
+        element :overscroll_left, "after:inset-y-0 after:right-full after:w-(--drawer-bleed,0px)"
+        element :overscroll_right, "after:inset-y-0 after:left-full after:w-(--drawer-bleed,0px)"
 
         # The grab pill (touch-none keeps the browser from stealing the
         # drag for scroll); the pill's look rides the theme rule.

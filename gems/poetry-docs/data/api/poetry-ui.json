@@ -13474,7 +13474,7 @@
       "path": "Poetry::Ui::Drawer::Component",
       "type": "class",
       "superclass": "Poetry::Ui::Dialog::Component",
-      "docstring": "A drawer: an edge-anchored dialog you can SWIPE away, most at\nhome as the mobile bottom sheet. Everything hard is inherited\nfrom Dialog (the native <dialog> focus trap, required title,\ndismissible:); the drawer adds the swipe gesture, the\nedge-rounded popup with transition-driven enter/exit, the\noptional grab handle, and snap_points: preset resting heights\nfor bottom sheets. A sheet with snap points always has its\nhandle, and there it is a button: a press, Enter or Space moves\nthe sheet to its next height, so a drag is never the only way\nto what the sheet holds below the window. open: is inherited\ntoo: the drawer the server decides is open slides in when the\npage arrives, at its first snap point when it has them.\n\nNested drawer stacking visuals and bleed are not supported.\n\n**Anatomy** (`data-slot` parts):\n\n- `drawer` - Root wrapper around the trigger and the <dialog> element\n- `drawer-content` - The <dialog> popup - the edge chrome, presence animation, and the swipe contract all ride here (::backdrop inherits the swipe vars, so the overlay fade rides along)\n- `drawer-swipe-handle` - The grab pill - a drag may always start on it. With show_swipe_handle: true it is decoration (aria-hidden); on a sheet with snap_points: it is a named button that steps the sheet to its next height on a press, Enter or Space, and by the arrows, Home and End\n- `drawer-header` - Title block at the top of the popup\n- `drawer-title` - The heading - the drawer's accessible name (required slot)\n- `drawer-description` - Muted copy under the title, wired to aria-describedby\n- `drawer-body` - The scrollable content region between header and footer\n- `drawer-footer` - Action row pinned to the bottom of the popup",
+      "docstring": "A drawer: an edge-anchored dialog you can SWIPE away, most at\nhome as the mobile bottom sheet. Everything hard is inherited\nfrom Dialog (the native <dialog> focus trap, required title,\ndismissible:); the drawer adds the swipe gesture, the\nedge-rounded popup with transition-driven enter/exit, the\noptional grab handle, and snap_points: preset resting heights\nfor bottom sheets. A sheet with snap points always has its\nhandle, and there it is a button: a press, Enter or Space moves\nthe sheet to its next height, so a drag is never the only way\nto what the sheet holds below the window. open: is inherited\ntoo: the drawer the server decides is open slides in when the\npage arrives, at its first snap point when it has them.\n\noverscroll: true lets a drag against the open edge give a little\nand spring back, with the drawer's surface continuing past that\nedge so no gap shows. Nested drawer stacking visuals are not\nsupported.\n\n**Anatomy** (`data-slot` parts):\n\n- `drawer` - Root wrapper around the trigger and the <dialog> element\n- `drawer-content` - The <dialog> popup - the edge chrome, presence animation, and the swipe contract all ride here (::backdrop inherits the swipe vars, so the overlay fade rides along)\n- `drawer-swipe-handle` - The grab pill - a drag may always start on it. With show_swipe_handle: true it is decoration (aria-hidden); on a sheet with snap_points: it is a named button that steps the sheet to its next height on a press, Enter or Space, and by the arrows, Home and End\n- `drawer-header` - Title block at the top of the popup\n- `drawer-title` - The heading - the drawer's accessible name (required slot)\n- `drawer-description` - Muted copy under the title, wired to aria-describedby\n- `drawer-body` - The scrollable content region between header and footer\n- `drawer-footer` - Action row pinned to the bottom of the popup",
       "examples": [
         {
           "title": "",
@@ -13498,7 +13498,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/drawer/component.rb",
-          "line": 106
+          "line": 113
         },
         {
           "name": "modal",
@@ -13515,7 +13515,24 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/drawer/component.rb",
-          "line": 115
+          "line": 122
+        },
+        {
+          "name": "overscroll",
+          "scope": "instance",
+          "group": "Options",
+          "signature": "",
+          "docstring": "A drag against the open edge gives a little (the square root of the distance) and springs back on release, and the drawer's surface continues past that edge by the theme's --drawer-bleed, so no gap shows. Any direction, with or without snap_points:. While it is on the popup no longer clips its content to its corners. The drawer stays put for a person who asked for reduced motion.\n\nConstructor option `overscroll:`.",
+          "params": [],
+          "return": {
+            "types": [
+              "Boolean"
+            ],
+            "text": "defaults to `false`"
+          },
+          "examples": [],
+          "file": "app/components/poetry/ui/drawer/component.rb",
+          "line": 134
         },
         {
           "name": "show_swipe_handle",
@@ -13532,7 +13549,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/drawer/component.rb",
-          "line": 110
+          "line": 117
         },
         {
           "name": "snap_points",
@@ -13549,7 +13566,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/drawer/component.rb",
-          "line": 121
+          "line": 128
         }
       ],
       "constants": [
@@ -13574,7 +13591,7 @@
       "path": "Poetry::Ui::Drawer::Style",
       "type": "class",
       "superclass": "Poetry::Core::Style",
-      "docstring": "Re-expressed through the cn-* theme layer, still the\nnative-dialog swipe spine. The ENTIRE swipe mechanism stays inline\n(transform vars, swipe-progress backdrop math, starting/ending\ntransforms, the direction margin geometry + closed-transform vars)\n- a swapped theme can restyle surfaces but never break the gesture.\nMargins stay dictionary-side ON BOTH content and directions so the\nmerger keeps collapsing m-0 against the side margins exactly as\nbefore (the split-side conflict rule, applied by keeping the\nconflict on the inline side this time). Corners/edges/surface ride\nthe theme. Snap points landed 2026-08-01; nested-stack visuals\nand bleed stay deferred.",
+      "docstring": "Re-expressed through the cn-* theme layer, still the\nnative-dialog swipe spine. The ENTIRE swipe mechanism stays inline\n(transform vars, swipe-progress backdrop math, starting/ending\ntransforms, the direction margin geometry + closed-transform vars)\n- a swapped theme can restyle surfaces but never break the gesture.\nMargins stay dictionary-side ON BOTH content and directions so the\nmerger keeps collapsing m-0 against the side margins exactly as\nbefore (the split-side conflict rule, applied by keeping the\nconflict on the inline side this time). Corners/edges/surface ride\nthe theme. Snap points landed 2026-08-01; nested-stack visuals\nstay deferred.",
       "examples": [],
       "file": "app/components/poetry/ui/drawer/style.rb",
       "methods": [
@@ -13588,7 +13605,7 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/ui/drawer/style.rb",
-          "line": 105
+          "line": 120
         }
       ],
       "constants": []

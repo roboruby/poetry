@@ -1,0 +1,17 @@
+<%# overscroll: true lets a drag against the open edge give a little and
+    spring back: pull the sheet up and it follows by the square root of
+    the distance, then returns when you let go. Its surface continues
+    below the window's edge, so no gap opens under it (a theme says how
+    far in --drawer-bleed; one whose drawer floats says 0px). Nothing
+    happens at the end of the pull: the sheet still closes by a swipe
+    down, Esc, the backdrop or its Close button. It stays put for a
+    person who asked for reduced motion. %>
+<%= poetry_drawer(overscroll: true, show_swipe_handle: true) do |drawer| %>
+  <% drawer.with_trigger(variant: :outline) { "Open elastic drawer" } %>
+  <% drawer.with_title { "Overscroll" } %>
+  <% drawer.with_description { "Pull the drawer up: it gives a little and springs back." } %>
+  <% drawer.with_footer do %>
+    <%= poetry_button(data: { action: "click->poetry--core--drawer#close" }) { "Close" } %>
+  <% end %>
+  <div class="h-80 w-full rounded-2xl bg-muted"></div>
+<% end %>

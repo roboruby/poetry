@@ -686,8 +686,10 @@
 /* MARK: Drawer */
 .cn-drawer-content {
   /* Flush drawer - the explicit stance for the dictionary's
-     var(--drawer-inset) read (floating themes ship --spacing(2)). */
-  @apply bg-popover text-popover-foreground text-sm backdrop:bg-black/20 supports-backdrop-filter:backdrop:backdrop-blur-sm [--drawer-inset:0px];
+     var(--drawer-inset) read (floating themes ship --spacing(2)).
+     --drawer-bleed is how far the surface continues past its edge
+     under overscroll: (a floating theme ships 0px). */
+  @apply bg-popover text-popover-foreground text-sm backdrop:bg-black/20 supports-backdrop-filter:backdrop:backdrop-blur-sm [--drawer-inset:0px] [--drawer-bleed:3rem];
 }
 
 .cn-drawer-direction-down {

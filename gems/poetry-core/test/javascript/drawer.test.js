@@ -17,10 +17,11 @@ import { resetScrollLock } from "@poetry/controllers/helpers/scroll_lock"
 const nextFrame = () => new Promise((resolve) => setTimeout(resolve, 0))
 const el = (id) => document.getElementById(id)
 
-const markup = ({ direction = "down", modal = true, snap = null, inner = "" } = {}) => `
+const markup = ({ direction = "down", modal = true, snap = null, overscroll = false, inner = "" } = {}) => `
   <div id="root" data-controller="poetry--core--drawer"
        data-poetry--core--drawer-direction-value="${direction}"
        data-poetry--core--drawer-modal-value="${modal}"
+       ${overscroll ? 'data-poetry--core--drawer-overscroll-value="true"' : ""}
        ${snap ? `data-poetry--core--drawer-snap-points-value='${JSON.stringify(snap)}'
                  data-poetry--core--drawer-snap-announcement-value="Height {point} of {count}"` : ""}>
     <button id="trigger" type="button" data-action="click->poetry--core--drawer#open">Open</button>
@@ -478,5 +479,366 @@ describe("poetry--core--drawer snap points", () => {
 
     expect(el("dialog").hasAttribute("data-snap-index")).toBe(false)
     expect(el("dialog").hasAttribute("open")).toBe(true)
+  })
+})
+
+// overscroll: a drag against the open edge gives by the square root of
+// the distance past it and springs back. Off by default. The rules, each
+// held below: the slop is measured on the pointer's travel, the progress
+// (and so the backdrop) does not move, a release past the edge always
+// goes home, the give is decided at the press (always from the handle,
+// elsewhere only where no content can still scroll that way), and a
+// person who asked for reduced motion gets none. Height 400 throughout.
+describe("poetry--core--drawer overscroll", () => {
+  let application
+
+  const frame = async () => {
+    await new Promise((resolve) => requestAnimationFrame(() => resolve()))
+    await nextFrame()
+  }
+
+  const openDrawer = async (options = {}) => {
+    application = await mount(markup(options))
+    Object.defineProperty(el("dialog"), "offsetHeight", { value: 400, configurable: true })
+    Object.defineProperty(el("dialog"), "offsetWidth", { value: 400, configurable: true })
+    el("trigger").click()
+    await nextFrame()
+    return el("dialog")
+  }
+
+  // A press at `from` on `target`, then captured moves: [position, time].
+  const pull = (target, from, moves, axis = "y") => {
+    pointer("pointerdown", target, { [axis]: from, time: 0 })
+    for (const [position, time] of moves) pointer("pointermove", el("dialog"), { [axis]: position, time })
+  }
+
+  const movement = (axis = "y") => el("dialog").style.getPropertyValue(`--drawer-swipe-movement-${axis}`)
+  const progress = () => el("dialog").style.getPropertyValue("--drawer-swipe-progress")
+  const snapOffset = () => el("dialog").style.getPropertyValue("--drawer-snap-point-offset")
+
+  // A box of the body that scrolls, or one that only overflows.
+  const box = (style) => `<div id="scroller" style="${style}"><p id="inside">tall content</p></div>`
+  const sized = (node, { scrollHeight, clientHeight, scrollTop = 0 }) => {
+    Object.defineProperty(node, "scrollHeight", { value: scrollHeight, configurable: true })
+    Object.defineProperty(node, "clientHeight", { value: clientHeight, configurable: true })
+    node.scrollTop = scrollTop
+  }
+
+  beforeEach(() => {
+    return async () => {
+      application.stop()
+      document.body.replaceChildren()
+      delete window.matchMedia
+      await nextFrame()
+    }
+  })
+
+  it("is off by default: a drag against the open edge leaves the drawer where it is", async () => {
+    const dialog = await openDrawer()
+
+    pull(el("handle"), 300, [[250, 16], [200, 32]])
+
+    expect(dialog.hasAttribute("data-swiping")).toBe(false)
+    expect(movement()).toBe("")
+    expect(progress()).toBe("")
+
+    pointer("pointerup", dialog, { y: 200, time: 48 })
+    await frame()
+
+    expect(dialog.hasAttribute("data-open")).toBe(true)
+    expect(movement()).toBe("")
+  })
+
+  it("gives by the square root of the distance past the edge, and the backdrop's progress stays at 0", async () => {
+    const dialog = await openDrawer({ overscroll: true })
+
+    pull(el("handle"), 300, [[250, 16], [200, 32]])
+
+    expect(dialog.hasAttribute("data-swiping")).toBe(true)
+    expect(movement(), "100px of pointer is 10px of drawer").toBe("-10px")
+    expect(progress()).toBe("0")
+
+    pointer("pointermove", dialog, { y: -600, time: 48 })
+
+    expect(movement(), "900px of pointer is 30px of drawer").toBe("-30px")
+    expect(progress()).toBe("0")
+  })
+
+  it("measures the slop on the pointer's travel, not on the damped figure", async () => {
+    const dialog = await openDrawer({ overscroll: true })
+
+    pull(el("handle"), 300, [[297, 16]])
+
+    expect(dialog.hasAttribute("data-swiping"), "3px is still a press").toBe(false)
+
+    pointer("pointermove", dialog, { y: 291, time: 32 })
+
+    expect(dialog.hasAttribute("data-swiping"), "9px of pointer is a drag, though the drawer moved 3px").toBe(true)
+    expect(movement()).toBe("-3px")
+  })
+
+  it("follows the pointer toward dismissal as it always did, and a drag back over the edge gives again", async () => {
+    const dialog = await openDrawer({ overscroll: true })
+
+    pull(el("handle"), 100, [[200, 16]])
+
+    expect(movement()).toBe("100px")
+    expect(progress()).toBe("0.25")
+
+    pointer("pointermove", dialog, { y: 84, time: 32 })
+
+    expect(movement()).toBe("-4px")
+    expect(progress()).toBe("0")
+  })
+
+  it("springs back on a release past the edge", async () => {
+    const dialog = await openDrawer({ overscroll: true })
+
+    pull(el("handle"), 300, [[250, 300], [200, 900]])
+    pointer("pointerup", dialog, { y: 200, time: 1500 })
+    await frame()
+
+    expect(dialog.hasAttribute("data-open")).toBe(true)
+    expect(dialog.hasAttribute("data-swiping")).toBe(false)
+    expect(movement()).toBe("0px")
+    expect(progress()).toBe("0")
+  })
+
+  it("never dismisses on a release past the edge, whichever way the pointer was flicked", async () => {
+    const dialog = await openDrawer({ overscroll: true })
+
+    // Away from dismissal: 100px in 10ms.
+    pull(el("handle"), 300, [[290, 10], [200, 20]])
+    pointer("pointerup", dialog, { y: 200, time: 20 })
+    await frame()
+
+    expect(dialog.hasAttribute("data-open"), "an away flick").toBe(true)
+    expect(movement()).toBe("0px")
+
+    // Toward dismissal, released while the drawer is still past its edge:
+    // 100px in 10ms, a speed that dismisses anywhere else.
+    pull(el("handle"), 300, [[100, 100], [200, 110]])
+    pointer("pointerup", dialog, { y: 200, time: 110 })
+    await frame()
+
+    expect(dialog.hasAttribute("data-open"), "a flick toward dismissal, released past the edge").toBe(true)
+    expect(dialog.hasAttribute("data-swiping")).toBe(false)
+    expect(movement()).toBe("0px")
+  })
+
+  it("still dismisses a drawer dragged out past half its height", async () => {
+    const dialog = await openDrawer({ overscroll: true })
+
+    pull(el("handle"), 100, [[60, 300], [350, 900]])
+    pointer("pointerup", dialog, { y: 350, time: 1500 })
+    await frame()
+
+    expect(dialog.hasAttribute("open")).toBe(false)
+  })
+
+  it("gives a sheet with snap points past its full height, and rests it at its highest point", async () => {
+    // Points [0.25, 0.5, 1] of 400px: offsets [300, 200, 0], open at the first.
+    const dialog = await openDrawer({ overscroll: true, snap: [0.25, 0.5, 1] })
+
+    // 400px up from the peek: 300 to the full height, then 100 past it.
+    pull(el("handle"), 500, [[300, 300], [100, 900]])
+
+    expect(movement()).toBe("-310px")
+    expect(progress()).toBe("0")
+
+    // An away flick is a step to the next point anywhere else (to the
+    // second here); past the edge the sheet rests at its highest.
+    pointer("pointermove", dialog, { y: 0, time: 910 })
+    pointer("pointerup", dialog, { y: 0, time: 910 })
+    await frame()
+
+    expect(snapOffset()).toBe("0px")
+    expect(dialog.getAttribute("data-snap-index")).toBe("2")
+    expect(movement()).toBe("0px")
+
+    // From the highest point, a flick toward dismissal released past the
+    // edge is not a step down either.
+    pull(el("handle"), 300, [[100, 2000], [200, 2010]])
+
+    expect(movement()).toBe("-10px")
+
+    pointer("pointerup", dialog, { y: 200, time: 2010 })
+    await frame()
+
+    expect(snapOffset()).toBe("0px")
+    expect(dialog.getAttribute("data-snap-index")).toBe("2")
+    expect(dialog.hasAttribute("open")).toBe(true)
+  })
+
+  it("leaves a sheet with snap points that does not give stopped at its full height", async () => {
+    await openDrawer({ snap: [0.25, 1] })
+
+    pull(el("handle"), 500, [[300, 300], [100, 900]])
+
+    expect(movement()).toBe("-300px")
+  })
+
+  it("does not give under a press on content that can still scroll that way", async () => {
+    const dialog = await openDrawer({ overscroll: true, inner: box("overflow-y: auto") })
+    sized(el("scroller"), { scrollHeight: 500, clientHeight: 200 })
+
+    pull(el("inside"), 300, [[250, 16], [200, 32]])
+
+    expect(dialog.hasAttribute("data-swiping"), "the drag up is the content's scroll").toBe(false)
+    expect(movement()).toBe("")
+
+    // The swipe toward dismissal still starts there.
+    pointer("pointermove", dialog, { y: 400, time: 48 })
+
+    expect(movement()).toBe("100px")
+  })
+
+  it("decides the give at the press: content scrolled to its end mid-drag changes nothing", async () => {
+    const dialog = await openDrawer({ overscroll: true, inner: box("overflow-y: auto") })
+    sized(el("scroller"), { scrollHeight: 500, clientHeight: 200 })
+
+    pointer("pointerdown", el("inside"), { y: 300, time: 0 })
+    sized(el("scroller"), { scrollHeight: 200, clientHeight: 200 })
+    pointer("pointermove", dialog, { y: 200, time: 16 })
+
+    expect(dialog.hasAttribute("data-swiping")).toBe(false)
+  })
+
+  it("gives under a press on a box that scrolls but has nothing left to scroll, and on one that only overflows", async () => {
+    let dialog = await openDrawer({ overscroll: true, inner: box("overflow-y: auto") })
+    sized(el("scroller"), { scrollHeight: 200, clientHeight: 200 })
+
+    pull(el("inside"), 300, [[200, 16]])
+
+    expect(movement(), "content that fits").toBe("-10px")
+
+    application.stop()
+    dialog = await openDrawer({ overscroll: true, inner: box("") })
+    sized(el("scroller"), { scrollHeight: 500, clientHeight: 200 })
+
+    pull(el("inside"), 300, [[200, 16]])
+
+    expect(dialog.hasAttribute("data-swiping")).toBe(true)
+    expect(movement(), "overflow that shows is not a scroll").toBe("-10px")
+  })
+
+  it("gives from the handle whatever the content around it can do", async () => {
+    // A handle inside a box that can still scroll: the press is on the
+    // handle, so the drag is the drawer's.
+    const grip = '<div id="scroller" style="overflow-y: auto"><div id="grip" data-slot="drawer-swipe-handle"></div></div>'
+    await openDrawer({ overscroll: true, inner: grip })
+    sized(el("scroller"), { scrollHeight: 500, clientHeight: 200 })
+
+    pull(el("grip"), 300, [[200, 16]])
+
+    expect(movement()).toBe("-10px")
+  })
+
+  it("reads the scroll the other way for a drawer that dismisses upward", async () => {
+    // direction up: away from dismissal is down, and content scrolled
+    // down can still be dragged back, so there is no give under it.
+    const dialog = await openDrawer({ overscroll: true, direction: "up", inner: box("overflow-y: auto") })
+    sized(el("scroller"), { scrollHeight: 500, clientHeight: 200, scrollTop: 300 })
+
+    pull(el("inside"), 100, [[200, 16]])
+
+    expect(dialog.hasAttribute("data-swiping")).toBe(false)
+
+    pointer("pointerup", dialog, { y: 200, time: 32 })
+    sized(el("scroller"), { scrollHeight: 200, clientHeight: 200 })
+    pull(el("inside"), 100, [[200, 16]])
+
+    expect(movement(), "nothing to scroll back: the top sheet gives downward").toBe("-10px")
+  })
+
+  it("gives an edge panel along the x axis", async () => {
+    const dialog = await openDrawer({ overscroll: true, direction: "right" })
+
+    pull(el("body-text"), 300, [[200, 16]], "x")
+
+    expect(dialog.hasAttribute("data-swiping")).toBe(true)
+    expect(movement("x")).toBe("-10px")
+    expect(movement("y")).toBe("")
+    expect(progress()).toBe("0")
+
+    pointer("pointerup", dialog, { x: 200, time: 900 })
+    await frame()
+
+    expect(movement("x")).toBe("0px")
+    expect(dialog.hasAttribute("data-open")).toBe(true)
+  })
+
+  it("reads sideways scroll for an edge panel", async () => {
+    const dialog = await openDrawer({ overscroll: true, direction: "right", inner: box("overflow-x: auto") })
+    const scroller = el("scroller")
+    Object.defineProperty(scroller, "scrollWidth", { value: 500, configurable: true })
+    Object.defineProperty(scroller, "clientWidth", { value: 200, configurable: true })
+
+    pull(el("inside"), 300, [[200, 16]], "x")
+
+    expect(dialog.hasAttribute("data-swiping"), "the content can still scroll right").toBe(false)
+  })
+
+  it("stays put for a person who asked for reduced motion", async () => {
+    window.matchMedia = (query) => ({ matches: query === "(prefers-reduced-motion: reduce)" })
+    const dialog = await openDrawer({ overscroll: true })
+
+    pull(el("handle"), 300, [[250, 16], [200, 32]])
+
+    expect(dialog.hasAttribute("data-swiping")).toBe(false)
+    expect(movement()).toBe("")
+
+    // The swipe to dismiss is theirs as before.
+    pointer("pointermove", dialog, { y: 400, time: 48 })
+
+    expect(movement()).toBe("100px")
+  })
+
+  it("keeps every other way to close: Escape, the backdrop and a wired button", async () => {
+    const close = '<button id="close" type="button" data-action="click->poetry--core--drawer#close">Close</button>'
+    const reopen = async () => {
+      el("trigger").click()
+      await nextFrame()
+      expect(el("dialog").hasAttribute("data-open")).toBe(true)
+    }
+    const dialog = await openDrawer({ overscroll: true, inner: close })
+    dialog.getBoundingClientRect = () => ({ top: 400, bottom: 800, left: 0, right: 1000, width: 1000, height: 400 })
+
+    // Escape reaches a modal dialog as the platform's cancel event.
+    const cancel = new Event("cancel", { cancelable: true })
+    dialog.dispatchEvent(cancel)
+    await nextFrame()
+
+    expect(cancel.defaultPrevented, "Escape closes through the drawer's own exit").toBe(true)
+    expect(dialog.hasAttribute("open"), "Escape").toBe(false)
+
+    await reopen()
+    pointer("pointerdown", dialog, { x: 500, y: 100 })
+    pointer("pointerup", dialog, { x: 500, y: 100 })
+    dialog.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: 500, clientY: 100 }))
+    await nextFrame()
+
+    expect(dialog.hasAttribute("open"), "a press on the backdrop").toBe(false)
+
+    await reopen()
+    el("close").click()
+    await nextFrame()
+
+    expect(dialog.hasAttribute("open"), "a wired close button").toBe(false)
+
+    // And after a give: the release over the backdrop is not a backdrop
+    // press, and the ways out are still there.
+    await reopen()
+    pull(el("handle"), 420, [[300, 300]])
+    pointer("pointerup", dialog, { x: 500, y: 300, time: 900 })
+    dialog.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: 500, clientY: 300 }))
+    await frame()
+
+    expect(dialog.hasAttribute("open"), "the click that ends a give dismisses nothing").toBe(true)
+
+    dialog.dispatchEvent(new Event("cancel", { cancelable: true }))
+    await nextFrame()
+
+    expect(dialog.hasAttribute("open"), "Escape after a give").toBe(false)
   })
 })

@@ -10,11 +10,14 @@ module DommyTier
   # release snaps back, a past-half release dismisses, and the trigger
   # wires the SUBCLASS controller (the lexical-CONTROLLER trap).
   class DrawerBehaviorTest < TestCase
-    def render_drawer
-      render_in_dommy(Poetry::Ui::Drawer::Component.new(show_swipe_handle: true)) do |drawer|
+    def render_drawer(**)
+      render_in_dommy(Poetry::Ui::Drawer::Component.new(show_swipe_handle: true, **)) do |drawer|
         drawer.with_trigger { "Open drawer" }
         drawer.with_title { "Move goal" }
-        "drawer body"
+        drawer.with_footer do
+          %(<button id="close" type="button" data-action="click->poetry--core--drawer#close">Close</button>).html_safe
+        end
+        %(<p id="line">drawer body</p>).html_safe
       end
     end
 
@@ -45,6 +48,35 @@ module DommyTier
       JS
       harness.pump(rounds: 10)
     end
+
+    # A press on `from` (a selector), then captured moves and an optional
+    # release: each step is [y, time].
+    def pull(harness, from:, moves:, release: nil)
+      harness.execute(<<~JS)
+        (() => {
+          const dialog = document.querySelector("dialog");
+          dialog.setPointerCapture ||= () => {};
+          Object.defineProperty(dialog, "offsetHeight", { value: 400, configurable: true });
+          const fire = (type, target, y, time) => {
+            const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientY: y, button: 0 });
+            Object.defineProperty(event, "pointerId", { value: 1 });
+            Object.defineProperty(event, "pointerType", { value: "touch" });
+            Object.defineProperty(event, "timeStamp", { value: time });
+            target.dispatchEvent(event);
+          };
+          const moves = #{moves.to_json};
+          const release = #{release.to_json};
+          fire("pointerdown", document.querySelector(#{from.to_json}), moves[0][0], moves[0][1]);
+          for (const [y, time] of moves.slice(1)) fire("pointermove", dialog, y, time);
+          if (release) fire("pointerup", dialog, release[0], release[1]);
+        })();
+      JS
+      harness.pump(rounds: 15)
+    end
+
+    HANDLE = '[data-slot="drawer-swipe-handle"]'
+    BODY_OVERFLOW = %(getComputedStyle(document.querySelector('[data-slot="drawer-body"]')).overflowY)
+    PRESS_CLOSE = %(document.querySelector("#close").dispatchEvent(new MouseEvent("click", { bubbles: true }));)
 
     def dialog_state(harness)
       harness.evaluate(<<~JS)
@@ -114,6 +146,194 @@ module DommyTier
 
       assert_not open, "250px of 400 releases past the threshold - dismissed"
       assert_not data_open
+    end
+
+    # -- overscroll: the give past the open edge, on the real markup ------------------
+
+    def test_a_drawer_without_overscroll_stays_put_against_its_open_edge
+      harness = render_drawer
+      open_drawer(harness)
+
+      pull(harness, from: HANDLE, moves: [[300, 0], [250, 400], [200, 800]])
+
+      assert_no_js_errors harness
+      open, _, swiping, movement, progress = dialog_state(harness)
+
+      assert open
+      assert_not swiping
+      assert_empty movement.to_s
+      assert_empty progress.to_s
+      assert_not_equal "visible", harness.evaluate(%(getComputedStyle(document.querySelector("dialog")).overflowY))
+    end
+
+    def test_overscroll_gives_by_the_square_root_and_a_release_springs_back
+      harness = render_drawer(overscroll: true)
+      open_drawer(harness)
+
+      pull(harness, from: HANDLE, moves: [[300, 0], [250, 400], [200, 800]])
+
+      assert_no_js_errors harness
+      open, _, swiping, movement, progress = dialog_state(harness)
+
+      assert open
+      assert swiping, "past the slop, measured on the pointer's 100px"
+      assert_equal "-10px", movement, "100px of pointer is 10px of drawer"
+      assert_equal "0", progress, "the backdrop's fade does not start"
+
+      pull(harness, from: HANDLE, moves: [[300, 2000], [200, 2400]], release: [200, 5000])
+
+      open, data_open, swiping, movement, progress = dialog_state(harness)
+
+      assert open
+      assert data_open
+      assert_not swiping
+      assert_equal "0px", movement, "back at its edge"
+      assert_equal "0", progress
+    end
+
+    def test_overscroll_shows_the_popups_overflow_so_the_surface_past_the_edge_is_drawn
+      harness = render_drawer(overscroll: true)
+      open_drawer(harness)
+
+      assert_equal "visible", harness.evaluate(%(getComputedStyle(document.querySelector("dialog")).overflowY))
+    end
+
+    # 100px in 10ms is a flick that dismisses anywhere else. Released past
+    # the edge it is not one, whichever way it went.
+    def test_overscroll_never_dismisses_on_a_flick_released_past_the_edge
+      harness = render_drawer(overscroll: true)
+      open_drawer(harness)
+
+      pull(harness, from: HANDLE, moves: [[300, 0], [290, 10], [200, 20]], release: [200, 20])
+
+      assert dialog_state(harness).first, "a flick away from dismissal"
+
+      pull(harness, from: HANDLE, moves: [[300, 1000], [100, 1100], [200, 1110]], release: [200, 1110])
+
+      assert_no_js_errors harness
+      open, data_open, swiping, movement, = dialog_state(harness)
+
+      assert open, "a flick toward dismissal, released while the drawer is past its edge"
+      assert data_open
+      assert_not swiping
+      assert_equal "0px", movement
+    end
+
+    def test_overscroll_still_dismisses_past_half_the_height
+      harness = render_drawer(overscroll: true)
+      open_drawer(harness)
+
+      pull(harness, from: HANDLE, moves: [[100, 0], [60, 400], [350, 800]], release: [350, 1200])
+
+      assert_no_js_errors harness
+      assert_not dialog_state(harness).first
+    end
+
+    # The body is the dictionary's own scroller (overflow-y-auto, read here
+    # from the compiled stylesheet): while it can still scroll down, a drag
+    # up on it is its scroll and the drawer does not give; the handle gives.
+    def test_overscroll_does_not_give_under_content_that_can_still_scroll_and_does_from_the_handle
+      harness = render_drawer(overscroll: true)
+      open_drawer(harness)
+      # dommy has no layout, so the body is given its sizes; the page holds
+      # the element, or the sizes go with it when it is collected.
+      harness.execute(<<~JS)
+        window.heldBody = document.querySelector('[data-slot="drawer-body"]');
+        Object.defineProperty(window.heldBody, "scrollHeight", { value: 500, configurable: true });
+        Object.defineProperty(window.heldBody, "clientHeight", { value: 200, configurable: true });
+      JS
+
+      assert_equal "auto", harness.evaluate(BODY_OVERFLOW)
+
+      pull(harness, from: "#line", moves: [[300, 0], [250, 400], [200, 800]], release: [200, 1200])
+
+      assert_no_js_errors harness
+      _, _, swiping, movement, = dialog_state(harness)
+
+      assert_not swiping
+      assert_empty movement.to_s, "the drag up belongs to the content"
+
+      pull(harness, from: HANDLE, moves: [[300, 2000], [250, 2400], [200, 2800]])
+
+      assert_equal "-10px", dialog_state(harness)[3]
+    end
+
+    def test_overscroll_gives_under_content_with_nothing_left_to_scroll
+      harness = render_drawer(overscroll: true)
+      open_drawer(harness)
+
+      pull(harness, from: "#line", moves: [[300, 0], [250, 400], [200, 800]])
+
+      assert_no_js_errors harness
+      assert_equal "-10px", dialog_state(harness)[3]
+    end
+
+    def test_overscroll_stays_put_for_a_person_who_asked_for_reduced_motion
+      harness = render_drawer(overscroll: true)
+      harness.window.media_environment.prefers_reduced_motion = "reduce"
+      harness.window.__internal_media_environment_changed__
+      open_drawer(harness)
+
+      assert harness.evaluate(%(window.matchMedia("(prefers-reduced-motion: reduce)").matches))
+
+      pull(harness, from: HANDLE, moves: [[300, 0], [250, 400], [200, 800]])
+
+      assert_no_js_errors harness
+      open, _, swiping, movement, = dialog_state(harness)
+
+      assert open
+      assert_not swiping
+      assert_empty movement.to_s
+
+      pull(harness, from: HANDLE, moves: [[100, 2000], [225, 2400], [350, 2800]], release: [350, 3200])
+
+      assert_not dialog_state(harness).first, "the swipe to dismiss is theirs as before"
+    end
+
+    # The give does nothing, so it is never the only way to anything:
+    # Escape (the platform's cancel event), the backdrop and a wired close
+    # button close a drawer that gives, before a give and after one.
+    def test_a_drawer_that_gives_keeps_its_other_ways_to_close
+      harness = render_drawer(overscroll: true)
+      reopen = lambda do
+        open_drawer(harness)
+
+        assert dialog_state(harness).first
+      end
+      ways = {
+        "Escape" => %(document.querySelector("dialog").dispatchEvent(new Event("cancel", { cancelable: true }));),
+        "the backdrop" => <<~JS,
+          const dialog = document.querySelector("dialog");
+          dialog.getBoundingClientRect = () => ({ top: 400, bottom: 800, left: 0, right: 1000, width: 1000, height: 400 });
+          const press = (type) => {
+            const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientX: 500, clientY: 100, button: 0 });
+            Object.defineProperty(event, "pointerId", { value: 1 });
+            dialog.dispatchEvent(event);
+          };
+          dialog.setPointerCapture ||= () => {};
+          press("pointerdown"); press("pointerup"); press("click");
+        JS
+        "a wired close button" => PRESS_CLOSE
+      }
+
+      ways.each do |name, script|
+        reopen.call
+        harness.execute(script)
+        harness.pump(rounds: 15)
+
+        assert_no_js_errors harness
+        assert_not dialog_state(harness).first, name
+
+        reopen.call
+        pull(harness, from: HANDLE, moves: [[300, 0], [250, 400], [200, 800]], release: [200, 1200])
+
+        assert dialog_state(harness).first, "a give closes nothing"
+
+        harness.execute(script)
+        harness.pump(rounds: 15)
+
+        assert_not dialog_state(harness).first, "#{name}, after a give"
+      end
     end
   end
 end

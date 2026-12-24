@@ -258,6 +258,121 @@ module Poetry
           assert_includes Poetry::Ui::Sheet::Component.option_attributes, :show_close_button
         end
 
+        # -- overscroll ------------------------------------------------------------------
+
+        OVERSCROLL_SURFACE = %w[overflow-visible after:pointer-events-none after:absolute after:bg-inherit].freeze
+        OVERSCROLL_EDGES = {
+          down: %w[after:inset-x-0 after:top-full after:h-(--drawer-bleed,0px)],
+          up: %w[after:inset-x-0 after:bottom-full after:h-(--drawer-bleed,0px)],
+          left: %w[after:inset-y-0 after:right-full after:w-(--drawer-bleed,0px)],
+          right: %w[after:inset-y-0 after:left-full after:w-(--drawer-bleed,0px)]
+        }.freeze
+
+        # A caller who says nothing of overscroll gets the markup a drawer
+        # always rendered: the same bytes as one told it does not give, with
+        # no value, no stamp and no class of the give anywhere.
+        def test_a_drawer_told_nothing_of_overscroll_renders_as_one_that_does_not_give
+          untold, told = [{}, { overscroll: false }].map do |options|
+            render_inline(Component.new(id: "d", show_swipe_handle: true, **options)) do |drawer|
+              drawer.with_trigger { "Open" }
+              drawer.with_title { "Move goal" }
+              "body"
+            end.to_html
+          end
+
+          assert_equal untold, told
+          html = Nokogiri::HTML5.fragment(untold)
+
+          assert_empty html.css("[data-overscroll], [data-poetry--core--drawer-overscroll-value]")
+          assert_empty html.at_css("dialog")["class"].split.grep(/overflow-visible|after:|drawer-bleed/)
+        end
+
+        def test_a_drawer_that_does_not_give_keeps_the_attributes_and_classes_it_had
+          Component::DIRECTIONS.each do |direction|
+            html = render_drawer(direction: direction)
+            dialog = html.at_css("dialog")
+
+            assert_equal %w[data-slot class data-swipe-direction data-closed aria-labelledby
+                            data-action data-poetry--core--drawer-target], dialog.keys
+            assert_equal "#{Style.css(:content)} #{Style.direction(direction)}", dialog["class"]
+            assert_equal %w[data-slot data-component data-controller data-poetry--core--drawer-dismissible-value
+                            data-poetry--core--drawer-direction-value data-poetry--core--drawer-modal-value],
+                         html.at_css('[data-slot="drawer"]').keys
+          end
+        end
+
+        def test_overscroll_hands_the_controller_its_value_and_marks_the_popup
+          html = render_drawer(overscroll: true)
+          dialog = html.at_css("dialog")
+
+          assert_equal "true", html.at_css('[data-slot="drawer"]')["data-poetry--core--drawer-overscroll-value"]
+          assert_equal "", dialog["data-overscroll"]
+          assert_equal %w[data-slot class data-swipe-direction data-closed aria-labelledby
+                          data-action data-poetry--core--drawer-target data-overscroll], dialog.keys
+        end
+
+        def test_a_drawer_asked_not_to_give_carries_no_value_and_no_mark
+          html = render_drawer(overscroll: false)
+
+          refute html.at_css('[data-slot="drawer"]').key?("data-poetry--core--drawer-overscroll-value"),
+                 "absent, never \"false\""
+          refute html.at_css("dialog").key?("data-overscroll")
+        end
+
+        # The popup's overflow shows and its ::after continues the surface
+        # past the edge the direction anchors, by the theme's --drawer-bleed.
+        def test_overscroll_continues_the_surface_past_the_anchored_edge_of_each_direction
+          OVERSCROLL_EDGES.each do |direction, edge|
+            classes = render_drawer(overscroll: true, direction: direction).at_css("dialog")["class"].split
+            gives = OVERSCROLL_SURFACE + edge
+
+            assert_equal gives, classes.last(gives.size), direction.to_s
+            assert_equal "#{Style.css(:content)} #{Style.direction(direction)}".split, classes - gives, direction.to_s
+            assert_empty classes & (OVERSCROLL_EDGES.values.flatten - edge), "another direction's edge on #{direction}"
+          end
+        end
+
+        def test_overscroll_keeps_the_popups_class_to_single_spaces_modal_or_not
+          [true, false].each do |modal|
+            names = render_drawer(overscroll: true, modal: modal).at_css("dialog")["class"]
+
+            assert_equal names.split.join(" "), names
+            assert_equal !modal, names.split.include?("fixed")
+            assert_includes names.split, "overflow-visible"
+          end
+        end
+
+        def test_overscroll_goes_with_snap_points_and_with_a_drawer_the_server_opens
+          html = render_drawer(overscroll: true, snap_points: [0.5, 1], open: true)
+          root = html.at_css('[data-slot="drawer"]')
+          dialog = html.at_css("dialog")
+
+          assert_equal %w[true true [0.5,1]],
+                       root.to_h.values_at("data-poetry--core--drawer-overscroll-value",
+                                           "data-poetry--core--drawer-server-open-value",
+                                           "data-poetry--core--drawer-snap-points-value")
+          assert_equal ["", ""], dialog.to_h.values_at("data-snap-points", "data-overscroll")
+        end
+
+        # The give is a feel and never the way out: the cancel event (Escape),
+        # the backdrop's click and a wired close button are wired as before.
+        def test_a_drawer_that_gives_keeps_its_other_ways_to_close
+          close = %(<button data-action="click->poetry--core--drawer#close">Close</button>).html_safe
+          plain, gives = [false, true].map do |overscroll|
+            render_inline(Component.new(overscroll: overscroll)) do |drawer|
+              drawer.with_title { "Move goal" }
+              drawer.with_footer { close }
+              "body"
+            end
+          end
+
+          assert_equal plain.at_css("dialog")["data-action"], gives.at_css("dialog")["data-action"]
+          assert_includes gives.at_css("dialog")["data-action"], "cancel->poetry--core--drawer#close"
+          assert_includes gives.at_css("dialog")["data-action"], "click->poetry--core--drawer#backdropClose"
+          assert_equal "true", gives.at_css('[data-slot="drawer"]')["data-poetry--core--drawer-dismissible-value"]
+          assert_equal 1, gives.css('[data-slot="drawer-footer"] button[data-action$="drawer#close"]').size
+        end
+
         # -- the edges -------------------------------------------------------------------
 
         def test_the_panel_names_its_description_only_when_it_has_one
