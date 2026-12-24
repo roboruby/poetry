@@ -784,6 +784,8 @@ data-[position=top]:fixed
 data-[position=top]:inset-x-0
 data-[position=top]:top-0
 data-[position=top]:z-50
+data-[selected-above]:rounded-t-none
+data-[selected-below]:rounded-b-none
 data-[side=bottom]:-bottom-4.5
 data-[side=left]:group-data-[collapsible=offcanvas]:left-[calc(var(--sidebar-width)*-1)]
 data-[side=left]:left-0
@@ -848,6 +850,8 @@ data-open:translate-y-0
 data-pending-scroll:invisible
 data-popup-open:bg-accent
 data-popup-open:text-accent-foreground
+data-selected:bg-accent
+data-selected:hover:bg-accent
 data-snap-points:h-dvh
 data-snap-points:max-h-none
 data-starting-style:h-0

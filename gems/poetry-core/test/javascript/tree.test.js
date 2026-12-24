@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest"
+import { beforeEach, describe, expect, it, vi } from "vitest"
 import { Application } from "@hotwired/stimulus"
 import { registerPoetryControllers } from "@poetry/controllers"
 
@@ -325,5 +325,664 @@ describe("poetry--core--tree", () => {
       .filter((row) => row.getAttribute("tabindex") === "0")
 
     expect(stops.length).toBe(1)
+  })
+})
+
+// Selection: a tree whose root says data-selection-mode holds a Poetry
+// Checkbox in each row (a button[role=checkbox] run by its own checked
+// controller, its native input the form value). A press on a row, Space
+// and Enter press the row's box; single mode keeps one row; multiple mode
+// ranges with Shift off an anchor and selects all with Ctrl or Cmd + A;
+// the rows mirror their boxes and mark the runs they form.
+
+const CHECKED = "poetry--core--checked"
+
+// One row as the component renders it in a selecting tree: the box and its
+// input first, then a parent's chevron, then the label.
+const selectRow = (id, { level = 1, selected = false, disabled = false, expanded = null, hidden = false, href = null } = {}) => `
+  <div id="${id}" role="row" data-slot="tree-item" data-value="${id}" aria-level="${level}" tabindex="-1"
+       ${disabled ? 'data-disabled="" aria-disabled="true"' : ""}
+       ${selected ? 'data-selected=""' : ""} ${selected || !disabled ? `aria-selected="${selected}"` : ""}
+       ${expanded === null ? "" : `aria-expanded="${expanded}" ${expanded ? 'data-expanded=""' : ""}`}
+       ${hidden ? "hidden" : ""}>
+    <span role="gridcell">
+      <button type="button" role="checkbox" id="${id}-box" tabindex="-1" aria-checked="${selected}"
+              ${selected ? "data-checked" : "data-unchecked"} data-component="checkbox"
+              data-slot="tree-item-checkbox" data-controller="${CHECKED}"
+              data-${CHECKED}-input-id-value="${id}-box-input"
+              data-action="pointerdown->${IDENTIFIER}#selectStart click->${CHECKED}#toggle" ${disabled ? "disabled" : ""}>
+        <span data-slot="checkbox-indicator" ${selected ? "data-checked" : "data-unchecked"} aria-hidden="true"></span>
+      </button>
+      <input type="checkbox" id="${id}-box-input" name="files[]" value="${id}" data-slot="checkbox-input"
+             aria-hidden="true" tabindex="-1" ${selected ? "checked" : ""} ${disabled ? "disabled" : ""}>
+      ${expanded === null ? "" : `<button id="${id}-chevron" type="button" tabindex="-1" data-slot="tree-item-toggle"
+          data-action="pointerdown->${IDENTIFIER}#pressStart click->${IDENTIFIER}#toggle"></button>`}
+      ${href
+        ? `<a id="${id}-label" href="${href}" data-slot="tree-item-label" tabindex="-1">${id}</a>`
+        : `<span id="${id}-label" data-slot="tree-item-label">${id}</span>`}
+    </span>
+  </div>`
+
+const selectingTree = (mode, rows) => `
+  <form id="form">
+    <div id="tree" role="treegrid" aria-label="Files" data-slot="tree"
+         ${mode ? `data-selection-mode="${mode}"` : ""} ${mode === "multiple" ? 'aria-multiselectable="true"' : ""}
+         data-controller="${IDENTIFIER}"
+         data-action="keydown->${IDENTIFIER}#keydown click->${IDENTIFIER}#press poetry:checkbox:change->${IDENTIFIER}#selected turbo:morph-element->${IDENTIFIER}#refresh">
+      ${rows.join("\n")}
+    </div>
+  </form>`
+
+// a, b, c, d, e: five leaves.
+const leaves = (options = {}) => ["a", "b", "c", "d", "e"].map((id) => selectRow(id, options[id]))
+
+// docs (open) > intro, guide; src (closed) > main; notes
+const folders = (options = {}) => [
+  selectRow("docs", { expanded: true, ...options.docs }),
+  selectRow("intro", { level: 2, ...options.intro }),
+  selectRow("guide", { level: 2, ...options.guide }),
+  selectRow("src", { expanded: false, ...options.src }),
+  selectRow("main", { level: 2, hidden: true, ...options.main }),
+  selectRow("notes", options.notes)
+]
+
+describe("poetry--core--tree selection", () => {
+  let application
+
+  beforeEach(async () => {
+    document.body.innerHTML = `<div id="host"></div>`
+    application = Application.start()
+    registerPoetryControllers(application)
+    await nextFrame()
+    return async () => {
+      el("host")?.replaceChildren()
+      await nextFrame()
+      application.stop()
+    }
+  })
+
+  async function mount(mode, rows) {
+    el("host").innerHTML = selectingTree(mode, rows)
+    await nextFrame()
+
+    const changes = []
+
+    el("tree").addEventListener("poetry:tree:selection-change", (event) => changes.push(event.detail))
+    return changes
+  }
+
+  const click = (id, options = {}) =>
+    el(id).dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, ...options }))
+
+  const key = (id, name, options = {}) => {
+    const event = new KeyboardEvent("keydown", { key: name, bubbles: true, cancelable: true, ...options })
+
+    el(id).dispatchEvent(event)
+    return event
+  }
+
+  // The values of the rows that say they are selected, top to bottom.
+  const selectedRows = () =>
+    Array.from(document.querySelectorAll("[data-slot='tree-item'][data-selected]")).map((row) => row.id)
+
+  // What the form would post.
+  const posted = () => new FormData(el("form")).getAll("files[]")
+
+  // Each row's run marks as "above", "below", "above below" or "".
+  const marks = () => Object.fromEntries(
+    Array.from(document.querySelectorAll("[data-slot='tree-item']")).map((row) => [
+      row.id,
+      ["above", "below"].filter((side) => row.hasAttribute(`data-selected-${side}`)).join(" ")
+    ])
+  )
+
+  const polite = () => document.querySelector('[data-poetry-announce-region="polite"]')?.textContent ?? ""
+
+  it("a press on a row selects it: the row mirrors its box, the form takes the value and one event carries the selection", async () => {
+    const changes = await mount("multiple", leaves())
+    const nativeChanges = []
+
+    el("form").addEventListener("change", (event) => nativeChanges.push(event.target.id))
+
+    click("b-label")
+
+    expect(el("b-box").getAttribute("aria-checked")).toBe("true")
+    expect([el("b").getAttribute("aria-selected"), el("b").hasAttribute("data-selected")]).toEqual(["true", true])
+    expect(posted()).toEqual(["b"])
+    expect(nativeChanges).toEqual(["b-box-input"])
+    expect(changes).toEqual([{ values: ["b"], count: 1 }])
+    expect([document.activeElement, el("b").getAttribute("tabindex")]).toEqual([el("b"), "0"])
+
+    click("d")
+    click("b")
+
+    expect(selectedRows()).toEqual(["d"])
+    expect(el("b").getAttribute("aria-selected")).toBe("false")
+    expect(posted()).toEqual(["d"])
+    expect(changes.at(-1)).toEqual({ values: ["d"], count: 1 })
+  })
+
+  it("a press on a parent row selects it and leaves it as open or closed as it was", async () => {
+    const toggles = []
+
+    await mount("multiple", folders())
+    el("tree").addEventListener("poetry:tree:toggle", (event) => toggles.push(event.detail))
+
+    click("docs-label")
+    click("src")
+
+    expect(selectedRows()).toEqual(["docs", "src"])
+    expect([el("docs").getAttribute("aria-expanded"), el("src").getAttribute("aria-expanded")]).toEqual(["true", "false"])
+    expect(toggles).toEqual([])
+  })
+
+  it("the chevron and the arrow keys still open and close, and select nothing", async () => {
+    const changes = await mount("multiple", folders())
+
+    click("src-chevron")
+
+    expect([el("src").getAttribute("aria-expanded"), el("main").hidden]).toEqual(["true", false])
+
+    el("docs").focus()
+    key("docs", "ArrowLeft")
+
+    expect([el("docs").getAttribute("aria-expanded"), el("intro").hidden]).toEqual(["false", true])
+    expect([selectedRows(), changes]).toEqual([[], []])
+  })
+
+  it("a press on the box selects its row, and the row takes focus in its place", async () => {
+    await mount("multiple", leaves())
+    el("a").focus()
+
+    const down = new MouseEvent("pointerdown", { bubbles: true, cancelable: true })
+
+    el("c-box").dispatchEvent(down)
+
+    expect(down.defaultPrevented).toBe(true)
+    expect([document.activeElement, el("c").getAttribute("tabindex"), el("a").getAttribute("tabindex")])
+      .toEqual([el("c"), "0", "-1"])
+
+    el("c-box").click()
+    el("c-box").click()
+    el("c-box").click()
+
+    expect(selectedRows()).toEqual(["c"])
+  })
+
+  it("single mode keeps one row: a second pick drops the first, and the picked row can be dropped", async () => {
+    const changes = await mount("single", leaves({ b: { selected: true } }))
+
+    expect(el("tree").hasAttribute("aria-multiselectable")).toBe(false)
+
+    click("d")
+
+    expect([selectedRows(), posted()]).toEqual([["d"], ["d"]])
+    expect(el("b-box").getAttribute("aria-checked")).toBe("false")
+    expect(changes).toEqual([{ values: ["d"], count: 1 }])
+
+    click("d")
+
+    expect([selectedRows(), posted()]).toEqual([[], []])
+    expect(changes.at(-1)).toEqual({ values: [], count: 0 })
+  })
+
+  it("single mode ignores Shift and Ctrl + A", async () => {
+    await mount("single", leaves())
+
+    click("a")
+    click("d", { shiftKey: true })
+
+    expect(selectedRows()).toEqual(["d"])
+
+    el("d").focus()
+    key("d", "ArrowDown", { shiftKey: true })
+
+    expect([document.activeElement, selectedRows()]).toEqual([el("e"), ["d"]])
+    expect(key("e", "a", { ctrlKey: true }).defaultPrevented).toBe(false)
+    expect(selectedRows()).toEqual(["d"])
+  })
+
+  it("Shift with a press selects the run from the anchor, and the next one from the same anchor replaces it", async () => {
+    const changes = await mount("multiple", leaves())
+    const nativeChanges = []
+
+    el("form").addEventListener("change", (event) => nativeChanges.push(event.target.value))
+
+    click("b")
+    click("e", { shiftKey: true })
+
+    expect(selectedRows()).toEqual(["b", "c", "d", "e"])
+    expect(changes.at(-1)).toEqual({ values: ["b", "c", "d", "e"], count: 4 })
+
+    nativeChanges.length = 0
+    click("c", { shiftKey: true })
+
+    expect(selectedRows()).toEqual(["b", "c"])
+    // c is pressed off and put back; d and e are given up; b never changes.
+    expect(nativeChanges).toEqual(["c", "d", "e", "c"])
+    expect(changes.length).toBe(3)
+
+    click("a", { shiftKey: true })
+
+    expect(selectedRows()).toEqual(["a", "b"])
+    expect(posted()).toEqual(["a", "b"])
+  })
+
+  it("a run keeps what was selected outside it, and the row pressed last without Shift is the anchor", async () => {
+    await mount("multiple", leaves())
+
+    click("a")
+    click("d")
+    click("e", { shiftKey: true })
+
+    expect(selectedRows()).toEqual(["a", "d", "e"])
+
+    click("d")
+    click("c", { shiftKey: true })
+
+    expect(selectedRows()).toEqual(["a", "c", "d", "e"])
+  })
+
+  it("Shift with a press on the box ranges as a press on the row does", async () => {
+    await mount("multiple", leaves())
+
+    click("a")
+    el("c-box").dispatchEvent(new MouseEvent("pointerdown", { bubbles: true, cancelable: true, shiftKey: true }))
+    el("c-box").click()
+
+    expect(selectedRows()).toEqual(["a", "b", "c"])
+
+    // Shift is remembered for that one change: the next is a plain one.
+    application.getControllerForElementAndIdentifier(el("e-box"), CHECKED).check()
+
+    expect(selectedRows()).toEqual(["a", "b", "c", "e"])
+  })
+
+  it("Shift with no anchor selects the row pressed, which becomes the anchor", async () => {
+    await mount("multiple", leaves({ c: { selected: true } }))
+
+    click("c", { shiftKey: true })
+
+    expect(selectedRows()).toEqual(["c"])
+
+    click("e", { shiftKey: true })
+
+    expect(selectedRows()).toEqual(["c", "d", "e"])
+  })
+
+  it("a run passes over a disabled row and over the rows a closed parent hides", async () => {
+    await mount("multiple", folders({ guide: { disabled: true } }))
+
+    click("docs")
+    click("notes", { shiftKey: true })
+
+    expect(selectedRows()).toEqual(["docs", "intro", "src", "notes"])
+    expect(el("guide").hasAttribute("aria-selected")).toBe(false)
+  })
+
+  it("an anchor a closed parent has since hidden is no anchor", async () => {
+    await mount("multiple", folders())
+
+    click("intro")
+    el("docs").focus()
+    key("docs", "ArrowLeft")
+    click("notes", { shiftKey: true })
+
+    expect(selectedRows()).toEqual(["intro", "notes"])
+
+    click("src", { shiftKey: true })
+
+    expect(selectedRows()).toEqual(["intro", "src", "notes"])
+  })
+
+  it("a new anchor forgets the row the last run reached", async () => {
+    await mount("multiple", folders())
+
+    click("intro")
+    click("docs", { shiftKey: true })
+    el("docs").focus()
+    key("docs", "ArrowLeft")
+
+    // The anchor, intro, is hidden now; docs, which the run reached, shows.
+    el("src").focus()
+    key("src", "ArrowDown", { shiftKey: true })
+
+    expect(selectedRows()).toEqual(["docs", "intro", "src", "notes"])
+  })
+
+  it("Space selects the focused row and Shift + Space ranges to it", async () => {
+    await mount("multiple", leaves())
+
+    el("b").focus()
+
+    const space = key("b", " ")
+
+    expect([space.defaultPrevented, selectedRows()]).toEqual([true, ["b"]])
+
+    el("d").focus()
+    key("d", " ", { shiftKey: true })
+
+    expect(selectedRows()).toEqual(["b", "c", "d"])
+
+    key("d", " ")
+
+    expect(selectedRows()).toEqual(["b", "c"])
+  })
+
+  it("Space while a search is under way is a character of the search", async () => {
+    await mount("multiple", leaves())
+
+    el("a").focus()
+    key("a", "d")
+
+    expect(document.activeElement).toBe(el("d"))
+
+    key("d", " ")
+
+    expect(selectedRows()).toEqual([])
+  })
+
+  it("Enter selects a row that is no link, parents included, and follows a link row's link", async () => {
+    const followed = []
+
+    await mount("multiple", [
+      selectRow("docs", { expanded: true }), selectRow("guide", { level: 2, href: "#guide" }), selectRow("notes")
+    ])
+    el("tree").addEventListener("click", (event) => {
+      if (event.target.closest("a")) followed.push(event.target.closest("a").getAttribute("href"))
+      event.preventDefault()
+    })
+
+    el("docs").focus()
+
+    const enter = key("docs", "Enter")
+
+    expect([enter.defaultPrevented, selectedRows(), el("docs").getAttribute("aria-expanded")])
+      .toEqual([true, ["docs"], "true"])
+
+    el("guide").focus()
+    key("guide", "Enter")
+
+    expect([followed, selectedRows()]).toEqual([["#guide"], ["docs"]])
+
+    key("guide", " ")
+    click("guide-label")
+
+    expect([followed, selectedRows()]).toEqual([["#guide", "#guide"], ["docs", "guide"]])
+  })
+
+  it("Shift with Down or Up moves focus and extends the selection, and gives rows back on the way home", async () => {
+    const changes = await mount("multiple", leaves())
+
+    click("b")
+    key("b", "ArrowDown", { shiftKey: true })
+    key("c", "ArrowDown", { shiftKey: true })
+
+    expect([document.activeElement, selectedRows()]).toEqual([el("d"), ["b", "c", "d"]])
+    expect(changes.at(-1)).toEqual({ values: ["b", "c", "d"], count: 3 })
+
+    key("d", "ArrowUp", { shiftKey: true })
+
+    expect([document.activeElement, selectedRows()]).toEqual([el("c"), ["b", "c"]])
+
+    key("c", "ArrowUp", { shiftKey: true })
+    key("b", "ArrowUp", { shiftKey: true })
+
+    expect([document.activeElement, selectedRows()]).toEqual([el("a"), ["a", "b"]])
+  })
+
+  it("Shift with an arrow and no anchor starts the run at the row focus leaves", async () => {
+    await mount("multiple", leaves())
+
+    el("b").focus()
+    key("b", "ArrowDown", { shiftKey: true })
+
+    expect(selectedRows()).toEqual(["b", "c"])
+
+    key("c", "ArrowDown")
+    key("d", "ArrowDown", { shiftKey: true })
+
+    expect(selectedRows()).toEqual(["b", "c", "d", "e"])
+  })
+
+  it("Shift with an arrow at the last row selects nothing more and sends no event", async () => {
+    const changes = await mount("multiple", leaves())
+
+    el("e").focus()
+    key("e", "ArrowDown", { shiftKey: true })
+
+    expect([selectedRows(), changes]).toEqual([[], []])
+  })
+
+  it("an arrow without Shift moves focus and leaves the selection alone", async () => {
+    const changes = await mount("multiple", leaves({ b: { selected: true } }))
+
+    el("b").focus()
+    key("b", "ArrowDown")
+
+    expect([document.activeElement, selectedRows(), changes]).toEqual([el("c"), ["b"], []])
+  })
+
+  it("Ctrl or Cmd + A selects every row that is not disabled, hidden ones included", async () => {
+    const changes = await mount("multiple", folders({ guide: { disabled: true } }))
+
+    el("docs").focus()
+
+    const all = key("docs", "a", { ctrlKey: true })
+
+    expect(all.defaultPrevented).toBe(true)
+    expect(selectedRows()).toEqual(["docs", "intro", "src", "main", "notes"])
+    expect(changes).toEqual([{ values: ["docs", "intro", "src", "main", "notes"], count: 5 }])
+    expect(posted()).toEqual(["docs", "intro", "src", "main", "notes"])
+
+    click("intro")
+
+    expect(key("docs", "A", { metaKey: true }).defaultPrevented).toBe(true)
+    expect(selectedRows()).toEqual(["docs", "intro", "src", "main", "notes"])
+  })
+
+  it("selecting every row forgets the anchor and the run made from it", async () => {
+    await mount("multiple", leaves())
+
+    click("b")
+    click("d", { shiftKey: true })
+    key("d", "a", { ctrlKey: true })
+    click("a", { shiftKey: true })
+
+    // From the old anchor the run b to d would have been given up.
+    expect(selectedRows()).toEqual(["a", "b", "c", "d", "e"])
+  })
+
+  it("the letter alone, or with Alt, is a search and selects nothing", async () => {
+    await mount("multiple", leaves())
+
+    el("c").focus()
+    key("c", "a")
+
+    expect([document.activeElement, selectedRows()]).toEqual([el("a"), []])
+    expect(key("a", "a", { ctrlKey: true, altKey: true }).defaultPrevented).toBe(false)
+    expect(selectedRows()).toEqual([])
+  })
+
+  it("a disabled row cannot be toggled, and one rendered selected stays selected and posts nothing", async () => {
+    const changes = await mount("multiple", leaves({ b: { selected: true, disabled: true }, c: { disabled: true } }))
+
+    click("b-label")
+    click("c-label")
+    el("c").focus()
+
+    const space = key("c", " ")
+
+    key("c", "Enter")
+
+    expect([space.defaultPrevented, selectedRows(), changes]).toEqual([true, ["b"], []])
+
+    key("c", "a", { metaKey: true })
+
+    expect(selectedRows()).toEqual(["a", "b", "d", "e"])
+    expect(posted()).toEqual(["a", "d", "e"])
+    expect([el("b").getAttribute("aria-selected"), el("c").hasAttribute("aria-selected")]).toEqual(["true", false])
+    expect(changes.at(-1)).toEqual({ values: ["a", "b", "d", "e"], count: 4 })
+  })
+
+  it("a selected row is marked when the row showing above or below it is selected too", async () => {
+    await mount("multiple", folders({ docs: { selected: true }, src: { selected: true }, main: { selected: true } }))
+
+    // intro and guide show between docs and src: no run yet.
+    expect(marks()).toEqual({ docs: "", intro: "", guide: "", src: "", main: "", notes: "" })
+
+    click("notes")
+
+    expect(marks()).toEqual({ docs: "", intro: "", guide: "", src: "below", main: "", notes: "above" })
+
+    // Closing docs hides the two rows between it and src.
+    el("docs").focus()
+    key("docs", "ArrowLeft")
+
+    expect(marks()).toEqual({ docs: "below", intro: "", guide: "", src: "above below", main: "", notes: "above" })
+
+    // Opening src shows main, itself selected, between src and notes.
+    click("src-chevron")
+
+    expect(marks()).toEqual({ docs: "below", intro: "", guide: "", src: "above below", main: "above below", notes: "above" })
+
+    click("main")
+
+    expect(marks()).toEqual({ docs: "below", intro: "", guide: "", src: "above", main: "", notes: "" })
+  })
+
+  it("anything showing between two selected rows that is no row ends the run", async () => {
+    await mount("multiple", leaves({ a: { selected: true }, b: { selected: true }, c: { selected: true } }))
+
+    el("b").insertAdjacentHTML("afterend", `<div id="heading" data-slot="tree-section">More</div>`)
+    click("e")
+
+    expect(marks()).toEqual({ a: "below", b: "above", c: "", d: "", e: "" })
+
+    el("heading").hidden = true
+    click("e")
+
+    expect(marks()).toEqual({ a: "below", b: "above below", c: "above", d: "", e: "" })
+  })
+
+  it("after a morph the rows are read again from the boxes, once for the whole burst", async () => {
+    const changes = await mount("multiple", leaves({ a: { selected: true }, b: { selected: true } }))
+
+    click("c")
+
+    // A morph put back what the server rendered on the rows it kept.
+    for (const id of ["a", "b", "c"]) {
+      el(id).removeAttribute("data-selected-above")
+      el(id).removeAttribute("data-selected-below")
+    }
+    el("c").removeAttribute("data-selected")
+    el("c").setAttribute("aria-selected", "false")
+
+    let mutations = 0
+    const observer = new MutationObserver((records) => { mutations += records.length })
+    const queued = vi.spyOn(globalThis, "queueMicrotask")
+
+    observer.observe(el("tree"), { attributes: true, subtree: true })
+    for (const id of ["a", "b", "c", "tree"]) {
+      el(id).dispatchEvent(new CustomEvent("turbo:morph-element", { bubbles: true }))
+    }
+
+    expect([marks().b, queued.mock.calls.length]).toEqual(["", 1])
+    queued.mockRestore()
+
+    await nextFrame()
+    observer.disconnect()
+
+    expect(marks()).toEqual({ a: "below", b: "above below", c: "above", d: "", e: "" })
+    expect([el("c").getAttribute("aria-selected"), selectedRows()]).toEqual(["true", ["a", "b", "c"]])
+    // data-selected and aria-selected on c, two marks on b, one on a and on c.
+    expect(mutations).toBe(6)
+    expect(changes.length).toBe(1)
+
+    // The next morph is answered too.
+    el("b").removeAttribute("data-selected-above")
+    el("b").dispatchEvent(new CustomEvent("turbo:morph-element", { bubbles: true }))
+    await nextFrame()
+
+    expect(marks().b).toBe("above below")
+  })
+
+  it("the count is announced in a tree that takes several rows, in the server's words", async () => {
+    await mount("multiple", leaves())
+    el("tree").setAttribute(`data-${IDENTIFIER}-selected-label-value`, "%{count} chosen")
+
+    click("a")
+    click("c")
+
+    await vi.waitFor(() => expect(polite()).toContain("2 chosen"), { timeout: 2000 })
+  })
+
+  it("a tree that takes one row announces no count", async () => {
+    // The region speaks for a tree that takes several rows...
+    await mount("multiple", leaves())
+    click("a")
+    await vi.waitFor(() => expect(polite()).toContain("1 selected"), { timeout: 2000 })
+
+    // ...and stays as it was for one that takes one.
+    el("host").innerHTML = selectingTree("single", leaves())
+    await nextFrame()
+    el("tree").setAttribute(`data-${IDENTIFIER}-selected-label-value`, "%{count} picked")
+    click("b")
+
+    expect(selectedRows()).toEqual(["b"])
+    await new Promise((resolve) => setTimeout(resolve, 400))
+    expect(polite()).not.toContain("picked")
+  })
+
+  it("a change the host makes through a box is mirrored, sends the event and leaves focus where it was", async () => {
+    const changes = await mount("multiple", leaves())
+
+    el("a").focus()
+    application.getControllerForElementAndIdentifier(el("d-box"), CHECKED).check()
+
+    expect([selectedRows(), changes, document.activeElement]).toEqual([["d"], [{ values: ["d"], count: 1 }], el("a")])
+  })
+
+  it("only a row's own box selects: another checkbox in a row is left to itself", async () => {
+    const changes = await mount("multiple", leaves())
+
+    el("b").querySelector("[role='gridcell']").insertAdjacentHTML("beforeend", `
+      <button type="button" role="checkbox" id="star" aria-checked="false" data-unchecked data-component="checkbox"
+              data-slot="checkbox" data-controller="${CHECKED}" data-action="click->${CHECKED}#toggle"></button>`)
+    await nextFrame()
+
+    el("star").click()
+
+    expect([el("star").getAttribute("aria-checked"), selectedRows(), changes]).toEqual(["true", [], []])
+  })
+
+  it("a box whose controller has not connected keeps its state", async () => {
+    await mount("multiple", leaves())
+
+    el("c-box").removeAttribute("data-controller")
+    await nextFrame()
+
+    el("a").focus()
+    key("a", "a", { ctrlKey: true })
+
+    expect(selectedRows()).toEqual(["a", "b", "d", "e"])
+  })
+
+  it("a tree with no selection mode selects nothing and marks nothing", async () => {
+    const changes = await mount(null, folders({ docs: { selected: true }, intro: { selected: true } }))
+
+    expect(marks()).toEqual({ docs: "", intro: "", guide: "", src: "", main: "", notes: "" })
+
+    click("notes")
+    el("notes").focus()
+
+    const space = key("notes", " ")
+    const all = key("notes", "a", { ctrlKey: true })
+
+    key("notes", "Enter")
+    click("src")
+
+    expect([space.defaultPrevented, all.defaultPrevented, changes]).toEqual([false, false, []])
+    expect([selectedRows(), el("src").getAttribute("aria-expanded")]).toEqual([["docs", "intro"], "true"])
   })
 })

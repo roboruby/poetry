@@ -1,0 +1,19 @@
+<%# selection_mode: :single keeps one row: selecting another lets the first
+    go, and a press on the selected row lets it go too. The value posts
+    as plan, with no brackets, so selected: takes params[:plan] as it
+    comes. The empty hidden field before the tree posts when no row is
+    selected. %>
+<%= form_with(url: "#single-selection", method: :get, html: { class: "flex w-72 flex-col gap-3" }) do %>
+  <%= hidden_field_tag "plan", "", id: nil %>
+  <div class="h-40 overflow-auto">
+    <%= poetry_tree(label: "Plans", selection_mode: :single, selection_name: "plan",
+                    selected: params.fetch(:plan, "team")) do |tree| %>
+      <% tree.with_item(text: "Personal", value: "personal") %>
+      <% tree.with_item(text: "Business", value: "business", expanded: true) do |business| %>
+        <% business.with_item(text: "Team", value: "team") %>
+        <% business.with_item(text: "Enterprise", value: "enterprise") %>
+      <% end %>
+    <% end %>
+  </div>
+  <%= poetry_button(type: :submit, variant: :outline, size: :sm, class: "self-start") { "Choose" } %>
+<% end %>

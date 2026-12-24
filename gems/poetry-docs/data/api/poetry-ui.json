@@ -27916,11 +27916,15 @@
       "path": "Poetry::Ui::Testing::Tree",
       "type": "class",
       "superclass": "Poetry::Ui::Testing::Tester",
-      "docstring": "The Tree interaction contract: the tree is one Tab stop, Up and\nDown move between the rows that are showing, Right opens a closed\nparent and Left closes an open one, a press on a row's toggle does\neither, and aria-expanded on the row is the state. A row is named\nby its value or by its visible label.",
+      "docstring": "The Tree interaction contract: the tree is one Tab stop, Up and\nDown move between the rows that are showing, Right opens a closed\nparent and Left closes an open one, a press on a row's toggle does\neither, and aria-expanded on the row is the state. A row is named\nby its value or by its visible label.\n\nA tree with a selection mode holds a checkbox in every row\n(Poetry's Checkbox, its native input the form value). A press on\nthe box, or Space on the row, selects the row or lets it go; a\nShift press selects the rows between; and aria-selected on a row\nis the state. A selected row is read by its value, which is what\nit posts.",
       "examples": [
         {
           "title": "Opening a folder from the keyboard",
           "text": "files = poetry_tree(\"#files\")\nfiles.expand(\"src\", via: :keyboard)\nassert_includes files.rows, \"main.rb\""
+        },
+        {
+          "title": "Selecting a run of files",
+          "text": "files = poetry_tree(\"#files\")\nfiles.select_range(\"report\", \"contract\")\nassert_equal %w[report budget contract], files.selected"
         }
       ],
       "file": "lib/poetry/ui/testing/tree.rb",
@@ -27956,7 +27960,39 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/testing/tree.rb",
-          "line": 73
+          "line": 85
+        },
+        {
+          "name": "deselect",
+          "scope": "instance",
+          "group": null,
+          "signature": "deselect(*rows, via: :mouse)",
+          "docstring": "Deselects rows (a row not selected is left alone).",
+          "params": [
+            {
+              "name": "rows",
+              "types": [
+                "Array<String, Symbol>"
+              ],
+              "text": "the rows' values or labels"
+            },
+            {
+              "name": "via",
+              "types": [
+                "Symbol"
+              ],
+              "text": ":mouse or :keyboard"
+            }
+          ],
+          "return": {
+            "types": [
+              "Tree"
+            ],
+            "text": "self"
+          },
+          "examples": [],
+          "file": "lib/poetry/ui/testing/tree.rb",
+          "line": 122
         },
         {
           "name": "expand",
@@ -27989,7 +28025,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/testing/tree.rb",
-          "line": 62
+          "line": 74
         },
         {
           "name": "expanded?",
@@ -28015,7 +28051,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/testing/tree.rb",
-          "line": 44
+          "line": 56
         },
         {
           "name": "level",
@@ -28041,7 +28077,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/testing/tree.rb",
-          "line": 52
+          "line": 64
         },
         {
           "name": "parent?",
@@ -28067,7 +28103,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/testing/tree.rb",
-          "line": 36
+          "line": 48
         },
         {
           "name": "rows",
@@ -28084,7 +28120,116 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/testing/tree.rb",
-          "line": 20
+          "line": 32
+        },
+        {
+          "name": "select",
+          "scope": "instance",
+          "group": null,
+          "signature": "select(*rows, via: :mouse)",
+          "docstring": "Selects rows (a row already selected is left alone). via: :mouse\npresses each row's checkbox; :keyboard focuses the row and\npresses Space.",
+          "params": [
+            {
+              "name": "rows",
+              "types": [
+                "Array<String, Symbol>"
+              ],
+              "text": "the rows' values or labels"
+            },
+            {
+              "name": "via",
+              "types": [
+                "Symbol"
+              ],
+              "text": ":mouse or :keyboard"
+            }
+          ],
+          "return": {
+            "types": [
+              "Tree"
+            ],
+            "text": "self"
+          },
+          "examples": [],
+          "file": "lib/poetry/ui/testing/tree.rb",
+          "line": 112
+        },
+        {
+          "name": "select_range",
+          "scope": "instance",
+          "group": null,
+          "signature": "select_range(from, to)",
+          "docstring": "Selects every showing row from one to another the way a person\ndoes: a press on the first, then a Shift press on the last. The\ntree has to take several rows (selection_mode: :multiple).",
+          "params": [
+            {
+              "name": "from",
+              "types": [
+                "String",
+                "Symbol"
+              ],
+              "text": "the row pressed first"
+            },
+            {
+              "name": "to",
+              "types": [
+                "String",
+                "Symbol"
+              ],
+              "text": "the row pressed with Shift held"
+            }
+          ],
+          "return": {
+            "types": [
+              "Tree"
+            ],
+            "text": "self"
+          },
+          "examples": [],
+          "file": "lib/poetry/ui/testing/tree.rb",
+          "line": 134
+        },
+        {
+          "name": "selected",
+          "scope": "instance",
+          "group": null,
+          "signature": "selected",
+          "docstring": "The values of the selected rows, top to bottom, the rows a closed\nparent hides among them.",
+          "params": [],
+          "return": {
+            "types": [
+              "Array<String>"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/ui/testing/tree.rb",
+          "line": 93
+        },
+        {
+          "name": "selected?",
+          "scope": "instance",
+          "group": null,
+          "signature": "selected?(row)",
+          "docstring": "Whether a row is selected.",
+          "params": [
+            {
+              "name": "row",
+              "types": [
+                "String",
+                "Symbol"
+              ],
+              "text": "the row's value or label"
+            }
+          ],
+          "return": {
+            "types": [
+              "Boolean"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/ui/testing/tree.rb",
+          "line": 101
         },
         {
           "name": "showing?",
@@ -28110,7 +28255,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/testing/tree.rb",
-          "line": 28
+          "line": 40
         }
       ],
       "constants": []
@@ -30162,11 +30307,15 @@
       "path": "Poetry::Ui::Tree::Component",
       "type": "class",
       "superclass": "Poetry::Core::Component",
-      "docstring": "A hierarchical expandable list - file navigators, nested\ncategories, org structures. The DOM is a flat list of sibling\nrows; hierarchy lives entirely in server-computed\naria-level/posinset/setsize, so no nested markup is needed and\nthe whole tree server-renders. Rows under a collapsed ancestor\nrender hidden. Arrow keys move over visible rows,\nArrowLeft/Right collapse and expand (ArrowLeft on a leaf walks to\nthe parent), Enter follows a link row's link and toggles any other\nparent, a press toggles, and typing jumps to a matching row.\n\nItems build through a nested builder (see with_item). Expansion\nstate lives in the DOM - persist it by listening for\npoetry:tree:toggle and re-rendering with expanded: from your\nstore. href: items navigate, and current: true marks the page\nbeing shown: its label says aria-current=\"page\", every row above\nit carries data-current-ancestor (a collapsed one hides it), and\nTab lands on it, or on the collapsed row that holds it. A Tree\noffers no selection modes.\n\n**Anatomy** (`data-slot` parts):\n\n- `tree` - The treegrid container (role=treegrid, the accessible name) - roving focus, expansion keys, and typeahead ride here; rows are FLAT siblings\n- `tree-item` - One row (role=row > gridcell) - hierarchy in aria-level/posinset/setsize, indentation via --poetry-tree-level; rows under a collapsed ancestor render hidden\n- `tree-item-toggle` - The chevron (parents only): tabindex -1, never steals focus, named by its aria-label (flips Expand/Collapse) and the row's label - \"Collapse Documents\"\n- `tree-item-label` - The row's text - a link when href: is given; it names the row (aria-labelledby) and, after its word, the row's toggle; the current row's carries aria-current=\"page\"",
+      "docstring": "A hierarchical expandable list - file navigators, nested\ncategories, org structures. The DOM is a flat list of sibling\nrows; hierarchy lives entirely in server-computed\naria-level/posinset/setsize, so no nested markup is needed and\nthe whole tree server-renders. Rows under a collapsed ancestor\nrender hidden. Arrow keys move over visible rows,\nArrowLeft/Right collapse and expand (ArrowLeft on a leaf walks to\nthe parent), Enter follows a link row's link and toggles any other\nparent, a press toggles, and typing jumps to a matching row.\n\nItems build through a nested builder (see with_item). Expansion\nstate lives in the DOM - persist it by listening for\npoetry:tree:toggle and re-rendering with expanded: from your\nstore. href: items navigate, and current: true marks the page\nbeing shown: its label says aria-current=\"page\", every row above\nit carries data-current-ancestor (a collapsed one hides it), and\nTab lands on it, or on the collapsed row that holds it.\n\nselection_mode: :single or :multiple lets a person select rows.\nEvery row then holds a Checkbox whose native input posts the row's\nvalue under selection_name: (selection_name[] in :multiple), so the\nselection is a form value: nothing selected posts nothing, and\nselected: takes the posted list straight back. A press on a row,\nSpace, or Enter on a row that is no link, selects it or lets it go,\nand no longer opens or closes a parent: the chevron and the arrow\nkeys do that. In :multiple, Shift with a press or with Up or Down\nselects a run of rows, and Ctrl or Cmd with A every row that is not\ndisabled. A disabled row cannot be selected or let go; rendered\nselected it shows selected and posts nothing. Each change sends\npoetry:tree:selection-change with the selected values and their\ncount. Every item of a selecting tree needs a value: of its own.\n\n**Anatomy** (`data-slot` parts):\n\n- `tree` - The treegrid container (role=treegrid, the accessible name) - roving focus, expansion keys, and typeahead ride here; rows are FLAT siblings\n- `tree-item` - One row (role=row > gridcell) - hierarchy in aria-level/posinset/setsize, indentation via --poetry-tree-level; rows under a collapsed ancestor render hidden\n- `tree-item-checkbox` - A row's selection box (selecting trees only): Poetry's Checkbox wearing this slot, first in the row, tabindex -1 (the tree is one tab stop; Space on the row presses it), named by its word and the row's label - \"Select Documents\"\n- `checkbox-input` - A selection box's native input, beside its button in the row: the form value (selection_name, the row's value) and the store of the selection\n- `tree-item-toggle` - The chevron (parents only): tabindex -1, never steals focus, named by its aria-label (flips Expand/Collapse) and the row's label - \"Collapse Documents\"\n- `tree-item-label` - The row's text - a link when href: is given; it names the row (aria-labelledby) and, after its word, the row's toggle and its selection box; the current row's carries aria-current=\"page\"",
       "examples": [
         {
           "title": "",
           "text": "<%= poetry_tree(label: \"Files\") do |tree| %>\n  <% tree.with_item(text: \"docs\", value: \"docs\", expanded: true) do |docs| %>\n    <% docs.with_item(text: \"intro.md\", value: \"intro\", href: \"/docs/intro\") %>\n  <% end %>\n<% end %>"
+        },
+        {
+          "title": "Rows a form posts, and the posted list put back",
+          "text": "<%= poetry_tree(label: \"Files\", selection_mode: :multiple, selection_name: \"file_ids\",\n                selected: params[:file_ids]) do |tree| %>\n  <% tree.with_item(text: \"Budget\", value: \"budget\") %>\n  <% tree.with_item(text: \"Notes\", value: \"notes\") %>\n<% end %>"
         }
       ],
       "file": "app/components/poetry/ui/tree/component.rb",
@@ -30186,7 +30335,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/tree/component.rb",
-          "line": 67
+          "line": 109
         },
         {
           "name": "root_attributes",
@@ -30198,14 +30347,65 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/ui/tree/component.rb",
-          "line": 141
+          "line": 245
+        },
+        {
+          "name": "selected",
+          "scope": "instance",
+          "group": "Options",
+          "signature": "",
+          "docstring": "The values of the rows rendered selected - the posted list goes straight back (selected: params[:file_ids]). A value no row carries is ignored; in :single the first value that names a row wins. ArgumentError with selection_mode: :none.\n\nConstructor option `selected:`.",
+          "params": [],
+          "return": {
+            "types": [
+              "Array"
+            ],
+            "text": "defaults to `-> { [] }`"
+          },
+          "examples": [],
+          "file": "app/components/poetry/ui/tree/component.rb",
+          "line": 120
+        },
+        {
+          "name": "selection_mode",
+          "scope": "instance",
+          "group": "Options",
+          "signature": "",
+          "docstring": "Whether rows can be selected: :none, :single (one row at a time) or :multiple. A selecting tree renders a Checkbox in every row, a press on a row selects it, and only the chevron and the arrow keys open and close. Every item then needs a value: of its own.\n\nConstructor option `selection_mode:`.",
+          "params": [],
+          "return": {
+            "types": [
+              "Symbol"
+            ],
+            "text": "one of: `none, single, multiple`; defaults to `:none`"
+          },
+          "examples": [],
+          "file": "app/components/poetry/ui/tree/component.rb",
+          "line": 110
+        },
+        {
+          "name": "selection_name",
+          "scope": "instance",
+          "group": "Options",
+          "signature": "",
+          "docstring": "The field the selected rows' values post under: selection_name in :single, selection_name[] in :multiple. Nothing selected posts nothing (add a hidden field of your own to tell none from not sent), and a disabled row never posts.\n\nConstructor option `selection_name:`.",
+          "params": [],
+          "return": {
+            "types": [
+              "String"
+            ],
+            "text": "defaults to `\"selected\"`"
+          },
+          "examples": [],
+          "file": "app/components/poetry/ui/tree/component.rb",
+          "line": 115
         },
         {
           "name": "with_item",
           "scope": "instance",
           "group": null,
           "signature": "with_item(**, &block)",
-          "docstring": "Declares one row. Nest children by calling with_item again on the\nyielded builder. Keywords: text: (the row's label, required), value:\n(the toggle event's identity, defaults to text:), expanded: (render\nthe subtree open), disabled:, href: (the label renders as a link),\ncurrent: (the page being shown - aria-current=\"page\" on its label).",
+          "docstring": "Declares one row. Nest children by calling with_item again on the\nyielded builder. Keywords: text: (the row's label, required), value:\n(the toggle event's identity, defaults to text:; in a selecting tree\nit is what the row posts, and every item gives its own), expanded:\n(render the subtree open), disabled:, href: (the label renders as a\nlink), current: (the page being shown - aria-current=\"page\" on its\nlabel).",
           "params": [],
           "return": null,
           "examples": [
@@ -30215,7 +30415,7 @@
             }
           ],
           "file": "app/components/poetry/ui/tree/component.rb",
-          "line": 123
+          "line": 210
         }
       ],
       "constants": [
@@ -30223,6 +30423,11 @@
           "name": "AGENT_RULES",
           "value": "[\n  \"Hierarchical expandable lists are a Tree - never hand-rolled nested <ul>s with \" \\\n  \"click handlers; the treegrid semantics, expansion keys, and focus rules ride the \" \\\n  \"controller.\",\n  \"labe",
           "docstring": "Projected into the registry, llms.txt, and the agent surface."
+        },
+        {
+          "name": "SELECTION_MODES",
+          "value": "%i[none single multiple].freeze",
+          "docstring": "What selection_mode: takes."
         }
       ]
     },
@@ -30244,7 +30449,7 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/ui/tree/component.rb",
-          "line": 248
+          "line": 384
         }
       ],
       "constants": []

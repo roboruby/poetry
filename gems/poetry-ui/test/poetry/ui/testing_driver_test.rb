@@ -251,6 +251,85 @@ module Poetry
         assert_equal "the rows from 1 to 3 were not all selected", error.message
       end
 
+      # --- a tree that selects ---
+
+      # A row of the stand-in tree: it shows, and answers for its own box.
+      class Row < ScrollingItem
+        def visible? = true
+      end
+
+      # The stand-in tree: each row selected by itself, and Space selects
+      # the row with focus. A stuck row takes no press.
+      class Rows < Group
+        def initialize(*values, stuck: nil, **)
+          @stuck = stuck
+          super(*values, single: false, items: Row, **)
+        end
+
+        def press(pressed) = (super unless pressed.value == @stuck)
+
+        def key(key) = (press(focused) if key == :space)
+      end
+
+      test "a tree's range holds Shift through its second press, on the mouse and on the node" do
+        @group = Rows.new("1", "2", "3")
+        mouse = Mouse.new(group)
+        tree = poetry_tree(group, session: armed(mouse: mouse))
+
+        assert_same tree, tree.select_range(1, "3")
+        assert_equal [{ x: 5.0, y: 3.5 }, { x: 25.0, y: 3.5, modifiers: 8 }], mouse.clicks
+        assert_equal %w[1 3], tree.selected
+        @group = Rows.new("1", "2", "3")
+        poetry_tree(group, session: Session.new(group, Bare.new)).select_range(1, 3)
+
+        assert_equal [[[]], [], [[:shift]]], group.items.map(&:clicks)
+      end
+
+      test "a tree's range starts from a row that is not selected, and one that does not take says which rows" do
+        @group = Rows.new("1", "2", "3", checked: "1")
+        poetry_tree(group, session: Session.new(group, Bare.new)).select_range(1, 3)
+
+        assert_equal [[[], []], [], [[:shift]]], group.items.map(&:clicks)
+        assert_equal [true, true], [item("1").checked, item("3").checked]
+        @group = Rows.new("1", "2", "3", deaf_to_shift: true)
+        error = Capybara.using_wait_time(0.1) do
+          assert_raises(Capybara::ExpectationNotMet) do
+            poetry_tree(group, session: Session.new(group, Bare.new)).select_range(1, 3)
+          end
+        end
+
+        assert_equal 'the rows from "1" to "3" were not all selected', error.message
+        assert_equal [true, nil], [item("1").checked, item("3").checked]
+      end
+
+      test "a tree's range that took its last row and not its first is not taken for one that held" do
+        @group = Rows.new("1", "2", "3", stuck: "1")
+        error = Capybara.using_wait_time(0.1) do
+          assert_raises(Capybara::ExpectationNotMet) do
+            poetry_tree(group, session: Session.new(group, Bare.new)).select_range("1", "3")
+          end
+        end
+
+        assert_equal 'the rows from "1" to "3" were not all selected', error.message
+        assert_equal [nil, true], [item("1").checked, item("3").checked]
+      end
+
+      test "a tree selects by keyboard with Space on the row it gave focus, and by mouse with a press on its box" do
+        @group = Rows.new("1", "2", "3", checked: "2")
+        keyboard = Keyboard.new(group)
+        session = armed(keyboard: keyboard)
+        tree = poetry_tree(group, session: session)
+
+        assert_same tree, tree.select("3", "2", via: :keyboard).deselect("2", via: :keyboard)
+        assert_equal [%i[space space], %w[3 2], %w[3]], [keyboard.typed, session.focused.map(&:value), tree.selected]
+        assert_empty group.items.flat_map(&:clicks)
+
+        tree.deselect("3").select("1")
+
+        assert_equal [[[]], [], [[]]], group.items.map(&:clicks)
+        assert_equal %w[1], tree.selected
+      end
+
       # --- tabs, by keyboard ---
 
       def tabs(list, keyboard) = poetry_tabs(list, session: Session.new(list, Driver.new(Armed.new(nil, keyboard))))

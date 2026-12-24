@@ -7194,6 +7194,18 @@
     "path": "/components/tree#current-page"
   },
   {
+    "title": "Selection",
+    "page": "Tree",
+    "section": "components",
+    "path": "/components/tree#selection"
+  },
+  {
+    "title": "Single selection",
+    "page": "Tree",
+    "section": "components",
+    "path": "/components/tree#single-selection"
+  },
+  {
     "title": "With links",
     "page": "Tree",
     "section": "components",

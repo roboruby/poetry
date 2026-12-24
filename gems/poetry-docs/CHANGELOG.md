@@ -4,6 +4,7 @@
 
 ### Added
 
+- The Tree's page has two selection examples, each a form that submits as a GET: the selected values land in the URL and come straight back through `selected:`. The Testing guide's table lists the tester's selection methods, and the Accessibility guide says how a selecting tree's rows and boxes are named and reached.
 - The Reorderable List's page shows a system test through its tester and the `poetry check` warning for a list reordered only by dragging, and the Testing guide's table lists the tester.
 - The Reorderable List's page, with two lists that move rows on a demo endpoint that stores nothing (each row's address carries the order, and a move is answered with a Turbo Stream that replaces the list, or with a redirect back for a form sent with no JavaScript). It sets out what a move sends, what the server answers, the server half as a recipe for the positioning gem (the migration, the models, the controller, the view and the layout's morph), a page of a longer list, and the list with no JavaScript. Searching "sortable list" finds it. The "Where state lives" guide says an order is durable state too.
 - Inbox Link's page, at `/components/inbox-link`: the link inside a check-your-email card and in a notice, where it goes with Rails' authentication generator and with Devise's `:confirmable`, the providers it names, and the mail-server lookup for company addresses. Searching for "sniper link" finds it.

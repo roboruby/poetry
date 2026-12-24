@@ -314,7 +314,13 @@
           and their position in the set; arrows navigate and expand; every
           row is named by its label, and a parent's toggle by its action
           and the node ("Expand Photos"). Enter on a row whose label is a
-          link follows the link. Toolbars are one tab stop with arrows
+          link follows the link. A tree that selects says
+          <code>aria-selected</code> on every row that can be selected
+          (and <code>aria-multiselectable</code> when it takes several),
+          and holds a checkbox in each row, named by its action and the
+          node ("Select Photos"). The boxes take no Tab, as the tree is
+          one stop: Space on a row selects it, and a screen reader's
+          browse mode still finds each box. Toolbars are one tab stop with arrows
           inside, and their separators are announced between the groups
           they divide. In any group that moves focus with the arrows,
           Ctrl, Alt or Meta with an arrow is left to the screen reader and

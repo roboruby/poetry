@@ -75,6 +75,54 @@ module Poetry
           end
         end
 
+        # selection_mode: :multiple puts a Checkbox in every row. A press on
+        # a row selects it, Shift with a press or an arrow selects a run,
+        # and the values post as file_ids[]. Two selected rows that show
+        # one above the other join their corners; a row a closed parent
+        # hides stays selected; a disabled row cannot be selected or let
+        # go, and one rendered selected posts nothing.
+        def selection
+          render_component(label: "Files", selection_mode: :multiple, selection_name: "file_ids",
+                           selected: %w[report budget archive-2024 notes template]) do |tree|
+            tree.with_item(text: "Documents", value: "documents", expanded: true) do |documents|
+              documents.with_item(text: "Weekly Report", value: "report")
+              documents.with_item(text: "Budget", value: "budget")
+              documents.with_item(text: "Contract", value: "contract")
+            end
+            tree.with_item(text: "Archive", value: "archive") do |archive|
+              archive.with_item(text: "2024", value: "archive-2024")
+            end
+            tree.with_item(text: "Notes.txt", value: "notes")
+            tree.with_item(text: "Shared", value: "shared", disabled: true)
+            tree.with_item(text: "Template.docx", value: "template", disabled: true)
+          end
+        end
+
+        # selection_mode: :single keeps one row: selecting another lets the
+        # first go, and the value posts as plan.
+        def single_selection
+          render_component(label: "Plans", selection_mode: :single, selection_name: "plan",
+                           selected: "team") do |tree|
+            tree.with_item(text: "Personal", value: "personal")
+            tree.with_item(text: "Business", value: "business", expanded: true) do |business|
+              business.with_item(text: "Team", value: "team")
+              business.with_item(text: "Enterprise", value: "enterprise")
+            end
+          end
+        end
+
+        # Link rows in a selecting tree: the link's text follows the link,
+        # as Enter does, and the rest of the row selects, as Space does.
+        def selection_with_links
+          render_component(label: "Pages", selection_mode: :multiple, selection_name: "page_ids",
+                           selected: %w[install]) do |tree|
+            tree.with_item(text: "Getting started", value: "start", expanded: true) do |start|
+              start.with_item(text: "Install", value: "install", href: "#install")
+              start.with_item(text: "Theming", value: "theming", href: "#theming")
+            end
+          end
+        end
+
         def empty
           render_component(label: "Files")
         end

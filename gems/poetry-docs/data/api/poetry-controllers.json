@@ -11127,7 +11127,7 @@
       "path": "poetry--core--tree",
       "type": "controller",
       "superclass": null,
-      "docstring": "The Tree engine (the flat-treegrid contract): the\nserver renders a FLAT list of role=row siblings - hierarchy lives\nentirely in aria-level/posinset/setsize (static per render) - so this\ncontroller owns only what HTML cannot: roving focus over VISIBLE rows,\nthe four-branch ArrowLeft/Right expansion logic (including\nfocus-to-parent), Enter-toggles-expandable (the no-action default),\ntypeahead, and subtree show/hide that preserves nested collapsed state\n(a row is visible iff every ancestor is expanded).\n\nExpansion state IS the DOM (aria-expanded + hidden); the host persists\nit by listening for poetry:tree:toggle. Selection modes are deferred\n(the TagGroup reasoning).\n\n**Events**: `poetry:tree:toggle`",
+      "docstring": "The Tree engine (the flat-treegrid contract): the\nserver renders a FLAT list of role=row siblings - hierarchy lives\nentirely in aria-level/posinset/setsize (static per render) - so this\ncontroller owns only what HTML cannot: roving focus over VISIBLE rows,\nthe four-branch ArrowLeft/Right expansion logic (including\nfocus-to-parent), Enter-toggles-expandable (the no-action default),\ntypeahead, and subtree show/hide that preserves nested collapsed state\n(a row is visible iff every ancestor is expanded).\n\nExpansion state IS the DOM (aria-expanded + hidden); the host persists\nit by listening for poetry:tree:toggle.\n\nA tree whose root says data-selection-mode (single or multiple) also\nselects. Each row then holds a Poetry Checkbox, a button[role=checkbox]\nrun by its own checked controller, whose native input is the form\nvalue and the store. This controller adds what a lone box cannot: a\npress on a row, Space, or Enter on a row that is no link, presses the\nrow's box; one row at a time in single mode; in multiple mode Shift\nwith a press or an arrow selects a run of showing rows from the\nanchor (the row last toggled), giving up the run the last Shift\ngesture reached from it, and Ctrl or Cmd with A selects every row\nthat is not disabled. Each box is mirrored onto its row\n(aria-selected, data-selected), a selected row that shows directly\nabove or below another is marked (data-selected-below,\ndata-selected-above), the count is announced in multiple mode and\npoetry:tree:selection-change carries the selected values. In a\nselecting tree a press on a row no longer opens or closes it: the\nchevron and the arrow keys do. Every state it writes goes through the\nbox's checked controller, so the form hears a native change, and the\nechoes of its own writes are muted while it applies them.\n\n**Values**:\n- `selectedLabel` (String, default: \"%{count} selected\"): The selection announcement of a tree that takes several rows, with %{count} replaced by the number of selected rows.\n\n**Events**: `poetry:tree:selection-change`, `poetry:tree:toggle`",
       "examples": [],
       "file": "app/javascript/poetry/core/tree_controller.js",
       "methods": [
@@ -11141,7 +11141,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/tree_controller.js",
-          "line": 34
+          "line": 71
         },
         {
           "name": "disconnect",
@@ -11153,14 +11153,14 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/tree_controller.js",
-          "line": 41
+          "line": 78
         },
         {
           "name": "keydown",
           "scope": "instance",
           "group": null,
           "signature": "keydown(event)",
-          "docstring": "The treegrid container's keydown action (row-origin keys only):\narrows rove the visible rows, the direction-aware expand/collapse\npair runs the four-branch logic (collapse on a leaf focuses the\nparent), Home/End jump the edges, Enter follows a link row's link\nand toggles any other expandable, and printable keys run typeahead.",
+          "docstring": "The treegrid container's keydown action (row-origin keys only):\narrows rove the visible rows, the direction-aware expand/collapse\npair runs the four-branch logic (collapse on a leaf focuses the\nparent), Home/End jump the edges, Enter follows a link row's link\nand toggles any other expandable, and printable keys run typeahead.\nIn a selecting tree Space and Enter (on a row that is no link) press\nthe row's box, and in multiple mode Shift with Up or Down extends\nthe selection to the row moved onto and Ctrl or Cmd with A selects\nevery row that is not disabled.",
           "params": [
             {
               "name": "event",
@@ -11173,14 +11173,14 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/tree_controller.js",
-          "line": 54
+          "line": 95
         },
         {
           "name": "press",
           "scope": "instance",
           "group": null,
           "signature": "press(event)",
-          "docstring": "Each row's click action: toggles when expandable (the default press\nbehavior with no action/link/selection); clicks on inner controls\n(links, the chevron) stay their own.",
+          "docstring": "Each row's click action: toggles when expandable (the default press\nbehavior with no action/link/selection); clicks on inner controls\n(links, the chevron) stay their own. In a selecting tree the press\nselects instead, Shift ranges included, and opens or closes nothing.",
           "params": [
             {
               "name": "event",
@@ -11193,7 +11193,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/tree_controller.js",
-          "line": 84
+          "line": 126
         },
         {
           "name": "toggle",
@@ -11213,7 +11213,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/tree_controller.js",
-          "line": 101
+          "line": 148
         },
         {
           "name": "pressStart",
@@ -11233,7 +11233,59 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/tree_controller.js",
-          "line": 117
+          "line": 164
+        },
+        {
+          "name": "selectStart",
+          "scope": "instance",
+          "group": null,
+          "signature": "selectStart(event)",
+          "docstring": "A row box's pointerdown action: the press never takes focus off the\ntree (the row takes it, as it does for a press anywhere else on it),\nand whether Shift was held is remembered for the change the click\nmakes, which carries no modifiers.",
+          "params": [
+            {
+              "name": "event",
+              "types": [
+                "PointerEvent"
+              ],
+              "text": ""
+            }
+          ],
+          "return": null,
+          "examples": [],
+          "file": "app/javascript/poetry/core/tree_controller.js",
+          "line": 176
+        },
+        {
+          "name": "selected",
+          "scope": "instance",
+          "group": null,
+          "signature": "selected(event)",
+          "docstring": "The root's poetry:checkbox:change action, answered only for a row's\nown box. A change made with Shift held, in multiple mode, selects the\nrun from the anchor to this row (this row alone when no anchor is\nshowing); any other change makes this row the anchor, and in single\nmode a row that became selected deselects the others.",
+          "params": [
+            {
+              "name": "event",
+              "types": [
+                "CustomEvent"
+              ],
+              "text": ""
+            }
+          ],
+          "return": null,
+          "examples": [],
+          "file": "app/javascript/poetry/core/tree_controller.js",
+          "line": 191
+        },
+        {
+          "name": "refresh",
+          "scope": "instance",
+          "group": null,
+          "signature": "refresh()",
+          "docstring": "The root's turbo:morph-element action in a selecting tree: a morph\nputs the server's attributes back on the rows it keeps, so the rows'\nselected marks are read again from the boxes once the morph has\npassed. The burst of events a morph sends is answered once.",
+          "params": [],
+          "return": null,
+          "examples": [],
+          "file": "app/javascript/poetry/core/tree_controller.js",
+          "line": 222
         }
       ],
       "constants": []

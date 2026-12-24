@@ -42,6 +42,9 @@ class PoetryTesterProofs
     tabs_walk_a_vertical_list_past_a_disabled_tab: "tabs walk a vertical list past a disabled tab",
     tree_opens_and_closes_a_parent: "tree opens a parent by keyboard and closes it by its toggle, showing and " \
                                     "hiding the rows under it",
+    tree_selects_rows: "tree selects a row by keyboard and by its checkbox, a Shift range of showing rows, and " \
+                       "refuses a disabled row",
+    tree_keeps_one_row: "tree with a single selection lets the first row go when another is selected",
     accordion_opens_one_and_closes_the_other: "accordion opens an item by keyboard and closes the one that was " \
                                               "open; a single one keeps its open item open",
     accordion_holds_several_open: "accordion on multiple holds several items open and closes one by pointer",
@@ -712,6 +715,68 @@ class PoetryTesterProofs
       e.message.include?("no rows under it")
     end
     raise "a row with nothing under it was opened" unless leaf
+  end
+
+  # A tree that takes several rows: the server's selection is read, hidden
+  # row included; Space on a row and a press on its box select and let go
+  # without opening or closing a parent; a Shift range takes the showing
+  # rows between; a disabled row is refused.
+  def tree_selects_rows
+    visit("/previews/poetry/ui/tree/selection")
+    tree = Poetry::Ui::Testing::Tree.new(root_for("tree"), session: @session)
+
+    raise "born with #{tree.selected.inspect}" unless tree.selected == %w[report budget archive-2024 notes template]
+    raise "a hidden row does not read as selected" unless tree.selected?("2024") && !tree.showing?("2024")
+
+    count_input
+    chained(tree, tree.select("report", "Budget").deselect("contract"))
+    raise "rows already as asked were pressed: #{input_seen}" unless input_seen == [0, 0]
+
+    tree.select("documents", via: :keyboard)
+    raise "Space did not select: #{tree.selected.inspect}" unless tree.selected?("documents")
+    raise "selecting a parent closed it" unless tree.expanded?("documents")
+    raise "the row lost focus to its box" unless
+      @session.evaluate_script("document.activeElement.getAttribute('data-value')") == "documents"
+
+    tree.deselect("documents", "report", "budget", "notes")
+    raise "let go: #{tree.selected.inspect}" unless tree.selected == %w[archive-2024 template]
+    raise "a press on a box moved focus off its row" unless
+      @session.evaluate_script("document.activeElement.getAttribute('data-value')") == "notes"
+
+    chained(tree, tree.select_range("report", "notes"))
+    raise "the range: #{tree.selected.inspect}" unless
+      tree.selected == %w[report budget contract archive archive-2024 notes template]
+
+    tree.select_range("budget", "contract")
+    raise "a second range: #{tree.selected.inspect}" unless
+      tree.selected == %w[report budget contract archive archive-2024 notes template]
+
+    tree.collapse("documents").deselect("archive", via: :keyboard)
+    raise "a row let go under a closed parent: #{tree.selected.inspect}" unless
+      tree.selected == %w[report budget contract archive-2024 notes template]
+
+    locked = refusal(Capybara::ExpectationNotMet) { tree.select("shared") }
+    hidden = refusal(Capybara::ExpectationNotMet) { tree.deselect("report") }
+    raise "a disabled row: #{locked.inspect}" unless locked == 'the row "shared" is disabled'
+    raise "a hidden row: #{hidden.inspect}" unless hidden == 'the row "report" is not showing'
+  end
+
+  # A tree that takes one row: selecting another lets the first go, by the
+  # box and by the keyboard, and the selected row can be let go.
+  def tree_keeps_one_row
+    visit("/previews/poetry/ui/tree/single_selection")
+    tree = Poetry::Ui::Testing::Tree.new(root_for("tree"), session: @session)
+
+    raise "born with #{tree.selected.inspect}" unless tree.selected == %w[team]
+
+    tree.select("personal")
+    raise "by its box: #{tree.selected.inspect}" unless tree.selected == %w[personal]
+
+    tree.select("Enterprise", via: :keyboard)
+    raise "by keyboard: #{tree.selected.inspect}" unless tree.selected == %w[enterprise]
+
+    chained(tree, tree.deselect("enterprise"))
+    raise "let go: #{tree.selected.inspect}" unless tree.selected.empty?
   end
 
   # A single accordion: opening one closes the other, and the open one

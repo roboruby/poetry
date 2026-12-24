@@ -2535,9 +2535,15 @@
     }
   },
   "poetry--core--tree": {
-    "doc": "The Tree engine (the flat-treegrid contract): the server renders a FLAT list of role=row siblings - hierarchy lives entirely in aria-level/posinset/setsize (static per render) - so this controller owns only what HTML cannot: roving focus over VISIBLE rows, the four-branch ArrowLeft/Right expansion logic (including focus-to-parent), Enter-toggles-expandable (the no-action default), typeahead, and subtree show/hide that preserves nested collapsed state (a row is visible iff every ancestor is expanded).\n\nExpansion state IS the DOM (aria-expanded + hidden); the host persists it by listening for poetry:tree:toggle. Selection modes are deferred (the TagGroup reasoning).",
+    "doc": "The Tree engine (the flat-treegrid contract): the server renders a FLAT list of role=row siblings - hierarchy lives entirely in aria-level/posinset/setsize (static per render) - so this controller owns only what HTML cannot: roving focus over VISIBLE rows, the four-branch ArrowLeft/Right expansion logic (including focus-to-parent), Enter-toggles-expandable (the no-action default), typeahead, and subtree show/hide that preserves nested collapsed state (a row is visible iff every ancestor is expanded).\n\nExpansion state IS the DOM (aria-expanded + hidden); the host persists it by listening for poetry:tree:toggle.\n\nA tree whose root says data-selection-mode (single or multiple) also selects. Each row then holds a Poetry Checkbox, a button[role=checkbox] run by its own checked controller, whose native input is the form value and the store. This controller adds what a lone box cannot: a press on a row, Space, or Enter on a row that is no link, presses the row's box; one row at a time in single mode; in multiple mode Shift with a press or an arrow selects a run of showing rows from the anchor (the row last toggled), giving up the run the last Shift gesture reached from it, and Ctrl or Cmd with A selects every row that is not disabled. Each box is mirrored onto its row (aria-selected, data-selected), a selected row that shows directly above or below another is marked (data-selected-below, data-selected-above), the count is announced in multiple mode and poetry:tree:selection-change carries the selected values. In a selecting tree a press on a row no longer opens or closes it: the chevron and the arrow keys do. Every state it writes goes through the box's checked controller, so the form hears a native change, and the echoes of its own writes are muted while it applies them.",
     "targets": [],
-    "values": {},
+    "values": {
+      "selectedLabel": {
+        "type": "String",
+        "default": "%{count} selected",
+        "doc": "The selection announcement of a tree that takes several rows, with %{count} replaced by the number of selected rows."
+      }
+    },
     "classes": [],
     "methods": [
       "connect",
@@ -2545,17 +2551,24 @@
       "keydown",
       "press",
       "pressStart",
+      "refresh",
+      "selectStart",
+      "selected",
       "toggle"
     ],
     "events": [
+      "poetry:tree:selection-change",
       "poetry:tree:toggle"
     ],
     "method_docs": {
       "connect": "Applies ancestor-expansion visibility and settles the single tab stop.",
       "disconnect": "Tears the scope down: the typeahead buffer and its timer.",
-      "keydown": "The treegrid container's keydown action (row-origin keys only): arrows rove the visible rows, the direction-aware expand/collapse pair runs the four-branch logic (collapse on a leaf focuses the parent), Home/End jump the edges, Enter follows a link row's link and toggles any other expandable, and printable keys run typeahead.",
-      "press": "Each row's click action: toggles when expandable (the default press behavior with no action/link/selection); clicks on inner controls (links, the chevron) stay their own.",
+      "keydown": "The treegrid container's keydown action (row-origin keys only): arrows rove the visible rows, the direction-aware expand/collapse pair runs the four-branch logic (collapse on a leaf focuses the parent), Home/End jump the edges, Enter follows a link row's link and toggles any other expandable, and printable keys run typeahead. In a selecting tree Space and Enter (on a row that is no link) press the row's box, and in multiple mode Shift with Up or Down extends the selection to the row moved onto and Ctrl or Cmd with A selects every row that is not disabled.",
+      "press": "Each row's click action: toggles when expandable (the default press behavior with no action/link/selection); clicks on inner controls (links, the chevron) stay their own. In a selecting tree the press selects instead, Shift ranges included, and opens or closes nothing.",
       "pressStart": "The chevron's pointerdown action: never steal focus from the row.",
+      "refresh": "The root's turbo:morph-element action in a selecting tree: a morph puts the server's attributes back on the rows it keeps, so the rows' selected marks are read again from the boxes once the morph has passed. The burst of events a morph sends is answered once.",
+      "selectStart": "A row box's pointerdown action: the press never takes focus off the tree (the row takes it, as it does for a press anywhere else on it), and whether Shift was held is remembered for the change the click makes, which carries no modifiers.",
+      "selected": "The root's poetry:checkbox:change action, answered only for a row's own box. A change made with Shift held, in multiple mode, selects the run from the anchor to this row (this row alone when no anchor is showing); any other change makes this row the anchor, and in single mode a row that became selected deselects the others.",
       "toggle": "The chevron's click action (the chevron rides tabindex -1; its pointerdown is preventDefault'd via pressStart so focus never leaves the row): toggles, then refocuses the row."
     }
   }

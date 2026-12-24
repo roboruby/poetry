@@ -5,6 +5,11 @@
     <% rows.each_with_index do |row, index| %>
       <%= element_tag(:div, **row_attributes(row, index)) do %>
         <span role="gridcell" class="<%= css(:cell) %>">
+          <%# A selecting tree's box comes first: Poetry's Checkbox, its
+              native input the row's form value. %>
+          <% if selects? %>
+            <%= render Poetry::Ui::Checkbox::Component.new(**checkbox_options(row, index)) %>
+          <% end %>
           <% if row.expandable %>
             <%= element_tag(:button, **toggle_attributes(row, index)) do %>
               <%= render Poetry::Ui::Icon::Component.new(name: :"chevron-right") %>

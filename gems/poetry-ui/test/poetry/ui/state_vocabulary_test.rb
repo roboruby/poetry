@@ -42,6 +42,10 @@ module Poetry
                       "(poetry--core--date-field via setAttribute)",
         "selected" => "table row selection marker (poetry--core--table-selection via " \
                       "toggleAttribute; aria-selected is the canonical twin)",
+        "selected-above" => "tree row run marker: a selected row whose showing neighbour above is " \
+                            "selected too (server-rendered + poetry--core--tree via toggleAttribute)",
+        "selected-below" => "tree row run marker: a selected row whose showing neighbour below is " \
+                            "selected too (server-rendered + poetry--core--tree via toggleAttribute)",
         "expanded" => "tree row open marker (server-rendered + poetry--core--tree via " \
                       "toggleAttribute; aria-expanded is the canonical twin)",
         "invalid" => "server-rendered invalid marker on segment-field groups",

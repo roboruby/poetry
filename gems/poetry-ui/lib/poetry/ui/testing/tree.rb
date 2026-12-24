@@ -9,10 +9,22 @@ module Poetry
       # either, and aria-expanded on the row is the state. A row is named
       # by its value or by its visible label.
       #
+      # A tree with a selection mode holds a checkbox in every row
+      # (Poetry's Checkbox, its native input the form value). A press on
+      # the box, or Space on the row, selects the row or lets it go; a
+      # Shift press selects the rows between; and aria-selected on a row
+      # is the state. A selected row is read by its value, which is what
+      # it posts.
+      #
       # @example Opening a folder from the keyboard
       #   files = poetry_tree("#files")
       #   files.expand("src", via: :keyboard)
       #   assert_includes files.rows, "main.rb"
+      #
+      # @example Selecting a run of files
+      #   files = poetry_tree("#files")
+      #   files.select_range("report", "contract")
+      #   assert_equal %w[report budget contract], files.selected
       class Tree < Tester
         # The labels of the rows that are showing, top to bottom.
         #
@@ -74,6 +86,61 @@ module Poetry
           set(row, open: false, via: via)
         end
 
+        # The values of the selected rows, top to bottom, the rows a closed
+        # parent hides among them.
+        #
+        # @return [Array<String>]
+        def selected
+          every_row.select { |row| picked?(row) }.map { |row| row["data-value"] }
+        end
+
+        # Whether a row is selected.
+        #
+        # @param row [String, Symbol] the row's value or label
+        # @return [Boolean]
+        def selected?(row)
+          picked?(item(row))
+        end
+
+        # Selects rows (a row already selected is left alone). via: :mouse
+        # presses each row's checkbox; :keyboard focuses the row and
+        # presses Space.
+        #
+        # @param rows [Array<String, Symbol>] the rows' values or labels
+        # @param via [Symbol] :mouse or :keyboard
+        # @return [Tree] self
+        def select(*rows, via: :mouse)
+          rows.each { |row| toggle(row, via: via) unless selected?(row) }
+          settle(rows, true)
+        end
+
+        # Deselects rows (a row not selected is left alone).
+        #
+        # @param rows [Array<String, Symbol>] the rows' values or labels
+        # @param via [Symbol] :mouse or :keyboard
+        # @return [Tree] self
+        def deselect(*rows, via: :mouse)
+          rows.each { |row| toggle(row, via: via) if selected?(row) }
+          settle(rows, false)
+        end
+
+        # Selects every showing row from one to another the way a person
+        # does: a press on the first, then a Shift press on the last. The
+        # tree has to take several rows (selection_mode: :multiple).
+        #
+        # @param from [String, Symbol] the row pressed first
+        # @param to [String, Symbol] the row pressed with Shift held
+        # @return [Tree] self
+        def select_range(from, to)
+          deselect(from)
+          press(box(from))
+          press(box(to), shift: true)
+          wait_until("the rows from #{from.to_s.inspect} to #{to.to_s.inspect} were not all selected") do
+            selected?(from) && selected?(to)
+          end
+          self
+        end
+
         private
 
         # Every row, showing or not.
@@ -109,6 +176,41 @@ module Poetry
             press(target.find("[data-slot='tree-item-toggle']"))
           end
           wait_until("the row #{row.to_s.inspect} did not #{open ? "open" : "close"}") { expanded?(row) == open }
+          self
+        end
+
+        # Whether a row's node says it is selected.
+        def picked?(node)
+          node["aria-selected"] == "true"
+        end
+
+        # A row's selection checkbox, for a row that can be pressed: one
+        # that is showing, not disabled, in a tree that selects.
+        def box(row)
+          target = item(row)
+          name = row.to_s.inspect
+          raise Capybara::ExpectationNotMet, "the row #{name} is not showing" unless target.visible?
+          raise Capybara::ExpectationNotMet, "the row #{name} is disabled" if target["aria-disabled"] == "true"
+
+          target.first("[data-slot='tree-item-checkbox']", minimum: 0) ||
+            raise(Capybara::ExpectationNotMet, "the row #{name} has no checkbox - the tree has no selection mode")
+        end
+
+        # One press on a row's checkbox, or Space on the row.
+        def toggle(row, via:)
+          checkbox = box(row)
+          return press(checkbox) unless via == :keyboard
+
+          focus(item(row))
+          keys(:space)
+        end
+
+        # Waits for the rows to be as asked.
+        def settle(rows, wanted)
+          names = rows.map(&:to_s)
+          wait_until("the rows #{names.inspect} are not #{wanted ? "selected" : "deselected"}") do
+            rows.all? { |row| selected?(row) == wanted }
+          end
           self
         end
 

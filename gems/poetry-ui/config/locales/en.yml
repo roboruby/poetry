@@ -135,6 +135,8 @@ en:
       expand: "Expand"
       collapse: "Collapse"
       empty: "No items"
+      select: "Select"
+      selected_count: "%{count} selected"
     tag_group:
       remove: "Remove"
     date_field:

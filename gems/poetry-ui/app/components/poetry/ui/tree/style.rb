@@ -22,6 +22,19 @@ module Poetry
         # Added to each row above the current one: the heavier weight while
         # it is collapsed, so the way to a hidden current page reads.
         element :current_ancestor, "not-data-expanded:font-medium"
+        # Added to every row of a selecting tree, and to no other tree's:
+        # a selected row takes the accent, under the pointer too (the hover
+        # tint weighs the same and would win by its place in the build),
+        # and two selected rows that show one above the other square the
+        # corners between them (the two marks are written in brackets: as
+        # bare variants they would be read as data-selected with a value,
+        # and compile to nothing). Text is not selected by a Shift press.
+        element :selectable, "select-none data-selected:bg-accent data-selected:hover:bg-accent " \
+                             "data-[selected-above]:rounded-t-none data-[selected-below]:rounded-b-none"
+        # A row's selection box (Poetry's Checkbox): its enlarged press
+        # area is pulled in to the box, or it would lie over the chevron
+        # beside it. A press anywhere on the row selects as the box does.
+        element :checkbox, "after:inset-0"
         element :cell, "contents"
         element :toggle, "inline-flex size-4 shrink-0 items-center justify-center rounded-sm " \
                          "text-muted-foreground outline-none transition-transform " \

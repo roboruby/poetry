@@ -283,6 +283,275 @@ module Poetry
           assert_match(/\A\S+__item\z/, classes["theming"])
         end
 
+        # -- selection --------------------------------------------------------------------
+
+        # Folders a person selects from: an open one, a closed one that
+        # hides a row, a disabled row, and a value that is a number.
+        FOLDERS = lambda do |tree|
+          tree.with_item(text: "Documents", value: "documents", expanded: true) do |documents|
+            documents.with_item(text: "Report", value: "report")
+            documents.with_item(text: "Budget", value: "budget", href: "/budget")
+            documents.with_item(text: "Contract", value: "contract", disabled: true)
+          end
+          tree.with_item(text: "Archive", value: "archive") { |old| old.with_item(text: "Last year", value: 2024) }
+          tree.with_item(text: "Notes", value: "notes")
+        end
+
+        TREE = "poetry--core--tree"
+        WIRING = "keydown->#{TREE}#keydown click->#{TREE}#press".freeze
+
+        def test_a_tree_that_selects_nothing_carries_none_of_it
+          [{}, { selection_mode: :none }, { selection_mode: nil }, { selection_name: "file_ids" }].each do |given|
+            rendered = tree(**given)
+            root = rendered.at_css('[data-slot="tree"]')
+
+            assert_equal %w[class data-slot data-component data-controller data-action role aria-label],
+                         root.attribute_nodes.map(&:name), given.inspect
+            assert_equal WIRING, root["data-action"]
+            assert_empty rendered.css("[aria-selected], [data-selected], [data-selected-above], [data-selected-below]")
+            assert_empty rendered.css('[role="checkbox"], input, [data-slot="tree-item-checkbox"]')
+            assert_equal([%w[button span], %w[button span], %w[span span], %w[span a], %w[button span], %w[span span],
+                          %w[span span], %w[span a]],
+                         rows(rendered).map { |row| row.at_css('[role="gridcell"]').element_children.map(&:name) })
+            assert_equal [Style.css(:item)], rows(rendered).map { |row| row["class"] }.uniq
+          end
+        end
+
+        def test_the_selection_modes_are_none_single_and_multiple_and_any_other_is_refused
+          error = assert_raises(ArgumentError) { tree(selection_mode: :many) }
+
+          assert_equal %i[none single multiple], Component::SELECTION_MODES
+          assert_includes error.message, "selection_mode: :many is not one of :none, :single, :multiple"
+        end
+
+        def test_a_selecting_tree_says_its_mode_and_only_one_that_takes_several_says_so_to_assistive_technology
+          said = %w[single multiple].to_h do |mode|
+            root = folders(selection_mode: mode).at_css('[data-slot="tree"]')
+            [mode, root.to_h.values_at("data-selection-mode", "aria-multiselectable")]
+          end
+
+          assert_equal({ "single" => ["single", nil], "multiple" => %w[multiple true] }, said)
+        end
+
+        def test_a_selecting_tree_hears_its_boxes_and_a_morph_and_one_that_takes_several_carries_the_count_template
+          heard = "#{WIRING} poetry:checkbox:change->#{TREE}#selected turbo:morph-element->#{TREE}#refresh"
+          template = "%{count} selected" # rubocop:disable Style/FormatStringToken
+          wired = %i[single multiple].to_h do |mode|
+            root = folders(selection_mode: mode).at_css('[data-slot="tree"]')
+            [mode, root.to_h.values_at("data-action", "data-#{TREE}-selected-label-value")]
+          end
+
+          assert_equal({ single: [heard, nil], multiple: [heard, template] }, wired)
+          assert_equal template, I18n.t("poetry.tree.selected_count")
+        end
+
+        def test_every_row_that_can_be_selected_says_whether_it_is_and_a_disabled_row_only_when_it_is
+          said = lambda do |rendered|
+            rows(rendered).to_h { |row| [row["data-value"], [row["aria-selected"], row.key?("data-selected")]] }
+          end
+
+          assert_equal({ "documents" => ["false", false], "report" => ["true", true], "budget" => ["false", false],
+                         "contract" => [nil, false], "archive" => ["false", false], "2024" => ["true", true],
+                         "notes" => ["false", false] }, said.call(folders(selected: %w[report 2024])))
+          assert_equal [["true", true], "true", ""],
+                       [said.call(folders(selected: "contract"))["contract"],
+                        *folders(selected: "contract").at_css('[data-value="contract"]').to_h
+                                                      .values_at("aria-disabled", "data-selected")]
+        end
+
+        def test_selected_takes_the_posted_list_as_it_comes_and_ignores_what_names_no_row
+          picked = ->(given) { values(folders(selected: given).css("[data-selected]")) }
+
+          assert_equal [%w[report notes], %w[2024], %w[notes], [], [], %w[budget]],
+                       [picked.call(%w[notes report]), picked.call([2024]), picked.call(:notes), picked.call(nil),
+                        picked.call([]), picked.call(%w[gone budget gone])]
+        end
+
+        def test_a_tree_that_takes_one_row_selects_the_first_value_that_names_a_row
+          picked = ->(given) { values(folders(selection_mode: :single, selected: given).css("[data-selected]")) }
+
+          assert_equal [%w[notes], %w[budget], %w[report], []],
+                       [picked.call(%w[notes report]), picked.call(%w[gone budget notes]), picked.call("report"),
+                        picked.call(%w[gone])]
+        end
+
+        def test_a_selecting_row_adds_the_selectable_class_after_its_marks_and_only_there
+          selecting = tree(selection_mode: :multiple) do |files|
+            files.with_item(text: "a", value: "a", current: true, expanded: true) do |a|
+              a.with_item(text: "b", value: "b", current: true)
+            end
+            files.with_item(text: "c", value: "c")
+          end
+          marks = "#{Style.css(:current)} #{Style.css(:current_ancestor)} #{Style.css(:selectable)}"
+
+          assert_equal([Style.css(:item, class: marks),
+                        Style.css(:item, class: "#{Style.css(:current)} #{Style.css(:selectable)}"),
+                        Style.css(:item, class: Style.css(:selectable))], rows(selecting).map { |row| row["class"] })
+          refute_equal Style.css(:item), Style.css(:item, class: Style.css(:selectable))
+        end
+
+        # -- the runs ---------------------------------------------------------------------
+
+        SIDES = %w[above below].freeze
+
+        # Which side of each row the run it stands in continues on.
+        def runs(rendered)
+          rows(rendered).to_h do |row|
+            [row["data-value"], SIDES.select { |side| row.key?("data-selected-#{side}") }.join(" ")]
+          end
+        end
+
+        def test_two_selected_rows_that_show_one_above_the_other_are_marked_and_a_row_between_three_twice
+          marked = runs(folders(selected: %w[documents report budget notes]))
+
+          assert_equal({ "documents" => "below", "report" => "above below", "budget" => "above", "contract" => "",
+                         "archive" => "", "2024" => "", "notes" => "" }, marked)
+          assert_equal ["", ""], folders(selected: %w[documents report]).at_css('[data-value="report"]').to_h
+                                                                        .values_at("data-selected",
+                                                                                   "data-selected-above")
+        end
+
+        def test_a_run_crosses_the_rows_a_closed_parent_hides_and_a_hidden_row_stands_in_none
+          marked = runs(folders(selected: %w[archive 2024 notes]))
+
+          assert_equal(["below", "", "above"], marked.values_at("archive", "2024", "notes"))
+        end
+
+        def test_a_disabled_row_rendered_selected_joins_a_run_and_an_unselected_row_breaks_one
+          assert_equal(["below", "above", "", ""],
+                       runs(folders(selected: %w[budget contract notes])).values_at("budget", "contract", "archive",
+                                                                                    "notes"))
+        end
+
+        def test_a_tree_that_takes_one_row_marks_no_run
+          assert_equal [""], runs(folders(selection_mode: :single, selected: %w[report budget])).values.uniq
+        end
+
+        # -- the boxes --------------------------------------------------------------------
+
+        def test_every_row_of_a_selecting_tree_starts_with_its_box_and_the_boxes_input
+          rendered = folders
+          cells = rows(rendered).map { |row| row.at_css('[role="gridcell"]').element_children }
+
+          assert_equal([%w[button input button span], %w[button input span span], %w[button input span a],
+                        %w[button input span span], %w[button input button span], %w[button input span span],
+                        %w[button input span span]], cells.map { |cell| cell.map(&:name) })
+          assert_equal([%w[tree-item-checkbox checkbox-input]],
+                       cells.map { |cell| cell.first(2).map { |node| node["data-slot"] } }.uniq)
+          assert_equal 7, rendered.css('[role="checkbox"]').size
+        end
+
+        def test_a_box_takes_no_tab_and_is_named_by_its_word_and_its_rows_label
+          rendered = folders
+          row = rows(rendered)[1]
+          box = row.at_css('[data-slot="tree-item-checkbox"]')
+          named = box["aria-labelledby"].split.map do |id|
+            node = rendered.at_css("##{id}")
+            node == box ? box["aria-label"] : node.text
+          end
+
+          assert_equal ["#{row["id"]}-checkbox", "-1", "button", "checkbox",
+                        "#{row["id"]}-checkbox #{row["id"]}-label"],
+                       box.to_h.values_at("id", "tabindex", "type", "role", "aria-labelledby")
+          assert_equal [I18n.t("poetry.tree.select"), "Report"], named
+          assert_equal "Select", I18n.t("poetry.tree.select")
+        end
+
+        def test_a_box_keeps_focus_on_its_row_and_its_press_area_to_itself
+          box = folders.at_css('[data-slot="tree-item-checkbox"]')
+
+          assert_equal "pointerdown->#{TREE}#selectStart click->poetry--core--checked#toggle", box["data-action"]
+          assert_includes box["class"].split, "after:inset-0"
+          assert_empty box["class"].split & %w[after:-inset-x-3 after:-inset-y-2]
+          assert_includes Checkbox::Style.css.split, "after:-inset-x-3", "the Checkbox's own area is the wider one"
+        end
+
+        def test_a_box_is_checked_where_its_row_is_selected
+          boxes = folders(selected: %w[report 2024]).css('[data-slot="tree-item-checkbox"]')
+
+          assert_equal(%w[false true false false false true false], boxes.map { |box| box["aria-checked"] })
+          assert_equal([false, true, false, false, false, true, false], boxes.map { |box| box.key?("data-checked") })
+        end
+
+        def test_each_box_posts_its_rows_value_under_the_name_given_and_nothing_when_unchecked
+          rendered = folders(selection_name: "file_ids", selected: %w[report 2024])
+          inputs = rendered.css("input")
+
+          assert_equal(%w[documents report budget contract archive 2024 notes], inputs.map { |input| input["value"] })
+          assert_equal [%w[checkbox file_ids[]]], inputs.map { |input| input.to_h.values_at("type", "name") }.uniq
+          assert_equal(%w[report 2024], inputs.select { |input| input.key?("checked") }.map { |input| input["value"] })
+          assert_equal(rows(rendered).map { |row| "#{row["id"]}-checkbox-input" }, inputs.map { |input| input["id"] })
+        end
+
+        def test_the_field_is_selected_unless_named_and_a_tree_that_takes_one_row_posts_one_value
+          names = lambda do |**given|
+            folders(**given).css('input[type="checkbox"]').map { |input| input["name"] }.uniq
+          end
+
+          assert_equal [%w[selected[]], %w[selected], %w[plan], %w[plan[]]],
+                       [names.call, names.call(selection_mode: :single),
+                        names.call(selection_mode: :single, selection_name: "plan"), names.call(selection_name: "plan")]
+        end
+
+        def test_a_disabled_rows_box_is_disabled_and_so_posts_nothing_even_when_selected
+          rendered = folders(selected: %w[contract])
+          contract = rendered.at_css('[data-value="contract"]')
+          box = contract.at_css('[data-slot="tree-item-checkbox"]')
+          input = contract.at_css("input")
+
+          assert_equal [true, "true", true, true], [box.key?("disabled"), box["aria-checked"], input.key?("disabled"),
+                                                    input.key?("checked")]
+          assert_equal 1, rendered.css("[disabled]").size / 2, "no other row's box or input is disabled"
+        end
+
+        # -- what a selecting tree refuses ------------------------------------------------------
+
+        def test_a_selection_given_to_a_tree_that_does_not_select_is_refused
+          given = [{ selected: %w[src] }, { selected: "gone" }, { selection_mode: :none, selected: [1] }]
+          refused = given.map { |options| assert_raises(ArgumentError) { tree(**options) }.message }
+
+          assert_equal ["Tree selected: needs selection_mode: :single or :multiple - a tree that does not select " \
+                        "has no selection to put back"], refused.uniq
+          assert tree(selected: nil) && tree(selected: [])
+        end
+
+        def test_an_item_with_no_value_is_refused_by_name_in_a_selecting_tree_alone
+          unnamed = lambda do |**item|
+            proc do |files|
+              files.with_item(text: "Docs", value: "docs") { |docs| docs.with_item(text: "Intro", **item) }
+            end
+          end
+          refused = [{}, { value: nil }, { value: "" }].map do |item|
+            assert_raises(ArgumentError) { tree(selection_mode: :single, &unnamed.call(**item)) }.message
+          end
+
+          assert_equal ['Tree item "Intro" needs a value: - a selecting tree posts each selected row\'s value'],
+                       refused.uniq
+          assert_equal %w[docs Intro], values(rows(tree(&unnamed.call)))
+          assert_equal %w[docs 0], values(rows(tree(selection_mode: :single, &unnamed.call(value: 0))))
+        end
+
+        def test_two_rows_with_one_value_are_refused_in_a_selecting_tree_alone
+          twins = lambda do |*values|
+            proc { |files| values.each_with_index { |value, at| files.with_item(text: "Row #{at}", value: value) } }
+          end
+          refused = [%w[a b a], ["b", "a", :a, "a"], [1, "1"]].map do |values|
+            assert_raises(ArgumentError) { tree(selection_mode: :multiple, &twins.call(*values)) }.message
+          end
+
+          assert_equal(%w[a a 1].map do |value|
+            "Tree items share the value #{value.inspect} - in a selecting tree each row posts a value of its own"
+          end, refused)
+          assert_equal %w[a b a], values(rows(tree(&twins.call("a", "b", "a"))))
+          assert_equal 3, rows(tree(selection_mode: :multiple, &twins.call("a", "b", "c"))).size
+        end
+
+        def test_a_blank_label_is_refused_before_a_selection_is_looked_at
+          error = assert_raises(ArgumentError) { tree(label: " ", selected: %w[src]) }
+
+          assert_equal "Tree requires label: (the treegrid's accessible name)", error.message
+        end
+
         # The previews are the docs' examples and the pictures' pages: each
         # row's text, whether it is open, hidden, the Tab stop, the page.
         def test_the_current_page_preview_shows_install_as_the_page_in_an_open_section
@@ -302,7 +571,42 @@ module Poetry
           assert_equal(%w[start], fragment.css("[data-current-ancestor]").map { |row| row["data-value"] })
         end
 
+        # Each row's value, whether it is selected and which way its run
+        # continues: the pictures show a run of two, a row alone, a selected
+        # row a closed parent hides, and a disabled row selected.
+        def test_the_selection_preview_shows_a_run_a_row_alone_a_hidden_row_and_a_disabled_one
+          fragment = render_preview(:selection, from: Preview)
+          root = fragment.at_css('[data-slot="tree"]')
+
+          marked = runs(fragment)
+          said = rows(fragment).map { |row| [row["data-value"], row["aria-selected"], marked[row["data-value"]]] }
+
+          assert_equal [["documents", "false", ""], ["report", "true", "below"], ["budget", "true", "above"],
+                        ["contract", "false", ""], ["archive", "false", ""], ["archive-2024", "true", ""],
+                        ["notes", "true", ""], ["shared", nil, ""], ["template", "true", ""]], said
+          assert_equal %w[archive-2024], values(fragment.css('[data-slot="tree-item"][hidden]'))
+          assert_equal %w[shared template], values(fragment.css("[data-disabled]"))
+          assert_equal %w[multiple file_ids[]], [root["data-selection-mode"], fragment.at_css("input")["name"]]
+        end
+
+        def test_the_single_selection_preview_keeps_one_row_and_the_links_preview_selects_a_link_row
+          single = render_preview(:single_selection, from: Preview)
+          links = render_preview(:selection_with_links, from: Preview)
+
+          assert_equal ["single", %w[team], %w[plan]],
+                       [single.at_css('[data-slot="tree"]')["data-selection-mode"],
+                        values(single.css("[data-selected]")), single.css("input").map { |input| input["name"] }.uniq]
+          assert_equal [%w[install], %w[#install #theming]],
+                       [values(links.css("[data-selected]")),
+                        links.css('a[data-slot="tree-item-label"]').map { |link| link["href"] }]
+        end
+
         private
+
+        # A rendered tree of folders that selects: several rows unless told.
+        def folders(**given)
+          tree(selection_mode: :multiple, **given, &FOLDERS)
+        end
 
         # Each row of a rendered tree as [text, aria-expanded, hidden,
         # tabindex, its label's aria-current].
@@ -321,6 +625,11 @@ module Poetry
         # The rows of a rendered tree.
         def rows(rendered)
           rendered.css('[data-slot="tree-item"]')
+        end
+
+        # The values of rows.
+        def values(found)
+          found.map { |row| row["data-value"] }
         end
       end
     end

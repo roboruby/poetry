@@ -307,6 +307,86 @@ module Poetry
         assert_equal 'the row "lib" is not showing', error.message
       end
 
+      # --- a tree that selects ---
+
+      # The boxes are Poetry Checkboxes, which only a script toggles: a
+      # browser proves the selection itself (rake test:testers).
+      test "a tree reads the selected rows by their values, hidden ones too, and a row by its value or its label" do
+        tree = poetry_tree(visit("tree", "selection"))
+
+        assert_equal %w[report budget archive-2024 notes template], tree.selected
+        assert_equal [true, true, false, false, true],
+                     [tree.selected?("budget"), tree.selected?("Weekly Report"), tree.selected?(:contract),
+                      tree.selected?("Shared"), tree.selected?("2024")]
+        assert_empty poetry_tree(visit("tree")).selected
+      end
+
+      test "a tree leaves a row already as asked alone, and presses each other row's box once" do
+        tree = poetry_tree(visit("tree", "selection"))
+
+        assert_same tree, tree.select("report", :budget)
+        assert_same tree, tree.deselect("contract", "Documents")
+        assert_empty clicks
+        assert_equal 'the rows ["contract", "report", "Archive"] are not selected',
+                     unanswered { tree.select(:contract, "report", "Archive") }.message
+        assert_equal 'the rows ["report", "documents", "notes"] are not deselected',
+                     unanswered { tree.deselect("report", "documents", :notes) }.message
+        assert_equal %w[tree-item-checkbox] * 4, clicks
+      end
+
+      test "a tree waits for every row asked for, whichever comes first" do
+        tree = poetry_tree(visit("tree", "selection"))
+        said = [%w[report contract], %w[contract report]].flat_map do |rows|
+          [unanswered { tree.select(*rows) }.message, unanswered { tree.deselect(*rows) }.message]
+        end
+
+        assert_equal ['the rows ["report", "contract"] are not selected',
+                      'the rows ["report", "contract"] are not deselected',
+                      'the rows ["contract", "report"] are not selected',
+                      'the rows ["contract", "report"] are not deselected'], said
+      end
+
+      test "a tree refuses a row it cannot press: one that is hidden, disabled, or in a tree that does not select" do
+        tree = poetry_tree(visit("tree", "selection"))
+        refused = ->(&move) { assert_raises(Capybara::ExpectationNotMet, &move).message }
+
+        assert_equal ['the row "archive-2024" is not showing', 'the row "shared" is disabled',
+                      'the row "Template.docx" is disabled'],
+                     [refused.call { tree.deselect("archive-2024") }, refused.call { tree.select("shared") },
+                      refused.call { tree.deselect("Template.docx") }]
+        assert_equal ['the row "shared" is disabled', 'the row "2024" is not showing'],
+                     [refused.call { tree.select(:shared, via: :keyboard) },
+                      refused.call { tree.deselect("2024", via: :keyboard) }]
+        assert_includes assert_raises(Capybara::ElementNotFound) { tree.select("nowhere") }.message, "rows showing"
+        assert_equal('the row "docs" has no checkbox - the tree has no selection mode',
+                     refused.call { poetry_tree(visit("tree")).select("docs") })
+        assert_empty clicks
+      end
+
+      test "a tree's range lets its first row go before it presses it, and refuses a last row it cannot press" do
+        tree = poetry_tree(visit("tree", "selection"))
+
+        assert_equal 'the rows ["report"] are not deselected',
+                     unanswered { tree.select_range("report", "notes") }.message
+        assert_equal %w[tree-item-checkbox], clicks
+        assert_equal 'the row "shared" is disabled',
+                     assert_raises(Capybara::ExpectationNotMet) { tree.select_range("contract", "shared") }.message
+        assert_equal %w[tree-item-checkbox] * 2, clicks
+      end
+
+      test "a tree reads a row's selection from aria-selected alone, and its checkbox by its slot" do
+        row = lambda do |value, selected|
+          %(<div data-slot="tree-item" data-value="#{value}" aria-selected="#{selected}" data-selected>) +
+            %(<input type="checkbox" checked><span data-slot="tree-item-label">#{value}</span></div>)
+        end
+        html = %(<div data-component="tree">#{row.call(1, true)}#{row.call(2, false)}</div>)
+        tree = poetry_tree("[data-component='tree']", session: written(html))
+
+        assert_equal %w[1], tree.selected
+        assert_equal 'the row "2" has no checkbox - the tree has no selection mode',
+                     assert_raises(Capybara::ExpectationNotMet) { tree.select(2) }.message
+      end
+
       # --- by keyboard ---
 
       test "a move by keyboard gives the node focus through the driver first, which no browser means it cannot" do
@@ -314,6 +394,7 @@ module Poetry
           "radio group" => -> { poetry_radio_group(visit("radio_group")).choose("default", via: :keyboard) },
           "tabs" => -> { poetry_tabs(visit("tabs")).activate("Password", via: :keyboard) },
           "tree" => -> { poetry_tree(visit("tree")).expand("src", via: :keyboard) },
+          "tree selection" => -> { poetry_tree(visit("tree", "selection")).select("contract", via: :keyboard) },
           "accordion" => -> { poetry_accordion(visit("accordion")).expand("returns", via: :keyboard) },
           "data table" => -> { poetry_data_table(visit("data_table", "selectable")).select("INV-001", via: :keyboard) },
           "checkbox" => -> { poetry_checkbox(visit("checkbox")).toggle(via: :keyboard) },

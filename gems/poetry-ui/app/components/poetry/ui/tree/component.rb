@@ -20,14 +20,34 @@ module Poetry
       # store. href: items navigate, and current: true marks the page
       # being shown: its label says aria-current="page", every row above
       # it carries data-current-ancestor (a collapsed one hides it), and
-      # Tab lands on it, or on the collapsed row that holds it. A Tree
-      # offers no selection modes.
+      # Tab lands on it, or on the collapsed row that holds it.
+      #
+      # selection_mode: :single or :multiple lets a person select rows.
+      # Every row then holds a Checkbox whose native input posts the row's
+      # value under selection_name: (selection_name[] in :multiple), so the
+      # selection is a form value: nothing selected posts nothing, and
+      # selected: takes the posted list straight back. A press on a row,
+      # Space, or Enter on a row that is no link, selects it or lets it go,
+      # and no longer opens or closes a parent: the chevron and the arrow
+      # keys do that. In :multiple, Shift with a press or with Up or Down
+      # selects a run of rows, and Ctrl or Cmd with A every row that is not
+      # disabled. A disabled row cannot be selected or let go; rendered
+      # selected it shows selected and posts nothing. Each change sends
+      # poetry:tree:selection-change with the selected values and their
+      # count. Every item of a selecting tree needs a value: of its own.
       #
       # @example
       #   <%= poetry_tree(label: "Files") do |tree| %>
       #     <% tree.with_item(text: "docs", value: "docs", expanded: true) do |docs| %>
       #       <% docs.with_item(text: "intro.md", value: "intro", href: "/docs/intro") %>
       #     <% end %>
+      #   <% end %>
+      #
+      # @example Rows a form posts, and the posted list put back
+      #   <%= poetry_tree(label: "Files", selection_mode: :multiple, selection_name: "file_ids",
+      #                   selected: params[:file_ids]) do |tree| %>
+      #     <% tree.with_item(text: "Budget", value: "budget") %>
+      #     <% tree.with_item(text: "Notes", value: "notes") %>
       #   <% end %>
       class Component < Poetry::Core::Component
         # Projected into the registry, llms.txt, and the agent surface.
@@ -45,16 +65,38 @@ module Poetry
           "Mark the page being shown with current: true on its item, never with a class: its " \
           "label gets aria-current=\"page\", its row data-current, every row above it " \
           "data-current-ancestor (style a collapsed one with " \
-          "[data-current-ancestor]:not([data-expanded])), and it takes Tab."
+          "[data-current-ancestor]:not([data-expanded])), and it takes Tab.",
+          "Rows a person selects take selection_mode: :single or :multiple on the tree, never a " \
+          "checkbox of your own in a row or a hand-written data-selected: every row gets a Checkbox " \
+          "whose native input posts the row's value under selection_name: (selection_name[] in " \
+          ":multiple), and every item needs a value: of its own.",
+          "Put a selection back with selected: on the tree, a list of values (selected: " \
+          "params[:file_ids]) - with_item takes no selected: keyword. Nothing selected posts nothing.",
+          "In a selecting tree a press on a row selects it; only the chevron and the arrow keys open " \
+          "and close. Follow the selection with the form, or by listening for " \
+          "poetry:tree:selection-change ({ values, count })."
         ].freeze
+
+        # What selection_mode: takes.
+        SELECTION_MODES = %i[none single multiple].freeze
 
         use_stimulus do
           on :root do
             controller :tree do
               register
+              value :selected_label, from: :selected_count_label, if: :multiple?
               action :keydown, on: :keydown
               action :press, on: :click
+              # A selecting tree hears each row's box, and reads the rows
+              # again once a morph has put the server's attributes back.
+              action :selected, on: "poetry:checkbox:change", if: :selects?
+              action :refresh, on: :"turbo:morph-element", if: :selects?
             end
+          end
+          # A row's box (selecting trees only): a press on it never takes
+          # focus off the row.
+          on :checkbox do
+            controller(:tree) { action :selectStart, on: :pointerdown }
           end
           on :toggle do
             controller :tree do
@@ -65,9 +107,31 @@ module Poetry
         end
 
         option :label, :string, required: true, doc: "The tree's accessible name. Required."
+        option :selection_mode, :symbol, default: :none,
+                                         doc: "Whether rows can be selected: :none, :single (one row at a time) or " \
+                                              ":multiple. A selecting tree renders a Checkbox in every row, a press " \
+                                              "on a row selects it, and only the chevron and the arrow keys open and " \
+                                              "close. Every item then needs a value: of its own."
+        option :selection_name, :string, default: "selected",
+                                         doc: "The field the selected rows' values post under: selection_name in " \
+                                              ":single, selection_name[] in :multiple. Nothing selected posts " \
+                                              "nothing (add a hidden field of your own to tell none from not " \
+                                              "sent), and a disabled row never posts."
+        option :selected, :list, default: -> { [] },
+                                 doc: "The values of the rows rendered selected - the posted list goes straight " \
+                                      "back (selected: params[:file_ids]). A value no row carries is ignored; in " \
+                                      ":single the first value that names a row wins. ArgumentError with " \
+                                      "selection_mode: :none."
+
+        validates :selection_mode, inclusion: { in: SELECTION_MODES }
 
         part "tree", "The treegrid container (role=treegrid, the accessible name) - roving " \
-                     "focus, expansion keys, and typeahead ride here; rows are FLAT siblings"
+                     "focus, expansion keys, and typeahead ride here; rows are FLAT siblings",
+             states: {
+               "data-selection-mode" => { condition: "a selecting tree (aria-multiselectable says " \
+                                                     "so too in multiple)",
+                                          values: %w[single multiple] }
+             }
         part "tree-item", "One row (role=row > gridcell) - hierarchy in aria-level/posinset/" \
                           "setsize, indentation via --poetry-tree-level; rows under a " \
                           "collapsed ancestor render hidden",
@@ -79,7 +143,14 @@ module Poetry
                                  "carries aria-current=\"page\")",
                "data-current-ancestor" => "a row above the current one, so it holds the current " \
                                           "page; without data-expanded it hides it",
-               "data-value" => { condition: "always - the toggle event's identity" },
+               "data-selected" => "the row is selected (selecting trees; aria-selected is the " \
+                                  "canonical twin and the row's checkbox the store)",
+               "data-selected-above" => "the row is selected and shows, and so does the row " \
+                                        "showing directly above it - join the two rows' corners on it",
+               "data-selected-below" => "the row is selected and shows, and so does the row " \
+                                        "showing directly below it",
+               "data-value" => { condition: "always - the toggle event's identity, and what a " \
+                                            "selected row posts" },
                "data-level" => { condition: "always - the 1-based depth (aria-level's twin; " \
                                             "--poetry-tree-level drives the indent)" }
              },
@@ -87,6 +158,18 @@ module Poetry
                "--poetry-tree-level" => "the 1-based depth - indentation is " \
                                         "calc((level - 1) * step) in the dictionary"
              }
+        part "tree-item-checkbox", "A row's selection box (selecting trees only): Poetry's Checkbox " \
+                                   "wearing this slot, first in the row, tabindex -1 (the tree is one " \
+                                   "tab stop; Space on the row presses it), named by its word and the " \
+                                   "row's label - \"Select Documents\"",
+             states: {
+               "data-checked" => "the row is selected (aria-checked in step; the controller " \
+                                 "mirrors it onto the row)",
+               "data-unchecked" => "the row is not selected"
+             }
+        part "checkbox-input", "A selection box's native input, beside its button in the row: the " \
+                               "form value (selection_name, the row's value) and the store of the " \
+                               "selection"
         part "tree-item-toggle", "The chevron (parents only): tabindex -1, never steals " \
                                  "focus, named by its aria-label (flips Expand/Collapse) and " \
                                  "the row's label - \"Collapse Documents\"",
@@ -97,10 +180,11 @@ module Poetry
                                         "controller swaps in on expand"
              }
         part "tree-item-label", "The row's text - a link when href: is given; it names the row " \
-                                "(aria-labelledby) and, after its word, the row's toggle; the " \
-                                "current row's carries aria-current=\"page\""
+                                "(aria-labelledby) and, after its word, the row's toggle and its " \
+                                "selection box; the current row's carries aria-current=\"page\""
 
-        # Raises without a label, then consumes the builder block.
+        # Raises without a label, consumes the builder block, then refuses a
+        # selection the tree cannot hold.
         # @api private
         def before_render
           raise ArgumentError, "Tree requires label: (the treegrid's accessible name)" if label.blank?
@@ -108,13 +192,16 @@ module Poetry
           # Consume the content block: it runs for its with_item side
           # effects (the builder API), never for output.
           content
+          ensure_selection!
         end
 
         # Declares one row. Nest children by calling with_item again on the
         # yielded builder. Keywords: text: (the row's label, required), value:
-        # (the toggle event's identity, defaults to text:), expanded: (render
-        # the subtree open), disabled:, href: (the label renders as a link),
-        # current: (the page being shown - aria-current="page" on its label).
+        # (the toggle event's identity, defaults to text:; in a selecting tree
+        # it is what the row posts, and every item gives its own), expanded:
+        # (render the subtree open), disabled:, href: (the label renders as a
+        # link), current: (the page being shown - aria-current="page" on its
+        # label).
         #
         # @example
         #   tree.with_item(text: "docs", value: "docs", expanded: true) do |docs|
@@ -131,23 +218,44 @@ module Poetry
           @root_items ||= []
         end
 
-        # The items flattened into rows, memoized.
+        # The items flattened into rows, memoized, each knowing whether
+        # selected: names it.
         # @api private
         def rows
-          @rows ||= flatten(root_items, level: 1, hidden: false)
+          @rows ||= mark_selected(flatten(root_items, level: 1, hidden: false))
         end
+
+        # Whether rows can be selected (selection_mode: :single or :multiple).
+        # @api private
+        def selects?
+          selection_mode == :single || multiple?
+        end
+
+        # Whether several rows can be selected at once.
+        # @api private
+        def multiple?
+          selection_mode == :multiple
+        end
+
+        # The localized count-announcement template.
+        # @api private
+        def selected_count_label = t("poetry.tree.selected_count")
 
         # The root's attributes: this component's markup over the core default.
         def root_attributes
-          super(
-            {
-              "role" => "treegrid",
-              "aria-label" => label, "class" => css
-            }
-          )
+          attrs = {
+            "role" => "treegrid",
+            "aria-label" => label, "class" => css
+          }
+          if selects?
+            attrs["data-selection-mode"] = selection_mode
+            attrs["aria-multiselectable"] = "true" if multiple?
+          end
+          super(attrs)
         end
 
-        # One row's attributes: its level, position, tab stop and expanded state.
+        # One row's attributes: its level, position, tab stop and expanded
+        # state, and in a selecting tree whether it is selected.
         # @api private
         def row_attributes(row, index)
           # The row is named by its label alone: left to its content, its
@@ -160,12 +268,13 @@ module Poetry
             "tabindex" => index == tab_stop ? "0" : "-1",
             "style" => "--poetry-tree-level: #{row.level}"
           }
-          attrs["class"] = css(:item, class: current_classes(row))
+          attrs["class"] = css(:item, class: row_classes(row))
           attrs = element_attributes(:item, attrs)
           attrs["aria-expanded"] = row.expanded.to_s if row.expandable
           attrs["data-expanded"] = "" if row.expanded
           attrs["data-current"] = "" if row.current
           attrs["data-current-ancestor"] = "" if row.current_ancestor
+          attrs.merge!(selection_attributes(row)) if selects?
           if row.disabled
             attrs["data-disabled"] = ""
             attrs["aria-disabled"] = "true"
@@ -191,13 +300,37 @@ module Poetry
           element_attributes(:toggle, attrs)
         end
 
+        # One row's selection box: Poetry's Checkbox wearing the
+        # tree-item-checkbox slot, whose native input carries the row's
+        # value to the form (selection_name, or selection_name[] when
+        # several rows can be selected; nothing when unchecked). It takes
+        # no Tab - the tree is one tab stop - and is named by its word and
+        # the row's label: "Select Documents". A disabled row's box is
+        # disabled, and so posts nothing.
+        # @api private
+        def checkbox_options(row, index)
+          box_id = "#{row_id(index)}-checkbox"
+          markup = {
+            "data-slot" => "tree-item-checkbox", "id" => box_id, "tabindex" => "-1",
+            "aria-labelledby" => "#{box_id} #{label_id(index)}"
+          }
+          {
+            name: multiple? ? "#{selection_name}[]" : selection_name,
+            value: row.value, unchecked_value: nil,
+            checked: row.selected, disabled: row.disabled,
+            label: t("poetry.tree.select"),
+            **element_attributes(:checkbox, markup)
+          }
+        end
+
         # One row's id by index.
         # @api private
         def row_id(index)
           "#{tree_id}-item-#{index}"
         end
 
-        # One row's label id by index: the row's and its toggle's name.
+        # One row's label id by index: the row's name, and after their own
+        # words its toggle's and its selection box's.
         # @api private
         def label_id(index)
           "#{row_id(index)}-label"
@@ -221,11 +354,14 @@ module Poetry
           @tree_id ||= poetry_instance_id("poetry-tree")
         end
 
-        # One flattened row (built by #flatten below).
+        # One flattened row (built by #flatten below). The last three say
+        # whether the row is selected, and whether the row showing above it
+        # and the one below are too.
         # @api private
         Row = Struct.new(
           :text, :value, :href, :level, :posinset, :setsize,
           :expanded, :expandable, :disabled, :hidden, :current, :current_ancestor,
+          :selected, :selected_above, :selected_below,
           keyword_init: true
         )
 
@@ -261,7 +397,7 @@ module Poetry
             expandable = item.children.any?
             expanded = expandable && item.options.fetch(:expanded, false)
             row = Row.new(
-              text: item.options.fetch(:text), value: item.options[:value] || item.options.fetch(:text),
+              text: item.options.fetch(:text), value: value_of(item),
               href: item.options[:href], level: level,
               posinset: index + 1, setsize: items.size,
               expanded: expanded, expandable: expandable,
@@ -273,20 +409,86 @@ module Poetry
           end
         end
 
+        # An item's value: its value:, or its text. A selecting tree posts
+        # the value, so there an item without one is refused by name.
+        def value_of(item)
+          given = item.options[:value]
+          if selects? && given.blank?
+            raise ArgumentError, "Tree item #{item.options[:text].inspect} needs a value: - a selecting tree " \
+                                 "posts each selected row's value"
+          end
+
+          given || item.options.fetch(:text)
+        end
+
         # Whether the current item is somewhere below this one.
         def holds_current?(item)
           item.children.any? { |child| child.options.fetch(:current, false) || holds_current?(child) }
         end
 
-        # The classes a row adds to its item's for being the current one or
-        # holding it (each mark names its element); nil for any other row,
-        # which keeps the item's alone.
-        def current_classes(row)
-          %i[current current_ancestor].select { |mark| row[mark] }.map { |mark| css(mark) }.presence
+        # Refuses what the selection cannot hold: selected: on a tree that
+        # does not select, and in one that does, two rows with one value
+        # (each selected row posts its own; an item with none is refused as
+        # the rows are built).
+        def ensure_selection!
+          unless selects?
+            return if selected.empty?
+
+            raise ArgumentError, "Tree selected: needs selection_mode: :single or :multiple - a tree that " \
+                                 "does not select has no selection to put back"
+          end
+
+          shared, = rows.map { |row| row.value.to_s }.tally.find { |_value, count| count > 1 }
+          return unless shared
+
+          raise ArgumentError, "Tree items share the value #{shared.inspect} - in a selecting tree each row " \
+                               "posts a value of its own"
         end
 
-        private :root_items, :rows, :row_attributes, :toggle_attributes, :row_id, :label_id, :tab_stop,
-                :tree_id
+        # Marks the rows selected: names - every one of them when several
+        # can be selected, else the first that names a row - and, on each
+        # selected row that shows, whether the row showing directly above
+        # it and the one directly below are selected too. A collapsed
+        # parent's hidden rows stand between no two rows. Hands the rows
+        # back.
+        def mark_selected(flat)
+          named = selected & flat.map { |row| row.value.to_s }
+          named = named.first(1) unless multiple?
+          flat.each { |row| row.selected = named.include?(row.value.to_s) }
+          flat.reject(&:hidden).each_cons(2) do |above, below|
+            next unless above.selected && below.selected
+
+            above.selected_below = true
+            below.selected_above = true
+          end
+          flat
+        end
+
+        # What a selecting tree's row says of its selection: aria-selected
+        # as true or false (a disabled row that is not selected says
+        # nothing - it cannot be selected), data-selected, and the two
+        # marks of a run.
+        def selection_attributes(row)
+          attrs = {}
+          attrs["aria-selected"] = row.selected.to_s if row.selected || !row.disabled
+          attrs["data-selected"] = "" if row.selected
+          attrs["data-selected-above"] = "" if row.selected_above
+          attrs["data-selected-below"] = "" if row.selected_below
+          attrs
+        end
+
+        # The classes a row adds to its item's: for being the current one or
+        # holding it (each mark names its element), and in a selecting tree
+        # the selected look. nil for a row that adds none, which keeps the
+        # item's alone.
+        def row_classes(row)
+          marks = %i[current current_ancestor].select { |mark| row[mark] }
+          marks << :selectable if selects?
+          marks.map { |mark| css(mark) }.presence
+        end
+
+        private :root_items, :rows, :selects?, :multiple?, :selected_count_label, :row_attributes,
+                :toggle_attributes, :checkbox_options, :row_id, :label_id, :tab_stop, :tree_id
       end
     end
   end

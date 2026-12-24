@@ -1,0 +1,27 @@
+<%# selection_mode: :multiple puts a checkbox in every row, and the boxes'
+    native inputs are the form value: a press on a row selects it, Shift
+    with a press or an arrow selects a run. The demo submits as a GET, so
+    the selected values land in the URL as file_ids[], and selected: takes
+    the posted list straight back. Nothing selected posts nothing, so the
+    empty hidden field tells "none" from "not sent yet". %>
+<%= form_with(url: "#selection", method: :get, html: { class: "flex w-72 flex-col gap-3" }) do %>
+  <%= hidden_field_tag "file_ids[]", "", id: nil %>
+  <%# Top-anchored constant-height box: expanding rows grow DOWNWARD
+      inside it. %>
+  <div class="h-64 overflow-auto">
+    <%= poetry_tree(label: "Files", selection_mode: :multiple, selection_name: "file_ids",
+                    selected: params.fetch(:file_ids, %w[report budget])) do |tree| %>
+      <% tree.with_item(text: "Documents", value: "documents", expanded: true) do |documents| %>
+        <% documents.with_item(text: "Weekly Report", value: "report") %>
+        <% documents.with_item(text: "Budget", value: "budget") %>
+        <% documents.with_item(text: "Contract", value: "contract") %>
+      <% end %>
+      <% tree.with_item(text: "Archive", value: "archive") do |archive| %>
+        <% archive.with_item(text: "2024", value: "archive-2024") %>
+      <% end %>
+      <% tree.with_item(text: "Shared", value: "shared", disabled: true) %>
+      <% tree.with_item(text: "Notes.txt", value: "notes") %>
+    <% end %>
+  </div>
+  <%= poetry_button(type: :submit, variant: :outline, size: :sm, class: "self-start") { "Move" } %>
+<% end %>
