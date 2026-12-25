@@ -83,7 +83,8 @@ module Poetry
         renders_many :tags,
                      doc: "Declares one chip. value: is its identity (and form value); label: is the accessible " \
                           "name and the visible text when no block is given; removable: false drops the remove " \
-                          "button; href: makes it a link tag (its text is the link, Enter on the tag follows it). " \
+                          "button, and Delete and Backspace then leave the tag; href: makes it a link tag (its " \
+                          "text is the link, Enter on the tag follows it). " \
                           "In a group that selects, the group's selected: says which tags render selected; a " \
                           "link tag is never selected and a disabled tag cannot be toggled.",
                      renders: lambda { |value:, label: nil, disabled: false, removable: true, **options, &block|

@@ -65,6 +65,94 @@ module DommyTier
       harness.pump(rounds: 10)
     end
 
+    # Presses a key on a tag and says whether something took it.
+    def taken?(harness, value, key)
+      taken = harness.evaluate(<<~JS)
+        (() => {
+          const row = document.querySelector('[data-slot="tag-group-tag"][data-value="#{value}"]');
+          const event = new KeyboardEvent("keydown", { key: #{key.to_json}, bubbles: true, cancelable: true });
+          row.focus();
+          row.dispatchEvent(event);
+          return event.defaultPrevented;
+        })()
+      JS
+      harness.pump(rounds: 10)
+      taken
+    end
+
+    # The tags on the page by value, the values their hidden inputs post,
+    # every removal the page heard, and the tag that holds focus.
+    def removal_state(harness)
+      harness.evaluate(<<~JS)
+        (() => [
+          Array.from(document.querySelectorAll('[data-slot="tag-group-tag"]')).map((row) => row.dataset.value),
+          Array.from(document.querySelectorAll('input[type="hidden"][name="status[]"]')).map((input) => input.value),
+          window.__removed,
+          document.activeElement && document.activeElement.dataset.value
+        ])()
+      JS
+    end
+
+    # A tag rendered removable: false carries no remove button, and no key
+    # removes it: the key is left to the page. The removable tags beside
+    # it still go, and focus lands on a tag that stays.
+    def test_delete_and_backspace_remove_only_a_tag_that_carries_a_remove_button
+      harness = render_group(name: "status")
+      harness.execute(<<~JS)
+        window.__removed = [];
+        document.addEventListener("poetry:tag-group:remove", (event) => window.__removed.push(event.detail.value));
+      JS
+
+      assert_equal(%w[mine docs], harness.evaluate(<<~JS), "open and locked are rendered removable: false")
+        Array.from(document.querySelectorAll('[data-slot="tag-group-remove"]'))
+          .map((button) => button.closest('[data-slot="tag-group-tag"]').dataset.value)
+      JS
+
+      # open: fixed. Neither key removes it or is taken.
+      %w[Delete Backspace].each do |key|
+        refute taken?(harness, "open", key), "#{key} on a tag with no remove button is left to the page"
+        assert_no_js_errors harness
+        assert_equal [%w[open mine locked docs], %w[open mine locked docs], [], "open"], removal_state(harness), key
+      end
+
+      # mine: removable. Delete removes it, and focus passes the disabled
+      # tag to the next one.
+      assert taken?(harness, "mine", "Delete")
+      assert_equal [%w[open locked docs], %w[open locked docs], %w[mine], "docs"], removal_state(harness)
+
+      # docs: a removable link tag, the last. Focus goes back, past the
+      # disabled tag, to the fixed one, which the next presses leave.
+      assert taken?(harness, "docs", "Backspace")
+      assert_equal [%w[open locked], %w[open locked], %w[mine docs], "open"], removal_state(harness)
+      %w[Delete Backspace].each do |key|
+        refute taken?(harness, "open", key), "#{key} on the fixed tag that took focus is left to the page"
+        assert_no_js_errors harness
+        assert_equal [%w[open locked], %w[open locked], %w[mine docs], "open"], removal_state(harness), key
+      end
+      assert_equal "grid",
+                   harness.evaluate(%(document.querySelector('[data-slot="tag-group-grid"]').getAttribute("role")))
+    end
+
+    # A disabled tag is as it was: its remove button is there, disabled,
+    # and neither key removes the tag or is taken.
+    def test_a_disabled_tag_with_a_remove_button_is_left_by_delete_and_backspace
+      html = render_inline(Poetry::Ui::TagGroup::Component.new(label: "Filters", id: "filters")) do |group|
+        group.with_tag(value: "status", label: "Status")
+        group.with_tag(value: "locked", label: "Locked", disabled: true)
+      end.to_html
+      harness = render_in_dommy(html)
+
+      refute taken?(harness, "locked", "Delete")
+      refute taken?(harness, "locked", "Backspace")
+      assert_no_js_errors harness
+      assert_equal [%w[status locked], true], harness.evaluate(<<~JS)
+        (() => [
+          Array.from(document.querySelectorAll('[data-slot="tag-group-tag"]')).map((row) => row.dataset.value),
+          document.querySelector('[data-value="locked"] [data-slot="tag-group-remove"]').disabled
+        ])()
+      JS
+    end
+
     def test_single_mode_holds_one_tag_and_a_second_press_clears_it
       harness = render_group(selection_mode: :single, selected: "open", selection_name: "status")
 

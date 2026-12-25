@@ -8,6 +8,7 @@ const EVENT_PREFIX = "poetry:tag-group"
 
 const ROW = "[data-slot='tag-group-tag']"
 const LINK = "a[data-slot='tag-group-link'][href]"
+const REMOVE = "[data-slot='tag-group-remove']"
 const SELECTION_INPUT = "[data-slot='tag-group-selection-input']"
 
 // What in a tag keeps a click to itself: the remove button, a link tag's
@@ -27,7 +28,9 @@ const TAG_CONTROLS = [
  * precedent) - this controller owns what tags add on top:
  *
  * - Delete/Backspace on a focused tag removes it (row-origin keys only;
- *   keys from a tag's inner remove button must not drive the grid).
+ *   keys from a tag's inner remove button must not drive the grid). A
+ *   tag rendered with no remove button is not a person's to remove: it
+ *   leaves both keys alone, to the page.
  * - Enter on a focused link tag follows its link.
  * - The remove button removes exactly its own tag.
  * - Focus recovery after removal is the reference walk: FORWARD through
@@ -109,10 +112,11 @@ export default class TagGroupController extends Controller {
 
   /**
    * The container's keydown action: Delete/Backspace on a focused tag ROW
-   * removes it, Enter on a link tag's row follows its link, and in a group
-   * that selects Space or Enter on any other tag's row toggles it -
-   * row-origin keys only (keys from a tag's inner remove button must not
-   * drive the grid).
+   * removes it when the tag carries a remove button (a tag without one
+   * leaves the key alone), Enter on a link tag's row follows its link,
+   * and in a group that selects Space or Enter on any other tag's row
+   * toggles it - row-origin keys only (keys from a tag's inner remove
+   * button must not drive the grid).
    *
    * @param {KeyboardEvent} event
    */
@@ -128,6 +132,9 @@ export default class TagGroupController extends Controller {
     if (row.hasAttribute("data-disabled")) return
 
     if (removes) {
+      // No remove button, no removal: the key stays the page's.
+      if (!row.querySelector(REMOVE)) return
+
       event.preventDefault()
       this.#remove(row)
     } else if (row.querySelector(LINK)) {

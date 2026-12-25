@@ -3,7 +3,8 @@ import { Application } from "@hotwired/stimulus"
 import { registerPoetryControllers } from "@poetry/controllers"
 
 // The TagGroup removal engine: Delete/
-// Backspace removes the focused tag (row-origin keys only), the remove
+// Backspace removes the focused tag (row-origin keys only) when it carries
+// a remove button and leaves a tag that carries none, the remove
 // button removes exactly its own tag, focus recovers forward-then-backward
 // skipping disabled tags, the last removal hands focus to the container
 // (role flips grid->group), removal is cancelable, the live region is
@@ -23,16 +24,18 @@ const el = (id) => document.getElementById(id)
 // bare data-selected, and aria-selected unless aria: false leaves it for
 // the controller to derive); posts: the field name of the tag's selection
 // checkbox, which a disabled tag carries disabled, checked as the tag is
-// selected unless checked: says otherwise.
+// selected unless checked: says otherwise. removable: false leaves the
+// remove button out, as a tag rendered removable: false.
 const tag = (id, {
-  disabled = false, value = id, href = null, selected = null, aria = true, posts = null, checked = Boolean(selected)
+  disabled = false, value = id, href = null, selected = null, aria = true, posts = null, checked = Boolean(selected),
+  removable = true
 } = {}) => `
   <div id="${id}" role="row" data-slot="tag-group-tag" data-value="${value}"
        tabindex="-1" ${disabled ? 'data-disabled=""' : ""}
        ${selected ? "data-selected" : ""} ${selected !== null && aria ? `aria-selected="${selected}"` : ""}>
     <span role="gridcell">${href ? `<a id="${id}-link" href="${href}" data-slot="tag-group-link" tabindex="-1">${id}</a>` : `<span id="${id}-text">${id}</span>`}
-      <button id="${id}-remove" tabindex="0" aria-label="Remove"
-              data-action="click->${IDENTIFIER}#remove">×</button>
+      ${removable ? `<button id="${id}-remove" tabindex="0" aria-label="Remove" data-slot="tag-group-remove"
+                            data-action="click->${IDENTIFIER}#remove">×</button>` : ""}
       <input type="hidden" name="tags[]" value="${value}">
       ${posts ? `<input type="checkbox" id="${id}-selection" name="${posts}" value="${value}"
                         data-slot="tag-group-selection-input" aria-hidden="true" tabindex="-1"
@@ -113,6 +116,124 @@ describe("poetry--core--tag-group", () => {
     pressOn(el("alpha"), "Delete")
 
     expect(el("alpha")).not.toBeNull()
+  })
+
+  // What the page hears of removals, and what the application was handed
+  // as thrown: a check that nothing happened must not pass on a throw.
+  const removals = () => {
+    const heard = []
+    const raised = []
+
+    el("group").addEventListener("poetry:tag-group:remove", (event) => heard.push(event.detail.value))
+    application.handleError = (error) => raised.push(error)
+    return { heard, raised }
+  }
+
+  const keydown = (key) => new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true })
+
+  it("Delete and Backspace leave a tag with no remove button, and leave the key to the page", async () => {
+    await mount([tag("alpha", { removable: false }), tag("beta")])
+
+    const { heard, raised } = removals()
+    const keys = [keydown("Delete"), keydown("Backspace")]
+
+    el("alpha").focus()
+    keys.forEach((key) => el("alpha").dispatchEvent(key))
+
+    expect(el("alpha")).not.toBeNull()
+    expect(document.querySelectorAll("input[name='tags[]']").length).toBe(2)
+    expect(keys.map((key) => key.defaultPrevented)).toEqual([false, false])
+    expect(heard).toEqual([])
+    expect(raised).toEqual([])
+    expect(document.activeElement).toBe(el("alpha"))
+  })
+
+  // What the tag's content holds is the page's: only the tag's own remove
+  // button makes it a tag a key removes.
+  it("a button in the content of a tag with no remove button does not make Delete remove it", async () => {
+    await mount([tag("alpha", { removable: false }), tag("beta")])
+
+    el("alpha-text").insertAdjacentHTML("afterend", `<button type="button" id="alpha-more">more</button>`)
+
+    const { heard, raised } = removals()
+    const remove = keydown("Delete")
+
+    el("alpha").focus()
+    el("alpha").dispatchEvent(remove)
+
+    expect(el("alpha")).not.toBeNull()
+    expect(remove.defaultPrevented).toBe(false)
+    expect(heard).toEqual([])
+    expect(raised).toEqual([])
+  })
+
+  it("Delete and Backspace on a tag with a remove button remove it and take the key", async () => {
+    await mount()
+
+    const { heard, raised } = removals()
+    const keys = [keydown("Delete"), keydown("Backspace")]
+
+    el("alpha").focus()
+    el("alpha").dispatchEvent(keys[0])
+    el("beta").dispatchEvent(keys[1]) // the removal moved focus here
+
+    expect([el("alpha"), el("beta")]).toEqual([null, null])
+    expect(keys.map((key) => key.defaultPrevented)).toEqual([true, true])
+    expect(heard).toEqual(["alpha", "beta"])
+    expect(raised).toEqual([])
+    expect(document.activeElement).toBe(el("gamma"))
+  })
+
+  it("a removal lands focus on a neighbour with no remove button, and the next press leaves it", async () => {
+    await mount([tag("alpha", { removable: false }), tag("beta"), tag("gamma", { removable: false }), tag("delta")])
+
+    const { heard, raised } = removals()
+
+    el("beta").focus()
+    pressOn(el("beta"), "Delete")
+
+    expect(el("beta")).toBeNull()
+    expect(document.activeElement).toBe(el("gamma")) // forward, to a tag that stays
+
+    pressOn(el("gamma"), "Delete")
+    pressOn(el("gamma"), "Backspace")
+
+    expect(el("gamma")).not.toBeNull()
+    expect(document.activeElement).toBe(el("gamma"))
+
+    el("delta").focus()
+    pressOn(el("delta"), "Backspace")
+
+    expect(el("delta")).toBeNull()
+    expect(document.activeElement).toBe(el("gamma")) // backward, none being after it
+    expect(heard).toEqual(["beta", "delta"])
+    expect(raised).toEqual([])
+    expect(el("group").getAttribute("role")).toBe("grid")
+    expect(Array.from(document.querySelectorAll("input[name='tags[]']")).map((input) => input.value))
+      .toEqual(["alpha", "gamma"])
+  })
+
+  it("a link tag with no remove button is left by Delete and still follows its link on Enter", async () => {
+    await mount([tag("rails", { href: "#rails", removable: false }), tag("ruby")])
+
+    const { heard, raised } = removals()
+    const followed = []
+    const remove = keydown("Delete")
+
+    el("group").addEventListener("click", (event) => {
+      followed.push(event.target.closest("a")?.getAttribute("href"))
+      event.preventDefault()
+    })
+
+    el("rails").focus()
+    el("rails").dispatchEvent(remove)
+    pressOn(el("rails"), "Enter")
+
+    expect(el("rails")).not.toBeNull()
+    expect(remove.defaultPrevented).toBe(false)
+    expect(followed).toEqual(["#rails"])
+    expect(heard).toEqual([])
+    expect(raised).toEqual([])
   })
 
   it("the remove button removes exactly its own tag", async () => {
@@ -619,6 +740,26 @@ describe("poetry--core--tag-group", () => {
     expect(el("alpha")).toBeNull()
     expect(heard).toEqual([{ values: ["gamma"], selected: [], deselected: ["alpha"] }])
     expect(document.activeElement).toBe(el("gamma"))
+  })
+
+  it("a selected tag with no remove button keeps its place and its selection under Delete and Backspace", async () => {
+    await mount([
+      plain("alpha", { selected: true, removable: false, posts: "picked[]" }), plain("beta")
+    ], { mode: "multiple" })
+
+    const heard = selectionChanges()
+    const { heard: removed, raised } = removals()
+
+    el("alpha").focus()
+    pressOn(el("alpha"), "Delete")
+    pressOn(el("alpha"), "Backspace")
+
+    expect(said()).toEqual([["alpha", true, "true"], ["beta", false, "false"]])
+    expect(el("alpha-selection").checked).toBe(true)
+    expect([heard, removed, raised]).toEqual([[], [], []])
+
+    pressOn(el("alpha"), " ") // the selection keys are still the tag's
+    expect(said()).toEqual([["alpha", false, "false"], ["beta", false, "false"]])
   })
 
   it("removing a tag in a group that does not select says nothing of a selection", async () => {
