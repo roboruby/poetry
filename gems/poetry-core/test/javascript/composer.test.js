@@ -391,6 +391,8 @@ const attachMarkup = ({ value = "", accept = "" } = {}) => `
       <input id="files" type="file" name="files[]" multiple hidden
              data-poetry--core--file-drop-target="input" data-${FILES}-target="input"
              data-${IDENTIFIER}-target="attachments" data-action="change->${IDENTIFIER}#changed">
+      <button id="attach" type="button"
+              data-action="click->poetry--core--file-drop#open pointerdown->${IDENTIFIER}#holdFocus">attach</button>
       <span id="composer-action">${SEND}</span>
       <ul id="errors" role="alert" hidden data-${FILES}-target="errors"></ul>
     </form>
@@ -487,6 +489,49 @@ describe("poetry--core--composer with attachments", () => {
     expect(el("errors").hidden).toBe(true)
     expect(changes).toStrictEqual([{ names: ["a.txt"] }, { names: [] }])
     expect(Array.from(document.querySelectorAll("[data-poetry-announce-region]"), (region) => region.textContent)).toEqual(["", ""])
+  })
+
+  // The composer's native input is hidden, so the control that adds files
+  // is the paperclip. click() is what Enter or Space on a button sends: a
+  // click that counts no press.
+  it("a chip removed from the keyboard hands focus to the next chip's Remove, and the last one to the paperclip", async () => {
+    await mount()
+    await pick(file("a.txt"), file("b.txt"))
+    const removes = () => Array.from(el("items").querySelectorAll("[data-upload-action=remove]"))
+
+    removes()[0].focus()
+    removes()[0].click()
+    await nextFrame()
+
+    expect(names()).toEqual(["b.txt"])
+    expect(document.activeElement).toBe(removes()[0])
+
+    removes()[0].click()
+    await nextFrame()
+
+    expect(names()).toEqual([])
+    expect(document.activeElement).toBe(el("attach"))
+  })
+
+  it("a chip removed by a pointer leaves focus in the field when the press did not take it, and moves it to no control when it did", async () => {
+    await mount()
+    await pick(file("a.txt"), file("b.txt"), file("c.txt"))
+    const remove = () => el("items").querySelector("[data-upload-action=remove]")
+    const press = () => remove().dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, detail: 1 }))
+
+    el("input").focus()
+    press()
+    await nextFrame()
+
+    expect(names()).toEqual(["b.txt", "c.txt"])
+    expect(document.activeElement).toBe(el("input"))
+
+    remove().focus()
+    press()
+    await nextFrame()
+
+    expect(names()).toEqual(["c.txt"])
+    expect(document.activeElement).toBe(document.body)
   })
 
   it("removing the last file of a wordless message makes it blank again", async () => {

@@ -44,6 +44,14 @@ const NOT_ADDED = Object.freeze({ one: "1 file was not added", other: "%{count} 
  * file, the files refused for the count alone are offered to the intake
  * again, in the order they arrived, and the first that fits takes the
  * place.
+ *
+ * A chip removed from the keyboard takes the focused button with it, and
+ * a removed element drops focus to the page. So focus is handed on: to
+ * the Remove of the chip that now stands where the removed one stood,
+ * to the last chip's when the removed one was last, and to the control
+ * that adds files when no chip is left. A press of a pointer moves focus
+ * nowhere: a hidden focus on the next chip's Remove would let a stray
+ * Space or Enter take that file too.
  */
 export default class FileInputController extends Controller {
   // The events this controller dispatches (manifest surface;
@@ -142,7 +150,8 @@ export default class FileInputController extends Controller {
    * controller, which reports back into files; then the files refused
    * for the count alone, if any are listed, are offered to the intake
    * again. A refused file's chip was never in the selection: it leaves
-   * the list, and the change is reported.
+   * the list, and the change is reported. Pressed from the keyboard, the
+   * button is gone with its chip, and focus is handed on.
    *
    * @param {MouseEvent} event
    */
@@ -152,14 +161,18 @@ export default class FileInputController extends Controller {
     const row = this.#rowOf(event.currentTarget)
 
     if (!row) return
+    // Read while the chip still stands in the list.
+    const place = this.#holdsFocus(row, event) ? this.#chips().indexOf(row.element) : -1
+
     if (row.errors) {
       this.#forget(row)
       this.#count()
       this.#report()
-      return
+    } else {
+      this.#leave(row)
+      this.#offer()
     }
-    this.#leave(row)
-    this.#offer()
+    if (place >= 0) this.#handFocusOn(place)
   }
 
   /**
@@ -239,6 +252,67 @@ export default class FileInputController extends Controller {
 
     if (drop) drop.removeFile(row.file)
     else this.#forget(row)
+  }
+
+  /**
+   * Whether a removal takes the keyboard's focus with it: the press came
+   * from no pointer (Enter or Space on a button is a click that counts no
+   * press) and focus is inside the chip. A pointer's press is left out
+   * even where the browser focuses the button it lands on.
+   *
+   * @param {{ element: Element }} row
+   * @param {Event} event - the press
+   * @returns {boolean}
+   */
+  #holdsFocus(row, event) {
+    return event.detail === 0 && row.element.contains(document.activeElement)
+  }
+
+  /**
+   * The chips as the list shows them, the selection's first and the
+   * refused files' after.
+   *
+   * @returns {Element[]}
+   */
+  #chips() {
+    return Array.from(this.itemsTarget.querySelectorAll("[data-slot=attachment]"))
+  }
+
+  /**
+   * Hands on the focus a removed chip held: to the Remove of the chip
+   * that now stands in its place, to the last chip's when it was last,
+   * and to the control that adds files when none is left. Focus that is
+   * no longer on the page (the chip stayed, or a host moved it) is left
+   * where it is.
+   *
+   * @param {number} place - where the removed chip stood in the list
+   */
+  #handFocusOn(place) {
+    const active = document.activeElement
+
+    if (active && active !== document.body && active.isConnected) return
+
+    const chips = this.#chips()
+    const heir = chips[Math.min(place, chips.length - 1)]?.querySelector("[data-upload-action=remove]")
+
+    if (heir) heir.focus()
+    else this.#focusIntake()
+  }
+
+  /**
+   * Puts focus on the control that adds files: the native input where it
+   * can take focus (a dropzone's, hidden from sight alone), else the
+   * first trigger wired to the file-drop controller's open action that
+   * can (a composer's paperclip, a Browse button beside a zone).
+   */
+  #focusIntake() {
+    const triggers = this.element.querySelectorAll(`[data-action*="${DROP_IDENTIFIER}#open"]`)
+
+    for (const control of [this.inputTarget, ...triggers]) {
+      if (control.disabled || control.closest("[hidden]")) continue
+      control.focus()
+      if (document.activeElement === control) return
+    }
   }
 
   /**

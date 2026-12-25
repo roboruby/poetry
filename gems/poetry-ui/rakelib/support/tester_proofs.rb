@@ -24,6 +24,14 @@ class PoetryTesterProofs
     composer_writes_and_sends: "composer writes its text, reflects emptiness and submits by key and by button",
     composer_reads_the_status: "composer reads idle, running and stopping from the slot, and presses Stop",
     composer_attaches_files: "composer attaches a file, lists it and removes it",
+    composer_hands_focus_on_when_an_attachment_is_removed: "composer hands focus on when an attachment is removed " \
+                                                           "from the keyboard, to the next chip's Remove and last " \
+                                                           "to the paperclip; a pointer's press moves it to no " \
+                                                           "control",
+    file_input_hands_focus_on_when_a_chip_is_removed: "file input hands focus on when a chip is removed from the " \
+                                                      "keyboard, to the next chip's Remove, the one before after " \
+                                                      "the last, and the input when none is left; a pointer's " \
+                                                      "press moves it to no control",
     composer_chooses_from_menus: "composer chooses a mention by keyboard and a reference by pointer",
     composer_chooses_from_a_server_fed_menu: "composer chooses from a menu the server feeds: its answer as it " \
                                              "came, the newest word's, and options the page rendered",
@@ -364,6 +372,65 @@ class PoetryTesterProofs
 
     chained(composer, composer.remove_attachment("plan.pdf"))
     raise "still attached: #{composer.attachments.inspect}" unless composer.attachments.empty? && composer.empty?
+  end
+
+  # A chip's Remove pressed from the keyboard goes with its chip, and a
+  # removed element drops focus to the page: it is handed on instead, to
+  # the Remove of the chip that follows and, with none left, to the
+  # paperclip (the composer's file input is hidden). A pointer's press
+  # hands nothing on: focus hidden on the next Remove would let a stray
+  # Space take that file too.
+  def composer_hands_focus_on_when_an_attachment_is_removed
+    visit("/previews/poetry/ui/composer/with_attachments")
+    composer = Poetry::Ui::Testing::Composer.new(root_for("composer"), session: @session)
+    root = "[data-slot='composer']"
+    drop_files(root, "plan.pdf", "notes.pdf")
+    raise "attachments #{composer.attachments.inspect}" unless composer.attachments == %w[plan.pdf notes.pdf]
+
+    focus_remove_of(root, "plan.pdf")
+    type_key(:enter)
+    focus_rests_on("remove of notes.pdf", "Enter on the first chip's Remove")
+    type_key(:space)
+    focus_rests_on("composer-attach", "Space on the only chip's Remove")
+    raise "still attached: #{composer.attachments.inspect}" unless composer.attachments.empty?
+
+    drop_files(root, "plan.pdf", "notes.pdf")
+    @session.execute_script("document.querySelector(arguments[0] + ' textarea').focus()", root)
+    press_remove_of(root, "plan.pdf")
+    raise "the press removed #{composer.attachments.inspect}" unless composer.attachments == ["notes.pdf"]
+
+    focus_rests_on("the page", "a pointer's press on a chip's Remove")
+  end
+
+  # The File Input has no tester: the page is driven as a person drives
+  # it, files by a drop and the chips' buttons by Tab, Enter and Space.
+  # Focus is handed on from a chip removed by keyboard: to the Remove of
+  # the chip that follows, to the one before when the last chip went, and
+  # to the native input when none is left. A pointer's press hands
+  # nothing on.
+  def file_input_hands_focus_on_when_a_chip_is_removed
+    visit("/previews/poetry/ui/file_input/dropzone")
+    zone = "[data-slot='file-input']"
+    drop_files(zone, "a.png", "b.png", "c.png")
+
+    @session.execute_script("document.querySelector(arguments[0] + ' input[type=file]').focus()", zone)
+    type_key(:tab)
+    focus_rests_on("remove of a.png", "Tab from the native input")
+    type_key(:enter)
+    focus_rests_on("remove of b.png", "Enter on the first chip's Remove")
+    type_key(:tab)
+    focus_rests_on("remove of c.png", "Tab from the first chip's Remove")
+    type_key(:space)
+    focus_rests_on("remove of b.png", "Space on the last chip's Remove")
+    type_key(:enter)
+    focus_rests_on("file-input-control", "Enter on the only chip's Remove")
+    raise "chips left: #{chip_names(zone).inspect}" unless chip_names(zone).empty?
+
+    drop_files(zone, "a.png", "b.png")
+    press_remove_of(zone, "a.png")
+    raise "the press left #{chip_names(zone).inspect}" unless chip_names(zone) == ["b.png"]
+
+    focus_rests_on("the page", "a pointer's press on a chip's Remove")
   end
 
   # A typed trigger opens its menu; the keyboard writes a mention as
@@ -956,6 +1023,96 @@ class PoetryTesterProofs
   # The keys and the pointer presses the page has seen since count_input.
   def input_seen
     @session.evaluate_script("[window.__input.keys, window.__input.presses]")
+  end
+
+  # Drops files on a zone, as a drag from the desktop ends: the files are
+  # made in the page, each a few bytes of the type its name says, and the
+  # zone's chips are waited for.
+  def drop_files(zone, *names)
+    before = chip_names(zone)
+    @session.execute_script(<<~JS, zone, names)
+      (() => {
+        const types = { png: "image/png", pdf: "application/pdf" };
+        const transfer = new DataTransfer();
+        for (const name of arguments[1]) {
+          transfer.items.add(new File(["poetry"], name, { type: types[name.split(".").pop()], lastModified: 0 }));
+        }
+        document.querySelector(arguments[0])
+          .dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: transfer }));
+      })()
+    JS
+    settled = wait_for { chip_names(zone) == before + names }
+    raise "dropped #{names.inspect} on #{before.inspect}, the chips are #{chip_names(zone).inspect}" unless settled
+  end
+
+  # The names on a zone's chips, in the order the list shows them.
+  def chip_names(zone)
+    @session.evaluate_script(<<~JS, zone)
+      Array.from(document.querySelectorAll(arguments[0] + " [data-slot=attachment-title]"), (title) => title.textContent)
+    JS
+  end
+
+  # The script that finds the Remove button of the chip with that name: an
+  # expression over a zone's selector and the name, its two arguments.
+  def chip_remove_js
+    <<~JS.strip
+      Array.from(document.querySelectorAll(arguments[0] + " [data-slot=attachment]"))
+        .find((chip) => chip.querySelector("[data-slot=attachment-title]").textContent === arguments[1])
+        .querySelector("[data-upload-action=remove]")
+    JS
+  end
+
+  # Puts focus on a chip's Remove, where Tab would bring it.
+  def focus_remove_of(zone, name)
+    @session.execute_script("#{chip_remove_js}.focus()", zone, name)
+  end
+
+  # A real pointer press on a chip's Remove, at the button's live centre.
+  def press_remove_of(zone, name)
+    x, y = @session.evaluate_script(<<~JS, zone, name)
+      (() => {
+        const button = #{chip_remove_js};
+        button.scrollIntoView({ block: "center" });
+        const box = button.getBoundingClientRect();
+        return [box.x + box.width / 2, box.y + box.height / 2];
+      })()
+    JS
+    @session.driver.browser.mouse.click(x: x, y: y)
+  end
+
+  # One key, to whatever holds focus.
+  def type_key(key)
+    @session.driver.browser.keyboard.type(key)
+  end
+
+  # What holds focus, as a person would name it: a chip's button by what
+  # it does and the chip's file, another part by its slot, or the page.
+  def focus_now
+    @session.evaluate_script(<<~JS)
+      (() => {
+        const active = document.activeElement;
+        if (!active || active === document.body) return "the page";
+        const title = active.closest("[data-slot=attachment]")?.querySelector("[data-slot=attachment-title]");
+        if (title) return `${active.getAttribute("data-upload-action")} of ${title.textContent}`;
+        return active.getAttribute("data-slot") || active.tagName.toLowerCase();
+      })()
+    JS
+  end
+
+  # Waits for focus to rest where it is expected, and says where it is when it never does.
+  def focus_rests_on(expected, after)
+    raise "after #{after} focus is on #{focus_now}, not on #{expected}" unless wait_for { focus_now == expected }
+  end
+
+  # Whether the block comes true within two seconds.
+  def wait_for
+    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 2
+    loop do
+      return true if yield
+      return false if Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
+
+      sleep 0.05
+    end
   end
 
   # Whether the page holds the selector at this instant: a move has settled when it returns, so nothing is waited for.

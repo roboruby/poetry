@@ -797,6 +797,148 @@ describe("poetry--core--file-input", () => {
     })
   })
 
+  // A chip's Remove pressed from the keyboard goes with its chip, and a
+  // removed element drops focus to the page: the controller hands it on.
+  // Enter and Space on a button are a click that counts no press (detail
+  // 0), which is what click() dispatches; a pointer's click counts one.
+  describe("focus after a removal", () => {
+    const drop = async (...files) => {
+      el("zone").dispatchEvent(drag("drop", files))
+      await nextFrame()
+    }
+    const removeOf = (name) => chips()
+      .find((chip) => chip.querySelector("[data-slot=attachment-title]").textContent === name)
+      .querySelector("[data-upload-action=remove]")
+    // What holds focus, as a person would name it.
+    const focused = () => {
+      const active = document.activeElement
+      const chip = active.closest?.("[data-slot=attachment]")
+
+      if (chip) return `${active.getAttribute("data-upload-action")} ${chip.querySelector("[data-slot=attachment-title]").textContent}`
+      return active === document.body ? "the page" : active.id
+    }
+    const byKeyboard = async (name) => {
+      removeOf(name).focus()
+      removeOf(name).click()
+      await nextFrame()
+    }
+    const byPointer = async (name, { takesFocus = true } = {}) => {
+      if (takesFocus) removeOf(name).focus()
+      removeOf(name).dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, detail: 1 }))
+      await nextFrame()
+    }
+
+    it("goes to the Remove of the chip that follows, to the one before when the last chip went, and to the native input when none is left", async () => {
+      await mount({ multiple: true })
+      await pick(file("a.txt"), file("b.txt"), file("c.txt"))
+
+      await byKeyboard("a.txt")
+
+      expect(focused()).toBe("remove b.txt")
+
+      await byKeyboard("c.txt")
+
+      expect(focused()).toBe("remove b.txt")
+
+      await byKeyboard("b.txt")
+
+      expect(chips().length).toBe(0)
+      expect(focused()).toBe("input")
+    })
+
+    it("a pointer's press moves focus to no other control, whether or not the browser focused the button it pressed", async () => {
+      await mount({ multiple: true })
+      await pick(file("a.txt"), file("b.txt"), file("c.txt"))
+
+      await byPointer("a.txt")
+
+      expect(focused()).toBe("the page")
+
+      el("clear").focus()
+      await byPointer("b.txt", { takesFocus: false })
+
+      expect(chips().length).toBe(1)
+      expect(focused()).toBe("clear")
+    })
+
+    it("a removal by keyboard made while focus is elsewhere leaves it there", async () => {
+      await mount({ multiple: true })
+      await pick(file("a.txt"), file("b.txt"))
+      el("clear").focus()
+
+      removeOf("a.txt").click()
+      await nextFrame()
+
+      expect(chips().length).toBe(1)
+      expect(focused()).toBe("clear")
+    })
+
+    it("focus a host moved as the selection changed stays where the host put it", async () => {
+      await mount({ multiple: true })
+      await pick(file("a.txt"), file("b.txt"))
+      el("zone").addEventListener("poetry:file-input:change", () => el("clear").focus())
+
+      await byKeyboard("a.txt")
+
+      expect(focused()).toBe("clear")
+    })
+
+    it("chips: a refused chip hands focus on as an accepted one does, and the file that takes a removed one's place is the chip that follows", async () => {
+      await mount({ multiple: true, maxFiles: 2, accept: ".txt", rejections: "chips" })
+      await drop(file("a.txt"), file("b.txt"), file("c.txt"), file("d.png", 10, "image/png"), file("e.png", 10, "image/png"))
+
+      expect(chips().map((chip) => chip.hasAttribute("data-rejected"))).toEqual([false, false, true, true, true])
+
+      // b.txt goes, c.txt waited for the count and takes the place, as a new chip.
+      await byKeyboard("b.txt")
+
+      expect(chips().map((chip) => chip.hasAttribute("data-rejected"))).toEqual([false, false, true, true])
+      expect(focused()).toBe("remove c.txt")
+
+      await byKeyboard("d.png")
+
+      expect(focused()).toBe("remove e.png")
+
+      await byKeyboard("e.png")
+
+      expect(focused()).toBe("remove c.txt")
+    })
+
+    it("in a zone that takes one file the file that waited takes the place and the focus", async () => {
+      await mount({ rejections: "chips" })
+      await drop(file("first.png"), file("second.png"))
+
+      await byKeyboard("first.png")
+
+      expect(chips().length).toBe(1)
+      expect(focused()).toBe("remove second.png")
+    })
+
+    it("with no chip left and an input that cannot take focus, focus goes to a trigger that opens the picker", async () => {
+      await mount({ multiple: true })
+      el("input").hidden = true
+      el("zone").insertAdjacentHTML("beforeend", `
+        <button id="off" type="button" disabled data-action="click->poetry--core--file-drop#open">Browse</button>
+        <span hidden><button id="unseen" type="button" data-action="poetry--core--file-drop#open">Browse</button></span>
+        <button id="browse" type="button" data-action="pointerdown->x#hold click->poetry--core--file-drop#open">Browse</button>`)
+      await pick(file("a.txt"))
+
+      await byKeyboard("a.txt")
+
+      expect(focused()).toBe("browse")
+    })
+
+    it("with no chip left and nothing that adds files able to take focus, focus is left to the page", async () => {
+      await mount({ multiple: true, disabled: false })
+      await pick(file("a.txt"))
+      el("input").disabled = true
+
+      await byKeyboard("a.txt")
+
+      expect(focused()).toBe("the page")
+    })
+  })
+
   describe("upload: on_submit", () => {
     it("follows Rails' direct-upload events on the input, chip by chip, and cancels the alert", async () => {
       await mount({ multiple: true, upload: "on_submit" })
