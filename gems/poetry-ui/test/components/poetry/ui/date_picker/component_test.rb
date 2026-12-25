@@ -204,6 +204,36 @@ module Poetry
           assert_empty SCROLLS - html.at_css('[data-slot="popover-content"]')["class"].split
         end
 
+        # -- unavailable days --------------------------------------------------------------------
+
+        def test_the_unavailable_days_and_contiguous_reach_the_calendar_each_alone
+          calendar = lambda do |**given|
+            render_inline(Component.new(name: "stay", month: "2026-06-01", today: "2026-06-15", **given))
+              .at_css('[data-slot="calendar"]')
+          end
+          marked = ->(root) { root.css("[data-unavailable]").map { |day| day["data-date"][5..] } }
+          contiguous = "data-poetry--core--calendar-contiguous-value"
+
+          assert_empty marked.call(calendar.call)
+          assert_nil calendar.call["data-poetry--core--calendar-unavailable-value"]
+          assert_nil calendar.call[contiguous]
+          assert_equal %w[06-18 06-23 06-24],
+                       marked.call(calendar.call(unavailable: ["2026-06-18",
+                                                               Date.new(2026, 6, 23)..Date.new(2026, 6, 24)]))
+          assert_equal 12, marked.call(calendar.call(mode: :range, unavailable: %i[saturday sunday])).size
+          assert_nil calendar.call(mode: :range, unavailable: %i[sunday])[contiguous]
+          assert_equal "false", calendar.call(mode: :range, unavailable: %i[sunday], contiguous: false)[contiguous]
+          assert_equal "false", calendar.call(mode: :range, contiguous: false)[contiguous]
+          assert_raises(ArgumentError) { calendar.call(unavailable: [:someday]) }
+        end
+
+        def test_a_picker_given_no_unavailable_days_is_the_picker_it_always_was
+          given = { name: "due_on", key: "due", month: "2026-06-01", today: "2026-06-15", value: "2026-06-12" }
+
+          assert_equal render_inline(Component.new(**given)).to_html,
+                       render_inline(Component.new(**given, unavailable: [], contiguous: true)).to_html
+        end
+
         def test_a_range_with_one_end_selects_that_day_and_posts_it_as_the_start
           html = render_inline(Component.new(name: "stay", mode: :range, value: ["2026-06-09"]))
 

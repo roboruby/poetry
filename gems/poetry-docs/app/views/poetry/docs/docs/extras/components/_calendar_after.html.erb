@@ -11,6 +11,12 @@
     #{o}= form.calendar :stay, mode: :range #{e}
     #{o}= form.date_picker :due_on #{e}
   CODE
+  unavailable_source = <<~CODE
+    #{o}# the nights the room is taken, and every day the desk is closed #{e}
+    #{o} days = Date.current..(Date.current + 90) #{e}
+    #{o}= form.date_picker :night, min: days.first, max: days.last,
+                         unavailable: room.bookings.pluck(:night) + days.reject { |day| desk.open_on?(day) } #{e}
+  CODE
 %>
 <section class="flex flex-col gap-3">
   <h2 class="text-lg font-medium" id="dates-in">The dates it takes</h2>
@@ -41,6 +47,29 @@
     a Date, a DateTime, a blank string or a Range attribute selects what it holds.
   </p>
   <%= poetry_code_block(code: form_source, language: "erb", label: "From the model") %>
+  <h2 class="text-lg font-medium" id="unavailable-days">Days that cannot be picked</h2>
+  <p class="max-w-2xl text-muted-foreground">
+    <code class="text-foreground">unavailable:</code> takes a list, and each entry is a day (in any
+    form the dates above take), a Range of days (read as <code class="text-foreground">selected:</code>
+    reads one, and open on a side left open), or a weekday name from
+    <code class="text-foreground">:sunday</code> to <code class="text-foreground">:saturday</code>.
+    Anything else raises ArgumentError. An unavailable day is not a disabled one: it keeps focus and
+    the arrow keys, it says <code class="text-foreground">aria-disabled</code>, it wears
+    <code class="text-foreground">data-unavailable</code> and is drawn struck through, and a pick on
+    it is refused. A day that is also outside <code class="text-foreground">min:</code> and
+    <code class="text-foreground">max:</code> is disabled as any day out of reach.
+  </p>
+  <p class="max-w-2xl text-muted-foreground">
+    The list is rendered into the page, so turning the month asks the server nothing. A rule the
+    list cannot say is Ruby over the days in reach, and a Range is one entry however long it is.
+    In <code class="text-foreground">mode: :range</code> a pick that would run a range across an
+    unavailable day starts a new range at the picked day;
+    <code class="text-foreground">contiguous: false</code> lets a range run across, and the
+    unavailable days inside keep the range's marks. The calendar stops a pick, never a request, and
+    it does not check a <code class="text-foreground">selected:</code> it is given or a date typed
+    into a date picker: validate the date in the model.
+  </p>
+  <%= poetry_code_block(code: unavailable_source, language: "erb", label: "A rule in Ruby") %>
   <h2 class="text-lg font-medium" id="today">Today</h2>
   <p class="max-w-2xl text-muted-foreground">
     Without <code class="text-foreground">today:</code> the server marks

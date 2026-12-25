@@ -1,0 +1,8 @@
+<%# unavailable: lists the days that cannot be picked: a day, a Range of
+    days, or a weekday name. Here the weekends, June 18 and June 23 to 25.
+    An unavailable day is not disabled: the arrow keys land on it, a screen
+    reader hears that it is unavailable, and a pick on it is refused. %>
+<%= poetry_calendar(name: "visit[on]", month: "2026-06-01", selected: "2026-06-12", today: "2026-06-15",
+                    unavailable: [:saturday, :sunday, Date.new(2026, 6, 18),
+                                  Date.new(2026, 6, 23)..Date.new(2026, 6, 25)],
+                    class: "rounded-md border") %>

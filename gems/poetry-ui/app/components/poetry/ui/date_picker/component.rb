@@ -40,6 +40,9 @@ module Poetry
           "they are (today: pins the marked day; without it the browser's local date is marked).",
           "number_of_months: 2 shows several months in the panel and paged_navigation: true turns them " \
           "together, as on Calendar; the panel then scrolls when the window is too short for it.",
+          "unavailable: (days, Ranges of days, weekday names) and contiguous: forward to the Calendar: a pick " \
+          "on an unavailable day is refused and the panel stays open. A typed date is not checked against " \
+          "the list (nor against min:/max:), so validate the date in the model.",
           "key:/id: forwards to the composed Popover - a keyed DatePicker renders cache-stable popover ids.",
           "variant: :input renders a text field with a calendar button - typed parseable dates " \
           "re-select the calendar; single mode only.",
@@ -103,6 +106,13 @@ module Poetry
         option :paged_navigation, :boolean, default: false,
                                             doc: "Forwarded to the wrapped Calendar: with several months, an " \
                                                  "arrow turns by the months shown rather than by one."
+        option :unavailable, ActiveModel::Type::Value.new,
+               doc: "Forwarded to the wrapped Calendar: the days that cannot be picked, as a list of days, " \
+                    "Ranges of days and weekday names (:sunday to :saturday). A pick on one is refused and " \
+                    "the panel stays open; a typed date is not checked, so validate it in the model."
+        option :contiguous, :boolean, default: true,
+                                      doc: "Forwarded to the wrapped Calendar: in mode: :range, false lets a " \
+                                           "range run across unavailable days."
 
         validates :heading_level, inclusion: { in: Poetry::Ui::Calendar::Component::HEADINGS }, allow_nil: true
         validates :weekday_format, inclusion: { in: Poetry::Ui::Calendar::Component::WEEKDAY_FORMATS }
@@ -174,6 +184,7 @@ module Poetry
             caption_layout: caption_layout, heading_level: heading_level, fixed_weeks: fixed_weeks,
             weekday_format: weekday_format, outside_days: outside_days,
             number_of_months: number_of_months, paged_navigation: paged_navigation,
+            unavailable: unavailable, contiguous: contiguous,
             min: @min, max: @max, month: @month, today: @today }.compact
         end
 

@@ -59,6 +59,17 @@ const EVENT_PREFIX = "poetry:calendar"
  * between the months shown with no turn, and a key that leaves them turns
  * as the arrow that way would - one month, or the months shown under
  * pagedNavigation, where the months stay between min and max.
+ *
+ * Unavailable days: the unavailable value lists the days that cannot be
+ * picked - a weekday number, a day, or two days and every day between
+ * them. Such a day is a second state beside disabled: its button wears
+ * data-unavailable and aria-disabled and is never natively disabled for
+ * it, so focus, the arrow keys and the tab stop treat it as any day, and
+ * only a pick is refused. Every month change stamps the days again from
+ * the list, and a list written from outside redraws. In range mode,
+ * while contiguous is true, a pick that would make a range holding an
+ * unavailable day starts a new range at the picked day; contiguous false
+ * lets the range run across, and the days inside keep the range's marks.
  */
 export default class CalendarController extends Controller {
   // The events this controller dispatches (manifest surface;
@@ -91,6 +102,13 @@ export default class CalendarController extends Controller {
     // With several months: an arrow turns by the months shown (true) or by
     // one month (false).
     pagedNavigation: { type: Boolean, default: false },
+    // The days that cannot be picked, from the server: a number is a
+    // weekday (0 for Sunday), "YYYY-MM-DD" a day, and "from/to" two days
+    // and every day between them (a side left empty has no bound).
+    unavailable: { type: Array, default: [] },
+    // Range mode: a range may not hold an unavailable day (true), or may
+    // run across one (false).
+    contiguous: { type: Boolean, default: true },
     // The localized month names, handed down by the SERVER (Ruby I18n) so
     // the JS caption needs no Intl - correct under app locale AND in the
     // Intl-less dommy engine. English is the fallback.
@@ -229,13 +247,14 @@ export default class CalendarController extends Controller {
   /**
    * Each day button's click action: single mode writes the selection;
    * range mode runs the addToRange transcription. The change event
-   * carries value (single) or start/end (range) as ISO strings.
+   * carries value (single) or start/end (range) as ISO strings. A
+   * disabled day and an unavailable one take no pick and send no event.
    *
    * @param {MouseEvent} event
    */
   select(event) {
     const button = event.target.closest(DAY_SELECTOR)
-    if (!button || button.disabled) return
+    if (!button || button.disabled || this.#unavailable(button.dataset.date)) return
 
     if (this.modeValue === "range") {
       this.#addToRange(button.dataset.date)
@@ -249,39 +268,76 @@ export default class CalendarController extends Controller {
     this.dispatch("change", { prefix: EVENT_PREFIX, detail: { value: this.selectedValue } })
   }
 
-  // The transcribed range-selection algorithm (ISO strings compare
-  // lexicographically, so <,> are date order).
+  // A pick in range mode: the range the transcribed algorithm makes of it,
+  // unless that range would hold an unavailable day while contiguous is
+  // true - then a new range starts at the picked day.
   #addToRange(clicked) {
+    let [start, end] = this.#rangeAfter(clicked)
+
+    if (this.contiguousValue && end && this.#holdsUnavailable(start, end)) [start, end] = [clicked, ""]
+    this.rangeStartValue = start
+    this.rangeEndValue = end
+  }
+
+  /**
+   * The transcribed range-selection algorithm (ISO strings compare
+   * lexicographically, so < and > are date order).
+   *
+   * @param {string} clicked the picked day as ISO
+   * @returns {string[]} the range's start and end as ISO, "" for none
+   */
+  #rangeAfter(clicked) {
     const start = this.rangeStartValue
     const end = this.rangeEndValue
 
-    if (!start) {
-      this.rangeStartValue = clicked
-      this.rangeEndValue = ""
-      return
-    }
+    if (!start) return [clicked, ""]
     if (!end) {
-      if (clicked === start) this.rangeEndValue = clicked // re-click completes the single-day range
-      else if (clicked < start) {
-        this.rangeStartValue = clicked
-        this.rangeEndValue = start
-      } else this.rangeEndValue = clicked
-      return
+      if (clicked === start) return [start, clicked] // re-click completes the single-day range
+      return clicked < start ? [clicked, start] : [start, clicked]
     }
     // A complete range:
-    if (clicked === start && clicked === end) {
-      this.rangeStartValue = "" // re-click the single-day range clears it
-      this.rangeEndValue = ""
-    } else if (clicked === start) {
-      this.rangeEndValue = clicked // collapse onto the start
-    } else if (clicked === end) {
-      this.rangeStartValue = clicked // restart from the end
-      this.rangeEndValue = ""
-    } else if (clicked < start) {
-      this.rangeStartValue = clicked // extend backward
-    } else {
-      this.rangeEndValue = clicked // move the end
+    if (clicked === start && clicked === end) return ["", ""] // re-click the single-day range clears it
+    if (clicked === start) return [start, clicked] // collapse onto the start
+    if (clicked === end) return [clicked, ""] // restart from the end
+    if (clicked < start) return [clicked, end] // extend backward
+    return [start, clicked] // move the end
+  }
+
+  /**
+   * Whether a day is in the unavailable list.
+   *
+   * @param {string} iso the day as ISO
+   * @returns {boolean}
+   */
+  #unavailable(iso) {
+    if (this.unavailableValue.length === 0) return false
+
+    const weekday = this.#parse(iso).getUTCDay()
+
+    return this.unavailableValue.some((entry) => {
+      if (typeof entry === "number") return entry === weekday
+
+      const [from, to] = entry.split("/")
+
+      if (to === undefined) return entry === iso
+      return (from === "" || iso >= from) && (to === "" || iso <= to)
+    })
+  }
+
+  /**
+   * Whether a span of days holds an unavailable one, its two ends included.
+   *
+   * @param {string} start the first day as ISO
+   * @param {string} end the last day as ISO
+   * @returns {boolean}
+   */
+  #holdsUnavailable(start, end) {
+    if (this.unavailableValue.length === 0) return false
+
+    for (let day = this.#parse(start); this.#iso(day) <= end; day = this.#addDays(day, 1)) {
+      if (this.#unavailable(this.#iso(day))) return true
     }
+    return false
   }
 
   /**
@@ -386,7 +442,8 @@ export default class CalendarController extends Controller {
 
   /**
    * The button of a day in its own month: with several months a day at
-   * the seam is also the fill of its neighbour, earlier in the page.
+   * the seam is also the fill of a neighbour's first or last week, and
+   * for the first days of a month that fill comes earlier in the page.
    *
    * @param {string} iso the day as ISO
    * @returns {HTMLButtonElement|undefined}
@@ -416,6 +473,15 @@ export default class CalendarController extends Controller {
 
   /** Stimulus value callback: re-renders on external month writes (see above). */
   monthValueChanged() {
+    if (this.#booted) this.#render()
+  }
+
+  /**
+   * Stimulus value callback: a list of unavailable days written from
+   * outside (a host that learns more days, or whose rule depends on the
+   * first pick) stamps the days shown again.
+   */
+  unavailableValueChanged() {
     if (this.#booted) this.#render()
   }
 
@@ -450,6 +516,7 @@ export default class CalendarController extends Controller {
       button.setAttribute("aria-label", this.#dayLabel(cell.date))
       this.#toggle(button, "data-outside", cell.outside)
       this.#disable(button, this.#outOfRange(iso) || (cell.outside && this.outsideDaysValue === "disabled"))
+      this.#reflectUnavailable(button, iso)
     })
 
     const caption = this.#captionText(month)
@@ -473,6 +540,22 @@ export default class CalendarController extends Controller {
     button.disabled = disabled
     if (disabled) button.setAttribute("aria-disabled", "true")
     else button.removeAttribute("aria-disabled")
+  }
+
+  /**
+   * Marks a day button unavailable or not: data-unavailable, and
+   * aria-disabled on a day the disable above left in reach (it clears the
+   * attribute there, so this runs after it). The button is never natively
+   * disabled for being unavailable: focus still lands on it.
+   *
+   * @param {HTMLButtonElement} button
+   * @param {string} iso the button's day as ISO
+   */
+  #reflectUnavailable(button, iso) {
+    const unavailable = this.#unavailable(iso)
+
+    this.#toggle(button, "data-unavailable", unavailable)
+    if (unavailable) button.setAttribute("aria-disabled", "true")
   }
 
   /**

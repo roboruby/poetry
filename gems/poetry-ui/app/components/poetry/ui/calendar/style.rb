@@ -59,7 +59,9 @@ module Poetry
         element :day_cell, "relative aspect-square h-full w-full flex-1 p-0 text-center select-none"
 
         # The day button: ghost, with the selected/today/outside/range
-        # states - the whole treatment in the theme rule.
+        # states - the whole treatment in the theme rule. An unavailable
+        # day's is there too, down to the pointer it does not take: a class
+        # for it here would sit on every day of every calendar.
         element :day, "cn-calendar-day-button relative isolate z-10 flex aspect-square size-auto " \
                       "w-full min-w-(--cell-size) items-center justify-center border-0 outline-none " \
                       "disabled:pointer-events-none"

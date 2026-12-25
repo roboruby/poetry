@@ -1165,3 +1165,304 @@ describe("poetry--core--calendar with several months", () => {
     expect(stops()).toEqual([["2026-07-01", false]])
   })
 })
+
+// -- unavailable days: a second state beside disabled -------------------------
+
+describe("poetry--core--calendar with unavailable days", () => {
+  // The weekends, one day, and a run of days.
+  const LIST = [6, 0, "2026-06-18", "2026-06-23/2026-06-25"]
+  const value = (list) => `data-poetry--core--calendar-unavailable-value='${JSON.stringify(list)}'`
+  const RANGE = 'data-poetry--core--calendar-mode-value="range"'
+  const ACROSS = 'data-poetry--core--calendar-contiguous-value="false"'
+  let application
+  // What Stimulus caught: a refused pick that threw would otherwise read
+  // as a pick that changed nothing.
+  let errors
+
+  async function start(html) {
+    application?.stop()
+    document.body.replaceChildren()
+    await nextFrame()
+    document.body.innerHTML = html
+    application = Application.start()
+    errors = []
+    application.handleError = (error) => errors.push(error)
+    registerPoetryControllers(application)
+    await nextFrame()
+  }
+
+  beforeEach(() => {
+    vi.setSystemTime(new Date("2026-06-15T12:00:00Z"))
+    return async () => {
+      application?.stop()
+      document.body.replaceChildren()
+      vi.useRealTimers()
+      await nextFrame()
+    }
+  })
+
+  const controller = () => application.getControllerForElementAndIdentifier(el("cal"), "poetry--core--calendar")
+  const press = (key) => document.activeElement.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }))
+  // What a day's button says: unavailable, announced so, natively disabled.
+  const said = (iso) => {
+    const day = dayFor(iso)
+    return [day.hasAttribute("data-unavailable"), day.getAttribute("aria-disabled"), day.disabled]
+  }
+  // Every unavailable day shown, by its day of the month.
+  const marked = () => [...document.querySelectorAll('[data-slot="calendar-day"][data-unavailable]')].map((day) => day.dataset.date)
+  // The server stamps the days it renders; these fixtures leave that to a
+  // turn there and back.
+  const redraw = () => { el("next").click(); el("prev").click() }
+
+  it("a calendar given no list marks no day and takes every pick", async () => {
+    await start(markup())
+    redraw()
+
+    expect(marked()).toEqual([])
+    dayFor("2026-06-20").click()
+    expect(el("input").value).toBe("2026-06-20")
+    expect(document.querySelectorAll("[aria-disabled]")).toHaveLength(0)
+  })
+
+  it("a pick on an unavailable day is refused: no selection, no form value, no event", async () => {
+    await start(markup({ selected: "2026-06-10", extra: value(LIST) }))
+    const changes = []
+    el("cal").addEventListener("poetry:calendar:change", (event) => changes.push(event.detail))
+
+    for (const iso of ["2026-06-13", "2026-06-14", "2026-06-18", "2026-06-23", "2026-06-24", "2026-06-25"]) dayFor(iso).click()
+
+    expect(el("input").value).toBe("2026-06-10")
+    expect(dayFor("2026-06-10").hasAttribute("data-selected")).toBe(true)
+    expect(document.querySelectorAll("[data-selected]")).toHaveLength(1)
+    expect(changes).toEqual([])
+    expect(errors).toEqual([])
+
+    // The days beside them take a pick.
+    dayFor("2026-06-22").click()
+    dayFor("2026-06-26").click()
+    expect(changes).toEqual([{ value: "2026-06-22" }, { value: "2026-06-26" }])
+  })
+
+  it("the arrow keys land on an unavailable day, it takes the tab stop, and Enter there picks nothing", async () => {
+    await start(markup({ selected: "2026-06-17", extra: value(LIST) }))
+    redraw()
+    dayFor("2026-06-17").focus()
+
+    press("ArrowRight")
+    expect(document.activeElement).toBe(dayFor("2026-06-18"))
+    expect(said("2026-06-18")).toEqual([true, "true", false])
+    expect(dayFor("2026-06-18").getAttribute("tabindex")).toBe("0")
+    expect(document.querySelectorAll('[data-slot="calendar-day"][tabindex="0"]')).toHaveLength(1)
+
+    // A button's Enter and Space are its click.
+    document.activeElement.click()
+    expect(el("input").value).toBe("2026-06-17")
+
+    press("ArrowRight")
+    expect(document.activeElement).toBe(dayFor("2026-06-19"))
+    press("ArrowDown")
+    expect(document.activeElement).toBe(dayFor("2026-06-26"))
+    press("ArrowLeft")
+    expect(document.activeElement).toBe(dayFor("2026-06-25"))
+    press("Home")
+    expect(document.activeElement).toBe(dayFor("2026-06-21"))
+    expect(errors).toEqual([])
+  })
+
+  it("a month change stamps the new month's days, and unstamps the buttons that left the list", async () => {
+    await start(markup({ extra: value(LIST) }))
+
+    el("next").click()
+
+    // July 2026 as shown: June 28 to August 8. Its Saturdays and Sundays, and no other day.
+    expect(marked()).toEqual(["2026-06-28", "2026-07-04", "2026-07-05", "2026-07-11", "2026-07-12", "2026-07-18",
+                              "2026-07-19", "2026-07-25", "2026-07-26", "2026-08-01", "2026-08-02", "2026-08-08"])
+    expect(said("2026-07-04")).toEqual([true, "true", false])
+    expect(said("2026-07-06")).toEqual([false, null, false])
+
+    el("prev").click()
+
+    expect(marked()).toEqual(["2026-05-31", "2026-06-06", "2026-06-07", "2026-06-13", "2026-06-14", "2026-06-18",
+                              "2026-06-20", "2026-06-21", "2026-06-23", "2026-06-24", "2026-06-25", "2026-06-27",
+                              "2026-06-28", "2026-07-04", "2026-07-05", "2026-07-11"])
+    expect(document.querySelectorAll('[data-slot="calendar-day"][aria-disabled]')).toHaveLength(16)
+    expect(document.querySelectorAll('[data-slot="calendar-day"]:disabled')).toHaveLength(0)
+  })
+
+  it("reads a weekday, a day, and two days with every day between them, open on either side", async () => {
+    const shown = async (list) => {
+      await start(markup({ extra: value(list) }))
+      redraw()
+      return marked()
+    }
+
+    expect(await shown([3])).toEqual(["2026-06-03", "2026-06-10", "2026-06-17", "2026-06-24", "2026-07-01", "2026-07-08"])
+    expect(await shown(["2026-06-09"])).toEqual(["2026-06-09"])
+    expect(await shown(["2026-06-09/2026-06-11"])).toEqual(["2026-06-09", "2026-06-10", "2026-06-11"])
+    expect(await shown(["2026-07-09/"])).toEqual(["2026-07-09", "2026-07-10", "2026-07-11"])
+    expect(await shown(["/2026-06-02"])).toEqual(["2026-05-31", "2026-06-01", "2026-06-02"])
+    expect(await shown([])).toEqual([])
+  })
+
+  it("an unavailable day out of reach is disabled as any day out of reach, and says both", async () => {
+    await start(markup({ min: "2026-06-10", extra: value(LIST) }))
+    redraw()
+
+    // Saturday June 6 is before min; Saturday June 13 is in reach.
+    expect(said("2026-06-06")).toEqual([true, "true", true])
+    expect(said("2026-06-13")).toEqual([true, "true", false])
+    expect(said("2026-06-05")).toEqual([false, "true", true])
+  })
+
+  it("a list written from outside stamps the days shown again", async () => {
+    await start(markup({ extra: value(["2026-06-09"]) }))
+    redraw()
+    expect(marked()).toEqual(["2026-06-09"])
+
+    controller().unavailableValue = ["2026-06-16", "2026-06-17"]
+    await nextFrame()
+
+    expect(marked()).toEqual(["2026-06-16", "2026-06-17"])
+    expect(said("2026-06-09")).toEqual([false, null, false])
+    dayFor("2026-06-09").click()
+    dayFor("2026-06-16").click()
+    expect(el("input").value).toBe("2026-06-09")
+  })
+
+  it("a list in the page at connect draws nothing again: today stays where the server marked it", async () => {
+    document.body.innerHTML = markup({ extra: value(LIST) })
+    dayFor("2026-06-16").setAttribute("data-today", "")
+    dayFor("2026-06-16").setAttribute("data-stamp", "server")
+    dayFor("2026-06-16").setAttribute("aria-label", "as the server named it")
+    application = Application.start()
+    registerPoetryControllers(application)
+    await nextFrame()
+
+    // A render would rename the day; the connect only moves today's mark.
+    expect(dayFor("2026-06-16").getAttribute("aria-label")).toBe("as the server named it")
+    expect(marked()).toEqual([])
+  })
+
+  it("a day both months show is stamped in both", async () => {
+    await start(monthsMarkup({ extra: value(["2026-07-01", 0]) }))
+    document.querySelector(".next").click()
+    document.querySelector(".previous").click()
+
+    const copies = [...document.querySelectorAll('[data-slot="calendar-day"][data-date="2026-07-01"]')]
+    expect(copies.map((day) => [day.hasAttribute("data-outside"), day.hasAttribute("data-unavailable"), day.getAttribute("aria-disabled")]))
+      .toEqual([[true, true, "true"], [false, true, "true"]])
+    // Sunday June 28: June's own, and the first day July's grid shows.
+    expect(document.querySelectorAll('[data-date="2026-06-28"][data-unavailable]')).toHaveLength(2)
+  })
+
+  describe("in range mode", () => {
+    const pair = () => [el("start-input").value, el("end-input").value]
+    const marks = (iso) => {
+      const day = dayFor(iso)
+      return [day.hasAttribute("data-range-start"), day.hasAttribute("data-range-middle"), day.hasAttribute("data-range-end"),
+              day.hasAttribute("data-selected"), day.closest('[role="gridcell"]').getAttribute("aria-selected")]
+    }
+
+    it("a pick that would run a range across an unavailable day starts a new range there", async () => {
+      await start(rangeMarkup({ extra: value(LIST) }))
+      const changes = []
+      el("cal").addEventListener("poetry:calendar:change", (event) => changes.push({ ...event.detail }))
+
+      // Friday the 12th, then Monday the 15th: the weekend lies between.
+      dayFor("2026-06-12").click()
+      dayFor("2026-06-15").click()
+      expect(pair()).toEqual(["2026-06-15", ""])
+      expect(marks("2026-06-15")).toEqual([false, false, false, true, "true"])
+      expect(marks("2026-06-12")).toEqual([false, false, false, false, "false"])
+      expect(changes.at(-1)).toEqual({ start: "2026-06-15", end: "" })
+
+      // Monday to Wednesday holds none.
+      dayFor("2026-06-17").click()
+      expect(pair()).toEqual(["2026-06-15", "2026-06-17"])
+
+      // Moving the end past Thursday the 18th would hold it.
+      dayFor("2026-06-19").click()
+      expect(pair()).toEqual(["2026-06-19", ""])
+
+      // A pick before the start, the other way across the 18th.
+      dayFor("2026-06-16").click()
+      expect(pair()).toEqual(["2026-06-16", ""])
+      dayFor("2026-06-17").click()
+      expect(pair()).toEqual(["2026-06-16", "2026-06-17"])
+
+      // Extending a complete range backward across the weekend.
+      dayFor("2026-06-12").click()
+      expect(pair()).toEqual(["2026-06-12", ""])
+      expect(changes.at(-1)).toEqual({ start: "2026-06-12", end: "" })
+      expect(errors).toEqual([])
+    })
+
+    it("a pick on an unavailable day changes no range", async () => {
+      await start(rangeMarkup({ start: "2026-06-15", extra: value(LIST) }))
+      const changes = []
+      el("cal").addEventListener("poetry:calendar:change", (event) => changes.push(event.detail))
+
+      dayFor("2026-06-18").click()
+      dayFor("2026-06-20").click()
+
+      expect(pair()).toEqual(["2026-06-15", ""])
+      expect(changes).toEqual([])
+      expect(errors).toEqual([])
+    })
+
+    it("a range the server gave that starts on an unavailable day gives way to the next pick", async () => {
+      await start(rangeMarkup({ start: "2026-06-18", extra: value(LIST) }))
+
+      dayFor("2026-06-19").click()
+
+      expect(pair()).toEqual(["2026-06-19", ""])
+
+      // A pick before it would make the unavailable day the range's end.
+      await start(rangeMarkup({ start: "2026-06-18", extra: value(LIST) }))
+
+      dayFor("2026-06-17").click()
+
+      expect(pair()).toEqual(["2026-06-17", ""])
+    })
+
+    it("with contiguous false a range runs across, and the unavailable days inside keep the range's marks", async () => {
+      await start(rangeMarkup({ extra: `${value(LIST)} ${ACROSS}` }))
+
+      dayFor("2026-06-12").click()
+      dayFor("2026-06-15").click()
+
+      expect(pair()).toEqual(["2026-06-12", "2026-06-15"])
+      expect(marks("2026-06-12")).toEqual([true, false, false, false, "true"])
+      expect(marks("2026-06-13")).toEqual([false, true, false, false, "true"])
+      expect(marks("2026-06-14")).toEqual([false, true, false, false, "true"])
+      expect(marks("2026-06-15")).toEqual([false, false, true, false, "true"])
+      expect(el("selection").textContent).toBe("Selected range: Friday, June 12, 2026 to Monday, June 15, 2026")
+
+      // Still no pick on the days themselves.
+      dayFor("2026-06-20").click()
+      expect(pair()).toEqual(["2026-06-12", "2026-06-15"])
+
+      el("prev").click()
+      application.getControllerForElementAndIdentifier(el("cal"), "poetry--core--calendar").nextMonth()
+      expect([dayFor("2026-06-13").hasAttribute("data-unavailable"), ...marks("2026-06-13")])
+        .toEqual([true, false, true, false, false, "true"])
+      expect(errors).toEqual([])
+    })
+
+    it("a range with no unavailable day in it is the range it always was", async () => {
+      await start(rangeMarkup({ extra: value(["2026-06-30"]) }))
+
+      dayFor("2026-06-10").click()
+      dayFor("2026-06-20").click()
+      expect(pair()).toEqual(["2026-06-10", "2026-06-20"])
+      dayFor("2026-06-05").click()
+      expect(pair()).toEqual(["2026-06-05", "2026-06-20"])
+      dayFor("2026-06-20").click()
+      expect(pair()).toEqual(["2026-06-20", ""])
+      dayFor("2026-06-20").click()
+      expect(pair()).toEqual(["2026-06-20", "2026-06-20"])
+      dayFor("2026-06-20").click()
+      expect(pair()).toEqual(["", ""])
+    })
+  })
+})

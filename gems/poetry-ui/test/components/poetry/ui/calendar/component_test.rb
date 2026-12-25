@@ -582,11 +582,249 @@ module Poetry
           assert_empty %w[rounded-md border] - root["class"].split
         end
 
+        # -- unavailable days ------------------------------------------------------------------------
+
+        # A calendar given no list, an empty one or nil is the calendar it
+        # always was: no value on the root, no mark and no aria-disabled on a day.
+        def test_a_calendar_with_no_unavailable_days_renders_what_it_always_did
+          given = { **JUNE, selected: "2026-06-12", name: "due_on" }
+          plain = render_inline(Component.new(**given)).to_html
+
+          assert_equal plain, render_inline(Component.new(**given, unavailable: [])).to_html
+          assert_equal plain, render_inline(Component.new(**given, unavailable: nil, contiguous: true)).to_html
+          root = calendar(**given)
+
+          assert_nil root["data-poetry--core--calendar-unavailable-value"]
+          assert_nil root["data-poetry--core--calendar-contiguous-value"]
+          assert_empty root.css("[data-unavailable], [aria-disabled]")
+        end
+
+        # Unavailable is a second state beside disabled: the day says so to a
+        # stylesheet and to assistive technology and stays a live button.
+        def test_an_unavailable_day_is_marked_and_announced_and_is_not_disabled
+          root = calendar(**JUNE, unavailable: [Date.new(2026, 6, 18)])
+          day = root.at_css('[data-date="2026-06-18"]')
+
+          assert_equal(%w[2026-06-18], unavailable_days(root))
+          assert_equal ["", "true", false, "button"],
+                       [day["data-unavailable"], day["aria-disabled"], day.key?("disabled"), day["type"]]
+          assert_equal "click->poetry--core--calendar#select", day["data-action"]
+          assert_equal(%w[2026-06-18], root.css("[aria-disabled]").map { |marked| marked["data-date"] })
+          assert_equal "false", day.parent["aria-selected"]
+        end
+
+        def test_the_list_takes_days_in_every_form_a_date_is_given
+          days = lambda do |*list|
+            unavailable_days(calendar(**JUNE, unavailable: list)).map { |iso| iso[-2..] }
+          end
+
+          assert_equal %w[09], days.call(Date.new(2026, 6, 9))
+          assert_equal %w[09], days.call("2026-06-09")
+          assert_equal %w[09], days.call(Time.utc(2026, 6, 9, 23, 30)), "a Time counts as its day"
+          assert_equal %w[09], days.call(DateTime.new(2026, 6, 9, 10))
+          assert_equal %w[09 16 17], days.call("2026-06-16", Date.new(2026, 6, 9), Time.utc(2026, 6, 17))
+          assert_equal %w[09], days.call(Date.new(2026, 6, 9), "2026-06-09"), "a day listed twice is one day"
+        end
+
+        def test_the_list_takes_weekday_names_as_symbols_or_text
+          days = ->(*list) { unavailable_days(calendar(**JUNE, unavailable: list)) }
+
+          assert_equal %w[2026-05-31 2026-06-07 2026-06-14 2026-06-21 2026-06-28 2026-07-05], days.call(:sunday)
+          assert_equal %w[2026-06-06 2026-06-13 2026-06-20 2026-06-27 2026-07-04 2026-07-11], days.call("saturday")
+          assert_equal %w[2026-06-03 2026-06-10 2026-06-17 2026-06-24 2026-07-01 2026-07-08], days.call(:wednesday)
+          each = Component::WEEKDAYS.map { |name| days.call(name).map { |iso| Date.iso8601(iso).wday }.uniq }
+
+          assert_equal [[0], [1], [2], [3], [4], [5], [6]], each, "every name is its own weekday, Sunday first"
+          assert_equal 12, days.call(:saturday, :sunday).size
+          assert_equal %w[2026-06-01 2026-06-08], days.call(:monday).first(2),
+                       "the weekday is the date's, whichever column starts the week"
+          assert_equal %w[2026-06-01 2026-06-08],
+                       unavailable_days(calendar(**JUNE, week_start: 1, unavailable: [:monday])).first(2)
+        end
+
+        # A Range is read as selected: reads one: three dots end the day
+        # before, and a side left open has no bound.
+        def test_the_list_takes_ranges_of_days_read_as_a_selected_range_is
+          days = lambda do |range|
+            unavailable_days(calendar(**JUNE, unavailable: [range])).map { |iso| iso[5..] }
+          end
+          ninth = Date.new(2026, 6, 9)
+
+          assert_equal %w[06-09 06-10 06-11], days.call(ninth..(ninth + 2))
+          assert_equal %w[06-09 06-10], days.call(ninth...(ninth + 2))
+          assert_equal %w[06-09 06-10 06-11], days.call("2026-06-09".."2026-06-11")
+          assert_equal %w[06-09 06-10], days.call(Time.utc(2026, 6, 9)...Time.utc(2026, 6, 11))
+          assert_equal %w[07-10 07-11], days.call(Date.new(2026, 7, 10)..)
+          assert_equal %w[05-31 06-01], days.call(..Date.new(2026, 6, 1))
+          assert_equal %w[06-09], days.call(ninth..ninth)
+          assert_empty days.call((ninth + 1)..ninth), "a Range that ends before it starts holds no day"
+        end
+
+        # A Range, a day or a weekday name given alone is a list of one.
+        def test_one_entry_given_alone_is_a_list_of_one
+          days = ->(given) { unavailable_days(calendar(**JUNE, unavailable: given)).map { |iso| iso[5..] } }
+
+          assert_equal %w[06-09 06-10 06-11], days.call(Date.new(2026, 6, 9)..Date.new(2026, 6, 11))
+          assert_equal %w[06-09], days.call(Date.new(2026, 6, 9))
+          assert_equal %w[06-09], days.call("2026-06-09")
+          assert_equal 6, days.call(:friday).size
+          assert_equal %w[07-10 07-11], days.call(Date.new(2026, 7, 10)..), "a Range with no end is still one entry"
+          alone = calendar(**JUNE, unavailable: Date.new(2026, 6, 9)..Date.new(2026, 6, 11))
+
+          assert_equal ["2026-06-09/2026-06-11"], JSON.parse(alone["data-poetry--core--calendar-unavailable-value"]),
+                       "the Range reaches the controller as a Range, not as each of its days"
+        end
+
+        def test_an_entry_that_is_no_day_no_range_of_days_and_no_weekday_is_refused
+          [5, :someday, :Saturday, nil, "", [Date.new(2026, 6, 9)], 1..5, (1..), 2.5].each do |entry|
+            error = assert_raises(ArgumentError, entry.inspect) { calendar(**JUNE, unavailable: [entry, :sunday]) }
+
+            assert_equal "unavailable: takes days (a Date, a Time or date text), Ranges of days and weekday names " \
+                         "(:sunday to :saturday); #{entry.inspect} is none of them", error.message
+          end
+          pair = assert_raises(ArgumentError) { calendar(**JUNE, unavailable: [{ start: "2026-06-09" }]) }
+
+          assert_match(/2026-06-09.* is none of them\z/, pair.message, "a start and end pair is selected:'s, not a day")
+          assert_raises(ArgumentError) { calendar(**JUNE, unavailable: ["not a date"]) }
+        end
+
+        # What the controller is given to stamp the days of a month it turns
+        # to: a number for a weekday, ISO text for a day, from/to for a Range.
+        def test_the_list_reaches_the_controller_as_weekday_numbers_days_and_spans
+          wire = lambda do |*list|
+            JSON.parse(calendar(**JUNE, unavailable: list)["data-poetry--core--calendar-unavailable-value"])
+          end
+          ninth = Date.new(2026, 6, 9)
+
+          assert_equal [6, 0, "2026-06-18", "2026-06-23/2026-06-25"],
+                       wire.call(:saturday, :sunday, Date.new(2026, 6, 18),
+                                 Date.new(2026, 6, 23)..Date.new(2026, 6, 25))
+          assert_equal ["2026-06-09/2026-06-10", "2026-06-09/", "/2026-06-09", "2026-06-09"],
+                       wire.call(ninth...(ninth + 2), ninth.., ..ninth, Time.utc(2026, 6, 9, 12))
+          assert_equal [1, 3], wire.call("monday", :wednesday)
+        end
+
+        def test_an_unavailable_day_out_of_reach_is_disabled_as_well_and_keeps_its_mark
+          root = calendar(**JUNE, min: "2026-06-10", outside_days: :disabled, unavailable: %i[saturday])
+          said = lambda do |iso|
+            day = root.at_css(%([data-date="#{iso}"]))
+            [day.key?("data-unavailable"), day["aria-disabled"], day.key?("disabled")]
+          end
+
+          assert_equal [true, "true", true], said.call("2026-06-06"), "before min: and a Saturday"
+          assert_equal [true, "true", false], said.call("2026-06-13"), "a Saturday in reach"
+          assert_equal [false, "true", true], said.call("2026-06-05"), "before min: only"
+          assert_equal [true, "true", true], said.call("2026-07-04"), "a neighbouring month's Saturday"
+          assert_equal [false, nil, false], said.call("2026-06-15")
+        end
+
+        # Focus goes where the arrow keys go, so the one day that takes Tab
+        # may be an unavailable one; only a disabled day never is.
+        def test_an_unavailable_day_can_be_the_day_that_takes_tab
+          stop = lambda do |**given|
+            calendar(**JUNE, **given).css('[data-slot="calendar-day"][tabindex="0"]').map { |day| day["data-date"] }
+          end
+
+          assert_equal %w[2026-06-18], stop.call(selected: "2026-06-18", unavailable: ["2026-06-18"])
+          assert_equal %w[2026-06-15], stop.call(unavailable: ["2026-06-15"]), "today, though unavailable"
+          assert_equal %w[2026-03-01], stop.call(month: "2026-03-01", unavailable: [:sunday]),
+                       "the first day shown, a Sunday"
+        end
+
+        # The server draws what it is given: a chosen day that is unavailable
+        # is drawn chosen and unavailable. Whether that is an error is the model's to say.
+        def test_a_chosen_day_that_is_unavailable_is_drawn_chosen_and_unavailable
+          day = calendar(**JUNE, selected: "2026-06-18", name: "on",
+                                 unavailable: ["2026-06-18"]).at_css("[data-selected]")
+
+          assert_equal ["2026-06-18", true, "true", "true"],
+                       [day["data-date"], day.key?("data-unavailable"), day["aria-disabled"],
+                        day.parent["aria-selected"]]
+          assert_equal "2026-06-18", day.ancestors('[data-slot="calendar"]').first.at_css('input[name="on"]')["value"]
+        end
+
+        def test_unavailable_days_inside_a_range_keep_the_ranges_marks
+          root = calendar(**JUNE, mode: :range, unavailable: %i[saturday sunday], contiguous: false,
+                                  selected: Date.new(2026, 6, 11)..Date.new(2026, 6, 16))
+          inside = root.css("[data-range-middle]").map do |day|
+            [day["data-date"][-2..], day.key?("data-unavailable"), day.parent["aria-selected"]]
+          end
+
+          assert_equal [["12", false, "true"], ["13", true, "true"], ["14", true, "true"], ["15", false, "true"]],
+                       inside
+          assert_equal %w[2026-06-11 2026-06-16],
+                       [root.at_css("[data-range-start]")["data-date"], root.at_css("[data-range-end]")["data-date"]]
+        end
+
+        def test_contiguous_reaches_the_controller_only_when_a_range_may_run_across
+          value = "data-poetry--core--calendar-contiguous-value"
+          range = { **JUNE, mode: :range, unavailable: %i[sunday] }
+
+          assert_equal "false", calendar(**range, contiguous: false)[value]
+          assert_nil calendar(**range)[value]
+          assert_nil calendar(**range, contiguous: true)[value]
+        end
+
+        def test_a_day_two_months_show_is_unavailable_in_both
+          root = calendar(**JUNE, number_of_months: 2, unavailable: ["2026-07-01", :sunday])
+          copies = lambda do |iso|
+            root.css(%([data-date="#{iso}"])).map do |day|
+              [day.key?("data-outside"), day.key?("data-unavailable"), day["aria-disabled"]]
+            end
+          end
+
+          assert_equal [[true, true, "true"], [false, true, "true"]], copies.call("2026-07-01"),
+                       "July 1 as the fill of June's last week, then as July's own"
+          assert_equal [[false, true, "true"], [true, true, "true"]], copies.call("2026-06-28"), "a Sunday at the seam"
+          assert_equal [[true, false, nil], [false, false, nil]], copies.call("2026-07-02")
+        end
+
+        # -- the previews of unavailable days ---------------------------------------------------------
+
+        # June 2026 with its weekends, the 18th and the 23rd to the 25th
+        # unavailable, the 12th chosen and the 15th today.
+        def test_the_unavailable_preview_strikes_the_weekends_one_day_and_a_run_of_days
+          root = render_preview(:unavailable, from: Preview).at_css('[data-slot="calendar"]')
+
+          assert_equal "June 2026", root.at_css('[data-slot="calendar-caption"]').text
+          assert_equal(%w[05-31 06-06 06-07 06-13 06-14 06-18 06-20 06-21 06-23 06-24 06-25 06-27 06-28 07-04 07-05
+                          07-11], unavailable_days(root).map { |iso| iso[5..] })
+          assert_equal [6, 0, "2026-06-18", "2026-06-23/2026-06-25"],
+                       JSON.parse(root["data-poetry--core--calendar-unavailable-value"])
+          assert_equal(%w[2026-06-12], root.css("[data-selected]").map { |day| day["data-date"] })
+          assert_equal(%w[2026-06-15], root.css("[data-today]").map { |day| day["data-date"] })
+          assert_equal "2026-06-15", root["data-poetry--core--calendar-today-value"]
+          assert_empty %w[rounded-md border] - root["class"].split
+          assert_nil root["data-poetry--core--calendar-contiguous-value"]
+        end
+
+        # A range from Thursday June 11 to Tuesday June 16 across a weekend
+        # that is unavailable, which contiguous: false allows.
+        def test_the_unavailable_range_preview_runs_a_range_across_a_weekend
+          root = render_preview(:unavailable_range, from: Preview).at_css('[data-slot="calendar"]')
+          value = ->(name) { root["data-poetry--core--calendar-#{name}-value"] }
+
+          assert_equal "June 2026", root.at_css('[data-slot="calendar-caption"]').text
+          assert_equal(%w[range false 2026-06-11 2026-06-16 2026-06-15 [6,0]],
+                       %w[mode contiguous range-start range-end today unavailable].map { |name| value.call(name) })
+          assert_equal(%w[13 14], root.css("[data-range-middle][data-unavailable]").map do |day|
+            day["data-date"][-2..]
+          end)
+          assert_equal 12, unavailable_days(root).size
+          assert_equal(%w[2026-06-15], root.css("[data-today]").map { |day| day["data-date"] })
+          assert_empty %w[rounded-md border] - root["class"].split
+        end
+
         private
 
         # The root of a rendered calendar.
         def calendar(**)
           render_inline(Component.new(**)).at_css('[data-slot="calendar"]')
+        end
+
+        # The days a calendar marks unavailable, in the order it shows them.
+        def unavailable_days(root)
+          root.css('[data-slot="calendar-day"][data-unavailable]').map { |day| day["data-date"] }
         end
 
         # The months of a calendar that shows several, in order.

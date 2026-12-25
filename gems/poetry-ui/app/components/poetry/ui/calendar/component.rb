@@ -34,6 +34,9 @@ module Poetry
         WEEKDAY_FORMATS = %i[short narrow].freeze
         # The closed vocabulary for the outside_days axis.
         OUTSIDE_DAYS = %i[selectable disabled].freeze
+        # The weekday names an unavailable: entry may be, Sunday first, as
+        # Date#wday counts them.
+        WEEKDAYS = %i[sunday monday tuesday wednesday thursday friday saturday].freeze
 
         # Projected into the registry, llms.txt, and the agent surface.
         AGENT_RULES = [
@@ -64,7 +67,16 @@ module Poetry
           "arrow in the first month's header and the next arrow in the last one's. A day both months show is " \
           "drawn in both, one day in the whole calendar takes Tab, and the arrow keys cross from month to " \
           "month. paged_navigation: true turns the arrows by the months shown, not by one. Not with " \
-          "caption_layout: :dropdown."
+          "caption_layout: :dropdown.",
+          "unavailable: lists the days that cannot be picked - a day, a Range of days or a weekday name " \
+          "(:sunday to :saturday) - as a second state beside disabled: the day keeps focus and the arrow " \
+          "keys, says aria-disabled, wears data-unavailable, is drawn struck through and refuses a pick. " \
+          "The list is rendered into the page, so a rule it cannot say is Ruby over the days in reach " \
+          "(unavailable: days.reject { |day| open_on?(day) }); the calendar stops a pick, never a request, " \
+          "so validate the date in the model too.",
+          "contiguous: (default true) keeps a range free of unavailable days: a pick that would run across " \
+          "one starts a new range at the picked day. contiguous: false lets a range run across, and the " \
+          "unavailable days inside keep the range's marks."
         ].freeze
 
         use_stimulus do
@@ -85,6 +97,10 @@ module Poetry
               value :fixed_weeks, false, unless: :fixed_weeks
               value :outside_days, "disabled", if: :outside_days_disabled?
               value :paged_navigation, true, if: :paged_navigation
+              # The unavailable days as the controller reads them, and
+              # contiguous only when a range may run across them.
+              value :unavailable, from: :unavailable_list, if: :unavailable_given?
+              value :contiguous, false, unless: :contiguous
               # Localized month and day names and the day-name format (I18n)
               # so JS month navigation needs no locale API of its own -
               # app-locale correct everywhere.
@@ -178,6 +194,16 @@ module Poetry
         option :paged_navigation, :boolean, default: false,
                                             doc: "With several months, an arrow turns by the months shown (two at " \
                                                  "a time under number_of_months: 2); false turns one month."
+        option :unavailable, ActiveModel::Type::Value.new,
+               doc: "The days that cannot be picked, as a list: a day (a Date, Time, DateTime or date text), a " \
+                    "Range of days, or a weekday name (:sunday to :saturday). Such a day is not disabled: it " \
+                    "keeps focus and the arrow keys, is announced unavailable (aria-disabled) and drawn struck " \
+                    "through, and a pick on it is refused. The calendar stops the pick, never a request, so " \
+                    "validate the date in the model too."
+        option :contiguous, :boolean, default: true,
+                                      doc: "In mode: :range, whether a range must be free of unavailable days: " \
+                                           "true starts a new range at a pick that would run across one, false " \
+                                           "lets a range run across them."
 
         validates :weekday_format, inclusion: { in: WEEKDAY_FORMATS }
         validates :outside_days, inclusion: { in: OUTSIDE_DAYS }
@@ -230,7 +256,9 @@ module Poetry
                "data-range-middle" => "the day sits strictly inside a complete range",
                "data-today" => "the day is today (aria-current=date rides along)",
                "data-outside" => "the day belongs to a neighbouring month (leading/trailing fill); " \
-                                 "disabled as well under outside_days: :disabled"
+                                 "disabled as well under outside_days: :disabled",
+               "data-unavailable" => "the day is in unavailable: (aria-disabled=true rides along; the button " \
+                                     "is not disabled, so it takes focus and refuses a pick)"
              }
         part "calendar-day-label", "The day-number span inside the button"
         part "calendar-selection", "Range mode only: the visually hidden description of the chosen " \
@@ -266,6 +294,7 @@ module Poetry
           @today ||= Date.current
           @min = to_date(min)
           @max = to_date(max)
+          @unavailable_entries = unavailable_entries
           @month = to_date(month) || @selected || @range_start || @today
           first = Date.new(@month.year, @month.month, 1)
           @months = Array.new(number_of_months) { |following| first >> following }
@@ -355,6 +384,20 @@ module Poetry
         # Whether the date falls outside the min and max bounds.
         # @api private
         def disabled?(date) = (@min && date < @min) || (@max && date > @max)
+
+        # Whether the date is one of the unavailable: days: its weekday is
+        # listed, or the day itself, or a Range that holds it.
+        # @api private
+        def unavailable?(date)
+          @unavailable_entries.any? do |entry|
+            case entry
+            when Integer then entry == date.wday
+            when Range then entry.cover?(date)
+            else entry == date
+            end
+          end
+        end
+
         # Whether the day button is disabled in a month's grid: out of bounds, or
         # a neighbouring month's day under outside_days: :disabled.
         # @api private
@@ -464,6 +507,7 @@ module Poetry
             attrs["disabled"] = true
             attrs["aria-disabled"] = "true"
           end
+          merge_unavailable_attributes(attrs, date)
           attrs
         end
 
@@ -549,6 +593,58 @@ module Poetry
                                "number_of_months: #{number_of_months}; use caption_layout: :label, or show one month"
         end
 
+        # An unavailable day says so twice: data-unavailable for a stylesheet
+        # and aria-disabled for assistive technology. It is not disabled for
+        # it, so it keeps focus, the arrow keys and its place as the tab stop.
+        def merge_unavailable_attributes(attrs, date)
+          return unless unavailable?(date)
+
+          attrs["data-unavailable"] = ""
+          attrs["aria-disabled"] = "true"
+        end
+
+        # The unavailable: list as what a day is tested against: a weekday's
+        # number, a Date, or a Range of Dates. A Range given alone is a list
+        # of one, as a day or a weekday name alone is.
+        def unavailable_entries
+          list = unavailable.is_a?(Range) ? [unavailable] : Array(unavailable)
+          list.map { |entry| unavailable_entry(entry) }
+        end
+
+        # One entry of unavailable: read. A weekday name first, since date
+        # text is parsed leniently and would read "saturday" as a date.
+        def unavailable_entry(entry)
+          weekday = WEEKDAYS.index(entry.to_sym) if entry.is_a?(Symbol) || entry.is_a?(String)
+          return weekday if weekday
+          return to_date(entry) if day_given?(entry)
+          return Range.new(*parse_range(entry)) if entry.is_a?(Range) && range_of_days?(entry)
+
+          raise ArgumentError, "unavailable: takes days (a Date, a Time or date text), Ranges of days and " \
+                               "weekday names (:sunday to :saturday); #{entry.inspect} is none of them"
+        end
+
+        # Whether a value can be read as a day: a Date (a DateTime is one), a
+        # Time, or date text that is not blank.
+        def day_given?(value) = value.is_a?(Date) || value.is_a?(Time) || (value.is_a?(String) && value.present?)
+
+        # Whether each end of a Range is a day, or left open.
+        def range_of_days?(range) = [range.begin, range.end].all? { |edge| edge.nil? || day_given?(edge) }
+
+        # The unavailable days as the controller reads them: a number is a
+        # weekday, ISO text a day, and "from/to" a Range (a side left open is empty).
+        def unavailable_list
+          @unavailable_entries.map do |entry|
+            case entry
+            when Integer then entry
+            when Date then entry.iso8601
+            else "#{entry.begin&.iso8601}/#{entry.end&.iso8601}"
+            end
+          end
+        end
+
+        # Whether any day is unavailable.
+        def unavailable_given? = @unavailable_entries.any?
+
         # The last day of the last month shown.
         def last_shown_day = Date.new(@months.last.year, @months.last.month, -1)
 
@@ -617,7 +713,7 @@ module Poetry
 
         private :range?, :range_complete?, :in_span?, :cells, :week_count, :weekday_headers, :in_month?, :shown?
         private :several_months?, :each_month, :previous_arrow?, :next_arrow?, :nav_class
-        private :selected?, :today?, :disabled?, :day_disabled?, :previous_disabled?, :next_disabled?
+        private :selected?, :today?, :disabled?, :unavailable?, :day_disabled?, :previous_disabled?, :next_disabled?
         private :day_label, :caption, :dropdown_caption?, :month_options, :year_options, :iso_week, :tab_stop
         private :cell_attributes, :day_attributes, :week_attributes, :caption_tag, :caption_attributes
         private :grid_attributes, :selection_id, :range_description

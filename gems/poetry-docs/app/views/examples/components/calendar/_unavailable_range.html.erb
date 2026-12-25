@@ -1,0 +1,8 @@
+<%# In mode: :range a range stays free of unavailable days: a pick that
+    would run across one starts a new range at the picked day.
+    contiguous: false lets a range run across them, as leave counted in
+    working days does: June 11 to 16 holds a weekend. %>
+<%= poetry_calendar(mode: :range, name: "leave", month: "2026-06-01", today: "2026-06-15",
+                    unavailable: %i[saturday sunday], contiguous: false,
+                    selected: Date.new(2026, 6, 11)..Date.new(2026, 6, 16),
+                    class: "rounded-md border") %>

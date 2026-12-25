@@ -2718,6 +2718,18 @@
     "path": "/components/calendar#several-months"
   },
   {
+    "title": "Unavailable",
+    "page": "Calendar",
+    "section": "components",
+    "path": "/components/calendar#unavailable"
+  },
+  {
+    "title": "Unavailable range",
+    "page": "Calendar",
+    "section": "components",
+    "path": "/components/calendar#unavailable-range"
+  },
+  {
     "title": "Week numbers",
     "page": "Calendar",
     "section": "components",
@@ -2728,6 +2740,12 @@
     "page": "Calendar",
     "section": "components",
     "path": "/components/calendar#dates-in"
+  },
+  {
+    "title": "Days that cannot be picked",
+    "page": "Calendar",
+    "section": "components",
+    "path": "/components/calendar#unavailable-days"
   },
   {
     "title": "Today",
@@ -3742,6 +3760,12 @@
     "page": "Date Picker",
     "section": "components",
     "path": "/components/date-picker#two-months"
+  },
+  {
+    "title": "Unavailable",
+    "page": "Date Picker",
+    "section": "components",
+    "path": "/components/date-picker#unavailable"
   },
   {
     "title": "With time",

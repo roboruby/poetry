@@ -63,6 +63,25 @@ module Poetry
                            class: "rounded-md border")
         end
 
+        # unavailable: - the weekends, one day (June 18) and a run of days
+        # (June 23 to 25) cannot be picked: each is struck through, keeps
+        # focus and refuses a pick. June 12 is chosen.
+        def unavailable
+          render_component(month: "2026-06-01", selected: "2026-06-12", today: "2026-06-15",
+                           unavailable: [:saturday, :sunday, Date.new(2026, 6, 18),
+                                         Date.new(2026, 6, 23)..Date.new(2026, 6, 25)],
+                           class: "rounded-md border")
+        end
+
+        # contiguous: false - a range may run across unavailable days: June
+        # 11 to 16 holds a weekend, whose two days keep the range's marks.
+        def unavailable_range
+          render_component(mode: :range, month: "2026-06-01", today: "2026-06-15",
+                           unavailable: %i[saturday sunday], contiguous: false,
+                           selected: Date.new(2026, 6, 11)..Date.new(2026, 6, 16),
+                           class: "rounded-md border")
+        end
+
         # name: makes the calendar a form participant - the hidden input
         # the controller keeps in sync submits the ISO date.
         def form_participant

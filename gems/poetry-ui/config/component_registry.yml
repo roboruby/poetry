@@ -1288,6 +1288,12 @@ components:
       default: label
       description: ":label shows the month text; :dropdown swaps it for month + year
         selects (jump navigation)."
+    - name: contiguous
+      type: boolean
+      default: true
+      description: 'In mode: :range, whether a range must be free of unavailable days:
+        true starts a new range at a pick that would run across one, false lets a
+        range run across them.'
     - name: fixed_weeks
       type: boolean
       default: true
@@ -1334,6 +1340,14 @@ components:
       default: false
       description: 'With several months, an arrow turns by the months shown (two at
         a time under number_of_months: 2); false turns one month.'
+    - name: unavailable
+      type:
+      description: 'The days that cannot be picked, as a list: a day (a Date, Time,
+        DateTime or date text), a Range of days, or a weekday name (:sunday to :saturday).
+        Such a day is not disabled: it keeps focus and the arrow keys, is announced
+        unavailable (aria-disabled) and drawn struck through, and a pick on it is
+        refused. The calendar stops the pick, never a request, so validate the date
+        in the model too.'
     - name: week_numbers
       type: boolean
       default: false
@@ -1387,6 +1401,7 @@ components:
       - selection
       - startInput
       values:
+      - contiguous
       - dayLabelFormat
       - dayNames
       - fixedWeeks
@@ -1402,6 +1417,7 @@ components:
       - rangeStart
       - selected
       - today
+      - unavailable
       - weekStart
       actions:
       - jump
@@ -1411,6 +1427,7 @@ components:
       - previousMonth
       - select
       - selectedValueChanged
+      - unavailableValueChanged
       events:
       - poetry:calendar:change
     agent_rules:
@@ -1447,6 +1464,16 @@ components:
       one day in the whole calendar takes Tab, and the arrow keys cross from month
       to month. paged_navigation: true turns the arrows by the months shown, not by
       one. Not with caption_layout: :dropdown.'
+    - 'unavailable: lists the days that cannot be picked - a day, a Range of days
+      or a weekday name (:sunday to :saturday) - as a second state beside disabled:
+      the day keeps focus and the arrow keys, says aria-disabled, wears data-unavailable,
+      is drawn struck through and refuses a pick. The list is rendered into the page,
+      so a rule it cannot say is Ruby over the days in reach (unavailable: days.reject
+      { |day| open_on?(day) }); the calendar stops a pick, never a request, so validate
+      the date in the model too.'
+    - 'contiguous: (default true) keeps a range free of unavailable days: a pick that
+      would run across one starts a new range at the picked day. contiguous: false
+      lets a range run across, and the unavailable days inside keep the range''s marks.'
     content: false
     parts:
     - name: calendar
@@ -1521,6 +1548,9 @@ components:
       - attr: data-outside
         condition: 'the day belongs to a neighbouring month (leading/trailing fill);
           disabled as well under outside_days: :disabled'
+      - attr: data-unavailable
+        condition: 'the day is in unavailable: (aria-disabled=true rides along; the
+          button is not disabled, so it takes focus and refuses a pick)'
     - name: calendar-day-label
       description: The day-number span inside the button
     - name: calendar-selection
@@ -1553,6 +1583,10 @@ components:
           conditional: if outside_days_disabled?
         - name: paged_navigation
           conditional: if paged_navigation
+        - name: unavailable
+          conditional: if unavailable_given?
+        - name: contiguous
+          conditional: unless contiguous
         - name: month_names
         - name: day_names
         - name: day_label_format
@@ -5197,6 +5231,11 @@ components:
       description: 'Forwarded to the wrapped Calendar: :dropdown swaps the caption
         for month + year selects (the date-of-birth recipe - min:/max: bound the year
         list).'
+    - name: contiguous
+      type: boolean
+      default: true
+      description: 'Forwarded to the wrapped Calendar: in mode: :range, false lets
+        a range run across unavailable days.'
     - name: fixed_weeks
       type: boolean
       default: true
@@ -5247,6 +5286,12 @@ components:
       type: string
       default: Pick a date
       description: Trigger text while nothing is chosen.
+    - name: unavailable
+      type:
+      description: 'Forwarded to the wrapped Calendar: the days that cannot be picked,
+        as a list of days, Ranges of days and weekday names (:sunday to :saturday).
+        A pick on one is refused and the panel stays open; a typed date is not checked,
+        so validate it in the model.'
     - name: variant
       type: symbol
       default: button
@@ -5300,6 +5345,10 @@ components:
     - 'number_of_months: 2 shows several months in the panel and paged_navigation:
       true turns them together, as on Calendar; the panel then scrolls when the window
       is too short for it.'
+    - 'unavailable: (days, Ranges of days, weekday names) and contiguous: forward
+      to the Calendar: a pick on an unavailable day is refused and the panel stays
+      open. A typed date is not checked against the list (nor against min:/max:),
+      so validate the date in the model.'
     - 'key:/id: forwards to the composed Popover - a keyed DatePicker renders cache-stable
       popover ids.'
     - 'variant: :input renders a text field with a calendar button - typed parseable

@@ -4577,7 +4577,24 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/calendar/component.rb",
-          "line": 152
+          "line": 168
+        },
+        {
+          "name": "contiguous",
+          "scope": "instance",
+          "group": "Options",
+          "signature": "",
+          "docstring": "In mode: :range, whether a range must be free of unavailable days: true starts a new range at a pick that would run across one, false lets a range run across them.\n\nConstructor option `contiguous:`.",
+          "params": [],
+          "return": {
+            "types": [
+              "Boolean"
+            ],
+            "text": "defaults to `true`"
+          },
+          "examples": [],
+          "file": "app/components/poetry/ui/calendar/component.rb",
+          "line": 203
         },
         {
           "name": "fixed_weeks",
@@ -4594,7 +4611,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/calendar/component.rb",
-          "line": 157
+          "line": 173
         },
         {
           "name": "heading_level",
@@ -4611,7 +4628,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/calendar/component.rb",
-          "line": 168
+          "line": 184
         },
         {
           "name": "mode",
@@ -4628,7 +4645,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/calendar/component.rb",
-          "line": 147
+          "line": 163
         },
         {
           "name": "name",
@@ -4645,7 +4662,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/calendar/component.rb",
-          "line": 144
+          "line": 160
         },
         {
           "name": "number_of_months",
@@ -4662,7 +4679,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/calendar/component.rb",
-          "line": 172
+          "line": 188
         },
         {
           "name": "outside_days",
@@ -4679,7 +4696,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/calendar/component.rb",
-          "line": 164
+          "line": 180
         },
         {
           "name": "paged_navigation",
@@ -4696,7 +4713,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/calendar/component.rb",
-          "line": 178
+          "line": 194
         },
         {
           "name": "root_attributes",
@@ -4708,7 +4725,24 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/ui/calendar/component.rb",
-          "line": 430
+          "line": 473
+        },
+        {
+          "name": "unavailable",
+          "scope": "instance",
+          "group": "Options",
+          "signature": "",
+          "docstring": "The days that cannot be picked, as a list: a day (a Date, Time, DateTime or date text), a Range of days, or a weekday name (:sunday to :saturday). Such a day is not disabled: it keeps focus and the arrow keys, is announced unavailable (aria-disabled) and drawn struck through, and a pick on it is refused. The calendar stops the pick, never a request, so validate the date in the model too.\n\nConstructor option `unavailable:`.",
+          "params": [],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "app/components/poetry/ui/calendar/component.rb",
+          "line": 197
         },
         {
           "name": "week_numbers",
@@ -4725,7 +4759,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/calendar/component.rb",
-          "line": 155
+          "line": 171
         },
         {
           "name": "week_start",
@@ -4742,7 +4776,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/calendar/component.rb",
-          "line": 150
+          "line": 166
         },
         {
           "name": "weekday_format",
@@ -4759,7 +4793,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/calendar/component.rb",
-          "line": 160
+          "line": 176
         }
       ],
       "constants": [
@@ -4787,6 +4821,11 @@
           "name": "OUTSIDE_DAYS",
           "value": "%i[selectable disabled].freeze",
           "docstring": "The closed vocabulary for the outside_days axis."
+        },
+        {
+          "name": "WEEKDAYS",
+          "value": "%i[sunday monday tuesday wednesday thursday friday saturday].freeze",
+          "docstring": "The weekday names an unavailable: entry may be, Sunday first, as\nDate#wday counts them."
         },
         {
           "name": "WEEKDAY_FORMATS",
@@ -12674,7 +12713,24 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/date_picker/component.rb",
-          "line": 82
+          "line": 85
+        },
+        {
+          "name": "contiguous",
+          "scope": "instance",
+          "group": "Options",
+          "signature": "",
+          "docstring": "Forwarded to the wrapped Calendar: in mode: :range, false lets a range run across unavailable days.\n\nConstructor option `contiguous:`.",
+          "params": [],
+          "return": {
+            "types": [
+              "Boolean"
+            ],
+            "text": "defaults to `true`"
+          },
+          "examples": [],
+          "file": "app/components/poetry/ui/date_picker/component.rb",
+          "line": 113
         },
         {
           "name": "fixed_weeks",
@@ -12691,7 +12747,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/date_picker/component.rb",
-          "line": 89
+          "line": 92
         },
         {
           "name": "heading_level",
@@ -12708,7 +12764,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/date_picker/component.rb",
-          "line": 86
+          "line": 89
         },
         {
           "name": "label",
@@ -12725,7 +12781,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/date_picker/component.rb",
-          "line": 76
+          "line": 79
         },
         {
           "name": "mode",
@@ -12742,7 +12798,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/date_picker/component.rb",
-          "line": 73
+          "line": 76
         },
         {
           "name": "name",
@@ -12759,7 +12815,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/date_picker/component.rb",
-          "line": 72
+          "line": 75
         },
         {
           "name": "number_of_months",
@@ -12776,7 +12832,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/date_picker/component.rb",
-          "line": 99
+          "line": 102
         },
         {
           "name": "outside_days",
@@ -12793,7 +12849,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/date_picker/component.rb",
-          "line": 96
+          "line": 99
         },
         {
           "name": "paged_navigation",
@@ -12810,7 +12866,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/date_picker/component.rb",
-          "line": 103
+          "line": 106
         },
         {
           "name": "placeholder",
@@ -12827,7 +12883,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/date_picker/component.rb",
-          "line": 75
+          "line": 78
         },
         {
           "name": "root_attributes",
@@ -12839,7 +12895,24 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/ui/date_picker/component.rb",
-          "line": 181
+          "line": 192
+        },
+        {
+          "name": "unavailable",
+          "scope": "instance",
+          "group": "Options",
+          "signature": "",
+          "docstring": "Forwarded to the wrapped Calendar: the days that cannot be picked, as a list of days, Ranges of days and weekday names (:sunday to :saturday). A pick on one is refused and the panel stays open; a typed date is not checked, so validate it in the model.\n\nConstructor option `unavailable:`.",
+          "params": [],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "app/components/poetry/ui/date_picker/component.rb",
+          "line": 109
         },
         {
           "name": "variant",
@@ -12856,7 +12929,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/date_picker/component.rb",
-          "line": 78
+          "line": 81
         },
         {
           "name": "weekday_format",
@@ -12873,7 +12946,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/date_picker/component.rb",
-          "line": 92
+          "line": 95
         }
       ],
       "constants": [

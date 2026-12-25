@@ -1,0 +1,6 @@
+<%# unavailable: passes through to the calendar: the nights already booked
+    and every Sunday cannot be picked. A pick on one is refused and the
+    panel stays open. %>
+<%= poetry_date_picker(name: "night", label: "Night", month: "2026-06-01", today: "2026-06-15",
+                       unavailable: [:sunday, Date.new(2026, 6, 18),
+                                     Date.new(2026, 6, 23)..Date.new(2026, 6, 25)]) %>

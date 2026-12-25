@@ -224,6 +224,117 @@ module DommyTier
       assert_no_js_errors paged
     end
 
+    # Unavailable days on the real markup: the weekends, one day and a run
+    # of days, as the server stamps them and as the controller keeps them.
+    UNAVAILABLE = [:saturday, :sunday, Date.new(2026, 6, 18), Date.new(2026, 6, 23)..Date.new(2026, 6, 25)].freeze
+
+    UNAVAILABLE_READERS = <<~JS
+      const day = (iso) => document.querySelector('[data-slot="calendar-day"][data-date="' + iso + '"]');
+      const said = (iso) => [day(iso).hasAttribute("data-unavailable"), day(iso).getAttribute("aria-disabled"), day(iso).disabled];
+      const marked = () => [...document.querySelectorAll('[data-slot="calendar-day"][data-unavailable]')].map((d) => d.dataset.date);
+      const click = (iso) => day(iso).dispatchEvent(new MouseEvent("click", { bubbles: true }));
+      const key = (name) => document.activeElement
+        .dispatchEvent(new KeyboardEvent("keydown", { key: name, bubbles: true, cancelable: true }));
+    JS
+
+    def render_unavailable(**)
+      render_in_dommy(Poetry::Ui::Calendar::Component.new(
+                        month: "2026-06-01", today: "2026-06-15", unavailable: UNAVAILABLE, **
+                      ))
+    end
+
+    def test_a_pick_on_an_unavailable_day_is_refused_and_the_keys_still_land_on_it
+      harness = render_unavailable(selected: "2026-06-17", name: "due_on")
+
+      harness.execute(<<~JS)
+        #{UNAVAILABLE_READERS}
+        window.calendarChanges = [];
+        document.querySelector('[data-slot="calendar"]')
+          .addEventListener("poetry:calendar:change", (event) => window.calendarChanges.push(event.detail.value));
+        click("2026-06-18"); click("2026-06-20"); click("2026-06-24");
+        day("2026-06-17").focus();
+        key("ArrowRight");
+      JS
+      harness.pump(rounds: 5)
+
+      assert_no_js_errors harness
+      refused = harness.evaluate(<<~JS)
+        (() => {
+          #{UNAVAILABLE_READERS}
+          return [document.querySelector('input[name="due_on"]').value, window.calendarChanges,
+                  document.activeElement.dataset.date, said("2026-06-18"), day("2026-06-18").getAttribute("tabindex"),
+                  [...document.querySelectorAll("[data-selected]")].map((d) => d.dataset.date)];
+        })()
+      JS
+
+      assert_equal ["2026-06-17", [], "2026-06-18", [true, "true", false], "0", ["2026-06-17"]], refused
+
+      harness.execute("#{UNAVAILABLE_READERS} click('2026-06-19');")
+      harness.pump(rounds: 5)
+
+      assert_equal ["2026-06-19", ["2026-06-19"]],
+                   harness.evaluate('[document.querySelector(\'input[name="due_on"]\').value, window.calendarChanges]'),
+                   "the day beside it takes the pick"
+    end
+
+    def test_a_month_turn_stamps_the_new_months_unavailable_days
+      harness = render_unavailable
+
+      before = harness.evaluate("(() => { #{UNAVAILABLE_READERS} return marked().length; })()")
+      harness.execute(<<~JS)
+        document.querySelector('[data-slot="calendar-nav"] button[aria-label="Next month"]')
+          .dispatchEvent(new MouseEvent("click", { bubbles: true }));
+      JS
+      harness.pump(rounds: 5)
+
+      assert_no_js_errors harness
+      july = harness.evaluate(<<~JS)
+        (() => {
+          #{UNAVAILABLE_READERS}
+          return [marked(), said("2026-07-04"), said("2026-07-06"),
+                  document.querySelectorAll('[data-slot="calendar-day"][aria-disabled]').length,
+                  document.querySelectorAll('[data-slot="calendar-day"]:disabled').length];
+        })()
+      JS
+
+      assert_equal 16, before, "June as the server stamped it"
+      assert_equal [%w[2026-06-28 2026-07-04 2026-07-05 2026-07-11 2026-07-12 2026-07-18 2026-07-19 2026-07-25
+                       2026-07-26 2026-08-01 2026-08-02 2026-08-08],
+                    [true, "true", false], [false, nil, false], 12, 0], july
+    end
+
+    def test_a_range_restarts_at_a_pick_across_an_unavailable_day_unless_it_may_run_across
+      picks = lambda do |harness, *days|
+        days.each do |iso|
+          harness.execute("#{UNAVAILABLE_READERS} click(#{iso.to_json});")
+          harness.pump(rounds: 3)
+        end
+        harness.evaluate(<<~JS)
+          (() => {
+            #{UNAVAILABLE_READERS}
+            const marks = ["2026-06-13", "2026-06-14"].map((iso) =>
+              [day(iso).hasAttribute("data-range-middle"), day(iso).hasAttribute("data-unavailable"),
+               day(iso).closest('[role="gridcell"]').getAttribute("aria-selected")]);
+            return [document.querySelector('input[name="stay[start]"]').value,
+                    document.querySelector('input[name="stay[end]"]').value, marks];
+          })()
+        JS
+      end
+      contiguous = render_unavailable(mode: :range, name: "stay")
+      across = render_unavailable(mode: :range, name: "stay", contiguous: false)
+
+      assert_equal ["2026-06-15", "", [[false, true, "false"], [false, true, "false"]]],
+                   picks.call(contiguous, "2026-06-12", "2026-06-15"),
+                   "Friday then Monday: the weekend lies between, so Monday starts a new range"
+      assert_equal ["2026-06-15", "2026-06-17", [[false, true, "false"], [false, true, "false"]]],
+                   picks.call(contiguous, "2026-06-17")
+      assert_equal ["2026-06-12", "2026-06-15", [[true, true, "true"], [true, true, "true"]]],
+                   picks.call(across, "2026-06-12", "2026-06-15"),
+                   "contiguous: false lets the range run across, and the weekend keeps the range's marks"
+      assert_no_js_errors contiguous
+      assert_no_js_errors across
+    end
+
     # What assistive technology reads after a month change, on the real
     # markup and in an engine with no Intl: the days a turn re-dates are
     # renamed with their weekday, the grid takes the new month's name, the
