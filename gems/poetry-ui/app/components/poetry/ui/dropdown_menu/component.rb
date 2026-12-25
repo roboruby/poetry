@@ -78,6 +78,9 @@ module Poetry
                          "slot owns the aria-haspopup/expanded/ controls wiring regardless of the composed content, " \
                          "so composition cannot drop the aria.",
                     renders: lambda { |**options, &block|
+                      # The panel is labelled by the trigger's id, so an id
+                      # the caller gives is taken here and both say it.
+                      @trigger_id = (options.delete(:id) || options.delete("id")).presence
                       wiring = {
                         "id" => trigger_id, "data-slot" => "dropdown-menu-trigger",
                         "aria-haspopup" => "menu", "aria-expanded" => open.to_s, "aria-controls" => content_id
@@ -252,10 +255,11 @@ module Poetry
           raise ArgumentError, "DropdownMenu requires at least one item" unless items?
         end
 
-        # The trigger element's server-stable id.
+        # The trigger element's id, which the panel is labelled by: the
+        # caller's id: on with_trigger, else a server-stable one.
         # @api private
         def trigger_id
-          "#{instance_id}-trigger"
+          @trigger_id ||= "#{instance_id}-trigger"
         end
 
         # The content element's server-stable id (aria-controls target).

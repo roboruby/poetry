@@ -13882,7 +13882,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/dropdown_menu/component.rb",
-          "line": 141
+          "line": 144
         },
         {
           "name": "align_offset",
@@ -13899,7 +13899,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/dropdown_menu/component.rb",
-          "line": 143
+          "line": 146
         },
         {
           "name": "avoid_collisions",
@@ -13916,7 +13916,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/dropdown_menu/component.rb",
-          "line": 144
+          "line": 147
         },
         {
           "name": "content_class",
@@ -13933,7 +13933,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/dropdown_menu/component.rb",
-          "line": 149
+          "line": 152
         },
         {
           "name": "dir",
@@ -13950,7 +13950,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/dropdown_menu/component.rb",
-          "line": 147
+          "line": 150
         },
         {
           "name": "disabled",
@@ -13967,7 +13967,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/dropdown_menu/component.rb",
-          "line": 148
+          "line": 151
         },
         {
           "name": "loop",
@@ -13984,7 +13984,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/dropdown_menu/component.rb",
-          "line": 146
+          "line": 149
         },
         {
           "name": "modal",
@@ -14001,7 +14001,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/dropdown_menu/component.rb",
-          "line": 136
+          "line": 139
         },
         {
           "name": "open",
@@ -14018,7 +14018,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/dropdown_menu/component.rb",
-          "line": 135
+          "line": 138
         },
         {
           "name": "root_attributes",
@@ -14030,7 +14030,7 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/ui/dropdown_menu/component.rb",
-          "line": 268
+          "line": 272
         },
         {
           "name": "side",
@@ -14047,7 +14047,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/dropdown_menu/component.rb",
-          "line": 139
+          "line": 142
         },
         {
           "name": "side_offset",
@@ -14064,7 +14064,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/dropdown_menu/component.rb",
-          "line": 142
+          "line": 145
         },
         {
           "name": "trigger",

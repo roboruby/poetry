@@ -453,6 +453,49 @@ module Poetry
         end
 
         # The wiring blocks below build markup the way a view would.
+        # The trigger and the panel as a reader pairs them: every element
+        # that wears the trigger's id, the id the panel is labelled by, and
+        # whether the trigger still names the panel it opens.
+        def pairing(html)
+          fragment = doc(html)
+          trigger = fragment.at_css('[data-slot="dropdown-menu-trigger"]')
+          panel = fragment.at_css('[data-slot="dropdown-menu-content"]')
+          [fragment.css(%([id="#{trigger["id"]}"])).map { |node| node["data-slot"] }, panel["aria-labelledby"],
+           trigger["aria-controls"] == panel["id"]]
+        end
+
+        def test_an_id_given_to_the_trigger_is_the_id_the_panel_is_labelled_by
+          symbol, string = [{ id: "account" }, { "id" => "account" }].map do |given|
+            render_menu do |menu|
+              menu.with_trigger(**given) { "Open" }
+              menu.with_item { "Profile" }
+            end
+          end
+
+          assert_equal [%w[dropdown-menu-trigger], "account", true], pairing(symbol)
+          assert_equal pairing(symbol), pairing(string)
+        end
+
+        def test_a_blank_id_leaves_the_trigger_the_id_the_menu_gives_it
+          html = render_menu do |menu|
+            menu.with_trigger(id: "") { "Open" }
+            menu.with_item { "Profile" }
+          end
+          slots, labelled_by, controls = pairing(html)
+
+          assert_equal [%w[dropdown-menu-trigger], true], [slots, controls]
+          assert_match(/\Apoetry-dropdown-menu-\h+-trigger\z/, labelled_by)
+        end
+
+        def test_a_composed_trigger_is_handed_the_id_it_was_given
+          html = render_inline(Component.new) do |menu|
+            menu.with_trigger(compose: true, id: "workspace") { |wiring| tag.button("Workspace", **wiring) }
+            menu.with_item { "Profile" }
+          end.to_html
+
+          assert_equal [%w[dropdown-menu-trigger], "workspace", true], pairing(html)
+        end
+
         def tag = ActionController::Base.helpers.tag
 
         def test_wiring_block_composes_a_custom_trigger

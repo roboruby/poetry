@@ -128,6 +128,26 @@ module Poetry
           end
         end
 
+        def test_an_id_given_to_a_menus_trigger_is_the_id_its_panel_is_labelled_by
+          html = render_bar do |bar|
+            [{ id: "file" }, { "id" => "edit" }, { id: "" }].each do |given|
+              bar.with_menu do |menu|
+                menu.with_trigger(**given) { "Menu" }
+                menu.with_item { "Row" }
+              end
+            end
+          end
+          fragment = doc(html)
+          triggers = fragment.css('[data-slot="menubar-trigger"]')
+          panels = fragment.css('[data-slot="menubar-content"]')
+
+          assert_equal(%w[file edit], triggers.first(2).map { |trigger| trigger["id"] })
+          assert_match(/\Apoetry-menubar-\h+-trigger\z/, triggers.last["id"])
+          assert_equal(triggers.map { |trigger| trigger["id"] }, panels.map { |panel| panel["aria-labelledby"] })
+          assert_equal(panels.map { |panel| panel["id"] }, triggers.map { |trigger| trigger["aria-controls"] })
+          assert_equal([1, 1, 1], triggers.map { |trigger| fragment.css(%([id="#{trigger["id"]}"])).size })
+        end
+
         def test_content_is_a_closed_menu_with_no_static_layer_controllers
           html = render_bar
           content = doc(html).css('[data-slot="menubar-content"]').first

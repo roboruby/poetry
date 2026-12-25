@@ -410,6 +410,9 @@ module Poetry
                     doc: "role=menuitem in the PARENT's collection + aria wiring to its own sub-content; the " \
                          "trailing chevron ships built in (flips via logical ml-auto under RTL).",
                     renders: lambda { |inset: false, disabled: false, text_value: nil, **options, &block|
+                      # The submenu is labelled by its trigger's id, so an id
+                      # the caller gives is taken here and both say it.
+                      @trigger_id = (options.delete(:id) || options.delete("id")).presence
                       attrs = {
                         "id" => trigger_id, "data-slot" => "#{family_slot_prefix}-sub-trigger", "role" => "menuitem",
                         "tabindex" => "-1", "data-poetry-collection-item" => "",
@@ -440,9 +443,10 @@ module Poetry
           content_tag(:div, sub_attributes) { safe_join([trigger, sub_content]) }
         end
 
-        # The trigger's id.
+        # The trigger's id, which the submenu is labelled by: the caller's
+        # id: on with_trigger, else a server-stable one.
         def trigger_id
-          "#{instance_id}-trigger"
+          @trigger_id ||= "#{instance_id}-trigger"
         end
 
         # The content's id.

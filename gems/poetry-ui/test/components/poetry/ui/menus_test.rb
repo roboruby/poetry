@@ -136,6 +136,25 @@ module Poetry
         refute_equal first["id"], second["id"]
       end
 
+      def test_an_id_given_to_a_submenus_trigger_is_the_id_the_submenu_is_labelled_by
+        html = render_menu do |menu|
+          [{ id: "share" }, { "id" => "export" }, { id: "" }].each do |given|
+            menu.with_sub do |sub|
+              sub.with_trigger(**given) { "More" }
+              sub.with_item { "End" }
+            end
+          end
+        end
+        triggers = parts(html, "sub-trigger")
+        panels = parts(html, "sub-content")
+
+        assert_equal(%w[share export], triggers.first(2).map { |trigger| trigger["id"] })
+        assert_match(/\Apoetry-dropdown-menu-sub-\h+-trigger\z/, triggers.last["id"])
+        assert_equal(triggers.map { |trigger| trigger["id"] }, panels.map { |panel| panel["aria-labelledby"] })
+        assert_equal(panels.map { |panel| panel["id"] }, triggers.map { |trigger| trigger["aria-controls"] })
+        assert_equal([1, 1, 1], triggers.map { |trigger| html.css(%([id="#{trigger["id"]}"])).size })
+      end
+
       def test_a_submit_items_form_is_the_menus_own_whatever_form_is_asked_for
         html = render_menu do |menu|
           menu.with_item(submit: "/logout", form: { class: "mine" }) { "Log out" }

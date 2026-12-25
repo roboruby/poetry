@@ -323,6 +323,9 @@ module Poetry
                     doc: "The top-level menu button: a real button that is role=menuitem INSIDE role=menubar, wired " \
                          "to the bar coordinator (toggle / gated hover-slide / keyboard open).",
                     renders: lambda { |**options, &block|
+                      # The panel is labelled by the trigger's id, so an id
+                      # the caller gives is taken here and both say it.
+                      @trigger_id = (options.delete(:id) || options.delete("id")).presence
                       attrs = {
                         "type" => "button", "id" => trigger_id, "data-slot" => "menubar-trigger",
                         "role" => "menuitem", "tabindex" => @bar.tab_stop?(self) ? "0" : "-1",
@@ -368,9 +371,10 @@ module Poetry
           @bar.open_menu?(value)
         end
 
-        # The trigger's id.
+        # The trigger's id, which the panel is labelled by: the caller's
+        # id: on with_trigger, else a server-stable one.
         def trigger_id
-          "#{instance_id}-trigger"
+          @trigger_id ||= "#{instance_id}-trigger"
         end
 
         # The content's id.
