@@ -817,6 +817,162 @@ module Poetry
                        rows(fragment).map { |row| row.parent["data-slot"] })
         end
 
+        # -- the chevron after the label --------------------------------------------------
+
+        # The element names of each row's parts, in the order the document
+        # holds them.
+        def parts(rendered)
+          rows(rendered).map { |row| row.at_css('[role="gridcell"]').element_children.map(&:name) }
+        end
+
+        # The classes the labels of a rendered tree wear, each kind once.
+        def label_classes(rendered)
+          rendered.css('[data-slot="tree-item-label"]').map { |label| label["class"] }.uniq
+        end
+
+        def test_the_toggle_positions_are_start_and_end_and_any_other_is_refused
+          error = assert_raises(ArgumentError) { tree(toggle_position: :middle) }
+
+          assert_equal %i[start end], Component::TOGGLE_POSITIONS
+          assert_includes error.message, "toggle_position: :middle is not one of :start, :end"
+        end
+
+        def test_a_tree_with_its_chevrons_at_the_start_carries_none_of_it_and_renders_as_one_never_told
+          plain = tree(id: "files")
+
+          [{ toggle_position: :start }, { toggle_position: nil }].each do |given|
+            assert_equal plain.to_html, tree(id: "files", **given).to_html, given.inspect
+          end
+          assert_empty plain.css("[data-toggle-position]")
+          assert_equal([%w[button span], %w[button span], %w[span span], %w[span a], %w[button span], %w[span span],
+                        %w[span span], %w[span a]], parts(plain))
+          assert_equal [Style.css(:label)], label_classes(plain)
+        end
+
+        def test_the_root_says_the_chevrons_are_at_the_end_and_only_then
+          said = [{}, { toggle_position: :start }, { toggle_position: :end }].map do |given|
+            tree(**given).at_css('[data-slot="tree"]')["data-toggle-position"]
+          end
+
+          assert_equal [nil, nil, "end"], said
+        end
+
+        def test_at_the_end_each_rows_label_comes_before_its_chevron_or_the_spacer_a_leaf_keeps
+          rendered = tree(toggle_position: :end)
+          last = rows(rendered).map { |row| row.at_css('[role="gridcell"]').element_children.last }
+
+          assert_equal([%w[span button], %w[span button], %w[span span], %w[a span], %w[span button], %w[span span],
+                        %w[span span], %w[a span]], parts(rendered))
+          assert_equal(["tree-item-label"], rows(rendered).map do |row|
+            row.at_css('[role="gridcell"]').element_children.first["data-slot"]
+          end.uniq)
+          assert_equal(["tree-item-toggle", "tree-item-toggle", nil, nil, "tree-item-toggle", nil, nil, nil],
+                       last.map { |node| node["data-slot"] })
+          assert_equal([[Style.css(:toggle_spacer), "true"]], last.reject { |node| node["data-slot"] }.map do |node|
+            node.to_h.values_at("class", "aria-hidden")
+          end.uniq)
+        end
+
+        def test_a_label_before_its_chevron_takes_the_rows_free_width_and_no_other_label_does
+          wide = Style.css(:label, class: Style.css(:label_before_toggle))
+
+          assert_equal [[wide], [Style.css(:label)]], [label_classes(tree(toggle_position: :end)), label_classes(tree)]
+          assert_equal %w[min-w-0 flex-1], wide.split - Style.css(:label).split
+        end
+
+        def test_at_the_end_every_row_and_chevron_is_named_as_at_the_start_and_the_page_is_still_marked
+          names = lambda do |rendered|
+            rendered.css("[aria-labelledby]").map { |node| [node["data-slot"], node["id"], node["aria-labelledby"]] }
+          end
+          marked = tree(id: "docs", toggle_position: :end, &NAV)
+
+          assert_equal names.call(tree(id: "docs", &NAV)), names.call(marked)
+          assert_equal([%w[tree-item-label inputs page]],
+                       marked.css("[aria-current]").map { |node| [node["data-slot"], node.text, node["aria-current"]] })
+          assert_equal(%w[-1 0 -1 -1 -1 -1 -1], rows(marked).map { |row| row["tabindex"] })
+        end
+
+        def test_a_selecting_trees_box_stays_first_whichever_side_the_chevron_is_on
+          cells = lambda do |**given|
+            rows(folders(**given)).map { |row| row.at_css('[role="gridcell"]').element_children }
+          end
+          at_end = cells.call(toggle_position: :end)
+
+          assert_equal([%w[button input span button], %w[button input span span], %w[button input a span],
+                        %w[button input span span], %w[button input span button], %w[button input span span],
+                        %w[button input span span]], at_end.map { |cell| cell.map(&:name) })
+          assert_equal([%w[tree-item-checkbox checkbox-input tree-item-label]],
+                       at_end.map { |cell| cell.first(3).map { |node| node["data-slot"] } }.uniq)
+          assert_equal([%w[tree-item-checkbox checkbox-input]],
+                       cells.call.map { |cell| cell.first(2).map { |node| node["data-slot"] } }.uniq)
+        end
+
+        def test_the_chevrons_side_is_given_through_the_helper_in_a_view
+          html = ApplicationController.renderer.render(inline: <<~ERB, layout: false)
+            <%= poetry_tree(label: "Docs", toggle_position: :end) do |tree| %>
+              <% tree.with_item(text: "Guides", expanded: true) { |guides| guides.with_item(text: "Forms") } %>
+            <% end %>
+          ERB
+          rendered = Nokogiri::HTML.fragment(html)
+
+          assert_equal "end", rendered.at_css('[data-slot="tree"]')["data-toggle-position"]
+          assert_equal [%w[span button], %w[span span]], parts(rendered)
+        end
+
+        # The previews with the chevron at the end: the side the root says,
+        # each row's parts in order, then the rows as the others below.
+        def test_the_toggle_at_end_preview_shows_link_rows_a_closed_parent_and_a_leaf_that_is_no_link
+          fragment = render_preview(:toggle_at_end, from: Preview)
+          root = fragment.at_css('[data-slot="tree"]')
+
+          assert_equal %w[Pages end], root.to_h.values_at("aria-label", "data-toggle-position")
+          assert_includes root["class"].split, "w-72"
+          assert_equal [%w[a button], %w[a span], %w[a span], %w[a button], %w[a span], %w[span span]], parts(fragment)
+          assert_equal [["Getting started", "true", false, "0", nil], ["Install", nil, false, "-1", nil],
+                        ["Theming", nil, false, "-1", nil], ["Components", "false", false, "-1", nil],
+                        ["Tree", nil, true, "-1", nil], ["Changelog", nil, false, "-1", nil]], shown(fragment)
+          assert_equal(%w[start install theming components tree changelog], values(rows(fragment)))
+          assert_equal(%w[#start #install #theming #components #tree],
+                       fragment.css('a[data-slot="tree-item-label"]').map { |link| link["href"] })
+        end
+
+        def test_the_navigation_preview_shows_two_groups_of_link_rows_with_the_page_in_an_open_section
+          fragment = render_preview(:navigation, from: Preview)
+          root = fragment.at_css('[data-slot="tree"]')
+          groups = fragment.css('[data-slot="tree-group"]')
+
+          assert_equal %w[Documentation end], root.to_h.values_at("aria-label", "data-toggle-position")
+          assert_includes root["class"].split, "w-72"
+          assert_equal ["Getting started", "Components"], fragment.css('[role="rowheader"]').map(&:text)
+          assert_equal [["Introduction", nil, false, "-1", nil], ["Installation", "true", false, "-1", nil],
+                        ["Rails", nil, false, "0", "page"], ["Importmap", nil, false, "-1", nil]], shown(groups.first)
+          assert_equal [["Buttons", nil, false, "-1", nil], ["Forms", "false", false, "-1", nil],
+                        ["Inputs", nil, true, "-1", nil]], shown(groups.last)
+          assert_equal [%w[a span], %w[a button], %w[a span], %w[a span], %w[a span], %w[a button], %w[a span]],
+                       parts(fragment)
+          assert_equal(%w[introduction installation rails importmap buttons forms inputs], values(rows(fragment)))
+          assert_equal(%w[#introduction #installation #rails #importmap #buttons #forms #inputs],
+                       fragment.css('a[data-slot="tree-item-label"]').map { |link| link["href"] })
+        end
+
+        def test_the_selection_with_toggle_at_end_preview_shows_each_rows_box_then_its_label_then_its_chevron
+          fragment = render_preview(:selection_with_toggle_at_end, from: Preview)
+          root = fragment.at_css('[data-slot="tree"]')
+
+          assert_equal %w[Files multiple end],
+                       root.to_h.values_at("aria-label", "data-selection-mode", "data-toggle-position")
+          assert_includes root["class"].split, "w-72"
+          assert_equal [%w[button input span button], %w[button input span span], %w[button input span span],
+                        %w[button input span button], %w[button input span span]], parts(fragment)
+          assert_equal [["Documents", "true", false, "0", nil], ["Weekly Report", nil, false, "-1", nil],
+                        ["Budget", nil, false, "-1", nil], ["Archive", "false", false, "-1", nil],
+                        ["2024", nil, true, "-1", nil]], shown(fragment)
+          assert_equal([%w[documents false], %w[report true], %w[budget false], %w[archive false],
+                        %w[archive-2024 false]],
+                       rows(fragment).map { |row| row.to_h.values_at("data-value", "aria-selected") })
+          assert_equal(%w[file_ids[]], fragment.css("input").map { |input| input["name"] }.uniq)
+        end
+
         # The previews are the docs' examples and the pictures' pages: each
         # row's text, whether it is open, hidden, the Tab stop, the page.
         def test_the_current_page_preview_shows_install_as_the_page_in_an_open_section

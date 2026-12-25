@@ -2,17 +2,14 @@
     it, hierarchy in aria-* computed server-side, rows under collapsed
     ancestors hidden. A row is written once, as row_markup, and called
     for each: a group's rows and the rows outside any group are the same
-    rows. %>
+    rows. Its chevron (a leaf's spacer) is written once too, as
+    toggle_markup, and called before the label or after it, as
+    toggle_position: says. %>
 <%= element_tag(:div, **root_attributes) do %>
   <% if rows.any? %>
     <% row_markup = lambda do |row, index| %>
       <%= element_tag(:div, **row_attributes(row, index)) do %>
-        <span role="gridcell" class="<%= css(:cell) %>">
-          <%# A selecting tree's box comes first: Poetry's Checkbox, its
-              native input the row's form value. %>
-          <% if selects? %>
-            <%= render Poetry::Ui::Checkbox::Component.new(**checkbox_options(row, index)) %>
-          <% end %>
+        <% toggle_markup = lambda do %>
           <% if row.expandable %>
             <%= element_tag(:button, **toggle_attributes(row, index)) do %>
               <%= render Poetry::Ui::Icon::Component.new(name: :"chevron-right") %>
@@ -20,12 +17,21 @@
           <% else %>
             <span class="<%= css(:toggle_spacer) %>" aria-hidden="true"></span>
           <% end %>
+        <% end %>
+        <span role="gridcell" class="<%= css(:cell) %>">
+          <%# A selecting tree's box comes first: Poetry's Checkbox, its
+              native input the row's form value. %>
+          <% if selects? %>
+            <%= render Poetry::Ui::Checkbox::Component.new(**checkbox_options(row, index)) %>
+          <% end %>
+          <% toggle_markup.call unless toggle_at_end? %>
           <%# The label carries the id the row and its toggle are named by. %>
           <% if row.href.present? && !row.disabled %>
-            <a href="<%= row.href %>" id="<%= label_id(index) %>" data-slot="tree-item-label" class="<%= css(:label) %>" tabindex="-1"<% if row.current %> aria-current="page"<% end %>><%= row.text %></a>
+            <a href="<%= row.href %>" id="<%= label_id(index) %>" data-slot="tree-item-label" class="<%= label_classes %>" tabindex="-1"<% if row.current %> aria-current="page"<% end %>><%= row.text %></a>
           <% else %>
-            <span id="<%= label_id(index) %>" data-slot="tree-item-label" class="<%= css(:label) %>"<% if row.current %> aria-current="page"<% end %>><%= row.text %></span>
+            <span id="<%= label_id(index) %>" data-slot="tree-item-label" class="<%= label_classes %>"<% if row.current %> aria-current="page"<% end %>><%= row.text %></span>
           <% end %>
+          <% toggle_markup.call if toggle_at_end? %>
         </span>
       <% end %>
     <% end %>

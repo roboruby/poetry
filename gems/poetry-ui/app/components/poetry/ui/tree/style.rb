@@ -49,6 +49,10 @@ module Poetry
         # Leaves keep the chevron's footprint so labels align across levels.
         element :toggle_spacer, "inline-flex size-4 shrink-0"
         element :label, "truncate text-foreground no-underline"
+        # Added to the label's classes when the chevron is written after
+        # it (toggle_position: :end): the label takes the row's free
+        # width, so the chevron sits at the row's end.
+        element :label_before_toggle, "min-w-0 flex-1"
       end
     end
   end

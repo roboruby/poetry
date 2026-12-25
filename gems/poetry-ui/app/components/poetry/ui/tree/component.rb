@@ -44,6 +44,14 @@ module Poetry
       # beside groups stay outside them, each run a set of its own, and a
       # run of selected rows ends at a group's edge.
       #
+      # toggle_position: :end writes each row's chevron after its label,
+      # at the row's end, where a sidebar keeps it: the document says
+      # label, then chevron, so a screen reader meets the label first and
+      # the look follows with no reordering in CSS. The label takes the
+      # row's free width, so a link row's link reaches from the row's
+      # start to its chevron. A selecting tree's box stays first in the
+      # row either way.
+      #
       # @example
       #   <%= poetry_tree(label: "Files") do |tree| %>
       #     <% tree.with_item(text: "docs", value: "docs", expanded: true) do |docs| %>
@@ -98,11 +106,17 @@ module Poetry
           "Sections of one list are groups of one tree - tree.with_group(heading:) { |group| " \
           "group.with_item(...) } - never a Tree per section under headings of your own: one tree " \
           "is one Tab stop and its arrow keys cross from group to group. A group needs a heading: " \
-          "and at least one item."
+          "and at least one item.",
+          "A chevron after the label (a sidebar's look) is toggle_position: :end on the tree, never " \
+          "a CSS order on the toggle: the option writes the label first in the document, which is " \
+          "the order a screen reader reads."
         ].freeze
 
         # What selection_mode: takes.
         SELECTION_MODES = %i[none single multiple].freeze
+
+        # What toggle_position: takes.
+        TOGGLE_POSITIONS = %i[start end].freeze
 
         use_stimulus do
           on :root do
@@ -146,8 +160,15 @@ module Poetry
                                       "back (selected: params[:file_ids]). A value no row carries is ignored; in " \
                                       ":single the first value that names a row wins. ArgumentError with " \
                                       "selection_mode: :none."
+        option :toggle_position, :symbol, default: :start,
+                                          doc: "Where a row's chevron is written: :start, before the label, or " \
+                                               ":end, after it and at the row's end. The document follows the " \
+                                               "option, so with :end a screen reader meets the label first, and " \
+                                               "the label takes the row's free width (a link row's link reaches " \
+                                               "to the chevron). A selecting tree's box stays first either way."
 
         validates :selection_mode, inclusion: { in: SELECTION_MODES }
+        validates :toggle_position, inclusion: { in: TOGGLE_POSITIONS }
 
         part "tree", "The treegrid container (role=treegrid, the accessible name) - roving " \
                      "focus, expansion keys, and typeahead ride here; rows are FLAT siblings, " \
@@ -155,7 +176,10 @@ module Poetry
              states: {
                "data-selection-mode" => { condition: "a selecting tree (aria-multiselectable says " \
                                                      "so too in multiple)",
-                                          values: %w[single multiple] }
+                                          values: %w[single multiple] },
+               "data-toggle-position" => { condition: "toggle_position: :end - every row's chevron " \
+                                                      "is written after its label",
+                                           values: %w[end] }
              }
         part "tree-group", "A group of rows (with_group; role=rowgroup, named by its heading) - " \
                            "its heading row first, then its rows as flat siblings, counted from " \
@@ -203,7 +227,8 @@ module Poetry
                                "selection"
         part "tree-item-toggle", "The chevron (parents only): tabindex -1, never steals " \
                                  "focus, named by its aria-label (flips Expand/Collapse) and " \
-                                 "the row's label - \"Collapse Documents\"",
+                                 "the row's label - \"Collapse Documents\"; before the label, or " \
+                                 "after it under toggle_position: :end",
              states: {
                "data-expand-label" => "always - the localized Expand string the controller " \
                                       "swaps in on collapse",
@@ -299,6 +324,13 @@ module Poetry
           selection_mode == :multiple
         end
 
+        # Whether a row's chevron is written after its label
+        # (toggle_position: :end).
+        # @api private
+        def toggle_at_end?
+          toggle_position == :end
+        end
+
         # The localized count-announcement template.
         # @api private
         def selected_count_label = t("poetry.tree.selected_count")
@@ -313,6 +345,7 @@ module Poetry
             attrs["data-selection-mode"] = selection_mode
             attrs["aria-multiselectable"] = "true" if multiple?
           end
+          attrs["data-toggle-position"] = "end" if toggle_at_end?
           super(attrs)
         end
 
@@ -416,6 +449,13 @@ module Poetry
         # @api private
         def label_id(index)
           "#{row_id(index)}-label"
+        end
+
+        # A label's classes: its own, and with the chevron after it the
+        # ones that give it the row's free width.
+        # @api private
+        def label_classes
+          toggle_at_end? ? css(:label, class: css(:label_before_toggle)) : css(:label)
         end
 
         # The index of the row Tab lands on: the current row, or, when a
@@ -612,9 +652,9 @@ module Poetry
           marks.map { |mark| css(mark) }.presence
         end
 
-        private :root_items, :sections, :rows, :selects?, :multiple?, :selected_count_label,
+        private :root_items, :sections, :rows, :selects?, :multiple?, :toggle_at_end?, :selected_count_label,
                 :group_attributes, :group_heading_attributes, :heading_id, :row_attributes,
-                :toggle_attributes, :checkbox_options, :row_id, :label_id, :tab_stop, :tree_id
+                :toggle_attributes, :checkbox_options, :row_id, :label_id, :label_classes, :tab_stop, :tree_id
       end
     end
   end

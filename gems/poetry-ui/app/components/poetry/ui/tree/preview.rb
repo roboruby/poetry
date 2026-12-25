@@ -167,6 +167,61 @@ module Poetry
           end
         end
 
+        # toggle_position: :end writes each row's label first and its
+        # chevron after it, at the row's end: a screen reader meets the
+        # label before the chevron, and the look follows the document. A
+        # row with nothing under it keeps the chevron's room, so every
+        # label ends at the same place.
+        def toggle_at_end
+          render_component(label: "Pages", toggle_position: :end, class: "w-72") do |tree|
+            tree.with_item(text: "Getting started", value: "start", href: "#start", expanded: true) do |start|
+              start.with_item(text: "Install", value: "install", href: "#install")
+              start.with_item(text: "Theming", value: "theming", href: "#theming")
+            end
+            tree.with_item(text: "Components", value: "components", href: "#components") do |components|
+              components.with_item(text: "Tree", value: "tree", href: "#tree")
+            end
+            tree.with_item(text: "Changelog", value: "changelog")
+          end
+        end
+
+        # A sidebar's shape: groups under headings, link rows, the chevron
+        # after each label, and the current page marked in an open section.
+        def navigation
+          render_component(label: "Documentation", toggle_position: :end, class: "w-72") do |tree|
+            tree.with_group(heading: "Getting started") do |group|
+              group.with_item(text: "Introduction", value: "introduction", href: "#introduction")
+              group.with_item(text: "Installation", value: "installation", href: "#installation",
+                              expanded: true) do |installation|
+                installation.with_item(text: "Rails", value: "rails", href: "#rails", current: true)
+                installation.with_item(text: "Importmap", value: "importmap", href: "#importmap")
+              end
+            end
+            tree.with_group(heading: "Components") do |group|
+              group.with_item(text: "Buttons", value: "buttons", href: "#buttons")
+              group.with_item(text: "Forms", value: "forms", href: "#forms") do |forms|
+                forms.with_item(text: "Inputs", value: "inputs", href: "#inputs")
+              end
+            end
+          end
+        end
+
+        # The chevron after the label in a selecting tree: the box stays
+        # first in the row, then the label, then the chevron at the row's
+        # end.
+        def selection_with_toggle_at_end
+          render_component(label: "Files", selection_mode: :multiple, selection_name: "file_ids",
+                           selected: %w[report], toggle_position: :end, class: "w-72") do |tree|
+            tree.with_item(text: "Documents", value: "documents", expanded: true) do |documents|
+              documents.with_item(text: "Weekly Report", value: "report")
+              documents.with_item(text: "Budget", value: "budget")
+            end
+            tree.with_item(text: "Archive", value: "archive") do |archive|
+              archive.with_item(text: "2024", value: "archive-2024")
+            end
+          end
+        end
+
         def empty
           render_component(label: "Files")
         end

@@ -14844,6 +14844,17 @@ components:
         in :single, selection_name[] in :multiple. Nothing selected posts nothing
         (add a hidden field of your own to tell none from not sent), and a disabled
         row never posts.'
+    - name: toggle_position
+      type: symbol
+      variants:
+      - start
+      - end
+      default: start
+      description: 'Where a row''s chevron is written: :start, before the label, or
+        :end, after it and at the row''s end. The document follows the option, so
+        with :end a screen reader meets the label first, and the label takes the row''s
+        free width (a link row''s link reaches to the chevron). A selecting tree''s
+        box stays first either way.'
     slots: []
     helper: poetry_tree
     description: A hierarchical list of expandable, selectable nodes.
@@ -14862,7 +14873,8 @@ components:
     - toggle
     - toggle_spacer
     - label
-    capsule: d2aad8b9079d
+    - label_before_toggle
+    capsule: e427c304bdd1
     controllers:
     - identifier: poetry--core--tree
       targets: []
@@ -14908,6 +14920,9 @@ components:
       group.with_item(...) } - never a Tree per section under headings of your own:
       one tree is one Tab stop and its arrow keys cross from group to group. A group
       needs a heading: and at least one item.'
+    - 'A chevron after the label (a sidebar''s look) is toggle_position: :end on the
+      tree, never a CSS order on the toggle: the option writes the label first in
+      the document, which is the order a screen reader reads.'
     content: true
     parts:
     - name: tree
@@ -14920,6 +14935,11 @@ components:
         values:
         - single
         - multiple
+      - attr: data-toggle-position
+        condition: 'toggle_position: :end - every row''s chevron is written after
+          its label'
+        values:
+        - end
     - name: tree-group
       description: A group of rows (with_group; role=rowgroup, named by its heading)
         - its heading row first, then its rows as flat siblings, counted from one
@@ -14978,7 +14998,7 @@ components:
     - name: tree-item-toggle
       description: 'The chevron (parents only): tabindex -1, never steals focus, named
         by its aria-label (flips Expand/Collapse) and the row''s label - "Collapse
-        Documents"'
+        Documents"; before the label, or after it under toggle_position: :end'
       states:
       - attr: data-expand-label
         condition: always - the localized Expand string the controller swaps in on

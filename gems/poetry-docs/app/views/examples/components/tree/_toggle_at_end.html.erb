@@ -1,0 +1,24 @@
+<%# Top-anchored constant-height box: expanding rows grow DOWNWARD
+    inside it. %>
+<div class="h-72 w-72 overflow-auto">
+  <%# toggle_position: :end writes each row's label before its chevron,
+      which then sits at the row's end, where a sidebar keeps it. The
+      document says label, then chevron, so a screen reader meets the label
+      first and the look follows with no reordering in CSS. Here with
+      groups and the current page (current_page?(path) in an app). %>
+  <%= poetry_tree(label: "Documentation", toggle_position: :end, class: "w-72") do |tree| %>
+    <% tree.with_group(heading: "Getting started") do |group| %>
+      <% group.with_item(text: "Introduction", value: "introduction", href: "#toggle-at-end") %>
+      <% group.with_item(text: "Installation", value: "installation", href: "#toggle-at-end", expanded: true) do |installation| %>
+        <% installation.with_item(text: "Rails", value: "rails", href: "#toggle-at-end", current: true) %>
+        <% installation.with_item(text: "Importmap", value: "importmap", href: "#toggle-at-end") %>
+      <% end %>
+    <% end %>
+    <% tree.with_group(heading: "Components") do |group| %>
+      <% group.with_item(text: "Buttons", value: "buttons", href: "#toggle-at-end") %>
+      <% group.with_item(text: "Forms", value: "forms", href: "#toggle-at-end") do |forms| %>
+        <% forms.with_item(text: "Inputs", value: "inputs", href: "#toggle-at-end") %>
+      <% end %>
+    <% end %>
+  <% end %>
+</div>

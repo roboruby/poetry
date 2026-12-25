@@ -7260,6 +7260,12 @@
     "path": "/components/tree#single-selection"
   },
   {
+    "title": "Toggle at end",
+    "page": "Tree",
+    "section": "components",
+    "path": "/components/tree#toggle-at-end"
+  },
+  {
     "title": "With links",
     "page": "Tree",
     "section": "components",

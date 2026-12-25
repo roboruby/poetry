@@ -313,7 +313,9 @@
           Trees are a treegrid: one tab stop, rows that carry their level
           and their position in the set; arrows navigate and expand; every
           row is named by its label, and a parent's toggle by its action
-          and the node ("Expand Photos"). Enter on a row whose label is a
+          and the node ("Expand Photos"). The toggle is written before
+          the label, or after it with <code>toggle_position: :end</code>,
+          and is read in that order. Enter on a row whose label is a
           link follows the link. A tree that selects says
           <code>aria-selected</code> on every row that can be selected
           (and <code>aria-multiselectable</code> when it takes several),
