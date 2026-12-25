@@ -601,6 +601,75 @@ module Poetry
                         links.css('a[data-slot="tree-item-label"]').map { |link| link["href"] }]
         end
 
+        # The selecting previews row by row, as the others above: Documents
+        # is open over its three files and Archive closed over its one.
+        def test_the_selection_preview_names_each_row_under_an_open_folder_and_a_closed_one
+          assert_equal [["Documents", "true", false, "0", nil], ["Weekly Report", nil, false, "-1", nil],
+                        ["Budget", nil, false, "-1", nil], ["Contract", nil, false, "-1", nil],
+                        ["Archive", "false", false, "-1", nil], ["2024", nil, true, "-1", nil],
+                        ["Notes.txt", nil, false, "-1", nil], ["Shared", nil, false, "-1", nil],
+                        ["Template.docx", nil, false, "-1", nil]],
+                       shown(render_preview(:selection, from: Preview))
+        end
+
+        def test_the_single_selection_preview_shows_personal_beside_business_open_over_its_two_plans
+          fragment = render_preview(:single_selection, from: Preview)
+
+          assert_equal [["Personal", nil, false, "0", nil], ["Business", "true", false, "-1", nil],
+                        ["Team", nil, false, "-1", nil], ["Enterprise", nil, false, "-1", nil]], shown(fragment)
+          assert_equal([%w[personal false], %w[business false], %w[team true], %w[enterprise false]],
+                       rows(fragment).map { |row| row.to_h.values_at("data-value", "aria-selected") })
+          assert_equal(%w[personal business team enterprise], fragment.css("input").map { |input| input["value"] })
+        end
+
+        def test_the_selection_with_links_preview_shows_its_section_open_over_two_link_rows_that_post_as_page_ids
+          fragment = render_preview(:selection_with_links, from: Preview)
+
+          assert_equal [["Getting started", "true", false, "0", nil], ["Install", nil, false, "-1", nil],
+                        ["Theming", nil, false, "-1", nil]], shown(fragment)
+          assert_equal([%w[start false], %w[install true], %w[theming false]],
+                       rows(fragment).map { |row| row.to_h.values_at("data-value", "aria-selected") })
+          assert_equal ["multiple", %w[page_ids[]]],
+                       [fragment.at_css('[data-slot="tree"]')["data-selection-mode"],
+                        fragment.css("input").map { |input| input["name"] }.uniq]
+        end
+
+        # The previews that select nothing: which folders are open, which
+        # rows they hide, and the one row that is disabled.
+        def test_the_default_preview_shows_docs_open_over_a_closed_folder_beside_another_and_a_file
+          assert_equal [["docs", "true", false, "0", nil], ["guides", "false", false, "-1", nil],
+                        ["intro.md", nil, true, "-1", nil], ["advanced.md", nil, true, "-1", nil],
+                        ["README.md", nil, false, "-1", nil], ["src", "false", false, "-1", nil],
+                        ["main.rb", nil, true, "-1", nil], ["LICENSE", nil, false, "-1", nil]],
+                       shown(render_preview(:default, from: Preview))
+        end
+
+        def test_the_deeply_nested_preview_shows_two_levels_open_over_a_closed_third_and_one_disabled_row
+          fragment = render_preview(:deeply_nested, from: Preview)
+
+          assert_equal [["Engineering", "true", false, "0", nil], ["Platform", "true", false, "-1", nil],
+                        ["Infra", "false", false, "-1", nil], ["On-call", nil, true, "-1", nil],
+                        ["Product", nil, false, "-1", nil], ["Design", nil, false, "-1", nil]], shown(fragment)
+          assert_equal %w[product], values(fragment.css("[data-disabled]"))
+        end
+
+        def test_the_with_links_preview_shows_an_open_section_over_two_rows_that_are_links
+          fragment = render_preview(:with_links, from: Preview)
+
+          assert_equal [["Getting started", "true", false, "0", nil], ["Install", nil, false, "-1", nil],
+                        ["Theming", nil, false, "-1", nil]], shown(fragment)
+          assert_equal([%w[Install #install], %w[Theming #theming]],
+                       fragment.css('a[data-slot="tree-item-label"]').map { |link| [link.text, link["href"]] })
+        end
+
+        def test_the_empty_preview_shows_a_named_tree_with_one_row_that_says_it_holds_nothing
+          fragment = render_preview(:empty, from: Preview)
+
+          assert_equal ["Files", [I18n.t("poetry.tree.empty")]],
+                       [fragment.at_css('[data-slot="tree"]')["aria-label"],
+                        rows(fragment).map { |row| row.text.strip }]
+        end
+
         private
 
         # A rendered tree of folders that selects: several rows unless told.

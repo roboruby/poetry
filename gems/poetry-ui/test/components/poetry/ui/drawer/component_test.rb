@@ -405,6 +405,87 @@ module Poetry
             assert_match(/fractions in \(0, 1\]/, error.message)
           end
         end
+
+        # -- the previews ----------------------------------------------------------------
+
+        # The previews are the docs' examples and the pictures' pages: the
+        # words each one shows, and the option it is there to show.
+        def test_the_default_preview_is_a_bottom_sheet_with_its_grab_pill_a_description_and_a_footer_button
+          html = render_preview(:default, from: Preview)
+
+          assert_equal ["Open drawer", "Move goal", "Set your daily activity goal.",
+                        "Drag the handle down to dismiss.", "Submit"], said(html)
+          assert_equal ["down", %w[div]], [html.at_css("dialog")["data-swipe-direction"], handles(html)]
+          assert_equal 1, html.css('[data-slot="drawer-footer"] button').size
+        end
+
+        def test_each_edge_preview_opens_from_its_trigger_onto_a_titled_panel_that_leaves_by_its_edge
+          shown = %i[right_edge top_sheet left_edge].map do |example|
+            html = render_preview(example, from: Preview)
+            [html.at_css("dialog")["data-swipe-direction"], handles(html), *said(html)]
+          end
+
+          assert_equal [["right", [], "Open panel", "Filters", nil, "Swipe right to dismiss.", nil],
+                        ["up", [], "Open notice", "Service notice", nil, "Swipe up to dismiss.", nil],
+                        ["left", [], "Open navigation", "Navigate", nil, "Swipe left to dismiss.", nil]], shown
+        end
+
+        def test_the_non_modal_preview_opens_a_drawer_that_leaves_the_page_in_reach
+          html = render_preview(:non_modal, from: Preview)
+
+          assert_equal ["Open player", "Now playing", nil, "The page stays interactive behind this drawer.", nil],
+                       said(html)
+          assert_equal "false", html.at_css('[data-slot="drawer"]')["data-poetry--core--drawer-modal-value"]
+          assert_includes html.at_css("dialog")["data-action"], "keydown->poetry--core--drawer#escapeClose"
+        end
+
+        def test_the_snap_points_preview_rests_at_two_heights_and_has_a_button_for_its_handle
+          html = render_preview(:with_snap_points, from: Preview)
+
+          assert_equal ["Open details", "Details", nil,
+                        "Drag the handle or press it - the sheet settles at 40% or full height.", nil], said(html)
+          assert_equal "[0.4,1]", html.at_css('[data-slot="drawer"]')["data-poetry--core--drawer-snap-points-value"]
+          assert_equal %w[button], handles(html)
+        end
+
+        def test_the_overscroll_preview_is_a_sheet_that_gives_with_its_grab_pill_a_trigger_and_a_description
+          html = render_preview(:overscroll, from: Preview)
+          dialog = html.at_css("dialog")
+
+          assert_equal ["Open sheet", "Now playing", "A sheet that gives when it is pulled up.",
+                        "Drag the handle up: the sheet gives a little and springs back.", nil], said(html)
+          assert_equal ["true", "", "down"],
+                       [html.at_css('[data-slot="drawer"]')["data-poetry--core--drawer-overscroll-value"],
+                        *dialog.to_h.values_at("data-overscroll", "data-swipe-direction")]
+          assert_equal %w[div], handles(html)
+          assert_equal dialog.at_css('[data-slot="drawer-description"]')["id"], dialog["aria-describedby"]
+        end
+
+        def test_the_server_opened_preview_arrives_open_with_no_trigger_and_keeps_its_pill_and_its_footer_button
+          html = render_preview(:opened_by_the_server, from: Preview)
+
+          assert_equal [nil, "Cookie settings", "This page arrived with its drawer open.",
+                        "Drag the handle down to dismiss.", "Save"], said(html)
+          assert_equal "true", html.at_css('[data-slot="drawer"]')["data-poetry--core--drawer-server-open-value"]
+          assert_equal %w[div], handles(html)
+          assert_equal 1, html.css('[data-slot="drawer"] button').size
+        end
+
+        private
+
+        # What a rendered drawer says: the words of its trigger, its title,
+        # its description, its body and its footer, nil for a part it has
+        # none of.
+        def said(html)
+          ['[data-slot="drawer"] > button', '[data-slot="drawer-title"]', '[data-slot="drawer-description"]',
+           '[data-slot="drawer-body"]', '[data-slot="drawer-footer"]'].map { |part| html.at_css(part)&.text&.strip }
+        end
+
+        # The element of each handle the popup holds: a div for the grab
+        # pill, a button on a sheet with snap points.
+        def handles(html)
+          html.css('dialog [data-slot="drawer-swipe-handle"]').map(&:name)
+        end
       end
     end
   end

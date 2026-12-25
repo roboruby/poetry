@@ -477,6 +477,51 @@ module Poetry
           assert_equal "No topics yet.", fragment.at_css('[data-slot="tag-group-empty"]').text
         end
 
+        # Which tags of the selecting previews a person can remove: none of
+        # the sizes or the filters, Locked among them, and each recipient.
+        def test_the_selecting_previews_show_sizes_and_filters_that_stay_and_recipients_that_can_be_removed
+          sizes, filters, recipients = %i[single_selection multiple_selection selection_as_form_value].map do |example|
+            shown(render_preview(example, from: Preview))
+          end
+
+          assert_equal [["Small", false, false], ["Medium", false, false], ["Large", false, false]], sizes
+          assert_equal [["Open", false, false], ["Assigned to me", false, false], ["In review", false, false],
+                        ["Locked", false, true]], filters
+          assert_equal [["Ada", true, false], ["Grace", true, false], ["Joan", true, false]], recipients
+        end
+
+        def test_the_default_preview_shows_three_topics_each_with_its_remove_button
+          fragment = render_preview(:default, from: Preview)
+
+          assert_equal "Topics", fragment.at_css('[data-slot="tag-group-label"]').text
+          assert_equal [["Rails", true, false], ["Hotwire", true, false], ["Ruby", true, false]], shown(fragment)
+          assert_empty fragment.css('[data-slot="tag-group"] input')
+        end
+
+        def test_the_as_form_value_preview_posts_each_of_its_two_tags_under_the_fields_name
+          fragment = render_preview(:as_form_value, from: Preview)
+
+          assert_equal [["News", true, false], ["Release", true, false]], shown(fragment)
+          assert_equal([%w[hidden post[topics][] news], %w[hidden post[topics][] release]],
+                       fragment.css("input").map { |input| input.to_h.values_at("type", "name", "value") })
+        end
+
+        def test_the_with_disabled_preview_shows_three_filters_with_locked_alone_disabled
+          fragment = render_preview(:with_disabled, from: Preview)
+
+          assert_equal [["Status: open", true, false], ["Locked", true, true], ["Assignee: me", true, false]],
+                       shown(fragment)
+          assert_equal([false, true, false],
+                       fragment.css('[data-slot="tag-group-remove"]').map { |button| button.key?("disabled") })
+        end
+
+        def test_the_without_removal_preview_shows_two_capabilities_and_no_remove_button
+          fragment = render_preview(:without_removal, from: Preview)
+
+          assert_equal "Capabilities", fragment.at_css('[data-slot="tag-group-label"]').text
+          assert_equal [["Read", false, false], ["Write", false, false]], shown(fragment)
+        end
+
         private
 
         # The root of a rendered group.
@@ -504,6 +549,15 @@ module Poetry
             assert_equal row["aria-selected"] == "true", row.key?("data-selected")
 
             [row["aria-label"], row["aria-selected"]]
+          end
+        end
+
+        # Each tag as a person meets it: its words, whether it has a remove
+        # button and whether it is disabled.
+        def shown(fragment)
+          fragment.css('[data-slot="tag-group-tag"]').map do |row|
+            [row.at_css('[role="gridcell"]').text.strip, row.css('[data-slot="tag-group-remove"]').size == 1,
+             row.key?("data-disabled")]
           end
         end
       end
