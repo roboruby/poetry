@@ -7242,6 +7242,12 @@
     "path": "/components/tree#current-page"
   },
   {
+    "title": "Groups",
+    "page": "Tree",
+    "section": "components",
+    "path": "/components/tree#groups"
+  },
+  {
     "title": "Selection",
     "page": "Tree",
     "section": "components",

@@ -1,8 +1,11 @@
-<%# The flat treegrid: every row a sibling, hierarchy in aria-* computed
-    server-side, rows under collapsed ancestors hidden. %>
+<%# The flat treegrid: every row a sibling, of the tree or of a group in
+    it, hierarchy in aria-* computed server-side, rows under collapsed
+    ancestors hidden. A row is written once, as row_markup, and called
+    for each: a group's rows and the rows outside any group are the same
+    rows. %>
 <%= element_tag(:div, **root_attributes) do %>
   <% if rows.any? %>
-    <% rows.each_with_index do |row, index| %>
+    <% row_markup = lambda do |row, index| %>
       <%= element_tag(:div, **row_attributes(row, index)) do %>
         <span role="gridcell" class="<%= css(:cell) %>">
           <%# A selecting tree's box comes first: Poetry's Checkbox, its
@@ -24,6 +27,20 @@
             <span id="<%= label_id(index) %>" data-slot="tree-item-label" class="<%= css(:label) %>"<% if row.current %> aria-current="page"<% end %>><%= row.text %></span>
           <% end %>
         </span>
+      <% end %>
+    <% end %>
+    <% sections.each do |section| %>
+      <% if section.group %>
+        <%# A group: a rowgroup named by its heading row, which is no row
+            of the tree's, then the group's rows. %>
+        <%= element_tag(:div, **group_attributes(section)) do %>
+          <%= element_tag(:div, **group_heading_attributes) do %>
+            <span role="rowheader" id="<%= heading_id(section) %>"><%= section.group.heading %></span>
+          <% end %>
+          <% section.rows.each.with_index(section.start, &row_markup) %>
+        <% end %>
+      <% else %>
+        <% section.rows.each.with_index(section.start, &row_markup) %>
       <% end %>
     <% end %>
   <% else %>

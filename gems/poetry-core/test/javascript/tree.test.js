@@ -986,3 +986,241 @@ describe("poetry--core--tree selection", () => {
     expect([selectedRows(), el("src").getAttribute("aria-expanded")]).toEqual([["docs", "intro"], "true"])
   })
 })
+
+// Groups: a tree may hold its rows in groups, each a role=rowgroup wrapper
+// around a heading row and the group's rows, with rows outside any group
+// beside them. The controller reads rows wherever they sit under the
+// root, so the tree stays one tab stop and every key crosses from one
+// group into the next; a heading row is no row of the tree's: it takes no
+// focus, no key and no press. A selected run's marks stop at a group's
+// edge, where the corners of two rows no longer meet.
+
+// One group: its heading row, then its rows.
+const group = (id, rows) => `
+  <div id="${id}" role="rowgroup" data-slot="tree-group" aria-labelledby="${id}-heading">
+    <div id="${id}-heading-row" role="row" data-slot="tree-group-heading">
+      <span role="rowheader" id="${id}-heading">${id}</span>
+    </div>
+    ${rows.join("\n")}
+  </div>`
+
+// favourites: inbox, drafts (closed) > old; folders: work (open) > reports,
+// travel; then trash, outside any group.
+const grouped = (options = {}) => [
+  group("favourites", [
+    selectRow("inbox", options.inbox),
+    selectRow("drafts", { expanded: false, ...options.drafts }),
+    selectRow("old", { level: 2, hidden: true, ...options.old })
+  ]),
+  group("folders", [
+    selectRow("work", { expanded: true, ...options.work }),
+    selectRow("reports", { level: 2, ...options.reports }),
+    selectRow("travel", options.travel)
+  ]),
+  selectRow("trash", options.trash)
+]
+
+describe("poetry--core--tree groups", () => {
+  let application
+  let raised
+
+  beforeEach(async () => {
+    document.body.innerHTML = `<div id="host"></div>`
+    application = Application.start()
+    registerPoetryControllers(application)
+    raised = []
+    application.handleError = (error) => raised.push(error)
+    await nextFrame()
+    return async () => {
+      el("host")?.replaceChildren()
+      await nextFrame()
+      application.stop()
+    }
+  })
+
+  async function mount(mode, options = {}) {
+    el("host").innerHTML = selectingTree(mode, grouped(options))
+    await nextFrame()
+
+    const events = []
+
+    for (const name of ["toggle", "selection-change"]) {
+      el("tree").addEventListener(`poetry:tree:${name}`, (event) => events.push([name, event.detail]))
+    }
+    return events
+  }
+
+  const click = (id, options = {}) =>
+    el(id).dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, ...options }))
+
+  const key = (id, name, options = {}) => {
+    const event = new KeyboardEvent("keydown", { key: name, bubbles: true, cancelable: true, ...options })
+
+    el(id).dispatchEvent(event)
+    return event
+  }
+
+  const rows = () => Array.from(document.querySelectorAll("[data-slot='tree-item']"))
+
+  const showing = () => rows().filter((row) => !row.hidden).map((row) => row.id)
+
+  const stops = () => Array.from(document.querySelectorAll("#tree [tabindex='0']")).map((node) => node.id)
+
+  const selectedRows = () => rows().filter((row) => row.hasAttribute("data-selected")).map((row) => row.id)
+
+  const marks = () => Object.fromEntries(rows().map((row) => [
+    row.id,
+    ["above", "below"].filter((side) => row.hasAttribute(`data-selected-${side}`)).join(" ")
+  ]))
+
+  it("the whole tree is one tab stop, on a row, however many groups hold its rows", async () => {
+    await mount(null)
+
+    expect(stops()).toEqual(["inbox"])
+
+    el("inbox").focus()
+    key("inbox", "End")
+
+    expect(stops()).toEqual(["trash"])
+    expect(el("folders-heading-row").hasAttribute("tabindex")).toBe(false)
+  })
+
+  it("Down and Up cross from one group into the next, past the heading row and the rows a closed parent hides", async () => {
+    await mount(null)
+
+    el("drafts").focus()
+    key("drafts", "ArrowDown")
+    expect(document.activeElement).toBe(el("work"))
+
+    key("work", "ArrowUp")
+    expect(document.activeElement).toBe(el("drafts"))
+
+    el("travel").focus()
+    key("travel", "ArrowDown")
+    expect(document.activeElement).toBe(el("trash"))
+
+    key("trash", "ArrowUp")
+    expect(document.activeElement).toBe(el("travel"))
+    expect(raised).toEqual([])
+  })
+
+  it("Home and End reach the tree's two ends from inside any group", async () => {
+    await mount(null)
+
+    el("reports").focus()
+    key("reports", "Home")
+    expect(document.activeElement).toBe(el("inbox"))
+
+    el("reports").focus()
+    key("reports", "End")
+    expect(document.activeElement).toBe(el("trash"))
+  })
+
+  it("typing finds a row in another group", async () => {
+    await mount(null)
+
+    el("inbox").focus()
+    key("inbox", "w")
+    expect(document.activeElement).toBe(el("work"))
+  })
+
+  it("a closed parent hides its own rows and none of the group after it", async () => {
+    await mount(null)
+
+    expect(showing()).toEqual(["inbox", "drafts", "work", "reports", "travel", "trash"])
+
+    el("work").focus()
+    key("work", "ArrowLeft")
+    expect(showing()).toEqual(["inbox", "drafts", "work", "travel", "trash"])
+
+    el("drafts").focus()
+    key("drafts", "ArrowRight")
+    expect(showing()).toEqual(["inbox", "drafts", "old", "work", "travel", "trash"])
+  })
+
+  it("the key that walks to a parent stays inside the group: a group's top row has no parent", async () => {
+    await mount(null)
+
+    el("reports").focus()
+    key("reports", "ArrowLeft")
+    expect(document.activeElement).toBe(el("work"))
+
+    key("work", "ArrowLeft") // closes work
+    key("work", "ArrowLeft") // closed, and no row above it is its parent
+    expect(document.activeElement).toBe(el("work"))
+
+    el("travel").focus()
+    key("travel", "ArrowLeft")
+    expect(document.activeElement).toBe(el("travel"))
+  })
+
+  it("a heading row takes no press and no key, in a tree that selects and in one that does not", async () => {
+    for (const mode of [null, "multiple"]) {
+      const events = await mount(mode)
+
+      el("drafts").focus()
+      click("favourites-heading-row")
+      click("folders-heading")
+
+      const pressed = ["ArrowDown", "Enter", " ", "Home"].map((name) => key("folders-heading-row", name).defaultPrevented)
+
+      expect(pressed).toEqual([false, false, false, false])
+      expect([events, raised, selectedRows(), stops()]).toEqual([[], [], [], ["inbox"]])
+      expect(document.activeElement).toBe(el("drafts"))
+    }
+  })
+
+  it("a Shift run crosses a heading row: the rows showing on both sides are selected, and the marks stop at each group's edge", async () => {
+    const events = await mount("multiple")
+
+    click("drafts")
+    click("reports", { shiftKey: true })
+
+    expect(selectedRows()).toEqual(["drafts", "work", "reports"])
+    expect(marks()).toEqual({ inbox: "", drafts: "", old: "", work: "below", reports: "above", travel: "", trash: "" })
+
+    key("reports", "ArrowDown", { shiftKey: true })
+    key("travel", "ArrowDown", { shiftKey: true })
+
+    expect(document.activeElement).toBe(el("trash"))
+    expect(selectedRows()).toEqual(["drafts", "work", "reports", "travel", "trash"])
+    expect(marks()).toEqual({
+      inbox: "", drafts: "", old: "", work: "below", reports: "above below", travel: "above", trash: ""
+    })
+    expect(events.at(-1)).toEqual(["selection-change", { values: ["drafts", "work", "reports", "travel", "trash"], count: 5 }])
+
+    // The run gives rows back on the way home, across the heading row too.
+    key("trash", "ArrowUp", { shiftKey: true })
+    key("travel", "ArrowUp", { shiftKey: true })
+    key("reports", "ArrowUp", { shiftKey: true })
+    key("work", "ArrowUp", { shiftKey: true })
+
+    expect(selectedRows()).toEqual(["drafts"])
+    expect(raised).toEqual([])
+  })
+
+  it("two selected rows on either side of a heading row are no run, as the server renders them", async () => {
+    await mount("multiple", { inbox: { selected: true }, drafts: { selected: true }, work: { selected: true }, travel: { selected: true }, trash: { selected: true } })
+
+    click("reports")
+
+    expect(marks()).toEqual({
+      inbox: "below", drafts: "above", old: "", work: "below", reports: "above below", travel: "above", trash: ""
+    })
+  })
+
+  it("Ctrl + A selects the rows of every group, and a tree that takes one row keeps one across groups", async () => {
+    await mount("multiple")
+
+    el("inbox").focus()
+    key("inbox", "a", { ctrlKey: true })
+    expect(selectedRows()).toEqual(["inbox", "drafts", "old", "work", "reports", "travel", "trash"])
+
+    await mount("single")
+
+    click("inbox")
+    click("travel")
+    expect(selectedRows()).toEqual(["travel"])
+    expect(new FormData(el("form")).getAll("files[]")).toEqual(["travel"])
+  })
+})

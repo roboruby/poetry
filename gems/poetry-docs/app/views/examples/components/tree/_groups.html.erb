@@ -1,0 +1,24 @@
+<%# Top-anchored constant-height box: expanding rows grow DOWNWARD
+    inside it. %>
+<div class="h-72 w-72 overflow-auto">
+  <%# with_group(heading:) holds rows in groups of one tree: each group is
+      named by its heading, the whole tree is one Tab stop, and the arrow
+      keys, Home, End and typing cross from one group into the next. An
+      item written beside the groups stays outside them. %>
+  <%= poetry_tree(label: "Library", class: "w-72") do |tree| %>
+    <% tree.with_group(heading: "Favourites") do |group| %>
+      <% group.with_item(text: "Inbox", value: "inbox") %>
+      <% group.with_item(text: "Starred", value: "starred") %>
+    <% end %>
+    <% tree.with_group(heading: "Folders") do |group| %>
+      <% group.with_item(text: "Work", value: "work", expanded: true) do |work| %>
+        <% work.with_item(text: "Reports", value: "reports") %>
+        <% work.with_item(text: "Invoices", value: "invoices") %>
+      <% end %>
+      <% group.with_item(text: "Travel", value: "travel") do |travel| %>
+        <% travel.with_item(text: "Tickets", value: "tickets") %>
+      <% end %>
+    <% end %>
+    <% tree.with_item(text: "Trash", value: "trash") %>
+  <% end %>
+</div>

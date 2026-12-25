@@ -14848,8 +14848,11 @@ components:
     helper: poetry_tree
     description: A hierarchical list of expandable, selectable nodes.
     slot_extras:
+    - group
     - item
     elements:
+    - group
+    - group_heading
     - item
     - current
     - current_ancestor
@@ -14859,7 +14862,7 @@ components:
     - toggle
     - toggle_spacer
     - label
-    capsule: a08c1b7462fa
+    capsule: d2aad8b9079d
     controllers:
     - identifier: poetry--core--tree
       targets: []
@@ -14901,17 +14904,29 @@ components:
     - In a selecting tree a press on a row selects it; only the chevron and the arrow
       keys open and close. Follow the selection with the form, or by listening for
       poetry:tree:selection-change ({ values, count }).
+    - 'Sections of one list are groups of one tree - tree.with_group(heading:) { |group|
+      group.with_item(...) } - never a Tree per section under headings of your own:
+      one tree is one Tab stop and its arrow keys cross from group to group. A group
+      needs a heading: and at least one item.'
     content: true
     parts:
     - name: tree
       description: The treegrid container (role=treegrid, the accessible name) - roving
-        focus, expansion keys, and typeahead ride here; rows are FLAT siblings
+        focus, expansion keys, and typeahead ride here; rows are FLAT siblings, of
+        the tree or of a group in it
       states:
       - attr: data-selection-mode
         condition: a selecting tree (aria-multiselectable says so too in multiple)
         values:
         - single
         - multiple
+    - name: tree-group
+      description: A group of rows (with_group; role=rowgroup, named by its heading)
+        - its heading row first, then its rows as flat siblings, counted from one
+        within the group; a run of selected rows ends at its edge
+    - name: tree-group-heading
+      description: 'A group''s heading row (role=row > rowheader, the group''s name)
+        - no row of the tree''s: never a Tab stop, and no key or press lands on it'
     - name: tree-item
       description: One row (role=row > gridcell) - hierarchy in aria-level/posinset/setsize,
         indentation via --poetry-tree-level; rows under a collapsed ancestor render
@@ -15777,4 +15792,5 @@ internals:
 - Poetry::Ui::Tabs::Component::Tab
 - Poetry::Ui::Testing::Registration
 - Poetry::Ui::Tree::Component::Row
+- Poetry::Ui::Tree::Component::Section
 - Poetry::Ui::UpstreamWatch

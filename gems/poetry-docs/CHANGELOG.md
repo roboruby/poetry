@@ -4,6 +4,7 @@
 
 ### Added
 
+- The Tree's page shows groups under headings in one tree (`with_group(heading:)`), with an item beside them, and the Accessibility guide says how a tree's groups are named and crossed.
 - The Link's page shows a link switched off beside a live one: `disabled: true`, with what it renders and what a click, Tab and a screen reader make of it.
 - The Command's page shows where the highlight goes: a palette that highlights nothing until a query is typed, beside one whose highlight only the arrow keys move, where typing keeps it on its item and the pointer tints a row without taking it.
 - The File Input's page shows a dropzone that keeps refused files listed (`rejections: :chips`), and the Uploads guide says what becomes of a refused file either way.

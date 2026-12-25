@@ -123,6 +123,50 @@ module Poetry
           end
         end
 
+        # with_group(heading:) holds rows in groups of one tree, each a
+        # rowgroup named by its heading row. The tree is still one Tab
+        # stop - here the current page, in the second group - and the
+        # arrow keys cross from one group into the next.
+        def groups
+          render_component(label: "Library") do |tree|
+            tree.with_group(heading: "Favourites") do |group|
+              group.with_item(text: "Inbox", value: "inbox")
+              group.with_item(text: "Starred", value: "starred")
+            end
+            tree.with_group(heading: "Folders") do |group|
+              group.with_item(text: "Work", value: "work", expanded: true) do |work|
+                work.with_item(text: "Reports", value: "reports", current: true)
+                work.with_item(text: "Invoices", value: "invoices")
+              end
+              group.with_item(text: "Travel", value: "travel") do |travel|
+                travel.with_item(text: "Tickets", value: "tickets")
+              end
+            end
+          end
+        end
+
+        # Groups in a selecting tree, with a row outside any group after
+        # them. A Shift run crosses a heading row, and two selected rows on
+        # either side of a group's edge keep their own corners: Starred
+        # and Work, Travel and Trash.
+        def groups_with_selection
+          render_component(label: "Library", selection_mode: :multiple, selection_name: "file_ids",
+                           selected: %w[starred work reports travel trash]) do |tree|
+            tree.with_group(heading: "Favourites") do |group|
+              group.with_item(text: "Inbox", value: "inbox")
+              group.with_item(text: "Starred", value: "starred")
+            end
+            tree.with_group(heading: "Folders") do |group|
+              group.with_item(text: "Work", value: "work", expanded: true) do |work|
+                work.with_item(text: "Reports", value: "reports")
+                work.with_item(text: "Invoices", value: "invoices")
+              end
+              group.with_item(text: "Travel", value: "travel")
+            end
+            tree.with_item(text: "Trash", value: "trash")
+          end
+        end
+
         def empty
           render_component(label: "Files")
         end

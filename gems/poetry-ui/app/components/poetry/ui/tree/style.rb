@@ -10,6 +10,13 @@ module Poetry
       class Style < Poetry::Core::Style
         base "flex w-full flex-col gap-px outline-none"
 
+        # A group stacks its rows as the tree stacks its own, and stands
+        # apart from what is written above it and from a row outside any
+        # group written directly below it.
+        element :group, "flex flex-col gap-px not-first:mt-3 has-[+[role=row]]:mb-3"
+        # A group's heading row: small, medium and muted, its text in line
+        # with the start of the rows under it.
+        element :group_heading, "px-2 py-1.5 text-xs font-medium text-muted-foreground"
         element :item, "group/tree-item flex cursor-default items-center gap-1.5 rounded-md " \
                        "py-1.5 pr-2 text-sm outline-none " \
                        "pl-[calc(0.5rem+(var(--poetry-tree-level)-1)*1.25rem)] " \

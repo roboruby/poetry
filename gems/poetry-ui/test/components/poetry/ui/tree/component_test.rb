@@ -552,6 +552,271 @@ module Poetry
           assert_equal "Tree requires label: (the treegrid's accessible name)", error.message
         end
 
+        # -- groups -----------------------------------------------------------------------
+
+        # A library in two groups, with rows outside any group before and
+        # after them. A closed folder ends the first group.
+        LIBRARY = lambda do |tree|
+          tree.with_item(text: "Home", value: "home")
+          tree.with_group(heading: "Favourites") do |group|
+            group.with_item(text: "Inbox", value: "inbox")
+            group.with_item(text: "Drafts", value: "drafts") { |drafts| drafts.with_item(text: "Old", value: "old") }
+          end
+          tree.with_group(heading: "Folders") do |group|
+            group.with_item(text: "Work", value: "work", expanded: true) do |work|
+              work.with_item(text: "Reports", value: "reports")
+              work.with_item(text: "Invoices", value: "invoices")
+            end
+            group.with_item(text: "Travel", value: "travel")
+            group.with_item(text: "Notes", value: "notes")
+          end
+          tree.with_item(text: "Trash", value: "trash")
+          tree.with_item(text: "Help", value: "help")
+        end
+
+        EVERY_ROW = %w[home inbox drafts old work reports invoices travel notes trash help].freeze
+
+        def test_a_tree_with_no_group_carries_none_of_it
+          rendered = tree
+
+          assert_empty rendered.css('[data-slot="tree-group"], [data-slot="tree-group-heading"], [role="rowgroup"], ' \
+                                    '[role="rowheader"]')
+          assert_equal %w[row], rendered.css('[data-slot="tree"] > *').map { |node| node["role"] }.uniq
+        end
+
+        def test_groups_and_the_rows_beside_them_are_children_of_the_one_tree_in_the_order_written
+          rendered = library
+
+          assert_equal 1, rendered.css('[role="treegrid"]').size
+          assert_equal(%w[tree-item tree-group tree-group tree-item tree-item],
+                       rendered.css('[data-slot="tree"] > *').map { |node| node["data-slot"] })
+          assert_equal(%w[Home Favourites Folders Trash Help], rendered.css('[data-slot="tree"] > *').map do |node|
+            node.at_css('[data-slot="tree-item-label"], [role="rowheader"]').text
+          end)
+        end
+
+        def test_a_group_is_a_rowgroup_named_by_its_heading_and_says_nothing_else
+          rendered = library
+          groups = rendered.css('[data-slot="tree-group"]')
+          named = groups.map { |group| rendered.at_css("##{group["aria-labelledby"]}").text }
+
+          assert_equal([%w[data-slot class role aria-labelledby]],
+                       groups.map { |group| group.attribute_nodes.map(&:name) }.uniq)
+          assert_equal([["rowgroup", Style.css(:group)]],
+                       groups.map { |group| group.to_h.values_at("role", "class") }.uniq)
+          assert_equal %w[Favourites Folders], named
+        end
+
+        def test_a_groups_heading_row_comes_first_and_is_no_row_of_the_trees
+          headings = library.css('[data-slot="tree-group"]').map { |group| group.element_children.first }
+
+          assert_equal [%w[data-slot class role]], headings.map { |heading| heading.attribute_nodes.map(&:name) }.uniq
+          assert_equal [["tree-group-heading", "row", Style.css(:group_heading)]],
+                       headings.map { |heading| heading.to_h.values_at("data-slot", "role", "class") }.uniq
+          assert_equal([%w[span rowheader Favourites], %w[span rowheader Folders]], headings.map do |heading|
+            heading.element_children.flat_map { |cell| [cell.name, cell["role"], cell.text] }
+          end)
+          assert_equal 2, library.css('[data-slot="tree-group-heading"]').size
+        end
+
+        def test_a_heading_is_found_by_an_id_that_counts_the_groups_from_zero_under_the_trees_own
+          ids = ->(rendered) { rendered.css('[role="rowheader"]').map { |cell| cell["id"] } }
+          unkeyed = library
+          own = unkeyed.at_css('[data-slot="tree-item"]')["id"][/\Apoetry-tree-\h+/]
+
+          assert_equal %w[lib-group-0-heading lib-group-1-heading], ids.call(library(id: "lib"))
+          assert_equal ["#{own}-group-0-heading", "#{own}-group-1-heading"], ids.call(unkeyed)
+          assert_equal(ids.call(unkeyed),
+                       unkeyed.css('[data-slot="tree-group"]').map { |group| group["aria-labelledby"] })
+        end
+
+        def test_rows_keep_one_reading_order_and_one_count_of_ids_across_groups
+          rendered = library(id: "lib")
+          found = rows(rendered)
+
+          assert_equal EVERY_ROW, values(found)
+          assert_equal((0..10).map { |index| "lib-item-#{index}" }, found.map { |row| row["id"] })
+          assert_equal((0..10).map { |index| "lib-item-#{index}-label" }, found.map { |row| row["aria-labelledby"] })
+          assert_equal(%w[tree tree-group tree-group tree-group tree-group tree-group tree-group tree-group tree-group
+                          tree tree], found.map { |row| row.parent["data-slot"] })
+          assert_equal %w[inbox drafts old], values(rows(rendered.css('[data-slot="tree-group"]').first))
+        end
+
+        def test_depth_place_and_set_size_are_counted_within_each_group_and_each_run_outside_one
+          said = rows(library).to_h do |row|
+            [row["data-value"], row.to_h.values_at("aria-level", "aria-posinset", "aria-setsize").join(" ")]
+          end
+
+          assert_equal({ "home" => "1 1 1", "inbox" => "1 1 2", "drafts" => "1 2 2", "old" => "2 1 1",
+                         "work" => "1 1 3", "reports" => "2 1 2", "invoices" => "2 2 2", "travel" => "1 2 3",
+                         "notes" => "1 3 3", "trash" => "1 1 2", "help" => "1 2 2" }, said)
+        end
+
+        def test_a_closed_folder_hides_its_own_rows_and_none_of_the_group_after_it
+          assert_equal %w[old], values(library.css('[data-slot="tree-item"][hidden]'))
+        end
+
+        def test_one_row_of_the_whole_tree_takes_tab_whichever_group_holds_it
+          stops = ->(rendered) { values(rendered.css('[data-slot="tree-item"][tabindex="0"]')) }
+          grouped = lambda do |**marked|
+            tree do |files|
+              files.with_group(heading: "One") do |one|
+                one.with_item(text: "a")
+                one.with_item(text: "b") { |b| b.with_item(text: "c", **marked.fetch(:c, {})) }
+              end
+              files.with_group(heading: "Two") { |two| two.with_item(text: "d", **marked.fetch(:d, {})) }
+            end
+          end
+
+          assert_equal [%w[home], %w[a], %w[d], %w[b]],
+                       [stops.call(library), stops.call(grouped.call), stops.call(grouped.call(d: { current: true })),
+                        stops.call(grouped.call(c: { current: true }))]
+          assert_equal 10, library.css('[data-slot="tree-item"][tabindex="-1"]').size
+          assert_empty library.css('[data-slot="tree-group"][tabindex], [data-slot="tree-group-heading"][tabindex], ' \
+                                   '[role="rowheader"][tabindex]')
+        end
+
+        def test_a_run_of_selected_rows_ends_at_a_groups_edge_and_at_a_row_outside_one
+          marked = runs(library(selection_mode: :multiple,
+                                selected: %w[home inbox drafts old work reports travel notes trash help]))
+
+          assert_equal({ "home" => "", "inbox" => "below", "drafts" => "above", "old" => "", "work" => "below",
+                         "reports" => "above", "invoices" => "", "travel" => "below", "notes" => "above",
+                         "trash" => "below", "help" => "above" }, marked)
+        end
+
+        def test_selected_names_rows_in_any_group_and_a_tree_that_takes_one_row_keeps_the_first_value_given
+          picked = ->(**given) { values(library(**given).css("[data-selected]")) }
+
+          assert_equal [%w[inbox reports help], %w[notes], %w[old]],
+                       [picked.call(selection_mode: :multiple, selected: %w[help gone reports inbox]),
+                        picked.call(selection_mode: :single, selected: %w[gone notes inbox]),
+                        picked.call(selection_mode: :single, selected: "old")]
+        end
+
+        def test_every_row_of_a_selecting_tree_holds_its_box_inside_a_group_as_outside_one
+          rendered = library(selection_mode: :multiple, selection_name: "file_ids", selected: %w[reports])
+          inputs = rendered.css("input")
+
+          assert_equal(EVERY_ROW, inputs.map { |input| input["value"] })
+          assert_equal [%w[file_ids[]], %w[reports]],
+                       [inputs.map { |input| input["name"] }.uniq,
+                        inputs.select { |input| input.key?("checked") }.map { |input| input["value"] }]
+          assert_empty rendered.css('[data-slot="tree-group-heading"] [role="checkbox"], ' \
+                                    '[data-slot="tree-group-heading"] input')
+        end
+
+        def test_a_group_with_no_heading_is_refused_by_name_before_its_rows_are_looked_at
+          refused = [nil, "", " "].map do |heading|
+            assert_raises(ArgumentError) { tree { |files| files.with_group(heading: heading) } }.message
+          end
+
+          assert_equal ["Tree group requires heading: (the group's accessible name)"], refused.uniq
+          assert_raises(ArgumentError) { tree { |files| files.with_group { |group| group.with_item(text: "a") } } }
+        end
+
+        def test_a_group_with_no_item_is_refused_with_or_without_a_block
+          empty = [proc { |files| files.with_group(heading: "Empty") },
+                   proc { |files| files.with_group(heading: "Empty") { |_group| nil } },
+                   proc do |files|
+                     files.with_group(heading: "Full") { |group| group.with_item(text: "a") }
+                     files.with_group(heading: "Empty") { |_group| nil }
+                   end]
+          refused = empty.map { |block| assert_raises(ArgumentError) { tree(&block) }.message }
+
+          assert_equal ["Tree group requires at least one item"], refused.uniq
+        end
+
+        def test_a_selecting_tree_refuses_a_valueless_item_and_a_shared_value_inside_groups_too
+          unnamed = proc { |files| files.with_group(heading: "One") { |one| one.with_item(text: "Intro") } }
+          twins = proc do |files|
+            files.with_group(heading: "One") { |one| one.with_item(text: "a", value: "same") }
+            files.with_group(heading: "Two") { |two| two.with_item(text: "b", value: "same") }
+          end
+          refused = [unnamed, twins].map do |block|
+            assert_raises(ArgumentError) { tree(selection_mode: :multiple, &block) }.message
+          end
+
+          assert_equal ['Tree item "Intro" needs a value: - a selecting tree posts each selected row\'s value',
+                        'Tree items share the value "same" - in a selecting tree each row posts a value of its own'],
+                       refused
+          assert_equal [%w[Intro], %w[same same]], [values(rows(tree(&unnamed))), values(rows(tree(&twins)))]
+        end
+
+        def test_with_group_hands_nothing_back_and_its_builder_nests_as_an_items_does
+          returned = :unset
+          rendered = tree do |files|
+            returned = files.with_group(heading: "One") do |one|
+              one.with_item(text: "a", expanded: true) { |a| a.with_item(text: "b") { |b| b.with_item(text: "c") } }
+            end
+          end
+
+          assert_nil returned
+          assert_equal([["a", "1", false], ["b", "2", false], ["c", "3", true]],
+                       rows(rendered).map { |row| [row["data-value"], row["aria-level"], row.key?("hidden")] })
+        end
+
+        # The helper forwards its block: a tree written in a view declares
+        # its groups as one written in Ruby does.
+        def test_groups_declared_in_a_view_through_the_helper_render
+          html = ApplicationController.renderer.render(inline: <<~ERB, layout: false)
+            <%= poetry_tree(label: "Library", id: "lib") do |tree| %>
+              <% tree.with_group(heading: "Favourites") do |group| %>
+                <% group.with_item(text: "Inbox", href: "/inbox") %>
+              <% end %>
+              <% tree.with_group(heading: "Folders") do |group| %>
+                <% group.with_item(text: "Work", expanded: true) do |work| %>
+                  <% work.with_item(text: "Reports") %>
+                <% end %>
+              <% end %>
+            <% end %>
+          ERB
+          rendered = Nokogiri::HTML.fragment(html)
+
+          assert_equal(%w[Favourites Folders], rendered.css('[data-slot="tree-group"] [role="rowheader"]').map(&:text))
+          assert_equal %w[Inbox Work Reports], values(rows(rendered))
+          assert_equal "Favourites Inbox Folders Work Reports", rendered.at_css("#lib").text.squish
+        end
+
+        # The grouped previews, row by row as the others below: the group
+        # each row stands in, then what the row shows.
+        def test_the_groups_preview_shows_two_groups_with_the_current_page_in_an_open_folder_of_the_second
+          fragment = render_preview(:groups, from: Preview)
+
+          assert_equal ["Library", %w[Favourites Folders]],
+                       [fragment.at_css('[data-slot="tree"]')["aria-label"],
+                        fragment.css('[data-slot="tree-group"] [role="rowheader"]').map(&:text)]
+          assert_equal [["Inbox", nil, false, "-1", nil], ["Starred", nil, false, "-1", nil]],
+                       shown(fragment.css('[data-slot="tree-group"]').first)
+          assert_equal [["Work", "true", false, "-1", nil], ["Reports", nil, false, "0", "page"],
+                        ["Invoices", nil, false, "-1", nil], ["Travel", "false", false, "-1", nil],
+                        ["Tickets", nil, true, "-1", nil]],
+                       shown(fragment.css('[data-slot="tree-group"]').last)
+          assert_equal(%w[inbox starred work reports invoices travel tickets], values(rows(fragment)))
+          assert_equal %w[work], values(fragment.css("[data-current-ancestor]"))
+        end
+
+        def test_the_groups_with_selection_preview_shows_selected_rows_on_both_sides_of_each_groups_edge
+          fragment = render_preview(:groups_with_selection, from: Preview)
+          root = fragment.at_css('[data-slot="tree"]')
+          marked = runs(fragment)
+          said = rows(fragment).map { |row| [row["data-value"], row["aria-selected"], marked[row["data-value"]]] }
+
+          assert_equal ["Library", "multiple", %w[file_ids[]], %w[Favourites Folders]],
+                       [root["aria-label"], root["data-selection-mode"],
+                        fragment.css("input").map { |input| input["name"] }.uniq,
+                        fragment.css('[data-slot="tree-group"] [role="rowheader"]').map(&:text)]
+          assert_equal [["inbox", "false", ""], ["starred", "true", ""], ["work", "true", "below"],
+                        ["reports", "true", "above"], ["invoices", "false", ""], ["travel", "true", ""],
+                        ["trash", "true", ""]], said
+          assert_equal [["Inbox", nil, false, "0", nil], ["Starred", nil, false, "-1", nil],
+                        ["Work", "true", false, "-1", nil], ["Reports", nil, false, "-1", nil],
+                        ["Invoices", nil, false, "-1", nil], ["Travel", nil, false, "-1", nil],
+                        ["Trash", nil, false, "-1", nil]], shown(fragment)
+          assert_equal(%w[tree-group tree-group tree-group tree-group tree-group tree-group tree],
+                       rows(fragment).map { |row| row.parent["data-slot"] })
+        end
+
         # The previews are the docs' examples and the pictures' pages: each
         # row's text, whether it is open, hidden, the Tab stop, the page.
         def test_the_current_page_preview_shows_install_as_the_page_in_an_open_section
@@ -671,6 +936,11 @@ module Poetry
         end
 
         private
+
+        # A rendered library: two groups between rows outside any group.
+        def library(**given)
+          tree(label: "Library", **given, &LIBRARY)
+        end
 
         # A rendered tree of folders that selects: several rows unless told.
         def folders(**given)

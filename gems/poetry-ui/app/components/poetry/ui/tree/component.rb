@@ -36,6 +36,14 @@ module Poetry
       # poetry:tree:selection-change with the selected values and their
       # count. Every item of a selecting tree needs a value: of its own.
       #
+      # with_group(heading:) holds rows in a group of the same tree: a
+      # rowgroup named by its heading row, with the group's rows inside
+      # it, counted from one. The tree stays one treegrid and one Tab
+      # stop, and the arrow keys, Home, End and typing cross from one
+      # group into the next; a heading row is never a stop. Items written
+      # beside groups stay outside them, each run a set of its own, and a
+      # run of selected rows ends at a group's edge.
+      #
       # @example
       #   <%= poetry_tree(label: "Files") do |tree| %>
       #     <% tree.with_item(text: "docs", value: "docs", expanded: true) do |docs| %>
@@ -48,6 +56,18 @@ module Poetry
       #                   selected: params[:file_ids]) do |tree| %>
       #     <% tree.with_item(text: "Budget", value: "budget") %>
       #     <% tree.with_item(text: "Notes", value: "notes") %>
+      #   <% end %>
+      #
+      # @example Groups under headings, in one tree
+      #   <%= poetry_tree(label: "Library") do |tree| %>
+      #     <% tree.with_group(heading: "Favourites") do |group| %>
+      #       <% group.with_item(text: "Inbox") %>
+      #     <% end %>
+      #     <% tree.with_group(heading: "Folders") do |group| %>
+      #       <% group.with_item(text: "Work", expanded: true) do |work| %>
+      #         <% work.with_item(text: "Reports") %>
+      #       <% end %>
+      #     <% end %>
       #   <% end %>
       class Component < Poetry::Core::Component
         # Projected into the registry, llms.txt, and the agent surface.
@@ -74,7 +94,11 @@ module Poetry
           "params[:file_ids]) - with_item takes no selected: keyword. Nothing selected posts nothing.",
           "In a selecting tree a press on a row selects it; only the chevron and the arrow keys open " \
           "and close. Follow the selection with the form, or by listening for " \
-          "poetry:tree:selection-change ({ values, count })."
+          "poetry:tree:selection-change ({ values, count }).",
+          "Sections of one list are groups of one tree - tree.with_group(heading:) { |group| " \
+          "group.with_item(...) } - never a Tree per section under headings of your own: one tree " \
+          "is one Tab stop and its arrow keys cross from group to group. A group needs a heading: " \
+          "and at least one item."
         ].freeze
 
         # What selection_mode: takes.
@@ -126,12 +150,19 @@ module Poetry
         validates :selection_mode, inclusion: { in: SELECTION_MODES }
 
         part "tree", "The treegrid container (role=treegrid, the accessible name) - roving " \
-                     "focus, expansion keys, and typeahead ride here; rows are FLAT siblings",
+                     "focus, expansion keys, and typeahead ride here; rows are FLAT siblings, " \
+                     "of the tree or of a group in it",
              states: {
                "data-selection-mode" => { condition: "a selecting tree (aria-multiselectable says " \
                                                      "so too in multiple)",
                                           values: %w[single multiple] }
              }
+        part "tree-group", "A group of rows (with_group; role=rowgroup, named by its heading) - " \
+                           "its heading row first, then its rows as flat siblings, counted from " \
+                           "one within the group; a run of selected rows ends at its edge"
+        part "tree-group-heading", "A group's heading row (role=row > rowheader, the group's " \
+                                   "name) - no row of the tree's: never a Tab stop, and no key " \
+                                   "or press lands on it"
         part "tree-item", "One row (role=row > gridcell) - hierarchy in aria-level/posinset/" \
                           "setsize, indentation via --poetry-tree-level; rows under a " \
                           "collapsed ancestor render hidden",
@@ -212,17 +243,48 @@ module Poetry
           nil
         end
 
-        # The top-level items, in order.
+        # Declares a group of rows under a heading, inside the same tree:
+        # call with_item on the yielded builder for each of the group's
+        # rows, nesting as anywhere else. heading: is required (the
+        # group's accessible name) and a group with no item is refused.
+        # The tree stays one Tab stop, and the arrow keys cross from one
+        # group into the next. Items written beside groups stay outside
+        # them.
+        #
+        # @example
+        #   tree.with_group(heading: "Favourites") do |group|
+        #     group.with_item(text: "Inbox", href: "/inbox")
+        #   end
+        def with_group(heading:, &block)
+          raise ArgumentError, "Tree group requires heading: (the group's accessible name)" if heading.blank?
+
+          group = Group.new(heading)
+          block&.call(group)
+          raise ArgumentError, "Tree group requires at least one item" if group.children.empty?
+
+          root_items << group
+          nil
+        end
+
+        # The top-level items and groups, in the order written.
         # @api private
         def root_items
           @root_items ||= []
         end
 
-        # The items flattened into rows, memoized, each knowing whether
-        # selected: names it.
+        # The rows in the sections they render in, memoized: each group
+        # is one, and so is each run of top-level items outside any
+        # group. Every row knows whether selected: names it.
+        # @api private
+        def sections
+          @sections ||= mark_selected(build_sections)
+        end
+
+        # Every row of the tree in reading order, across its sections:
+        # what a row's id and the tab stop count by.
         # @api private
         def rows
-          @rows ||= mark_selected(flatten(root_items, level: 1, hidden: false))
+          @rows ||= sections.flat_map(&:rows)
         end
 
         # Whether rows can be selected (selection_mode: :single or :multiple).
@@ -252,6 +314,26 @@ module Poetry
             attrs["aria-multiselectable"] = "true" if multiple?
           end
           super(attrs)
+        end
+
+        # A group's attributes: a rowgroup named by its heading.
+        # @api private
+        def group_attributes(section)
+          element_attributes(:group, { "role" => "rowgroup", "aria-labelledby" => heading_id(section) })
+        end
+
+        # A group's heading row: a row of the grid that is no row of the
+        # tree's, so it carries no level, no place and no tab stop.
+        # @api private
+        def group_heading_attributes
+          element_attributes(:group_heading, { "role" => "row" })
+        end
+
+        # The id of a group's heading, which names the group: groups are
+        # counted from zero in the order written.
+        # @api private
+        def heading_id(section)
+          "#{tree_id}-group-#{section.number}-heading"
         end
 
         # One row's attributes: its level, position, tab stop and expanded
@@ -365,6 +447,14 @@ module Poetry
           keyword_init: true
         )
 
+        # One section of the tree (built by #build_sections below): a
+        # group, with its number among the groups, or a run of top-level
+        # items outside any group, with neither; then its rows, and the
+        # place its first row has among all the tree's rows, where the
+        # count of its rows starts.
+        # @api private
+        Section = Struct.new(:group, :number, :rows, :start, keyword_init: true)
+
         # The nested builder yielded to item blocks - call with_item on it
         # to declare children. Never constructed directly.
         class Item
@@ -389,7 +479,38 @@ module Poetry
           end
         end
 
+        # The builder yielded to a group's block - call with_item on it to
+        # declare the group's rows, as on an item's builder. Never
+        # constructed directly.
+        class Group < Item
+          # The group's heading text.
+          # @api private
+          attr_reader :heading
+
+          # A group with its heading and no rows.
+          # @api private
+          def initialize(heading)
+            super()
+            @heading = heading
+          end
+        end
+
         private
+
+        # The top-level items and groups cut into sections, in the order
+        # written: a group is a section, and so is each run of items
+        # between groups. Rows are counted within their section, so a
+        # group's top rows are level 1 and placed among themselves.
+        def build_sections
+          groups = root_items.grep(Group)
+          runs = root_items.slice_when { |above, below| above.is_a?(Group) || below.is_a?(Group) }
+          runs.each_with_object([]) do |run, built|
+            group = run.find { |entry| entry.is_a?(Group) }
+            rows = flatten(group ? group.children : run, level: 1, hidden: false)
+            built << Section.new(group: group, number: groups.index(group), rows: rows,
+                                 start: built.sum { |section| section.rows.size })
+          end
+        end
 
         # The items as rows, depth first, with their levels, positions and hidden state.
         def flatten(items, level:, hidden:)
@@ -449,19 +570,23 @@ module Poetry
         # can be selected, else the first that names a row - and, on each
         # selected row that shows, whether the row showing directly above
         # it and the one directly below are selected too. A collapsed
-        # parent's hidden rows stand between no two rows. Hands the rows
+        # parent's hidden rows stand between no two rows, and a run ends
+        # where its section does: a heading row, or a group's edge, stands
+        # between the two rows on either side of it. Hands the sections
         # back.
-        def mark_selected(flat)
+        def mark_selected(built)
+          flat = built.flat_map(&:rows)
           named = selected & flat.map { |row| row.value.to_s }
           named = named.first(1) unless multiple?
           flat.each { |row| row.selected = named.include?(row.value.to_s) }
-          flat.reject(&:hidden).each_cons(2) do |above, below|
-            next unless above.selected && below.selected
+          built.each do |section|
+            section.rows.reject(&:hidden).each_cons(2) do |above, below|
+              next unless above.selected && below.selected
 
-            above.selected_below = true
-            below.selected_above = true
+              above.selected_below = true
+              below.selected_above = true
+            end
           end
-          flat
         end
 
         # What a selecting tree's row says of its selection: aria-selected
@@ -487,7 +612,8 @@ module Poetry
           marks.map { |mark| css(mark) }.presence
         end
 
-        private :root_items, :rows, :selects?, :multiple?, :selected_count_label, :row_attributes,
+        private :root_items, :sections, :rows, :selects?, :multiple?, :selected_count_label,
+                :group_attributes, :group_heading_attributes, :heading_id, :row_attributes,
                 :toggle_attributes, :checkbox_options, :row_id, :label_id, :tab_stop, :tree_id
       end
     end

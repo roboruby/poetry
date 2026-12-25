@@ -1154,6 +1154,7 @@ h-full
 h-max
 h-px
 h-svh
+has-[+[role=row]]:mb-3
 has-[>[data-align=block-end]]:flex-col
 has-[>[data-align=block-end]]:h-auto
 has-[>[data-align=block-start]]:flex-col
@@ -1327,6 +1328,7 @@ noscript:data-pending-scroll:visible
 not-data-expanded:font-medium
 not-data-open:opacity-0
 not-data-open:translate-y-2
+not-first:mt-3
 nth-last-2:-mt-1
 object-cover
 opacity-0
