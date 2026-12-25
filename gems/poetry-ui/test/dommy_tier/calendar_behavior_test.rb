@@ -370,5 +370,40 @@ module DommyTier
 
       assert_equal ["Thursday, July 16, 2026", "July 2026", nil, "true", 5, true, "true", true], read
     end
+
+    # A field's error and hint describe each month's grid, after the
+    # range's own description. The controller renames a grid on every turn
+    # and rewrites the range's words on every pick: both leave the ids alone.
+    def test_a_grid_keeps_the_ids_that_describe_it_through_a_turn_and_a_pick
+      harness = render_in_dommy(Poetry::Ui::Calendar::Component.new(
+                                  month: "2026-06-01", today: "2026-06-15", mode: :range, number_of_months: 2,
+                                  id: "stay", described_by: "stay-error stay-hint"
+                                ))
+      described = <<~JS
+        [...document.querySelectorAll('[role="grid"]')].map((grid) => [
+          grid.getAttribute("aria-label"), grid.getAttribute("aria-describedby")
+        ])
+      JS
+      ids = "stay-selection stay-error stay-hint"
+
+      assert_equal [["June 2026", ids], ["July 2026", ids]], harness.evaluate(described)
+
+      harness.execute(<<~JS)
+        document.querySelector('[aria-label="Next month"]').dispatchEvent(new MouseEvent("click", { bubbles: true }));
+      JS
+      harness.pump(rounds: 5)
+      %w[2026-07-07 2026-07-10].each do |iso|
+        harness.execute(<<~JS)
+          document.querySelector('[data-slot="calendar-day"][data-date="#{iso}"]:not([data-outside])')
+            .dispatchEvent(new MouseEvent("click", { bubbles: true }));
+        JS
+        harness.pump(rounds: 3)
+      end
+
+      assert_no_js_errors harness
+      assert_equal [["July 2026", ids], ["August 2026", ids]], harness.evaluate(described)
+      assert_equal "Selected range: Tuesday, July 7, 2026 to Friday, July 10, 2026",
+                   harness.evaluate('document.getElementById("stay-selection").textContent')
+    end
   end
 end

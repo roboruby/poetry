@@ -459,6 +459,9 @@ module Poetry
 
       # -- date picker and calendar -------------------------------------------------------
 
+      # The field's id is the root's. Its hint describes what a screen
+      # reader lands on: the picker's trigger and the grid of each calendar,
+      # never a root, which has no role.
       def test_a_date_picker_and_a_calendar_are_groups_their_field_names_and_describes
         doc = form('<%= form.date_picker(:due_on, hint: "Weekdays.") %>' \
                    '<%= form.calendar(:starts_on, hint: "Any day.") %>')
@@ -466,7 +469,69 @@ module Poetry
 
         assert_equal([nil, nil], doc.css('label[data-slot="field-label"]').map { |label| label["for"] })
         assert_equal(%w[date-picker calendar], roots.map { |root| root["data-slot"] })
-        assert_equal(%w[record_due_on-hint record_starts_on-hint], roots.map { |root| root["aria-describedby"] })
+        assert_equal([nil, nil], roots.map { |root| root["aria-describedby"] })
+        assert_equal [%w[popover-trigger record_due_on-hint], %w[calendar-grid record_due_on-hint],
+                      %w[calendar-grid record_starts_on-hint]], described(doc)
+        assert_equal ["Weekdays.", "Any day."], texts(doc, "#record_due_on-hint, #record_starts_on-hint")
+      end
+
+      # An attribute with errors: the error leads the hint on the grid, so
+      # a reader in the calendar hears why the date was refused.
+      def test_a_calendars_error_and_hint_describe_its_grid_the_error_first
+        record = Record.new(starts_on: Date.new(2026, 6, 12))
+        record.errors.add(:starts_on, "is already booked")
+        doc = form('<%= form.calendar(:starts_on, hint: "Weekdays only.") %>', model: record)
+
+        grid = doc.at_css('[role="grid"]')
+
+        assert_equal [["calendar-grid", "record_starts_on-error record_starts_on-hint"]], described(doc)
+        assert_equal(["Starts on is already booked", "Weekdays only."],
+                     grid["aria-describedby"].split.map { |id| doc.at_css("##{id}").text.strip })
+      end
+
+      # In range mode the grid keeps its own description of the range and
+      # the field's follow it, in each month shown.
+      def test_a_range_calendars_grids_keep_the_ranges_description_before_the_fields
+        record = Record.new(stay: [Date.new(2026, 6, 24), Date.new(2026, 7, 8)])
+        record.errors.add(:stay, "is longer than a week")
+        doc = form("<%= form.calendar(:stay, mode: :range, number_of_months: 2) %>", model: record)
+
+        assert_equal [["calendar-grid", "record_stay-selection record_stay-error"]] * 2, described(doc)
+        assert_equal "Selected range: Wednesday, June 24, 2026 to Wednesday, July 8, 2026",
+                     doc.at_css("#record_stay-selection").text
+      end
+
+      # The picker's trigger, or the field a person types in, and the grid
+      # behind it are described by the error; the calendar button beside a
+      # typed field is not.
+      def test_a_date_pickers_error_describes_its_trigger_or_its_typed_field_and_its_grid
+        record = Record.new(due_on: Date.new(2026, 6, 12))
+        record.errors.add(:due_on, "is in the past")
+        button = form("<%= form.date_picker(:due_on) %>", model: record)
+        typed = form("<%= form.date_picker(:due_on, variant: :input) %>", model: record)
+
+        assert_equal [%w[popover-trigger record_due_on-error], %w[calendar-grid record_due_on-error]],
+                     described(button)
+        assert_equal [%w[input-group-control record_due_on-error], %w[calendar-grid record_due_on-error]],
+                     described(typed)
+        assert_equal ["Due on is in the past"], texts(button, "#record_due_on-error")
+      end
+
+      # With no hint and no error nothing is described: the markup is what
+      # the control renders given the field's id alone.
+      def test_a_calendar_and_a_date_picker_with_no_hint_and_no_error_describe_nothing
+        record = Record.new(starts_on: Date.new(2026, 6, 12), due_on: Date.new(2026, 6, 12))
+        doc = form("<%= form.calendar(:starts_on) %><%= form.date_picker(:due_on) %>", model: record)
+        alone = lambda do |component, **given|
+          html = ApplicationController.renderer.render(component.new(**given), layout: false)
+          Nokogiri::HTML5.fragment(html).to_html.strip
+        end
+
+        assert_empty doc.css("[aria-describedby]")
+        assert_includes doc.to_html, alone.call(Calendar::Component, name: "record[starts_on]",
+                                                                     selected: record.starts_on, id: "record_starts_on")
+        assert_includes doc.to_html, alone.call(DatePicker::Component, name: "record[due_on]", value: record.due_on,
+                                                                       id: "record_due_on")
       end
 
       # Both date fields hand the model's value over as it is, so a range
@@ -610,6 +675,12 @@ module Poetry
         html = ApplicationController.renderer.render(inline: "#{opening}#{erb}<% end %>",
                                                      locals: { model: model, **locals }, layout: false)
         Nokogiri::HTML5.fragment(html)
+      end
+
+      # Each element that carries a description, as its slot and the ids
+      # that describe it, in order.
+      def described(doc)
+        doc.css("[aria-describedby]").map { |part| part.to_h.values_at("data-slot", "aria-describedby") }
       end
 
       # The text of every element the selector finds, in order.

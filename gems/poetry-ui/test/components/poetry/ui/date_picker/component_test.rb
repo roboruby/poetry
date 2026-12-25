@@ -234,6 +234,57 @@ module Poetry
                        render_inline(Component.new(**given, unavailable: [], contiguous: true)).to_html
         end
 
+        # -- what describes it ---------------------------------------------------------------------
+
+        # A picker given no ids, nil or a blank is the picker it always was,
+        # in both variants, with no description anywhere.
+        def test_a_picker_given_nothing_to_be_described_by_is_the_picker_it_always_was
+          given = { name: "due_on", key: "due", month: "2026-06-01", today: "2026-06-15", value: "2026-06-12" }
+          typed = { **given, variant: :input }
+          plain = render_inline(Component.new(**given))
+
+          assert_equal plain.to_html, render_inline(Component.new(**given, described_by: nil)).to_html
+          assert_equal plain.to_html, render_inline(Component.new(**given, described_by: "")).to_html
+          assert_equal render_inline(Component.new(**typed)).to_html,
+                       render_inline(Component.new(**typed, described_by: " ")).to_html
+          assert_empty plain.css("[aria-describedby]")
+          assert_empty render_inline(Component.new(**typed)).css("[aria-describedby]")
+        end
+
+        # The trigger is what a screen reader lands on, and the grid once
+        # the panel is open: the ids describe both, and never the root,
+        # which has no role.
+        def test_the_ids_given_describe_the_trigger_and_the_calendars_grid_and_never_the_root
+          html = render_inline(Component.new(name: "due_on", described_by: "due-error due-hint"))
+
+          assert_equal(%w[popover-trigger calendar-grid],
+                       html.css('[aria-describedby="due-error due-hint"]').map { |part| part["data-slot"] })
+          assert_equal 2, html.css("[aria-describedby]").size
+          assert_nil html.at_css('[data-slot="date-picker"]')["described_by"], "described_by: is no HTML attribute"
+        end
+
+        # In the typed variant the field a person types in is described, and
+        # the calendar button beside it keeps its name alone.
+        def test_the_typed_variants_ids_describe_the_typed_field_and_the_grid_and_not_the_calendar_button
+          html = render_inline(Component.new(name: "due_on", variant: :input, described_by: "due-error"))
+
+          assert_equal(%w[input-group-control calendar-grid],
+                       html.css('[aria-describedby="due-error"]').map { |part| part["data-slot"] })
+          assert_equal 2, html.css("[aria-describedby]").size
+          assert_nil html.at_css('[data-slot="popover-trigger"]')["aria-describedby"]
+        end
+
+        # A range picker over two months: each grid keeps the range's own
+        # description first, and the trigger is described by the ids alone.
+        def test_a_range_pickers_grids_keep_the_ranges_description_before_the_ids_given
+          html = render_inline(Component.new(name: "stay", mode: :range, number_of_months: 2, month: "2026-06-01",
+                                             value: %w[2026-06-24 2026-07-08], described_by: "stay-error"))
+          selection = html.at_css('[data-slot="calendar-selection"]')["id"]
+
+          assert_equal(["stay-error", "#{selection} stay-error", "#{selection} stay-error"],
+                       html.css("[aria-describedby]").map { |part| part["aria-describedby"] })
+        end
+
         def test_a_range_with_one_end_selects_that_day_and_posts_it_as_the_start
           html = render_inline(Component.new(name: "stay", mode: :range, value: ["2026-06-09"]))
 

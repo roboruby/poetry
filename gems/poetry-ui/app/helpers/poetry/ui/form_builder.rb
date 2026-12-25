@@ -654,16 +654,19 @@ module Poetry
 
       # form.date_picker(:due_on) - the calendar-popup pick; value posts
       # ISO like date_field. The model's value goes over as it is: the
-      # picker reads a date, or in mode: :range both ends, itself.
-      # (Quartet ids land on the composed control's root for now - the
-      # input-level aria refinement comes later.)
+      # picker reads a date, or in mode: :range both ends, itself. The
+      # Field's id lands on the picker's root; its error and hint describe
+      # what a screen reader lands on (described_by:), the trigger or the
+      # typed field and the calendar's grid, never the root, which has no
+      # role.
       def date_picker(method, hint: nil, **options)
         field_component = field_for(method, hint: hint, group: true, label: take_label!(options))
         @template.render(field_component) do
           @template.render DatePicker::Component.new(
             name: field_name(method),
             value: object_value(method),
-            **group_control_attributes(field_component).slice(:id, :"aria-describedby"),
+            id: field_component.control_attributes["id"],
+            described_by: field_component.control_attributes["aria-describedby"],
             **options.transform_keys(&:to_sym)
           )
         end
@@ -673,6 +676,9 @@ module Poetry
       # form participant. The model's value goes over as it is, as to
       # form.date_picker (mode: :range reads both ends, from a Range, an
       # Array or {start:, end:}, and posts name[start] and name[end]).
+      # The Field's id lands on the calendar's root; its error and hint
+      # describe each month's grid (described_by:), which a screen reader
+      # lands on, never the root, which has no role.
       def calendar(method, hint: nil, **options)
         field_component = field_for(method, hint: hint, group: true, label: take_label!(options))
         @template.render(field_component) do
@@ -681,7 +687,8 @@ module Poetry
             # Calendar's keyword is selected:, not value: - value: would fall
             # into html_attributes and the model's date silently never lands.
             selected: object_value(method),
-            **group_control_attributes(field_component).slice(:id, :"aria-describedby"),
+            id: field_component.control_attributes["id"],
+            described_by: field_component.control_attributes["aria-describedby"],
             **options.transform_keys(&:to_sym)
           )
         end

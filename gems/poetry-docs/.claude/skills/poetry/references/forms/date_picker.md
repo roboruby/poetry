@@ -10,6 +10,7 @@ A date field that opens a calendar popover for selection.
 Class: Poetry::Ui::DatePicker::Component - BEM block `poetry-ui-date_picker`.
 - `caption_layout:` (symbol) - default "label" - Forwarded to the wrapped Calendar: :dropdown swaps the caption for month + year selects (the date-of-birth recipe - min:/max: bound the year list).
 - `contiguous:` (boolean) - default true - Forwarded to the wrapped Calendar: in mode: :range, false lets a range run across unavailable days.
+- `described_by:` (string) - Ids for aria-describedby (hint or error text). They describe the trigger, or the typed field under variant: :input, and each month's grid of the wrapped Calendar.
 - `fixed_weeks:` (boolean) - default true - Forwarded to the wrapped Calendar: six weeks in every month, or false for only the weeks the month needs (four to six).
 - `heading_level:` (symbol) - one of h2|h3|h4|h5|h6 - Forwarded to the wrapped Calendar: renders its month caption as this heading element (:h2 to :h6); unset, the caption is a plain div.
 - `label:` (string) - The trigger's accessible name (aria-label).
@@ -32,6 +33,7 @@ Class: Poetry::Ui::DatePicker::Component - BEM block `poetry-ui-date_picker`.
 - RULE: today:, heading_level:, fixed_weeks:, weekday_format: and outside_days: forward to the Calendar as they are (today: pins the marked day; without it the browser's local date is marked).
 - RULE: number_of_months: 2 shows several months in the panel and paged_navigation: true turns them together, as on Calendar; the panel then scrolls when the window is too short for it.
 - RULE: unavailable: (days, Ranges of days, weekday names) and contiguous: forward to the Calendar: a pick on an unavailable day is refused and the panel stays open. A typed date is not checked against the list (nor against min:/max:), so validate the date in the model.
+- RULE: described_by: takes the ids of a field's error and hint: they describe the trigger (the typed field under variant: :input) and each month's grid of the calendar, the elements a screen reader lands on. form.date_picker passes them; never write aria-describedby on the picker itself, whose root has no role.
 - RULE: key:/id: forwards to the composed Popover - a keyed DatePicker renders cache-stable popover ids.
 - RULE: variant: :input renders a text field with a calendar button - typed parseable dates re-select the calendar; single mode only.
 - RULE: For an always-visible grid use Calendar directly - DatePicker is the field+popover form.

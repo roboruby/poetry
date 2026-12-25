@@ -12,4 +12,12 @@
     Without <code class="text-foreground">today:</code> the calendar marks the reader's local date
     (<%= link_to "The dates it takes", component_path("calendar", anchor: "dates-in"), class: "text-foreground underline underline-offset-4" %>).
   </p>
+  <h2 class="text-lg font-medium" id="hint-and-error">A hint and an error</h2>
+  <p class="max-w-2xl text-muted-foreground">
+    <code class="text-foreground">form.date_picker</code> ties the attribute's hint and its error
+    to the trigger, or to the typed field under <code class="text-foreground">variant: :input</code>,
+    and to the calendar's grid in the panel, so a screen reader hears them where it lands. Outside
+    a form builder, give their ids to <code class="text-foreground">described_by:</code>; the
+    picker's root has no role, and a description written there is read by nothing.
+  </p>
 </section>

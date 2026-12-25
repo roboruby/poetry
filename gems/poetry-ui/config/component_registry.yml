@@ -1294,6 +1294,11 @@ components:
       description: 'In mode: :range, whether a range must be free of unavailable days:
         true starts a new range at a pick that would run across one, false lets a
         range run across them.'
+    - name: described_by
+      type: string
+      description: 'Ids for aria-describedby (hint or error text). They describe each
+        month''s grid, the element a screen reader lands on, after the grid''s own
+        description of the chosen range in mode: :range.'
     - name: fixed_weeks
       type: boolean
       default: true
@@ -1457,6 +1462,11 @@ components:
     - 'Range mode describes the chosen range to assistive technology (poetry.calendar.selected_range,
       on the grid''s aria-describedby); give a calendar in a loop a key: so its description''s
       id stays stable.'
+    - 'described_by: takes the ids of a field''s error and hint and describes each
+      month''s grid by them, after the range''s own description: the grid is what
+      a screen reader lands on. form.calendar passes them; by hand, described_by:
+      field.control_attributes["aria-describedby"]. Never write aria-describedby on
+      the calendar itself: its root has no role, so nothing reads a description there.'
     - 'number_of_months: 2 shows several months, month: the first of them: each has
       its own caption and its own grid, stacked on a narrow screen and in a row from
       the md breakpoint, with the previous arrow in the first month''s header and
@@ -1515,8 +1525,9 @@ components:
         (month name or year)
     - name: calendar-grid
       description: 'The role=grid, named by the month shown (each month''s own, with
-        several) - the weekday header row plus six week rows (42 cells, always full
-        weeks); with fixed_weeks: false the rows the month does not need are hidden'
+        several) and described by the ids described_by: gives - the weekday header
+        row plus six week rows (42 cells, always full weeks); with fixed_weeks: false
+        the rows the month does not need are hidden'
     - name: calendar-weekdays
       description: The role=row of weekday column headers
     - name: calendar-weekday
@@ -5236,6 +5247,11 @@ components:
       default: true
       description: 'Forwarded to the wrapped Calendar: in mode: :range, false lets
         a range run across unavailable days.'
+    - name: described_by
+      type: string
+      description: 'Ids for aria-describedby (hint or error text). They describe the
+        trigger, or the typed field under variant: :input, and each month''s grid
+        of the wrapped Calendar.'
     - name: fixed_weeks
       type: boolean
       default: true
@@ -5349,6 +5365,10 @@ components:
       to the Calendar: a pick on an unavailable day is refused and the panel stays
       open. A typed date is not checked against the list (nor against min:/max:),
       so validate the date in the model.'
+    - 'described_by: takes the ids of a field''s error and hint: they describe the
+      trigger (the typed field under variant: :input) and each month''s grid of the
+      calendar, the elements a screen reader lands on. form.date_picker passes them;
+      never write aria-describedby on the picker itself, whose root has no role.'
     - 'key:/id: forwards to the composed Popover - a keyed DatePicker renders cache-stable
       popover ids.'
     - 'variant: :input renders a text field with a calendar button - typed parseable

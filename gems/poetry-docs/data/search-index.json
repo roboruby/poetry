@@ -2700,6 +2700,12 @@
     "path": "/components/calendar#fitted-month"
   },
   {
+    "title": "In a field",
+    "page": "Calendar",
+    "section": "components",
+    "path": "/components/calendar#in-a-field"
+  },
+  {
     "title": "Month and year selector",
     "page": "Calendar",
     "section": "components",
@@ -2740,6 +2746,12 @@
     "page": "Calendar",
     "section": "components",
     "path": "/components/calendar#dates-in"
+  },
+  {
+    "title": "A hint and an error",
+    "page": "Calendar",
+    "section": "components",
+    "path": "/components/calendar#hint-and-error"
   },
   {
     "title": "Days that cannot be picked",
@@ -3738,6 +3750,12 @@
     "path": "/components/date-picker#date-of-birth"
   },
   {
+    "title": "In a field",
+    "page": "Date Picker",
+    "section": "components",
+    "path": "/components/date-picker#in-a-field"
+  },
+  {
     "title": "Input",
     "page": "Date Picker",
     "section": "components",
@@ -3778,6 +3796,12 @@
     "page": "Date Picker",
     "section": "components",
     "path": "/components/date-picker#dates-in"
+  },
+  {
+    "title": "A hint and an error",
+    "page": "Date Picker",
+    "section": "components",
+    "path": "/components/date-picker#hint-and-error"
   },
   {
     "title": "Wiring",

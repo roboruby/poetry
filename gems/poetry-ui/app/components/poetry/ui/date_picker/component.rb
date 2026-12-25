@@ -43,6 +43,10 @@ module Poetry
           "unavailable: (days, Ranges of days, weekday names) and contiguous: forward to the Calendar: a pick " \
           "on an unavailable day is refused and the panel stays open. A typed date is not checked against " \
           "the list (nor against min:/max:), so validate the date in the model.",
+          "described_by: takes the ids of a field's error and hint: they describe the trigger (the typed " \
+          "field under variant: :input) and each month's grid of the calendar, the elements a screen reader " \
+          "lands on. form.date_picker passes them; never write aria-describedby on the picker itself, whose " \
+          "root has no role.",
           "key:/id: forwards to the composed Popover - a keyed DatePicker renders cache-stable popover ids.",
           "variant: :input renders a text field with a calendar button - typed parseable dates " \
           "re-select the calendar; single mode only.",
@@ -113,6 +117,9 @@ module Poetry
         option :contiguous, :boolean, default: true,
                                       doc: "Forwarded to the wrapped Calendar: in mode: :range, false lets a " \
                                            "range run across unavailable days."
+        option :described_by, :string,
+               doc: "Ids for aria-describedby (hint or error text). They describe the trigger, or the typed " \
+                    "field under variant: :input, and each month's grid of the wrapped Calendar."
 
         validates :heading_level, inclusion: { in: Poetry::Ui::Calendar::Component::HEADINGS }, allow_nil: true
         validates :weekday_format, inclusion: { in: Poetry::Ui::Calendar::Component::WEEKDAY_FORMATS }
@@ -184,7 +191,7 @@ module Poetry
             caption_layout: caption_layout, heading_level: heading_level, fixed_weeks: fixed_weeks,
             weekday_format: weekday_format, outside_days: outside_days,
             number_of_months: number_of_months, paged_navigation: paged_navigation,
-            unavailable: unavailable, contiguous: contiguous,
+            unavailable: unavailable, contiguous: contiguous, described_by: described_by,
             min: @min, max: @max, month: @month, today: @today }.compact
         end
 
@@ -193,7 +200,8 @@ module Poetry
           super({ "class" => css })
         end
 
-        # Button options for the field-shaped trigger.
+        # Button options for the field-shaped trigger. It is the control a
+        # screen reader lands on, so the ids described_by: gives describe it.
         # @api private
         def trigger_options
           {
@@ -201,7 +209,8 @@ module Poetry
             label: label.presence,
             class: css(range? ? :trigger_range : :trigger_single,
                        class: [css(:trigger_chrome), (css(:trigger_placeholder) unless value || range_start)]),
-            data: { slot: "date-picker-trigger" }
+            data: { slot: "date-picker-trigger" },
+            "aria-describedby": described_by.presence
           }.compact
         end
 
@@ -213,12 +222,15 @@ module Poetry
 
         # The input variant's text field: the picker's input target plus the
         # typed-date sync and ArrowDown-opens actions. It carries NO name -
-        # the calendar's hidden ISO input stays THE form value.
+        # the calendar's hidden ISO input stays THE form value. It is the
+        # field a person types in, so the ids described_by: gives describe
+        # it, and the calendar button beside it is left with its name alone.
         # @api private
         def input_attributes
           stimulus_attributes_for(:input).merge(
             "value" => (formatted if value), "placeholder" => placeholder,
-            "aria-label" => label.presence || "Date"
+            "aria-label" => label.presence || "Date",
+            "aria-describedby" => described_by.presence
           ).compact
         end
 

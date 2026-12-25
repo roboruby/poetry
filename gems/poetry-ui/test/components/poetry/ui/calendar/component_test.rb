@@ -779,6 +779,66 @@ module Poetry
           assert_equal [[true, false, nil], [false, false, nil]], copies.call("2026-07-02")
         end
 
+        # -- what describes the grid ------------------------------------------------------------------
+
+        # A calendar given no ids, nil or a blank is the calendar it always
+        # was: a single one's grid has no description and a range's has its own.
+        def test_a_calendar_given_nothing_to_be_described_by_renders_what_it_always_did
+          single = { **JUNE, selected: "2026-06-12", name: "due_on" }
+          range = { **JUNE, mode: :range, selected: %w[2026-06-09 2026-06-12], name: "stay", key: "stay" }
+          plain = render_inline(Component.new(**single)).to_html
+
+          assert_equal plain, render_inline(Component.new(**single, described_by: nil)).to_html
+          assert_equal plain, render_inline(Component.new(**single, described_by: " ")).to_html
+          assert_equal render_inline(Component.new(**range)).to_html,
+                       render_inline(Component.new(**range, described_by: "")).to_html
+          assert_empty calendar(**single).css("[aria-describedby]")
+          assert_equal([calendar(**range).at_css('[data-slot="calendar-selection"]')["id"]],
+                       calendar(**range).css("[aria-describedby]").map { |part| part["aria-describedby"] })
+        end
+
+        # The ids describe the grid, which has a role and is what a screen
+        # reader lands on, and nothing else: not the root, which has none.
+        def test_the_ids_given_describe_the_grid_and_never_the_root
+          root = calendar(**JUNE, selected: "2026-06-12", described_by: "visit-error visit-hint")
+
+          assert_equal([%w[grid calendar-grid]],
+                       root.css('[aria-describedby="visit-error visit-hint"]').map do |part|
+                         part.to_h.values_at("role", "data-slot")
+                       end)
+          assert_equal 1, root.css("[aria-describedby]").size
+          assert_nil root["aria-describedby"]
+          assert_nil root["described_by"], "described_by: is no HTML attribute"
+        end
+
+        # A range's own description stays, first, and the ids follow it.
+        def test_a_range_keeps_its_own_description_before_the_ids_given
+          root = calendar(**JUNE, mode: :range, selected: %w[2026-06-09 2026-06-12], id: "stay",
+                                  described_by: "stay-error stay-hint")
+          grid = root.at_css('[role="grid"]')
+
+          assert_equal "stay-selection stay-error stay-hint", grid["aria-describedby"]
+          assert_equal "Selected range: Tuesday, June 9, 2026 to Friday, June 12, 2026",
+                       root.at_css("#stay-selection").text
+          assert_equal "stay-selection stay-error", calendar(**JUNE, mode: :range, id: "stay",
+                                                                     described_by: "stay-error")
+            .at_css('[role="grid"]')["aria-describedby"], "with no range chosen yet too"
+        end
+
+        # With several months each month's grid is described, since a reader
+        # can land in any of them, a range's description first in each.
+        def test_each_of_several_months_grids_is_described_by_the_ids_given
+          described = lambda do |**given|
+            root = calendar(**JUNE, number_of_months: 3, described_by: "trip-error", **given)
+
+            [root["aria-describedby"], *root.css('[role="grid"]').map { |grid| grid["aria-describedby"] }]
+          end
+
+          assert_equal [nil, "trip-error", "trip-error", "trip-error"], described.call(selected: "2026-06-30")
+          assert_equal [nil] + (["trip-selection trip-error"] * 3),
+                       described.call(mode: :range, id: "trip", selected: %w[2026-06-24 2026-07-08])
+        end
+
         # -- the previews of unavailable days ---------------------------------------------------------
 
         # June 2026 with its weekends, the 18th and the 23rd to the 25th

@@ -11,6 +11,12 @@
     #{o}= form.calendar :stay, mode: :range #{e}
     #{o}= form.date_picker :due_on #{e}
   CODE
+  described_source = <<~CODE
+    #{o}= poetry_field(id: "visit-on", label_text: "Visit", error: visit.errors[:on].first, group: true) do |field| #{e}
+      #{o}= poetry_calendar(name: "visit[on]", id: "visit-on", selected: visit.on,
+                          described_by: field.control_attributes["aria-describedby"]) #{e}
+    #{o} end #{e}
+  CODE
   unavailable_source = <<~CODE
     #{o}# the nights the room is taken, and every day the desk is closed #{e}
     #{o} days = Date.current..(Date.current + 90) #{e}
@@ -47,6 +53,17 @@
     a Date, a DateTime, a blank string or a Range attribute selects what it holds.
   </p>
   <%= poetry_code_block(code: form_source, language: "erb", label: "From the model") %>
+  <h2 class="text-lg font-medium" id="hint-and-error">A hint and an error</h2>
+  <p class="max-w-2xl text-muted-foreground">
+    <code class="text-foreground">form.calendar</code> renders the attribute's hint and its error
+    under the calendar and ties both to each month's grid, the error first, so a screen reader
+    that lands on a day hears why the date was refused. They follow the range's own description
+    in <code class="text-foreground">mode: :range</code>. The calendar's root has no role, and a
+    description written there is read by nothing: outside a form builder, give the ids to
+    <code class="text-foreground">described_by:</code> as the In a field example above does, never
+    <code class="text-foreground">aria-describedby</code> on the calendar itself.
+  </p>
+  <%= poetry_code_block(code: described_source, language: "erb", label: "By hand") %>
   <h2 class="text-lg font-medium" id="unavailable-days">Days that cannot be picked</h2>
   <p class="max-w-2xl text-muted-foreground">
     <code class="text-foreground">unavailable:</code> takes a list, and each entry is a day (in any

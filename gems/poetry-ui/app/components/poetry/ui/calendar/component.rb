@@ -62,6 +62,10 @@ module Poetry
           "the month shown; the arrows turn aria-disabled when min:/max: leaves nothing to reach that way.",
           "Range mode describes the chosen range to assistive technology (poetry.calendar.selected_range, on " \
           "the grid's aria-describedby); give a calendar in a loop a key: so its description's id stays stable.",
+          "described_by: takes the ids of a field's error and hint and describes each month's grid by them, " \
+          "after the range's own description: the grid is what a screen reader lands on. form.calendar passes " \
+          "them; by hand, described_by: field.control_attributes[\"aria-describedby\"]. Never write " \
+          "aria-describedby on the calendar itself: its root has no role, so nothing reads a description there.",
           "number_of_months: 2 shows several months, month: the first of them: each has its own caption and " \
           "its own grid, stacked on a narrow screen and in a row from the md breakpoint, with the previous " \
           "arrow in the first month's header and the next arrow in the last one's. A day both months show is " \
@@ -204,6 +208,10 @@ module Poetry
                                       doc: "In mode: :range, whether a range must be free of unavailable days: " \
                                            "true starts a new range at a pick that would run across one, false " \
                                            "lets a range run across them."
+        option :described_by, :string,
+               doc: "Ids for aria-describedby (hint or error text). They describe each month's grid, the " \
+                    "element a screen reader lands on, after the grid's own description of the chosen range " \
+                    "in mode: :range."
 
         validates :weekday_format, inclusion: { in: WEEKDAY_FORMATS }
         validates :outside_days, inclusion: { in: OUTSIDE_DAYS }
@@ -235,7 +243,8 @@ module Poetry
                                        "(aria-hidden - the overlaid select carries the value)"
         part "calendar-dropdown-value", "The label's text span - the controller rewrites it on " \
                                         "navigation (month name or year)"
-        part "calendar-grid", "The role=grid, named by the month shown (each month's own, with several) - " \
+        part "calendar-grid", "The role=grid, named by the month shown (each month's own, with several) and " \
+                              "described by the ids described_by: gives - " \
                               "the weekday header row plus six week rows (42 cells, always full weeks); " \
                               "with fixed_weeks: false the rows the month does not need are hidden"
         part "calendar-weekdays", "The role=row of weekday column headers"
@@ -541,13 +550,13 @@ module Poetry
           { "data-slot" => "calendar-caption", "class" => css(:caption) }.merge(stimulus_attributes_for(:caption))
         end
 
-        # A month's grid: its role, its name (the month), in range mode the
-        # description of the chosen range, and its wiring.
+        # A month's grid: its role, its name (the month), what describes it
+        # (no attribute is written for nil), and its wiring.
         # @api private
         def grid_attributes(month)
           attrs = { "role" => "grid", "data-slot" => "calendar-grid", "class" => css(:grid),
                     "aria-label" => caption(month) }
-          attrs["aria-describedby"] = selection_id if range?
+          attrs["aria-describedby"] = grid_description
           attrs.merge(stimulus_attributes_for(:grid))
         end
 
@@ -591,6 +600,17 @@ module Poetry
 
           raise ArgumentError, "caption_layout: :dropdown steers one month and cannot be combined with " \
                                "number_of_months: #{number_of_months}; use caption_layout: :label, or show one month"
+        end
+
+        # The ids a grid is described by, or nil for none: in range mode the
+        # calendar's own description of the chosen range, then the ids
+        # described_by: gives (a field's error and hint). They are joined
+        # here by hand, so that neither replaces the other.
+        def grid_description
+          given = described_by.presence
+          return given unless range?
+
+          given ? "#{selection_id} #{given}" : selection_id
         end
 
         # An unavailable day says so twice: data-unavailable for a stylesheet
