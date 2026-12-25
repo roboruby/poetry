@@ -15,7 +15,7 @@ guarded:
 # Raising it is routine; lowering it is a commit of its own that says why.
 floor:
   files: 7
-  mutants: 934
+  mutants: 941
   ignores: 23
 
 # Mutants left alone, each with the reason. Two kinds: a mutant no test can
