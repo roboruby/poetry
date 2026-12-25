@@ -263,14 +263,226 @@ module Poetry
           end
         end
 
-        def test_description_without_card_variant_teaches
-          error = assert_raises(ArgumentError) do
-            render_inline(Component.new(name: "x", label: "X")) do |group|
-              group.with_item(value: "a", label: "A", description: "text")
-            end
+        # -- an item's description ------------------------------------------------
+
+        # A group of one item, given the item's options, as markup.
+        def one_item(**item)
+          render_inline(Component.new(name: "ship", label: "Shipping", id: "ship")) do |group|
+            group.with_item(value: "standard", **item)
+          end.to_html
+        end
+
+        # The row that one item renders: the group's first child.
+        def item_row(**)
+          doc(one_item(label: "Standard", **)).at_css('[data-slot="radio-group"]').element_children.first
+        end
+
+        # The description is a line of its own under the label: the
+        # label's sibling, outside it, which the radio names.
+        def test_a_description_renders_beside_the_label_and_the_radio_names_it
+          row = item_row(description: "Arrives in 5 to 7 business days")
+          text = row.at_css("p")
+          label = row.at_css("label")
+
+          assert_equal %w[button input label p], row.element_children.map(&:name)
+          assert_equal({ "class" => Style.css(:row_described) }, row.to_h)
+          assert_equal({ "id" => "ship-standard-description", "data-slot" => "radio-group-item-description",
+                         "class" => Style.css(:item_description) }, text.to_h)
+          assert_equal "Arrives in 5 to 7 business days", text.text
+          assert_equal "ship-standard-description", row.at_css("button")["aria-describedby"]
+          assert_equal %w[Standard ship-standard], [label.text, label["for"]]
+        end
+
+        # A caller who names no description gets the row the group always
+        # rendered: the same bytes as one who names a blank one, with no
+        # part, class or attribute of a description anywhere.
+        def test_an_item_with_no_description_renders_the_row_it_always_did
+          untold, *told = [{}, { description: nil }, { description: " " }].map do |given|
+            one_item(label: "Standard", **given)
+          end
+          row = doc(untold).at_css('[data-slot="radio-group"]').element_children.first
+
+          assert_equal [untold, untold], told
+          assert_equal({ "class" => Style.css(:row) }, row.to_h)
+          assert_equal %w[button input label], row.element_children.map(&:name)
+          assert_equal %w[type role id class data-slot data-poetry-collection-item data-value aria-checked
+                          data-unchecked tabindex data-action], row.at_css("button").keys
+          assert_empty doc(untold).css('[data-slot="radio-group-item-description"], [aria-describedby]')
+        end
+
+        # An item with neither a label nor a description is the dot alone,
+        # the group's own child with its radio beside it.
+        def test_an_item_with_no_label_and_no_description_is_the_dot_alone
+          root = doc(one_item).at_css('[data-slot="radio-group"]')
+
+          assert_equal %w[button input], root.element_children.map(&:name)
+        end
+
+        def test_a_description_with_no_label_to_sit_under_raises
+          error = assert_raises(ArgumentError) { one_item(description: "Arrives tomorrow") }
+
+          assert_includes error.message, "description: needs label:"
+        end
+
+        # Ids the caller names on the item stay, after the description's
+        # own, however they are spelled; with no description they are all
+        # the radio names.
+        def test_ids_a_caller_names_on_the_item_follow_the_descriptions_own
+          flat = item_row(description: "Soon", "aria-describedby": "note")
+          nested = item_row(description: "Soon", aria: { describedby: "note terms" })
+          alone = item_row("aria-describedby": "note")
+
+          assert_equal(["ship-standard-description note", "ship-standard-description note terms", "note"],
+                       [flat, nested, alone].map { |row| row.at_css("button")["aria-describedby"] })
+        end
+
+        def test_the_descriptions_id_follows_an_id_given_to_the_item
+          row = item_row(id: "fast", description: "Soon")
+          radio = row.at_css("button")
+
+          assert_equal %w[fast fast-description fast-description fast],
+                       [radio["id"], radio["aria-describedby"], row.at_css("p")["id"], row.at_css("label")["for"]]
+        end
+
+        # Beside a disabled radio the description is the same line, at its
+        # own strength: it is where a form says why.
+        def test_a_disabled_items_description_is_the_line_any_item_has
+          row = item_row(description: "Not offered for this address", disabled: true)
+
+          assert row.at_css("button").key?("disabled")
+          assert_equal [Style.css(:row_described), Style.css(:item_description)],
+                       [row["class"], row.at_css("p")["class"]]
+        end
+
+        # A card keeps its description inside its label, as part of its
+        # name: no line of its own, and nothing for the radio to name.
+        def test_a_cards_description_stays_inside_the_card
+          fragment = doc(render_cards)
+          card = fragment.at_css("label[data-slot=radio-group-card]")
+
+          assert_empty fragment.css('[data-slot="radio-group-item-description"], [aria-describedby]')
+          assert_equal %w[div button input], card.element_children.map(&:name)
+          assert_equal({ "data-slot" => "radio-group-card-description", "class" => Style.css(:card_description) },
+                       card.at_css("p").to_h)
+        end
+
+        # -- the previews, each held to what it shows -------------------------------
+
+        # Each radio of a preview: its value, its label's words, whether
+        # it is chosen and whether it is disabled.
+        def radios(fragment)
+          fragment.css('[data-slot="radio-group-item"]').map do |item|
+            label = fragment.at_css(%(label[for="#{item["id"]}"]))
+            [item["data-value"], label.text, item["aria-checked"], item.key?("disabled")]
+          end
+        end
+
+        # What a preview's group says of itself: its name, the name its
+        # radios post under, and whether it is required, invalid or
+        # disabled.
+        def group(fragment)
+          root = fragment.at_css('[data-slot="radio-group"]')
+          [root["aria-label"], fragment.css('input[type="radio"]').map { |input| input["name"] }.uniq,
+           *root.to_h.values_at("aria-required", "aria-invalid", "aria-disabled")]
+        end
+
+        def test_the_default_preview_shows_three_densities_with_comfortable_chosen
+          fragment = render_preview(:default, from: Preview)
+
+          assert_equal [["default", "Default", "false", false], ["comfortable", "Comfortable", "true", false],
+                        ["compact", "Compact", "false", false]], radios(fragment)
+          assert_equal ["Density", %w[density], nil, nil, nil], group(fragment)
+        end
+
+        def test_the_none_checked_preview_shows_two_plans_and_chooses_neither
+          fragment = render_preview(:none_checked, from: Preview)
+
+          assert_equal [["monthly", "Monthly", "false", false], ["yearly", "Yearly", "false", false]], radios(fragment)
+          assert_equal ["Plan", %w[plan], nil, nil, nil], group(fragment)
+        end
+
+        def test_the_disabled_item_preview_shows_free_chosen_and_pro_disabled_between_two_others
+          fragment = render_preview(:disabled_item, from: Preview)
+
+          assert_equal [["free", "Free", "true", false], ["pro", "Pro (unavailable)", "false", true],
+                        ["enterprise", "Enterprise", "false", false]], radios(fragment)
+          assert_equal ["Tier", %w[tier], nil, nil, nil], group(fragment)
+        end
+
+        def test_the_disabled_group_preview_shows_yearly_chosen_in_a_group_that_is_disabled
+          fragment = render_preview(:disabled_group, from: Preview)
+
+          assert_equal [["monthly", "Monthly", "false", true], ["yearly", "Yearly", "true", true]], radios(fragment)
+          assert_equal ["Plan", %w[plan], nil, nil, "true"], group(fragment)
+        end
+
+        def test_the_invalid_preview_shows_a_required_group_that_says_invalid_with_each_of_its_radios
+          fragment = render_preview(:invalid, from: Preview)
+
+          assert_equal [["monthly", "Monthly", "false", false], ["yearly", "Yearly", "false", false]], radios(fragment)
+          assert_equal ["Plan", %w[plan], "true", "true", nil], group(fragment)
+          assert_equal 2, fragment.css('[data-slot="radio-group-item"][aria-invalid="true"]').size
+        end
+
+        def test_the_choice_cards_preview_shows_two_cards_each_with_its_description_and_kubernetes_chosen
+          fragment = render_preview(:choice_cards, from: Preview)
+          cards = fragment.css('[data-slot="radio-group-card"]').map do |card|
+            [card.at_css('[data-slot="radio-group-item"]')["data-value"],
+             card.at_css('[data-slot="radio-group-card-title"]').text,
+             card.at_css('[data-slot="radio-group-card-description"]').text,
+             card.at_css('[data-slot="radio-group-item"]')["aria-checked"]]
           end
 
-          assert_includes error.message, "variant: :card"
+          assert_equal [["kubernetes", "Kubernetes", "Run GPU workloads on a K8s cluster.", "true"],
+                        ["vm", "Virtual Machine", "Access a cluster to run GPU workloads.", "false"]], cards
+          assert_equal ["Compute environment", %w[compute], nil, nil, nil], group(fragment)
+          assert_includes fragment.at_css('[data-slot="radio-group"]')["class"].split, "w-80"
+        end
+
+        def test_the_horizontal_layout_preview_shows_three_alignments_flowing_in_a_row
+          fragment = render_preview(:horizontal_layout, from: Preview)
+
+          assert_equal [["left", "Left", "true", false], ["center", "Center", "false", false],
+                        ["right", "Right", "false", false]], radios(fragment)
+          assert_equal ["Alignment", %w[align], nil, nil, nil], group(fragment)
+          assert_includes fragment.at_css('[data-slot="radio-group"]')["class"].split, "grid-flow-col"
+        end
+
+        # The field's label is for the group and its hint is what the
+        # group names: the wiring a form builder's field hands out.
+        def test_the_in_a_field_preview_shows_a_required_group_under_its_fields_label_named_by_the_hint
+          fragment = render_preview(:in_a_field, from: Preview)
+          field = fragment.at_css('[data-slot="field"]')
+          root = field.at_css('[data-slot="radio-group"]')
+          label = field.at_css('[data-slot="field-label"]')
+          hint = field.at_css('[data-slot="field-description"]')
+
+          assert_equal [["monthly", "Monthly", "true", false], ["yearly", "Yearly", "false", false]], radios(fragment)
+          assert_equal ["Plan", %w[plan], "true", nil, nil], group(fragment)
+          assert_equal %w[Plan preview-plan], [label.text.strip, label["for"]]
+          assert_equal ["You can change this anytime.", "preview-plan-hint", "preview-plan-hint", "preview-plan"],
+                       [hint.text.strip, hint["id"], root["aria-describedby"], root["id"]]
+        end
+
+        # The preview line by line: three shipping speeds, each with the
+        # line under it, Standard chosen and Overnight disabled, in a
+        # narrow group so the longest line wraps.
+        def test_the_with_descriptions_preview_shows_three_speeds_each_described
+          fragment = render_preview(:with_descriptions, from: Preview)
+          root = fragment.at_css('[data-slot="radio-group"]')
+          said = root.element_children.map do |row|
+            item = row.at_css('[data-slot="radio-group-item"]')
+            description = row.at_css('[data-slot="radio-group-item-description"]')
+            [item["data-value"], row.at_css("label").text, description.text, item["aria-checked"],
+             item.key?("disabled")]
+          end
+
+          assert_equal [["standard", "Standard", "Arrives in 5 to 7 business days at no extra cost.", "true", false],
+                        ["express", "Express", "Arrives in 2 to 3 business days.", "false", false],
+                        ["overnight", "Overnight", "Not offered for this address.", "false", true]], said
+          assert_equal ["Shipping", %w[shipping], true],
+                       [root["aria-label"], fragment.css("input").map { |input| input["name"] }.uniq,
+                        root["class"].split.include?("w-80")]
         end
 
         def test_unknown_item_variant_teaches

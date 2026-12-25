@@ -5,8 +5,9 @@ module Poetry
     module RadioGroup
       # The RadioGroup preview matrix: group configs (none-checked,
       # one-checked, required, disabled) x item states (checked, disabled,
-      # invalid), the radio-group-demo port, and the horizontal-layout
-      # recipe (caller classes; the keyboard stays both-axis).
+      # invalid), the radio-group-demo port, items with a description,
+      # the choice cards, and the horizontal-layout recipe (caller
+      # classes; the keyboard stays both-axis).
       class Preview < Poetry::Core::Preview::Base
         # @!group States
 
@@ -55,6 +56,21 @@ module Poetry
           render_component(name: "plan", invalid: true, required: true, label: "Plan") do |group|
             group.with_item(value: "monthly", label: "Monthly")
             group.with_item(value: "yearly", label: "Yearly")
+          end
+        end
+
+        # A description under each label (item description:): a line of
+        # its own beside the label, which the radio names in
+        # aria-describedby - read after the name, never part of it, and a
+        # press on it chooses nothing. A long one wraps under the label,
+        # and a disabled item's stays readable: it says why.
+        def with_descriptions
+          render_component(name: "shipping", value: "standard", label: "Shipping", class: "w-80") do |group|
+            group.with_item(value: "standard", label: "Standard",
+                            description: "Arrives in 5 to 7 business days at no extra cost.")
+            group.with_item(value: "express", label: "Express", description: "Arrives in 2 to 3 business days.")
+            group.with_item(value: "overnight", label: "Overnight", disabled: true,
+                            description: "Not offered for this address.")
           end
         end
 

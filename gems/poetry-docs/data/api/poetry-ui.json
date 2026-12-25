@@ -15134,7 +15134,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 82
+          "line": 83
         },
         {
           "name": "association",
@@ -15146,7 +15146,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 439
+          "line": 446
         },
         {
           "name": "autocomplete",
@@ -15158,7 +15158,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 548
+          "line": 555
         },
         {
           "name": "button",
@@ -15170,7 +15170,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 732
+          "line": 739
         },
         {
           "name": "calendar",
@@ -15182,7 +15182,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 669
+          "line": 676
         },
         {
           "name": "check_box",
@@ -15194,7 +15194,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 131
+          "line": 132
         },
         {
           "name": "checkbox",
@@ -15206,7 +15206,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 1110
+          "line": 1117
         },
         {
           "name": "checkbox_group",
@@ -15218,7 +15218,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 624
+          "line": 631
         },
         {
           "name": "collection_check_boxes",
@@ -15230,7 +15230,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 711
+          "line": 718
         },
         {
           "name": "collection_checkboxes",
@@ -15242,7 +15242,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 1115
+          "line": 1122
         },
         {
           "name": "collection_radio_buttons",
@@ -15254,7 +15254,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 704
+          "line": 711
         },
         {
           "name": "collection_select",
@@ -15266,7 +15266,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 694
+          "line": 701
         },
         {
           "name": "date_field",
@@ -15278,7 +15278,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 238
+          "line": 245
         },
         {
           "name": "date_picker",
@@ -15290,7 +15290,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 653
+          "line": 660
         },
         {
           "name": "datetime_field",
@@ -15330,7 +15330,7 @@
           },
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 256
+          "line": 263
         },
         {
           "name": "email_field",
@@ -15347,7 +15347,7 @@
           },
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 482
+          "line": 489
         },
         {
           "name": "field",
@@ -15359,7 +15359,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 96
+          "line": 97
         },
         {
           "name": "fieldset",
@@ -15371,7 +15371,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 742
+          "line": 749
         },
         {
           "name": "file_input",
@@ -15383,7 +15383,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 269
+          "line": 276
         },
         {
           "name": "group",
@@ -15395,7 +15395,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 751
+          "line": 758
         },
         {
           "name": "input",
@@ -15464,7 +15464,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 406
+          "line": 413
         },
         {
           "name": "native_select",
@@ -15476,7 +15476,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 568
+          "line": 575
         },
         {
           "name": "number_field",
@@ -15488,7 +15488,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 231
+          "line": 238
         },
         {
           "name": "otp_field",
@@ -15500,7 +15500,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 213
+          "line": 220
         },
         {
           "name": "password_field",
@@ -15512,7 +15512,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 494
+          "line": 501
         },
         {
           "name": "phone_field",
@@ -15529,7 +15529,7 @@
           },
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 489
+          "line": 496
         },
         {
           "name": "poetry_combobox",
@@ -15541,7 +15541,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 340
+          "line": 347
         },
         {
           "name": "poetry_select",
@@ -15553,19 +15553,19 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 298
+          "line": 305
         },
         {
           "name": "radio_group",
           "scope": "instance",
           "group": null,
-          "signature": "radio_group(method, collection, hint: nil, **options)",
-          "docstring": "The collection_radio_buttons-equivalent (the exclusive-choice\nstory): a Field wrapping a RadioGroup, items from the collection\n([[value, label], ...] pairs or bare values), value/label/error/\nrequired derived from the object. Serialization is byte-identical\nto collection_radio_buttons (one hidden native radio per item,\nshared name; nothing submits when none is checked).",
+          "signature": "radio_group(method, collection = nil, hint: nil, **options, &block)",
+          "docstring": "The collection_radio_buttons-equivalent (the exclusive-choice\nstory): a Field wrapping a RadioGroup, items from the collection\n([[value, label], ...] pairs or bare values), value/label/error/\nrequired derived from the object. Serialization is byte-identical\nto collection_radio_buttons (one hidden native radio per item,\nshared name; nothing submits when none is checked).\n\nA block of group.with_item calls gives an item what a pair cannot\nsay: its description:, disabled: or variant: :card. The collection\nis then optional, and when both are given the block's items follow\nthe collection's.",
           "params": [],
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 151
+          "line": 157
         },
         {
           "name": "range_field",
@@ -15577,7 +15577,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 506
+          "line": 513
         },
         {
           "name": "search_field",
@@ -15589,7 +15589,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 512
+          "line": 519
         },
         {
           "name": "select",
@@ -15601,7 +15601,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 686
+          "line": 693
         },
         {
           "name": "sensitive_input",
@@ -15613,7 +15613,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 529
+          "line": 536
         },
         {
           "name": "slider",
@@ -15625,7 +15625,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 179
+          "line": 186
         },
         {
           "name": "submit",
@@ -15637,7 +15637,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 723
+          "line": 730
         },
         {
           "name": "switch",
@@ -15649,7 +15649,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 140
+          "line": 141
         },
         {
           "name": "tag_group",
@@ -15661,7 +15661,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 589
+          "line": 596
         },
         {
           "name": "telephone_field",
@@ -15678,7 +15678,7 @@
           },
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 482
+          "line": 489
         },
         {
           "name": "text_area",
@@ -15690,7 +15690,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 500
+          "line": 507
         },
         {
           "name": "text_field",
@@ -15707,7 +15707,7 @@
           },
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 482
+          "line": 489
         },
         {
           "name": "textarea",
@@ -15719,7 +15719,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 1107
+          "line": 1114
         },
         {
           "name": "time_field",
@@ -15731,7 +15731,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 244
+          "line": 251
         },
         {
           "name": "url_field",
@@ -15748,7 +15748,7 @@
           },
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 482
+          "line": 489
         }
       ],
       "constants": [
@@ -21473,7 +21473,7 @@
       "path": "Poetry::Ui::RadioGroup::Component",
       "type": "class",
       "superclass": "Poetry::Core::Component",
-      "docstring": "A set of mutually exclusive options, exactly one checkable -\nradio dots with labels, or selectable choice cards (item\nvariant: :card). Reach for it when a handful of options should all\nbe visible at once; larger lists belong in a Select.\n\nKeyboard: the group is one Tab stop; arrow keys move between items\nand selection follows that navigation - Tab into the group never\nchanges the value. Form participation: one hidden native\n<input type=radio> per item under the shared name:, so the checked\nvalue serializes exactly like collection_radio_buttons and NOTHING\nsubmits while none is checked (presence validation stays honest).\nThe server renders the roving tab stop (checked item tabindex=0,\nrest -1) so the one-Tab-stop contract holds before JS connects.\n\n**Anatomy** (`data-slot` parts):\n\n- `radio-group` - The role=radiogroup root - one Tab stop; items (and their label-pairing rows) render as direct children\n- `radio-group-item` - A button[role=radio] per item - carries its own hidden native radio as a sibling\n- `radio-group-indicator` - The theme-sized centering box holding the checked dot (the dot itself is the themed .cn-radio-group-indicator-icon span) - hidden (the native attribute, toggled by the controller) while unchecked\n- `radio-group-card` - The choice-card row (variant: :card) - a <label> for= the radio button, so the whole card toggles; the checked treatments key on data-checked inside it\n- `radio-group-card-content` - Text column of a choice-card item (variant: :card) - title and description stack inside the card label\n- `radio-group-card-title` - The choice card's title line (the item label:)\n- `radio-group-card-description` - Muted copy under the choice card's title (description:)",
+      "docstring": "A set of mutually exclusive options, exactly one checkable -\nradio dots with labels, or selectable choice cards (item\nvariant: :card). Reach for it when a handful of options should all\nbe visible at once; larger lists belong in a Select. An item's\ndescription: is a line under its label that describes the radio.\n\nKeyboard: the group is one Tab stop; arrow keys move between items\nand selection follows that navigation - Tab into the group never\nchanges the value. Form participation: one hidden native\n<input type=radio> per item under the shared name:, so the checked\nvalue serializes exactly like collection_radio_buttons and NOTHING\nsubmits while none is checked (presence validation stays honest).\nThe server renders the roving tab stop (checked item tabindex=0,\nrest -1) so the one-Tab-stop contract holds before JS connects.\n\n**Anatomy** (`data-slot` parts):\n\n- `radio-group` - The role=radiogroup root - one Tab stop; items (and their label-pairing rows) render as direct children\n- `radio-group-item` - A button[role=radio] per item - carries its own hidden native radio as a sibling\n- `radio-group-indicator` - The theme-sized centering box holding the checked dot (the dot itself is the themed .cn-radio-group-indicator-icon span) - hidden (the native attribute, toggled by the controller) while unchecked\n- `radio-group-item-description` - Muted copy under a plain item's label (description: outside variant: :card) - a sibling of the label that the radio names in aria-describedby, so it describes the radio without joining its name, and a press on it chooses nothing\n- `radio-group-card` - The choice-card row (variant: :card) - a <label> for= the radio button, so the whole card toggles; the checked treatments key on data-checked inside it\n- `radio-group-card-content` - Text column of a choice-card item (variant: :card) - title and description stack inside the card label\n- `radio-group-card-title` - The choice card's title line (the item label:)\n- `radio-group-card-description` - Muted copy under the choice card's title (description:)",
       "examples": [
         {
           "title": "",
@@ -21497,7 +21497,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/radio_group/component.rb",
-          "line": 120
+          "line": 124
         },
         {
           "name": "invalid",
@@ -21514,14 +21514,14 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/radio_group/component.rb",
-          "line": 126
+          "line": 130
         },
         {
           "name": "items",
           "scope": "instance",
           "group": "Slots",
           "signature": "",
-          "docstring": "One item per option: a real button[role=radio] carrying its own hidden native radio; label: renders the dot beside a paired Label. variant: :card renders the choice-card row instead - title (+ optional description:) inside a selectable bordered label, the radio pinned to the right.\n\nSlot collection: the rendered `items` set.",
+          "docstring": "One item per option: a real button[role=radio] carrying its own hidden native radio; label: renders the dot beside a paired Label, and description: a line under that label which describes the radio (aria-describedby) without joining its name. variant: :card renders the choice-card row instead - title (+ optional description:) inside a selectable bordered label, the radio pinned to the right.\n\nSlot collection: the rendered `items` set.",
           "params": [],
           "return": {
             "types": [
@@ -21531,7 +21531,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/radio_group/component.rb",
-          "line": 58
+          "line": 62
         },
         {
           "name": "label",
@@ -21548,7 +21548,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/radio_group/component.rb",
-          "line": 129
+          "line": 133
         },
         {
           "name": "loop",
@@ -21565,7 +21565,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/radio_group/component.rb",
-          "line": 122
+          "line": 126
         },
         {
           "name": "name",
@@ -21582,7 +21582,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/radio_group/component.rb",
-          "line": 114
+          "line": 118
         },
         {
           "name": "orientation",
@@ -21599,7 +21599,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/radio_group/component.rb",
-          "line": 123
+          "line": 127
         },
         {
           "name": "required",
@@ -21616,7 +21616,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/radio_group/component.rb",
-          "line": 117
+          "line": 121
         },
         {
           "name": "root_attributes",
@@ -21628,7 +21628,7 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/ui/radio_group/component.rb",
-          "line": 190
+          "line": 199
         },
         {
           "name": "value",
@@ -21645,14 +21645,14 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/radio_group/component.rb",
-          "line": 116
+          "line": 120
         },
         {
           "name": "with_item",
           "scope": "instance",
           "group": "Slots",
           "signature": "",
-          "docstring": "One item per option: a real button[role=radio] carrying its own hidden native radio; label: renders the dot beside a paired Label. variant: :card renders the choice-card row instead - title (+ optional description:) inside a selectable bordered label, the radio pinned to the right.\n\nSlot writer for the `items` slot (repeatable).",
+          "docstring": "One item per option: a real button[role=radio] carrying its own hidden native radio; label: renders the dot beside a paired Label, and description: a line under that label which describes the radio (aria-describedby) without joining its name. variant: :card renders the choice-card row instead - title (+ optional description:) inside a selectable bordered label, the radio pinned to the right.\n\nSlot writer for the `items` slot (repeatable).",
           "params": [],
           "return": {
             "types": [
@@ -21662,7 +21662,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/radio_group/component.rb",
-          "line": 58
+          "line": 62
         }
       ],
       "constants": [
@@ -21692,7 +21692,7 @@
       "path": "Poetry::Ui::RadioGroup::Style",
       "type": "class",
       "superclass": "Poetry::Core::Style",
-      "docstring": "Style dictionary for the RadioGroup family: the well + dot\ntreatments ride the themes. The indicator is a theme-SIZED box so\nthe absolutely-centered dot anchors against a real rect regardless\nof the item's display - an unsized anchor span centers only by\nflow accident (7px off under nova's flex item). :input stays the\nhidden native form bridge and :row the label pairing row - both\nstructural, no cn names.",
+      "docstring": "Style dictionary for the RadioGroup family: the well + dot\ntreatments ride the themes. The indicator is a theme-SIZED box so\nthe absolutely-centered dot anchors against a real rect regardless\nof the item's display - an unsized anchor span centers only by\nflow accident (7px off under nova's flex item). :input stays the\nhidden native form bridge, :row the label pairing row and\n:row_described the row of an item with a description - all\nstructural, no cn names. The description itself wears the Field\nfamily's cn-field-description, so the themes size and colour it.",
       "examples": [],
       "file": "app/components/poetry/ui/radio_group/style.rb",
       "methods": [],

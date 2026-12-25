@@ -7,7 +7,8 @@ module Poetry
       # A set of mutually exclusive options, exactly one checkable -
       # radio dots with labels, or selectable choice cards (item
       # variant: :card). Reach for it when a handful of options should all
-      # be visible at once; larger lists belong in a Select.
+      # be visible at once; larger lists belong in a Select. An item's
+      # description: is a line under its label that describes the radio.
       #
       # Keyboard: the group is one Tab stop; arrow keys move between items
       # and selection follows that navigation - Tab into the group never
@@ -40,6 +41,9 @@ module Poetry
           "APG violation (ArgumentError).",
           "Pair every item with a visible label (item label: renders the Label for= pairing) - a bare " \
           "dot is not an option.",
+          "An option that needs a second line takes description: - it renders under the label, " \
+          "describes the radio (aria-describedby) and stays out of its name; never stack a second " \
+          "line inside label: by hand.",
           "variant: :card renders the choice-card row (title + description: inside a selectable " \
           "bordered label) - the pick-a-plan pattern; the whole card toggles the radio.",
           "NEVER write the checked attributes (data-checked/data-unchecked) without aria-checked (the " \
@@ -57,9 +61,10 @@ module Poetry
 
         renders_many :items,
                      doc: "One item per option: a real button[role=radio] carrying its own hidden native radio; " \
-                          "label: renders the dot beside a paired Label. variant: :card renders the choice-card row " \
-                          "instead - title (+ optional description:) inside a selectable bordered label, the radio " \
-                          "pinned to the right.",
+                          "label: renders the dot beside a paired Label, and description: a line under that label " \
+                          "which describes the radio (aria-describedby) without joining its name. variant: :card " \
+                          "renders the choice-card row instead - title (+ optional description:) inside a " \
+                          "selectable bordered label, the radio pinned to the right.",
                      renders: lambda { |value:, label: nil, id: nil, disabled: false,
                                        description: nil, variant: :default, **options|
                        unless ITEM_VARIANTS.include?(variant)
@@ -70,14 +75,13 @@ module Poetry
                        item_value = register_item_value!(value)
                        item_id = id.presence || "#{control_id}-#{slug(item_value)}"
                        item_disabled = disabled || self.disabled
-                       item = radio_item(item_value, item_id, item_disabled, options)
+                       # A card holds its description inside its label; a plain
+                       # item's description is a line of its own the radio names.
+                       described_by = description_id(item_id) if variant == :default && description.present?
+                       item = radio_item(item_value, item_id, item_disabled, options, described_by)
 
                        next card_row(item, item_id, label, description) if variant == :card
-
-                       if description.present?
-                         raise ArgumentError, "RadioGroup description: rides the choice-card form - pass variant: :card"
-                       end
-
+                       next described_row(item, item_id, label, description) if described_by
                        next item if label.blank?
 
                        # The item + Label pairing row. The for= targets the BUTTON id -
@@ -152,6 +156,11 @@ module Poetry
                                       ".cn-radio-group-indicator-icon span) - hidden (the " \
                                       "native attribute, toggled by the controller) while " \
                                       "unchecked"
+        part "radio-group-item-description", "Muted copy under a plain item's label (description: " \
+                                             "outside variant: :card) - a sibling of the label " \
+                                             "that the radio names in aria-describedby, so it " \
+                                             "describes the radio without joining its name, and " \
+                                             "a press on it chooses nothing"
         part "radio-group-card", "The choice-card row (variant: :card) - a <label> for= the " \
                                  "radio button, so the whole card toggles; the checked " \
                                  "treatments key on data-checked inside it"
@@ -247,6 +256,27 @@ module Poetry
                       "data-slot" => "radio-group-card", "for" => item_id, class: css(:card))
         end
 
+        # The row of a plain item with a description: the dot and its
+        # Label on the first line, the description under the label. The
+        # description is the label's sibling, never its child: the radio
+        # names it in aria-describedby, so a screen reader reads it after
+        # the name, and a press on it chooses nothing.
+        def described_row(item, item_id, label, description)
+          raise ArgumentError, "RadioGroup description: needs label: (the line it sits under)" if label.blank?
+
+          content_tag(:div, class: css(:row_described)) do
+            safe_join([item, render(Label::Component.new(for_id: item_id).with_content(label)),
+                       content_tag(:p, description, id: description_id(item_id),
+                                                    "data-slot" => "radio-group-item-description",
+                                                    class: css(:item_description))])
+          end
+        end
+
+        # The id of an item's description, derived from the item's own.
+        def description_id(item_id)
+          "#{item_id}-description"
+        end
+
         # Whether the group has an accessible name: a label or an aria label.
         def named?
           aria = html_attributes["aria"] || {}
@@ -256,7 +286,9 @@ module Poetry
         end
 
         # One radio button with its checked state, indicator and wiring.
-        def radio_item(item_value, item_id, item_disabled, options)
+        # described_by is the id of the item's own description, nil when
+        # it has none.
+        def radio_item(item_value, item_id, item_disabled, options, described_by)
           checked = checked?(item_value)
 
           attrs = {
@@ -272,12 +304,16 @@ module Poetry
             attrs["data-disabled"] = "" # the roving-focus collection filter
           end
           attrs.merge!(stimulus_attributes_for(:item))
+          button = Poetry::Core::HTML::Attributes.merged(attrs, options)
+          # The item's own description is read first; ids the caller named
+          # on the item stay after it.
+          button["aria-describedby"] = [described_by, button["aria-describedby"]].compact.join(" ") if described_by
 
           # The native input is the button's SIBLING - a focusable native
           # control inside a role=radio button is an axe nested-interactive
           # violation.
           safe_join([
-                      content_tag(:button, Poetry::Core::HTML::Attributes.merged(attrs, options)) do
+                      content_tag(:button, button) do
                         indicator(checked)
                       end,
                       hidden_radio(item_value, item_id, checked, item_disabled)

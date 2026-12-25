@@ -23,7 +23,7 @@ Methods:
 - `association` - reflection-derived: belongs_to -> Combobox(fk), has_many -> checkbox group(_ids)
 - `field` - Field-wrapped Input/Textarea (as: :textarea; orientation:/hint_position: pass through)
 - `check_box / switch` - toggles in the horizontal Field (Rails check_box arity; switch = role=switch)
-- `radio_group` - collection_radio_buttons-equivalent on RadioGroup
+- `radio_group` - collection_radio_buttons-equivalent on RadioGroup ([value, label] pairs, or a block of group.with_item calls for a description:, a disabled item or a choice card)
 - `checkbox_group` - collection_check_boxes-equivalent on the select-all group (ONE clearing hidden; value_method:/label_method:/checked:; errors mark every box aria-invalid)
 - `poetry_select / poetry_combobox` - the rich pickers (Rails choice shapes; combobox multiple: chips)
 - `native_select` - the styled native <select> (zero JS)

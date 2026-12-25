@@ -141,7 +141,7 @@ guarded:
 floor:
   files: 130
   mutants: 9636
-  ignores: 161
+  ignores: 160
 
 # What the generators copy into an app: an app's code, not the gem's. The
 # gem's own process cannot load it (a recipe's job inherits from the app's
@@ -307,11 +307,6 @@ ignore:
       questionnaire/component.rb, an item's initialize ends by setting its
       free-text field to nil: without the line the variable is unset, and
       an unset one reads as nil too.
-  - id: 54ac0ab943ec
-    reason: >-
-      form_builder.rb, radio_group adds one item for each choice with
-      each: map adds the same items, and what the block returns is not
-      text, so the group reads nothing from it.
   - id: 91ab36a42989
     reason: >-
       form_builder.rb, tag_group adds one tag for each value with each:

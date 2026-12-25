@@ -37,6 +37,8 @@ class PoetryTesterProofs
     radio_group_chooses_by_keyboard_and_pointer: "radio group chooses by arrow key and by pointer, and reports " \
                                                  "what the form submits",
     radio_group_refuses_a_disabled_item: "radio group refuses a disabled item and names a value it does not have",
+    radio_group_chooses_among_described_rows: "radio group with descriptions chooses by arrow key and by a label, " \
+                                              "and a press on a description chooses nothing",
     tabs_activate_by_keyboard_and_pointer: "tabs activate by arrow key and by pointer, by value or by label, and " \
                                            "show the active panel",
     tabs_walk_a_vertical_list_past_a_disabled_tab: "tabs walk a vertical list past a disabled tab",
@@ -602,6 +604,30 @@ class PoetryTesterProofs
       e.message.include?(group.values.inspect)
     end
     raise "a missing value did not list the values" unless named
+  end
+
+  # Rows with a description under the label: the radios are found where
+  # they sit, the arrows pass each description and the disabled row, a
+  # label chooses its radio, and a press on a description, which is no
+  # part of the label, chooses nothing.
+  def radio_group_chooses_among_described_rows
+    visit("/previews/poetry/ui/radio_group/with_descriptions")
+    group = Poetry::Ui::Testing::RadioGroup.new(root_for("radio_group"), session: @session)
+
+    raise "values #{group.values.inspect}" unless group.values == %w[standard express overnight]
+    raise "born with #{group.value.inspect}" unless group.value == "standard" && group.disabled?("overnight")
+
+    group.choose("express", via: :keyboard)
+    raise "keyboard left #{group.value.inspect}, form #{group.submitted.inspect}" unless group.submitted == "express"
+
+    group.choose("standard", via: :keyboard)
+    raise "the arrows did not pass the disabled row to #{group.value.inspect}" unless group.value == "standard"
+
+    @session.find("[data-slot='radio-group-item-description']", text: "2 to 3 business days").click
+    raise "a press on a description chose #{group.value.inspect}" unless group.submitted == "standard"
+
+    @session.find("label", text: "Express").click
+    raise "the label left #{group.value.inspect}, form #{group.submitted.inspect}" unless group.submitted == "express"
   end
 
   # The tabs through both paths, a tab named by value and by label.

@@ -63,7 +63,8 @@ module Poetry
         "association" => "reflection-derived: belongs_to -> Combobox(fk), has_many -> checkbox group(_ids)",
         "field" => "Field-wrapped Input/Textarea (as: :textarea; orientation:/hint_position: pass through)",
         "check_box / switch" => "toggles in the horizontal Field (Rails check_box arity; switch = role=switch)",
-        "radio_group" => "collection_radio_buttons-equivalent on RadioGroup",
+        "radio_group" => "collection_radio_buttons-equivalent on RadioGroup ([value, label] pairs, or a block " \
+                         "of group.with_item calls for a description:, a disabled item or a choice card)",
         "checkbox_group" => "collection_check_boxes-equivalent on the select-all group (ONE clearing hidden; " \
                             "value_method:/label_method:/checked:; errors mark every box aria-invalid)",
         "poetry_select / poetry_combobox" => "the rich pickers (Rails choice shapes; combobox multiple: chips)",
@@ -148,7 +149,12 @@ module Poetry
       # required derived from the object. Serialization is byte-identical
       # to collection_radio_buttons (one hidden native radio per item,
       # shared name; nothing submits when none is checked).
-      def radio_group(method, collection, hint: nil, **options)
+      #
+      # A block of group.with_item calls gives an item what a pair cannot
+      # say: its description:, disabled: or variant: :card. The collection
+      # is then optional, and when both are given the block's items follow
+      # the collection's.
+      def radio_group(method, collection = nil, hint: nil, **options, &block)
         field_component = field_for(method, hint: hint, group: true, label: take_label!(options))
         @template.render(field_component) do
           @template.render RadioGroup::Component.new(
@@ -162,10 +168,11 @@ module Poetry
             **group_control_attributes(field_component),
             **options.transform_keys(&:to_sym)
           ) do |group|
-            collection.each do |item|
+            collection&.each do |item|
               value, label = item.is_a?(Array) ? item : [item, item.to_s.humanize]
               group.with_item(value: value, label: label)
             end
+            block&.call(group)
           end
         end
       end

@@ -10519,9 +10519,11 @@ components:
     - name: items
       many: true
       description: 'One item per option: a real button[role=radio] carrying its own
-        hidden native radio; label: renders the dot beside a paired Label. variant:
-        :card renders the choice-card row instead - title (+ optional description:)
-        inside a selectable bordered label, the radio pinned to the right.'
+        hidden native radio; label: renders the dot beside a paired Label, and description:
+        a line under that label which describes the radio (aria-describedby) without
+        joining its name. variant: :card renders the choice-card row instead - title
+        (+ optional description:) inside a selectable bordered label, the radio pinned
+        to the right.'
       setter_args:
         item: 0
     helper: poetry_radio_group
@@ -10532,11 +10534,13 @@ components:
     - dot
     - input
     - row
+    - row_described
+    - item_description
     - card
     - card_content
     - card_title
     - card_description
-    capsule: e7c32dc8920b
+    capsule: 1f99558a731e
     controllers:
     - identifier: poetry--core--radio-group
       targets:
@@ -10567,6 +10571,9 @@ components:
       is an APG violation (ArgumentError).'
     - 'Pair every item with a visible label (item label: renders the Label for= pairing)
       - a bare dot is not an option.'
+    - 'An option that needs a second line takes description: - it renders under the
+      label, describes the radio (aria-describedby) and stays out of its name; never
+      stack a second line inside label: by hand.'
     - 'variant: :card renders the choice-card row (title + description: inside a selectable
       bordered label) - the pick-a-plan pattern; the whole card toggles the radio.'
     - NEVER write the checked attributes (data-checked/data-unchecked) without aria-checked
@@ -10604,6 +10611,11 @@ components:
       description: The theme-sized centering box holding the checked dot (the dot
         itself is the themed .cn-radio-group-indicator-icon span) - hidden (the native
         attribute, toggled by the controller) while unchecked
+    - name: radio-group-item-description
+      description: 'Muted copy under a plain item''s label (description: outside variant:
+        :card) - a sibling of the label that the radio names in aria-describedby,
+        so it describes the radio without joining its name, and a press on it chooses
+        nothing'
     - name: radio-group-card
       description: 'The choice-card row (variant: :card) - a <label> for= the radio
         button, so the whole card toggles; the checked treatments key on data-checked
@@ -15507,7 +15519,9 @@ form_builder:
       pass through)'
     check_box / switch: toggles in the horizontal Field (Rails check_box arity; switch
       = role=switch)
-    radio_group: collection_radio_buttons-equivalent on RadioGroup
+    radio_group: collection_radio_buttons-equivalent on RadioGroup ([value, label]
+      pairs, or a block of group.with_item calls for a description:, a disabled item
+      or a choice card)
     checkbox_group: collection_check_boxes-equivalent on the select-all group (ONE
       clearing hidden; value_method:/label_method:/checked:; errors mark every box
       aria-invalid)

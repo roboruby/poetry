@@ -8,8 +8,10 @@ module Poetry
       # the absolutely-centered dot anchors against a real rect regardless
       # of the item's display - an unsized anchor span centers only by
       # flow accident (7px off under nova's flex item). :input stays the
-      # hidden native form bridge and :row the label pairing row - both
-      # structural, no cn names.
+      # hidden native form bridge, :row the label pairing row and
+      # :row_described the row of an item with a description - all
+      # structural, no cn names. The description itself wears the Field
+      # family's cn-field-description, so the themes size and colour it.
       class Style < Poetry::Core::Style
         base "cn-radio-group w-full"
 
@@ -31,6 +33,21 @@ module Poetry
         # The item+Label pairing row (radio-group-demo parity) rendered
         # when an item passes label:.
         element :row, "flex items-center gap-3"
+
+        # The row of an item with a description (description: outside the
+        # card form): the Field's horizontal grid in small. The dot and the
+        # label share the first line, centred on each other at any theme's
+        # type size, and the description sits under the label in the second
+        # column. The hidden radio is placed absolutely and takes no cell.
+        # minmax(0,1fr) lets a long unbroken word wrap inside the row.
+        element :row_described, "grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1"
+
+        # The description line of a plain item, under the label: the Field
+        # family's theme hook. It keeps its strength beside a disabled
+        # radio, as a Field's hint does beside a disabled control: muted
+        # text at half strength no longer holds 4.5:1, and the line under
+        # an option nobody can choose is where a form says why.
+        element :item_description, "cn-field-description col-start-2"
 
         # The choice-card row (item variant: :card): the card IS the
         # label, wearing the Field family's cn-field-label hooks so one

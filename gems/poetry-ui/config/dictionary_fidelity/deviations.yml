@@ -1555,12 +1555,15 @@ progress:
       - w-2/5
 radio-group:
   poetry_slots:
-    reason: The choice-card parts (card/content/title/description) are poetry's.
+    reason: The choice-card parts (card/content/title/description) are poetry's, and
+      so is the description line of a plain item (item-description), a sibling of
+      the label that the radio names in aria-describedby.
     list:
     - radio-group-card
     - radio-group-card-content
     - radio-group-card-description
     - radio-group-card-title
+    - radio-group-item-description
 trace:
   slots:
     trace-description:

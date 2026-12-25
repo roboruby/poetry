@@ -19,6 +19,7 @@
 
 ### Changed
 
+- The Radio Group's "With description" example gives each option its line with the item's `description:`. It stacked two spans inside `label:` by hand, which put the description in the radio's name and forced a text size the theme owns; the line is now described by the radio and sized by the theme.
 - The Core library, MCP and Command Line pages, with their markdown mirrors, say where a component's known problems appear: the `full` contract and the rest line of `bin/poetry show`.
 - The Islands page and its markdown mirror cover poetry-island 0.2.1's module contract: `mount` returns `{ unmount, update?, ready? }` or `null`, with a section ("Ready, or not at all", `#ready`) and a scene module that declines under reduced motion or without WebGL2 and keeps the shell up until its first frame. The lifecycle says the `mount` event waits for `ready` and that a `ready` that rejects is a failure, and the install's islands pin is shown with `preload: false`, which a re-run of the installer writes in place of the line 0.2.0 wrote.
 - The command-line guide lists the doctor's `apps` check, and the MCP Apps guide says what a host shows when the assets answer without CORS headers.

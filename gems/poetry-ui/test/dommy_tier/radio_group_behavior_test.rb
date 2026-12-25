@@ -160,5 +160,66 @@ module DommyTier
       assert_equal "true",
                    harness.evaluate('document.querySelector(\'[data-value="lifetime"]\').getAttribute("aria-checked")')
     end
+
+    # Rows with a description (item description:) hold a <p> after the
+    # label. The machine finds its items wherever they sit, so nothing in
+    # it changes: a press on a radio checks, the arrows walk from radio to
+    # radio past each description, and a press on a description, which is
+    # no part of the label, chooses nothing.
+    def render_described(**)
+      html = render_inline(Poetry::Ui::RadioGroup::Component.new(name: "plan", label: "Plan", **)) do |group|
+        group.with_item(value: "monthly", label: "Monthly", description: "Billed every month.")
+        group.with_item(value: "yearly", label: "Yearly", description: "Billed once a year.")
+        group.with_item(value: "lifetime", label: "Lifetime", description: "Billed once.")
+      end.to_html
+      render_in_dommy(%(<form id="form">#{html}</form>))
+    end
+
+    def press_arrow_down(harness)
+      harness.execute(<<~JS)
+        document.activeElement.dispatchEvent(new KeyboardEvent("keydown",
+          { key: "ArrowDown", bubbles: true, cancelable: true }));
+      JS
+      harness.pump(rounds: 10)
+    end
+
+    def test_a_described_row_checks_on_its_radio_and_never_on_its_description
+      harness = render_described(value: "monthly")
+
+      assert_no_js_errors harness
+      listen(harness)
+      click_item(harness, "yearly")
+
+      assert_no_js_errors harness
+      assert_equal [["monthly", "false", "unchecked", true, false, "-1"],
+                    ["yearly", "true", "checked", false, true, "0"],
+                    ["lifetime", "false", "unchecked", true, false, "-1"]], items_state(harness)
+
+      harness.execute(<<~JS)
+        document.getElementById(
+          document.querySelector('[data-slot="radio-group-item"][data-value="lifetime"]').id + "-description"
+        ).dispatchEvent(new MouseEvent("click", { bubbles: true }));
+      JS
+      harness.pump(rounds: 10)
+
+      assert_no_js_errors harness
+      assert_equal [%w[poetry yearly monthly], %w[change yearly]], harness.evaluate("window.__events"),
+                   "a press on a description chooses nothing"
+    end
+
+    def test_the_arrows_walk_described_rows_from_radio_to_radio
+      harness = render_described(value: "monthly")
+      harness.execute(%q{document.querySelector('[data-slot="radio-group-item"][data-value="monthly"]').focus()})
+
+      walked = Array.new(3) do
+        press_arrow_down(harness)
+        harness.evaluate("document.activeElement && document.activeElement.dataset.value")
+      end
+
+      assert_no_js_errors harness
+      assert_equal %w[yearly lifetime monthly], walked, "each arrow lands on the next radio and wraps at the end"
+      assert_equal([["monthly", "true", "0"], ["yearly", "false", "-1"], ["lifetime", "false", "-1"]],
+                   items_state(harness).map { |item| item.values_at(0, 1, 5) })
+    end
   end
 end

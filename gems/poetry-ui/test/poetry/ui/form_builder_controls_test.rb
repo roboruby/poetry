@@ -58,6 +58,61 @@ module Poetry
         assert_equal [["true", nil], [nil, nil]], said
       end
 
+      # A block gives each radio what a pair cannot say, and needs no
+      # collection: here a description under each label, and one radio
+      # disabled.
+      def test_a_radio_groups_block_gives_each_radio_its_description_with_no_collection
+        doc = form(<<~ERB, model: Record.new(plan: "monthly"))
+          <%= form.radio_group(:plan) do |group| %>
+            <% group.with_item(value: "monthly", label: "Monthly", description: "Billed every month") %>
+            <% group.with_item(value: "yearly", label: "Yearly", description: "Billed once a year", disabled: true) %>
+          <% end %>
+        ERB
+        said = doc.css('[data-slot="radio-group-item"]').map do |item|
+          [item["data-value"], item["aria-checked"], item.key?("disabled"),
+           doc.at_css("[id='#{item["aria-describedby"]}']").text]
+        end
+
+        assert_equal [["monthly", "true", false, "Billed every month"],
+                      ["yearly", "false", true, "Billed once a year"]], said
+        assert_equal %w[Monthly Yearly], texts(doc, 'label[for^="record_plan-"]')
+        assert_equal(%w[record[plan] record[plan]], doc.css('input[type="radio"]').map { |input| input["name"] })
+      end
+
+      def test_a_radio_groups_block_adds_its_radios_after_the_collections
+        doc = form(<<~ERB)
+          <%= form.radio_group(:plan, [%w[monthly Monthly], %w[yearly Yearly]]) do |group| %>
+            <% group.with_item(value: "lifetime", label: "Lifetime", description: "Billed once") %>
+          <% end %>
+        ERB
+
+        assert_equal(%w[monthly yearly lifetime], doc.css('input[type="radio"]').map { |input| input["value"] })
+        assert_equal ["Billed once"], texts(doc, '[data-slot="radio-group-item-description"]')
+      end
+
+      # A collection alone renders what it always did: the bytes of the
+      # same radios given one by one, each row the dot and its label and
+      # nothing of a description.
+      def test_a_radio_group_of_pairs_alone_renders_as_the_same_radios_given_one_by_one
+        record = Record.new(plan: "yearly")
+        pairs = form("<%= form.radio_group(:plan, [%w[monthly Monthly], %w[yearly Yearly]]) %>", model: record)
+        one_by_one = form(<<~ERB.delete("\n"), model: record)
+          <%= form.radio_group(:plan) { |group| group.with_item(value: "monthly", label: "Monthly");
+           group.with_item(value: "yearly", label: "Yearly") } %>
+        ERB
+        rows = pairs.at_css('[data-slot="radio-group"]').element_children
+
+        assert_equal pairs.to_html, one_by_one.to_html
+        assert_equal([%w[button input label]] * 2, rows.map { |row| row.element_children.map(&:name) })
+        assert_empty pairs.css('[data-slot="radio-group-item-description"], [role="radio"][aria-describedby]')
+      end
+
+      def test_a_radio_group_given_no_collection_and_no_block_is_refused_as_an_empty_group
+        error = assert_raises(ActionView::Template::Error) { form("<%= form.radio_group(:plan) %>") }
+
+        assert_includes error.message, "at least one with_item"
+      end
+
       # -- slider ------------------------------------------------------------
 
       def test_a_sliders_one_label_names_the_field_and_the_thumb
