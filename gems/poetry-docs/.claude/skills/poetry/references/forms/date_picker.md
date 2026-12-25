@@ -27,6 +27,7 @@ Class: Poetry::Ui::DatePicker::Component - BEM block `poetry-ui-date_picker`.
 - WIRING root: `poetry--core--date-picker` registers; values placeholder, mode (if range?); actions picked on poetry:calendar:change
 - WIRING label: `poetry--core--date-picker` targets label
 - WIRING input: `poetry--core--date-picker` actions inputChanged on input, inputKeydown on keydown; targets input
+- WIRING trigger: `poetry--core--date-picker` actions triggerKeydown on keydown
 - RULE: name: is REQUIRED - the chosen date posts as an ISO string (the Calendar's hidden input).
 - RULE: value: preselects a date (a Date, Time, DateTime or ISO string; in range mode a Range, a pair or {start:, end:}, as Calendar's selected: takes) - the trigger shows it formatted, no JS needed.
 - RULE: min:/max: bound the selectable range; the label + placeholder are the trigger's text.
@@ -36,4 +37,5 @@ Class: Poetry::Ui::DatePicker::Component - BEM block `poetry-ui-date_picker`.
 - RULE: described_by: takes the ids of a field's error and hint: they describe the trigger (the typed field under variant: :input) and each month's grid of the calendar, the elements a screen reader lands on. form.date_picker passes them; never write aria-describedby on the picker itself, whose root has no role.
 - RULE: key:/id: forwards to the composed Popover - a keyed DatePicker renders cache-stable popover ids.
 - RULE: variant: :input renders a text field with a calendar button - typed parseable dates re-select the calendar; single mode only.
+- RULE: Alt with ArrowDown opens the calendar from the trigger (the calendar button too under variant: :input, whose typed field opens on ArrowDown alone); Enter and Space open it as on any button.
 - RULE: For an always-visible grid use Calendar directly - DatePicker is the field+popover form.

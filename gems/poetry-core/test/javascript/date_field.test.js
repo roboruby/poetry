@@ -148,6 +148,77 @@ describe("poetry--core--date-field", () => {
     })
   })
 
+  // A chord is not a step. Alt, Ctrl or Meta with a key that changes a
+  // segment belongs to the platform and to assistive technology (Alt with
+  // ArrowDown opens a picker), so the segment leaves it to the browser.
+  describe("chords (Alt, Ctrl or Meta with a key that changes the value)", () => {
+    const CHORDS = [{ altKey: true }, { ctrlKey: true }, { metaKey: true }]
+    const VALUE_KEYS = ["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End"]
+    const shown = () => segments().map((s) => s.textContent)
+
+    it("change no segment of a date field, send no change, and are left to the browser", async () => {
+      await mount({ value: "2026-06-15" })
+      const changes = []
+
+      el("native").addEventListener("change", () => changes.push(el("native").value))
+      // press answers false once a handler has prevented the key.
+      const left = VALUE_KEYS.flatMap((key) => CHORDS.map((chord) => press(segment("year"), key, chord)))
+
+      expect(left).toEqual(Array(18).fill(true))
+      expect(shown()).toEqual(["6", "15", "2026"])
+      expect(segment("year").getAttribute("aria-valuenow")).toBe("2026")
+      expect(el("native").value).toBe("2026-06-15")
+      expect(changes).toEqual([])
+    })
+
+    it("leave the bare keys stepping, and Shift is no chord", async () => {
+      await mount({ value: "2026-06-15" })
+
+      press(segment("year"), "ArrowDown", { altKey: true })
+      expect(press(segment("year"), "ArrowDown")).toBe(false)
+      expect(shown()).toEqual(["6", "15", "2025"])
+
+      press(segment("month"), "End", { ctrlKey: true })
+      press(segment("month"), "End")
+      expect(shown()).toEqual(["12", "15", "2025"])
+
+      expect(press(segment("day"), "ArrowUp", { shiftKey: true })).toBe(false)
+      expect(shown()).toEqual(["12", "16", "2025"])
+      expect(el("native").value).toBe("2025-12-16")
+    })
+
+    it("fill no empty segment", async () => {
+      await mount() // placeholder 2026-07-13
+
+      CHORDS.forEach((chord) => press(segment("month"), "ArrowUp", chord))
+
+      expect(segment("month").hasAttribute("data-placeholder")).toBe(true)
+      expect(shown()).toEqual(["mm", "dd", "yyyy"])
+      expect(el("native").value).toBe("")
+    })
+
+    it("change no segment of a time field", async () => {
+      await mount({ type: "time", value: "09:30" })
+
+      VALUE_KEYS.forEach((key) => CHORDS.forEach((chord) => press(segment("hour"), key, chord)))
+      press(segment("dayPeriod"), "ArrowDown", { altKey: true })
+
+      expect(shown()).toEqual(["9", "30", "AM"])
+      expect(el("native").value).toBe("09:30")
+    })
+
+    it("still reach a wrapper, unprevented, so a picker can open on Alt with ArrowDown", async () => {
+      await mount({ value: "2026-06-15" })
+      const heard = []
+
+      el("field").addEventListener("keydown", (event) => heard.push([event.key, event.altKey, event.defaultPrevented]))
+      press(segment("day"), "ArrowDown", { altKey: true })
+      press(segment("day"), "ArrowDown")
+
+      expect(heard).toEqual([["ArrowDown", true, false], ["ArrowDown", false, true]])
+    })
+  })
+
   describe("typing (digit accumulation)", () => {
     it("accumulating digits auto-advances when no further digit fits", async () => {
       await mount()

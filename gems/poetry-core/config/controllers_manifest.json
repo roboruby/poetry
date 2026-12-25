@@ -658,7 +658,7 @@
     }
   },
   "poetry--core--date-field": {
-    "doc": "The segmented date/time editor. The component renders a real native <input type=date|time> that IS the form value (no JS = native pickers; its ISO value format is exactly the wire contract), plus an empty group. This controller builds per-segment role=spinbutton spans from Intl.DateTimeFormat.formatToParts - so the LOCALE decides segment order and literals - and syncs segments -> native input eagerly whenever the value is complete and valid, constraining on blur (February 31st is representable mid-edit; commit clamps).\n\nHour is stored in the locale's hour cycle with a separate dayPeriod segment; the cycle itself is INFERRED by formatting (two Intl bugs make resolvedOptions() untrustworthy - helpers/incomplete_date.js).\n\nLatin-digit typing only (the NumberField documented divergence); the DISPLAY uses Intl.NumberFormat, so locales that render non-latin digits still see their own numerals.",
+    "doc": "The segmented date/time editor. The component renders a real native <input type=date|time> that IS the form value (no JS = native pickers; its ISO value format is exactly the wire contract), plus an empty group. This controller builds per-segment role=spinbutton spans from Intl.DateTimeFormat.formatToParts - so the LOCALE decides segment order and literals - and syncs segments -> native input eagerly whenever the value is complete and valid, constraining on blur (February 31st is representable mid-edit; commit clamps).\n\nHour is stored in the locale's hour cycle with a separate dayPeriod segment; the cycle itself is INFERRED by formatting (two Intl bugs make resolvedOptions() untrustworthy - helpers/incomplete_date.js).\n\nLatin-digit typing only (the NumberField documented divergence); the DISPLAY uses Intl.NumberFormat, so locales that render non-latin digits still see their own numerals.\n\nA chord is not a step: with Alt, Ctrl or Meta held, an arrow, a page key, Home or End changes no segment and is left to the browser, since the chord belongs to the platform and to assistive technology (Alt with ArrowDown opens a picker, the others move through the page). The keydown still bubbles, so a wrapper can open a calendar on it.",
     "targets": [
       "group",
       "input"
@@ -739,13 +739,15 @@
     "methods": [
       "inputChanged",
       "inputKeydown",
-      "picked"
+      "picked",
+      "triggerKeydown"
     ],
     "events": [],
     "method_docs": {
       "inputChanged": "The input's change action: a parseable date re-selects and re-months the calendar through its reactive values (the DOM is the store), and the calendar's own render refreshes the hidden ISO form value. Unparseable text changes nothing.",
       "inputKeydown": "The input's keydown action: ArrowDown opens the calendar.",
-      "picked": "The calendar-change action on the wrapper: writes the formatted date into the trigger label (and input, when present) and closes the popover so the pick feels complete. Range mode: the label joins the pair, a start-only pick shows one date, and the popover closes only once the range COMPLETES - never mid-range."
+      "picked": "The calendar-change action on the wrapper: writes the formatted date into the trigger label (and input, when present) and closes the popover so the pick feels complete. Range mode: the label joins the pair, a start-only pick shows one date, and the popover closes only once the range COMPLETES - never mid-range.",
+      "triggerKeydown": "The trigger's keydown action: Alt with ArrowDown opens the calendar, as it opens a select and a browser's own date picker. A bare arrow on the button, and any other chord, is left to the page."
     }
   },
   "poetry--core--deferred": {

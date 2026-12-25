@@ -47,6 +47,26 @@ module Poetry
           assert_equal [[true, false], [false, true]], widths
         end
 
+        # -- keys ---------------------------------------------------------------------------
+
+        # The button that opens the panel hears the keys too, beside the
+        # press the Popover gave it: Alt with ArrowDown opens the calendar
+        # from it. Under variant: :input that is the calendar button, and
+        # the typed field keeps its own keydown.
+        def test_the_button_that_opens_the_panel_hears_its_keys_in_both_variants
+          actions = lambda do |part, **given|
+            render_inline(Component.new(name: "d", **given)).at_css(part)["data-action"].split
+          end
+          press = "click->poetry--core--popover#toggle"
+          keys = "keydown->poetry--core--date-picker#triggerKeydown"
+          typed = %w[input->poetry--core--date-picker#inputChanged keydown->poetry--core--date-picker#inputKeydown]
+
+          assert_equal [press, keys], actions.call('[data-slot="popover-trigger"]')
+          assert_equal [press, keys], actions.call('[data-slot="popover-trigger"]', mode: :range)
+          assert_equal [press, keys], actions.call('[data-slot="popover-trigger"]', variant: :input)
+          assert_equal typed, actions.call('input[type="text"]', variant: :input)
+        end
+
         # -- names --------------------------------------------------------------------------
 
         def test_the_label_names_the_trigger_and_the_panel_and_the_panel_has_a_name_without_one

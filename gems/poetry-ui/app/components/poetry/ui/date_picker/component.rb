@@ -50,6 +50,8 @@ module Poetry
           "key:/id: forwards to the composed Popover - a keyed DatePicker renders cache-stable popover ids.",
           "variant: :input renders a text field with a calendar button - typed parseable dates " \
           "re-select the calendar; single mode only.",
+          "Alt with ArrowDown opens the calendar from the trigger (the calendar button too under variant: " \
+          ":input, whose typed field opens on ArrowDown alone); Enter and Space open it as on any button.",
           "For an always-visible grid use Calendar directly - DatePicker is the field+popover form."
         ].freeze
 
@@ -73,6 +75,11 @@ module Poetry
               action :input_changed, on: :input
               action :input_keydown, on: :keydown
             end
+          end
+          # The button that opens the panel, in both variants: Alt with
+          # ArrowDown opens the calendar from it.
+          on :trigger do
+            controller(:date_picker) { action :trigger_keydown, on: :keydown }
           end
         end
 
@@ -267,9 +274,18 @@ module Poetry
           stable_key || html_attributes["id"].presence
         end
 
+        # The picker's own wiring for the button that opens the panel, given
+        # to the Popover's trigger beside that trigger's options: the
+        # keydown that opens the calendar on Alt with ArrowDown.
+        # @api private
+        def trigger_keys
+          stimulus_attributes_for(:trigger)
+        end
+
         private :range?, :input_variant?, :formatted, :calendar_options, :trigger_options
         private :label_target_attributes, :input_attributes, :input_trigger_options
         private :popover_options, :popover_key
+        private :trigger_keys
       end
     end
   end

@@ -5346,6 +5346,7 @@ components:
       - inputChanged
       - inputKeydown
       - picked
+      - triggerKeydown
       events: []
     agent_rules:
     - 'name: is REQUIRED - the chosen date posts as an ISO string (the Calendar''s
@@ -5373,6 +5374,9 @@ components:
       popover ids.'
     - 'variant: :input renders a text field with a calendar button - typed parseable
       dates re-select the calendar; single mode only.'
+    - 'Alt with ArrowDown opens the calendar from the trigger (the calendar button
+      too under variant: :input, whose typed field opens on ArrowDown alone); Enter
+      and Space open it as on any button.'
     - For an always-visible grid use Calendar directly - DatePicker is the field+popover
       form.
     content: false
@@ -5406,6 +5410,12 @@ components:
         - method: inputChanged
           'on': input
         - method: inputKeydown
+          'on': keydown
+    - element: trigger
+      controllers:
+      - identifier: poetry--core--date-picker
+        actions:
+        - method: triggerKeydown
           'on': keydown
   poetry/ui/date_time_field:
     class_name: Poetry::Ui::DateTimeField::Component

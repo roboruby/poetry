@@ -181,3 +181,69 @@ describe("poetry--core--date-picker through the portal bridge", () => {
     await nextFrame()
   })
 })
+
+// Alt with ArrowDown on the trigger opens the calendar, as it opens a
+// select and a browser's own date picker. Nothing else on the button
+// does: a bare arrow, and any other chord, is left to the page.
+describe("poetry--core--date-picker trigger keys", () => {
+  const wired = `
+    <div id="picker" data-controller="poetry--core--date-picker"
+         data-action="poetry:calendar:change->poetry--core--date-picker#picked">
+      <div id="pop" data-slot="popover" data-component="popover"
+           data-controller="poetry--core--popover">
+        <button id="trigger" type="button" data-slot="popover-trigger"
+                aria-haspopup="dialog" aria-controls="content" aria-expanded="false"
+                data-action="click->poetry--core--popover#toggle keydown->poetry--core--date-picker#triggerKeydown">
+          <span id="label" data-poetry--core--date-picker-target="label">Pick a date</span>
+        </button>
+        <div id="content" data-slot="popover-content" role="dialog" tabindex="-1" data-closed hidden>
+          <button id="inside" type="button">Previous month</button>
+        </div>
+      </div>
+    </div>`
+
+  // Answers false once a handler has prevented the key.
+  const key = (name, options = {}) => el("trigger").dispatchEvent(
+    new KeyboardEvent("keydown", { key: name, bubbles: true, cancelable: true, ...options })
+  )
+
+  let application
+  let raised
+
+  beforeEach(async () => {
+    document.body.innerHTML = wired
+    application = Application.start()
+    raised = []
+    application.handleError = (error) => raised.push(error)
+    registerPoetryControllers(application)
+    await nextFrame()
+    return async () => {
+      application.stop()
+      document.body.replaceChildren()
+      await nextFrame()
+    }
+  })
+
+  it("Alt with ArrowDown opens the panel and takes the key", async () => {
+    expect(key("ArrowDown", { altKey: true })).toBe(false)
+    await nextFrame()
+
+    expect(raised).toEqual([])
+    expect(el("trigger").getAttribute("aria-expanded")).toBe("true")
+    expect(el("content").hasAttribute("data-open")).toBe(true)
+  })
+
+  it("a bare arrow, another chord and Alt with another key open nothing and are left to the page", async () => {
+    const left = [
+      key("ArrowDown"), key("ArrowDown", { ctrlKey: true }), key("ArrowDown", { metaKey: true }),
+      key("ArrowUp", { altKey: true }), key("Enter", { altKey: true })
+    ]
+
+    await nextFrame()
+
+    expect(raised).toEqual([])
+    expect(left).toEqual([true, true, true, true, true])
+    expect(el("trigger").getAttribute("aria-expanded")).toBe("false")
+    expect(el("content").hasAttribute("data-closed")).toBe(true)
+  })
+})

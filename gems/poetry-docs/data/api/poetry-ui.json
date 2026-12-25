@@ -12730,7 +12730,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/date_picker/component.rb",
-          "line": 89
+          "line": 96
         },
         {
           "name": "contiguous",
@@ -12747,7 +12747,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/date_picker/component.rb",
-          "line": 117
+          "line": 124
         },
         {
           "name": "described_by",
@@ -12764,7 +12764,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/date_picker/component.rb",
-          "line": 120
+          "line": 127
         },
         {
           "name": "fixed_weeks",
@@ -12781,7 +12781,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/date_picker/component.rb",
-          "line": 96
+          "line": 103
         },
         {
           "name": "heading_level",
@@ -12798,7 +12798,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/date_picker/component.rb",
-          "line": 93
+          "line": 100
         },
         {
           "name": "label",
@@ -12815,7 +12815,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/date_picker/component.rb",
-          "line": 83
+          "line": 90
         },
         {
           "name": "mode",
@@ -12832,7 +12832,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/date_picker/component.rb",
-          "line": 80
+          "line": 87
         },
         {
           "name": "name",
@@ -12849,7 +12849,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/date_picker/component.rb",
-          "line": 79
+          "line": 86
         },
         {
           "name": "number_of_months",
@@ -12866,7 +12866,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/date_picker/component.rb",
-          "line": 106
+          "line": 113
         },
         {
           "name": "outside_days",
@@ -12883,7 +12883,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/date_picker/component.rb",
-          "line": 103
+          "line": 110
         },
         {
           "name": "paged_navigation",
@@ -12900,7 +12900,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/date_picker/component.rb",
-          "line": 110
+          "line": 117
         },
         {
           "name": "placeholder",
@@ -12917,7 +12917,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/date_picker/component.rb",
-          "line": 82
+          "line": 89
         },
         {
           "name": "root_attributes",
@@ -12929,7 +12929,7 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/ui/date_picker/component.rb",
-          "line": 199
+          "line": 206
         },
         {
           "name": "unavailable",
@@ -12946,7 +12946,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/date_picker/component.rb",
-          "line": 113
+          "line": 120
         },
         {
           "name": "variant",
@@ -12963,7 +12963,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/date_picker/component.rb",
-          "line": 85
+          "line": 92
         },
         {
           "name": "weekday_format",
@@ -12980,7 +12980,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/date_picker/component.rb",
-          "line": 99
+          "line": 106
         }
       ],
       "constants": [

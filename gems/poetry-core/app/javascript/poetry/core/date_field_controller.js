@@ -11,6 +11,10 @@ const EVENT_PREFIX = "poetry:date-field"
 const isApplePlatform = () => /iP(hone|ad|od)/.test(navigator.userAgent) ||
   (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)
 
+// The keys that change a segment's value: a step, a page step, or a jump
+// to a limit.
+const VALUE_KEYS = new Set(["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End"])
+
 const EDITABLE = {
   date: ["year", "month", "day"],
   time: ["hour", "minute", "second", "dayPeriod"],
@@ -34,6 +38,12 @@ const EDITABLE = {
  * Latin-digit typing only (the NumberField documented divergence); the
  * DISPLAY uses Intl.NumberFormat, so locales that render non-latin digits
  * still see their own numerals.
+ *
+ * A chord is not a step: with Alt, Ctrl or Meta held, an arrow, a page
+ * key, Home or End changes no segment and is left to the browser, since
+ * the chord belongs to the platform and to assistive technology (Alt
+ * with ArrowDown opens a picker, the others move through the page). The
+ * keydown still bubbles, so a wrapper can open a calendar on it.
  */
 export default class DateFieldController extends Controller {
   // The events this controller dispatches (manifest surface;
@@ -384,6 +394,8 @@ export default class DateFieldController extends Controller {
 
   #onKeydown(event, element, type) {
     if (event.isComposing || this.inputTarget.readOnly) return
+    // A chord on a key that changes the value is the platform's, never a step.
+    if (VALUE_KEYS.has(event.key) && (event.altKey || event.ctrlKey || event.metaKey)) return
 
     switch (event.key) {
       case "ArrowUp": this.#step(event, element, type, 1); break

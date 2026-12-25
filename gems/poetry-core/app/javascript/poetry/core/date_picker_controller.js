@@ -87,6 +87,20 @@ export default class DatePickerController extends Controller {
     this.#popover()?.open()
   }
 
+  /**
+   * The trigger's keydown action: Alt with ArrowDown opens the calendar,
+   * as it opens a select and a browser's own date picker. A bare arrow on
+   * the button, and any other chord, is left to the page.
+   *
+   * @param {KeyboardEvent} event
+   */
+  triggerKeydown(event) {
+    if (event.key !== "ArrowDown" || !event.altKey) return
+
+    event.preventDefault()
+    this.#popover()?.open()
+  }
+
   #calendar() {
     const root = this.element.querySelector('[data-controller~="poetry--core--calendar"]')
 
