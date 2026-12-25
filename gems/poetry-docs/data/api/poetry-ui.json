@@ -7847,7 +7847,7 @@
       "path": "Poetry::Ui::Command::Component",
       "type": "class",
       "superclass": "Poetry::Core::Component",
-      "docstring": "A command palette: an always-visible search input over a listbox\nof actions, filtered client-side as you type. Real focus stays\npinned to the input for the whole session; the highlighted option\ncarries data-highlighted and its server-stable id in the input's\naria-activedescendant, and options never take focus themselves.\n\nThe filter is deterministic substring matching with ranked bands,\nand HIDE-ONLY: the server renders ALL items and the controller\nhides non-matches, never reordering the DOM. Activating an item\nfires a cancelable poetry:command:select event - the host (or\nCombobox, which wraps this engine) owns the consequences.\nfilter: false leaves filtering to the server (the Turbo-frame\nasync recipe).\n\n**Anatomy** (`data-slot` parts):\n\n- `command` - Root of the palette - the input row over the listbox, carrying the engine controller\n- `command-input-wrapper` - The input row - search icon + filter input above the list\n- `command-search-icon` - Decorative search glyph beside the input\n- `command-input` - The role=combobox filter input - real focus stays pinned here for the whole session; the highlight rides aria-activedescendant\n- `command-clear` - The show_clear: button after the input - hidden while the input is empty, never a tab stop (select-all and delete is the keyboard path)\n- `command-list` - The role=listbox holding empty/loading/items - the input's aria-controls target\n- `command-empty` - Zero-matches message (a disabled role=option, the one child a listbox may hold besides a group) - rendered hidden; the controller unhides it when the filter pass leaves no visible items\n- `command-loading` - Pending affordance (a disabled role=option, as the empty message is) - rendered hidden; the HOST toggles it (Turbo frame events), Command never does\n- `command-group` - role=group labelled by its heading - hidden by the controller when every member item is filtered out\n- `command-group-heading` - The group heading - styled, no ARIA role (the group points at it via aria-labelledby)\n- `command-item` - One role=option action row - highlight, filtering, and disablement ride here (never aria-selected in a bare Command)\n- `command-item-text` - The item's label span - the filter/typematch text source (shortcuts and icons excluded)\n- `command-shortcut` - Presentational keyboard hint - excluded from the filter text; Command never binds the hinted key\n- `command-separator` - Decorative divider (aria-hidden) - hidden by the controller whenever the query is non-empty\n- `command-status` - The sr-only polite result-count live region - the controller writes the debounced count from the localized templates",
+      "docstring": "A command palette: an always-visible search input over a listbox\nof actions, filtered client-side as you type. Real focus stays\npinned to the input for the whole session; the highlighted option\ncarries data-highlighted and its server-stable id in the input's\naria-activedescendant, and options never take focus themselves.\n\nThe filter is deterministic substring matching with ranked bands,\nand HIDE-ONLY: the server renders ALL items and the controller\nhides non-matches, never reordering the DOM. Activating an item\nfires a cancelable poetry:command:select event - the host (or\nCombobox, which wraps this engine) owns the consequences.\nfilter: false leaves filtering to the server (the Turbo-frame\nasync recipe).\n\nWhere the highlight goes by itself is auto_highlight: - :always\n(the first enabled item at rest, the best match after each\nkeystroke), :typing (none at rest) or :never (it moves only by an\narrow key, the pointer or value:). highlight_on_hover: false keeps\nthe pointer from moving it.\n\n**Anatomy** (`data-slot` parts):\n\n- `command` - Root of the palette - the input row over the listbox, carrying the engine controller\n- `command-input-wrapper` - The input row - search icon + filter input above the list\n- `command-search-icon` - Decorative search glyph beside the input\n- `command-input` - The role=combobox filter input - real focus stays pinned here for the whole session; the highlight rides aria-activedescendant\n- `command-clear` - The show_clear: button after the input - hidden while the input is empty, never a tab stop (select-all and delete is the keyboard path)\n- `command-list` - The role=listbox holding empty/loading/items - the input's aria-controls target\n- `command-empty` - Zero-matches message (a disabled role=option, the one child a listbox may hold besides a group) - rendered hidden; the controller unhides it when the filter pass leaves no visible items\n- `command-loading` - Pending affordance (a disabled role=option, as the empty message is) - rendered hidden; the HOST toggles it (Turbo frame events), Command never does\n- `command-group` - role=group labelled by its heading - hidden by the controller when every member item is filtered out\n- `command-group-heading` - The group heading - styled, no ARIA role (the group points at it via aria-labelledby)\n- `command-item` - One role=option action row - highlight, filtering, and disablement ride here (never aria-selected in a bare Command)\n- `command-item-text` - The item's label span - the filter/typematch text source (shortcuts and icons excluded)\n- `command-shortcut` - Presentational keyboard hint - excluded from the filter text; Command never binds the hinted key\n- `command-separator` - Decorative divider (aria-hidden) - hidden by the controller whenever the query is non-empty\n- `command-status` - The sr-only polite result-count live region - the controller writes the debounced count from the localized templates",
       "examples": [
         {
           "title": "",
@@ -7856,6 +7856,23 @@
       ],
       "file": "app/components/poetry/ui/command/component.rb",
       "methods": [
+        {
+          "name": "auto_highlight",
+          "scope": "instance",
+          "group": "Options",
+          "signature": "",
+          "docstring": "When the palette puts the highlight on an item by itself. :always: the first enabled item at rest and the best match after each keystroke. :typing: no item at rest, the best match once a query is typed, and none again when the query is emptied. :never: the highlight moves only by an arrow key or the pointer; typing keeps it on its item, and while the filter hides that item none is highlighted and Enter does nothing, until the query shows it again. value: seats the first highlight in all three, and an arrow key from no highlight starts at the first or the last item. A Turbo morph puts the highlight back where it was rendered: with no value:, :typing and :never are left with none.\n\nConstructor option `auto_highlight:`.",
+          "params": [],
+          "return": {
+            "types": [
+              "Symbol"
+            ],
+            "text": "one of: `always, typing, never`; defaults to `:always`"
+          },
+          "examples": [],
+          "file": "app/components/poetry/ui/command/component.rb",
+          "line": 357
+        },
         {
           "name": "disabled",
           "scope": "instance",
@@ -7871,7 +7888,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/command/component.rb",
-          "line": 339
+          "line": 374
         },
         {
           "name": "empty",
@@ -7888,7 +7905,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/command/component.rb",
-          "line": 285
+          "line": 301
         },
         {
           "name": "filter",
@@ -7905,7 +7922,24 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/command/component.rb",
-          "line": 333
+          "line": 351
+        },
+        {
+          "name": "highlight_on_hover",
+          "scope": "instance",
+          "group": "Options",
+          "signature": "",
+          "docstring": "The pointer moves the highlight to the item under it. false leaves the highlight to the keyboard: a click still runs the item under the pointer, and how a hovered item looks is the caller's own class on the item (Poetry adds no hover style).\n\nConstructor option `highlight_on_hover:`.",
+          "params": [],
+          "return": {
+            "types": [
+              "Boolean"
+            ],
+            "text": "defaults to `true`"
+          },
+          "examples": [],
+          "file": "app/components/poetry/ui/command/component.rb",
+          "line": 369
         },
         {
           "name": "id",
@@ -7922,7 +7956,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/command/component.rb",
-          "line": 343
+          "line": 378
         },
         {
           "name": "items",
@@ -7939,7 +7973,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/command/component.rb",
-          "line": 289
+          "line": 305
         },
         {
           "name": "list_label",
@@ -7956,7 +7990,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/command/component.rb",
-          "line": 336
+          "line": 354
         },
         {
           "name": "loading",
@@ -7973,7 +8007,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/command/component.rb",
-          "line": 286
+          "line": 302
         },
         {
           "name": "loop",
@@ -7990,7 +8024,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/command/component.rb",
-          "line": 334
+          "line": 352
         },
         {
           "name": "placeholder",
@@ -8007,7 +8041,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/command/component.rb",
-          "line": 335
+          "line": 353
         },
         {
           "name": "root_attributes",
@@ -8019,7 +8053,7 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/ui/command/component.rb",
-          "line": 544
+          "line": 583
         },
         {
           "name": "show_clear",
@@ -8036,7 +8070,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/command/component.rb",
-          "line": 340
+          "line": 375
         },
         {
           "name": "value",
@@ -8053,7 +8087,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/command/component.rb",
-          "line": 338
+          "line": 356
         },
         {
           "name": "with_empty",
@@ -8070,7 +8104,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/command/component.rb",
-          "line": 285
+          "line": 301
         },
         {
           "name": "with_group",
@@ -8087,7 +8121,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/command/component.rb",
-          "line": 289
+          "line": 305
         },
         {
           "name": "with_item",
@@ -8104,7 +8138,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/command/component.rb",
-          "line": 289
+          "line": 305
         },
         {
           "name": "with_loading",
@@ -8121,7 +8155,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/command/component.rb",
-          "line": 286
+          "line": 302
         },
         {
           "name": "with_separator",
@@ -8138,7 +8172,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/command/component.rb",
-          "line": 289
+          "line": 305
         }
       ],
       "constants": [
@@ -8146,6 +8180,11 @@
           "name": "AGENT_RULES",
           "value": "[\n  \"Use poetry_command - never hand-roll a filterable listbox with an input + a list and ad-hoc JS.\",\n  \"Command items DO things; they carry no form value. Picking a value for a form is Combobox \" \\\n",
           "docstring": "Projected into the registry, llms.txt, and the agent surface."
+        },
+        {
+          "name": "AUTO_HIGHLIGHTS",
+          "value": "%i[always typing never].freeze",
+          "docstring": "The closed vocabulary of auto_highlight:."
         },
         {
           "name": "INPUT_ARIA_KEYS",
@@ -8172,6 +8211,23 @@
       ],
       "file": "app/components/poetry/ui/command/dialog_component.rb",
       "methods": [
+        {
+          "name": "auto_highlight",
+          "scope": "instance",
+          "group": "Options",
+          "signature": "",
+          "docstring": "Passed through: when the palette puts the highlight on an item by itself - :always, :typing (none until a query is typed) or :never.\n\nConstructor option `auto_highlight:`.",
+          "params": [],
+          "return": {
+            "types": [
+              "Symbol"
+            ],
+            "text": "one of: `always, typing, never`; defaults to `:always`"
+          },
+          "examples": [],
+          "file": "app/components/poetry/ui/command/dialog_component.rb",
+          "line": 91
+        },
         {
           "name": "description",
           "scope": "instance",
@@ -8224,6 +8280,23 @@
           "line": 86
         },
         {
+          "name": "highlight_on_hover",
+          "scope": "instance",
+          "group": "Options",
+          "signature": "",
+          "docstring": "Passed through: false keeps the pointer from moving the highlight.\n\nConstructor option `highlight_on_hover:`.",
+          "params": [],
+          "return": {
+            "types": [
+              "Boolean"
+            ],
+            "text": "defaults to `true`"
+          },
+          "examples": [],
+          "file": "app/components/poetry/ui/command/dialog_component.rb",
+          "line": 94
+        },
+        {
           "name": "hotkey",
           "scope": "instance",
           "group": "Options",
@@ -8255,7 +8328,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/command/dialog_component.rb",
-          "line": 94
+          "line": 100
         },
         {
           "name": "list_label",
@@ -8318,7 +8391,7 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/ui/command/dialog_component.rb",
-          "line": 166
+          "line": 175
         },
         {
           "name": "show_clear",
@@ -8335,7 +8408,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/command/dialog_component.rb",
-          "line": 91
+          "line": 97
         },
         {
           "name": "show_close_button",

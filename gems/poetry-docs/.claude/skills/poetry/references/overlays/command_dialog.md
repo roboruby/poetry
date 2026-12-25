@@ -8,9 +8,11 @@ not suggestions. Options are keywords; content is the block.
 The command palette in a modal dialog, summonable from anywhere.
 
 Class: Poetry::Ui::Command::DialogComponent - BEM block `poetry-ui-command-dialog`.
+- `auto_highlight:` (symbol) - one of always|typing|never, default "always" - Passed through: when the palette puts the highlight on an item by itself - :always, :typing (none until a query is typed) or :never.
 - `description:` (string) - default "dynamic" - The sr-only description wired to aria-describedby (localized default).
 - `dismissible:` (boolean) - default true - Backdrop clicks close the palette; false keeps it open.
 - `filter:` (boolean) - default true - Passed through to the embedded Command: client-side filtering.
+- `highlight_on_hover:` (boolean) - default true - Passed through: false keeps the pointer from moving the highlight.
 - `hotkey:` (string) - A global shortcut ("meta+k") that toggles the palette from anywhere; an accelerator, not the only way in.
 - `id:` (string) - Passed through: the embedded palette's base DOM id.
 - `list_label:` (string) - Passed through: the listbox's accessible name.

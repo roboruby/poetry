@@ -1,0 +1,30 @@
+<%# auto_highlight: says when the palette puts the highlight on an item by
+    itself. The default, :always, highlights the first item at rest and
+    the best match after each keystroke. The first palette here passes
+    :typing: it opens with no item highlighted, typing highlights the best
+    match, an emptied query leaves none again, and an arrow key from there
+    starts at the first or the last item. The second passes :never with
+    highlight_on_hover: false: value: seats the highlight and only the
+    arrow keys move it. Typing keeps it on its item; while the filter
+    hides that item none is highlighted and Enter does nothing, and the
+    highlight is back when the query shows the item again. The pointer
+    only tints a row, through the item's own hover class, and a click
+    still runs it. poetry_command_dialog takes both options. %>
+<div class="grid w-full max-w-3xl gap-6 md:grid-cols-2">
+  <%= poetry_command(auto_highlight: :typing, placeholder: "Search actions…",
+                     "aria-label": "Quick actions",
+                     class: "rounded-lg border shadow-md") do |command| %>
+    <% command.with_item(value: "new-file") { "Create new file" } %>
+    <% command.with_item(value: "new-folder") { "Create new folder" } %>
+    <% command.with_item(value: "assign") { "Assign to…" } %>
+  <% end %>
+
+  <% tint = "hover:not-data-[highlighted]:bg-accent/50" %>
+  <%= poetry_command(auto_highlight: :never, highlight_on_hover: false, value: "settings",
+                     placeholder: "Type a command…", "aria-label": "Thread commands",
+                     class: "rounded-lg border shadow-md") do |command| %>
+    <% command.with_item(value: "search", class: tint) { "Search threads" } %>
+    <% command.with_item(value: "settings", class: tint) { "Open settings" } %>
+    <% command.with_item(value: "archive", class: tint) { "Archive thread" } %>
+  <% end %>
+</div>

@@ -3258,6 +3258,12 @@
     "path": "/components/command#dialog"
   },
   {
+    "title": "Highlight",
+    "page": "Command",
+    "section": "components",
+    "path": "/components/command#highlight"
+  },
+  {
     "title": "Initial value",
     "page": "Command",
     "section": "components",

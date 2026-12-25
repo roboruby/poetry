@@ -45,7 +45,7 @@ const GROUPS = [
   ]]
 ]
 
-const itemHtml = ([value, label, options], { disabledValues, highlightedValue }) => `
+const itemHtml = ([value, label, options], { disabledValues, highlightedValue, hover }) => `
   <div id="item-${value}" data-slot="command-item" role="option"
        data-poetry-collection-item data-value="${value}"
        ${options.keywords ? `data-keywords="${options.keywords}"` : ""}
@@ -53,15 +53,16 @@ const itemHtml = ([value, label, options], { disabledValues, highlightedValue })
        ${options.alwaysRender ? "data-always-render" : ""}
        ${disabledValues.includes(value) ? 'data-disabled aria-disabled="true"' : ""}
        ${highlightedValue === value ? "data-highlighted" : ""}
-       data-action="click->poetry--core--command#activate pointermove->poetry--core--command#pointerHighlight">
+       data-action="click->poetry--core--command#activate${hover ? " pointermove->poetry--core--command#pointerHighlight" : ""}">
     <span data-slot="command-item-text">${label}</span>
   </div>`
 
-const markup = ({ filter = true, loop = false, disabledValues = [], highlightedValue = null, extraItems = "", clear = false, query = "", disabled = false } = {}) => `
+const markup = ({ filter = true, loop = false, disabledValues = [], highlightedValue = null, extraItems = "", clear = false, query = "", disabled = false, autoHighlight = null, hover = true } = {}) => `
   <div id="root" data-slot="command" data-component="command"
        data-controller="poetry--core--command"
        data-poetry--core--command-filter-value="${filter}"
-       data-poetry--core--command-loop-value="${loop}">
+       data-poetry--core--command-loop-value="${loop}"
+       ${autoHighlight ? `data-poetry--core--command-auto-highlight-value="${autoHighlight}"` : ""}>
     <div data-slot="command-input-wrapper">
       <input id="input" data-slot="command-input" type="text" role="combobox"
              aria-expanded="true" aria-controls="list" aria-autocomplete="list"
@@ -77,7 +78,7 @@ const markup = ({ filter = true, loop = false, disabledValues = [], highlightedV
       ${GROUPS.map(([slug, heading, items]) => `
         <div id="group-${slug}" data-slot="command-group" role="group" aria-labelledby="heading-${slug}">
           <div id="heading-${slug}" data-slot="command-group-heading">${heading}</div>
-          ${items.map((item) => itemHtml(item, { disabledValues, highlightedValue })).join("")}
+          ${items.map((item) => itemHtml(item, { disabledValues, highlightedValue, hover })).join("")}
         </div>`).join(`
         <div id="separator" data-slot="command-separator" role="separator"></div>`)}
       ${extraItems}
@@ -91,6 +92,23 @@ const visibleValues = () =>
   ALL_VALUES.filter((value) => !el(`item-${value}`).closest("[hidden]"))
 const highlightedId = () => document.querySelector("[data-highlighted]")?.id ?? null
 const activedescendant = () => el("input").getAttribute("aria-activedescendant")
+// Every option wearing the mark, shown or not: there is never more than one.
+const markedIds = () => Array.from(document.querySelectorAll("[data-highlighted]")).map((item) => item.id)
+// What a person sees highlighted: the marked option, unless the filter hid it.
+const shownHighlightId = () => document.querySelector("[data-highlighted]:not([hidden])")?.id ?? null
+const heard = (name, read = (event) => event.detail.value) => {
+  const events = []
+  el("root").addEventListener(name, (event) => events.push(read(event)))
+  return events
+}
+// An action that throws is caught by Stimulus and only logged, so a test
+// of "nothing happened" also asks that nothing was raised.
+const raisedIn = (application) => {
+  const raised = []
+  application.handleError = (error) => raised.push(error)
+  return raised
+}
+const click = (element) => element.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }))
 
 async function mount(options = {}) {
   document.body.innerHTML = markup(options)
@@ -566,6 +584,541 @@ describe("poetry--core--command", () => {
       expect(el("input").value).toBe("")
 
       el("root").hidden = false
+    })
+  })
+
+  describe("the default says nothing new", () => {
+    it("reads autoHighlight as always when the root carries no such value", () => {
+      const command = application.getControllerForElementAndIdentifier(el("root"), "poetry--core--command")
+
+      expect(el("root").hasAttribute("data-poetry--core--command-auto-highlight-value")).toBe(false)
+      expect(command.autoHighlightValue).toBe("always")
+    })
+
+    it("an always written out behaves as none written", async () => {
+      application.stop()
+      application = await mount({ autoHighlight: "always" })
+
+      expect(highlightedId()).toBe("item-calendar")
+
+      type("s")
+      expect(highlightedId()).toBe("item-search-emoji")
+
+      type("   ")
+      expect(highlightedId()).toBe("item-calendar")
+    })
+
+    it("the seat at connect is silent: no highlight event for what the page already shows", async () => {
+      application.stop()
+
+      const moves = []
+      const listen = (event) => moves.push(event.detail.value)
+
+      document.addEventListener("poetry:command:highlight", listen)
+      application = await mount()
+      document.removeEventListener("poetry:command:highlight", listen)
+
+      expect(highlightedId()).toBe("item-calendar")
+      expect(moves).toEqual([])
+    })
+
+    it("reset moves the highlight back to the first option without a highlight event", () => {
+      const command = application.getControllerForElementAndIdentifier(el("root"), "poetry--core--command")
+
+      type("bil")
+      expect(highlightedId()).toBe("item-billing")
+
+      const moves = heard("poetry:command:highlight")
+
+      command.reset()
+
+      expect(highlightedId()).toBe("item-calendar")
+      expect(moves).toEqual([])
+    })
+
+    it("a refill over an empty query runs no pass, even in a focused input", async () => {
+      const filters = heard("poetry:command:filter", (event) => event.detail.query)
+
+      el("input").focus()
+      el("item-calendar").remove()
+      await nextFrame()
+
+      expect(filters).toEqual([])
+      expect(markedIds()).toEqual([])
+      expect(activedescendant()).toBeNull()
+    })
+  })
+
+  describe("autoHighlight typing (no option highlighted until a query is typed)", () => {
+    const remount = async (options = {}) => {
+      application.stop()
+      application = await mount({ autoHighlight: "typing", ...options })
+    }
+
+    it("highlights nothing at connect and names no option on the input", async () => {
+      await remount()
+
+      expect(markedIds()).toEqual([])
+      expect(activedescendant()).toBeNull()
+    })
+
+    it("keeps a server-rendered highlight (the value: option) with its twin on the input", async () => {
+      await remount({ highlightedValue: "profile" })
+
+      expect(markedIds()).toEqual(["item-profile"])
+      expect(activedescendant()).toBe("item-profile")
+    })
+
+    it("typing highlights the top score band, exactly as always does, and says so", async () => {
+      await remount()
+
+      const moves = heard("poetry:command:highlight")
+
+      type("s")
+
+      expect(highlightedId()).toBe("item-search-emoji")
+      expect(activedescendant()).toBe("item-search-emoji")
+      expect(moves).toEqual(["search-emoji"])
+    })
+
+    it("a query deleted down to text still highlights the best match", async () => {
+      await remount()
+
+      type("cale")
+      type("cal")
+
+      expect(highlightedId()).toBe("item-calendar")
+      expect(activedescendant()).toBe("item-calendar")
+    })
+
+    it("an emptied query leaves no option highlighted", async () => {
+      await remount()
+
+      type("s")
+      type("")
+
+      expect(visibleValues()).toEqual(ALL_VALUES)
+      expect(markedIds()).toEqual([])
+      expect(activedescendant()).toBeNull()
+    })
+
+    it("a query of spaces alone is no text: it leaves no option highlighted", async () => {
+      await remount()
+
+      type("s")
+      type("   ")
+
+      expect(visibleValues()).toEqual(ALL_VALUES)
+      expect(markedIds()).toEqual([])
+      expect(activedescendant()).toBeNull()
+    })
+
+    it("an emptied query clears a server-rendered highlight too: the seat is the page's until a pass", async () => {
+      await remount({ highlightedValue: "profile" })
+
+      type("b")
+      expect(highlightedId()).toBe("item-billing")
+
+      type("")
+      expect(markedIds()).toEqual([])
+    })
+
+    it("ArrowDown from no highlight lands on the first enabled option", async () => {
+      await remount({ disabledValues: ["calendar"] })
+
+      press(el("input"), "ArrowDown")
+
+      expect(highlightedId()).toBe("item-search-emoji")
+      expect(activedescendant()).toBe("item-search-emoji")
+    })
+
+    it("ArrowUp from no highlight lands on the last option", async () => {
+      await remount()
+
+      press(el("input"), "ArrowUp")
+
+      expect(highlightedId()).toBe("item-settings")
+      expect(activedescendant()).toBe("item-settings")
+    })
+
+    it("Enter with no option highlighted selects nothing and raises nothing", async () => {
+      await remount()
+
+      const selects = heard("poetry:command:select")
+      const raised = raisedIn(application)
+      const enter = press(el("input"), "Enter")
+
+      expect(selects).toEqual([])
+      expect(raised).toEqual([])
+      expect(enter.defaultPrevented).toBe(true) // still never submits a form
+    })
+
+    it("the pointer still moves the highlight", async () => {
+      await remount()
+
+      pointermove(el("item-billing"))
+
+      expect(highlightedId()).toBe("item-billing")
+      expect(activedescendant()).toBe("item-billing")
+    })
+
+    it("reset leaves no option highlighted", async () => {
+      await remount()
+
+      const command = application.getControllerForElementAndIdentifier(el("root"), "poetry--core--command")
+
+      type("cal")
+      expect(highlightedId()).toBe("item-calendar")
+
+      command.reset()
+
+      expect(el("input").value).toBe("")
+      expect(visibleValues()).toEqual(ALL_VALUES)
+      expect(markedIds()).toEqual([])
+      expect(activedescendant()).toBeNull()
+    })
+
+    it("the clear button leaves no option highlighted", async () => {
+      await remount({ clear: true })
+
+      type("cal")
+      expect(highlightedId()).toBe("item-calendar")
+
+      click(el("clear"))
+
+      expect(el("input").value).toBe("")
+      expect(markedIds()).toEqual([])
+      expect(activedescendant()).toBeNull()
+    })
+
+    it("connect over a query already typed highlights its best match", async () => {
+      await remount({ query: "bil" })
+
+      expect(highlightedId()).toBe("item-billing")
+      expect(activedescendant()).toBe("item-billing")
+    })
+
+    it("results that replace the list under a live search are highlighted at once", async () => {
+      await remount({ filter: false })
+
+      el("input").focus()
+      type("gr")
+
+      el("group-suggestions").innerHTML = `
+        <div id="item-grace" data-slot="command-item" role="option"
+             data-poetry-collection-item data-value="grace">
+          <span data-slot="command-item-text">Grace Hopper</span>
+        </div>`
+      for (const group of el("list").querySelectorAll("[data-slot=command-group]")) {
+        if (group.id !== "group-suggestions") group.remove()
+      }
+      await nextFrame()
+
+      expect(highlightedId()).toBe("item-grace")
+      expect(activedescendant()).toBe("item-grace")
+    })
+
+    it("a change inside the list over a query of spaces runs no pass: no option highlighted is the state", async () => {
+      await remount()
+
+      const filters = heard("poetry:command:filter", (event) => event.detail.query)
+
+      el("input").focus()
+      type("   ")
+      el("empty").textContent = "Nothing for that."
+      await nextFrame()
+
+      expect(filters).toEqual(["   "])
+      expect(markedIds()).toEqual([])
+    })
+  })
+
+  describe("autoHighlight never (the highlight moves only by an arrow, the pointer or the caller)", () => {
+    const remount = async (options = {}) => {
+      application.stop()
+      application = await mount({ autoHighlight: "never", ...options })
+    }
+
+    // Three ArrowDowns from no highlight: Calendar, Search Emoji, Calculator.
+    const arrowToCalculator = () => {
+      for (let step = 0; step < 3; step += 1) press(el("input"), "ArrowDown")
+    }
+
+    it("highlights nothing at connect and names no option on the input", async () => {
+      await remount()
+
+      expect(markedIds()).toEqual([])
+      expect(activedescendant()).toBeNull()
+    })
+
+    it("keeps a server-rendered highlight (the value: option) with its twin on the input", async () => {
+      await remount({ highlightedValue: "profile" })
+
+      expect(markedIds()).toEqual(["item-profile"])
+      expect(activedescendant()).toBe("item-profile")
+    })
+
+    it("typing with no option highlighted highlights none", async () => {
+      await remount()
+
+      const moves = heard("poetry:command:highlight")
+
+      type("s")
+
+      expect(visibleValues()).toEqual(["calendar", "search-emoji", "settings"])
+      expect(markedIds()).toEqual([])
+      expect(activedescendant()).toBeNull()
+      expect(moves).toEqual([])
+    })
+
+    it("a query that keeps the highlighted option leaves the highlight on it, with no highlight event", async () => {
+      await remount()
+      arrowToCalculator()
+
+      const moves = heard("poetry:command:highlight")
+
+      type("cal") // always would re-seat on Calendar, the first of the band
+
+      expect(visibleValues()).toEqual(["calendar", "calculator"])
+      expect(markedIds()).toEqual(["item-calculator"])
+      expect(activedescendant()).toBe("item-calculator")
+      expect(moves).toEqual([])
+    })
+
+    it("a query that hides the highlighted option shows none highlighted, and Enter selects nothing", async () => {
+      await remount()
+      arrowToCalculator()
+
+      const selects = heard("poetry:command:select")
+      const raised = raisedIn(application)
+
+      type("calen")
+
+      expect(visibleValues()).toEqual(["calendar"])
+      expect(shownHighlightId()).toBeNull()
+      expect(activedescendant()).toBeNull()
+
+      press(el("input"), "Enter")
+
+      expect(selects).toEqual([])
+      expect(raised).toEqual([])
+    })
+
+    it("the hidden option keeps its mark, so its highlight is back when the query lets it show again", async () => {
+      await remount()
+      arrowToCalculator()
+
+      const moves = heard("poetry:command:highlight")
+
+      type("calen")
+      expect(markedIds()).toEqual(["item-calculator"])
+      expect(el("item-calculator").hidden).toBe(true)
+
+      type("cal")
+
+      expect(shownHighlightId()).toBe("item-calculator")
+      expect(activedescendant()).toBe("item-calculator")
+      expect(moves).toEqual([])
+    })
+
+    it("an arrow while the highlighted option is hidden starts from the edge and moves the one mark", async () => {
+      await remount()
+      arrowToCalculator()
+      type("s") // hides Calculator; Calendar (keyword), Search Emoji and Settings show
+
+      press(el("input"), "ArrowDown")
+
+      expect(markedIds()).toEqual(["item-calendar"])
+      expect(activedescendant()).toBe("item-calendar")
+
+      type("") // Calculator shows again, and no longer holds the highlight
+
+      expect(markedIds()).toEqual(["item-calendar"])
+    })
+
+    it("ArrowUp while the highlighted option is hidden lands on the last shown option", async () => {
+      await remount()
+      arrowToCalculator()
+      type("s")
+
+      press(el("input"), "ArrowUp")
+
+      expect(markedIds()).toEqual(["item-settings"])
+    })
+
+    it("a highlighted option the query disables no longer answers for the input", async () => {
+      await remount({ highlightedValue: "billing" })
+
+      el("item-billing").setAttribute("data-disabled", "")
+      type("b")
+
+      expect(markedIds()).toEqual(["item-billing"])
+      expect(activedescendant()).toBeNull()
+    })
+
+    it("the pointer still moves the highlight", async () => {
+      await remount()
+
+      pointermove(el("item-billing"))
+
+      expect(markedIds()).toEqual(["item-billing"])
+      expect(activedescendant()).toBe("item-billing")
+    })
+
+    it("an emptied query keeps the highlight where it was", async () => {
+      await remount({ highlightedValue: "profile" })
+
+      type("bil")
+      expect(shownHighlightId()).toBeNull()
+
+      type("")
+
+      expect(markedIds()).toEqual(["item-profile"])
+      expect(activedescendant()).toBe("item-profile")
+    })
+
+    it("reset keeps the highlight and names it on the input again", async () => {
+      await remount({ highlightedValue: "profile" })
+
+      const command = application.getControllerForElementAndIdentifier(el("root"), "poetry--core--command")
+
+      type("bil")
+      expect(activedescendant()).toBeNull()
+
+      command.reset()
+
+      expect(el("input").value).toBe("")
+      expect(markedIds()).toEqual(["item-profile"])
+      expect(activedescendant()).toBe("item-profile")
+    })
+
+    it("connect over a query that hides the rendered highlight names no option, and keeps the mark", async () => {
+      await remount({ highlightedValue: "profile", query: "bil" })
+
+      expect(visibleValues()).toEqual(["billing"])
+      expect(markedIds()).toEqual(["item-profile"])
+      expect(activedescendant()).toBeNull()
+    })
+
+    it("connect over a query that shows the rendered highlight names it", async () => {
+      await remount({ highlightedValue: "profile", query: "pro" })
+
+      expect(markedIds()).toEqual(["item-profile"])
+      expect(activedescendant()).toBe("item-profile")
+    })
+
+    it("a rendered highlight on an option rendered hidden is kept, and the input names no option", async () => {
+      application.stop()
+      document.body.innerHTML = markup({ autoHighlight: "never", highlightedValue: "profile" })
+      el("item-profile").hidden = true
+      el("input").setAttribute("aria-activedescendant", "item-profile")
+      application = Application.start()
+      registerPoetryControllers(application)
+      await nextFrame()
+
+      expect(markedIds()).toEqual(["item-profile"])
+      expect(activedescendant()).toBeNull()
+    })
+
+    it("a list with no input connects with nothing raised and keeps its rendered highlight", async () => {
+      application.stop()
+      document.body.innerHTML = markup({ autoHighlight: "never", highlightedValue: "profile" })
+      el("item-profile").hidden = true
+      el("input").remove()
+
+      const raised = []
+
+      application = new Application()
+      application.handleError = (error) => raised.push(error)
+      application.start()
+      registerPoetryControllers(application)
+      await nextFrame()
+
+      expect(raised).toEqual([])
+      expect(markedIds()).toEqual(["item-profile"])
+    })
+
+    it("a change inside the list under a live search runs no second pass", async () => {
+      await remount()
+
+      const filters = heard("poetry:command:filter", (event) => event.detail.query)
+      const raised = raisedIn(application)
+
+      el("input").focus()
+      type("cal")
+      // What a listener of the filter event does: write into the list.
+      el("empty").textContent = "Nothing for cal."
+      el("group-suggestions").insertAdjacentHTML("beforeend", `
+        <div id="item-late" data-slot="command-item" role="option"
+             data-poetry-collection-item data-value="late">
+          <span data-slot="command-item-text">Calibrate</span>
+        </div>`)
+      await nextFrame()
+
+      expect(filters).toEqual(["cal"])
+      expect(markedIds()).toEqual([])
+      expect(raised).toEqual([])
+    })
+
+    it("a refill that sweeps the highlighted option away drops the input's dangling name for it", async () => {
+      await remount({ highlightedValue: "profile", filter: false })
+
+      const filters = heard("poetry:command:filter", (event) => event.detail.query)
+
+      el("input").focus()
+      type("pro")
+      expect(activedescendant()).toBe("item-profile")
+
+      el("item-profile").remove()
+      await nextFrame()
+
+      expect(activedescendant()).toBeNull()
+      expect(markedIds()).toEqual([])
+      expect(filters).toEqual(["pro"])
+    })
+  })
+
+  describe("an item without the pointermove action (highlight_on_hover: false)", () => {
+    it("the pointer leaves the highlight where it is, and nothing is raised", async () => {
+      application.stop()
+      application = await mount({ hover: false })
+
+      const moves = heard("poetry:command:highlight")
+      const raised = raisedIn(application)
+
+      pointermove(el("item-billing"))
+
+      expect(markedIds()).toEqual(["item-calendar"])
+      expect(activedescendant()).toBe("item-calendar")
+      expect(moves).toEqual([])
+      expect(raised).toEqual([])
+    })
+
+    it("a click still selects the option pressed and leaves the highlight where it is", async () => {
+      application.stop()
+      application = await mount({ hover: false })
+
+      const selects = heard("poetry:command:select")
+
+      pointermove(el("item-billing"))
+      click(el("item-billing"))
+
+      expect(selects).toEqual(["billing"])
+      expect(markedIds()).toEqual(["item-calendar"])
+    })
+
+    it("with autoHighlight never a click selects from a palette that highlights nothing", async () => {
+      application.stop()
+      application = await mount({ hover: false, autoHighlight: "never" })
+
+      const selects = heard("poetry:command:select")
+
+      pointermove(el("item-billing"))
+      click(el("item-billing"))
+
+      expect(selects).toEqual(["billing"])
+      expect(markedIds()).toEqual([])
+      expect(activedescendant()).toBeNull()
     })
   })
 

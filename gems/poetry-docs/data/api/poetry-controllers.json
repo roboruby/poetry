@@ -5603,7 +5603,7 @@
       "path": "poetry--core--command",
       "type": "controller",
       "superclass": null,
-      "docstring": "The Command palette engine - the suite's\nfirst ACTIVEDESCENDANT component (the APG editable-combobox pattern, the\ndeliberate delta vs the menus/Select family's roving focus): real DOM\nfocus stays pinned to the input for the whole session; the highlighted\noption carries data-highlighted + its server-stable id in the input's\naria-activedescendant (the twin-write, activedescendant-flavored).\nOptions never get tabindex; roving-focus is NOT attached; aria-selected\nis NEVER written here (reserved for committed values - Combobox's\ntwin-write; a bare palette has no committed value).\n\nTHE FILTER is the deterministic helpers/filter_rank spec (prefix 4 >\nword-boundary 3 > substring 2 > keyword 1 > hidden 0, diacritic-folded)\nand it is HIDE-ONLY: score-0 items get hidden + data-hidden, matches get\nboth removed, and children are NEVER reordered - DOM order is the\nranking authority within a band; the score's only job is seating the\nauto-highlight. filter:false is the server-driven mode: steps 1-2\n(hiding) are skipped entirely and only\nhighlight/activation/announcement run over whatever the server rendered\n- the Turbo-frame async seam Combobox's recipe plugs into.\n\nACTIVATION IS AN EVENT, NOT AN ACTION: Enter/click dispatches cancelable\npoetry:command:select and this controller does nothing further - no\nnavigation, no close, no value write. The listener (host data-action,\nCombobox's commit pipeline) owns the consequences - the engine-purity\nCombobox's composition depends on (no popper/commit/native-select code\nlives here, fenced by the conformance greps).\n\nThe DOM is the store, filtering included: query in the input, visibility\nas hidden + data-hidden, highlight as data-highlighted +\naria-activedescendant, group visibility derived - a Turbo Stream can\nappend items mid-session and the next keystroke ranks them; a refill\nthat sweeps the highlighted item away during a live search re-seats it\nat once (the server-side search answering after the keystroke).\nEach part matches both families' vocabularies: Command's own names and the\ncombobox's (two names for the same parts; the engine rides both).\n\n**Values**:\n- `filter` (Boolean, default: true): false = SERVER-DRIVEN mode: never hide - the host re-renders the list (Turbo frame) and Command only runs highlight/activation/announcement over what is rendered.\n- `loop` (Boolean, default: false): Arrow-key wrap over visible enabled items.\n- `debounce` (Number, default: 0): Filter-pass debounce in ms (0 = synchronous - client filtering is cheap string work; the status announcement is debounced separately).\n\n**Events**: `poetry:command:filter`, `poetry:command:highlight`, `poetry:command:select`",
+      "docstring": "The Command palette engine - the suite's\nfirst ACTIVEDESCENDANT component (the APG editable-combobox pattern, the\ndeliberate delta vs the menus/Select family's roving focus): real DOM\nfocus stays pinned to the input for the whole session; the highlighted\noption carries data-highlighted + its server-stable id in the input's\naria-activedescendant (the twin-write, activedescendant-flavored).\nOptions never get tabindex; roving-focus is NOT attached; aria-selected\nis NEVER written here (reserved for committed values - Combobox's\ntwin-write; a bare palette has no committed value).\n\nTHE FILTER is the deterministic helpers/filter_rank spec (prefix 4 >\nword-boundary 3 > substring 2 > keyword 1 > hidden 0, diacritic-folded)\nand it is HIDE-ONLY: score-0 items get hidden + data-hidden, matches get\nboth removed, and children are NEVER reordered - DOM order is the\nranking authority within a band; the score's only job is seating the\nauto-highlight. filter:false is the server-driven mode: steps 1-2\n(hiding) are skipped entirely and only\nhighlight/activation/announcement run over whatever the server rendered\n- the Turbo-frame async seam Combobox's recipe plugs into.\n\nWHEN THE HIGHLIGHT MOVES BY ITSELF is the autoHighlight value. \"always\"\nseats the first enabled option at rest and the best match after every\npass. \"typing\" seats nothing at rest and the best match while the query\nholds text. \"never\" seats nothing: a pass leaves the mark on its option,\nhidden or not, and only keeps the input's aria-activedescendant true to\nwhat shows. A server-rendered data-highlighted option is the caller's\nword and is kept at connect in all three; the arrows, Enter and the\npointer already answer for \"no option highlighted\". The value is read\nat the moment of seating and has no change callback.\n\nACTIVATION IS AN EVENT, NOT AN ACTION: Enter/click dispatches cancelable\npoetry:command:select and this controller does nothing further - no\nnavigation, no close, no value write. The listener (host data-action,\nCombobox's commit pipeline) owns the consequences - the engine-purity\nCombobox's composition depends on (no popper/commit/native-select code\nlives here, fenced by the conformance greps).\n\nThe DOM is the store, filtering included: query in the input, visibility\nas hidden + data-hidden, highlight as data-highlighted +\naria-activedescendant, group visibility derived - a Turbo Stream can\nappend items mid-session and the next keystroke ranks them; a refill\nthat sweeps the highlighted item away during a live search re-seats it\nat once (the server-side search answering after the keystroke).\nEach part matches both families' vocabularies: Command's own names and the\ncombobox's (two names for the same parts; the engine rides both).\n\n**Values**:\n- `filter` (Boolean, default: true): false = SERVER-DRIVEN mode: never hide - the host re-renders the list (Turbo frame) and Command only runs highlight/activation/announcement over what is rendered.\n- `loop` (Boolean, default: false): Arrow-key wrap over visible enabled items.\n- `debounce` (Number, default: 0): Filter-pass debounce in ms (0 = synchronous - client filtering is cheap string work; the status announcement is debounced separately).\n- `autoHighlight` (String, default: \"always\"): When the highlight moves by itself: \"always\" (the first enabled option at rest, the best match after each pass), \"typing\" (none at rest, the best match while the query holds text) or \"never\" (a pass leaves the highlight on its option).\n\n**Events**: `poetry:command:filter`, `poetry:command:highlight`, `poetry:command:select`",
       "examples": [],
       "file": "app/javascript/poetry/core/command_controller.js",
       "methods": [
@@ -5617,7 +5617,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/command_controller.js",
-          "line": 86
+          "line": 101
         },
         {
           "name": "disconnect",
@@ -5629,7 +5629,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/command_controller.js",
-          "line": 123
+          "line": 139
         },
         {
           "name": "filterInput",
@@ -5641,7 +5641,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/command_controller.js",
-          "line": 185
+          "line": 205
         },
         {
           "name": "keydown",
@@ -5661,7 +5661,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/command_controller.js",
-          "line": 215
+          "line": 235
         },
         {
           "name": "activate",
@@ -5681,7 +5681,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/command_controller.js",
-          "line": 271
+          "line": 291
         },
         {
           "name": "pointerHighlight",
@@ -5701,7 +5701,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/command_controller.js",
-          "line": 289
+          "line": 309
         },
         {
           "name": "highlightItem",
@@ -5735,7 +5735,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/command_controller.js",
-          "line": 308
+          "line": 328
         },
         {
           "name": "reset",
@@ -5747,7 +5747,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/command_controller.js",
-          "line": 318
+          "line": 338
         },
         {
           "name": "holdFocus",
@@ -5767,7 +5767,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/command_controller.js",
-          "line": 336
+          "line": 356
         },
         {
           "name": "clear",
@@ -5787,7 +5787,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/command_controller.js",
-          "line": 349
+          "line": 369
         }
       ],
       "constants": []

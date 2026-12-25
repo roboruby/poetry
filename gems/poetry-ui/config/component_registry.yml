@@ -2614,6 +2614,7 @@ components:
     - identifier: poetry--core--command
       targets: []
       values:
+      - autoHighlight
       - debounce
       - filter
       - loop
@@ -3000,6 +3001,23 @@ components:
     bem_block: poetry-ui-command
     styles: []
     options:
+    - name: auto_highlight
+      type: symbol
+      variants:
+      - always
+      - typing
+      - never
+      default: always
+      description: 'When the palette puts the highlight on an item by itself. :always:
+        the first enabled item at rest and the best match after each keystroke. :typing:
+        no item at rest, the best match once a query is typed, and none again when
+        the query is emptied. :never: the highlight moves only by an arrow key or
+        the pointer; typing keeps it on its item, and while the filter hides that
+        item none is highlighted and Enter does nothing, until the query shows it
+        again. value: seats the first highlight in all three, and an arrow key from
+        no highlight starts at the first or the last item. A Turbo morph puts the
+        highlight back where it was rendered: with no value:, :typing and :never are
+        left with none.'
     - name: disabled
       type: boolean
       default: false
@@ -3008,6 +3026,13 @@ components:
       type: boolean
       default: true
       description: Client-side filtering; false leaves the list server-driven.
+    - name: highlight_on_hover
+      type: boolean
+      default: true
+      description: 'The pointer moves the highlight to the item under it. false leaves
+        the highlight to the keyboard: a click still runs the item under the pointer,
+        and how a hovered item looks is the caller''s own class on the item (Poetry
+        adds no hover style).'
     - name: id
       type: string
       description: The base DOM id; the input, list, and item ids derive from it.
@@ -3077,6 +3102,7 @@ components:
     - identifier: poetry--core--command
       targets: []
       values:
+      - autoHighlight
       - debounce
       - filter
       - loop
@@ -3110,6 +3136,11 @@ components:
       5,000 items and hope.'
     - 'Icon-rich labels: set filter_value:/keywords: rather than stuffing hidden text
       into items.'
+    - 'The highlight is the palette''s to place by default. auto_highlight: :typing
+      leaves no item highlighted until a query is typed; :never leaves it to the arrow
+      keys, the pointer and value:. highlight_on_hover: false keeps the pointer from
+      moving it - never cancel pointermove or strip data-highlighted by hand to get
+      either.'
     content: false
     requires_any:
     - hint: the input's accessible name
@@ -3164,8 +3195,10 @@ components:
         condition: always - the item's unique value (its server-stable id follows
           registration order)
       - attr: data-highlighted
-        condition: the item holds the highlight (bare; the controller twin-writes
-          it with the input's aria-activedescendant)
+        condition: 'the item holds the highlight (bare; the controller twin-writes
+          it with the input''s aria-activedescendant). Under auto_highlight: :never
+          an item the filter hides keeps it, and the input names no item until that
+          one shows again'
       - attr: data-disabled
         condition: 'disabled: is set (aria-disabled rides along)'
       - attr: data-keywords
@@ -3203,6 +3236,8 @@ components:
         values:
         - name: filter
         - name: loop
+        - name: auto_highlight
+          conditional: if quiet_highlight?
     - element: input
       controllers:
       - identifier: poetry--core--command
@@ -3227,12 +3262,22 @@ components:
           'on': click
         - method: pointerHighlight
           'on': pointermove
+          conditional: if highlight_on_hover
   poetry/ui/command/dialog:
     class_name: Poetry::Ui::Command::DialogComponent
     identifier: poetry--ui--command--dialog
     bem_block: poetry-ui-command-dialog
     styles: []
     options:
+    - name: auto_highlight
+      type: symbol
+      variants:
+      - always
+      - typing
+      - never
+      default: always
+      description: 'Passed through: when the palette puts the highlight on an item
+        by itself - :always, :typing (none until a query is typed) or :never.'
     - name: description
       type: string
       default: dynamic
@@ -3245,6 +3290,10 @@ components:
       type: boolean
       default: true
       description: 'Passed through to the embedded Command: client-side filtering.'
+    - name: highlight_on_hover
+      type: boolean
+      default: true
+      description: 'Passed through: false keeps the pointer from moving the highlight.'
     - name: hotkey
       type: string
       description: A global shortcut ("meta+k") that toggles the palette from anywhere;

@@ -6,7 +6,8 @@ module Poetry
       # The Command preview matrix: the ported command-demo composition
       # (inline, groups + shortcuts + keywords), the ⌘K dialog variant,
       # the zero-match empty state, disabled items, the filter:false
-      # server mode, an initial value: highlight, and RTL.
+      # server mode, an initial value: highlight, a palette that highlights
+      # nothing until a query is typed, and RTL.
       class Preview < Poetry::Core::Preview::Base
         # The command-demo port: grouped commands with shortcuts; Calendar
         # carries keywords ("schedule" finds it), Calculator is disabled.
@@ -84,6 +85,20 @@ module Poetry
             command.with_item(value: "profile") { "Profile" }
             command.with_item(value: "billing") { "Billing" }
             command.with_item(value: "notifications") { "Notifications" }
+          end
+        end
+
+        # auto_highlight: :typing - no item is highlighted until a query
+        # is typed: the palette opens with every row plain, typing
+        # highlights the best match, emptying the query leaves none again,
+        # and an arrow key from there starts at the first or the last item.
+        def quiet_highlight
+          render_component(auto_highlight: :typing, "aria-label": "Quick actions",
+                           placeholder: "Search actions…",
+                           class: "rounded-lg border shadow-md") do |command|
+            command.with_item(value: "new-file") { "Create new file" }
+            command.with_item(value: "new-folder") { "Create new folder" }
+            command.with_item(value: "assign") { "Assign to…" }
           end
         end
 

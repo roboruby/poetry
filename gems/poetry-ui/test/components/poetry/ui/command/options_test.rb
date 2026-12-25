@@ -150,6 +150,22 @@ module Poetry
           assert preview.at_css('[data-slot="command-clear"]')
         end
 
+        # The quiet_highlight preview shows its three actions, tells the
+        # controller to wait for typing and highlights none of them.
+        def test_the_quiet_highlight_preview_shows_its_actions_with_none_highlighted
+          preview = render_preview(:quiet_highlight, from: Preview)
+          root = preview.at_css('[data-slot="command"]')
+          input = preview.at_css('[data-slot="command-input"]')
+
+          assert_equal([["new-file", "Create new file"], ["new-folder", "Create new folder"], ["assign", "Assign to…"]],
+                       preview.css('[data-slot="command-item"]').map { |item| [item["data-value"], item.text.strip] })
+          assert_equal "typing", root["data-poetry--core--command-auto-highlight-value"]
+          assert_empty preview.css("[data-highlighted]")
+          assert_equal ["Quick actions", "Search actions…", false],
+                       [input["aria-label"], input["placeholder"], input.key?("aria-activedescendant")]
+          assert_equal %w[rounded-lg border shadow-md], root["class"].split.last(3)
+        end
+
         def test_the_status_region_starts_empty
           status = command.at_css('[data-slot="command-status"]')
 

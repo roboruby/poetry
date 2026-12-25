@@ -10,18 +10,20 @@ module Poetry
       # The server-side item registry: every rendered item (DOM order)
       # lands here so option ids are server-stable ("#{id}-item-<n>" - the
       # aria-activedescendant contract) and the initial highlight (the
-      # value: option, else the first enabled item) is decided in render
-      # order before the input derives its activedescendant. Duplicate or
-      # blank values raise at render.
+      # value: option, else the first enabled item where the palette seats
+      # one at rest) is decided in render order before the input derives
+      # its activedescendant. Duplicate or blank values raise at render.
       #
       # @api private
       class ItemSet
         # The id of the highlighted item and the number registered.
         attr_reader :highlighted_id, :count
 
-        # An empty item set under a base id, highlighting the given value.
-        def initialize(base_id:, highlight_value: nil)
+        # An empty item set under a base id, highlighting the given value,
+        # or with none given the first enabled item when seat_first says so.
+        def initialize(base_id:, seat_first:, highlight_value: nil)
           @base_id = base_id
+          @seat_first = seat_first
           @highlight_value = highlight_value.presence
           @seen = Set.new
           @count = 0
@@ -47,11 +49,12 @@ module Poetry
         private
 
         # value: given -> only that item (unless disabled; the controller's
-        # connect-seat falls back client-side); no value -> first enabled.
+        # connect-seat falls back client-side); no value -> first enabled,
+        # or none in a palette that seats no highlight at rest.
         def highlight?(value, disabled)
           return false if @highlighted_id || disabled
 
-          @highlight_value ? value == @highlight_value : true
+          @highlight_value ? value == @highlight_value : @seat_first
         end
       end
 
@@ -245,6 +248,12 @@ module Poetry
       # filter: false leaves filtering to the server (the Turbo-frame
       # async recipe).
       #
+      # Where the highlight goes by itself is auto_highlight: - :always
+      # (the first enabled item at rest, the best match after each
+      # keystroke), :typing (none at rest) or :never (it moves only by an
+      # arrow key, the pointer or value:). highlight_on_hover: false keeps
+      # the pointer from moving it.
+      #
       # @example
       #   render Poetry::Ui::Command::Component.new("aria-label": "Command menu") do |command|
       #     command.with_item(value: "new-file") { "New file" }
@@ -267,8 +276,15 @@ module Poetry
           "The poetry:command:select event is the ONLY activation surface - act in a listener (or item " \
           "data-action); don't patch the controller to navigate.",
           "Long/async data: filter: false + a Turbo frame (the recipe) - don't render 5,000 items and hope.",
-          "Icon-rich labels: set filter_value:/keywords: rather than stuffing hidden text into items."
+          "Icon-rich labels: set filter_value:/keywords: rather than stuffing hidden text into items.",
+          "The highlight is the palette's to place by default. auto_highlight: :typing leaves no item " \
+          "highlighted until a query is typed; :never leaves it to the arrow keys, the pointer and value:. " \
+          "highlight_on_hover: false keeps the pointer from moving it - never cancel pointermove or strip " \
+          "data-highlighted by hand to get either."
         ].freeze
+
+        # The closed vocabulary of auto_highlight:.
+        AUTO_HIGHLIGHTS = %i[always typing never].freeze
 
         # The input-bound ARIA surface: aria-label/labelledby/describedby
         # passed to the component land on the INPUT - the combobox is the
@@ -304,6 +320,7 @@ module Poetry
               register
               value :filter
               value :loop
+              value :auto_highlight, if: :quiet_highlight?
             end
           end
           on :input do
@@ -321,11 +338,12 @@ module Poetry
             end
           end
           # Every item (root-level and grouped) wears this - the anatomy
-          # classes receive it as item_wiring at construction.
+          # classes receive it as item_wiring at construction. The pointer's
+          # action is left off under highlight_on_hover: false.
           on :item do
             controller :command do
               action :activate, on: :click
-              action :pointer_highlight, on: :pointermove
+              action :pointer_highlight, on: :pointermove, if: :highlight_on_hover
             end
           end
         end
@@ -336,11 +354,30 @@ module Poetry
         option :list_label, :string, default: -> { I18n.t("poetry.command.list_label") },
                                      doc: "The listbox's accessible name."
         option :value, :string, doc: "Seats the initial highlight on the item with this value."
+        option :auto_highlight, :symbol, default: :always,
+                                         doc: "When the palette puts the highlight on an item by itself. :always: " \
+                                              "the first enabled item at rest and the best match after each " \
+                                              "keystroke. :typing: no item at rest, the best match once a query " \
+                                              "is typed, and none again when the query is emptied. :never: the " \
+                                              "highlight moves only by an arrow key or the pointer; typing keeps " \
+                                              "it on its item, and while the filter hides that item none is " \
+                                              "highlighted and Enter does nothing, until the query shows it " \
+                                              "again. value: seats the first highlight in all three, and an " \
+                                              "arrow key from no highlight starts at the first or the last item. " \
+                                              "A Turbo morph puts the highlight back where it was rendered: " \
+                                              "with no value:, :typing and :never are left with none."
+        option :highlight_on_hover, :boolean, default: true,
+                                              doc: "The pointer moves the highlight to the item under it. false " \
+                                                   "leaves the highlight to the keyboard: a click still runs the " \
+                                                   "item under the pointer, and how a hovered item looks is the " \
+                                                   "caller's own class on the item (Poetry adds no hover style)."
         option :disabled, :boolean, default: false, doc: "Disables the filter input."
         option :show_clear, :boolean, default: false,
                                       doc: "Adds a clear button to the input row: it shows once text is typed, " \
                                            "empties the input and puts focus back in it."
         option :id, :string, doc: "The base DOM id; the input, list, and item ids derive from it."
+
+        validates :auto_highlight, inclusion: { in: AUTO_HIGHLIGHTS }
 
         part "command", "Root of the palette - the input row over the listbox, carrying the " \
                         "engine controller"
@@ -375,7 +412,9 @@ module Poetry
                "data-value" => "always - the item's unique value (its server-stable id follows " \
                                "registration order)",
                "data-highlighted" => "the item holds the highlight (bare; the controller " \
-                                     "twin-writes it with the input's aria-activedescendant)",
+                                     "twin-writes it with the input's aria-activedescendant). Under " \
+                                     "auto_highlight: :never an item the filter hides keeps it, and the " \
+                                     "input names no item until that one shows again",
                "data-disabled" => "disabled: is set (aria-disabled rides along)",
                "data-keywords" => "keywords: given - extra filter terms beyond the label",
                "data-always-render" => "always_render: is set - the item survives every filter pass",
@@ -448,7 +487,7 @@ module Poetry
         # The shared item registry for this render.
         # @api private
         def item_set
-          @item_set ||= ItemSet.new(base_id: base_id, highlight_value: value)
+          @item_set ||= ItemSet.new(base_id: base_id, highlight_value: value, seat_first: !quiet_highlight?)
         end
 
         # THE combobox: aria-expanded is STATICALLY true - the listbox is
@@ -546,6 +585,13 @@ module Poetry
         end
 
         private
+
+        # Whether the palette seats no highlight at rest (auto_highlight:
+        # :typing or :never): the server then highlights only the value:
+        # item, and the controller is told the mode.
+        def quiet_highlight?
+          auto_highlight != :always
+        end
 
         # Whether the command has an accessible name: an id or an input aria label.
         def named?

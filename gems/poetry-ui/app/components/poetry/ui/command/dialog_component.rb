@@ -88,10 +88,18 @@ module Poetry
         option :placeholder, :string, doc: "Passed through: the filter input's placeholder text."
         option :list_label, :string, doc: "Passed through: the listbox's accessible name."
         option :value, :string, doc: "Passed through: seats the initial highlight on this item value."
+        option :auto_highlight, :symbol, default: :always,
+                                         doc: "Passed through: when the palette puts the highlight on an item by " \
+                                              "itself - :always, :typing (none until a query is typed) or :never."
+        option :highlight_on_hover, :boolean, default: true,
+                                              doc: "Passed through: false keeps the pointer from moving the " \
+                                                   "highlight."
         option :show_clear, :boolean, default: false,
                                       doc: "Passed through: a clear button in the input row, shown once text " \
                                            "is typed."
         option :id, :string, doc: "Passed through: the embedded palette's base DOM id."
+
+        validates :auto_highlight, inclusion: { in: Component::AUTO_HIGHLIGHTS }
 
         part "command-dialog", "Root wrapper around the trigger and the <dialog> - the " \
                                "palette's own chrome; the embedded Command inside carries its " \
@@ -126,6 +134,7 @@ module Poetry
           @command ||= begin
             options = {
               filter: filter, loop: loop, value: value, show_clear: show_clear,
+              auto_highlight: auto_highlight, highlight_on_hover: highlight_on_hover,
               "aria-label" => I18n.t("poetry.command.input_label")
             }
             options[:placeholder] = placeholder if placeholder.present?

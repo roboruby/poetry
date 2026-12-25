@@ -1,6 +1,6 @@
 import { Controller } from "@hotwired/stimulus"
 import { collectionItems } from "@poetry/controllers/helpers/collection"
-import { scoreItem } from "@poetry/controllers/helpers/filter_rank"
+import { normalize, scoreItem } from "@poetry/controllers/helpers/filter_rank"
 
 const INPUT_SELECTOR = '[data-slot="command-input"], [data-slot="combobox-input"], [data-slot="combobox-chip-input"]'
 const LIST_SELECTOR = '[data-slot="command-list"], [data-slot="combobox-list"]'
@@ -40,6 +40,16 @@ const STATUS_DEBOUNCE = 100
  * highlight/activation/announcement run over whatever the server rendered
  * - the Turbo-frame async seam Combobox's recipe plugs into.
  *
+ * WHEN THE HIGHLIGHT MOVES BY ITSELF is the autoHighlight value. "always"
+ * seats the first enabled option at rest and the best match after every
+ * pass. "typing" seats nothing at rest and the best match while the query
+ * holds text. "never" seats nothing: a pass leaves the mark on its option,
+ * hidden or not, and only keeps the input's aria-activedescendant true to
+ * what shows. A server-rendered data-highlighted option is the caller's
+ * word and is kept at connect in all three; the arrows, Enter and the
+ * pointer already answer for "no option highlighted". The value is read
+ * at the moment of seating and has no change callback.
+ *
  * ACTIVATION IS AN EVENT, NOT AN ACTION: Enter/click dispatches cancelable
  * poetry:command:select and this controller does nothing further - no
  * navigation, no close, no value write. The listener (host data-action,
@@ -70,7 +80,12 @@ export default class CommandController extends Controller {
     loop: { type: Boolean, default: false },
     // Filter-pass debounce in ms (0 = synchronous - client filtering is
     // cheap string work; the status announcement is debounced separately).
-    debounce: { type: Number, default: 0 }
+    debounce: { type: Number, default: 0 },
+    // When the highlight moves by itself: "always" (the first enabled
+    // option at rest, the best match after each pass), "typing" (none at
+    // rest, the best match while the query holds text) or "never" (a pass
+    // leaves the highlight on its option).
+    autoHighlight: { type: String, default: "always" }
   }
 
   #passTimer = null
@@ -87,7 +102,8 @@ export default class CommandController extends Controller {
     // Reconcile-on-connect (Turbo morph/stream safe): a non-empty input
     // re-derives visibility + highlight silently (no events for state the
     // server already declared); an empty input just seats the highlight
-    // (a server-rendered data-highlighted item wins, else first enabled).
+    // (a server-rendered data-highlighted item wins, else first enabled,
+    // or none where autoHighlight seats nothing at rest).
     if ((this.#input()?.value ?? "") !== "") {
       this.#pass({ silent: true })
     } else {
@@ -140,7 +156,10 @@ export default class CommandController extends Controller {
   // The list's children changed. A highlight that survived needs nothing;
   // one swept away by the refill is re-seated by a pass while a search is
   // live in a focused input over an open list (upstream's discard rules),
-  // and otherwise its dangling activedescendant is dropped.
+  // and otherwise its dangling activedescendant is dropped. Where a pass
+  // would seat nothing for this query (autoHighlight "never", or "typing"
+  // over an empty one) no highlighted option is the ordinary state, not a
+  // sweep: no pass runs, or every change inside the list would run one.
   #onListMutated = () => {
     if (this.#highlighted()) return
 
@@ -149,7 +168,8 @@ export default class CommandController extends Controller {
 
     if (!input || !list) return
 
-    const live = (input.value ?? "") !== "" && document.activeElement === input && !list.closest("[hidden]")
+    const query = input.value ?? ""
+    const live = query !== "" && this.#seats(query) && document.activeElement === input && !list.closest("[hidden]")
 
     if (live) this.#pass()
     else input.removeAttribute("aria-activedescendant")
@@ -381,7 +401,8 @@ export default class CommandController extends Controller {
   //    the query is non-empty. Skipped in filter:false.
   // 3. re-seat the highlight: highest score among visible ∩ enabled,
   //    first-in-DOM tiebreak; zero visible clears both twin-writes and
-  //    unhides the empty part.
+  //    unhides the empty part. The autoHighlight value decides whether
+  //    the best match is seated at all (#reseat).
   // 4. dispatch poetry:command:filter {query, visible}; debounce the
   //    status live-region count.
   #pass({ silent = false } = {}) {
@@ -451,8 +472,7 @@ export default class CommandController extends Controller {
       }
     }
 
-    if (best) this.#highlight(best, { silent })
-    else this.#clearHighlight()
+    this.#reseat(best, query, silent)
 
     if (silent) return
 
@@ -461,8 +481,9 @@ export default class CommandController extends Controller {
   }
 
   // Initial seat (empty query): a server-rendered data-highlighted item
-  // wins (the value: option), else the first visible enabled item; the
-  // activedescendant twin is written either way.
+  // wins (the value: option), else the first visible enabled item where
+  // autoHighlight seats one at rest; the activedescendant twin is written
+  // either way.
   #seat({ silent = false } = {}) {
     const seeded = this.#highlighted()
 
@@ -471,10 +492,68 @@ export default class CommandController extends Controller {
       return
     }
 
-    const first = this.#navigableItems()[0]
+    this.#reseat(this.#navigableItems()[0] ?? null, "", silent)
+  }
 
-    if (first) this.#highlight(first, { silent })
+  /**
+   * Whether a pass over this query may put the highlight on an option by
+   * itself: under "typing" only while the query holds text (spaces alone
+   * are no text, as for the scorer), under "never" not at all, and
+   * otherwise always.
+   *
+   * @param {string} query - the input's text as typed
+   * @returns {boolean}
+   */
+  #seats(query) {
+    const mode = this.autoHighlightValue
+
+    if (mode === "never") return false
+    if (mode === "typing") return normalize(query) !== ""
+
+    return true
+  }
+
+  /**
+   * Where the highlight rests after a pass or the initial seat. Where the
+   * autoHighlight value seats one for this query it is the candidate, and
+   * no candidate clears both twin-writes. Under "typing" an empty query
+   * clears them too. Under "never" nothing is moved or cleared: the mark
+   * stays where an arrow, the pointer or the caller put it, a pass that
+   * keeps or clears dispatches no highlight event, and only the input is
+   * kept true to what shows.
+   *
+   * @param {Element|null} best - the option a pass would seat
+   * @param {string} query - the input's text as typed
+   * @param {boolean} silent - seat without a highlight event
+   */
+  #reseat(best, query, silent) {
+    if (this.autoHighlightValue === "never") {
+      this.#followMark()
+      return
+    }
+
+    if (best && this.#seats(query)) this.#highlight(best, { silent })
     else this.#clearHighlight()
+  }
+
+  /**
+   * Makes the input name the highlighted option only while that option
+   * is shown and enabled. An option the filter hid keeps its
+   * data-highlighted, so its highlight is back the moment the query lets
+   * it show again; until then the input names no option, and Enter and
+   * the arrows find none highlighted.
+   */
+  #followMark() {
+    const input = this.#input()
+    const marked = this.#highlighted()
+
+    if (!input) return
+
+    if (marked && !this.#isHidden(marked) && !this.#isDisabled(marked)) {
+      input.setAttribute("aria-activedescendant", marked.id)
+    } else {
+      input.removeAttribute("aria-activedescendant")
+    }
   }
 
   // --- highlight (the twin-write: data-highlighted + activedescendant) ---

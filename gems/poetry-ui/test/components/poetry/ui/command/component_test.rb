@@ -287,6 +287,92 @@ module Poetry
           assert_nil fragment.css('[data-slot="command-input"]').first["aria-activedescendant"]
         end
 
+        # -- where the highlight goes by itself (auto_highlight:, highlight_on_hover:) ---------
+
+        HIGHLIGHT_MODE = "data-poetry--core--command-auto-highlight-value"
+        ITEM_ACTIONS = %w[click->poetry--core--command#activate
+                          pointermove->poetry--core--command#pointerHighlight].freeze
+
+        # A caller who says nothing of the highlight gets the markup the
+        # palette always rendered: the same bytes as one told the defaults,
+        # with no word about a mode on the root, both actions on every item
+        # and the first enabled item highlighted.
+        def test_a_command_told_nothing_of_the_highlight_renders_as_one_told_the_defaults
+          untold, told = [{}, { auto_highlight: :always, highlight_on_hover: true }].map do |options|
+            render_command(id: "palette", **options)
+          end
+          grouped = /poetry-command-group-\h+-heading/
+
+          assert_equal untold.gsub(grouped, "heading"), told.gsub(grouped, "heading")
+        end
+
+        def test_a_command_told_nothing_of_the_highlight_carries_no_mark_of_a_mode
+          fragment = doc(render_command(id: "palette"))
+          root = fragment.at_css('[data-slot="command"]')
+
+          assert_equal %w[data-controller data-poetry--core--command-filter-value
+                          data-poetry--core--command-loop-value],
+                       root.keys.grep(/\Adata-(controller|poetry)/)
+          assert_equal([ITEM_ACTIONS] * 4,
+                       fragment.css('[data-slot="command-item"]').map { |item| item["data-action"].split })
+          assert_equal(%w[calendar], fragment.css("[data-highlighted]").map { |item| item["data-value"] })
+          assert_equal "palette-item-0", fragment.at_css('[data-slot="command-input"]')["aria-activedescendant"]
+        end
+
+        def test_typing_and_never_tell_the_controller_the_mode_and_seat_no_highlight_at_rest
+          typing, never = %i[typing never].map { |mode| doc(render_command(auto_highlight: mode)) }
+
+          assert_equal(%w[typing never],
+                       [typing, never].map { |fragment| fragment.at_css('[data-slot="command"]')[HIGHLIGHT_MODE] })
+          [typing, never].each do |fragment|
+            assert_empty fragment.css("[data-highlighted]")
+            refute fragment.at_css('[data-slot="command-input"]').key?("aria-activedescendant")
+            assert_equal([ITEM_ACTIONS] * 4,
+                         fragment.css('[data-slot="command-item"]').map { |item| item["data-action"].split })
+          end
+        end
+
+        # value: is the caller's word: it seats the highlight in every mode.
+        def test_typing_and_never_still_seat_the_item_value_names
+          %i[typing never].each do |mode|
+            fragment = doc(render_command(auto_highlight: mode, value: "emoji", id: "palette"))
+
+            assert_equal(%w[emoji], fragment.css("[data-highlighted]").map { |item| item["data-value"] }, mode)
+            assert_equal "palette-item-1", fragment.at_css('[data-slot="command-input"]')["aria-activedescendant"], mode
+          end
+        end
+
+        def test_typing_and_never_seat_nothing_for_a_value_that_names_a_disabled_item_or_none
+          %w[calculator nope].each do |value|
+            fragment = doc(render_command(auto_highlight: :never, value: value))
+
+            assert_empty fragment.css("[data-highlighted]"), value
+            refute fragment.at_css('[data-slot="command-input"]').key?("aria-activedescendant"), value
+          end
+        end
+
+        def test_an_auto_highlight_off_the_list_is_refused
+          error = assert_raises(ArgumentError) { Component.new("aria-label": "Palette", auto_highlight: :sometimes) }
+
+          assert_includes error.message, "auto_highlight: :sometimes is not one of :always, :typing, :never"
+        end
+
+        # highlight_on_hover: false is markup alone: the pointer's action
+        # is left off every item, at the root and inside a group, and the
+        # click that runs an item stays.
+        def test_highlight_on_hover_false_leaves_the_pointer_action_off_every_item_and_keeps_the_click
+          html = render_command(highlight_on_hover: false) do |command|
+            command.with_item(value: "a") { "A" }
+            command.with_group(heading: "More") { |group| group.with_item(value: "b") { "B" } }
+          end
+          fragment = doc(html)
+
+          assert_equal([%w[click->poetry--core--command#activate]] * 2,
+                       fragment.css('[data-slot="command-item"]').map { |item| item["data-action"].split })
+          refute fragment.at_css('[data-slot="command"]').key?(HIGHLIGHT_MODE), "the pointer is not a mode"
+          assert_equal(%w[a], fragment.css("[data-highlighted]").map { |item| item["data-value"] })
+        end
+
         def test_duplicate_item_values_raise
           error = assert_raises(ArgumentError) do
             render_command do |command|
@@ -413,6 +499,28 @@ module Poetry
           assert_equal "Type a command", given.at_css('[data-slot="command-input"]')["placeholder"]
           assert_equal "Actions", given.at_css('[role="listbox"]')["aria-label"]
           assert_equal "palette", given.at_css('[data-slot="command"]')["id"]
+        end
+
+        # The dialog hands both highlight options to its palette; given
+        # neither, the palette inside renders as it always did.
+        def test_dialog_variant_passes_the_highlight_options_to_the_palette
+          plain = doc(render_dialog)
+          quiet = doc(render_dialog(auto_highlight: :typing, highlight_on_hover: false))
+          never = doc(render_dialog(auto_highlight: :never))
+          actions = ->(fragment) { fragment.css('[data-slot="command-item"]').map { |item| item["data-action"].split } }
+          mode = ->(fragment) { fragment.at_css('[data-slot="command"]')[HIGHLIGHT_MODE] }
+
+          assert_equal [nil, "typing", "never"], [plain, quiet, never].map(&mode)
+          assert_equal [[ITEM_ACTIONS] * 2, [%w[click->poetry--core--command#activate]] * 2, [ITEM_ACTIONS] * 2],
+                       [plain, quiet, never].map(&actions)
+          assert_equal([%w[calendar], [], []],
+                       [plain, quiet, never].map { |fragment| fragment.css("[data-highlighted]").pluck("data-value") })
+        end
+
+        def test_dialog_variant_refuses_an_auto_highlight_off_the_list
+          error = assert_raises(ArgumentError) { DialogComponent.new(auto_highlight: :sometimes) }
+
+          assert_includes error.message, "auto_highlight: :sometimes is not one of :always, :typing, :never"
         end
 
         # The sr-only title and description carry the palette's own ids, so
