@@ -110,6 +110,120 @@ module DommyTier
       refute july, "July 4 is in-month after navigating forward"
     end
 
+    # Several months on the real markup. A day both months show is a button
+    # in each, so every read here says which one it means: the day in its
+    # own month (not data-outside), and which month's grid holds a button.
+    SEVERAL_MONTHS_READERS = <<~JS
+      const grids = () => [...document.querySelectorAll('[role="grid"]')];
+      const own = (iso) => document.querySelector('[data-slot="calendar-day"][data-date="' + iso + '"]:not([data-outside])');
+      const copies = (iso) => [...document.querySelectorAll('[data-slot="calendar-day"][data-date="' + iso + '"]')];
+      const monthOf = (button) => grids().indexOf(button.closest('[role="grid"]'));
+      const stops = () => [...document.querySelectorAll('[data-slot="calendar-day"][tabindex="0"]')]
+        .map((day) => [day.dataset.date, monthOf(day), day.hasAttribute("data-outside")]);
+      const captions = () => [...document.querySelectorAll('[data-slot="calendar-caption"]')].map((caption) => caption.textContent);
+    JS
+
+    def render_two_months(**)
+      render_in_dommy(Poetry::Ui::Calendar::Component.new(
+                        month: "2026-06-01", today: "2026-06-15", number_of_months: 2, **
+                      ))
+    end
+
+    def test_two_months_take_a_pick_in_the_second_and_mark_the_day_wherever_it_shows
+      harness = render_two_months(name: "due_on")
+
+      harness.execute(<<~JS)
+        #{SEVERAL_MONTHS_READERS}
+        own("2026-07-01").dispatchEvent(new MouseEvent("click", { bubbles: true }));
+      JS
+      harness.pump(rounds: 5)
+
+      assert_no_js_errors harness
+      read = harness.evaluate(<<~JS)
+        (() => {
+          #{SEVERAL_MONTHS_READERS}
+          return [
+            document.querySelector('input[name="due_on"]').value,
+            copies("2026-07-01").map((day) => [monthOf(day), day.hasAttribute("data-selected"),
+                                               day.closest('[role="gridcell"]').getAttribute("aria-selected")]),
+            document.querySelectorAll("[data-selected]").length,
+            stops()
+          ];
+        })()
+      JS
+
+      assert_equal ["2026-07-01", [[0, true, "true"], [1, true, "true"]], 2, [["2026-07-01", 1, false]]], read
+    end
+
+    def test_an_arrow_key_crosses_from_one_month_to_the_next_with_no_turn
+      harness = render_two_months
+
+      harness.execute(<<~JS)
+        #{SEVERAL_MONTHS_READERS}
+        own("2026-06-30").focus();
+        document.activeElement.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true }));
+      JS
+      harness.pump(rounds: 5)
+
+      assert_no_js_errors harness
+      across = harness.evaluate(<<~JS)
+        (() => {
+          #{SEVERAL_MONTHS_READERS}
+          const day = document.activeElement;
+          return [day.dataset.date, monthOf(day), day.hasAttribute("data-outside"), stops(), captions()];
+        })()
+      JS
+
+      assert_equal ["2026-07-01", 1, false, [["2026-07-01", 1, false]], ["June 2026", "July 2026"]], across,
+                   "July 1 also fills June's last week: focus and the tab stop go to July's own button"
+
+      harness.execute(<<~JS)
+        #{SEVERAL_MONTHS_READERS}
+        own("2026-07-31").focus();
+        document.activeElement.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true }));
+      JS
+      harness.pump(rounds: 5)
+
+      assert_no_js_errors harness
+      past = harness.evaluate(<<~JS)
+        (() => {
+          #{SEVERAL_MONTHS_READERS}
+          const day = document.activeElement;
+          return [day.dataset.date, monthOf(day), captions(), grids().map((grid) => grid.getAttribute("aria-label"))];
+        })()
+      JS
+
+      assert_equal ["2026-08-01", 1, ["July 2026", "August 2026"], ["July 2026", "August 2026"]], past,
+                   "a key past the last month turns one month, and the new month arrives last"
+    end
+
+    def test_the_arrows_turn_two_months_by_one_or_by_both_and_stop_at_the_last_months_edge
+      harness = render_two_months(max: "2026-08-10")
+      paged = render_two_months(paged_navigation: true, max: "2026-09-10")
+      turn = lambda do |page|
+        page.execute(<<~JS)
+          document.querySelector('[data-slot="calendar-nav"] button[aria-label="Next month"]')
+            .dispatchEvent(new MouseEvent("click", { bubbles: true }));
+        JS
+        page.pump(rounds: 5)
+        page.evaluate(<<~JS)
+          (() => {
+            #{SEVERAL_MONTHS_READERS}
+            const arrows = [...document.querySelectorAll('[data-slot="calendar-nav"] button')];
+            return [captions(), arrows.map((arrow) => arrow.getAttribute("aria-disabled")),
+                    grids().map((grid) => grid.querySelector('[data-slot="calendar-day"]').dataset.date)];
+          })()
+        JS
+      end
+
+      assert_equal [["July 2026", "August 2026"], [nil, "true"], %w[2026-06-28 2026-07-26]], turn.call(harness)
+      assert_equal [["July 2026", "August 2026"], [nil, "true"], %w[2026-06-28 2026-07-26]], turn.call(harness),
+                   "max falls in August, the last month shown: the turn is refused"
+      assert_equal [["August 2026", "September 2026"], [nil, "true"], %w[2026-07-26 2026-08-30]], turn.call(paged)
+      assert_no_js_errors harness
+      assert_no_js_errors paged
+    end
+
     # What assistive technology reads after a month change, on the real
     # markup and in an engine with no Intl: the days a turn re-dates are
     # renamed with their weekday, the grid takes the new month's name, the

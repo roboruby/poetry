@@ -1,0 +1,7 @@
+<%# number_of_months: 2 puts two months in the panel, and paged_navigation:
+    true turns them together, so a stay that starts in one month and ends
+    in the next is two clicks. On a phone the months stack and the panel
+    scrolls inside the window. %>
+<%= poetry_date_picker(name: "stay", mode: :range, label: "Stay dates",
+                       placeholder: "Pick a date range", number_of_months: 2, paged_navigation: true,
+                       value: %w[2026-06-24 2026-07-08], month: "2026-06-01", today: "2026-06-15") %>

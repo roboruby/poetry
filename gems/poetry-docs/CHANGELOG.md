@@ -6,6 +6,7 @@
 
 - The Tree's page shows a sidebar's shape: groups of link rows with each chevron after its label (`toggle_position: :end`) and the current page marked. The Accessibility guide says the toggle is read where it is written.
 - The Tree's page shows groups under headings in one tree (`with_group(heading:)`), with an item beside them, and the Accessibility guide says how a tree's groups are named and crossed.
+- The Calendar's page shows two months side by side with a range that runs from one into the next and arrows that turn both, and says that `month:` is the first month shown. The Date Picker's page shows a range picker whose panel holds two months.
 - The Link's page shows a link switched off beside a live one: `disabled: true`, with what it renders and what a click, Tab and a screen reader make of it.
 - The Command's page shows where the highlight goes: a palette that highlights nothing until a query is typed, beside one whose highlight only the arrow keys move, where typing keeps it on its item and the pointer tints a row without taking it.
 - The File Input's page shows a dropzone that keeps refused files listed (`rejections: :chips`), and the Uploads guide says what becomes of a refused file either way.

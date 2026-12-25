@@ -314,6 +314,8 @@ calendar:
     - calendar-dropdown
     - calendar-dropdown-value
     - calendar-grid
+    - calendar-month
+    - calendar-months
     - calendar-nav
     - calendar-selection
     - calendar-week

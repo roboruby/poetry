@@ -1,7 +1,12 @@
-<%= element_tag(:div, **root_attributes) do %>
-  <div data-slot="calendar-nav" class="<%= css(:nav) %>">
+<%# each_month opens on the root's own line and its body keeps the single
+    calendar's indentation, the arrows' conditions included: one month
+    renders the markup it always has, byte for byte. %>
+<%= element_tag(:div, **root_attributes) do %><%= each_month do |month| %>
+  <div data-slot="calendar-nav" class="<%= nav_class(month) %>">
+    <% if previous_arrow?(month) %>
     <%= render Poetry::Ui::Button::Component.new(**previous_options) do |button| %>
       <% button.with_leading { render Poetry::Ui::Icon::Component.new(name: :"chevron-left") } %>
+    <% end %>
     <% end %>
     <% if dropdown_caption? %>
       <%# No caption target here: the controller reflects navigation into
@@ -10,8 +15,8 @@
           is what you SEE (aria-hidden - the select carries the value);
           the real select sits invisibly on top. %>
       <div data-slot="calendar-caption" class="<%= css(:caption_dropdowns) %>">
-        <% { "month" => [month_options, @month.month, t("poetry.calendar.month"), month_names_list[@month.month - 1]],
-             "year" => [year_options, @month.year, t("poetry.calendar.year"), @month.year.to_s] }.each do |unit, (options, current, label, text)| %>
+        <% { "month" => [month_options, month.month, t("poetry.calendar.month"), month_names_list[month.month - 1]],
+             "year" => [year_options, month.year, t("poetry.calendar.year"), month.year.to_s] }.each do |unit, (options, current, label, text)| %>
           <span data-slot="calendar-dropdown" data-calendar-unit="<%= unit %>" class="<%= css(:dropdown_root) %>"
                 <%= tag.attributes(stimulus_attributes_for(:dropdown)) %>>
             <span data-slot="calendar-caption-label" aria-hidden="true" class="<%= css(:dropdown_label) %>">
@@ -27,13 +32,15 @@
         <% end %>
       </div>
     <% else %>
-      <%= element_tag(caption_tag, caption, caption_attributes) %>
+      <%= element_tag(caption_tag, caption(month), caption_attributes) %>
     <% end %>
+    <% if next_arrow?(month) %>
     <%= render Poetry::Ui::Button::Component.new(**next_options) do |button| %>
       <% button.with_leading { render Poetry::Ui::Icon::Component.new(name: :"chevron-right") } %>
     <% end %>
+    <% end %>
   </div>
-  <%= element_tag(:div, grid_attributes) do %>
+  <%= element_tag(:div, grid_attributes(month)) do %>
     <div role="row" data-slot="calendar-weekdays" class="<%= css(:weekdays) %>">
       <% if week_numbers %>
         <div role="columnheader" data-slot="calendar-week-number" class="<%= css(:weekday) %>"><span class="sr-only">Week</span></div>
@@ -42,14 +49,14 @@
         <div role="columnheader" data-slot="calendar-weekday" class="<%= css(:weekday) %>" aria-label="<%= day_name %>"><%= label %></div>
       <% end %>
     </div>
-    <% cells.each_slice(7).with_index do |week, row| %>
-      <%= element_tag(:div, week_attributes(row)) do %>
+    <% cells(month).each_slice(7).with_index do |week, row| %>
+      <%= element_tag(:div, week_attributes(row, month)) do %>
         <% if week_numbers %>
           <div role="rowheader" data-slot="calendar-week-number" class="<%= css(:weekday) %>"><%= iso_week(week) %></div>
         <% end %>
         <% week.each do |date| %>
           <%= element_tag(:div, cell_attributes(date)) do %>
-            <%= element_tag(:button, day_attributes(date)) do %>
+            <%= element_tag(:button, day_attributes(date, month)) do %>
               <span data-slot="calendar-day-label"><%= date.day %></span>
             <% end %>
           <% end %>
@@ -57,6 +64,7 @@
       <% end %>
     <% end %>
   <% end %>
+<% end %>
   <% if range? %>
     <div id="<%= selection_id %>" data-slot="calendar-selection" class="sr-only"
          <%= tag.attributes(stimulus_attributes_for(:selection)) %>><%= range_description %></div>

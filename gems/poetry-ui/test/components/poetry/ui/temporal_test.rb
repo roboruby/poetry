@@ -175,6 +175,59 @@ module Poetry
         assert_match(/unknown caption_layout/, error.message)
       end
 
+      # -- Calendar with several months -----------------------------------------
+
+      def test_several_months_sit_in_one_wrapper_each_a_header_over_its_grid
+        html = render_calendar(number_of_months: 3, heading_level: :h3)
+        root = html.at_css('[data-slot="calendar"]')
+        wrapper = root.element_children.first
+        months = wrapper.element_children
+
+        assert_equal ["calendar-months", Calendar::Style.css(:months)], [wrapper["data-slot"], wrapper["class"]]
+        assert_equal([["calendar-month", Calendar::Style.css(:month)]] * 3,
+                     months.map { |month| [month["data-slot"], month["class"]] })
+        assert_equal([%w[calendar-nav calendar-grid]] * 3,
+                     months.map { |month| month.element_children.map { |part| part["data-slot"] } })
+        assert_equal(%w[data-slot class], (wrapper.keys + months.flat_map(&:keys)).uniq,
+                     "the two parts carry a slot and classes, nothing a restyle could take for a state")
+        assert_equal([%w[h3 caption]] * 3,
+                     html.css('[data-slot="calendar-caption"]').map do |caption|
+                       [caption.name, caption["data-poetry--core--calendar-target"]]
+                     end)
+        assert_equal([%w[grid keydown]] * 3,
+                     html.css('[role="grid"]').map do |grid|
+                       [grid["data-poetry--core--calendar-target"], grid["data-action"][/\A(\w+)->/, 1]]
+                     end)
+        assert_equal 3 * 42, html.css('[data-poetry--core--calendar-target="day"]').size
+      end
+
+      # The previous arrow sits in the first month's header and the next in
+      # the last one's. A header that lacks an arrow keeps its room, so each
+      # caption stays centred over its own grid.
+      def test_the_arrows_sit_in_the_first_and_the_last_months_headers
+        headers = render_calendar(number_of_months: 3).css('[data-slot="calendar-nav"]')
+        room = lambda do |header|
+          [header["class"].split.any? { |token| token.start_with?("ps-") },
+           header["class"].split.any? { |token| token.start_with?("pe-") }]
+        end
+
+        assert_equal([["Previous month"], [], ["Next month"]],
+                     headers.map { |header| header.css("button").map { |arrow| arrow["aria-label"] } })
+        assert_equal([[false, true], [true, true], [true, false]], headers.map { |header| room.call(header) })
+        assert_equal([true, true, true], headers.map do |header|
+          (Calendar::Style.css(:nav).split - header["class"].split).empty?
+        end)
+        assert_equal Calendar::Style.css(:nav, class: Calendar::Style.css(:nav_without_next)), headers.first["class"]
+        assert_equal Calendar::Style.css(:nav, class: Calendar::Style.css(:nav_without_previous)), headers.last["class"]
+
+        two = render_calendar(number_of_months: 2).css('[data-slot="calendar-nav"]')
+
+        assert_equal([["Previous month"], ["Next month"]],
+                     two.map { |header| header.css("button").map { |arrow| arrow["aria-label"] } })
+        assert_equal(%w[previousButton nextButton],
+                     two.map { |header| header.at_css("button")["data-poetry--core--calendar-target"] })
+      end
+
       def test_the_calendar_localizes_weekdays_caption_and_dropdown
         I18n.backend.store_translations(:xx, date: {
                                                abbr_day_names: %w[Dom Seg Ter Qua Qui Sex Sab],

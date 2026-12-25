@@ -1,0 +1,9 @@
+<%# number_of_months: 2 shows two months, each with its own caption and
+    grid: month: is the first, the previous arrow sits over it and the next
+    arrow over the last. A range runs from one month into the next, and
+    paged_navigation: true turns both months at once. On a narrow screen
+    the months stack; from the md breakpoint they sit in a row. %>
+<%= poetry_calendar(mode: :range, number_of_months: 2, paged_navigation: true,
+                    month: "2026-06-01", today: "2026-06-15",
+                    selected: Date.new(2026, 6, 24)..Date.new(2026, 7, 8),
+                    class: "rounded-md border") %>

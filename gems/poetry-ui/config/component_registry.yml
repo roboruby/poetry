@@ -1313,6 +1313,13 @@ components:
       type: string
       description: 'Makes the calendar a form control: the pick posts as an ISO string
         in a hidden input; range mode posts name[start] + name[end].'
+    - name: number_of_months
+      type: integer
+      default: 1
+      description: 'How many months show, month: the first of them and the following
+        ones after it: stacked on a narrow screen, in a row from the md breakpoint.
+        The previous arrow sits in the first month''s header and the next arrow in
+        the last one''s. Not with caption_layout: :dropdown.'
     - name: outside_days
       type: symbol
       variants:
@@ -1322,6 +1329,11 @@ components:
       description: 'The neighbouring months'' days that fill the first and last weeks:
         :selectable keeps them live buttons, :disabled draws them disabled (out of
         the tab order, not selectable, announced unavailable).'
+    - name: paged_navigation
+      type: boolean
+      default: false
+      description: 'With several months, an arrow turns by the months shown (two at
+        a time under number_of_months: 2); false turns one month.'
     - name: week_numbers
       type: boolean
       default: false
@@ -1344,7 +1356,11 @@ components:
     helper: poetry_calendar
     description: A month grid for selecting single dates or ranges.
     elements:
+    - months
+    - month
     - nav
+    - nav_without_previous
+    - nav_without_next
     - nav_button
     - caption
     - caption_dropdowns
@@ -1357,7 +1373,7 @@ components:
     - week
     - day_cell
     - day
-    capsule: '09741944533c'
+    capsule: 1477177e7a78
     controllers:
     - identifier: poetry--core--calendar
       targets:
@@ -1380,6 +1396,7 @@ components:
       - month
       - monthNames
       - outsideDays
+      - pagedNavigation
       - rangeDescription
       - rangeEnd
       - rangeStart
@@ -1423,13 +1440,28 @@ components:
     - 'Range mode describes the chosen range to assistive technology (poetry.calendar.selected_range,
       on the grid''s aria-describedby); give a calendar in a loop a key: so its description''s
       id stays stable.'
+    - 'number_of_months: 2 shows several months, month: the first of them: each has
+      its own caption and its own grid, stacked on a narrow screen and in a row from
+      the md breakpoint, with the previous arrow in the first month''s header and
+      the next arrow in the last one''s. A day both months show is drawn in both,
+      one day in the whole calendar takes Tab, and the arrow keys cross from month
+      to month. paged_navigation: true turns the arrows by the months shown, not by
+      one. Not with caption_layout: :dropdown.'
     content: false
     parts:
     - name: calendar
       description: Root wrapper - the calendar controller (navigation, selection,
         roving arrow keys) rides here
+    - name: calendar-months
+      description: 'Several months only (number_of_months: above 1): the wrapper that
+        lays the months out, stacked below the md breakpoint and in a row from it'
+    - name: calendar-month
+      description: 'Several months only: one month, its own calendar-nav over its
+        own calendar-grid'
     - name: calendar-nav
-      description: The header row - previous/next month Buttons around the caption
+      description: The header row - previous/next month Buttons around the caption;
+        with several months each month has one, the previous Button in the first only
+        and the next Button in the last only
     - name: calendar-caption
       description: 'The month label (''July 2026''), a div or the heading heading_level:
         names - the controller rewrites it on navigation from the localized month
@@ -1455,9 +1487,9 @@ components:
       description: The label's text span - the controller rewrites it on navigation
         (month name or year)
     - name: calendar-grid
-      description: 'The role=grid, named by the month shown - the weekday header row
-        plus six week rows (42 cells, always full weeks); with fixed_weeks: false
-        the rows the month does not need are hidden'
+      description: 'The role=grid, named by the month shown (each month''s own, with
+        several) - the weekday header row plus six week rows (42 cells, always full
+        weeks); with fixed_weeks: false the rows the month does not need are hidden'
     - name: calendar-weekdays
       description: The role=row of weekday column headers
     - name: calendar-weekday
@@ -1519,6 +1551,8 @@ components:
           conditional: unless fixed_weeks
         - name: outside_days
           conditional: if outside_days_disabled?
+        - name: paged_navigation
+          conditional: if paged_navigation
         - name: month_names
         - name: day_names
         - name: day_label_format
@@ -5190,6 +5224,12 @@ components:
       type: string
       required: true
       description: The form field name - required; the chosen date posts as ISO.
+    - name: number_of_months
+      type: integer
+      default: 1
+      description: 'Forwarded to the wrapped Calendar: how many months the panel shows,
+        month: the first of them. With several, the panel scrolls when the window
+        is too short for it.'
     - name: outside_days
       type: symbol
       variants:
@@ -5198,6 +5238,11 @@ components:
       default: selectable
       description: 'Forwarded to the wrapped Calendar: :selectable keeps the neighbouring
         months'' days live, :disabled draws them disabled.'
+    - name: paged_navigation
+      type: boolean
+      default: false
+      description: 'Forwarded to the wrapped Calendar: with several months, an arrow
+        turns by the months shown rather than by one.'
     - name: placeholder
       type: string
       default: Pick a date
@@ -5225,7 +5270,8 @@ components:
     - trigger_range
     - trigger_chrome
     - trigger_placeholder
-    capsule: 705cd77aef89
+    - panel_several_months
+    capsule: bcae87436418
     controllers:
     - identifier: poetry--core--date-picker
       targets:
@@ -5251,6 +5297,9 @@ components:
     - 'today:, heading_level:, fixed_weeks:, weekday_format: and outside_days: forward
       to the Calendar as they are (today: pins the marked day; without it the browser''s
       local date is marked).'
+    - 'number_of_months: 2 shows several months in the panel and paged_navigation:
+      true turns them together, as on Calendar; the panel then scrolls when the window
+      is too short for it.'
     - 'key:/id: forwards to the composed Popover - a keyed DatePicker renders cache-stable
       popover ids.'
     - 'variant: :input renders a text field with a calendar button - typed parseable

@@ -46,6 +46,23 @@ module Poetry
                            heading_level: :h2, class: "rounded-md border")
         end
 
+        # number_of_months: 2 - June and July 2026, each with its own caption
+        # and grid, the previous arrow over June and the next over July. The
+        # chosen June 30 is also the first day July's grid shows.
+        def two_months
+          render_component(number_of_months: 2, month: "2026-06-01", selected: "2026-06-30",
+                           today: "2026-06-15", class: "rounded-md border")
+        end
+
+        # A range from one month into the next, and paged_navigation: the
+        # arrows turn both months at once.
+        def two_months_range
+          render_component(mode: :range, number_of_months: 2, paged_navigation: true,
+                           month: "2026-06-01", today: "2026-06-15",
+                           selected: Date.new(2026, 6, 24)..Date.new(2026, 7, 8),
+                           class: "rounded-md border")
+        end
+
         # name: makes the calendar a form participant - the hidden input
         # the controller keeps in sync submits the ISO date.
         def form_participant

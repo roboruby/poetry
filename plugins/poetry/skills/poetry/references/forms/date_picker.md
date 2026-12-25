@@ -14,7 +14,9 @@ Class: Poetry::Ui::DatePicker::Component - BEM block `poetry-ui-date_picker`.
 - `label:` (string) - The trigger's accessible name (aria-label).
 - `mode:` (symbol) - default "single" - :single or :range (two-date selection; the trigger shows the joined pair).
 - `name:` (string) - required - The form field name - required; the chosen date posts as ISO.
+- `number_of_months:` (integer) - default 1 - Forwarded to the wrapped Calendar: how many months the panel shows, month: the first of them. With several, the panel scrolls when the window is too short for it.
 - `outside_days:` (symbol) - one of selectable|disabled, default "selectable" - Forwarded to the wrapped Calendar: :selectable keeps the neighbouring months' days live, :disabled draws them disabled.
+- `paged_navigation:` (boolean) - default false - Forwarded to the wrapped Calendar: with several months, an arrow turns by the months shown rather than by one.
 - `placeholder:` (string) - default "Pick a date" - Trigger text while nothing is chosen.
 - `variant:` (symbol) - default "button" - :button (the default trigger) or :input - a text field that accepts a typed date (parseable text re-selects the calendar) with a calendar icon-button opening the popover. Single mode only.
 - `weekday_format:` (symbol) - one of short|narrow, default "short" - Forwarded to the wrapped Calendar: :short (two-letter weekday labels) or :narrow (one letter); the headers keep the full day name for assistive technology either way.
@@ -26,6 +28,7 @@ Class: Poetry::Ui::DatePicker::Component - BEM block `poetry-ui-date_picker`.
 - RULE: value: preselects a date (a Date, Time, DateTime or ISO string; in range mode a Range, a pair or {start:, end:}, as Calendar's selected: takes) - the trigger shows it formatted, no JS needed.
 - RULE: min:/max: bound the selectable range; the label + placeholder are the trigger's text.
 - RULE: today:, heading_level:, fixed_weeks:, weekday_format: and outside_days: forward to the Calendar as they are (today: pins the marked day; without it the browser's local date is marked).
+- RULE: number_of_months: 2 shows several months in the panel and paged_navigation: true turns them together, as on Calendar; the panel then scrolls when the window is too short for it.
 - RULE: key:/id: forwards to the composed Popover - a keyed DatePicker renders cache-stable popover ids.
 - RULE: variant: :input renders a text field with a calendar button - typed parseable dates re-select the calendar; single mode only.
 - RULE: For an always-visible grid use Calendar directly - DatePicker is the field+popover form.

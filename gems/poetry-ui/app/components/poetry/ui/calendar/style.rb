@@ -16,7 +16,21 @@ module Poetry
              "in-data-[slot=popover-content]:bg-transparent group/calendar " \
              "in-data-[slot=card-content]:bg-transparent"
 
+        # Several months (number_of_months:): stacked below md, in a row
+        # from it; each month is the single calendar's header over its grid.
+        element :months, "flex flex-col gap-4 md:flex-row"
+        element :month, "flex w-full flex-col"
+
         element :nav, "flex items-center justify-between gap-1 pb-2"
+        # A header that lacks an arrow (the previous one sits in the first
+        # month only, the next in the last only) keeps the room of the
+        # arrow and of the gap beside it, so the caption stays centred over
+        # its grid, and the height of an arrow, so a header with neither
+        # is as tall as the others.
+        element :nav_without_previous, "min-h-[calc(var(--cell-size)+--spacing(2))] " \
+                                       "ps-[calc(var(--cell-size)+--spacing(1))]"
+        element :nav_without_next, "min-h-[calc(var(--cell-size)+--spacing(2))] " \
+                                   "pe-[calc(var(--cell-size)+--spacing(1))]"
         element :nav_button, "size-(--cell-size) p-0 select-none aria-disabled:opacity-50"
         element :caption, "cn-calendar-caption flex-1 text-center select-none"
         # The dropdown caption (caption_layout: :dropdown), upstream's

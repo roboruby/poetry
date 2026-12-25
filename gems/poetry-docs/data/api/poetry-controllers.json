@@ -4912,7 +4912,7 @@
       "path": "poetry--core--calendar",
       "type": "controller",
       "superclass": null,
-      "docstring": "The Calendar engine, decided OWN-THE-ENGINE: no date-picker library\n(a heavy JS dep). The month grid is SERVER-RENDERED (Ruby Date math) so a\nno-JS page shows a valid calendar; this controller adds month navigation\n(regenerating the 42-cell grid from plain Date math - reusing the day\nbutton DOM, no innerHTML churn), single-date selection (writing the\nhidden input + the data-selected/aria vocabulary), and roving arrow-key\nfocus over the days. Selection is a real form value; the DatePicker\ncomposes this inside a Popover.\n\nRange mode: mode=\"range\" swaps the click path for a\ntranscription of an MIT-licensed range-selection algorithm (source and\nlicense in THIRD_PARTY_NOTICES.md) and the reflection\nfor the range vocabulary (data-range-start/middle/end - dictionary\nclasses that shipped inert until range mode). The form value is TWO\nhidden inputs (name[start]/name[end] - the wire shape is poetry's).\nThe transcribed semantics hold exactly: an incomplete\nstart-only pick renders as a plain selected single day; the range\nvocabulary appears only once the range completes.\n\nDropdown caption (caption_layout: :dropdown), the invisible-select overlay\npattern: each [data-calendar-unit=month|year] wrapper holds a visible\ntext label (calendar-dropdown-value) with the real select stretched\ninvisibly over it - #jump reads the selects, #render reflects\nnavigation back into both select values AND label text (no caption\ntarget in that mode). Week numbers: one role=rowheader per week; each\nrow's Thursday decides the ISO number (matches Ruby Date#cweek under\nany week_start).\n\nWhat it keeps true as the month changes: each day's accessible name (its\nfull date with the weekday, from the server's strftime format and\nlocalized names), the grid's name (the month shown), the arrows'\naria-disabled (a turn that can reach no day between min and max is\nrefused), the rows the month needs (fixedWeeks false hides the others)\nand the neighbouring months' days disabled (outsideDays \"disabled\").\nToday is the browser's local date unless the server gave one. In range\nmode the selection target (the grid's aria-describedby) says the chosen\nrange as it changes.\n\nStill deferred: multiple months.\n\n**Targets**: `caption`, `day`, `endInput`, `grid`, `input`, `nextButton`, `previousButton`, `selection`, `startInput`\n\n**Values**:\n- `month` (String): The displayed month as YYYY-MM; navigation moves it, and a selection outside it follows.\n- `selected` (String): the visible month, \"YYYY-MM\"\n- `mode` (String, default: \"single\"): the chosen date, \"YYYY-MM-DD\" (or \"\")\n- `rangeStart` (String): \"single\" | \"range\"\n- `rangeEnd` (String): \"YYYY-MM-DD\" (or \"\")\n- `weekStart` (Number, default: 0): The first day of the week, 0 for Sunday through 6 for Saturday.\n- `min` (String): 0 = Sunday\n- `max` (String): The latest selectable date as ISO; later days are disabled.\n- `today` (String): The server's today as ISO, only when the page pinned one; empty, today is the browser's local date.\n- `fixedWeeks` (Boolean, default: true): Six week rows in every month (true), or only the rows the month needs.\n- `outsideDays` (String, default: \"selectable\"): \"selectable\" keeps the neighbouring months' days live; \"disabled\" disables them.\n- `monthNames` (Array, default: [\"January\", \"February\", \"March\", \"April\", \"May\", \"June\", \"July\", \"August\", \"September\", \"October\", \"November\", \"December\"]): The localized month names, handed down by the SERVER (Ruby I18n) so the JS caption needs no Intl - correct under app locale AND in the Intl-less dommy engine. English is the fallback.\n- `dayNames` (Array, default: [\"Sunday\", \"Monday\", \"Tuesday\", \"Wednesday\", \"Thursday\", \"Friday\", \"Saturday\"]): The localized day names, Sunday first, from the server like the month names.\n- `dayLabelFormat` (String, default: \"%A, %B %-d, %Y\"): A day's accessible name as strftime (the server's locale format): %A, %B, %d, %-d, %e, %m, %-m, %Y and %% are read, anything else is kept.\n- `rangeDescription` (String, default: \"Selected range: {start} to {end}\"): Range mode's description of a complete range, {start} and {end} the two days' names (the server's locale text).\n\n**Events**: `poetry:calendar:change`",
+      "docstring": "The Calendar engine, decided OWN-THE-ENGINE: no date-picker library\n(a heavy JS dep). The month grid is SERVER-RENDERED (Ruby Date math) so a\nno-JS page shows a valid calendar; this controller adds month navigation\n(regenerating the 42-cell grid from plain Date math - reusing the day\nbutton DOM, no innerHTML churn), single-date selection (writing the\nhidden input + the data-selected/aria vocabulary), and roving arrow-key\nfocus over the days. Selection is a real form value; the DatePicker\ncomposes this inside a Popover.\n\nRange mode: mode=\"range\" swaps the click path for a\ntranscription of an MIT-licensed range-selection algorithm (source and\nlicense in THIRD_PARTY_NOTICES.md) and the reflection\nfor the range vocabulary (data-range-start/middle/end - dictionary\nclasses that shipped inert until range mode). The form value is TWO\nhidden inputs (name[start]/name[end] - the wire shape is poetry's).\nThe transcribed semantics hold exactly: an incomplete\nstart-only pick renders as a plain selected single day; the range\nvocabulary appears only once the range completes.\n\nDropdown caption (caption_layout: :dropdown), the invisible-select overlay\npattern: each [data-calendar-unit=month|year] wrapper holds a visible\ntext label (calendar-dropdown-value) with the real select stretched\ninvisibly over it - #jump reads the selects, #render reflects\nnavigation back into both select values AND label text (no caption\ntarget in that mode). Week numbers: one role=rowheader per week; each\nrow's Thursday decides the ISO number (matches Ruby Date#cweek under\nany week_start).\n\nWhat it keeps true as the month changes: each day's accessible name (its\nfull date with the weekday, from the server's strftime format and\nlocalized names), the grid's name (the month shown), the arrows'\naria-disabled (a turn that can reach no day between min and max is\nrefused), the rows the month needs (fixedWeeks false hides the others)\nand the neighbouring months' days disabled (outsideDays \"disabled\").\nToday is the browser's local date unless the server gave one. In range\nmode the selection target (the grid's aria-describedby) says the chosen\nrange as it changes.\n\nSeveral months: the server renders one grid target per month, each with\nits own caption target, 42 day targets and six week rows, in order. The\nmonth value is the FIRST month shown and the others follow it, so the\ncount is read from the grid targets and never stored. A day two months\nshow (the fill of one, a day of the other) is two buttons with one date:\nselection, the range and today mark both, and focus and the tab stop go\nto the one in the day's own month. The previous arrow is refused by the\nfirst month's edge and the next by the last month's; arrow keys cross\nbetween the months shown with no turn, and a key that leaves them turns\nas the arrow that way would - one month, or the months shown under\npagedNavigation, where the months stay between min and max.\n\n**Targets**: `caption`, `day`, `endInput`, `grid`, `input`, `nextButton`, `previousButton`, `selection`, `startInput`\n\n**Values**:\n- `month` (String): The displayed month as YYYY-MM; navigation moves it, and a selection outside it follows.\n- `selected` (String): the visible month, \"YYYY-MM\"\n- `mode` (String, default: \"single\"): the chosen date, \"YYYY-MM-DD\" (or \"\")\n- `rangeStart` (String): \"single\" | \"range\"\n- `rangeEnd` (String): \"YYYY-MM-DD\" (or \"\")\n- `weekStart` (Number, default: 0): The first day of the week, 0 for Sunday through 6 for Saturday.\n- `min` (String): 0 = Sunday\n- `max` (String): The latest selectable date as ISO; later days are disabled.\n- `today` (String): The server's today as ISO, only when the page pinned one; empty, today is the browser's local date.\n- `fixedWeeks` (Boolean, default: true): Six week rows in every month (true), or only the rows the month needs.\n- `outsideDays` (String, default: \"selectable\"): \"selectable\" keeps the neighbouring months' days live; \"disabled\" disables them.\n- `pagedNavigation` (Boolean, default: false): With several months: an arrow turns by the months shown (true) or by one month (false).\n- `monthNames` (Array, default: [\"January\", \"February\", \"March\", \"April\", \"May\", \"June\", \"July\", \"August\", \"September\", \"October\", \"November\", \"December\"]): The localized month names, handed down by the SERVER (Ruby I18n) so the JS caption needs no Intl - correct under app locale AND in the Intl-less dommy engine. English is the fallback.\n- `dayNames` (Array, default: [\"Sunday\", \"Monday\", \"Tuesday\", \"Wednesday\", \"Thursday\", \"Friday\", \"Saturday\"]): The localized day names, Sunday first, from the server like the month names.\n- `dayLabelFormat` (String, default: \"%A, %B %-d, %Y\"): A day's accessible name as strftime (the server's locale format): %A, %B, %d, %-d, %e, %m, %-m, %Y and %% are read, anything else is kept.\n- `rangeDescription` (String, default: \"Selected range: {start} to {end}\"): Range mode's description of a complete range, {start} and {end} the two days' names (the server's locale text).\n\n**Events**: `poetry:calendar:change`",
       "examples": [],
       "file": "app/javascript/poetry/core/calendar_controller.js",
       "methods": [
@@ -4926,7 +4926,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/calendar_controller.js",
-          "line": 108
+          "line": 124
         },
         {
           "name": "previousMonth",
@@ -4938,7 +4938,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/calendar_controller.js",
-          "line": 116
+          "line": 132
         },
         {
           "name": "nextMonth",
@@ -4950,7 +4950,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/calendar_controller.js",
-          "line": 121
+          "line": 137
         },
         {
           "name": "jump",
@@ -4962,7 +4962,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/calendar_controller.js",
-          "line": 156
+          "line": 219
         },
         {
           "name": "select",
@@ -4982,7 +4982,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/calendar_controller.js",
-          "line": 173
+          "line": 236
         },
         {
           "name": "keydown",
@@ -5007,7 +5007,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/calendar_controller.js",
-          "line": 231
+          "line": 294
         },
         {
           "name": "selectedValueChanged",
@@ -5019,7 +5019,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/calendar_controller.js",
-          "line": 312
+          "line": 413
         },
         {
           "name": "monthValueChanged",
@@ -5031,7 +5031,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/calendar_controller.js",
-          "line": 317
+          "line": 418
         }
       ],
       "constants": []

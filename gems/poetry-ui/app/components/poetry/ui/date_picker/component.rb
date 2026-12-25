@@ -38,6 +38,8 @@ module Poetry
           "min:/max: bound the selectable range; the label + placeholder are the trigger's text.",
           "today:, heading_level:, fixed_weeks:, weekday_format: and outside_days: forward to the Calendar as " \
           "they are (today: pins the marked day; without it the browser's local date is marked).",
+          "number_of_months: 2 shows several months in the panel and paged_navigation: true turns them " \
+          "together, as on Calendar; the panel then scrolls when the window is too short for it.",
           "key:/id: forwards to the composed Popover - a keyed DatePicker renders cache-stable popover ids.",
           "variant: :input renders a text field with a calendar button - typed parseable dates " \
           "re-select the calendar; single mode only.",
@@ -94,6 +96,13 @@ module Poetry
         option :outside_days, :symbol, default: :selectable,
                                        doc: "Forwarded to the wrapped Calendar: :selectable keeps the " \
                                             "neighbouring months' days live, :disabled draws them disabled."
+        option :number_of_months, :integer, default: 1,
+                                            doc: "Forwarded to the wrapped Calendar: how many months the panel " \
+                                                 "shows, month: the first of them. With several, the panel " \
+                                                 "scrolls when the window is too short for it."
+        option :paged_navigation, :boolean, default: false,
+                                            doc: "Forwarded to the wrapped Calendar: with several months, an " \
+                                                 "arrow turns by the months shown rather than by one."
 
         validates :heading_level, inclusion: { in: Poetry::Ui::Calendar::Component::HEADINGS }, allow_nil: true
         validates :weekday_format, inclusion: { in: Poetry::Ui::Calendar::Component::WEEKDAY_FORMATS }
@@ -164,6 +173,7 @@ module Poetry
           { name: name, mode: (:range if range?), selected: selected,
             caption_layout: caption_layout, heading_level: heading_level, fixed_weeks: fixed_weeks,
             weekday_format: weekday_format, outside_days: outside_days,
+            number_of_months: number_of_months, paged_navigation: paged_navigation,
             min: @min, max: @max, month: @month, today: @today }.compact
         end
 
@@ -217,10 +227,13 @@ module Poetry
         # (or explicitly-id'd) DatePicker keys the Popover too, so its
         # minted trigger/content ids are render-stable - the
         # stable-identity warning's remedy works through the composition.
+        # A panel of several months is as tall as the window lets it be
+        # and scrolls: stacked, on a phone, the months outgrow it.
         # @api private
         def popover_options
-          { label: label.presence || "Choose date", content_class: "w-auto p-0",
-            key: popover_key }.compact
+          panel = "w-auto p-0"
+          panel = "#{panel} #{css(:panel_several_months)}" if number_of_months.to_i > 1
+          { label: label.presence || "Choose date", content_class: panel, key: popover_key }.compact
         end
 
         # The forwarded identity: the caller's key:, or the explicit root

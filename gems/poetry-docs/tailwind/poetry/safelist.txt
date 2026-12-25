@@ -1269,6 +1269,7 @@ mb-auto
 md:after:hidden
 md:block
 md:flex
+md:flex-row
 md:grid-cols-2
 md:grid-cols-3
 md:grid-cols-4
@@ -1284,6 +1285,7 @@ min-h-64
 min-h-72
 min-h-[1lh]
 min-h-[200px]
+min-h-[calc(var(--cell-size)+--spacing(2))]
 min-h-[var(--radix-select-trigger-height)]
 min-h-full
 min-h-lh
@@ -1358,6 +1360,7 @@ p-6
 p-8
 pb-16
 pb-2
+pe-[calc(var(--cell-size)+--spacing(1))]
 peer
 peer-data-[size=default]/menu-button:top-1.5
 peer-data-[size=lg]/menu-button:top-2.5
@@ -1378,6 +1381,7 @@ pointer-events-none
 pr-1.5
 pr-2
 ps-2
+ps-[calc(var(--cell-size)+--spacing(1))]
 pt-1
 pt-24
 pt-4

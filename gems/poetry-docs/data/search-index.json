@@ -2712,6 +2712,12 @@
     "path": "/components/calendar#range"
   },
   {
+    "title": "Several months",
+    "page": "Calendar",
+    "section": "components",
+    "path": "/components/calendar#several-months"
+  },
+  {
     "title": "Week numbers",
     "page": "Calendar",
     "section": "components",
@@ -3730,6 +3736,12 @@
     "page": "Date Picker",
     "section": "components",
     "path": "/components/date-picker#range"
+  },
+  {
+    "title": "Two months",
+    "page": "Date Picker",
+    "section": "components",
+    "path": "/components/date-picker#two-months"
   },
   {
     "title": "With time",

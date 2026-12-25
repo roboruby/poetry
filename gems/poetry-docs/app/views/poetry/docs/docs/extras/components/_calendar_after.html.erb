@@ -21,7 +21,8 @@
     string such as <code class="text-foreground">"2026-06-12"</code>. A Time or a DateTime counts
     as its day, and nil or a blank string means no date, as Rails reads an empty date field.
     Without <code class="text-foreground">month:</code> the calendar opens on the selected day's
-    month, or on today's. <code class="text-foreground">min:</code> and
+    month, or on today's, and with <code class="text-foreground">number_of_months:</code> that
+    month is the first one shown. <code class="text-foreground">min:</code> and
     <code class="text-foreground">max:</code> bound the days that can be picked, and the month
     arrows turn <code class="text-foreground">aria-disabled</code> when no day is left that way.
   </p>

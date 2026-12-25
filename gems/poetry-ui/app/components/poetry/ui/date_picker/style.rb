@@ -19,6 +19,11 @@ module Poetry
         element :trigger_range, "w-72"
         element :trigger_chrome, "justify-start font-normal"
         element :trigger_placeholder, "text-muted-foreground"
+
+        # The panel when the calendar shows several months
+        # (number_of_months:): no taller than the room the popper finds for
+        # it, and scrolling inside. One month always fits and gets neither.
+        element :panel_several_months, "max-h-(--available-height) overflow-y-auto"
       end
     end
   end

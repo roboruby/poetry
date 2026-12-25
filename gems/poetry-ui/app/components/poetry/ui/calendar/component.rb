@@ -58,7 +58,13 @@ module Poetry
           "Each day is named with its weekday (poetry.calendar.day_label, a strftime format) and the grid by " \
           "the month shown; the arrows turn aria-disabled when min:/max: leaves nothing to reach that way.",
           "Range mode describes the chosen range to assistive technology (poetry.calendar.selected_range, on " \
-          "the grid's aria-describedby); give a calendar in a loop a key: so its description's id stays stable."
+          "the grid's aria-describedby); give a calendar in a loop a key: so its description's id stays stable.",
+          "number_of_months: 2 shows several months, month: the first of them: each has its own caption and " \
+          "its own grid, stacked on a narrow screen and in a row from the md breakpoint, with the previous " \
+          "arrow in the first month's header and the next arrow in the last one's. A day both months show is " \
+          "drawn in both, one day in the whole calendar takes Tab, and the arrow keys cross from month to " \
+          "month. paged_navigation: true turns the arrows by the months shown, not by one. Not with " \
+          "caption_layout: :dropdown."
         ].freeze
 
         use_stimulus do
@@ -78,6 +84,7 @@ module Poetry
               value :today, from: :today_iso, if: :today_given?
               value :fixed_weeks, false, unless: :fixed_weeks
               value :outside_days, "disabled", if: :outside_days_disabled?
+              value :paged_navigation, true, if: :paged_navigation
               # Localized month and day names and the day-name format (I18n)
               # so JS month navigation needs no locale API of its own -
               # app-locale correct everywhere.
@@ -162,6 +169,15 @@ module Poetry
                doc: "Renders the month caption as this heading element (:h2 to :h6) so it joins the page's " \
                     "outline; unset, the caption is a plain div. Under caption_layout: :dropdown the caption " \
                     "holds the selects and stays a div."
+        option :number_of_months, :integer, default: 1,
+                                            doc: "How many months show, month: the first of them and the " \
+                                                 "following ones after it: stacked on a narrow screen, in a row " \
+                                                 "from the md breakpoint. The previous arrow sits in the first " \
+                                                 "month's header and the next arrow in the last one's. Not with " \
+                                                 "caption_layout: :dropdown."
+        option :paged_navigation, :boolean, default: false,
+                                            doc: "With several months, an arrow turns by the months shown (two at " \
+                                                 "a time under number_of_months: 2); false turns one month."
 
         validates :weekday_format, inclusion: { in: WEEKDAY_FORMATS }
         validates :outside_days, inclusion: { in: OUTSIDE_DAYS }
@@ -169,7 +185,12 @@ module Poetry
 
         part "calendar", "Root wrapper - the calendar controller (navigation, selection, roving " \
                          "arrow keys) rides here"
-        part "calendar-nav", "The header row - previous/next month Buttons around the caption"
+        part "calendar-months", "Several months only (number_of_months: above 1): the wrapper that lays the " \
+                                "months out, stacked below the md breakpoint and in a row from it"
+        part "calendar-month", "Several months only: one month, its own calendar-nav over its own calendar-grid"
+        part "calendar-nav", "The header row - previous/next month Buttons around the caption; with several " \
+                             "months each month has one, the previous Button in the first only and the next " \
+                             "Button in the last only"
         part "calendar-caption", "The month label ('July 2026'), a div or the heading heading_level: " \
                                  "names - the controller rewrites it on navigation from the " \
                                  "localized month names; under caption_layout: :dropdown it holds " \
@@ -188,9 +209,9 @@ module Poetry
                                        "(aria-hidden - the overlaid select carries the value)"
         part "calendar-dropdown-value", "The label's text span - the controller rewrites it on " \
                                         "navigation (month name or year)"
-        part "calendar-grid", "The role=grid, named by the month shown - the weekday header row " \
-                              "plus six week rows (42 cells, always full weeks); with fixed_weeks: " \
-                              "false the rows the month does not need are hidden"
+        part "calendar-grid", "The role=grid, named by the month shown (each month's own, with several) - " \
+                              "the weekday header row plus six week rows (42 cells, always full weeks); " \
+                              "with fixed_weeks: false the rows the month does not need are hidden"
         part "calendar-weekdays", "The role=row of weekday column headers"
         part "calendar-weekday", "One role=columnheader day label, two letters or one " \
                                  "(weekday_format:), named by the full day name"
@@ -230,6 +251,7 @@ module Poetry
             raise ArgumentError, "unknown caption_layout #{caption_layout.inspect} " \
                                  "(one of #{CAPTION_LAYOUTS.join(", ")})"
           end
+          check_number_of_months!
 
           if range?
             @range_start, @range_end = parse_range(selected)
@@ -245,6 +267,8 @@ module Poetry
           @min = to_date(min)
           @max = to_date(max)
           @month = to_date(month) || @selected || @range_start || @today
+          first = Date.new(@month.year, @month.month, 1)
+          @months = Array.new(number_of_months) { |following| first >> following }
         end
 
         # Whether the calendar selects a range.
@@ -263,25 +287,46 @@ module Poetry
           date.between?(@range_start, @range_end)
         end
 
-        # The 42 cells (6 weeks) for the visible month, leading/trailing
-        # days from the neighbours so every week is full.
+        # Whether more than one month shows.
         # @api private
-        def cells
-          first = Date.new(@month.year, @month.month, 1)
-          lead = (first.wday - week_start) % 7
-          start = first - lead
+        def several_months? = number_of_months > 1
+
+        # The template's block once for each month shown, handed the month's
+        # first day. One month is the block's markup as it stands; several are
+        # each a calendar-month part, together in the calendar-months part.
+        # @api private
+        def each_month(&)
+          sections = @months.map { |month| capture(month, &) }
+          return safe_join(sections) unless several_months?
+
+          sections = sections.map { |section| element_tag(:div, section, month_attributes) }
+          element_tag(:div, safe_join(sections), months_attributes)
+        end
+
+        # Whether the month's header holds the previous arrow: the first month's does.
+        # @api private
+        def previous_arrow?(month) = month == @months.first
+        # Whether the month's header holds the next arrow: the last month's does.
+        # @api private
+        def next_arrow?(month) = month == @months.last
+
+        # The 42 cells (6 weeks) of a month, leading/trailing days from the
+        # neighbours so every week is full.
+        # @api private
+        def cells(month)
+          lead = (month.wday - week_start) % 7
+          start = month - lead
           (0...42).map { |offset| start + offset }
         end
 
-        # How many of the six rows the month shows: all six under
+        # How many of the six rows a month shows: all six under
         # fixed_weeks:, else the weeks its days reach (four to six).
         # @api private
-        def week_count
+        def week_count(month)
           return 6 if fixed_weeks
 
-          first = Date.new(@month.year, @month.month, 1)
-          lead = (first.wday - week_start) % 7
-          (lead + Date.new(@month.year, @month.month, -1).day + 6) / 7
+          lead = (month.wday - week_start) % 7
+          (lead + Date.new(month.year, month.month, -1).day + 6) / 7
         end
 
         # @api private
@@ -295,9 +340,12 @@ module Poetry
           labels.zip(day_names_list.rotate(week_start))
         end
 
-        # Whether the date falls in the displayed month.
+        # Whether the date falls in the month.
         # @api private
-        def in_month?(date) = date.month == @month.month && date.year == @month.year
+        def in_month?(date, month) = date.month == month.month && date.year == month.year
+        # Whether the date falls in one of the months shown.
+        # @api private
+        def shown?(date) = @months.any? { |month| in_month?(date, month) }
         # Whether the date is the selected one.
         # @api private
         def selected?(date) = date == @selected
@@ -307,17 +355,17 @@ module Poetry
         # Whether the date falls outside the min and max bounds.
         # @api private
         def disabled?(date) = (@min && date < @min) || (@max && date > @max)
-        # Whether the day button is disabled: out of bounds, or a neighbouring
-        # month's day under outside_days: :disabled.
+        # Whether the day button is disabled in a month's grid: out of bounds, or
+        # a neighbouring month's day under outside_days: :disabled.
         # @api private
-        def day_disabled?(date) = disabled?(date) || (outside_days_disabled? && !in_month?(date))
-        # Whether nothing before the month shown can be picked (min: falls in
-        # it or after it), so the previous arrow has nowhere to go.
+        def day_disabled?(date, month) = disabled?(date) || (outside_days_disabled? && !in_month?(date, month))
+        # Whether nothing before the first month shown can be picked (min: falls
+        # in it or after it), so the previous arrow has nowhere to go.
         # @api private
-        def previous_disabled? = !@min.nil? && Date.new(@month.year, @month.month, 1) <= @min
-        # Whether nothing after the month shown can be picked.
+        def previous_disabled? = !@min.nil? && @months.first <= @min
+        # Whether nothing after the last month shown can be picked.
         # @api private
-        def next_disabled? = !@max.nil? && Date.new(@month.year, @month.month, -1) >= @max
+        def next_disabled? = !@max.nil? && last_shown_day >= @max
 
         # A day's accessible name: its full date with the weekday, in the
         # locale's poetry.calendar.day_label format ("Friday, June 12, 2026").
@@ -338,8 +386,8 @@ module Poetry
         # Mirrors the controller's #captionText exactly (localized month
         # name + year), so server render and client navigation agree in
         # every locale.
-        def caption
-          "#{month_names_list[@month.month - 1]} #{@month.year}"
+        def caption(month)
+          "#{month_names_list[month.month - 1]} #{month.year}"
         end
 
         # Whether the caption renders as month and year dropdowns.
@@ -370,12 +418,12 @@ module Poetry
 
         # Exactly one day is the tab stop: the selection (the range start
         # in range mode), else today, else the first enabled day - each in
-        # the month shown and enabled, so Tab always has a day to land on.
+        # a month shown and enabled, so Tab always has a day to land on.
         # @api private
         def tab_stop
           anchor = range? ? @range_start : @selected
-          @tab_stop ||= [anchor, @today].find { |date| date && in_month?(date) && !day_disabled?(date) } ||
-                        cells.find { |date| in_month?(date) && !day_disabled?(date) }
+          @tab_stop ||= [anchor, @today].find { |date| date && shown?(date) && !disabled?(date) } ||
+                        (@months.first..last_shown_day).find { |date| !disabled?(date) }
         end
 
         # The root's attributes: this component's markup over the core default.
@@ -395,35 +443,48 @@ module Poetry
           }
         end
 
-        # One day button's attributes: its date, label, tab stop, states and wiring.
+        # One day button's attributes in a month's grid: its date, label, tab
+        # stop, states and wiring. A day two months show is a button in each,
+        # and the tab stop is the one in the day's own month.
         # @api private
-        def day_attributes(date)
+        def day_attributes(date, month)
           iso = date.iso8601
+          own = in_month?(date, month)
           attrs = {
             "type" => "button", "data-slot" => "calendar-day",
             "data-date" => iso, "class" => css(:day),
             "aria-label" => day_label(date),
-            "tabindex" => date == tab_stop ? "0" : "-1"
+            "tabindex" => own && date == tab_stop ? "0" : "-1"
           }.merge(stimulus_attributes_for(:day))
           merge_selection_attributes(attrs, date)
           attrs["data-today"] = "" if today?(date)
-          attrs["data-outside"] = "" unless in_month?(date)
+          attrs["data-outside"] = "" unless own
           attrs["aria-current"] = "date" if today?(date)
-          if day_disabled?(date)
+          if day_disabled?(date, month)
             attrs["disabled"] = true
             attrs["aria-disabled"] = "true"
           end
           attrs
         end
 
-        # One week row's attributes: hidden when fixed_weeks: false and the
+        # One week row's attributes: hidden when fixed_weeks: false and its
         # month does not reach it (the controller shows and hides the rows
         # as the month changes, so all six are always rendered).
         # @api private
-        def week_attributes(index)
+        def week_attributes(index, month)
           attrs = { "role" => "row", "data-slot" => "calendar-week", "class" => css(:week) }
-          attrs["hidden"] = true if index >= week_count
+          attrs["hidden"] = true if index >= week_count(month)
           attrs
+        end
+
+        # The classes of a month's header row. A header without an arrow keeps
+        # that arrow's room, so the caption stays centred over its grid.
+        # @api private
+        def nav_class(month)
+          room = []
+          room << css(:nav_without_previous) unless previous_arrow?(month)
+          room << css(:nav_without_next) unless next_arrow?(month)
+          css(:nav, class: room)
         end
 
         # The caption's element: the heading heading_level: names, else a div.
@@ -436,11 +497,12 @@ module Poetry
           { "data-slot" => "calendar-caption", "class" => css(:caption) }.merge(stimulus_attributes_for(:caption))
         end
 
-        # The grid's attributes: its role, its name (the month shown), in range
-        # mode the description of the chosen range, and its wiring.
+        # A month's grid: its role, its name (the month), in range mode the
+        # description of the chosen range, and its wiring.
         # @api private
-        def grid_attributes
-          attrs = { "role" => "grid", "data-slot" => "calendar-grid", "class" => css(:grid), "aria-label" => caption }
+        def grid_attributes(month)
+          attrs = { "role" => "grid", "data-slot" => "calendar-grid", "class" => css(:grid),
+                    "aria-label" => caption(month) }
           attrs["aria-describedby"] = selection_id if range?
           attrs.merge(stimulus_attributes_for(:grid))
         end
@@ -472,6 +534,28 @@ module Poetry
         end
 
         private
+
+        # Raises unless number_of_months: is a whole number of months, one or
+        # more, and the caption can be drawn for that many: the dropdown caption
+        # steers one month.
+        def check_number_of_months!
+          unless number_of_months.to_i >= 1
+            raise ArgumentError, "number_of_months: is a whole number of months, 1 or more " \
+                                 "(given #{number_of_months.inspect})"
+          end
+          return unless several_months? && dropdown_caption?
+
+          raise ArgumentError, "caption_layout: :dropdown steers one month and cannot be combined with " \
+                               "number_of_months: #{number_of_months}; use caption_layout: :label, or show one month"
+        end
+
+        # The last day of the last month shown.
+        def last_shown_day = Date.new(@months.last.year, @months.last.month, -1)
+
+        # The wrapper of several months: its slot and classes.
+        def months_attributes = { "data-slot" => "calendar-months", "class" => css(:months) }
+        # One of several months: its slot and classes.
+        def month_attributes = { "data-slot" => "calendar-month", "class" => css(:month) }
 
         # A navigation button's options with its label and wiring. A turn
         # that can reach no day stays focusable and says so with
@@ -531,7 +615,8 @@ module Poetry
         # explicit id: or key: wins, as everywhere).
         def instance_id = @instance_id ||= poetry_instance_id("poetry-calendar")
 
-        private :range?, :range_complete?, :in_span?, :cells, :week_count, :weekday_headers, :in_month?
+        private :range?, :range_complete?, :in_span?, :cells, :week_count, :weekday_headers, :in_month?, :shown?
+        private :several_months?, :each_month, :previous_arrow?, :next_arrow?, :nav_class
         private :selected?, :today?, :disabled?, :day_disabled?, :previous_disabled?, :next_disabled?
         private :day_label, :caption, :dropdown_caption?, :month_options, :year_options, :iso_week, :tab_stop
         private :cell_attributes, :day_attributes, :week_attributes, :caption_tag, :caption_attributes

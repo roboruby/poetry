@@ -676,3 +676,492 @@ describe("poetry--core--calendar range mode", () => {
     expect(dayFor("2026-07-10").hasAttribute("data-range-end")).toBe(true)
   })
 })
+
+// -- several months: one grid per month, the month value the first of them ---
+
+const MONTH_NAMES = ["January", "February", "March", "April", "May", "June",
+                     "July", "August", "September", "October", "November", "December"]
+
+// One month as the server renders it among several: its header (the
+// previous arrow in the first month only, the next in the last only), its
+// caption and its grid of six week rows. The day that takes Tab wears
+// tabindex="0" in its own month, as the server writes it.
+const monthSection = (month, index, count, { weekNumbers, stop }) => {
+  const [year, number] = month.split("-").map(Number)
+  const first = Date.UTC(year, number - 1, 1)
+  const start = first - new Date(first).getUTCDay() * 86400000
+  const day = (offset) => {
+    const iso = new Date(start + offset * 86400000).toISOString().slice(0, 10)
+    const outside = !iso.startsWith(month)
+    return `<div role="gridcell" aria-selected="false">
+              <button type="button" data-slot="calendar-day" data-poetry--core--calendar-target="day"
+                      data-date="${iso}" ${outside ? "data-outside" : ""} tabindex="${iso === stop && !outside ? "0" : "-1"}"
+                      data-action="click->poetry--core--calendar#select">
+                <span data-slot="calendar-day-label">${Number(iso.slice(8))}</span>
+              </button>
+            </div>`
+  }
+  const week = (row) => `<div role="row" data-slot="calendar-week">
+      ${weekNumbers ? '<div role="rowheader" data-slot="calendar-week-number"></div>' : ""}
+      ${Array.from({ length: 7 }, (_, column) => day(row * 7 + column)).join("")}
+    </div>`
+  const previous = `<button class="previous" type="button" data-poetry--core--calendar-target="previousButton"
+                            data-action="click->poetry--core--calendar#previousMonth">‹</button>`
+  const next = `<button class="next" type="button" data-poetry--core--calendar-target="nextButton"
+                        data-action="click->poetry--core--calendar#nextMonth">›</button>`
+
+  return `<div data-slot="calendar-month">
+      <div data-slot="calendar-nav">
+        ${index === 0 ? previous : ""}
+        <div data-poetry--core--calendar-target="caption">${MONTH_NAMES[number - 1]} ${year}</div>
+        ${index === count - 1 ? next : ""}
+      </div>
+      <div role="grid" data-slot="calendar-grid" data-poetry--core--calendar-target="grid"
+           data-action="keydown->poetry--core--calendar#keydown" aria-label="${MONTH_NAMES[number - 1]} ${year}">
+        ${Array.from({ length: 6 }, (_, row) => week(row)).join("")}
+      </div>
+    </div>`
+}
+
+const monthsMarkup = ({ count = 2, selected = "", min = "", max = "", extra = "", weekNumbers = false, stop = "2026-06-15" } = {}) => {
+  const months = Array.from({ length: count }, (_, index) => `2026-${String(6 + index).padStart(2, "0")}`)
+
+  return `
+  <div id="cal" data-controller="poetry--core--calendar"
+       data-poetry--core--calendar-month-value="2026-06"
+       data-poetry--core--calendar-selected-value="${selected}"
+       data-poetry--core--calendar-today-value="2026-06-15"
+       data-poetry--core--calendar-min-value="${min}"
+       data-poetry--core--calendar-max-value="${max}" ${extra}>
+    <div data-slot="calendar-months">
+      ${months.map((month, index) => monthSection(month, index, count, { weekNumbers, stop })).join("")}
+    </div>
+    <div id="selection" data-poetry--core--calendar-target="selection"></div>
+    <input type="hidden" id="input" data-poetry--core--calendar-target="input" value="${selected}">
+    <input type="hidden" id="start-input" data-poetry--core--calendar-target="startInput" value="">
+    <input type="hidden" id="end-input" data-poetry--core--calendar-target="endInput" value="">
+  </div>`
+}
+
+describe("poetry--core--calendar with several months", () => {
+  const PAGED = 'data-poetry--core--calendar-paged-navigation-value="true"'
+  const RANGE = 'data-poetry--core--calendar-mode-value="range"'
+  let application
+  // What Stimulus caught: a refused move that threw would otherwise read
+  // as a move that changed nothing.
+  let errors
+
+  // A second mount in one test stops the first application before it, or
+  // both would answer every click.
+  async function mountMonths(options) {
+    application?.stop()
+    document.body.replaceChildren()
+    await nextFrame()
+    document.body.innerHTML = monthsMarkup(options)
+    application = Application.start()
+    errors = []
+    application.handleError = (error) => errors.push(error)
+    registerPoetryControllers(application)
+    await nextFrame()
+  }
+
+  beforeEach(() => async () => {
+    application?.stop()
+    document.body.replaceChildren()
+    await nextFrame()
+  })
+
+  const grids = () => [...document.querySelectorAll('[data-slot="calendar-grid"]')]
+  const captions = () => [...document.querySelectorAll("[data-poetry--core--calendar-target=caption]")].map((c) => c.textContent)
+  const names = () => grids().map((grid) => grid.getAttribute("aria-label"))
+  // A day's button in its own month, and every button that shows the day.
+  const own = (iso) => document.querySelector(`[data-slot="calendar-day"][data-date="${iso}"]:not([data-outside])`)
+  const copies = (iso) => [...document.querySelectorAll(`[data-slot="calendar-day"][data-date="${iso}"]`)]
+  const fill = (iso) => document.querySelector(`[data-slot="calendar-day"][data-date="${iso}"][data-outside]`)
+  // Which month's grid holds a button, from 0.
+  const monthOf = (button) => grids().indexOf(button.closest('[data-slot="calendar-grid"]'))
+  // Every day that takes Tab: its date, and whether it is the fill of a neighbour.
+  const stops = () => [...document.querySelectorAll('[data-slot="calendar-day"][tabindex="0"]')]
+    .map((day) => [day.dataset.date, day.hasAttribute("data-outside")])
+  const press = (key) => document.activeElement.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }))
+  // Where focus is: the day, and which month's grid holds its button.
+  const focused = () => [document.activeElement.dataset.date, monthOf(document.activeElement)]
+  const previous = () => document.querySelector(".previous")
+  const next = () => document.querySelector(".next")
+
+  it("an arrow turns one month: every month is re-dated, each caption and grid takes its own month's name", async () => {
+    await mountMonths()
+
+    next().click()
+
+    expect(captions()).toEqual(["July 2026", "August 2026"])
+    expect(names()).toEqual(["July 2026", "August 2026"])
+    expect(el("cal").getAttribute("data-poetry--core--calendar-month-value")).toBe("2026-07")
+    // August 2026 starts on a Saturday: its grid leads with July 26.
+    const august = [...grids()[1].querySelectorAll('[data-slot="calendar-day"]')]
+    expect(august).toHaveLength(42)
+    expect([august[0].dataset.date, august[0].hasAttribute("data-outside")]).toEqual(["2026-07-26", true])
+    expect([august[6].dataset.date, august[6].hasAttribute("data-outside")]).toEqual(["2026-08-01", false])
+    expect(august[6].getAttribute("aria-label")).toBe("Saturday, August 1, 2026")
+    expect(grids()[0].querySelector('[data-slot="calendar-day"]').dataset.date).toBe("2026-06-28")
+
+    previous().click()
+    previous().click()
+
+    expect(captions()).toEqual(["May 2026", "June 2026"])
+    expect(names()).toEqual(["May 2026", "June 2026"])
+    expect(errors).toEqual([])
+  })
+
+  it("under pagedNavigation an arrow turns by the months shown", async () => {
+    await mountMonths({ extra: PAGED })
+
+    next().click()
+    expect(captions()).toEqual(["August 2026", "September 2026"])
+
+    previous().click()
+    previous().click()
+    expect(captions()).toEqual(["April 2026", "May 2026"])
+
+    await mountMonths({ count: 3, extra: PAGED })
+    next().click()
+    expect(captions()).toEqual(["September 2026", "October 2026", "November 2026"])
+  })
+
+  it("a paged turn stops where the last month holds max, and where the first holds min", async () => {
+    await mountMonths({ extra: PAGED, min: "2026-05-20", max: "2026-08-10" })
+
+    next().click()
+    expect(captions()).toEqual(["July 2026", "August 2026"])
+    expect(next().getAttribute("aria-disabled")).toBe("true")
+    expect(previous().hasAttribute("aria-disabled")).toBe(false)
+
+    next().click()
+    expect(captions()).toEqual(["July 2026", "August 2026"])
+
+    previous().click()
+    expect(captions()).toEqual(["May 2026", "June 2026"])
+    expect(previous().getAttribute("aria-disabled")).toBe("true")
+    expect(next().hasAttribute("aria-disabled")).toBe(false)
+
+    previous().click()
+    expect(captions()).toEqual(["May 2026", "June 2026"])
+    expect(errors).toEqual([])
+
+    // From June and July, two months back would be April and May: before min.
+    await mountMonths({ extra: PAGED, min: "2026-05-20" })
+    previous().click()
+    expect(captions()).toEqual(["May 2026", "June 2026"])
+    expect(previous().getAttribute("aria-disabled")).toBe("true")
+  })
+
+  it("a paged turn with room to spare is not held", async () => {
+    await mountMonths({ extra: PAGED, min: "2026-01-10", max: "2026-12-10" })
+
+    next().click()
+    expect(captions()).toEqual(["August 2026", "September 2026"])
+    expect(next().hasAttribute("aria-disabled")).toBe(false)
+
+    next().click()
+    next().click()
+    expect(captions()).toEqual(["November 2026", "December 2026"])
+    expect(next().getAttribute("aria-disabled")).toBe("true")
+  })
+
+  it("the previous arrow is refused by the first month's edge and the next by the last month's", async () => {
+    await mountMonths({ min: "2026-05-20", max: "2026-07-20" })
+
+    // max falls in July, the last month shown: nothing lies further on.
+    next().click()
+    expect(captions()).toEqual(["June 2026", "July 2026"])
+
+    previous().click()
+    expect(captions()).toEqual(["May 2026", "June 2026"])
+    expect(previous().getAttribute("aria-disabled")).toBe("true")
+    expect(next().hasAttribute("aria-disabled")).toBe(false)
+
+    previous().click()
+    expect(captions()).toEqual(["May 2026", "June 2026"])
+
+    next().click()
+    expect(captions()).toEqual(["June 2026", "July 2026"])
+    expect(next().getAttribute("aria-disabled")).toBe("true")
+    expect(previous().hasAttribute("aria-disabled")).toBe(false)
+    expect(errors).toEqual([])
+  })
+
+  it("arrow keys cross from one month shown to the next with no turn, onto the day's button in its own month", async () => {
+    await mountMonths()
+    own("2026-06-30").focus()
+
+    // June 30 is also the third day of July's grid, just before July 1 there.
+    press("ArrowRight")
+    expect(focused()).toEqual(["2026-07-01", 1])
+    expect(document.activeElement.hasAttribute("data-outside")).toBe(false)
+    expect(stops()).toEqual([["2026-07-01", false]])
+
+    // July 1 is also in June's last week; focus stays in July's grid until it leaves July.
+    press("ArrowLeft")
+    expect(focused()).toEqual(["2026-06-30", 0])
+    expect(stops()).toEqual([["2026-06-30", false]])
+
+    press("ArrowDown")
+    expect(focused()).toEqual(["2026-07-07", 1])
+
+    press("ArrowUp")
+    press("ArrowUp")
+    expect(focused()).toEqual(["2026-06-23", 0])
+    expect(stops()).toEqual([["2026-06-23", false]])
+    expect(captions()).toEqual(["June 2026", "July 2026"])
+    expect(errors).toEqual([])
+  })
+
+  it("a key that leaves the months shown turns one month: the month arrives first going back, last going on", async () => {
+    await mountMonths()
+
+    own("2026-06-01").focus()
+    press("ArrowLeft")
+    expect(captions()).toEqual(["May 2026", "June 2026"])
+    expect(focused()).toEqual(["2026-05-31", 0])
+    expect(stops()).toEqual([["2026-05-31", false]])
+
+    own("2026-06-30").focus()
+    press("ArrowRight")
+    expect(captions()).toEqual(["June 2026", "July 2026"])
+    expect(focused()).toEqual(["2026-07-01", 1])
+    expect(stops()).toEqual([["2026-07-01", false]])
+    expect(errors).toEqual([])
+  })
+
+  it("under pagedNavigation a key that leaves the months shown turns them all: last going back, first going on", async () => {
+    await mountMonths({ extra: PAGED })
+
+    own("2026-07-31").focus()
+    press("ArrowRight")
+    expect(captions()).toEqual(["August 2026", "September 2026"])
+    expect(focused()).toEqual(["2026-08-01", 0])
+
+    press("ArrowLeft")
+    expect(captions()).toEqual(["June 2026", "July 2026"])
+    expect(focused()).toEqual(["2026-07-31", 1])
+    expect(stops()).toEqual([["2026-07-31", false]])
+    expect(errors).toEqual([])
+  })
+
+  it("a paged turn by key keeps the months between min and max", async () => {
+    await mountMonths({ extra: PAGED, min: "2026-05-10", max: "2026-08-20" })
+
+    own("2026-07-31").focus()
+    press("ArrowRight")
+    // August and September would pass max: July and August show, August last.
+    expect(captions()).toEqual(["July 2026", "August 2026"])
+    expect(focused()).toEqual(["2026-08-01", 1])
+
+    await mountMonths({ extra: PAGED, min: "2026-05-10", max: "2026-08-20" })
+    own("2026-06-01").focus()
+    press("ArrowLeft")
+    // April and May would pass min: May and June show, May first.
+    expect(captions()).toEqual(["May 2026", "June 2026"])
+    expect(focused()).toEqual(["2026-05-31", 0])
+    expect(stops()).toEqual([["2026-05-31", false]])
+    expect(errors).toEqual([])
+  })
+
+  it("under pagedNavigation a key between two months shown turns nothing", async () => {
+    await mountMonths({ extra: PAGED })
+
+    own("2026-06-30").focus()
+    press("ArrowRight")
+    expect(captions()).toEqual(["June 2026", "July 2026"])
+    expect(focused()).toEqual(["2026-07-01", 1])
+
+    press("PageUp")
+    expect(captions()).toEqual(["June 2026", "July 2026"])
+    expect(focused()).toEqual(["2026-06-01", 0])
+    expect(errors).toEqual([])
+  })
+
+  it("PageDown moves into the next month shown though the next arrow is refused, and stops where no day is in reach", async () => {
+    await mountMonths({ min: "2026-06-10", max: "2026-07-20" })
+    own("2026-06-15").focus()
+
+    press("PageDown")
+    expect(focused()).toEqual(["2026-07-15", 1])
+    expect(captions()).toEqual(["June 2026", "July 2026"])
+    expect(stops()).toEqual([["2026-07-15", false]])
+
+    // Nothing in August is in reach.
+    press("PageDown")
+    expect(focused()).toEqual(["2026-07-15", 1])
+
+    press("PageUp")
+    expect(focused()).toEqual(["2026-06-15", 0])
+
+    // Nothing in May is in reach.
+    press("PageUp")
+    expect(focused()).toEqual(["2026-06-15", 0])
+    expect(captions()).toEqual(["June 2026", "July 2026"])
+
+    // July 25 is past max: focus stops at max.
+    own("2026-06-25").focus()
+    press("PageDown")
+    expect(focused()).toEqual(["2026-07-20", 1])
+    expect(errors).toEqual([])
+  })
+
+  it("PageDown from the last month shown turns as the next arrow would", async () => {
+    await mountMonths()
+    own("2026-07-15").focus()
+    press("PageDown")
+    expect(captions()).toEqual(["July 2026", "August 2026"])
+    expect(focused()).toEqual(["2026-08-15", 1])
+
+    await mountMonths({ extra: PAGED })
+    own("2026-07-15").focus()
+    press("PageDown")
+    expect(captions()).toEqual(["August 2026", "September 2026"])
+    expect(focused()).toEqual(["2026-08-15", 0])
+  })
+
+  it("Page keys count from the month whose grid holds the focused button", async () => {
+    await mountMonths()
+
+    // July 2 as the fill of June's last week: a month on from June.
+    fill("2026-07-02").focus()
+    expect(monthOf(document.activeElement)).toBe(0)
+    press("PageDown")
+    expect(focused()).toEqual(["2026-07-02", 1])
+    expect(captions()).toEqual(["June 2026", "July 2026"])
+  })
+
+  it("exactly one day takes Tab after a turn, in its own month: the chosen day, else today, else the first day", async () => {
+    await mountMonths({ selected: "2026-07-01", stop: "2026-07-01" })
+    expect(stops()).toEqual([["2026-07-01", false]])
+
+    next().click()
+    expect(stops()).toEqual([["2026-07-01", false]])
+    expect(monthOf(own("2026-07-01"))).toBe(0)
+
+    previous().click()
+    // July 1 fills June's last week too, earlier in the page: the stop is July's own.
+    expect(stops()).toEqual([["2026-07-01", false]])
+    expect(monthOf(document.querySelector('[data-slot="calendar-day"][tabindex="0"]'))).toBe(1)
+
+    previous().click()
+    previous().click()
+    // April and May: the chosen day is not shown and today is June 15.
+    expect(stops()).toEqual([["2026-04-01", false]])
+
+    next().click()
+    expect(stops()).toEqual([["2026-06-15", false]])
+  })
+
+  it("a pick marks every button that shows the day, and writes the form value once", async () => {
+    await mountMonths()
+    const changes = []
+    el("cal").addEventListener("poetry:calendar:change", (event) => changes.push(event.detail))
+
+    own("2026-07-01").click()
+
+    expect(copies("2026-07-01")).toHaveLength(2)
+    expect(copies("2026-07-01").map((day) => day.hasAttribute("data-selected"))).toEqual([true, true])
+    expect(copies("2026-07-01").map((day) => day.closest('[role="gridcell"]').getAttribute("aria-selected"))).toEqual(["true", "true"])
+    expect(el("input").value).toBe("2026-07-01")
+    expect(changes).toEqual([{ value: "2026-07-01" }])
+
+    // The fill of a neighbour is a live button for the same day.
+    fill("2026-06-29").click()
+    expect(copies("2026-06-29").map((day) => day.hasAttribute("data-selected"))).toEqual([true, true])
+    expect(document.querySelectorAll("[data-selected]")).toHaveLength(2)
+    expect(el("input").value).toBe("2026-06-29")
+  })
+
+  it("a range starts in one month shown and ends in the next, by pointer", async () => {
+    await mountMonths({ extra: RANGE })
+
+    own("2026-06-24").click()
+    own("2026-07-08").click()
+
+    expect([el("start-input").value, el("end-input").value]).toEqual(["2026-06-24", "2026-07-08"])
+    expect(own("2026-06-24").hasAttribute("data-range-start")).toBe(true)
+    expect(copies("2026-07-08").map((day) => day.hasAttribute("data-range-end"))).toEqual([true, true])
+    // The days both months show are in the range in both.
+    for (const iso of ["2026-06-28", "2026-06-30", "2026-07-01", "2026-07-07"]) {
+      expect(copies(iso).map((day) => day.hasAttribute("data-range-middle"))).toEqual([true, true])
+      expect(copies(iso).map((day) => day.closest('[role="gridcell"]').getAttribute("aria-selected"))).toEqual(["true", "true"])
+    }
+    expect(own("2026-07-09").hasAttribute("data-range-middle")).toBe(false)
+    expect(el("selection").textContent).toBe("Selected range: Wednesday, June 24, 2026 to Wednesday, July 8, 2026")
+  })
+
+  it("a range starts in one month shown and ends in the next, by keyboard", async () => {
+    await mountMonths({ extra: RANGE })
+
+    // A button's Enter and Space are its click.
+    own("2026-06-24").focus()
+    document.activeElement.click()
+    press("ArrowDown")
+    press("ArrowDown")
+    expect(focused()).toEqual(["2026-07-08", 1])
+    document.activeElement.click()
+
+    expect([el("start-input").value, el("end-input").value]).toEqual(["2026-06-24", "2026-07-08"])
+    expect(own("2026-06-24").hasAttribute("data-range-start")).toBe(true)
+    expect(own("2026-07-08").hasAttribute("data-range-end")).toBe(true)
+    expect(own("2026-07-01").hasAttribute("data-range-middle")).toBe(true)
+    expect(captions()).toEqual(["June 2026", "July 2026"])
+    expect(errors).toEqual([])
+  })
+
+  it("with fixedWeeks false each month shows the weeks it needs", async () => {
+    await mountMonths({ extra: 'data-poetry--core--calendar-fixed-weeks-value="false"' })
+    const controller = application.getControllerForElementAndIdentifier(el("cal"), "poetry--core--calendar")
+    const shown = () => grids().map((grid) => [...grid.querySelectorAll('[data-slot="calendar-week"]')].filter((week) => !week.hidden).length)
+
+    // February 2026: Sunday the 1st, 28 days. March: Sunday the 1st, 31 days.
+    controller.monthValue = "2026-02"
+    await nextFrame()
+    expect(shown()).toEqual([4, 5])
+
+    // July: five weeks. August: Saturday the 1st, six.
+    controller.monthValue = "2026-07"
+    await nextFrame()
+    expect(shown()).toEqual([5, 6])
+  })
+
+  it("each month's week numbers follow its own rows", async () => {
+    await mountMonths({ weekNumbers: true })
+    const numbers = () => grids().map((grid) => [...grid.querySelectorAll('[role="rowheader"]')].map((cell) => cell.textContent))
+
+    next().click()
+
+    expect(numbers()).toEqual([["27", "28", "29", "30", "31", "32"], ["31", "32", "33", "34", "35", "36"]])
+  })
+
+  it("a month written from outside is the first month, and every month follows it", async () => {
+    await mountMonths({ count: 3 })
+    const controller = application.getControllerForElementAndIdentifier(el("cal"), "poetry--core--calendar")
+
+    controller.monthValue = "2026-11"
+    await nextFrame()
+
+    expect(captions()).toEqual(["November 2026", "December 2026", "January 2027"])
+    expect(names()).toEqual(["November 2026", "December 2026", "January 2027"])
+    expect(own("2027-01-31")).toBeTruthy()
+  })
+
+  it('under outsideDays "disabled" a key lands on the live button of a day both months show', async () => {
+    await mountMonths({ extra: 'data-poetry--core--calendar-outside-days-value="disabled"' })
+    next().click()
+    previous().click()
+
+    expect(fill("2026-07-01").disabled).toBe(true)
+    expect(fill("2026-06-30").disabled).toBe(true)
+    own("2026-06-30").focus()
+    press("ArrowRight")
+
+    expect(focused()).toEqual(["2026-07-01", 1])
+    expect(document.activeElement.disabled).toBe(false)
+    expect(stops()).toEqual([["2026-07-01", false]])
+  })
+})

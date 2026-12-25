@@ -4553,7 +4553,7 @@
       "path": "Poetry::Ui::Calendar::Component",
       "type": "class",
       "superclass": "Poetry::Core::Component",
-      "docstring": "A month grid for picking a date, computed server-side with Ruby\ndate math: the initial month renders correctly with no JS, and\nthe controller adds navigation and selection on top. Selection is\na real form value - name: posts the chosen date as an ISO string\nin a hidden input (range mode posts name[start] and name[end]).\nA bare Calendar is the always-visible grid; DatePicker wraps it\nin a popover behind a text field.\n\n**Anatomy** (`data-slot` parts):\n\n- `calendar` - Root wrapper - the calendar controller (navigation, selection, roving arrow keys) rides here\n- `calendar-nav` - The header row - previous/next month Buttons around the caption\n- `calendar-caption` - The month label ('July 2026'), a div or the heading heading_level: names - the controller rewrites it on navigation from the localized month names; under caption_layout: :dropdown it holds the month/year NativeSelect pair instead (the controller reflects navigation into them)\n- `calendar-week-number` - The ISO week column (week_numbers:) - a columnheader stub plus one muted rowheader number per week; non-interactive\n- `calendar-dropdown` - One caption dropdown unit (caption_layout: :dropdown) - the visible label with the real <select> stretched invisibly over it (the invisible-overlay pattern)\n- `calendar-caption-label` - The visible text + chevron of a caption dropdown (aria-hidden - the overlaid select carries the value)\n- `calendar-dropdown-value` - The label's text span - the controller rewrites it on navigation (month name or year)\n- `calendar-grid` - The role=grid, named by the month shown - the weekday header row plus six week rows (42 cells, always full weeks); with fixed_weeks: false the rows the month does not need are hidden\n- `calendar-weekdays` - The role=row of weekday column headers\n- `calendar-weekday` - One role=columnheader day label, two letters or one (weekday_format:), named by the full day name\n- `calendar-week` - One role=row of seven day cells (hidden when fixed_weeks: false and the month does not reach it)\n- `calendar-day-cell` - The role=gridcell wrapper - aria-selected lives HERE (the ARIA grid contract; it is not valid on the button)\n- `calendar-day` - One day <button>, named by its full date with the weekday - the selection vocabulary and the roving tab stop ride here\n- `calendar-day-label` - The day-number span inside the button\n- `calendar-selection` - Range mode only: the visually hidden description of the chosen range ('Selected range: Friday, June 5, 2026 to Thursday, June 18, 2026', empty until the range completes) the grid names with aria-describedby; the controller rewrites it as the range changes",
+      "docstring": "A month grid for picking a date, computed server-side with Ruby\ndate math: the initial month renders correctly with no JS, and\nthe controller adds navigation and selection on top. Selection is\na real form value - name: posts the chosen date as an ISO string\nin a hidden input (range mode posts name[start] and name[end]).\nA bare Calendar is the always-visible grid; DatePicker wraps it\nin a popover behind a text field.\n\n**Anatomy** (`data-slot` parts):\n\n- `calendar` - Root wrapper - the calendar controller (navigation, selection, roving arrow keys) rides here\n- `calendar-months` - Several months only (number_of_months: above 1): the wrapper that lays the months out, stacked below the md breakpoint and in a row from it\n- `calendar-month` - Several months only: one month, its own calendar-nav over its own calendar-grid\n- `calendar-nav` - The header row - previous/next month Buttons around the caption; with several months each month has one, the previous Button in the first only and the next Button in the last only\n- `calendar-caption` - The month label ('July 2026'), a div or the heading heading_level: names - the controller rewrites it on navigation from the localized month names; under caption_layout: :dropdown it holds the month/year NativeSelect pair instead (the controller reflects navigation into them)\n- `calendar-week-number` - The ISO week column (week_numbers:) - a columnheader stub plus one muted rowheader number per week; non-interactive\n- `calendar-dropdown` - One caption dropdown unit (caption_layout: :dropdown) - the visible label with the real <select> stretched invisibly over it (the invisible-overlay pattern)\n- `calendar-caption-label` - The visible text + chevron of a caption dropdown (aria-hidden - the overlaid select carries the value)\n- `calendar-dropdown-value` - The label's text span - the controller rewrites it on navigation (month name or year)\n- `calendar-grid` - The role=grid, named by the month shown (each month's own, with several) - the weekday header row plus six week rows (42 cells, always full weeks); with fixed_weeks: false the rows the month does not need are hidden\n- `calendar-weekdays` - The role=row of weekday column headers\n- `calendar-weekday` - One role=columnheader day label, two letters or one (weekday_format:), named by the full day name\n- `calendar-week` - One role=row of seven day cells (hidden when fixed_weeks: false and the month does not reach it)\n- `calendar-day-cell` - The role=gridcell wrapper - aria-selected lives HERE (the ARIA grid contract; it is not valid on the button)\n- `calendar-day` - One day <button>, named by its full date with the weekday - the selection vocabulary and the roving tab stop ride here\n- `calendar-day-label` - The day-number span inside the button\n- `calendar-selection` - Range mode only: the visually hidden description of the chosen range ('Selected range: Friday, June 5, 2026 to Thursday, June 18, 2026', empty until the range completes) the grid names with aria-describedby; the controller rewrites it as the range changes",
       "examples": [
         {
           "title": "A form-posting date pick",
@@ -4577,7 +4577,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/calendar/component.rb",
-          "line": 145
+          "line": 152
         },
         {
           "name": "fixed_weeks",
@@ -4594,7 +4594,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/calendar/component.rb",
-          "line": 150
+          "line": 157
         },
         {
           "name": "heading_level",
@@ -4611,7 +4611,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/calendar/component.rb",
-          "line": 161
+          "line": 168
         },
         {
           "name": "mode",
@@ -4628,7 +4628,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/calendar/component.rb",
-          "line": 140
+          "line": 147
         },
         {
           "name": "name",
@@ -4645,7 +4645,24 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/calendar/component.rb",
-          "line": 137
+          "line": 144
+        },
+        {
+          "name": "number_of_months",
+          "scope": "instance",
+          "group": "Options",
+          "signature": "",
+          "docstring": "How many months show, month: the first of them and the following ones after it: stacked on a narrow screen, in a row from the md breakpoint. The previous arrow sits in the first month's header and the next arrow in the last one's. Not with caption_layout: :dropdown.\n\nConstructor option `number_of_months:`.",
+          "params": [],
+          "return": {
+            "types": [
+              "Integer"
+            ],
+            "text": "defaults to `1`"
+          },
+          "examples": [],
+          "file": "app/components/poetry/ui/calendar/component.rb",
+          "line": 172
         },
         {
           "name": "outside_days",
@@ -4662,7 +4679,24 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/calendar/component.rb",
-          "line": 157
+          "line": 164
+        },
+        {
+          "name": "paged_navigation",
+          "scope": "instance",
+          "group": "Options",
+          "signature": "",
+          "docstring": "With several months, an arrow turns by the months shown (two at a time under number_of_months: 2); false turns one month.\n\nConstructor option `paged_navigation:`.",
+          "params": [],
+          "return": {
+            "types": [
+              "Boolean"
+            ],
+            "text": "defaults to `false`"
+          },
+          "examples": [],
+          "file": "app/components/poetry/ui/calendar/component.rb",
+          "line": 178
         },
         {
           "name": "root_attributes",
@@ -4674,7 +4708,7 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/ui/calendar/component.rb",
-          "line": 382
+          "line": 430
         },
         {
           "name": "week_numbers",
@@ -4691,7 +4725,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/calendar/component.rb",
-          "line": 148
+          "line": 155
         },
         {
           "name": "week_start",
@@ -4708,7 +4742,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/calendar/component.rb",
-          "line": 143
+          "line": 150
         },
         {
           "name": "weekday_format",
@@ -4725,7 +4759,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/calendar/component.rb",
-          "line": 153
+          "line": 160
         }
       ],
       "constants": [
@@ -12640,7 +12674,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/date_picker/component.rb",
-          "line": 80
+          "line": 82
         },
         {
           "name": "fixed_weeks",
@@ -12657,7 +12691,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/date_picker/component.rb",
-          "line": 87
+          "line": 89
         },
         {
           "name": "heading_level",
@@ -12674,7 +12708,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/date_picker/component.rb",
-          "line": 84
+          "line": 86
         },
         {
           "name": "label",
@@ -12691,7 +12725,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/date_picker/component.rb",
-          "line": 74
+          "line": 76
         },
         {
           "name": "mode",
@@ -12708,7 +12742,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/date_picker/component.rb",
-          "line": 71
+          "line": 73
         },
         {
           "name": "name",
@@ -12725,7 +12759,24 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/date_picker/component.rb",
-          "line": 70
+          "line": 72
+        },
+        {
+          "name": "number_of_months",
+          "scope": "instance",
+          "group": "Options",
+          "signature": "",
+          "docstring": "Forwarded to the wrapped Calendar: how many months the panel shows, month: the first of them. With several, the panel scrolls when the window is too short for it.\n\nConstructor option `number_of_months:`.",
+          "params": [],
+          "return": {
+            "types": [
+              "Integer"
+            ],
+            "text": "defaults to `1`"
+          },
+          "examples": [],
+          "file": "app/components/poetry/ui/date_picker/component.rb",
+          "line": 99
         },
         {
           "name": "outside_days",
@@ -12742,7 +12793,24 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/date_picker/component.rb",
-          "line": 94
+          "line": 96
+        },
+        {
+          "name": "paged_navigation",
+          "scope": "instance",
+          "group": "Options",
+          "signature": "",
+          "docstring": "Forwarded to the wrapped Calendar: with several months, an arrow turns by the months shown rather than by one.\n\nConstructor option `paged_navigation:`.",
+          "params": [],
+          "return": {
+            "types": [
+              "Boolean"
+            ],
+            "text": "defaults to `false`"
+          },
+          "examples": [],
+          "file": "app/components/poetry/ui/date_picker/component.rb",
+          "line": 103
         },
         {
           "name": "placeholder",
@@ -12759,7 +12827,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/date_picker/component.rb",
-          "line": 73
+          "line": 75
         },
         {
           "name": "root_attributes",
@@ -12771,7 +12839,7 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/ui/date_picker/component.rb",
-          "line": 171
+          "line": 181
         },
         {
           "name": "variant",
@@ -12788,7 +12856,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/date_picker/component.rb",
-          "line": 76
+          "line": 78
         },
         {
           "name": "weekday_format",
@@ -12805,7 +12873,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/date_picker/component.rb",
-          "line": 90
+          "line": 92
         }
       ],
       "constants": [

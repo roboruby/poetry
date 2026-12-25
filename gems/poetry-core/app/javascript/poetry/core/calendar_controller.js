@@ -2,6 +2,9 @@ import { Controller } from "@hotwired/stimulus"
 
 const DAY_SELECTOR = '[data-slot="calendar-day"]'
 const MS_PER_DAY = 86400000
+// A month is six week rows of seven day buttons, whatever it needs.
+const WEEKS_PER_MONTH = 6
+const DAYS_PER_MONTH = 42
 
 // The component-facing event namespace (the poetry:<component> rule).
 const EVENT_PREFIX = "poetry:calendar"
@@ -45,7 +48,17 @@ const EVENT_PREFIX = "poetry:calendar"
  * mode the selection target (the grid's aria-describedby) says the chosen
  * range as it changes.
  *
- * Still deferred: multiple months.
+ * Several months: the server renders one grid target per month, each with
+ * its own caption target, 42 day targets and six week rows, in order. The
+ * month value is the FIRST month shown and the others follow it, so the
+ * count is read from the grid targets and never stored. A day two months
+ * show (the fill of one, a day of the other) is two buttons with one date:
+ * selection, the range and today mark both, and focus and the tab stop go
+ * to the one in the day's own month. The previous arrow is refused by the
+ * first month's edge and the next by the last month's; arrow keys cross
+ * between the months shown with no turn, and a key that leaves them turns
+ * as the arrow that way would - one month, or the months shown under
+ * pagedNavigation, where the months stay between min and max.
  */
 export default class CalendarController extends Controller {
   // The events this controller dispatches (manifest surface;
@@ -75,6 +88,9 @@ export default class CalendarController extends Controller {
     // "selectable" keeps the neighbouring months' days live; "disabled"
     // disables them.
     outsideDays: { type: String, default: "selectable" },
+    // With several months: an arrow turns by the months shown (true) or by
+    // one month (false).
+    pagedNavigation: { type: Boolean, default: false },
     // The localized month names, handed down by the SERVER (Ruby I18n) so
     // the JS caption needs no Intl - correct under app locale AND in the
     // Intl-less dommy engine. English is the fallback.
@@ -123,30 +139,77 @@ export default class CalendarController extends Controller {
   }
 
   /**
-   * Turns the month by one, unless no day between min and max lies that way.
+   * Turns the months shown - by one, or by as many as show under
+   * pagedNavigation - unless no day between min and max lies that way.
    *
    * @param {number} by -1 for the previous month, 1 for the next
    */
   #turn(by) {
     if (!this.#canTurn(by)) return
 
-    this.#goTo(this.#shiftMonth(by))
+    const months = this.#months()
+    const step = this.pagedNavigationValue ? months.length : 1
+
+    this.#goTo(this.#held(this.#shiftMonth(months[0], by * step), by))
   }
 
   /**
-   * Whether a day can be picked before (by -1) or after (by 1) the month
+   * Whether a day can be picked before (by -1) or after (by 1) the months
    * shown: the previous arrow has nowhere to go once min falls in or after
-   * this month, the next once max falls in or before it.
+   * the first month, the next once max falls in or before the last.
    *
    * @param {number} by -1 or 1
    * @returns {boolean}
    */
   #canTurn(by) {
-    const [year, month] = this.monthValue.split("-").map(Number)
+    const months = this.#months()
 
-    if (by < 0) return !(this.minValue && this.#iso(new Date(Date.UTC(year, month - 1, 1))) <= this.minValue)
+    return this.#reaches(by < 0 ? months[0] : months[months.length - 1], by)
+  }
 
-    return !(this.maxValue && this.#iso(new Date(Date.UTC(year, month, 0))) >= this.maxValue)
+  /**
+   * Whether a day between min and max lies before (by -1) or after (by 1)
+   * a month.
+   *
+   * @param {string} month the month as YYYY-MM
+   * @param {number} by -1 or 1
+   * @returns {boolean}
+   */
+  #reaches(month, by) {
+    const [year, number] = month.split("-").map(Number)
+
+    if (by < 0) return !(this.minValue && this.#iso(new Date(Date.UTC(year, number - 1, 1))) <= this.minValue)
+
+    return !(this.maxValue && this.#iso(new Date(Date.UTC(year, number, 0))) >= this.maxValue)
+  }
+
+  /**
+   * The months shown, as YYYY-MM: the month value and the ones after it,
+   * one for each grid the server rendered.
+   *
+   * @returns {string[]}
+   */
+  #months() {
+    const count = Math.max(this.gridTargets.length, 1)
+
+    return Array.from({ length: count }, (_, index) => this.#shiftMonth(this.monthValue, index))
+  }
+
+  /**
+   * A first month to show after a move, kept where the months shown stay
+   * between min and max: going on, the last month is never past the month
+   * of max; going back, the first is never before the month of min.
+   *
+   * @param {string} month the first month the move asks for, as YYYY-MM
+   * @param {number} by -1 for a move back, 1 for a move on
+   * @returns {string}
+   */
+  #held(month, by) {
+    if (by < 0) return this.minValue && month < this.minValue.slice(0, 7) ? this.minValue.slice(0, 7) : month
+
+    const latest = this.maxValue && this.#shiftMonth(this.maxValue.slice(0, 7), 1 - this.#months().length)
+
+    return latest && month > latest ? latest : month
   }
 
   /**
@@ -239,8 +302,8 @@ export default class CalendarController extends Controller {
 
     const date = this.#parse(current.dataset.date)
 
-    if (event.key === "PageUp") { event.preventDefault(); return this.#page(date, -1) }
-    if (event.key === "PageDown") { event.preventDefault(); return this.#page(date, 1) }
+    if (event.key === "PageUp") { event.preventDefault(); return this.#page(current, -1) }
+    if (event.key === "PageDown") { event.preventDefault(); return this.#page(current, 1) }
     if (delta === undefined) return
 
     event.preventDefault()
@@ -254,17 +317,22 @@ export default class CalendarController extends Controller {
   }
 
   /**
-   * PageUp/PageDown: turns the month and moves focus to the same day in it
-   * (the month's last day when it is shorter), kept between min and max -
-   * so focus never stays on a button the new month disabled.
+   * PageUp/PageDown: moves focus to the same day a month from the focused
+   * button's month (the month's last day when it is shorter), kept between
+   * min and max - so focus never stays on a button a turn disabled. Refused
+   * when no day in reach lies in that month; with several months that is
+   * not the arrows' test, which reads the edges of the months shown.
    *
-   * @param {Date} date the focused day
+   * @param {HTMLButtonElement} button the focused day button
    * @param {number} by -1 or 1
    */
-  #page(date, by) {
-    if (!this.#canTurn(by)) return
+  #page(button, by) {
+    const date = this.#parse(button.dataset.date)
+    const from = this.#months()[Math.floor(this.dayTargets.indexOf(button) / DAYS_PER_MONTH)]
 
-    const [year, month] = this.#shiftMonth(by).split("-").map(Number)
+    if (!this.#reaches(from, by)) return
+
+    const [year, month] = this.#shiftMonth(from, by).split("-").map(Number)
     const last = new Date(Date.UTC(year, month, 0)).getUTCDate()
     let iso = this.#iso(new Date(Date.UTC(year, month - 1, Math.min(date.getUTCDate(), last))))
 
@@ -273,25 +341,58 @@ export default class CalendarController extends Controller {
     this.#focusDate(this.#parse(iso))
   }
 
-  // Move focus to a date, crossing a month boundary by re-rendering first.
-  // A disabled (out-of-range) target is a WALL, not a landing spot: min/max
-  // is contiguous, so navigation simply refuses - focus() on a disabled
-  // button is a silent no-op, and stamping it as the roving stop would leave
-  // the grid with no working Tab entry. The other disabled days, a
-  // neighbouring month's under outsideDays "disabled", are never landed on:
-  // a date of another month turns the grid to that month first.
+  // Move focus to a date, turning to its month first when no month shown
+  // is that month. A disabled (out-of-range) target is a WALL, not a landing
+  // spot: min/max is contiguous, so navigation simply refuses - focus() on a
+  // disabled button is a silent no-op, and stamping it as the roving stop
+  // would leave the grid with no working Tab entry. The other disabled days,
+  // a neighbouring month's under outsideDays "disabled", are never landed
+  // on: focus goes to the day's button in its OWN month, never to the copy
+  // that fills a neighbour's first or last week.
   #focusDate(date) {
     const iso = this.#iso(date)
 
     if (this.#outOfRange(iso)) return
 
-    if (this.#monthOf(date) !== this.monthValue) {
-      this.monthValue = this.#monthOf(date)
+    const month = this.#monthOf(date)
+    const months = this.#months()
+
+    if (!months.includes(month)) {
+      this.monthValue = this.#turnedTo(month, months)
       this.#render()
     }
-    const button = this.dayTargets.find((day) => day.dataset.date === iso)
+    const button = this.#ownDay(iso)
     button?.focus()
     this.#rovingStop(button)
+  }
+
+  /**
+   * The first month to show so a month outside the months shown comes into
+   * them, as a press on the arrow that way would bring it: by one month it
+   * arrives first going back and last going on; by the months shown, under
+   * pagedNavigation, last going back and first going on, held between min
+   * and max.
+   *
+   * @param {string} month the month to bring in, as YYYY-MM
+   * @param {string[]} months the months shown
+   * @returns {string}
+   */
+  #turnedTo(month, months) {
+    const by = month < months[0] ? -1 : 1
+    const leads = this.pagedNavigationValue ? by > 0 : by < 0
+
+    return this.#held(leads ? month : this.#shiftMonth(month, 1 - months.length), by)
+  }
+
+  /**
+   * The button of a day in its own month: with several months a day at
+   * the seam is also the fill of its neighbour, earlier in the page.
+   *
+   * @param {string} iso the day as ISO
+   * @returns {HTMLButtonElement|undefined}
+   */
+  #ownDay(iso) {
+    return this.dayTargets.find((day) => day.dataset.date === iso && !day.hasAttribute("data-outside"))
   }
 
   #goTo(month) {
@@ -318,14 +419,30 @@ export default class CalendarController extends Controller {
     if (this.#booted) this.#render()
   }
 
-  // Rewrite the day buttons for the visible month IN PLACE (42 cells,
+  // Rewrite the day buttons of every month shown IN PLACE (42 cells each,
   // stable layout) - date/label/name/outside/today/disabled/selected. Reuses
   // the existing button DOM; only cells that changed are touched.
   #render() {
-    const cells = this.#buildMonth()
+    this.#months().forEach((month, index) => this.#renderMonth(month, index))
+    this.#reflectNavigation()
+    this.#reflectDropdowns()
+    this.#reflectSelection()
+    this.#rovingStop()
+  }
 
-    this.dayTargets.forEach((button, index) => {
-      const cell = cells[index]
+  /**
+   * Re-dates one month in place: its 42 day buttons, its caption, its
+   * grid's name, its rows and its week numbers. Month N owns the Nth grid
+   * and caption targets and the Nth run of 42 day targets.
+   *
+   * @param {string} month the month as YYYY-MM
+   * @param {number} index its place among the months shown, from 0
+   */
+  #renderMonth(month, index) {
+    const cells = this.#buildMonth(month)
+
+    this.dayTargets.slice(index * DAYS_PER_MONTH, (index + 1) * DAYS_PER_MONTH).forEach((button, at) => {
+      const cell = cells[at]
       const iso = this.#iso(cell.date)
 
       button.dataset.date = iso
@@ -335,15 +452,14 @@ export default class CalendarController extends Controller {
       this.#disable(button, this.#outOfRange(iso) || (cell.outside && this.outsideDaysValue === "disabled"))
     })
 
-    const caption = this.#captionText()
-    if (this.hasCaptionTarget) this.captionTarget.textContent = caption
-    if (this.hasGridTarget) this.gridTarget.setAttribute("aria-label", caption)
-    this.#reflectRows(cells)
-    this.#reflectNavigation()
-    this.#reflectDropdowns()
-    this.#reflectWeekNumbers(cells)
-    this.#reflectSelection()
-    this.#rovingStop()
+    const caption = this.#captionText(month)
+    const captionTarget = this.captionTargets[index]
+    const gridTarget = this.gridTargets[index]
+
+    if (captionTarget) captionTarget.textContent = caption
+    if (gridTarget) gridTarget.setAttribute("aria-label", caption)
+    this.#reflectRows(cells, index)
+    this.#reflectWeekNumbers(cells, index)
   }
 
   /**
@@ -360,15 +476,16 @@ export default class CalendarController extends Controller {
   }
 
   /**
-   * With fixedWeeks false, hides the week rows the month does not reach (an
+   * With fixedWeeks false, hides the week rows a month does not reach (an
    * in-month day is never in a hidden row, so focus never lands there).
    *
-   * @param {Array<{date: Date, outside: boolean}>} cells the 42 cells
+   * @param {Array<{date: Date, outside: boolean}>} cells the month's 42 cells
+   * @param {number} index the month's place among the months shown, from 0
    */
-  #reflectRows(cells) {
+  #reflectRows(cells, index) {
     if (this.fixedWeeksValue) return
 
-    const weeks = this.element.querySelectorAll('[data-slot="calendar-week"]')
+    const weeks = this.#runOf('[data-slot="calendar-week"]', index)
 
     weeks.forEach((week, row) => {
       const needed = row === 0 || !cells[row * 7].outside
@@ -406,14 +523,26 @@ export default class CalendarController extends Controller {
 
   // One rowheader per week; the row's Thursday decides the ISO number
   // (mirrors Ruby's Date#cweek, stable under any week_start).
-  #reflectWeekNumbers(cells) {
-    const numbers = this.element.querySelectorAll('[role="rowheader"][data-slot="calendar-week-number"]')
+  #reflectWeekNumbers(cells, index) {
+    const numbers = this.#runOf('[role="rowheader"][data-slot="calendar-week-number"]', index)
 
     numbers.forEach((cell, row) => {
       const thursday = cells.slice(row * 7, row * 7 + 7).find((c) => c.date.getUTCDay() === 4)
 
       cell.textContent = String(this.#isoWeek(thursday.date))
     })
+  }
+
+  /**
+   * One month's run of the elements every month has six of (its week rows,
+   * its week numbers), in the order the server rendered them.
+   *
+   * @param {string} selector what each of the six matches
+   * @param {number} index the month's place among the months shown, from 0
+   * @returns {Element[]}
+   */
+  #runOf(selector, index) {
+    return [...this.element.querySelectorAll(selector)].slice(index * WEEKS_PER_MONTH, (index + 1) * WEEKS_PER_MONTH)
   }
 
   #isoWeek(thursday) {
@@ -507,8 +636,8 @@ export default class CalendarController extends Controller {
 
   // --- date math (UTC, so DST never shifts a day) --------------------------
 
-  #buildMonth() {
-    const [year, month] = this.monthValue.split("-").map(Number)
+  #buildMonth(shown) {
+    const [year, month] = shown.split("-").map(Number)
     const first = new Date(Date.UTC(year, month - 1, 1))
     const lead = (first.getUTCDay() - this.weekStartValue + 7) % 7
     const start = this.#addDays(first, -lead)
@@ -519,8 +648,8 @@ export default class CalendarController extends Controller {
     })
   }
 
-  #captionText() {
-    const [year, month] = this.monthValue.split("-").map(Number)
+  #captionText(shown) {
+    const [year, month] = shown.split("-").map(Number)
     return `${this.monthNamesValue[month - 1]} ${year}`
   }
 
@@ -543,8 +672,8 @@ export default class CalendarController extends Controller {
     return this.dayLabelFormatValue.replace(/%-?[A-Za-z%]/g, (directive) => values[directive] ?? directive)
   }
 
-  #shiftMonth(by) {
-    const [year, month] = this.monthValue.split("-").map(Number)
+  #shiftMonth(from, by) {
+    const [year, month] = from.split("-").map(Number)
     const date = new Date(Date.UTC(year, month - 1 + by, 1))
     return this.#monthOf(date)
   }

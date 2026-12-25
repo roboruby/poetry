@@ -139,6 +139,71 @@ module Poetry
           assert_raises(ArgumentError) { calendar.call(heading_level: :h1) }
         end
 
+        # -- several months --------------------------------------------------------------------
+
+        SCROLLS = %w[max-h-(--available-height) overflow-y-auto].freeze
+
+        # The months, how the arrows turn them, and what the panel wears: a
+        # panel of several months scrolls when the window is short, and a
+        # panel of one month is the panel it always was.
+        def test_the_number_of_months_and_paged_navigation_reach_the_calendar_and_only_a_panel_of_several_scrolls
+          picker = lambda do |**given|
+            html = render_inline(Component.new(name: "stay", month: "2026-06-01", today: "2026-06-15", **given))
+            panel = html.at_css('[data-slot="popover-content"]')["class"].split
+
+            assert_empty %w[w-auto p-0] - panel
+            [html.css('[role="grid"]').map { |grid| grid["aria-label"] },
+             html.at_css('[data-slot="calendar"]')["data-poetry--core--calendar-paged-navigation-value"],
+             panel & SCROLLS]
+          end
+
+          assert_equal [["June 2026"], nil, []], picker.call
+          assert_equal [["June 2026"], nil, []], picker.call(number_of_months: 1)
+          assert_equal [["June 2026"], nil, []], picker.call(number_of_months: nil), "no number is the calendar's one"
+          assert_equal [["June 2026"], "true", []], picker.call(paged_navigation: true)
+          assert_equal [["June 2026", "July 2026"], nil, SCROLLS], picker.call(number_of_months: 2)
+          assert_equal [["June 2026", "July 2026", "August 2026"], "true", SCROLLS],
+                       picker.call(mode: :range, number_of_months: 3, paged_navigation: true)
+          assert_equal Style.css(:panel_several_months).split, SCROLLS
+        end
+
+        def test_a_picker_given_one_month_is_the_picker_given_neither_option
+          given = { name: "due_on", key: "due", month: "2026-06-01", today: "2026-06-15", value: "2026-06-12" }
+
+          assert_equal render_inline(Component.new(**given)).to_html,
+                       render_inline(Component.new(**given, number_of_months: 1, paged_navigation: false)).to_html
+        end
+
+        # The calendar's own refusals reach the caller in its words.
+        def test_a_number_of_months_the_calendar_refuses_is_refused_in_its_words
+          none = assert_raises(ArgumentError) { render_inline(Component.new(name: "d", number_of_months: 0)) }
+          both = assert_raises(ArgumentError) do
+            render_inline(Component.new(name: "d", number_of_months: 2, caption_layout: :dropdown))
+          end
+
+          assert_equal "number_of_months: is a whole number of months, 1 or more (given 0)", none.message
+          assert_match(/caption_layout: :dropdown .* number_of_months: 2/, both.message)
+        end
+
+        # The preview of several months: a range picker over June and July
+        # 2026 whose arrows turn both, June 24 to July 8 chosen.
+        def test_the_two_months_preview_is_a_range_picker_over_june_and_july
+          html = render_preview(:two_months, from: Preview)
+          calendar = html.at_css('[data-slot="calendar"]')
+          value = ->(name) { calendar["data-poetry--core--calendar-#{name}-value"] }
+
+          assert_equal ["Stay dates", "Jun 24, 2026 – Jul 8, 2026"],
+                       [html.at_css('[data-slot="popover-trigger"]')["aria-label"],
+                        html.at_css('[data-slot="popover-trigger"]').text.strip]
+          assert_equal ["June 2026", "July 2026"], html.css('[data-slot="calendar-caption"]').map(&:text)
+          assert_equal(%w[range true 2026-06-24 2026-07-08 2026-06-15],
+                       %w[mode paged-navigation range-start range-end today].map { |name| value.call(name) })
+          assert_equal(%w[stay[start] stay[end]], html.css('input[type="hidden"]').map { |input| input["name"] })
+          assert_equal "Pick a date range",
+                       html.at_css('[data-slot="date-picker"]')["data-poetry--core--date-picker-placeholder-value"]
+          assert_empty SCROLLS - html.at_css('[data-slot="popover-content"]')["class"].split
+        end
+
         def test_a_range_with_one_end_selects_that_day_and_posts_it_as_the_start
           html = render_inline(Component.new(name: "stay", mode: :range, value: ["2026-06-09"]))
 

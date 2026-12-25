@@ -242,8 +242,11 @@ module Poetry
 
         # A locale's day_label may write the day and the month with or without
         # their leading zero; a directive the calendar does not read is left
-        # as written, as the controller leaves it.
+        # as written, as the controller leaves it. The locale files load on
+        # the first read and would load over a translation stored before
+        # it, so the test reads once first: it holds whichever test runs first.
         def test_a_day_label_reads_each_directive_it_names_and_leaves_the_rest
+          I18n.t("poetry.calendar.day_label")
           I18n.backend.store_translations(:en, poetry: { calendar: { day_label: "%A %B|%d|%-d|%e|%m|%-m|%Y|%%|%H" } })
 
           assert_equal "Friday June|05|5| 5|06|6|2026|%|%H",
@@ -393,11 +396,202 @@ module Poetry
           assert_equal [%w[2026-06-09 2026-06-12], ["", ""]], [range.to_h.values_at(*ends), open.to_h.values_at(*ends)]
         end
 
+        # -- several months --------------------------------------------------------------------------
+
+        # The single calendar is what it always was: asking for one month, or
+        # for neither option, adds no wrapper, no class and no attribute.
+        def test_one_month_renders_what_a_calendar_with_neither_option_renders
+          given = { **JUNE, selected: "2026-06-12", name: "due_on", min: "2026-06-03" }
+          plain = render_inline(Component.new(**given)).to_html
+          asked = render_inline(Component.new(**given, number_of_months: 1, paged_navigation: false)).to_html
+          root = calendar(**given)
+
+          assert_equal plain, asked
+          assert_empty root.css('[data-slot="calendar-months"], [data-slot="calendar-month"]')
+          assert_equal(%w[calendar-nav calendar-grid], root.element_children.first(2).map { |part| part["data-slot"] })
+          assert_equal Style.css(:nav), root.at_css('[data-slot="calendar-nav"]')["class"]
+          assert_nil root["data-poetry--core--calendar-paged-navigation-value"]
+        end
+
+        def test_several_months_are_the_month_given_and_the_ones_after_it_each_with_its_own_grid
+          root = calendar(today: "2026-06-15", month: "2026-11-15", number_of_months: 3)
+          months = sections(root)
+
+          assert_equal "2026-11", root["data-poetry--core--calendar-month-value"], "the first month shown"
+          assert_equal(["November 2026", "December 2026", "January 2027"],
+                       months.map { |month| month.at_css('[data-slot="calendar-caption"]').text })
+          assert_equal(["November 2026", "December 2026", "January 2027"],
+                       months.map { |month| month.at_css('[role="grid"]')["aria-label"] })
+          assert_equal([42, 42, 42], months.map { |month| month.css('[data-slot="calendar-day"]').size })
+          assert_equal(%w[2026-11-01 2026-11-29 2026-12-27],
+                       months.map { |month| month.at_css('[data-slot="calendar-day"]')["data-date"] })
+          assert_equal([30, 31, 31], months.map do |month|
+            month.css('[data-slot="calendar-day"]:not([data-outside])').size
+          end)
+        end
+
+        def test_one_day_in_the_whole_calendar_takes_tab_in_its_own_month
+          stop = lambda do |**given|
+            root = calendar(month: "2026-06-01", number_of_months: 2, **given)
+            sections(root).each_with_index.flat_map do |month, index|
+              month.css('[data-slot="calendar-day"][tabindex="0"]').map do |day|
+                [day["data-date"], index, day.key?("data-outside")]
+              end
+            end
+          end
+
+          assert_equal [["2026-07-01", 1, false]], stop.call(today: "2026-06-15", selected: "2026-07-01"),
+                       "July 1 also fills June's last week: the stop is July's own button"
+          assert_equal [["2026-06-30", 0, false]], stop.call(today: "2026-06-15", selected: "2026-06-30")
+          assert_equal [["2026-07-08", 1, false]],
+                       stop.call(today: "2026-06-15", mode: :range, selected: %w[2026-07-08 2026-07-10])
+          assert_equal [["2026-06-15", 0, false]], stop.call(today: "2026-06-15", selected: "2026-09-01"),
+                       "a chosen day no month shows gives way to today"
+          assert_equal [["2026-07-10", 1, false]], stop.call(today: "2026-07-10"), "today in the second month"
+          assert_equal [["2026-06-01", 0, false]], stop.call(today: "2026-01-01"), "else the first day shown"
+          assert_equal [["2026-06-01", 0, false]], stop.call(today: "2026-08-01"),
+                       "August 1 fills July's last week and is no month's own"
+          assert_equal [["2026-07-05", 1, false]], stop.call(today: "2026-01-01", min: "2026-07-05"),
+                       "the first day in reach may be in a later month"
+          assert_equal [["2026-07-31", 1, false]], stop.call(today: "2026-01-01", min: "2026-07-31"),
+                       "the last day shown is still a day to land on"
+          assert_equal [["2026-06-15", 0, false]],
+                       stop.call(today: "2026-06-15", selected: "2026-07-20", max: "2026-07-10"),
+                       "a chosen day out of reach gives way to today"
+        end
+
+        # A day at the seam is a button in each month that shows it: the day
+        # itself in its own month, the fill of a week in its neighbour.
+        def test_a_day_two_months_show_is_chosen_and_is_today_in_both
+          root = calendar(month: "2026-06-01", number_of_months: 2, today: "2026-06-29", selected: "2026-06-30")
+          copies = ->(iso) { root.css(%([data-slot="calendar-day"][data-date="#{iso}"])) }
+
+          assert_equal([false, true], copies.call("2026-06-30").map { |day| day.key?("data-outside") })
+          assert_equal([true, true], copies.call("2026-06-30").map { |day| day.key?("data-selected") })
+          assert_equal(%w[true true], copies.call("2026-06-30").map { |day| day.parent["aria-selected"] })
+          assert_equal(%w[-1 -1], copies.call("2026-06-29").map { |day| day["tabindex"] })
+          assert_equal([true, true], copies.call("2026-06-29").map { |day| day.key?("data-today") })
+          assert_equal(%w[date date], copies.call("2026-06-29").map { |day| day["aria-current"] })
+          assert_equal 1, copies.call("2026-06-27").size, "a day only June shows"
+        end
+
+        def test_a_range_runs_from_one_month_shown_into_the_next
+          root = calendar(**JUNE, number_of_months: 2, mode: :range, name: "stay",
+                                  selected: Date.new(2026, 6, 24)..Date.new(2026, 7, 8))
+          marked = ->(mark) { root.css("[#{mark}]").map { |day| day["data-date"] } }
+
+          assert_equal %w[2026-06-24], marked.call("data-range-start")
+          assert_equal %w[2026-07-08 2026-07-08], marked.call("data-range-end"), "July 8 fills June's last week too"
+          assert_equal 23, marked.call("data-range-middle").size, "June 25 to 27 once, June 28 to July 7 twice"
+          assert_equal 26, root.css('[aria-selected="true"]').size
+          assert_equal(%w[2026-06-24 2026-07-08], %w[start end].map do |edge|
+            root.at_css(%(input[name="stay[#{edge}]"]))["value"]
+          end)
+          assert_equal 1, root.css('[data-slot="calendar-selection"]').size, "one description for every grid"
+          assert_equal([root.at_css('[data-slot="calendar-selection"]')["id"]] * 2,
+                       root.css('[role="grid"]').map { |grid| grid["aria-describedby"] })
+        end
+
+        def test_with_several_months_the_previous_arrow_reads_the_first_month_and_the_next_the_last
+          state = lambda do |**given|
+            calendar(**JUNE, number_of_months: 2, **given).css('[data-slot="calendar-nav"] button').map do |arrow|
+              arrow["aria-disabled"]
+            end
+          end
+
+          assert_equal [nil, nil], state.call
+          assert_equal [nil, "true"], state.call(max: "2026-07-20"), "max falls in the last month shown"
+          assert_equal [nil, "true"], state.call(max: "2026-07-31")
+          assert_equal [nil, nil], state.call(max: "2026-08-01"), "a day of August is in reach"
+          assert_equal [nil, "true"], state.call(max: "2026-06-20"), "nothing past the last month either"
+          assert_equal ["true", nil], state.call(min: "2026-06-10"), "min falls in the first month shown"
+          assert_equal ["true", nil], state.call(min: "2026-06-01")
+          assert_equal [nil, nil], state.call(min: "2026-05-31"), "a day of May is in reach"
+          assert_equal ["true", nil], state.call(min: "2026-07-10")
+          assert_equal [nil, "true"], state.call(month: "2026-12-01", max: "2027-01-20"),
+                       "December and January: the last month shown is in the next year"
+          assert_equal [nil, nil], state.call(month: "2026-12-01", max: "2027-02-01")
+        end
+
+        def test_each_of_several_months_has_its_own_rows_week_numbers_and_disabled_neighbours
+          root = calendar(today: "2026-06-15", month: "2026-02-01", number_of_months: 2, fixed_weeks: false,
+                          week_numbers: true, outside_days: :disabled)
+          months = sections(root)
+
+          assert_equal [4, 5], months.map { |month| month.css('[data-slot="calendar-week"]:not([hidden])').size },
+                       "February 2026 needs four weeks, March five"
+          assert_equal([%w[6 7 8 9 10 11], %w[10 11 12 13 14 15]],
+                       months.map { |month| month.css('[role="rowheader"]').map { |week| week.text.strip } })
+          assert_equal [14, 11], months.map { |month| month.css('[data-slot="calendar-day"][disabled]').size },
+                       "each month's fill, and no day of its own"
+          assert_equal [[false, false], [true, true]],
+                       root.css('[data-date="2026-03-01"]').map { |day|
+                         [day.key?("data-outside"), day.key?("disabled")]
+                       }.reverse,
+                       "March 1 is live in March and disabled as February's fill"
+        end
+
+        def test_paged_navigation_reaches_the_controller_only_when_asked_for
+          value = "data-poetry--core--calendar-paged-navigation-value"
+
+          assert_equal "true", calendar(**JUNE, number_of_months: 2, paged_navigation: true)[value]
+          assert_nil calendar(**JUNE, number_of_months: 2)[value]
+          assert_nil calendar(**JUNE, number_of_months: 2, paged_navigation: false)[value]
+        end
+
+        def test_a_number_of_months_below_one_and_a_dropdown_caption_over_several_are_refused
+          { 0 => "0", -1 => "-1", nil => "nil", "none" => "0" }.each do |count, read|
+            error = assert_raises(ArgumentError) { calendar(**JUNE, number_of_months: count) }
+
+            assert_equal "number_of_months: is a whole number of months, 1 or more (given #{read})", error.message
+          end
+          both = assert_raises(ArgumentError) { calendar(**JUNE, number_of_months: 2, caption_layout: :dropdown) }
+
+          assert_equal "caption_layout: :dropdown steers one month and cannot be combined with number_of_months: 2; " \
+                       "use caption_layout: :label, or show one month", both.message
+          assert_equal 1, calendar(**JUNE, number_of_months: 1, caption_layout: :dropdown).css('[role="grid"]').size
+          assert_equal 2, calendar(**JUNE, number_of_months: "2").css('[role="grid"]').size, "a number in a string"
+        end
+
+        # -- the previews of several months ---------------------------------------------------------
+
+        # June and July 2026 side by side, June 30 chosen (so it shows in
+        # both), today the 15th, in the bordered box of the other previews.
+        def test_the_two_months_preview_shows_june_and_july_with_june_30_chosen
+          root = render_preview(:two_months, from: Preview).at_css('[data-slot="calendar"]')
+
+          assert_equal ["June 2026", "July 2026"], root.css('[data-slot="calendar-caption"]').map(&:text)
+          assert_equal(%w[2026-06-30 2026-06-30], root.css("[data-selected]").map { |day| day["data-date"] })
+          assert_equal(%w[2026-06-15], root.css("[data-today]").map { |day| day["data-date"] })
+          assert_equal "2026-06-15", root["data-poetry--core--calendar-today-value"]
+          assert_empty %w[rounded-md border] - root["class"].split
+          assert_nil root["data-poetry--core--calendar-paged-navigation-value"]
+        end
+
+        # The same two months with a range from June 24 to July 8, and the
+        # arrows turning both months at once.
+        def test_the_two_months_range_preview_runs_a_range_across_both_and_pages_by_two
+          root = render_preview(:two_months_range, from: Preview).at_css('[data-slot="calendar"]')
+          value = ->(name) { root["data-poetry--core--calendar-#{name}-value"] }
+
+          assert_equal ["June 2026", "July 2026"], root.css('[data-slot="calendar-caption"]').map(&:text)
+          assert_equal(%w[range true 2026-06-24 2026-07-08 2026-06-15],
+                       %w[mode paged-navigation range-start range-end today].map { |name| value.call(name) })
+          assert_equal(%w[2026-06-24], root.css("[data-range-start]").map { |day| day["data-date"] })
+          assert_equal(%w[2026-06-15], root.css("[data-today]").map { |day| day["data-date"] })
+          assert_empty %w[rounded-md border] - root["class"].split
+        end
+
         private
 
         # The root of a rendered calendar.
         def calendar(**)
           render_inline(Component.new(**)).at_css('[data-slot="calendar"]')
+        end
+
+        # The months of a calendar that shows several, in order.
+        def sections(root)
+          root.css('[data-slot="calendar-months"] > [data-slot="calendar-month"]')
         end
 
         # The names in the header row.
