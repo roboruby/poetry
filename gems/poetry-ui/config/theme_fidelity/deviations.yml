@@ -546,12 +546,42 @@ vega:
       - group-data-selected/command-item:text-foreground
       added:
       - group-data-highlighted/command-item:text-foreground
+    ".cn-context-menu-checkbox-item":
+      reason: >-
+        The shortcut hint of a checkbox or radio row in focus holds 4.5:1: the row's descendants
+        take its focus colour, as they do on the same rows of this theme's dropdown menu
+        and menubar. Left muted, the hint measured 3.99:1 on the fill of a row in focus
+        in light mode.
+      added:
+      - focus:**:text-accent-foreground
+    ".cn-context-menu-item":
+      reason: >-
+        A destructive row in focus holds 4.5:1 in light mode. On the fill a row in focus
+        wears on Poetry's menus (the translucent panel's neutral tint, and the destructive
+        tint in a submenu) the destructive token measures 3.84:1 and 3.99:1, so the row
+        in focus takes the library's darkened red there (4.94:1 and 5.13:1) and the token
+        again in dark mode, where the token holds (4.95:1 and 4.63:1). At rest the row
+        is the source's.
+      dropped:
+      - data-[variant=destructive]:focus:text-destructive
+      added:
+      - dark:data-[variant=destructive]:focus:text-destructive
+      - >-
+        data-[variant=destructive]:focus:text-[oklch(from_var(--destructive)_calc(l*0.85)_c_h)]
     ".cn-context-menu-item-indicator":
       reason: 'Reviewed against the source at the pin: doctrine translation (state
         pairs, selector shapes, mechanism renames) or relocation into the component
         dictionary/template.'
       dropped:
       - absolute
+    ".cn-context-menu-radio-item":
+      reason: >-
+        The shortcut hint of a checkbox or radio row in focus holds 4.5:1: the row's descendants
+        take its focus colour, as they do on the same rows of this theme's dropdown menu
+        and menubar. Left muted, the hint measured 3.99:1 on the fill of a row in focus
+        in light mode.
+      added:
+      - focus:**:text-accent-foreground
     ".cn-context-menu-sub-trigger":
       reason: 'Reviewed against the source at the pin: doctrine translation (state
         pairs, selector shapes, mechanism renames) or relocation into the component
@@ -625,6 +655,20 @@ vega:
       added:
       - after:h-1.5
       - after:w-[100px]
+    ".cn-dropdown-menu-item":
+      reason: >-
+        A destructive row in focus holds 4.5:1 in light mode. On the fill a row in focus
+        wears on Poetry's menus (the translucent panel's neutral tint, and the destructive
+        tint in a submenu) the destructive token measures 3.84:1 and 3.99:1, so the row
+        in focus takes the library's darkened red there (4.94:1 and 5.13:1) and the token
+        again in dark mode, where the token holds (4.95:1 and 4.63:1). At rest the row
+        is the source's.
+      dropped:
+      - data-[variant=destructive]:focus:text-destructive
+      added:
+      - dark:data-[variant=destructive]:focus:text-destructive
+      - >-
+        data-[variant=destructive]:focus:text-[oklch(from_var(--destructive)_calc(l*0.85)_c_h)]
     ".cn-dropdown-menu-item-indicator":
       reason: 'Reviewed against the source at the pin: doctrine translation (state
         pairs, selector shapes, mechanism renames) or relocation into the component
@@ -690,6 +734,20 @@ vega:
       dropped:
       - "**:data-[variant=destructive]:**:text-accent-foreground!"
       - "**:data-[variant=destructive]:text-accent-foreground!"
+    ".cn-menubar-item":
+      reason: >-
+        A destructive row in focus holds 4.5:1 in light mode. On the fill a row in focus
+        wears on Poetry's menus (the translucent panel's neutral tint, and the destructive
+        tint in a submenu) the destructive token measures 3.84:1 and 3.99:1, so the row
+        in focus takes the library's darkened red there (4.94:1 and 5.13:1) and the token
+        again in dark mode, where the token holds (4.95:1 and 4.63:1). At rest the row
+        is the source's.
+      dropped:
+      - data-[variant=destructive]:focus:text-destructive
+      added:
+      - dark:data-[variant=destructive]:focus:text-destructive
+      - >-
+        data-[variant=destructive]:focus:text-[oklch(from_var(--destructive)_calc(l*0.85)_c_h)]
     ".cn-menubar-separator":
       reason: 'Reviewed against the source at the pin: doctrine translation (state
         pairs, selector shapes, mechanism renames) or relocation into the component
@@ -1487,12 +1545,42 @@ nova:
       - group-data-selected/command-item:text-foreground
       added:
       - group-data-highlighted/command-item:text-foreground
+    ".cn-context-menu-checkbox-item":
+      reason: >-
+        The shortcut hint of a checkbox or radio row in focus holds 4.5:1: the row's descendants
+        take its focus colour, as they do on the same rows of this theme's dropdown menu
+        and menubar. Left muted, the hint measured 3.99:1 on the fill of a row in focus
+        in light mode.
+      added:
+      - focus:**:text-accent-foreground
+    ".cn-context-menu-item":
+      reason: >-
+        A destructive row in focus holds 4.5:1 in light mode. On the fill a row in focus
+        wears on Poetry's menus (the translucent panel's neutral tint, and the destructive
+        tint in a submenu) the destructive token measures 3.84:1 and 3.99:1, so the row
+        in focus takes the library's darkened red there (4.94:1 and 5.13:1) and the token
+        again in dark mode, where the token holds (4.95:1 and 4.63:1). At rest the row
+        is the source's.
+      dropped:
+      - data-[variant=destructive]:focus:text-destructive
+      added:
+      - dark:data-[variant=destructive]:focus:text-destructive
+      - >-
+        data-[variant=destructive]:focus:text-[oklch(from_var(--destructive)_calc(l*0.85)_c_h)]
     ".cn-context-menu-item-indicator":
       reason: 'Reviewed against the source at the pin: doctrine translation (state
         pairs, selector shapes, mechanism renames) or relocation into the component
         dictionary/template.'
       dropped:
       - absolute
+    ".cn-context-menu-radio-item":
+      reason: >-
+        The shortcut hint of a checkbox or radio row in focus holds 4.5:1: the row's descendants
+        take its focus colour, as they do on the same rows of this theme's dropdown menu
+        and menubar. Left muted, the hint measured 3.99:1 on the fill of a row in focus
+        in light mode.
+      added:
+      - focus:**:text-accent-foreground
     ".cn-context-menu-sub-trigger":
       reason: 'Reviewed against the source at the pin: doctrine translation (state
         pairs, selector shapes, mechanism renames) or relocation into the component
@@ -1560,6 +1648,20 @@ nova:
       added:
       - after:h-1.5
       - after:w-[100px]
+    ".cn-dropdown-menu-item":
+      reason: >-
+        A destructive row in focus holds 4.5:1 in light mode. On the fill a row in focus
+        wears on Poetry's menus (the translucent panel's neutral tint, and the destructive
+        tint in a submenu) the destructive token measures 3.84:1 and 3.99:1, so the row
+        in focus takes the library's darkened red there (4.94:1 and 5.13:1) and the token
+        again in dark mode, where the token holds (4.95:1 and 4.63:1). At rest the row
+        is the source's.
+      dropped:
+      - data-[variant=destructive]:focus:text-destructive
+      added:
+      - dark:data-[variant=destructive]:focus:text-destructive
+      - >-
+        data-[variant=destructive]:focus:text-[oklch(from_var(--destructive)_calc(l*0.85)_c_h)]
     ".cn-dropdown-menu-item-indicator":
       reason: 'Reviewed against the source at the pin: doctrine translation (state
         pairs, selector shapes, mechanism renames) or relocation into the component
@@ -1619,6 +1721,20 @@ nova:
       dropped:
       - "**:data-[variant=destructive]:**:text-accent-foreground!"
       - "**:data-[variant=destructive]:text-accent-foreground!"
+    ".cn-menubar-item":
+      reason: >-
+        A destructive row in focus holds 4.5:1 in light mode. On the fill a row in focus
+        wears on Poetry's menus (the translucent panel's neutral tint, and the destructive
+        tint in a submenu) the destructive token measures 3.84:1 and 3.99:1, so the row
+        in focus takes the library's darkened red there (4.94:1 and 5.13:1) and the token
+        again in dark mode, where the token holds (4.95:1 and 4.63:1). At rest the row
+        is the source's.
+      dropped:
+      - data-[variant=destructive]:focus:text-destructive
+      added:
+      - dark:data-[variant=destructive]:focus:text-destructive
+      - >-
+        data-[variant=destructive]:focus:text-[oklch(from_var(--destructive)_calc(l*0.85)_c_h)]
     ".cn-menubar-separator":
       reason: 'Reviewed against the source at the pin: doctrine translation (state
         pairs, selector shapes, mechanism renames) or relocation into the component
@@ -2416,6 +2532,20 @@ mira:
       - group-data-selected/command-item:text-foreground
       added:
       - group-data-highlighted/command-item:text-foreground
+    ".cn-context-menu-item":
+      reason: >-
+        A destructive row in focus holds 4.5:1 in light mode. On the fill a row in focus
+        wears on Poetry's menus (the translucent panel's neutral tint, and the destructive
+        tint in a submenu) the destructive token measures 3.84:1 and 3.99:1, so the row
+        in focus takes the library's darkened red there (4.94:1 and 5.13:1) and the token
+        again in dark mode, where the token holds (4.95:1 and 4.63:1). At rest the row
+        is the source's.
+      dropped:
+      - data-[variant=destructive]:focus:text-destructive
+      added:
+      - dark:data-[variant=destructive]:focus:text-destructive
+      - >-
+        data-[variant=destructive]:focus:text-[oklch(from_var(--destructive)_calc(l*0.85)_c_h)]
     ".cn-context-menu-item-indicator":
       reason: 'Reviewed against the source at the pin: doctrine translation (state
         pairs, selector shapes, mechanism renames) or relocation into the component
@@ -2503,6 +2633,20 @@ mira:
       added:
       - after:h-1.5
       - after:w-[100px]
+    ".cn-dropdown-menu-item":
+      reason: >-
+        A destructive row in focus holds 4.5:1 in light mode. On the fill a row in focus
+        wears on Poetry's menus (the translucent panel's neutral tint, and the destructive
+        tint in a submenu) the destructive token measures 3.84:1 and 3.99:1, so the row
+        in focus takes the library's darkened red there (4.94:1 and 5.13:1) and the token
+        again in dark mode, where the token holds (4.95:1 and 4.63:1). At rest the row
+        is the source's.
+      dropped:
+      - data-[variant=destructive]:focus:text-destructive
+      added:
+      - dark:data-[variant=destructive]:focus:text-destructive
+      - >-
+        data-[variant=destructive]:focus:text-[oklch(from_var(--destructive)_calc(l*0.85)_c_h)]
     ".cn-dropdown-menu-item-indicator":
       reason: 'Reviewed against the source at the pin: doctrine translation (state
         pairs, selector shapes, mechanism renames) or relocation into the component
@@ -2568,6 +2712,20 @@ mira:
       dropped:
       - "**:data-[variant=destructive]:**:text-accent-foreground!"
       - "**:data-[variant=destructive]:text-accent-foreground!"
+    ".cn-menubar-item":
+      reason: >-
+        A destructive row in focus holds 4.5:1 in light mode. On the fill a row in focus
+        wears on Poetry's menus (the translucent panel's neutral tint, and the destructive
+        tint in a submenu) the destructive token measures 3.84:1 and 3.99:1, so the row
+        in focus takes the library's darkened red there (4.94:1 and 5.13:1) and the token
+        again in dark mode, where the token holds (4.95:1 and 4.63:1). At rest the row
+        is the source's.
+      dropped:
+      - data-[variant=destructive]:focus:text-destructive
+      added:
+      - dark:data-[variant=destructive]:focus:text-destructive
+      - >-
+        data-[variant=destructive]:focus:text-[oklch(from_var(--destructive)_calc(l*0.85)_c_h)]
     ".cn-menubar-sub-trigger":
       reason: 'Reviewed against the source at the pin: doctrine translation (state
         pairs, selector shapes, mechanism renames) or relocation into the component
@@ -3371,12 +3529,42 @@ rhea:
       - group-data-selected/command-item:text-foreground
       added:
       - group-data-highlighted/command-item:text-foreground
+    ".cn-context-menu-checkbox-item":
+      reason: >-
+        The shortcut hint of a checkbox or radio row in focus holds 4.5:1: the row's descendants
+        take its focus colour, as they do on the same rows of this theme's dropdown menu
+        and menubar. Left muted, the hint measured 3.99:1 on the fill of a row in focus
+        in light mode.
+      added:
+      - focus:**:text-accent-foreground
+    ".cn-context-menu-item":
+      reason: >-
+        A destructive row in focus holds 4.5:1 in light mode. On the fill a row in focus
+        wears on Poetry's menus (the translucent panel's neutral tint, and the destructive
+        tint in a submenu) the destructive token measures 3.84:1 and 3.99:1, so the row
+        in focus takes the library's darkened red there (4.94:1 and 5.13:1) and the token
+        again in dark mode, where the token holds (4.95:1 and 4.63:1). At rest the row
+        is the source's.
+      dropped:
+      - data-[variant=destructive]:focus:text-destructive
+      added:
+      - dark:data-[variant=destructive]:focus:text-destructive
+      - >-
+        data-[variant=destructive]:focus:text-[oklch(from_var(--destructive)_calc(l*0.85)_c_h)]
     ".cn-context-menu-item-indicator":
       reason: 'Reviewed against the source at the pin: doctrine translation (state
         pairs, selector shapes, mechanism renames) or relocation into the component
         dictionary/template.'
       dropped:
       - absolute
+    ".cn-context-menu-radio-item":
+      reason: >-
+        The shortcut hint of a checkbox or radio row in focus holds 4.5:1: the row's descendants
+        take its focus colour, as they do on the same rows of this theme's dropdown menu
+        and menubar. Left muted, the hint measured 3.99:1 on the fill of a row in focus
+        in light mode.
+      added:
+      - focus:**:text-accent-foreground
     ".cn-context-menu-sub-trigger":
       reason: 'Reviewed against the source at the pin: doctrine translation (state
         pairs, selector shapes, mechanism renames) or relocation into the component
@@ -3460,6 +3648,20 @@ rhea:
       added:
       - after:h-1.5
       - after:w-[100px]
+    ".cn-dropdown-menu-item":
+      reason: >-
+        A destructive row in focus holds 4.5:1 in light mode. On the fill a row in focus
+        wears on Poetry's menus (the translucent panel's neutral tint, and the destructive
+        tint in a submenu) the destructive token measures 3.84:1 and 3.99:1, so the row
+        in focus takes the library's darkened red there (4.94:1 and 5.13:1) and the token
+        again in dark mode, where the token holds (4.95:1 and 4.63:1). At rest the row
+        is the source's.
+      dropped:
+      - data-[variant=destructive]:focus:text-destructive
+      added:
+      - dark:data-[variant=destructive]:focus:text-destructive
+      - >-
+        data-[variant=destructive]:focus:text-[oklch(from_var(--destructive)_calc(l*0.85)_c_h)]
     ".cn-dropdown-menu-item-indicator":
       reason: 'Reviewed against the source at the pin: doctrine translation (state
         pairs, selector shapes, mechanism renames) or relocation into the component
@@ -3540,6 +3742,20 @@ rhea:
       dropped:
       - "**:data-[variant=destructive]:**:text-accent-foreground!"
       - "**:data-[variant=destructive]:text-accent-foreground!"
+    ".cn-menubar-item":
+      reason: >-
+        A destructive row in focus holds 4.5:1 in light mode. On the fill a row in focus
+        wears on Poetry's menus (the translucent panel's neutral tint, and the destructive
+        tint in a submenu) the destructive token measures 3.84:1 and 3.99:1, so the row
+        in focus takes the library's darkened red there (4.94:1 and 5.13:1) and the token
+        again in dark mode, where the token holds (4.95:1 and 4.63:1). At rest the row
+        is the source's.
+      dropped:
+      - data-[variant=destructive]:focus:text-destructive
+      added:
+      - dark:data-[variant=destructive]:focus:text-destructive
+      - >-
+        data-[variant=destructive]:focus:text-[oklch(from_var(--destructive)_calc(l*0.85)_c_h)]
     ".cn-menubar-separator":
       reason: 'Reviewed against the source at the pin: doctrine translation (state
         pairs, selector shapes, mechanism renames) or relocation into the component
@@ -4352,12 +4568,42 @@ maia:
       - group-data-selected/command-item:text-foreground
       added:
       - group-data-highlighted/command-item:text-foreground
+    ".cn-context-menu-checkbox-item":
+      reason: >-
+        The shortcut hint of a checkbox or radio row in focus holds 4.5:1: the row's descendants
+        take its focus colour, as they do on the same rows of this theme's dropdown menu
+        and menubar. Left muted, the hint measured 3.99:1 on the fill of a row in focus
+        in light mode.
+      added:
+      - focus:**:text-accent-foreground
+    ".cn-context-menu-item":
+      reason: >-
+        A destructive row in focus holds 4.5:1 in light mode. On the fill a row in focus
+        wears on Poetry's menus (the translucent panel's neutral tint, and the destructive
+        tint in a submenu) the destructive token measures 3.84:1 and 3.99:1, so the row
+        in focus takes the library's darkened red there (4.94:1 and 5.13:1) and the token
+        again in dark mode, where the token holds (4.95:1 and 4.63:1). At rest the row
+        is the source's.
+      dropped:
+      - data-[variant=destructive]:focus:text-destructive
+      added:
+      - dark:data-[variant=destructive]:focus:text-destructive
+      - >-
+        data-[variant=destructive]:focus:text-[oklch(from_var(--destructive)_calc(l*0.85)_c_h)]
     ".cn-context-menu-item-indicator":
       reason: 'Reviewed against the source at the pin: doctrine translation (state
         pairs, selector shapes, mechanism renames) or relocation into the component
         dictionary/template.'
       dropped:
       - absolute
+    ".cn-context-menu-radio-item":
+      reason: >-
+        The shortcut hint of a checkbox or radio row in focus holds 4.5:1: the row's descendants
+        take its focus colour, as they do on the same rows of this theme's dropdown menu
+        and menubar. Left muted, the hint measured 3.99:1 on the fill of a row in focus
+        in light mode.
+      added:
+      - focus:**:text-accent-foreground
     ".cn-context-menu-sub-trigger":
       reason: 'Reviewed against the source at the pin: doctrine translation (state
         pairs, selector shapes, mechanism renames) or relocation into the component
@@ -4438,6 +4684,20 @@ maia:
       added:
       - after:h-1.5
       - after:w-[100px]
+    ".cn-dropdown-menu-item":
+      reason: >-
+        A destructive row in focus holds 4.5:1 in light mode. On the fill a row in focus
+        wears on Poetry's menus (the translucent panel's neutral tint, and the destructive
+        tint in a submenu) the destructive token measures 3.84:1 and 3.99:1, so the row
+        in focus takes the library's darkened red there (4.94:1 and 5.13:1) and the token
+        again in dark mode, where the token holds (4.95:1 and 4.63:1). At rest the row
+        is the source's.
+      dropped:
+      - data-[variant=destructive]:focus:text-destructive
+      added:
+      - dark:data-[variant=destructive]:focus:text-destructive
+      - >-
+        data-[variant=destructive]:focus:text-[oklch(from_var(--destructive)_calc(l*0.85)_c_h)]
     ".cn-dropdown-menu-item-indicator":
       reason: 'Reviewed against the source at the pin: doctrine translation (state
         pairs, selector shapes, mechanism renames) or relocation into the component
@@ -4503,6 +4763,20 @@ maia:
       dropped:
       - "**:data-[variant=destructive]:**:text-accent-foreground!"
       - "**:data-[variant=destructive]:text-accent-foreground!"
+    ".cn-menubar-item":
+      reason: >-
+        A destructive row in focus holds 4.5:1 in light mode. On the fill a row in focus
+        wears on Poetry's menus (the translucent panel's neutral tint, and the destructive
+        tint in a submenu) the destructive token measures 3.84:1 and 3.99:1, so the row
+        in focus takes the library's darkened red there (4.94:1 and 5.13:1) and the token
+        again in dark mode, where the token holds (4.95:1 and 4.63:1). At rest the row
+        is the source's.
+      dropped:
+      - data-[variant=destructive]:focus:text-destructive
+      added:
+      - dark:data-[variant=destructive]:focus:text-destructive
+      - >-
+        data-[variant=destructive]:focus:text-[oklch(from_var(--destructive)_calc(l*0.85)_c_h)]
     ".cn-menubar-separator":
       reason: 'Reviewed against the source at the pin: doctrine translation (state
         pairs, selector shapes, mechanism renames) or relocation into the component
@@ -5286,12 +5560,42 @@ luma:
       - group-data-selected/command-item:text-foreground
       added:
       - group-data-highlighted/command-item:text-foreground
+    ".cn-context-menu-checkbox-item":
+      reason: >-
+        The shortcut hint of a checkbox or radio row in focus holds 4.5:1: the row's descendants
+        take its focus colour, as they do on the same rows of this theme's dropdown menu
+        and menubar. Left muted, the hint measured 3.99:1 on the fill of a row in focus
+        in light mode.
+      added:
+      - focus:**:text-accent-foreground
+    ".cn-context-menu-item":
+      reason: >-
+        A destructive row in focus holds 4.5:1 in light mode. On the fill a row in focus
+        wears on Poetry's menus (the translucent panel's neutral tint, and the destructive
+        tint in a submenu) the destructive token measures 3.84:1 and 3.99:1, so the row
+        in focus takes the library's darkened red there (4.94:1 and 5.13:1) and the token
+        again in dark mode, where the token holds (4.95:1 and 4.63:1). At rest the row
+        is the source's.
+      dropped:
+      - data-[variant=destructive]:focus:text-destructive
+      added:
+      - dark:data-[variant=destructive]:focus:text-destructive
+      - >-
+        data-[variant=destructive]:focus:text-[oklch(from_var(--destructive)_calc(l*0.85)_c_h)]
     ".cn-context-menu-item-indicator":
       reason: 'Reviewed against the source at the pin: doctrine translation (state
         pairs, selector shapes, mechanism renames) or relocation into the component
         dictionary/template.'
       dropped:
       - absolute
+    ".cn-context-menu-radio-item":
+      reason: >-
+        The shortcut hint of a checkbox or radio row in focus holds 4.5:1: the row's descendants
+        take its focus colour, as they do on the same rows of this theme's dropdown menu
+        and menubar. Left muted, the hint measured 3.99:1 on the fill of a row in focus
+        in light mode.
+      added:
+      - focus:**:text-accent-foreground
     ".cn-context-menu-sub-trigger":
       reason: 'Reviewed against the source at the pin: doctrine translation (state
         pairs, selector shapes, mechanism renames) or relocation into the component
@@ -5375,6 +5679,20 @@ luma:
       added:
       - after:h-1.5
       - after:w-[100px]
+    ".cn-dropdown-menu-item":
+      reason: >-
+        A destructive row in focus holds 4.5:1 in light mode. On the fill a row in focus
+        wears on Poetry's menus (the translucent panel's neutral tint, and the destructive
+        tint in a submenu) the destructive token measures 3.84:1 and 3.99:1, so the row
+        in focus takes the library's darkened red there (4.94:1 and 5.13:1) and the token
+        again in dark mode, where the token holds (4.95:1 and 4.63:1). At rest the row
+        is the source's.
+      dropped:
+      - data-[variant=destructive]:focus:text-destructive
+      added:
+      - dark:data-[variant=destructive]:focus:text-destructive
+      - >-
+        data-[variant=destructive]:focus:text-[oklch(from_var(--destructive)_calc(l*0.85)_c_h)]
     ".cn-dropdown-menu-item-indicator":
       reason: 'Reviewed against the source at the pin: doctrine translation (state
         pairs, selector shapes, mechanism renames) or relocation into the component
@@ -5455,6 +5773,20 @@ luma:
       dropped:
       - "**:data-[variant=destructive]:**:text-accent-foreground!"
       - "**:data-[variant=destructive]:text-accent-foreground!"
+    ".cn-menubar-item":
+      reason: >-
+        A destructive row in focus holds 4.5:1 in light mode. On the fill a row in focus
+        wears on Poetry's menus (the translucent panel's neutral tint, and the destructive
+        tint in a submenu) the destructive token measures 3.84:1 and 3.99:1, so the row
+        in focus takes the library's darkened red there (4.94:1 and 5.13:1) and the token
+        again in dark mode, where the token holds (4.95:1 and 4.63:1). At rest the row
+        is the source's.
+      dropped:
+      - data-[variant=destructive]:focus:text-destructive
+      added:
+      - dark:data-[variant=destructive]:focus:text-destructive
+      - >-
+        data-[variant=destructive]:focus:text-[oklch(from_var(--destructive)_calc(l*0.85)_c_h)]
     ".cn-menubar-separator":
       reason: 'Reviewed against the source at the pin: doctrine translation (state
         pairs, selector shapes, mechanism renames) or relocation into the component
@@ -6219,12 +6551,42 @@ lyra:
       - group-data-selected/command-item:text-foreground
       added:
       - group-data-highlighted/command-item:text-foreground
+    ".cn-context-menu-checkbox-item":
+      reason: >-
+        The shortcut hint of a checkbox or radio row in focus holds 4.5:1: the row's descendants
+        take its focus colour, as they do on the same rows of this theme's dropdown menu
+        and menubar. Left muted, the hint measured 3.99:1 on the fill of a row in focus
+        in light mode.
+      added:
+      - focus:**:text-accent-foreground
+    ".cn-context-menu-item":
+      reason: >-
+        A destructive row in focus holds 4.5:1 in light mode. On the fill a row in focus
+        wears on Poetry's menus (the translucent panel's neutral tint, and the destructive
+        tint in a submenu) the destructive token measures 3.84:1 and 3.99:1, so the row
+        in focus takes the library's darkened red there (4.94:1 and 5.13:1) and the token
+        again in dark mode, where the token holds (4.95:1 and 4.63:1). At rest the row
+        is the source's.
+      dropped:
+      - data-[variant=destructive]:focus:text-destructive
+      added:
+      - dark:data-[variant=destructive]:focus:text-destructive
+      - >-
+        data-[variant=destructive]:focus:text-[oklch(from_var(--destructive)_calc(l*0.85)_c_h)]
     ".cn-context-menu-item-indicator":
       reason: 'Reviewed against the source at the pin: doctrine translation (state
         pairs, selector shapes, mechanism renames) or relocation into the component
         dictionary/template.'
       dropped:
       - absolute
+    ".cn-context-menu-radio-item":
+      reason: >-
+        The shortcut hint of a checkbox or radio row in focus holds 4.5:1: the row's descendants
+        take its focus colour, as they do on the same rows of this theme's dropdown menu
+        and menubar. Left muted, the hint measured 3.99:1 on the fill of a row in focus
+        in light mode.
+      added:
+      - focus:**:text-accent-foreground
     ".cn-context-menu-sub-trigger":
       reason: 'Reviewed against the source at the pin: doctrine translation (state
         pairs, selector shapes, mechanism renames) or relocation into the component
@@ -6286,6 +6648,20 @@ lyra:
       added:
       - after:h-1
       - after:w-12
+    ".cn-dropdown-menu-item":
+      reason: >-
+        A destructive row in focus holds 4.5:1 in light mode. On the fill a row in focus
+        wears on Poetry's menus (the translucent panel's neutral tint, and the destructive
+        tint in a submenu) the destructive token measures 3.84:1 and 3.99:1, so the row
+        in focus takes the library's darkened red there (4.94:1 and 5.13:1) and the token
+        again in dark mode, where the token holds (4.95:1 and 4.63:1). At rest the row
+        is the source's.
+      dropped:
+      - data-[variant=destructive]:focus:text-destructive
+      added:
+      - dark:data-[variant=destructive]:focus:text-destructive
+      - >-
+        data-[variant=destructive]:focus:text-[oklch(from_var(--destructive)_calc(l*0.85)_c_h)]
     ".cn-dropdown-menu-item-indicator":
       reason: 'Reviewed against the source at the pin: doctrine translation (state
         pairs, selector shapes, mechanism renames) or relocation into the component
@@ -6336,6 +6712,20 @@ lyra:
       dropped:
       - animate-caret-blink
       - duration-1000
+    ".cn-menubar-item":
+      reason: >-
+        A destructive row in focus holds 4.5:1 in light mode. On the fill a row in focus
+        wears on Poetry's menus (the translucent panel's neutral tint, and the destructive
+        tint in a submenu) the destructive token measures 3.84:1 and 3.99:1, so the row
+        in focus takes the library's darkened red there (4.94:1 and 5.13:1) and the token
+        again in dark mode, where the token holds (4.95:1 and 4.63:1). At rest the row
+        is the source's.
+      dropped:
+      - data-[variant=destructive]:focus:text-destructive
+      added:
+      - dark:data-[variant=destructive]:focus:text-destructive
+      - >-
+        data-[variant=destructive]:focus:text-[oklch(from_var(--destructive)_calc(l*0.85)_c_h)]
     ".cn-menubar-separator":
       reason: 'Reviewed against the source at the pin: doctrine translation (state
         pairs, selector shapes, mechanism renames) or relocation into the component
@@ -7105,12 +7495,42 @@ sera:
       - group-data-selected/command-item:text-foreground
       added:
       - group-data-highlighted/command-item:text-foreground
+    ".cn-context-menu-checkbox-item":
+      reason: >-
+        The shortcut hint of a checkbox or radio row in focus holds 4.5:1: the row's descendants
+        take its focus colour, as they do on the same rows of this theme's dropdown menu
+        and menubar. Left muted, the hint measured 3.99:1 on the fill of a row in focus
+        in light mode.
+      added:
+      - focus:**:text-accent-foreground
+    ".cn-context-menu-item":
+      reason: >-
+        A destructive row in focus holds 4.5:1 in light mode. On the fill a row in focus
+        wears on Poetry's menus (the translucent panel's neutral tint, and the destructive
+        tint in a submenu) the destructive token measures 3.84:1 and 3.99:1, so the row
+        in focus takes the library's darkened red there (4.94:1 and 5.13:1) and the token
+        again in dark mode, where the token holds (4.95:1 and 4.63:1). At rest the row
+        is the source's.
+      dropped:
+      - data-[variant=destructive]:focus:text-destructive
+      added:
+      - dark:data-[variant=destructive]:focus:text-destructive
+      - >-
+        data-[variant=destructive]:focus:text-[oklch(from_var(--destructive)_calc(l*0.85)_c_h)]
     ".cn-context-menu-item-indicator":
       reason: 'Reviewed against the source at the pin: doctrine translation (state
         pairs, selector shapes, mechanism renames) or relocation into the component
         dictionary/template.'
       dropped:
       - absolute
+    ".cn-context-menu-radio-item":
+      reason: >-
+        The shortcut hint of a checkbox or radio row in focus holds 4.5:1: the row's descendants
+        take its focus colour, as they do on the same rows of this theme's dropdown menu
+        and menubar. Left muted, the hint measured 3.99:1 on the fill of a row in focus
+        in light mode.
+      added:
+      - focus:**:text-accent-foreground
     ".cn-context-menu-sub-trigger":
       reason: 'Reviewed against the source at the pin: doctrine translation (state
         pairs, selector shapes, mechanism renames) or relocation into the component
@@ -7172,6 +7592,20 @@ sera:
       added:
       - after:h-1.5
       - after:w-[100px]
+    ".cn-dropdown-menu-item":
+      reason: >-
+        A destructive row in focus holds 4.5:1 in light mode. On the fill a row in focus
+        wears on Poetry's menus (the translucent panel's neutral tint, and the destructive
+        tint in a submenu) the destructive token measures 3.84:1 and 3.99:1, so the row
+        in focus takes the library's darkened red there (4.94:1 and 5.13:1) and the token
+        again in dark mode, where the token holds (4.95:1 and 4.63:1). At rest the row
+        is the source's.
+      dropped:
+      - data-[variant=destructive]:focus:text-destructive
+      added:
+      - dark:data-[variant=destructive]:focus:text-destructive
+      - >-
+        data-[variant=destructive]:focus:text-[oklch(from_var(--destructive)_calc(l*0.85)_c_h)]
     ".cn-dropdown-menu-item-indicator":
       reason: 'Reviewed against the source at the pin: doctrine translation (state
         pairs, selector shapes, mechanism renames) or relocation into the component
@@ -7243,6 +7677,20 @@ sera:
       dropped:
       - "**:data-[variant=destructive]:**:text-accent-foreground!"
       - "**:data-[variant=destructive]:text-accent-foreground!"
+    ".cn-menubar-item":
+      reason: >-
+        A destructive row in focus holds 4.5:1 in light mode. On the fill a row in focus
+        wears on Poetry's menus (the translucent panel's neutral tint, and the destructive
+        tint in a submenu) the destructive token measures 3.84:1 and 3.99:1, so the row
+        in focus takes the library's darkened red there (4.94:1 and 5.13:1) and the token
+        again in dark mode, where the token holds (4.95:1 and 4.63:1). At rest the row
+        is the source's.
+      dropped:
+      - data-[variant=destructive]:focus:text-destructive
+      added:
+      - dark:data-[variant=destructive]:focus:text-destructive
+      - >-
+        data-[variant=destructive]:focus:text-[oklch(from_var(--destructive)_calc(l*0.85)_c_h)]
     ".cn-menubar-sub-trigger":
       reason: 'Reviewed against the source at the pin: doctrine translation (state
         pairs, selector shapes, mechanism renames) or relocation into the component

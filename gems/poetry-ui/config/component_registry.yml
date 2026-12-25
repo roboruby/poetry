@@ -4613,7 +4613,7 @@ components:
     - indicator_check
     - indicator_circle
     - sub_indicator
-    capsule: 3412755ea925
+    capsule: bdde3f55026b
     controllers:
     - identifier: poetry--core--context-menu
       targets: []
@@ -6445,7 +6445,7 @@ components:
     - indicator_check
     - indicator_circle
     - sub_indicator
-    capsule: e3018ff66c97
+    capsule: bf8127327b9d
     controllers:
     - identifier: poetry--core--menu
       targets: []
@@ -8751,7 +8751,7 @@ components:
     - indicator_check
     - indicator_circle
     - sub_indicator
-    capsule: aa69318d3c32
+    capsule: 405668fc81f6
     controllers:
     - identifier: poetry--core--menu
       targets: []

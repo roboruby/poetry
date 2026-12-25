@@ -86,11 +86,10 @@ module Poetry
         # line, under the label's words: from the row's start, or from the
         # text column when the label begins with an icon. While its row
         # has focus it takes the row's colour: the muted one is too faint
-        # on the fill a row in focus wears. A destructive row keeps it
-        # muted, which reads better on that row's fill than its red.
+        # on the fill a row in focus wears, a destructive row's as well.
         element :item_description, "cn-field-description col-start-1 col-end-3 row-start-2 text-start " \
                                    "[[data-slot$=-item-text]:has(>svg:first-child)+&]:col-start-2 " \
-                                   "[:focus:not([data-variant=destructive])>&]:text-inherit"
+                                   "[:focus>&]:text-inherit"
 
         # The source's inline lucide icon classes, named per part. DELTA:
         # the menubar sub chevron is ml-auto h-4 w-4 (source-exact).

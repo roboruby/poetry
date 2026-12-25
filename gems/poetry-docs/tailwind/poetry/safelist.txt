@@ -123,7 +123,7 @@
 [--translate-y:0px]
 [--translate-y:calc(-1*var(--drawer-swipe-movement-y,0px))]
 [--translate-y:calc(var(--drawer-snap-point-offset,0px)+var(--drawer-swipe-movement-y,0px))]
-[:focus:not([data-variant=destructive])>&]:text-inherit
+[:focus>&]:text-inherit
 [:not([data-selected])>&]:hidden
 [@media(scripting:none)]:hidden
 [[data-copied]_&]:opacity-0

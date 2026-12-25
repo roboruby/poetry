@@ -343,6 +343,23 @@ module Poetry
         end
       end
 
+      # In focus a row's fill is too dark for the muted colour a description
+      # wears at rest (3.99:1 in light mode), on a destructive row as on any.
+      def test_a_description_takes_its_rows_colour_while_the_row_has_focus_on_a_destructive_row_too
+        html = render_menu do |menu|
+          menu.with_item(description: "Keeps the original") { "Duplicate" }
+          menu.with_item(variant: :destructive, description: "Cannot be undone") { "Delete" }
+        end
+        plain, destructive = parts(html, "item-description").map { |description| description["class"].split }
+
+        assert_equal plain, destructive
+        assert_includes plain, "[:focus>&]:text-inherit"
+        assert_empty(plain.grep(/destructive/))
+        [ContextMenu, Menubar].each do |family|
+          assert_equal DropdownMenu::Style.css(:item_description), family::Style.css(:item_description)
+        end
+      end
+
       def test_a_callers_class_on_a_described_row_wins_over_the_rows_layout
         html = render_menu do |menu|
           menu.with_item(description: "One", class: "gap-y-2") { "First" }

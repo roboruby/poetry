@@ -636,7 +636,7 @@
 }
 
 .cn-context-menu-item {
-  @apply gap-2 rounded-sm px-2 py-1.5 text-sm focus:bg-accent focus:text-accent-foreground data-[inset]:pl-8 data-[variant=destructive]:text-destructive data-[variant=destructive]:focus:bg-destructive/10 data-[variant=destructive]:focus:text-destructive dark:data-[variant=destructive]:focus:bg-destructive/20 [&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='text-'])]:text-muted-foreground data-[variant=destructive]:*:[svg]:text-destructive!;
+  @apply gap-2 rounded-sm px-2 py-1.5 text-sm focus:bg-accent focus:text-accent-foreground data-[inset]:pl-8 data-[variant=destructive]:text-destructive data-[variant=destructive]:focus:bg-destructive/10 data-[variant=destructive]:focus:text-[oklch(from_var(--destructive)_calc(l*0.85)_c_h)] dark:data-[variant=destructive]:focus:text-destructive dark:data-[variant=destructive]:focus:bg-destructive/20 [&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='text-'])]:text-muted-foreground data-[variant=destructive]:*:[svg]:text-destructive!;
 }
 
 .cn-context-menu-checkbox-item {
@@ -656,7 +656,7 @@
 }
 
 .cn-context-menu-shortcut {
-  @apply ml-auto text-xs tracking-widest text-muted-foreground;
+  @apply ml-auto text-xs tracking-widest text-muted-foreground [:focus>&]:text-accent-foreground;
 }
 
 .cn-context-menu-sub-trigger {
@@ -771,7 +771,7 @@
 }
 
 .cn-dropdown-menu-item {
-  @apply gap-2 rounded-sm px-2 py-1.5 text-sm focus:bg-accent focus:text-accent-foreground data-[inset]:pl-8 data-[variant=destructive]:text-destructive data-[variant=destructive]:focus:bg-destructive/10 data-[variant=destructive]:focus:text-destructive dark:data-[variant=destructive]:focus:bg-destructive/20 [&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='text-'])]:text-muted-foreground data-[variant=destructive]:*:[svg]:text-destructive!;
+  @apply gap-2 rounded-sm px-2 py-1.5 text-sm focus:bg-accent focus:text-accent-foreground data-[inset]:pl-8 data-[variant=destructive]:text-destructive data-[variant=destructive]:focus:bg-destructive/10 data-[variant=destructive]:focus:text-[oklch(from_var(--destructive)_calc(l*0.85)_c_h)] dark:data-[variant=destructive]:focus:text-destructive dark:data-[variant=destructive]:focus:bg-destructive/20 [&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='text-'])]:text-muted-foreground data-[variant=destructive]:*:[svg]:text-destructive!;
 }
 
 .cn-dropdown-menu-checkbox-item {
@@ -791,7 +791,7 @@
 }
 
 .cn-dropdown-menu-shortcut {
-  @apply ml-auto text-xs tracking-widest text-muted-foreground;
+  @apply ml-auto text-xs tracking-widest text-muted-foreground [:focus>&]:text-accent-foreground;
 }
 
 .cn-dropdown-menu-sub-trigger {
@@ -1119,7 +1119,7 @@
 }
 
 .cn-menubar-item {
-  @apply gap-2 rounded-sm px-2 py-1.5 text-sm focus:bg-accent focus:text-accent-foreground data-[inset]:pl-8 data-[variant=destructive]:text-destructive data-[variant=destructive]:focus:bg-destructive/10 data-[variant=destructive]:focus:text-destructive dark:data-[variant=destructive]:focus:bg-destructive/20 [&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='text-'])]:text-muted-foreground data-[variant=destructive]:*:[svg]:text-destructive!;
+  @apply gap-2 rounded-sm px-2 py-1.5 text-sm focus:bg-accent focus:text-accent-foreground data-[inset]:pl-8 data-[variant=destructive]:text-destructive data-[variant=destructive]:focus:bg-destructive/10 data-[variant=destructive]:focus:text-[oklch(from_var(--destructive)_calc(l*0.85)_c_h)] dark:data-[variant=destructive]:focus:text-destructive dark:data-[variant=destructive]:focus:bg-destructive/20 [&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='text-'])]:text-muted-foreground data-[variant=destructive]:*:[svg]:text-destructive!;
 }
 
 .cn-menubar-checkbox-item {
@@ -1139,7 +1139,7 @@
 }
 
 .cn-menubar-shortcut {
-  @apply ml-auto text-xs tracking-widest text-muted-foreground;
+  @apply ml-auto text-xs tracking-widest text-muted-foreground [:focus>&]:text-accent-foreground;
 }
 
 .cn-menubar-sub-trigger {

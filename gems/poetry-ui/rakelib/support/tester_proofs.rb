@@ -20,6 +20,8 @@ class PoetryTesterProofs
     menus_keep_focus_after_a_press_outside: "menu closed by a press outside leaves focus on its trigger when the " \
                                             "press lands on nothing that holds focus, and on the control pressed " \
                                             "beside a menu that is not modal",
+    menus_rows_in_focus_hold_contrast: "menu rows in focus hold 4.5:1 for every word on them, in light and in " \
+                                       "dark: an item, a checkbox item, a destructive item and a submenu's rows",
     dialog_keyboard_and_escape: "dialog opens by keyboard, Escape returns focus to the trigger",
     combobox_filter_and_commit: "combobox filters, commits by pointer and by keyboard, and closes",
     combobox_holds_several: "combobox on multiple opens from its chips, filters, picks and removes a chip",
@@ -278,6 +280,38 @@ class PoetryTesterProofs
     @session.assert_no_selector(file)
     raise "a press on a button beside a menubar left focus on #{focused}" unless
       @session.has_selector?("#beside:focus")
+  end
+
+  # The words on a row in focus, against the fill the row wears then. The
+  # accessibility walk reads every preview at rest and never puts focus
+  # on a row, so a hint or a destructive label too faint on that fill
+  # passed it: in the default theme the hint was 3.96:1 and the
+  # destructive label 3.82:1 in light mode. Here each row of an open menu
+  # takes focus in turn, and of a submenu, and axe reads the contrast of
+  # the menu with it there, in light and then in dark.
+  def menus_rows_in_focus_hold_contrast
+    low = []
+    visit("/previews/poetry/ui/dropdown_menu/default")
+    Poetry::Ui::Testing::Menu.new(root_for("dropdown_menu"), session: @session).open
+    low.concat(faint_rows("dropdown menu"))
+    press_at(*centre_of("[data-slot='dropdown-menu-sub-trigger']"))
+    @session.assert_selector("[data-slot='dropdown-menu-sub-content'][data-open]")
+    low.concat(faint_rows("dropdown menu's submenu", "[data-slot='dropdown-menu-sub-content'][data-open]"))
+
+    %w[default destructive].each do |example|
+      visit("/previews/poetry/ui/context_menu/#{example}")
+      left, top = centre_of("[data-slot='context-menu-trigger']")
+      @session.driver.browser.mouse.click(x: left, y: top, button: :right)
+      @session.assert_selector("[data-slot='context-menu-content'][data-open]")
+      low.concat(faint_rows("context menu (#{example})"))
+    end
+
+    visit("/previews/poetry/ui/menubar/default")
+    press_at(*centre_of("[data-slot='menubar-trigger']"))
+    @session.assert_selector("[data-slot='menubar-content'][data-open]")
+    low.concat(faint_rows("menubar"))
+
+    raise "too faint on a row in focus: #{low.join("; ")}" unless low.empty?
   end
 
   # The dialog opens from the keyboard and Escape hands focus back to the trigger.
@@ -1287,6 +1321,39 @@ class PoetryTesterProofs
     @session.execute_script(<<~JS)
       document.body.insertAdjacentHTML("beforeend",
         '<button id="beside" type="button" style="position: fixed; right: 40px; bottom: 40px">Beside</button>')
+    JS
+  end
+
+  # Every contrast failure axe finds in an open menu while each of its
+  # enabled rows has focus in turn, in light and in dark, as lines to
+  # read. A menu with no row to give focus to is a proof that read
+  # nothing, and raises.
+  def faint_rows(name, menu = "[role='menu'][data-open]")
+    shown = "[...document.querySelectorAll(arguments[0])].filter((row) => row.getClientRects().length)"
+    rows = "#{menu} [role^='menuitem']:not([data-disabled])"
+    count = @session.evaluate_script("#{shown}.length", rows)
+    raise "no row to put focus on in the #{name}" if count.zero?
+
+    found = [false, true].flat_map do |dark|
+      @session.execute_script("document.documentElement.classList.toggle('dark', arguments[0])", dark)
+      count.times.flat_map do |index|
+        @session.execute_script("#{shown}[arguments[1]].focus()", rows, index)
+        contrast_failures(menu).map { |words| "#{name}, #{dark ? "dark" : "light"}, row #{index + 1}: #{words}" }
+      end
+    end
+    @session.execute_script("document.documentElement.classList.remove('dark')")
+    found
+  end
+
+  # What axe's contrast rule says of the elements under a selector.
+  def contrast_failures(selector)
+    @session.execute_script(poetry_ui_axe_source) unless @session.evaluate_script("typeof window.axe !== 'undefined'")
+    @session.evaluate_async_script(<<~JS, selector)
+      const [selector, done] = arguments
+      axe.run(selector, { runOnly: { type: "rule", values: ["color-contrast"] } }).then((results) => {
+        done(results.violations.flatMap((violation) => violation.nodes.map((node) =>
+          node.any.map((check) => check.message).join(" ").replace(/\s+/g, " ").slice(0, 150))))
+      })
     JS
   end
 
