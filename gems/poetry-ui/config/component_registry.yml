@@ -15116,6 +15116,17 @@ components:
       type: string
       required: true
       description: The tree's accessible name. Required.
+    - name: param
+      type: string
+      default: position
+      description: The name of the field a reorderable tree sends a move in.
+    - name: reorderable
+      type: boolean
+      default: false
+      description: 'true lets a person move a row among the rows of its own parent:
+        every row gets a grip and a form with Up and Down buttons, each a PATCH to
+        the item''s url:, and every item then needs a value: and a url:. false renders
+        the tree with none of it, url: or not.'
     - name: selected
       type: list
       default: dynamic
@@ -15171,19 +15182,33 @@ components:
     - toggle_spacer
     - label
     - label_before_toggle
-    capsule: e427c304bdd1
+    - movable
+    - grip
+    - form
+    - move
+    - status
+    - status_text
+    capsule: d8c915efdf22
     controllers:
     - identifier: poetry--core--tree
-      targets: []
+      targets:
+      - status
       values:
+      - messages
       - selectedLabel
       actions:
+      - cancel
+      - drag
+      - drop
+      - grab
       - keydown
       - press
       - pressStart
       - refresh
       - selectStart
       - selected
+      - submit
+      - submitEnd
       - toggle
       events:
       - poetry:tree:selection-change
@@ -15220,6 +15245,23 @@ components:
     - 'A chevron after the label (a sidebar''s look) is toggle_position: :end on the
       tree, never a CSS order on the toggle: the option writes the label first in
       the document, which is the order a screen reader reads.'
+    - 'Rows a person puts in order take reorderable: true on the tree, never a sortable
+      script of your own over its rows: give every item value: (the record''s id,
+      what a move names) and url: (the record''s own update route). Each row gets
+      a grip and a form with Up and Down buttons that work with no JavaScript, and
+      Alt with Up or Down moves the focused row.'
+    - 'A move names records, never an index: the field (param:, default position)
+      is JSON {"before":id} or {"after":id}, naming a sibling, the positioning gem''s
+      own values, so the controller is @node.update!(position: params.expect(:position))
+      on a model positioned within its parent.'
+    - 'Answer a move sent by Turbo with 204 (the tree asks for a refresh) or a Turbo
+      Stream, a refused one with 422, and a form sent with no JavaScript with a 303
+      redirect back; put turbo_refreshes_with method: :morph, scroll: :preserve in
+      the layout, so the refresh keeps the folders a person opened.'
+    - 'Never put a reorderable tree inside a form: every row holds a form of its own,
+      and HTML drops a form nested in another, so the row''s buttons would submit
+      the outer one. A tree that selects and reorders therefore posts no selection
+      through a form around it: follow the selection by listening for poetry:tree:selection-change.'
     content: true
     parts:
     - name: tree
@@ -15237,6 +15279,18 @@ components:
           its label'
         values:
         - end
+      - attr: data-reorderable
+        condition: 'reorderable: true - every row holds a grip and its form'
+      - attr: data-busy
+        condition: a move is waiting for the server's answer (aria-busy is its twin);
+          written by the controller, and gone when the server's order is rendered
+      - attr: data-dragging
+        condition: a row is held by its grip
+      vars:
+      - name: "--poetry-tree-drop-level"
+        description: 'the depth of the line a drag draws, written by the controller
+          while a row is held: indent the line with it as --poetry-tree-level indents
+          a row'
     - name: tree-group
       description: A group of rows (with_group; role=rowgroup, named by its heading)
         - its heading row first, then its rows as flat siblings, counted from one
@@ -15276,6 +15330,15 @@ components:
       - attr: data-level
         condition: always - the 1-based depth (aria-level's twin; --poetry-tree-level
           drives the indent)
+      - attr: data-dragging
+        condition: the row is held by its grip (reorderable trees); it stays where
+          it is until the server answers
+      - attr: data-drop-position
+        condition: 'a held row would land at this row: draw the line above it (before)
+          or under it (after), indented by --poetry-tree-drop-level'
+        values:
+        - before
+        - after
       vars:
       - name: "--poetry-tree-level"
         description: the 1-based depth - indentation is calc((level - 1) * step) in
@@ -15309,6 +15372,24 @@ components:
       description: 'The row''s text - a link when href: is given; it names the row
         (aria-labelledby) and, after its word, the row''s toggle and its selection
         box; the current row''s carries aria-current="page"'
+    - name: tree-item-grip
+      description: 'What a pointer drags a row by (reorderable trees only): first
+        in the row, hidden from assistive technology, which moves rows with the buttons,
+        and hidden when scripting is off'
+    - name: tree-item-form
+      description: 'A row''s form (reorderable trees only), last in the row: a PATCH
+        to the item''s url: whose buttons each send one move. The buttons are Poetry
+        Buttons that say data-move (up, down), take no Tab and are named for the row
+        - "Move Budget up"'
+    - name: tree-item-field
+      description: The hidden field a drag sends its move in, switched off otherwise
+    - name: tree-status
+      description: 'The row that closes a reorderable tree (role=row): it shows only
+        while it says a move was refused, and is no row of the tree''s - never a Tab
+        stop, and no key or press lands on it'
+    - name: tree-status-text
+      description: 'The status row''s cell: what a refused move says, empty otherwise
+        (the announcement reaches assistive technology)'
     stimulus:
     - element: root
       controllers:
@@ -15317,6 +15398,8 @@ components:
         values:
         - name: selected_label
           conditional: if multiple?
+        - name: messages
+          conditional: if reorderable
         actions:
         - method: keydown
           'on': keydown
@@ -15328,6 +15411,12 @@ components:
         - method: refresh
           'on': turbo:morph-element
           conditional: if selects?
+        - method: submit
+          'on': submit
+          conditional: if reorderable
+        - method: submitEnd
+          'on': turbo:submit-end
+          conditional: if reorderable
     - element: checkbox
       controllers:
       - identifier: poetry--core--tree
@@ -15342,6 +15431,29 @@ components:
           'on': pointerdown
         - method: toggle
           'on': click
+    - element: grip
+      controllers:
+      - identifier: poetry--core--tree
+        actions:
+        - method: grab
+          'on': pointerdown
+        - method: drag
+          'on': pointermove
+        - method: drop
+          'on': pointerup
+        - method: cancel
+          'on': pointercancel
+    - element: move
+      controllers:
+      - identifier: poetry--core--tree
+        actions:
+        - method: pressStart
+          'on': pointerdown
+    - element: status_text
+      controllers:
+      - identifier: poetry--core--tree
+        targets:
+        - name: status
   poetry/ui/typeset:
     class_name: Poetry::Ui::Typeset::Component
     identifier: poetry--ui--typeset
@@ -16114,6 +16226,7 @@ internals:
 - Poetry::Ui::Select::OptionSet
 - Poetry::Ui::Tabs::Component::Tab
 - Poetry::Ui::Testing::Registration
+- Poetry::Ui::Tree::Component::Move
 - Poetry::Ui::Tree::Component::Row
 - Poetry::Ui::Tree::Component::Section
 - Poetry::Ui::UpstreamWatch

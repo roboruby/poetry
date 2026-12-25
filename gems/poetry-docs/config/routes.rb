@@ -155,6 +155,10 @@ Poetry::Docs::Engine.routes.draw do
   # (ReorderableListDemoController).
   patch "components/reorderable-list/:list/items/:id" => "reorderable_list_demo#update",
         as: :reorderable_list_demo_item, format: false, constraints: { list: /checklist|tasks/, id: /[a-z]+/ }
+  # The Tree page's live example of rows a person moves: one row moved,
+  # answered with a Turbo Stream that morphs the tree (TreeDemoController).
+  patch "components/tree/items/:id" => "tree_demo#update", as: :tree_demo_item, format: false,
+        constraints: { id: /[a-z]+/ }
   # The Animated List page's live example: an event added to the list and
   # one taken out of it, each answered with a Turbo Stream
   # (AnimatedListDemoController).

@@ -1,0 +1,18 @@
+<%# The Tree page's live reorderable tree, as a move left it. Each row's
+    address carries the whole tree, which is all the demo endpoint knows
+    (TreeDemoController); in an app it is the record's own update route.
+    Every folder is rendered open: the ones a person closed stay closed
+    through a move, because the answer is morphed in. %>
+<% rows = Poetry::Docs::TreeDemoController::ROWS %>
+<% address = Poetry::Docs::TreeDemoController.address(tree) %>
+<%= poetry_tree(label: "Files", id: "tree-demo", reorderable: true, class: "w-full max-w-sm") do |files| %>
+  <% under = lambda do |builder, parent| %>
+    <% tree.fetch(parent, []).each do |key| %>
+      <% builder.with_item(text: rows.fetch(key), value: key, expanded: true,
+                           url: tree_demo_item_path(key, tree: address)) do |node| %>
+        <% under.call(node, key) %>
+      <% end %>
+    <% end %>
+  <% end %>
+  <% under.call(files, "") %>
+<% end %>

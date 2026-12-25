@@ -109,7 +109,9 @@ module Poetry
           end
           holding = tree do |files|
             files.with_item(text: "first")
-            files.with_item(text: "section", disabled: true) { |section| section.with_item(text: "here", current: true) }
+            files.with_item(text: "section", disabled: true) do |section|
+              section.with_item(text: "here", current: true)
+            end
           end
 
           assert_equal(%w[0 -1], rows(current).map { |row| row["tabindex"] })
@@ -1018,6 +1020,406 @@ module Poetry
 
         # The previews are the docs' examples and the pictures' pages: each
         # row's text, whether it is open, hidden, the Tab stop, the page.
+        # -- rows a person moves -----------------------------------------------------
+
+        # Folders whose rows carry what a move needs: a value and a url.
+        MOVABLE = lambda do |tree|
+          tree.with_item(text: "Documents", value: 7, url: "/nodes/7", expanded: true) do |documents|
+            documents.with_item(text: "Report", value: 8, url: "/nodes/8")
+            documents.with_item(text: "Budget", value: 9, url: "/nodes/9")
+            documents.with_item(text: "Contract", value: 10, url: "/nodes/10") do |contract|
+              contract.with_item(text: "Draft", value: 11, url: "/nodes/11")
+            end
+          end
+          tree.with_item(text: "Photos", value: 12, url: "/nodes/12")
+          tree.with_item(text: "Locked", value: 13, url: "/nodes/13", disabled: true)
+          tree.with_item(text: "Notes", value: 14, url: "/nodes/14")
+        end
+
+        def test_a_tree_that_is_not_reorderable_carries_none_of_it_and_renders_as_one_never_told
+          plain = tree(id: "files")
+
+          [{ reorderable: false }, { param: "place" }].each do |given|
+            assert_equal plain.to_html, tree(id: "files", **given).to_html, given.inspect
+          end
+          assert_empty plain.css('[data-reorderable], [data-slot="tree-item-grip"], form, [data-move], ' \
+                                 '[data-slot="tree-status"], [data-slot="tree-status-text"]')
+          refute_includes plain.at_css('[data-slot="tree"]')["data-action"], "submit"
+          assert_nil plain.at_css('[data-slot="tree"]')["data-poetry--core--tree-messages-value"]
+          assert_equal(%w[files-item-0 files-item-1], rows(plain).first(2).map { |row| row["id"] })
+          assert_equal [Style.css(:item)], rows(plain).map { |row| row["class"] }.uniq
+        end
+
+        def test_a_url_on_an_item_of_a_tree_that_is_not_reorderable_changes_nothing
+          bare = tree(id: "files") { |files| files.with_item(text: "a", value: "a") }
+          given = tree(id: "files") { |files| files.with_item(text: "a", value: "a", url: "/nodes/a") }
+
+          assert_equal bare.to_html, given.to_html
+        end
+
+        def test_a_reorderable_tree_says_so_and_hears_its_rows_forms
+          root = movable.at_css('[data-slot="tree"]')
+          actions = root["data-action"].split
+
+          assert_equal "", root["data-reorderable"]
+          assert_includes actions, "submit->poetry--core--tree#submit"
+          assert_includes actions, "turbo:submit-end->poetry--core--tree#submitEnd"
+          assert_equal %w[keydown->poetry--core--tree#keydown click->poetry--core--tree#press], actions.first(2)
+        end
+
+        def test_a_reorderable_tree_hands_its_controller_the_six_announcements_in_the_pages_words
+          said = JSON.parse(movable.at_css('[data-slot="tree"]')["data-poetry--core--tree-messages-value"])
+
+          assert_equal %w[before after first last unmoved failed], said.keys
+          assert_equal %i[before after first last unmoved failed], Component::MESSAGES
+          assert_equal "{label} moved before {other}.", said["before"]
+          assert_equal I18n.t("poetry.tree.messages.failed"), said["failed"]
+          assert_equal(said, Component::MESSAGES.to_h { |name| [name.to_s, I18n.t("poetry.tree.messages.#{name}")] })
+        end
+
+        def test_a_reorderable_trees_id_is_the_one_given_or_made_from_its_key_or_else_from_its_label
+          from_label = "poetry-tree-#{Digest::SHA256.hexdigest("Files")[0, 12]}"
+
+          assert_equal from_label, movable.at_css('[data-slot="tree"]')["id"]
+          assert_equal from_label, movable.at_css('[data-slot="tree"]')["id"], "the same in every render"
+          refute_equal from_label, movable(label: "Folders").at_css('[data-slot="tree"]')["id"]
+          assert_equal "files", movable(id: "files").at_css('[data-slot="tree"]')["id"]
+          assert_equal "poetry-tree-library", movable(key: "library").at_css('[data-slot="tree"]')["id"]
+          assert_match(/\Apoetry-tree-\h{12}\z/, from_label)
+        end
+
+        def test_a_tree_that_is_not_reorderable_keeps_an_id_of_its_own_making
+          assert_nil tree.at_css('[data-slot="tree"]')["id"]
+          refute_equal rows(tree).first["id"], rows(tree).first["id"]
+        end
+
+        def test_a_reorderable_trees_rows_take_their_ids_from_their_values
+          rendered = movable(id: "files")
+
+          assert_equal(%w[files-item-7 files-item-8 files-item-9 files-item-10 files-item-11 files-item-12
+                          files-item-13 files-item-14], rows(rendered).map { |row| row["id"] })
+          assert_equal(rows(rendered).map { |row| "#{row["id"]}-label" },
+                       rows(rendered).map { |row| row["aria-labelledby"] })
+          assert_equal(rows(rendered).map { |row| "#{row["id"]}-label" },
+                       rendered.css('[data-slot="tree-item-label"]').map { |label| label["id"] })
+          assert_equal(%w[files-item-7-toggle files-item-10-toggle],
+                       rendered.css('[data-slot="tree-item-toggle"]').map { |toggle| toggle["id"] })
+        end
+
+        def test_a_value_that_is_not_safe_in_an_id_is_given_as_a_digest_and_one_that_is_stays_as_written
+          rendered = tree(id: "files", reorderable: true) do |files|
+            files.with_item(text: "a", value: "Weekly Report", url: "/a")
+            files.with_item(text: "b", value: "weekly-report_2", url: "/b")
+            files.with_item(text: "c", value: "Weekly", url: "/c")
+            files.with_item(text: "d", value: "a\nb", url: "/d")
+          end
+
+          assert_equal(["files-item-#{Digest::SHA256.hexdigest("Weekly Report")[0, 12]}", "files-item-weekly-report_2",
+                        "files-item-Weekly", "files-item-#{Digest::SHA256.hexdigest("a\nb")[0, 12]}"],
+                       rows(rendered).map { |row| row["id"] })
+          assert_equal ["Weekly Report", "weekly-report_2", "Weekly", "a\nb"], values(rows(rendered))
+        end
+
+        def test_every_row_of_a_reorderable_tree_starts_with_its_grip_and_ends_with_its_form
+          plain = rows(movable).map { |row| row.at_css('[role="gridcell"]').element_children.map(&:name) }
+          selecting = rows(movable(selection_mode: :single)).first.at_css('[role="gridcell"]').element_children
+          at_end = rows(movable(toggle_position: :end)).first.at_css('[role="gridcell"]').element_children
+
+          assert_equal [%w[span button span form], %w[span span span form]], plain.uniq
+          assert_equal(%w[tree-item-grip tree-item-checkbox checkbox-input tree-item-toggle tree-item-label
+                          tree-item-form], selecting.map { |part| part["data-slot"] })
+          assert_equal(%w[tree-item-grip tree-item-label tree-item-toggle tree-item-form],
+                       at_end.map { |part| part["data-slot"] })
+        end
+
+        def test_a_grip_is_for_a_pointer_alone_and_hands_its_four_pointer_events_to_the_tree
+          grips = movable.css('[data-slot="tree-item-grip"]')
+
+          assert_equal 8, grips.size
+          assert_equal [["span", "true", Style.css(:grip)]], grips.map { |grip|
+            [grip.name, grip["aria-hidden"], grip["class"]]
+          }.uniq
+          assert_equal ["pointerdown->poetry--core--tree#grab pointermove->poetry--core--tree#drag " \
+                        "pointerup->poetry--core--tree#drop pointercancel->poetry--core--tree#cancel"],
+                       grips.map { |grip| grip["data-action"] }.uniq
+          assert_equal [1], grips.map { |grip| grip.css("svg").size }.uniq
+          assert_includes Style.css(:grip).split, "touch-none"
+          assert_includes Style.css(:grip).split, "[@media(scripting:none)]:hidden"
+        end
+
+        def test_a_rows_form_sends_a_patch_to_the_rows_own_url_with_no_javascript
+          forms = movable.css('[data-slot="tree-item-form"]')
+
+          assert_equal(%w[/nodes/7 /nodes/8 /nodes/9 /nodes/10 /nodes/11 /nodes/12 /nodes/13 /nodes/14],
+                       forms.map { |form| form["action"] })
+          assert_equal [["form", "post", Style.css(:form)]], forms.map { |form|
+            [form.name, form["method"], form["class"]]
+          }.uniq
+          assert_equal ["patch"], forms.map { |form| form.at_css('input[name="_method"]')["value"] }.uniq
+          assert_equal [%w[submit submit]], forms.map { |form| form.css("button").map { |button| button["type"] } }.uniq
+        end
+
+        def test_the_drag_field_is_off_until_a_drag_sends_through_it
+          fields = movable.css('[data-slot="tree-item-field"]')
+
+          assert_equal 8, fields.size
+          assert_equal [["input", "hidden", "position", true]],
+                       fields.map { |field| [field.name, field["type"], field["name"], field.key?("disabled")] }.uniq
+          assert_equal ["form"], fields.map { |field| field.parent.name }.uniq
+        end
+
+        def test_param_names_the_field_and_the_buttons
+          rendered = movable(param: "node[position]")
+          names = rendered.css('[data-slot="tree-item-field"], [data-move]').map { |control| control["name"] }
+
+          assert_equal ["node[position]"], names.uniq
+          assert_equal ["position"], movable.css('[data-slot="tree-item-field"], [data-move]').map { |control|
+            control["name"]
+          }.uniq
+        end
+
+        def test_up_goes_before_the_sibling_above_and_down_after_the_sibling_below
+          rendered = movable
+
+          assert_equal({ "up" => :off, "down" => '{"after":12}' }, moves(rendered, 7))
+          assert_equal({ "up" => '{"before":7}', "down" => '{"after":13}' }, moves(rendered, 12))
+          assert_equal({ "up" => '{"before":13}', "down" => :off }, moves(rendered, 14))
+          assert_equal({ "up" => :off, "down" => '{"after":9}' }, moves(rendered, 8))
+          assert_equal({ "up" => '{"before":8}', "down" => '{"after":10}' }, moves(rendered, 9))
+          assert_equal({ "up" => '{"before":9}', "down" => :off }, moves(rendered, 10))
+        end
+
+        def test_a_row_alone_under_its_parent_and_a_disabled_row_move_nowhere
+          rendered = movable
+
+          assert_equal({ "up" => :off, "down" => :off }, moves(rendered, 11))
+          assert_equal({ "up" => :off, "down" => :off }, moves(rendered, 13))
+          assert_equal([nil, nil], move_buttons(rendered, 11).map { |button| button["value"] })
+          assert_equal ['{"before":12}', '{"after":14}'], move_buttons(rendered, 13).map { |button| button["value"] },
+                       "a disabled row still says where its buttons would send it"
+        end
+
+        def test_a_string_value_is_named_as_a_string
+          rendered = tree(reorderable: true) do |files|
+            files.with_item(text: "a", value: "alpha", url: "/a")
+            files.with_item(text: "b", value: "bravo", url: "/b")
+          end
+
+          assert_equal({ "up" => :off, "down" => '{"after":"bravo"}' }, moves(rendered, "alpha"))
+          assert_equal({ "up" => '{"before":"alpha"}', "down" => :off }, moves(rendered, "bravo"))
+        end
+
+        def test_the_moves_are_up_then_down_each_with_its_chevron
+          buttons = move_buttons(movable, 9)
+
+          assert_equal(%w[up down], buttons.map { |button| button["data-move"] })
+          assert_equal({ up: :"chevron-up", down: :"chevron-down" }, Component::MOVES)
+          assert_equal([["m18 15-6-6-6 6"], ["m6 9 6 6 6-6"]], buttons.map do |button|
+            button.css("svg path").map do |path|
+              path["d"]
+            end
+          end)
+        end
+
+        def test_a_move_button_is_named_for_its_row_takes_no_tab_and_keeps_focus_on_the_row
+          up, down = move_buttons(movable, 9)
+
+          assert_equal ["Move Budget up", "Move Budget down"], [up["aria-label"], down["aria-label"]]
+          assert_equal [I18n.t("poetry.tree.up", label: "Budget"), I18n.t("poetry.tree.down", label: "Budget")],
+                       [up["aria-label"], down["aria-label"]]
+          assert_equal([%w[-1 ghost icon-xs button], %w[-1 ghost icon-xs button]],
+                       [up, down].map do |button|
+                         button.to_h.values_at("tabindex", "data-variant", "data-size", "data-slot")
+                       end)
+          assert_equal ["pointerdown->poetry--core--tree#pressStart"], [up, down].map { |button|
+            button["data-action"]
+          }.uniq
+          assert_equal([true, true], [up, down].map { |button| button["class"].split.include?(Style.css(:move)) })
+        end
+
+        def test_rows_are_counted_as_siblings_within_a_group_and_within_each_run_outside_one
+          rendered = tree(label: "Library", reorderable: true) do |library|
+            library.with_item(text: "Home", value: "home", url: "/home")
+            library.with_group(heading: "Favourites") do |group|
+              group.with_item(text: "Inbox", value: "inbox", url: "/inbox")
+              group.with_item(text: "Drafts", value: "drafts", url: "/drafts")
+            end
+            library.with_item(text: "Trash", value: "trash", url: "/trash")
+            library.with_item(text: "Help", value: "help", url: "/help")
+          end
+
+          assert_equal({ "up" => :off, "down" => :off }, moves(rendered, "home"), "alone in its run, before a group")
+          assert_equal({ "up" => :off, "down" => '{"after":"drafts"}' }, moves(rendered, "inbox"))
+          assert_equal({ "up" => '{"before":"inbox"}', "down" => :off }, moves(rendered, "drafts"),
+                       "a group's last row does not go under the row after the group")
+          assert_equal({ "up" => :off, "down" => '{"after":"help"}' }, moves(rendered, "trash"))
+        end
+
+        def test_every_row_of_a_reorderable_tree_adds_the_movable_class_after_its_other_marks
+          rendered = movable(selection_mode: :single)
+          current = tree(reorderable: true) { |files| files.with_item(text: "a", value: "a", url: "/a", current: true) }
+
+          assert_equal [Style.css(:item, class: [Style.css(:selectable), Style.css(:movable)])],
+                       rows(rendered).map { |row| row["class"] }.uniq
+          assert_equal Style.css(:item, class: [Style.css(:current), Style.css(:movable)]), rows(current).first["class"]
+          assert_includes Style.css(:movable).split, "relative"
+        end
+
+        def test_a_status_row_closes_a_reorderable_tree_and_holds_one_empty_cell_the_controller_writes_in
+          root = movable.at_css('[data-slot="tree"]')
+          status = root.element_children.last
+          cell = status.element_children
+
+          assert_equal ["div", "row", "tree-status", Style.css(:status)],
+                       [status.name, status["role"], status["data-slot"], status["class"]]
+          assert_equal 1, root.css('[data-slot="tree-status"]').size
+          assert_equal([["span", "gridcell", "tree-status-text", "status", Style.css(:status_text)]],
+                       cell.map do |part|
+                         [part.name, part["role"], part["data-slot"], part["data-poetry--core--tree-target"],
+                          part["class"]]
+                       end)
+          assert_equal "", cell.first.inner_html
+          assert_nil status["data-poetry--core--tree-target"]
+          assert_includes Style.css(:status).split, "has-[:empty]:hidden"
+        end
+
+        def test_a_status_row_is_no_row_of_the_trees
+          rendered = movable
+
+          assert_equal 8, rows(rendered).size
+          assert_empty rendered.css('[data-slot="tree-status"][aria-level], [data-slot="tree-status"][tabindex]')
+        end
+
+        def test_a_reorderable_tree_with_no_item_holds_the_one_row_that_says_so_and_no_status_row
+          empty = render_inline(Component.new(label: "Files", reorderable: true))
+
+          assert_equal [1, I18n.t("poetry.tree.empty")], [rows(empty).size, empty.text.strip]
+          assert_empty empty.css('[data-slot="tree-status"], form, [data-slot="tree-item-grip"]')
+          assert_equal "", empty.at_css('[data-slot="tree"]')["data-reorderable"]
+        end
+
+        def test_an_item_with_no_value_is_refused_by_name_in_a_reorderable_tree
+          error = assert_raises(ArgumentError) do
+            tree(reorderable: true) do |files|
+              files.with_item(text: "Budget", value: 1, url: "/1")
+              files.with_item(text: "Notes", url: "/2")
+            end
+          end
+          blank = assert_raises(ArgumentError) do
+            tree(reorderable: true) { |files| files.with_item(text: "Notes", value: " ", url: "/2") }
+          end
+
+          assert_equal 'Tree item "Notes" needs a value: - a move in a reorderable tree names a row by it',
+                       error.message
+          assert_equal error.message, blank.message
+        end
+
+        def test_a_tree_that_selects_and_reorders_refuses_a_valueless_item_in_the_selections_words
+          error = assert_raises(ArgumentError) do
+            tree(reorderable: true, selection_mode: :multiple) { |files| files.with_item(text: "Notes", url: "/2") }
+          end
+
+          assert_equal "Tree item \"Notes\" needs a value: - a selecting tree posts each selected row's value",
+                       error.message
+        end
+
+        def test_an_item_with_no_url_is_refused_by_name_in_a_reorderable_tree_alone
+          error = assert_raises(ArgumentError) do
+            tree(reorderable: true) do |files|
+              files.with_item(text: "Budget", value: 1, url: "/1") do |budget|
+                budget.with_item(text: "Draft", value: 2, url: " ")
+              end
+            end
+          end
+
+          assert_equal 'Tree item "Draft" needs a url: - where a reorderable tree sends the row\'s move', error.message
+          assert_equal 1, rows(tree { |files| files.with_item(text: "Budget", value: 1) }).size
+        end
+
+        def test_two_rows_with_one_value_are_refused_in_a_reorderable_tree
+          error = assert_raises(ArgumentError) do
+            tree(reorderable: true) do |files|
+              files.with_item(text: "Budget", value: 1, url: "/1")
+              files.with_item(text: "Notes", value: "1", url: "/2")
+            end
+          end
+
+          assert_equal 'Tree items share the value "1" - in a reorderable tree a move names each row by a value ' \
+                       "of its own", error.message
+        end
+
+        def test_a_row_with_no_url_is_named_before_two_rows_that_share_a_value
+          error = assert_raises(ArgumentError) do
+            tree(reorderable: true) do |files|
+              files.with_item(text: "Budget", value: 1, url: "/1")
+              files.with_item(text: "Notes", value: 1)
+            end
+          end
+
+          assert_includes error.message, 'Tree item "Notes" needs a url:'
+        end
+
+        # The helper forwards its options and its block: a reorderable
+        # tree written in a view renders as one written in Ruby does.
+        def test_a_reorderable_tree_declared_in_a_view_through_the_helper_renders
+          html = ApplicationController.renderer.render(inline: <<~ERB, layout: false)
+            <%= poetry_tree(label: "Files", id: "files", reorderable: true, param: "place") do |tree| %>
+              <% tree.with_item(text: "Documents", value: 7, url: "/nodes/7", expanded: true) do |node| %>
+                <% node.with_item(text: "Budget", value: 8, url: "/nodes/8") %>
+              <% end %>
+              <% tree.with_item(text: "Photos", value: 9, url: "/nodes/9") %>
+            <% end %>
+          ERB
+          rendered = Nokogiri::HTML.fragment(html)
+
+          assert_equal(%w[files-item-7 files-item-8 files-item-9], rows(rendered).map { |row| row["id"] })
+          assert_equal(%w[/nodes/7 /nodes/8 /nodes/9], rendered.css('[data-slot="tree-item-form"]').map do |form|
+            form["action"]
+          end)
+          assert_equal({ "up" => :off, "down" => '{"after":9}' }, moves(rendered, 7))
+          assert_equal ["place"], rendered.css("[data-move]").map { |button| button["name"] }.uniq
+        end
+
+        # The reorderable previews, row by row: its depth, whether it is
+        # open, where its form goes, and what its two buttons send.
+        def test_the_reorderable_preview_shows_an_open_folder_of_three_a_closed_folder_of_one_and_a_file
+          fragment = render_preview(:reorderable, from: Preview)
+          root = fragment.at_css('[data-slot="tree"]')
+
+          assert_equal ["Files", ""], [root["aria-label"], root["data-reorderable"]]
+          assert_includes root["class"].split, "w-80"
+          assert_equal [["Documents", "1", "true", false, "/nodes/documents", :off, '{"after":"archive"}'],
+                        ["Weekly Report", "2", nil, false, "/nodes/report", :off, '{"after":"budget"}'],
+                        ["Budget", "2", nil, false, "/nodes/budget", '{"before":"report"}', '{"after":"contract"}'],
+                        ["Contract", "2", nil, false, "/nodes/contract", '{"before":"budget"}', :off],
+                        ["Archive", "1", "false", false, "/nodes/archive", '{"before":"documents"}',
+                         '{"after":"notes"}'],
+                        ["2024", "2", nil, true, "/nodes/archive-2024", :off, :off],
+                        ["Notes.txt", "1", nil, false, "/nodes/notes", '{"before":"archive"}', :off]], moving(fragment)
+          assert_equal %w[documents report budget contract archive archive-2024 notes], values(rows(fragment))
+        end
+
+        def test_the_reorderable_with_selection_preview_shows_a_selected_row_and_a_disabled_one_that_moves_nowhere
+          fragment = render_preview(:reorderable_with_selection, from: Preview)
+          root = fragment.at_css('[data-slot="tree"]')
+
+          assert_equal ["Files", "", "multiple"],
+                       [root["aria-label"], root["data-reorderable"], root["data-selection-mode"]]
+          assert_includes root["class"].split, "w-80"
+          assert_equal [["Documents", "1", "true", false, "/nodes/documents", :off, '{"after":"shared"}'],
+                        ["Weekly Report", "2", nil, false, "/nodes/report", :off, '{"after":"budget"}'],
+                        ["Budget", "2", nil, false, "/nodes/budget", '{"before":"report"}', :off],
+                        ["Shared", "1", nil, false, "/nodes/shared", :off, :off]], moving(fragment)
+          assert_equal %w[documents report budget shared], values(rows(fragment))
+          assert_equal %w[budget], values(fragment.css('[data-slot="tree-item"][aria-selected="true"]'))
+          assert_equal %w[shared], values(fragment.css("[data-disabled]"))
+          assert_equal ["file_ids[]"], fragment.css('[data-slot="checkbox-input"]').map { |input| input["name"] }.uniq
+          assert_equal(%w[tree-item-grip tree-item-checkbox],
+                       rows(fragment).first.at_css('[role="gridcell"]').element_children.first(2).map do |part|
+                         part["data-slot"]
+                       end)
+        end
+
         def test_the_current_page_preview_shows_install_as_the_page_in_an_open_section
           assert_equal [["Getting started", "true", false, "-1", nil], ["Install", nil, false, "0", "page"],
                         ["Theming", nil, false, "-1", nil], ["Components", "false", false, "-1", nil],
@@ -1135,6 +1537,35 @@ module Poetry
         end
 
         private
+
+        # A rendered tree of folders a person can reorder.
+        def movable(**given)
+          tree(reorderable: true, **given, &MOVABLE)
+        end
+
+        # The move buttons of the row with a value, in the order written.
+        def move_buttons(rendered, value)
+          rows(rendered).find { |row| row["data-value"] == value.to_s }.css("[data-move]")
+        end
+
+        # What the buttons of the row with a value send, by move: the
+        # value, or :off for a button that is disabled.
+        def moves(rendered, value)
+          move_buttons(rendered, value).to_h do |button|
+            [button["data-move"], button.key?("disabled") ? :off : button["value"]]
+          end
+        end
+
+        # Each row of a rendered reorderable tree as [text, depth,
+        # aria-expanded, hidden, its form's address, what Up sends, what
+        # Down sends].
+        def moving(rendered)
+          rows(rendered).map do |row|
+            sends = moves(rendered, row["data-value"])
+            [row.at_css('[data-slot="tree-item-label"]').text, row["aria-level"], row["aria-expanded"],
+             row.key?("hidden"), row.at_css('[data-slot="tree-item-form"]')["action"], sends["up"], sends["down"]]
+          end
+        end
 
         # A rendered library: two groups between rows outside any group.
         def library(**given)

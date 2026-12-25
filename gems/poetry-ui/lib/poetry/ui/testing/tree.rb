@@ -21,11 +21,29 @@ module Poetry
       #   files.expand("src", via: :keyboard)
       #   assert_includes files.rows, "main.rb"
       #
+      # A reorderable tree holds, in every row, a grip and a form with an
+      # Up and a Down button that send a move to the server. While a move
+      # waits for its answer the tree is busy; when the server's order is
+      # back the rows on the page are that order, a refused move says so
+      # on the status row, and the move is announced. Each move here
+      # returns once the tree is no longer busy, so the rows read next
+      # are the server's.
+      #
       # @example Selecting a run of files
       #   files = poetry_tree("#files")
       #   files.select_range("report", "contract")
       #   assert_equal %w[report budget contract], files.selected
+      #
+      # @example Moving a row from the keyboard, then by dragging
+      #   files = poetry_tree("#files")
+      #   files.move("Budget", :up, via: :keyboard)
+      #   assert_equal %w[Documents Budget Report], files.rows
+      #   files.drag("Report", before: "Budget")
+      #   assert_equal %w[Documents Report Budget], files.rows
       class Tree < Tester
+        # The moves a row's buttons make in a reorderable tree.
+        MOVES = %i[up down].freeze
+
         # The labels of the rows that are showing, top to bottom.
         #
         # @return [Array<String>]
@@ -141,6 +159,95 @@ module Poetry
           self
         end
 
+        # The moves a row's buttons can make now, in a reorderable tree
+        # (the first of its siblings has no Up).
+        #
+        # @param row [String, Symbol] the row's value or label
+        # @return [Array<Symbol>]
+        def moves(row)
+          move_buttons(row).reject(&:disabled?).map { |button| button["data-move"].to_sym }
+        end
+
+        # Whether a move is waiting for the server's answer.
+        #
+        # @return [Boolean]
+        def busy?
+          !root["data-busy"].nil?
+        end
+
+        # The status row's text: what a refused move says, empty otherwise.
+        #
+        # @return [String]
+        def status
+          part("tree-status-text", visible: :all).text(:all).strip
+        end
+
+        # What the page announced to assistive technology, waiting a moment
+        # for the last move's announcement to land: it is written a little
+        # after the tree stops being busy. Empty when nothing is announced.
+        #
+        # @return [String]
+        def announced
+          text = ""
+          wait_until("nothing was announced") { !(text = announcement).empty? && text != @said_before }
+          text
+        rescue Capybara::ExpectationNotMet
+          ""
+        end
+
+        # Moves a row with one of its buttons, then waits for the server's
+        # order. via: :keyboard focuses the row and presses Alt with the
+        # arrow; :mouse presses the button.
+        #
+        # @param row [String, Symbol] the row's value or label
+        # @param move [Symbol] :up or :down
+        # @param via [Symbol] :mouse or :keyboard
+        # @return [Tree] self
+        # @raise [ArgumentError] for a move that is not one of the two
+        # @raise [Capybara::ExpectationNotMet] when the button is off, or the tree stays busy
+        def move(row, move, via: :mouse)
+          raise ArgumentError, "move must be one of #{MOVES.inspect}, got #{move.inspect}" unless MOVES.include?(move)
+
+          button = move_buttons(row).find { |each| each["data-move"] == move.to_s }
+          if button.nil? || button.disabled?
+            raise Capybara::ExpectationNotMet, "#{row.to_s.inspect} cannot move #{move} now (its button is off)"
+          end
+
+          @said_before = announcement
+          if via == :keyboard
+            focus(item(row))
+            keys([:alt, move])
+          else
+            press(button)
+          end
+          settle_move
+        end
+
+        # Drags a row by its grip to just before or just after one of its
+        # siblings with a real pointer, then waits for the server's order.
+        #
+        # @param row [String, Symbol] the row's value or label
+        # @param before [String, Symbol, nil] the sibling it should land above
+        # @param after [String, Symbol, nil] the sibling it should land below, under the rows showing under it
+        # @return [Tree] self
+        # @raise [ArgumentError] unless exactly one of before: and after: is given
+        # @raise [Capybara::ExpectationNotMet] when the driver has no pointer to drag with
+        def drag(row, before: nil, after: nil)
+          raise ArgumentError, "drag takes one of before: or after:" unless [before, after].compact.size == 1
+
+          mouse = pointer
+          grip = item(row).find("[data-slot='tree-item-grip']", visible: :all)
+          grip.scroll_to(grip) if grip.respond_to?(:scroll_to)
+          from_x, from_y = center(grip)
+          top, bottom = block(item(before || after))
+          @said_before = announcement
+          mouse.move(x: from_x, y: from_y)
+          mouse.down
+          mouse.move(x: from_x, y: before ? top + 2 : bottom - 2, steps: 12)
+          mouse.up
+          settle_move
+        end
+
         private
 
         # Every row, showing or not.
@@ -212,6 +319,51 @@ module Poetry
             rows.all? { |row| selected?(row) == wanted }
           end
           self
+        end
+
+        # A row's move buttons.
+        def move_buttons(row)
+          item(row).all("[data-move]", visible: :all)
+        end
+
+        # Waits until the tree is no longer busy: the server's order is on
+        # the page.
+        def settle_move
+          wait_until("#{describe_root} still waiting for the server's answer") { !busy? }
+          self
+        end
+
+        # The polite live region's text now.
+        def announcement
+          session.evaluate_script("document.querySelector('[data-poetry-announce-region=polite]')?.textContent || ''")
+        end
+
+        # The raw pointer (Cuprite's mouse), which a drag needs.
+        def pointer
+          mouse = session.driver.respond_to?(:browser) && session.driver.browser.respond_to?(:mouse) &&
+                  session.driver.browser.mouse
+          mouse || raise(Capybara::ExpectationNotMet, "drag needs a driver with a raw pointer (Cuprite)")
+        end
+
+        # A node's center on screen.
+        def center(node)
+          session.evaluate_script(<<~JS, node)
+            (() => { const r = arguments[0].getBoundingClientRect();
+                     return [r.x + r.width / 2, r.y + r.height / 2]; })()
+          JS
+        end
+
+        # Where a row's block starts and ends on screen: the row's top, and
+        # the bottom of the last row showing under it.
+        def block(node)
+          session.evaluate_script(<<~JS, node)
+            (() => { const row = arguments[0], level = Number(row.getAttribute("aria-level"));
+                     let last = row;
+                     for (let each = row.nextElementSibling;
+                          each && each.matches("[data-slot='tree-item']") && Number(each.getAttribute("aria-level")) > level;
+                          each = each.nextElementSibling) { if (!each.hidden) last = each; }
+                     return [row.getBoundingClientRect().top, last.getBoundingClientRect().bottom]; })()
+          JS
         end
 
         # The arrow that opens or closes: Right opens where text runs left

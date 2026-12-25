@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { Application } from "@hotwired/stimulus"
 import { registerPoetryControllers } from "@poetry/controllers"
+import { hasScope } from "@poetry/controllers/helpers/scope"
 
 // The Tree engine (the flat-treegrid contract): visibility is
 // every-ancestor-expanded (nested collapsed state survives an ancestor's
@@ -1410,5 +1411,770 @@ describe("poetry--core--tree disabled rows", () => {
       .toEqual(["b", "d"])
     expect(el("c").hasAttribute("aria-selected")).toBe(false)
     expect(errors).toEqual([])
+  })
+})
+
+// Moving rows: a tree whose root says data-reorderable holds, in each
+// row, a grip and a form with an Up and a Down button. What this block
+// proves: Alt with Up or Down presses the row's own button and moves no
+// focus; a press on a button keeps focus on the row; a drag by the grip
+// moves no row, draws a line among the held row's siblings (each sibling
+// with the rows showing under it one block) and sends one move through
+// the row's form, naming a sibling; where the row already stands sends
+// nothing; one move at a time; the server's answer decides what the page
+// shows and a refused move is said on the status row; and the row keeps
+// focus through its own move.
+
+const MESSAGES = {
+  before: "{label} moved before {other}.", after: "{label} moved after {other}.",
+  first: "{label} moved to the top.", last: "{label} moved to the bottom.",
+  unmoved: "{label} was not moved.", failed: "{label} could not be moved."
+}
+const ROW_HEIGHT = 30
+const TREE_TOP = 100
+
+// One row of a reorderable tree as the component renders it: the grip,
+// the label, then the row's form. up and down name the sibling each
+// button moves the row beside; without one the button is off.
+const moveRow = (id, { level = 1, expanded = null, hidden = false, up = null, down = null, tabindex = "-1" } = {}) => `
+  <div id="row-${id}" role="row" data-slot="tree-item" data-value="${id}" aria-level="${level}" tabindex="${tabindex}"
+       ${expanded === null ? "" : `aria-expanded="${expanded}" ${expanded ? 'data-expanded=""' : ""}`}
+       ${hidden ? "hidden" : ""}>
+    <span role="gridcell">
+      <span data-slot="tree-item-grip" id="grip-${id}" aria-hidden="true"
+            data-action="pointerdown->${IDENTIFIER}#grab pointermove->${IDENTIFIER}#drag pointerup->${IDENTIFIER}#drop pointercancel->${IDENTIFIER}#cancel"></span>
+      <span data-slot="tree-item-label">${id[0].toUpperCase()}${id.slice(1)}</span>
+      <form data-slot="tree-item-form" id="form-${id}" action="/nodes/${id}" method="post">
+        <input type="hidden" name="position" disabled data-slot="tree-item-field">
+        <button type="submit" name="position" value='${JSON.stringify({ before: up })}' data-move="up" id="up-${id}"
+                tabindex="-1" data-action="pointerdown->${IDENTIFIER}#pressStart" ${up ? "" : "disabled"}>Up</button>
+        <button type="submit" name="position" value='${JSON.stringify({ after: down })}' data-move="down" id="down-${id}"
+                tabindex="-1" data-action="pointerdown->${IDENTIFIER}#pressStart" ${down ? "" : "disabled"}>Down</button>
+      </form>
+    </span>
+  </div>`
+
+const statusRow = `
+  <div role="row" data-slot="tree-status"><span role="gridcell" id="status" data-${IDENTIFIER}-target="status"></span></div>`
+
+const movingTree = (rows, { reorderable = true, id = "tree" } = {}) => `
+  <div id="${id}" role="treegrid" aria-label="Files" data-slot="tree" ${reorderable ? 'data-reorderable=""' : ""}
+       data-controller="${IDENTIFIER}"
+       data-${IDENTIFIER}-messages-value='${JSON.stringify(MESSAGES)}'
+       data-action="keydown->${IDENTIFIER}#keydown click->${IDENTIFIER}#press submit->${IDENTIFIER}#submit turbo:submit-end->${IDENTIFIER}#submitEnd">
+    ${rows.join("")}${statusRow}
+  </div>`
+
+// alpha; bravo (open) > one, two (open) > deep; charlie; delta (closed) > kept
+const nodes = (options = {}) => [
+  moveRow("alpha", { down: "bravo", tabindex: "0", ...options.alpha }),
+  moveRow("bravo", { expanded: true, up: "alpha", down: "charlie", ...options.bravo }),
+  moveRow("one", { level: 2, down: "two", ...options.one }),
+  moveRow("two", { level: 2, expanded: true, up: "one", ...options.two }),
+  moveRow("deep", { level: 3, ...options.deep }),
+  moveRow("charlie", { up: "bravo", down: "delta", ...options.charlie }),
+  moveRow("delta", { expanded: false, up: "charlie", ...options.delta }),
+  moveRow("kept", { level: 2, hidden: true, ...options.kept })
+]
+
+describe("poetry--core--tree moving rows", () => {
+  let application
+  let errors
+  let sent
+  let refused
+
+  // Turbo's place: a submit that reaches the document is recorded and
+  // not sent, unless the tree refused it first.
+  const turbo = (event) => {
+    if (event.defaultPrevented) {
+      refused.push(event.target.id)
+      return
+    }
+    event.preventDefault()
+    sent.push({ form: event.target.id, position: new FormData(event.target, event.submitter).get("position") })
+  }
+
+  beforeEach(async () => {
+    document.body.innerHTML = `<div id="host"></div>`
+    sent = []
+    refused = []
+    errors = []
+    Element.prototype.setPointerCapture ||= () => {}
+    Element.prototype.releasePointerCapture ||= () => {}
+    document.addEventListener("submit", turbo)
+    application = Application.start()
+    registerPoetryControllers(application)
+    application.handleError = (error) => errors.push(error)
+    await nextFrame()
+    return async () => {
+      // An action that threw would pass every check that nothing happened.
+      expect(errors).toEqual([])
+      document.removeEventListener("submit", turbo)
+      document.body.innerHTML = ""
+      await nextFrame()
+      application.stop()
+    }
+  })
+
+  // jsdom has no layout: each row that shows is ROW_HEIGHT tall, one under
+  // the other from TREE_TOP, in the order of the document.
+  const lay = () => {
+    for (const row of document.querySelectorAll("[data-slot='tree-item']")) {
+      row.getBoundingClientRect = () => {
+        const showing = [...document.querySelectorAll("[data-slot='tree-item']")].filter((each) => !each.hidden)
+        const top = TREE_TOP + showing.indexOf(row) * ROW_HEIGHT
+
+        return { top, bottom: top + ROW_HEIGHT, left: 0, right: 300 }
+      }
+    }
+  }
+
+  async function mount(html = movingTree(nodes())) {
+    el("host").innerHTML = html
+    lay()
+    await nextFrame()
+  }
+
+  // The showing rows, top to bottom: alpha 0, bravo 1, one 2, two 3,
+  // deep 4, charlie 5, delta 6.
+  const topOf = (id) => el(`row-${id}`).getBoundingClientRect().top
+  const middleOf = (id) => topOf(id) + ROW_HEIGHT / 2
+
+  const pointer = (type, id, y, { pointerId = 1, button = 0 } = {}) => {
+    const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientY: y, button })
+
+    Object.defineProperty(event, "pointerId", { value: pointerId })
+    Object.defineProperty(event, "pointerType", { value: "mouse" })
+    el(`grip-${id}`).dispatchEvent(event)
+    return event
+  }
+
+  const key = (id, name, options = {}) => {
+    const event = new KeyboardEvent("keydown", { key: name, bubbles: true, cancelable: true, ...options })
+
+    el(`row-${id}`).dispatchEvent(event)
+    return event
+  }
+
+  const submitEnd = (id, detail) =>
+    el(`form-${id}`).dispatchEvent(new CustomEvent("turbo:submit-end", { bubbles: true, detail }))
+
+  const order = () => [...document.querySelectorAll("[data-slot='tree-item']")].map((row) => row.dataset.value)
+  const marks = () => Object.fromEntries(
+    [...document.querySelectorAll("[data-drop-position]")].map((row) => [row.dataset.value, row.dataset.dropPosition])
+  )
+  const lineDepth = () => el("tree").style.getPropertyValue("--poetry-tree-drop-level")
+  const refreshes = () => document.querySelectorAll('turbo-stream[action="refresh"]').length
+  const polite = () => document.querySelector("[aria-live=polite]")?.textContent ?? ""
+  const announced = (text) => vi.waitFor(() => expect(polite()).toContain(text), { timeout: 2000 })
+  const ok = { success: true, fetchResponse: { redirected: false, contentType: "" } }
+
+  // Puts a row, with the rows under it, where the server would render it.
+  const serverMoves = (id, place, other) => {
+    const moved = [el(`row-${id}`)]
+
+    for (let each = moved[0].nextElementSibling; each?.matches("[data-slot='tree-item']") &&
+      Number(each.getAttribute("aria-level")) > Number(moved[0].getAttribute("aria-level")); each = each.nextElementSibling) {
+      moved.push(each)
+    }
+    el(`row-${other}`)[place](...moved)
+  }
+
+  it("Alt with Down presses the row's Down button: one move naming the sibling, and focus stays on the row", async () => {
+    await mount()
+
+    el("row-alpha").focus()
+    const down = key("alpha", "ArrowDown", { altKey: true })
+
+    expect(sent).toEqual([{ form: "form-alpha", position: '{"after":"bravo"}' }])
+    expect(down.defaultPrevented).toBe(true)
+    expect(document.activeElement).toBe(el("row-alpha"))
+    expect(el("tree").getAttribute("aria-busy")).toBe("true")
+    expect(order(), "no row moves until the server answers").toEqual(
+      ["alpha", "bravo", "one", "two", "deep", "charlie", "delta", "kept"]
+    )
+    expect(errors).toEqual([])
+  })
+
+  it("Alt with Up presses the row's Up button, on a row inside a folder too", async () => {
+    await mount()
+
+    el("row-two").focus()
+    key("two", "ArrowUp", { altKey: true })
+
+    expect(sent).toEqual([{ form: "form-two", position: '{"before":"one"}' }])
+    expect(document.activeElement).toBe(el("row-two"))
+  })
+
+  it("at the edge of its siblings Alt with an arrow sends nothing and moves no focus", async () => {
+    await mount()
+
+    el("row-alpha").focus()
+    const up = key("alpha", "ArrowUp", { altKey: true })
+
+    expect(sent).toEqual([])
+    expect(up.defaultPrevented).toBe(true)
+    expect(document.activeElement).toBe(el("row-alpha"))
+    expect(el("tree").hasAttribute("aria-busy")).toBe(false)
+    expect(errors).toEqual([])
+  })
+
+  it("an arrow without Alt moves focus as in any tree, and sends nothing", async () => {
+    await mount()
+
+    el("row-alpha").focus()
+    key("alpha", "ArrowDown")
+    expect(document.activeElement).toBe(el("row-bravo"))
+    key("bravo", "ArrowUp")
+    expect(document.activeElement).toBe(el("row-alpha"))
+    expect(sent).toEqual([])
+  })
+
+  it("Alt with an arrow on the row an empty tree shows does nothing", async () => {
+    await mount(movingTree([
+      `<div id="row-none" role="row" data-slot="tree-item" data-value aria-level="1" tabindex="0">
+         <span role="gridcell"><span data-slot="tree-item-label">No items</span></span></div>`
+    ]))
+
+    el("row-none").focus()
+    const down = key("none", "ArrowDown", { altKey: true })
+
+    expect(down.defaultPrevented).toBe(true)
+    expect(sent).toEqual([])
+  })
+
+  it("leaves Alt with an arrow alone when Ctrl, Meta or Shift is held with it, and every other key with Alt", async () => {
+    await mount()
+
+    el("row-bravo").focus()
+    for (const held of [{ ctrlKey: true }, { metaKey: true }, { shiftKey: true }]) {
+      key("bravo", "ArrowDown", { altKey: true, ...held })
+      el("row-bravo").focus()
+    }
+    key("bravo", "ArrowRight", { altKey: true })
+    key("bravo", "Home", { altKey: true })
+
+    expect(sent).toEqual([])
+  })
+
+  it("in a tree that is not reorderable Alt with an arrow is the arrow it always was, and a grip takes nothing up", async () => {
+    await mount(movingTree(nodes(), { reorderable: false }))
+
+    el("row-alpha").focus()
+    key("alpha", "ArrowDown", { altKey: true })
+    expect(document.activeElement).toBe(el("row-bravo"))
+    expect(sent).toEqual([])
+
+    pointer("pointerdown", "alpha", middleOf("alpha"))
+    pointer("pointermove", "alpha", middleOf("charlie") + 5)
+    pointer("pointerup", "alpha", middleOf("charlie") + 5)
+    expect(el("tree").hasAttribute("data-dragging")).toBe(false)
+
+    el("down-charlie").click()
+    expect(sent, "the form is the page's own business").toEqual([{ form: "form-charlie", position: '{"after":"delta"}' }])
+    expect(el("tree").hasAttribute("aria-busy")).toBe(false)
+    expect(errors).toEqual([])
+  })
+
+  it("a press on a move button sends its move and leaves focus on the row, which becomes the tab stop", async () => {
+    await mount()
+
+    const down = new MouseEvent("pointerdown", { bubbles: true, cancelable: true })
+    el("down-charlie").dispatchEvent(down)
+    expect(down.defaultPrevented, "the button takes no focus").toBe(true)
+
+    el("down-charlie").click()
+
+    expect(sent).toEqual([{ form: "form-charlie", position: '{"after":"delta"}' }])
+    expect(document.activeElement).toBe(el("row-charlie"))
+    expect(el("row-charlie").getAttribute("tabindex")).toBe("0")
+    expect(el("row-alpha").getAttribute("tabindex")).toBe("-1")
+    expect(el("row-delta").getAttribute("aria-expanded"), "a press on a button opens and closes nothing").toBe("false")
+  })
+
+  it("takes one move at a time: a second button, a second key and a drag wait for the answer", async () => {
+    await mount()
+
+    el("down-alpha").click()
+    el("down-charlie").click()
+    el("row-two").focus()
+    key("two", "ArrowUp", { altKey: true })
+    pointer("pointerdown", "charlie", middleOf("charlie"))
+
+    expect(sent).toHaveLength(1)
+    expect(refused).toEqual(["form-charlie", "form-two"])
+    expect(el("tree").hasAttribute("data-dragging"), "no drag while busy").toBe(false)
+  })
+
+  it("a held row is marked, with the tree, and nothing moves on the page", async () => {
+    await mount()
+
+    const down = pointer("pointerdown", "alpha", middleOf("alpha"))
+
+    expect(down.defaultPrevented).toBe(true)
+    expect(el("row-alpha").hasAttribute("data-dragging")).toBe(true)
+    expect(el("tree").hasAttribute("data-dragging")).toBe(true)
+
+    pointer("pointermove", "alpha", middleOf("charlie") + 5)
+
+    expect(order()).toEqual(["alpha", "bravo", "one", "two", "deep", "charlie", "delta", "kept"])
+    expect(el("row-alpha").style.transform).toBe("")
+  })
+
+  it("draws the line under the block of the last sibling whose middle the pointer passed, and sends the row after it", async () => {
+    await mount()
+
+    pointer("pointerdown", "alpha", middleOf("alpha"))
+    // bravo with one, two and deep is one block of four rows: its middle
+    // is the line between one and two.
+    pointer("pointermove", "alpha", topOf("two") + 1)
+    expect(marks(), "the line stands under the last row showing in bravo's block").toEqual({ deep: "after" })
+    expect(lineDepth(), "at the held row's own depth").toBe("1")
+
+    pointer("pointerup", "alpha", topOf("two") + 1)
+
+    expect(sent).toEqual([{ form: "form-alpha", position: '{"after":"bravo"}' }])
+    expect(el("form-alpha").querySelector("[data-slot='tree-item-field']").disabled, "the field is off again").toBe(true)
+    expect(marks()).toEqual({})
+    expect(lineDepth()).toBe("")
+    expect([el("row-alpha").hasAttribute("data-dragging"), el("tree").hasAttribute("data-dragging")]).toEqual([false, false])
+    expect(el("tree").getAttribute("aria-busy")).toBe("true")
+  })
+
+  it("above the middle of a sibling's block the row has not passed it", async () => {
+    await mount()
+
+    pointer("pointerdown", "alpha", middleOf("alpha"))
+    pointer("pointermove", "alpha", topOf("two") - 1)
+    expect(marks(), "alpha already stands before bravo").toEqual({})
+
+    pointer("pointerup", "alpha", topOf("two") - 1)
+    expect(sent).toEqual([])
+    expect(el("tree").hasAttribute("aria-busy")).toBe(false)
+  })
+
+  it("sends a row dragged above its first sibling before that sibling, the line on the sibling's own row", async () => {
+    await mount()
+
+    pointer("pointerdown", "charlie", middleOf("charlie"))
+    pointer("pointermove", "charlie", topOf("alpha") + 5)
+    expect(marks()).toEqual({ alpha: "before" })
+
+    pointer("pointerup", "charlie", topOf("alpha") + 5)
+    expect(sent).toEqual([{ form: "form-charlie", position: '{"before":"alpha"}' }])
+  })
+
+  it("passes several siblings at once, and a closed sibling's hidden rows are no part of its block", async () => {
+    await mount()
+
+    pointer("pointerdown", "alpha", middleOf("alpha"))
+    pointer("pointermove", "alpha", middleOf("delta") + 1)
+    expect(marks(), "delta is closed: the line stands under delta itself").toEqual({ delta: "after" })
+
+    pointer("pointerup", "alpha", middleOf("delta") + 1)
+    expect(sent).toEqual([{ form: "form-alpha", position: '{"after":"delta"}' }])
+  })
+
+  it("a row inside a folder lands only among the rows of that folder, however far the pointer goes", async () => {
+    await mount()
+
+    pointer("pointerdown", "two", middleOf("two"))
+    pointer("pointermove", "two", topOf("alpha") - 40)
+    expect(marks()).toEqual({ one: "before" })
+    expect(lineDepth(), "the line is drawn at the folder's depth").toBe("2")
+    pointer("pointerup", "two", topOf("alpha") - 40)
+    expect(sent).toEqual([{ form: "form-two", position: '{"before":"one"}' }])
+
+    submitEnd("two", ok)
+    serverMoves("two", "before", "one")
+    lay()
+    document.dispatchEvent(new Event("turbo:morph"))
+    await announced("Two moved before One.")
+
+    pointer("pointerdown", "two", middleOf("two"))
+    pointer("pointermove", "two", middleOf("delta") + 200)
+    expect(marks()).toEqual({ one: "after" })
+    pointer("pointerup", "two", middleOf("delta") + 200)
+    expect(sent.at(-1)).toEqual({ form: "form-two", position: '{"after":"one"}' })
+  })
+
+  it("an only child has nowhere to go", async () => {
+    await mount()
+
+    pointer("pointerdown", "deep", middleOf("deep"))
+    pointer("pointermove", "deep", topOf("alpha"))
+    pointer("pointerup", "deep", topOf("alpha"))
+
+    expect(marks()).toEqual({})
+    expect(sent).toEqual([])
+    expect(errors).toEqual([])
+  })
+
+  it("takes the line away when the pointer comes back to where the row stands", async () => {
+    await mount()
+
+    pointer("pointerdown", "charlie", middleOf("charlie"))
+    pointer("pointermove", "charlie", topOf("alpha") + 5)
+    expect(marks()).toEqual({ alpha: "before" })
+    pointer("pointermove", "charlie", middleOf("charlie"))
+    expect(marks()).toEqual({})
+    expect(lineDepth()).toBe("")
+    pointer("pointermove", "charlie", middleOf("delta") + 1)
+    expect(marks(), "one line at a time").toEqual({ delta: "after" })
+    pointer("pointercancel", "charlie", middleOf("delta") + 1)
+  })
+
+  it("ends a drag on Escape and on pointercancel with nothing sent", async () => {
+    await mount()
+
+    pointer("pointerdown", "alpha", middleOf("alpha"))
+    pointer("pointermove", "alpha", middleOf("delta") + 1)
+    const escape = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true })
+    document.dispatchEvent(escape)
+
+    expect(escape.defaultPrevented).toBe(true)
+    expect(marks()).toEqual({})
+    expect([el("row-alpha").hasAttribute("data-dragging"), el("tree").hasAttribute("data-dragging")]).toEqual([false, false])
+    pointer("pointerup", "alpha", middleOf("delta") + 1)
+    expect(sent).toEqual([])
+
+    const other = new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true })
+    pointer("pointerdown", "alpha", middleOf("alpha"))
+    document.dispatchEvent(other)
+    expect(other.defaultPrevented, "only Escape ends a drag").toBe(false)
+    expect(el("tree").hasAttribute("data-dragging")).toBe(true)
+
+    pointer("pointermove", "alpha", middleOf("delta") + 1)
+    pointer("pointercancel", "alpha", middleOf("delta") + 1)
+    expect(marks()).toEqual({})
+    expect(el("tree").hasAttribute("data-dragging")).toBe(false)
+    expect(sent).toEqual([])
+
+    const later = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true })
+    document.dispatchEvent(later)
+    expect(later.defaultPrevented, "with no drag Escape is the page's").toBe(false)
+  })
+
+  it("ignores another pointer, a button other than the main one, and a second press while a row is held", async () => {
+    await mount()
+
+    pointer("pointerdown", "alpha", middleOf("alpha"), { button: 2 })
+    expect(el("tree").hasAttribute("data-dragging")).toBe(false)
+
+    pointer("pointerdown", "alpha", middleOf("alpha"))
+    pointer("pointerdown", "charlie", middleOf("charlie"), { pointerId: 2 })
+    expect(el("row-charlie").hasAttribute("data-dragging")).toBe(false)
+
+    pointer("pointermove", "alpha", middleOf("delta") + 1, { pointerId: 2 })
+    expect(marks(), "a second finger aims nothing").toEqual({})
+    pointer("pointerup", "alpha", middleOf("delta") + 1, { pointerId: 2 })
+    pointer("pointercancel", "alpha", middleOf("delta") + 1, { pointerId: 2 })
+    expect(el("tree").hasAttribute("data-dragging"), "and ends nothing").toBe(true)
+
+    pointer("pointermove", "alpha", middleOf("delta") + 1)
+    pointer("pointerup", "alpha", middleOf("delta") + 1)
+    expect(sent).toEqual([{ form: "form-alpha", position: '{"after":"delta"}' }])
+  })
+
+  it("a click on a grip, which is how a browser ends a drag by it, opens and closes nothing", async () => {
+    await mount()
+
+    el("grip-bravo").dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }))
+    expect(el("row-bravo").getAttribute("aria-expanded")).toBe("true")
+    expect(el("row-one").hidden).toBe(false)
+
+    el("row-bravo").querySelector("[data-slot='tree-item-label']").dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }))
+    expect(el("row-bravo").getAttribute("aria-expanded"), "a click on the row itself still does").toBe("false")
+  })
+
+  it("a click on a grip selects nothing in a tree that selects", async () => {
+    el("host").innerHTML = selectingTree("multiple", leaves())
+    el("b").querySelector("[role=gridcell]").insertAdjacentHTML("afterbegin", '<span data-slot="tree-item-grip" id="grip-b"></span>')
+    await nextFrame()
+
+    el("grip-b").dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }))
+    expect(el("b").hasAttribute("data-selected")).toBe(false)
+
+    el("b-label").dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }))
+    expect(el("b").hasAttribute("data-selected"), "a click on the row itself still does").toBe(true)
+  })
+
+  it("does not take up a disabled row", async () => {
+    await mount()
+    el("row-alpha").setAttribute("data-disabled", "")
+
+    pointer("pointerdown", "alpha", middleOf("alpha"))
+
+    expect(el("tree").hasAttribute("data-dragging")).toBe(false)
+  })
+
+  it("asks for a refresh after a 204, and once the page is rendered says where the row went", async () => {
+    await mount()
+
+    pointer("pointerdown", "alpha", middleOf("alpha"))
+    pointer("pointermove", "alpha", topOf("two") + 1)
+    pointer("pointerup", "alpha", topOf("two") + 1)
+    submitEnd("alpha", ok)
+    expect(refreshes()).toBe(1)
+
+    serverMoves("alpha", "before", "charlie")
+    document.dispatchEvent(new Event("turbo:morph"))
+
+    await announced("Alpha moved after Bravo.")
+    expect(el("tree").hasAttribute("aria-busy")).toBe(false)
+    expect(el("status").textContent).toBe("")
+  })
+
+  it("reads a move before a sibling from the rows the server rendered, past the rows under the moved row", async () => {
+    await mount()
+
+    el("row-bravo").focus()
+    key("bravo", "ArrowUp", { altKey: true })
+    submitEnd("bravo", ok)
+    serverMoves("bravo", "before", "alpha")
+    document.dispatchEvent(new Event("turbo:morph"))
+
+    await announced("Bravo moved before Alpha.")
+  })
+
+  it("says a row was not moved when the server's rows do not show the move", async () => {
+    await mount()
+
+    el("down-alpha").click()
+    submitEnd("alpha", ok)
+    document.dispatchEvent(new Event("turbo:morph"))
+
+    await announced("Alpha was not moved.")
+    expect(el("status").textContent).toBe("")
+  })
+
+  it("says a refused move where it can be seen, leaves the row where it was and asks for the server's order", async () => {
+    await mount()
+
+    pointer("pointerdown", "charlie", middleOf("charlie"))
+    pointer("pointermove", "charlie", topOf("alpha") + 5)
+    pointer("pointerup", "charlie", topOf("alpha") + 5)
+    submitEnd("charlie", { success: false, fetchResponse: { redirected: false, contentType: "" } })
+
+    expect(refreshes()).toBe(1)
+    expect(order()).toEqual(["alpha", "bravo", "one", "two", "deep", "charlie", "delta", "kept"])
+
+    document.dispatchEvent(new Event("turbo:render"))
+    await announced("Charlie could not be moved.")
+    expect(el("status").textContent).toBe("Charlie could not be moved.")
+    expect(el("tree").hasAttribute("aria-busy")).toBe(false)
+
+    el("down-charlie").click()
+    submitEnd("charlie", ok)
+    serverMoves("charlie", "after", "kept")
+    document.dispatchEvent(new Event("turbo:morph"))
+    await announced("Charlie moved after Delta.")
+    expect(el("status").textContent, "the next move clears the line").toBe("")
+  })
+
+  it("leaves a redirect to Turbo and reads a stream as the answer", async () => {
+    await mount()
+
+    el("down-alpha").click()
+    submitEnd("alpha", { success: true, fetchResponse: { redirected: true, contentType: "text/html" } })
+    submitEnd("alpha", { success: true, fetchResponse: { redirected: false, contentType: "text/vnd.turbo-stream.html" } })
+
+    expect(refreshes()).toBe(0)
+  })
+
+  it("puts the rows' showing and the tab stop right again once the server's rows are on the page", async () => {
+    await mount()
+
+    el("down-charlie").click()
+    submitEnd("charlie", ok)
+    // What a morph can leave behind: a row the server rendered showing
+    // under a folder the person had closed, and a second tab stop.
+    serverMoves("charlie", "after", "kept")
+    el("row-kept").hidden = false
+    el("row-alpha").setAttribute("tabindex", "0")
+    document.dispatchEvent(new Event("turbo:morph"))
+    await announced("Charlie moved after Delta.")
+
+    expect(el("row-kept").hidden).toBe(true)
+    expect([...document.querySelectorAll("[data-slot='tree-item'][tabindex='0']")]).toHaveLength(1)
+  })
+
+  it("gives focus back to the row when the server's answer is a new tree and focus fell to the page", async () => {
+    await mount()
+
+    el("row-charlie").focus()
+    key("charlie", "ArrowDown", { altKey: true })
+    submitEnd("charlie", { success: true, fetchResponse: { redirected: false, contentType: "text/vnd.turbo-stream.html" } })
+
+    const fresh = document.createElement("div")
+    fresh.innerHTML = movingTree([
+      moveRow("alpha", { down: "bravo", tabindex: "0" }), moveRow("bravo", { up: "alpha", down: "delta" }),
+      moveRow("delta", { up: "bravo", down: "charlie" }), moveRow("charlie", { up: "delta" })
+    ])
+    el("tree").replaceWith(fresh.firstElementChild)
+    lay()
+    expect(document.activeElement, "the replaced row took focus with it").toBe(document.body)
+
+    await announced("Charlie moved after Delta.")
+    expect(document.activeElement).toBe(el("row-charlie"))
+    expect(el("row-charlie").getAttribute("tabindex")).toBe("0")
+    expect(el("row-alpha").getAttribute("tabindex")).toBe("-1")
+  })
+
+  it("a dragged row asks for no focus", async () => {
+    await mount()
+
+    pointer("pointerdown", "charlie", middleOf("charlie"))
+    pointer("pointermove", "charlie", topOf("alpha") + 5)
+    pointer("pointerup", "charlie", topOf("alpha") + 5)
+    submitEnd("charlie", ok)
+    serverMoves("charlie", "before", "alpha")
+    document.dispatchEvent(new Event("turbo:morph"))
+    await announced("Charlie moved before Alpha.")
+
+    expect(document.activeElement).toBe(document.body)
+  })
+
+  // Two groups of one tree, and a row outside any group after them.
+  const grouped = () => movingTree([
+    `<div role="rowgroup" data-slot="tree-group">
+       <div role="row" data-slot="tree-group-heading"><span role="rowheader">One</span></div>
+       ${moveRow("alpha", { down: "bravo", tabindex: "0" })}${moveRow("bravo", { up: "alpha" })}
+     </div>`,
+    `<div role="rowgroup" data-slot="tree-group">
+       <div role="row" data-slot="tree-group-heading"><span role="rowheader">Two</span></div>
+       ${moveRow("charlie", { down: "delta" })}${moveRow("delta", { up: "charlie" })}
+     </div>`,
+    moveRow("echo")
+  ])
+
+  it("a row stays in its group: the rows of another group, and a row outside any, are no place to land", async () => {
+    await mount(grouped())
+
+    pointer("pointerdown", "alpha", middleOf("alpha"))
+    pointer("pointermove", "alpha", middleOf("echo") + 5)
+    expect(marks(), "the last row of its own group").toEqual({ bravo: "after" })
+    pointer("pointerup", "alpha", middleOf("echo") + 5)
+    expect(sent).toEqual([{ form: "form-alpha", position: '{"after":"bravo"}' }])
+
+    submitEnd("alpha", ok)
+    el("row-bravo").after(el("row-alpha"))
+    lay()
+    document.dispatchEvent(new Event("turbo:morph"))
+    await announced("Alpha moved after Bravo.")
+
+    pointer("pointerdown", "echo", middleOf("echo"))
+    pointer("pointermove", "echo", topOf("charlie"))
+    pointer("pointerup", "echo", topOf("charlie"))
+    expect(sent, "a row alone in its run has nowhere to go").toHaveLength(1)
+
+    pointer("pointerdown", "delta", middleOf("delta"))
+    pointer("pointermove", "delta", topOf("bravo") - 100)
+    expect(marks(), "the first row of its own group").toEqual({ charlie: "before" })
+    pointer("pointercancel", "delta", topOf("bravo") - 100)
+  })
+
+  it("scrolls the box around the tree while the pointer is near its edge", async () => {
+    await mount(`<div id="box" style="overflow-y: auto">${movingTree(nodes())}</div>`)
+    const box = el("box")
+    let scrollTop = 0
+
+    Object.defineProperty(box, "scrollHeight", { configurable: true, get: () => 1000 })
+    Object.defineProperty(box, "clientHeight", { configurable: true, get: () => 200 })
+    Object.defineProperty(box, "scrollTop", { configurable: true, get: () => scrollTop, set: (value) => { scrollTop = Math.max(0, Math.min(800, value)) } })
+    box.getBoundingClientRect = () => ({ top: 0, bottom: 200, left: 0, right: 300 })
+
+    // The rows move up under a pointer that rests as the box scrolls.
+    for (const row of document.querySelectorAll("[data-slot='tree-item']")) {
+      const laid = row.getBoundingClientRect
+
+      row.getBoundingClientRect = () => {
+        const { top, bottom } = laid()
+
+        return { top: top - scrollTop, bottom: bottom - scrollTop, left: 0, right: 300 }
+      }
+    }
+
+    pointer("pointerdown", "alpha", middleOf("alpha"))
+    pointer("pointermove", "alpha", 195)
+    expect(marks(), "under bravo's block as the pointer arrives").toEqual({ deep: "after" })
+
+    await vi.waitFor(() => expect(scrollTop, "scrolled down at the bottom edge").toBeGreaterThan(120), { timeout: 2000 })
+    expect(marks(), "and the line is read again under the pointer, which now rests past delta").toEqual({ delta: "after" })
+
+    pointer("pointerup", "alpha", 195)
+    expect(sent).toEqual([{ form: "form-alpha", position: '{"after":"delta"}' }])
+  })
+
+  it("stops scrolling the page when the row is set down", async () => {
+    await mount()
+    let page = 0
+    const root = document.scrollingElement ?? document.documentElement
+    const kept = Object.getOwnPropertyDescriptor(window, "innerHeight")
+
+    Object.defineProperty(root, "scrollTop", { configurable: true, get: () => page, set: (value) => { page = Math.max(0, value) } })
+    Object.defineProperty(root, "scrollHeight", { configurable: true, get: () => 5000 })
+    Object.defineProperty(root, "clientHeight", { configurable: true, get: () => 600 })
+    Object.defineProperty(window, "innerHeight", { configurable: true, value: 600 })
+
+    try {
+      pointer("pointerdown", "alpha", middleOf("alpha"))
+      pointer("pointermove", "alpha", 590)
+      await vi.waitFor(() => expect(page, "the page scrolls at its bottom edge").toBeGreaterThan(0), { timeout: 2000 })
+
+      pointer("pointercancel", "alpha", 590)
+      const stopped = page
+      await new Promise((resolve) => setTimeout(resolve, 80))
+      expect(page, "the drag's end is the scrolling's end").toBe(stopped)
+    } finally {
+      delete root.scrollTop
+      delete root.scrollHeight
+      delete root.clientHeight
+      if (kept) Object.defineProperty(window, "innerHeight", kept)
+    }
+  })
+
+  it("leaves a tree nested in a row to itself", async () => {
+    const inner = movingTree([moveRow("xray", { down: "yankee", tabindex: "0" }), moveRow("yankee", { up: "xray" })], { id: "inner" })
+      .replaceAll('id="status"', 'id="inner-status"')
+    await mount(movingTree([moveRow("alpha", { tabindex: "0" })]).replace("<span data-slot=\"tree-item-label\">Alpha</span>", `<div>${inner}</div>`))
+
+    el("down-xray").click()
+
+    expect(el("inner").getAttribute("aria-busy")).toBe("true")
+    expect(el("tree").hasAttribute("aria-busy"), "the outer tree is not busy").toBe(false)
+  })
+
+  it("leaves nothing behind when it disconnects with a row held", async () => {
+    await mount()
+    const controller = application.getControllerForElementAndIdentifier(el("tree"), IDENTIFIER)
+
+    pointer("pointerdown", "alpha", middleOf("alpha"))
+    el("tree").remove()
+    await nextFrame()
+
+    const escape = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true })
+    document.dispatchEvent(escape)
+    expect(escape.defaultPrevented, "the drag's key listener went with it").toBe(false)
+    expect(hasScope(controller)).toBe(false)
+  })
+
+  it("holds no row when it comes back to the page after leaving it with one held", async () => {
+    await mount()
+    const tree = el("tree")
+
+    pointer("pointerdown", "alpha", middleOf("alpha"))
+    pointer("pointermove", "alpha", middleOf("delta") + 1)
+    tree.remove()
+    await nextFrame()
+    el("host").append(tree)
+    await nextFrame()
+
+    expect([tree.hasAttribute("data-dragging"), el("row-alpha").hasAttribute("data-dragging")]).toEqual([false, false])
+    expect(marks()).toEqual({})
+
+    pointer("pointerdown", "charlie", middleOf("charlie"))
+    expect(el("row-charlie").hasAttribute("data-dragging"), "another row can be taken up").toBe(true)
+    pointer("pointercancel", "charlie", middleOf("charlie"))
   })
 })

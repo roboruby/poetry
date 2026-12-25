@@ -222,6 +222,42 @@ module Poetry
           end
         end
 
+        # reorderable: true gives every row a grip to drag it by and a
+        # form with an Up and a Down button: each is a PATCH to the row's
+        # url:, never sent here. The first of its siblings has no Up, the
+        # last no Down, and a row alone under its parent has neither.
+        def reorderable
+          render_component(label: "Files", reorderable: true, class: "w-80") do |tree|
+            tree.with_item(text: "Documents", value: "documents", url: "/nodes/documents",
+                           expanded: true) do |documents|
+              documents.with_item(text: "Weekly Report", value: "report", url: "/nodes/report")
+              documents.with_item(text: "Budget", value: "budget", url: "/nodes/budget")
+              documents.with_item(text: "Contract", value: "contract", url: "/nodes/contract")
+            end
+            tree.with_item(text: "Archive", value: "archive", url: "/nodes/archive") do |archive|
+              archive.with_item(text: "2024", value: "archive-2024", url: "/nodes/archive-2024")
+            end
+            tree.with_item(text: "Notes.txt", value: "notes", url: "/nodes/notes")
+          end
+        end
+
+        # A tree that selects and reorders: the grip comes first in the
+        # row, then the box, the chevron and the label, and the row's
+        # form last. No form stands around such a tree (each row holds
+        # its own), so the page follows the selection through
+        # poetry:tree:selection-change.
+        def reorderable_with_selection
+          render_component(label: "Files", reorderable: true, selection_mode: :multiple,
+                           selection_name: "file_ids", selected: %w[budget], class: "w-80") do |tree|
+            tree.with_item(text: "Documents", value: "documents", url: "/nodes/documents",
+                           expanded: true) do |documents|
+              documents.with_item(text: "Weekly Report", value: "report", url: "/nodes/report")
+              documents.with_item(text: "Budget", value: "budget", url: "/nodes/budget")
+            end
+            tree.with_item(text: "Shared", value: "shared", url: "/nodes/shared", disabled: true)
+          end
+        end
+
         def empty
           render_component(label: "Files")
         end

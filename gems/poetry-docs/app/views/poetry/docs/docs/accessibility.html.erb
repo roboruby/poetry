@@ -339,7 +339,16 @@
           browse mode still finds each box. A tree's groups are row
           groups of the one treegrid, each named by its heading row: the
           tree is still one tab stop, the arrows cross from one group
-          into the next, and a heading row is never a stop. Toolbars are one tab stop with arrows
+          into the next, and a heading row is never a stop. In a
+          reorderable tree every row also holds an Up and a Down button,
+          named for the row ("Move Budget up"); they take no Tab, a
+          screen reader's browse mode finds them in the row, and Alt
+          with Up or Down presses the focused row's own, the one case
+          where a tree takes an arrow with Alt. The grip is for a
+          pointer and is hidden from assistive technology. The row keeps
+          focus through its move, which is announced once the server's
+          order is on the page, as a refused one is, and a refused one
+          is also written in the tree's last row. Toolbars are one tab stop with arrows
           inside, and their separators are announced between the groups
           they divide. In any group that moves focus with the arrows,
           Ctrl, Alt or Meta with an arrow is left to the screen reader and

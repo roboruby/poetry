@@ -53,6 +53,33 @@ module Poetry
         # it (toggle_position: :end): the label takes the row's free
         # width, so the chevron sits at the row's end.
         element :label_before_toggle, "min-w-0 flex-1"
+        # Added to every row of a reorderable tree: the measuring box of
+        # the line a drag draws, and dimmed while it is the row held. The
+        # line is the row's own, above it or under it as
+        # data-drop-position says, and starts where a row of the depth in
+        # --poetry-tree-drop-level starts.
+        element :movable, "relative data-[dragging]:opacity-60 " \
+                          "before:pointer-events-none before:absolute before:right-2 before:hidden " \
+                          "before:left-[calc(0.5rem+(var(--poetry-tree-drop-level,1)-1)*1.25rem)] " \
+                          "before:h-0.5 before:rounded-full before:bg-primary " \
+                          "data-[drop-position=before]:before:-top-px data-[drop-position=before]:before:block " \
+                          "data-[drop-position=after]:before:-bottom-px data-[drop-position=after]:before:block"
+        # What a pointer drags a row by: it takes a touch as a drag, not a
+        # scroll, says what the tree is doing (a row is held, a move is
+        # waiting) through the root's own state, and is hidden where no
+        # script can answer it.
+        element :grip, "-ml-1 inline-flex size-5 shrink-0 cursor-grab touch-none items-center justify-center " \
+                       "rounded-sm text-muted-foreground [&_svg]:size-3.5 " \
+                       "[[data-slot=tree][data-dragging]_&]:cursor-grabbing " \
+                       "[[data-slot=tree][data-busy]_&]:cursor-progress " \
+                       "[@media(scripting:none)]:hidden"
+        # A row's form: its move buttons, at the row's end.
+        element :form, "ml-auto flex shrink-0 items-center gap-0.5 pl-1"
+        # Added to each move button: quiet beside the row's label.
+        element :move, "text-muted-foreground"
+        # The status row shows only while its cell says something.
+        element :status, "px-2 py-1.5 text-sm text-destructive has-[:empty]:hidden"
+        element :status_text, "contents"
       end
     end
   end

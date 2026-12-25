@@ -4,7 +4,9 @@
     for each: a group's rows and the rows outside any group are the same
     rows. Its chevron (a leaf's spacer) is written once too, as
     toggle_markup, and called before the label or after it, as
-    toggle_position: says. %>
+    toggle_position: says. A reorderable tree's row starts with its grip
+    and ends with its form, whose buttons work with no JavaScript and
+    through which a drag sends its move; the status row closes the grid. %>
 <%= element_tag(:div, **root_attributes) do %>
   <% if rows.any? %>
     <% row_markup = lambda do |row, index| %>
@@ -19,6 +21,11 @@
           <% end %>
         <% end %>
         <span role="gridcell" class="<%= css(:cell) %>">
+          <% if reorderable %>
+            <%= element_tag(:span, **grip_attributes) do %>
+              <%= render Poetry::Ui::Icon::Component.new(name: :"grip-vertical") %>
+            <% end %>
+          <% end %>
           <%# A selecting tree's box comes first: Poetry's Checkbox, its
               native input the row's form value. %>
           <% if selects? %>
@@ -32,6 +39,16 @@
             <span id="<%= label_id(index) %>" data-slot="tree-item-label" class="<%= label_classes %>"<% if row.current %> aria-current="page"<% end %>><%= row.text %></span>
           <% end %>
           <% toggle_markup.call if toggle_at_end? %>
+          <% if reorderable %>
+            <%= form_with(url: row.url, method: :patch, html: form_attributes) do %>
+              <%= element_tag(:input, **field_attributes) %>
+              <% moves_for(row).each do |move| %>
+                <%= render Poetry::Ui::Button::Component.new(**move_options(row, move)) do %>
+                  <%= render Poetry::Ui::Icon::Component.new(name: MOVES.fetch(move.name)) %>
+                <% end %>
+              <% end %>
+            <% end %>
+          <% end %>
         </span>
       <% end %>
     <% end %>
@@ -47,6 +64,11 @@
         <% end %>
       <% else %>
         <% section.rows.each.with_index(section.start, &row_markup) %>
+      <% end %>
+    <% end %>
+    <% if reorderable %>
+      <%= element_tag(:div, **status_attributes) do %>
+        <%= element_tag(:span, nil, **status_text_attributes) %>
       <% end %>
     <% end %>
   <% else %>

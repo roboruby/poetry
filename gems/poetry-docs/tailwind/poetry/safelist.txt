@@ -149,6 +149,8 @@
 [[data-slot=code-block]>&]:z-10
 [[data-slot=combobox-trigger]:has(+[data-slot=combobox-clear]:not([hidden]))_&]:invisible
 [[data-slot=tag-group-grid]:has([data-slot=tag-group-tag])_&]:hidden
+[[data-slot=tree][data-busy]_&]:cursor-progress
+[[data-slot=tree][data-dragging]_&]:cursor-grabbing
 [[data-state=masked]:not([data-disabled])_&]:cursor-pointer
 [[data-state=masked]:not([data-disabled])_&]:pointer-events-auto
 [[data-state=masked]_&]:flex
@@ -242,7 +244,14 @@ backdrop:transition-opacity
 basis-full
 before:-inset-y-1.5
 before:absolute
+before:bg-primary
+before:h-0.5
+before:hidden
 before:inset-x-0
+before:left-[calc(0.5rem+(var(--poetry-tree-drop-level,1)-1)*1.25rem)]
+before:pointer-events-none
+before:right-2
+before:rounded-full
 bg-(--color-bg)
 bg-[Canvas]
 bg-accent
@@ -768,10 +777,15 @@ data-[direction=start]:[&_svg]:rotate-180
 data-[direction=start]:data-[active=false]:-translate-y-full
 data-[direction=start]:top-4
 data-[disabled]:opacity-50
+data-[dragging]:opacity-60
 data-[dragging]:relative
 data-[dragging]:select-none
 data-[dragging]:shadow-lg
 data-[dragging]:z-10
+data-[drop-position=after]:before:-bottom-px
+data-[drop-position=after]:before:block
+data-[drop-position=before]:before:-top-px
+data-[drop-position=before]:before:block
 data-[orientation=horizontal]:-translate-x-(--slider-end)
 data-[orientation=horizontal]:-translate-x-(--slider-mid)
 data-[orientation=horizontal]:-translate-x-(--slider-start)
@@ -1173,6 +1187,7 @@ h-max
 h-px
 h-svh
 has-[+[role=row]]:mb-3
+has-[:empty]:hidden
 has-[>[data-align=block-end]]:flex-col
 has-[>[data-align=block-end]]:h-auto
 has-[>[data-align=block-start]]:flex-col
@@ -1390,6 +1405,7 @@ peer-data-active/menu-button:text-sidebar-accent-foreground
 peer-disabled:cursor-not-allowed
 peer/field-label
 peer/menu-button
+pl-1
 pl-2
 pl-4
 pl-[calc(0.5rem+(var(--poetry-tree-level)-1)*1.25rem)]

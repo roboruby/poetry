@@ -78,12 +78,14 @@ module Poetry
         "mode" => "message-scroller scroll mode (JS)",
         "instant" => "tooltip instant-open reason (JS)",
         "queued" => "toast overflow queue marker (JS)",
-        "dragging" => "slider and reorderable-list drag marker (JS)",
+        "dragging" => "slider, reorderable-list and reorderable tree drag marker (JS)",
         "resizing" => "table column handle held by a pointer (poetry--core--table-resize via " \
                       "setAttribute, from the press to the release)",
-        "busy" => "reorderable-list move waiting for the server's answer (poetry--core--reorderable-list " \
-                  "writes it with aria-busy; the server never renders it, so the render that brings " \
-                  "the order back clears it)",
+        "busy" => "a move waiting for the server's answer, on a reorderable list or tree (the moves " \
+                  "behavior writes it with aria-busy; the server never renders it, so the render that " \
+                  "brings the order back clears it)",
+        "drop-position" => "reorderable tree row drop mark: where a held row would land, before or " \
+                           "after this row (poetry--core--tree via setAttribute while a row is held)",
         "drag-reject" => "file-input drag verdict while files the zone cannot take are over it " \
                          "(behaviors/file_drop.js via toggleAttribute, best effort mid-drag)",
         "drag-global" => "file-input files-over-the-window marker in overlay mode " \

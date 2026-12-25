@@ -165,6 +165,18 @@ en:
       empty: "No items"
       select: "Select"
       selected_count: "%{count} selected"
+      # A reorderable tree's move buttons' names; %{label} is the row's.
+      up: "Move %{label} up"
+      down: "Move %{label} down"
+      # Announced once the server's order is on the page. The controller
+      # fills in {label} (the row) and {other} (the row it went beside).
+      messages:
+        before: "{label} moved before {other}."
+        after: "{label} moved after {other}."
+        first: "{label} moved to the top."
+        last: "{label} moved to the bottom."
+        unmoved: "{label} was not moved. The tree shows the saved order."
+        failed: "{label} could not be moved. The tree shows the saved order."
     tag_group:
       remove: "Remove"
       selected_count: "%{count} selected"

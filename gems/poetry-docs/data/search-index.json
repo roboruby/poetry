@@ -7350,6 +7350,12 @@
     "path": "/components/tree#groups"
   },
   {
+    "title": "Reorderable",
+    "page": "Tree",
+    "section": "components",
+    "path": "/components/tree#reorderable"
+  },
+  {
     "title": "Selection",
     "page": "Tree",
     "section": "components",
@@ -7372,6 +7378,42 @@
     "page": "Tree",
     "section": "components",
     "path": "/components/tree#with-links"
+  },
+  {
+    "title": "Rows a person moves",
+    "page": "Tree",
+    "section": "components",
+    "path": "/components/tree#rows-a-person-moves"
+  },
+  {
+    "title": "What a move sends",
+    "page": "Tree",
+    "section": "components",
+    "path": "/components/tree#what-a-move-sends"
+  },
+  {
+    "title": "What the server answers",
+    "page": "Tree",
+    "section": "components",
+    "path": "/components/tree#what-the-server-answers"
+  },
+  {
+    "title": "The server half",
+    "page": "Tree",
+    "section": "components",
+    "path": "/components/tree#the-server-half"
+  },
+  {
+    "title": "Testing it",
+    "page": "Tree",
+    "section": "components",
+    "path": "/components/tree#testing-it"
+  },
+  {
+    "title": "Without JavaScript",
+    "page": "Tree",
+    "section": "components",
+    "path": "/components/tree#without-javascript"
   },
   {
     "title": "Wiring",

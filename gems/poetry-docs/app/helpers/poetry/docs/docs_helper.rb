@@ -258,6 +258,124 @@ module Poetry
         ERB
       end
 
+      # The two values a reorderable Tree's move sends, and what each means.
+      def tree_moves
+        [
+          [ '{"before":42}', "just before record 42, one of its siblings" ],
+          [ '{"after":42}', "just after record 42, one of its siblings" ]
+        ]
+      end
+
+      # The Tree page's migration for rows a person moves: a position
+      # scoped to the parent, the rows already there numbered, then the
+      # constraints.
+      def tree_reorder_migration
+        <<~RUBY.strip
+          # db/migrate/20261225000000_add_position_to_folders.rb
+          class AddPositionToFolders < ActiveRecord::Migration[8.1]
+            def up
+              add_column :folders, :position, :integer
+              Folder.reset_column_information
+              Folder.heal_position_column!(name: :asc)
+              change_column_null :folders, :position, false
+              add_index :folders, [:parent_id, :position], unique: true
+            end
+
+            def down
+              remove_index :folders, [:parent_id, :position]
+              remove_column :folders, :position
+            end
+          end
+        RUBY
+      end
+
+      # The Tree page's model: a folder positioned within its parent.
+      def tree_reorder_models
+        <<~RUBY.strip
+          # Gemfile
+          gem "positioning"
+
+          # app/models/folder.rb
+          class Folder < ApplicationRecord
+            belongs_to :parent, class_name: "Folder", optional: true
+            has_many :children, -> { order(:position, :id) }, class_name: "Folder", foreign_key: :parent_id,
+                                                              inverse_of: :parent, dependent: :destroy
+            positioned on: :parent
+
+            scope :roots, -> { where(parent_id: nil).order(:position, :id) }
+          end
+        RUBY
+      end
+
+      # The Tree page's controller: the move, authorized, and the answer
+      # for Turbo and for a form sent with no JavaScript.
+      def tree_reorder_controller
+        <<~RUBY.strip
+          # app/controllers/folders_controller.rb
+          class FoldersController < ApplicationController
+            def index
+              @folders = Current.user.folders.roots.includes(children: :children)
+            end
+
+            def update
+              folder = Current.user.folders.find(params.expect(:id))
+              folder.update!(position: params.expect(:position))
+
+              respond_to do |format|
+                format.turbo_stream { head :no_content }
+                format.html { redirect_back_or_to folders_path, status: :see_other }
+              end
+            rescue Positioning::Error
+              respond_to do |format|
+                format.turbo_stream { head :unprocessable_content }
+                format.html { redirect_back_or_to folders_path, alert: "That folder can't go there.", status: :see_other }
+              end
+            end
+          end
+        RUBY
+      end
+
+      # The Tree page's view of rows a person moves (ERB tags can't live in
+      # Ruby strings inside a template).
+      def tree_reorder_view
+        <<~ERB.strip
+          <%# app/views/folders/index.html.erb %>
+          <%= poetry_tree(label: "Folders", id: "folders", reorderable: true) do |tree| %>
+            <% under = lambda do |builder, folders| %>
+              <% folders.each do |folder| %>
+                <% builder.with_item(text: folder.name, value: folder.id, url: folder_path(folder)) do |node| %>
+                  <% under.call(node, folder.children) %>
+                <% end %>
+              <% end %>
+            <% end %>
+            <% under.call(tree, @folders) %>
+          <% end %>
+        ERB
+      end
+
+      # A system test that moves rows through the Tree's tester.
+      def tree_reorder_tester
+        <<~RUBY.strip
+          # test/system/folders_test.rb
+          require "poetry/ui/testing"
+
+          class FoldersTest < ApplicationSystemTestCase
+            include Poetry::Ui::Testing
+
+            test "putting the folders in order" do
+              visit folders_path
+              folders = poetry_tree("#folders")
+
+              folders.move("Budget", :up, via: :keyboard)
+              folders.drag("Photos", before: "Documents")
+
+              assert_equal %w[Photos Documents Budget Report], folders.rows
+              assert_equal %w[Photos Documents], Folder.roots.map(&:name)
+            end
+          end
+        RUBY
+      end
+
       # The AlertDialog page's submit: snippet (same reason as above: ERB tags
       # can't live in Ruby strings inside a template).
       def alert_dialog_submit_usage

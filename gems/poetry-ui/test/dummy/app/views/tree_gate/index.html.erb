@@ -1,0 +1,16 @@
+<%# The tree gate (TreeGateController): the rows on this page stand where
+    the server keeps them. Every folder is rendered open; the ones a
+    person closed stay closed through a refresh, which is a morph here. %>
+<main class="p-8">
+  <%= poetry_tree(label: "Files", id: "files", reorderable: true, class: "w-96") do |tree| %>
+    <% under = lambda do |builder, parent| %>
+      <% @tree.fetch(parent, []).each do |key| %>
+        <% builder.with_item(text: TreeGateController::ROWS.fetch(key), value: key, url: "/tgate/#{key}",
+                             expanded: true) do |node| %>
+          <% under.call(node, key) %>
+        <% end %>
+      <% end %>
+    <% end %>
+    <% under.call(tree, "") %>
+  <% end %>
+</main>

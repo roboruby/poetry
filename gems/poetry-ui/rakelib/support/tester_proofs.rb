@@ -64,6 +64,11 @@ class PoetryTesterProofs
     tree_selects_rows: "tree selects a row by keyboard and by its checkbox, a Shift range of showing rows, and " \
                        "refuses a disabled row",
     tree_keeps_one_row: "tree with a single selection lets the first row go when another is selected",
+    tree_moves_a_row_by_button_and_keyboard: "tree moves a row among its siblings by button and by keyboard, " \
+                                             "keeps focus on the row and a closed folder closed, and the " \
+                                             "order on the page is the server's",
+    tree_drags_a_row_and_refuses: "tree drags a row by its grip to a line among its siblings, and leaves " \
+                                  "where it was a row the server refuses to move, saying so",
     accordion_opens_one_and_closes_the_other: "accordion opens an item by keyboard and closes the one that was " \
                                               "open; a single one keeps its open item open",
     accordion_holds_several_open: "accordion on multiple holds several items open and closes one by pointer",
@@ -1060,6 +1065,74 @@ class PoetryTesterProofs
 
     chained(tree, tree.deselect("enterprise"))
     raise "let go: #{tree.selected.inspect}" unless tree.selected.empty?
+  end
+
+  # The gate keeps each row under its parent and answers a move with 204,
+  # so the tree asks for a refresh and the morph brings the server's
+  # order back.
+  def tree_moves_a_row_by_button_and_keyboard
+    visit("/tgate/reset")
+    files = Poetry::Ui::Testing::Tree.new("#files", session: @session)
+
+    raise "rows #{files.rows.inspect}" unless files.rows == %w[Documents Report Budget Contract Photos Beach Notes
+                                                               Pinned]
+    raise "Report can #{files.moves("report").inspect}" unless files.moves("report") == %i[down]
+    raise "Budget can #{files.moves("budget").inspect}" unless files.moves("budget") == %i[up down]
+    raise "Beach, alone under Photos, can #{files.moves("beach").inspect}" unless files.moves("beach").empty?
+
+    files.collapse("photos")
+    files.move("budget", :up)
+    order = %w[Documents Budget Report Contract Photos Notes Pinned]
+    raise "after Budget up: #{files.rows.inspect}" unless files.rows == order
+    raise "said #{files.announced.inspect}" unless files.announced.include?("Budget moved before Report.")
+    raise "the refresh opened a folder a person had closed" if files.expanded?("photos")
+
+    files.move("Documents", :down, via: :keyboard)
+    order = %w[Photos Documents Budget Report Contract Notes Pinned]
+    raise "after Documents down: #{files.rows.inspect}" unless files.rows == order
+    raise "said #{files.announced.inspect}" unless files.announced.include?("Documents moved after Photos.")
+
+    focused = @session.evaluate_script("document.activeElement?.getAttribute('data-value')")
+    raise "focus is on #{focused.inspect}" unless focused == "docs"
+
+    off = begin
+      files.move("Documents", :down)
+      files.move("Documents", :down)
+      files.move("Documents", :down)
+      false
+    rescue Capybara::ExpectationNotMet => e
+      e.message.include?("cannot move down now")
+    end
+    raise "a row at the end of its siblings was moved down" unless off
+
+    visit("/tgate")
+    raise "the server kept #{files.rows.inspect}" unless
+      files.rows == %w[Photos Beach Notes Pinned Documents Budget Report Contract]
+  end
+
+  # A drag by the grip sends one move; the gate refuses to move "Pinned".
+  def tree_drags_a_row_and_refuses
+    visit("/tgate/reset")
+    files = Poetry::Ui::Testing::Tree.new("#files", session: @session)
+
+    files.drag("notes", before: "docs")
+    raise "after the drag up: #{files.rows.inspect}" unless
+      files.rows == %w[Notes Documents Report Budget Contract Photos Beach Pinned]
+
+    files.drag("docs", after: "photos")
+    raise "after the drag past a folder: #{files.rows.inspect}" unless
+      files.rows == %w[Notes Photos Beach Documents Report Budget Contract Pinned]
+
+    files.drag("report", after: "contract")
+    order = %w[Notes Photos Beach Documents Budget Contract Report Pinned]
+    raise "after the drag inside a folder: #{files.rows.inspect}" unless files.rows == order
+
+    files.move("pinned", :up)
+    raise "a refused move moved: #{files.rows.inspect}" unless files.rows == order
+    raise "status #{files.status.inspect}" unless files.status.start_with?("Pinned could not be moved.")
+
+    visit("/tgate")
+    raise "the server kept #{files.rows.inspect}" unless files.rows == order
   end
 
   # A single accordion: opening one closes the other, and the open one

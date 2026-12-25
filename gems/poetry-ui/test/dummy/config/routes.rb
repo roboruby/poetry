@@ -51,6 +51,11 @@ Rails.application.routes.draw do
   # The drawer gate (rake test:drawer): a sheet with snap points, controls
   # of its own and drawers inside it - permanent for the same reason.
   get "/dgate" => "drawer_gate#index"
+  # The tree gate (rake test:testers): rows the server keeps in order and
+  # under their parents, under real Turbo - permanent for the same reason.
+  get "/tgate" => "tree_gate#index"
+  get "/tgate/reset" => "tree_gate#reset"
+  patch "/tgate/:id" => "tree_gate#update"
 
   get "/phost/kaminari" => "pagination_host#kaminari_page"
   get "/phost/kaminari_options" => "pagination_host#kaminari_options_page"

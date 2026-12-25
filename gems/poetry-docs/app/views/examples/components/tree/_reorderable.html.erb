@@ -1,0 +1,8 @@
+<%# reorderable: true gives every row a grip and an Up and a Down button:
+    each is a PATCH to the row's url:, and Alt with Up or Down moves the
+    focused row. A row moves among the rows of its own parent, the rows
+    under it going with it. Here the moves go to a demo endpoint that
+    stores nothing and answers with a Turbo Stream that morphs the tree;
+    in an app url: is the record's own update route (see "The server
+    half" below). %>
+<%= render "poetry/docs/tree_demo/tree", tree: Poetry::Docs::TreeDemoController.tree(params[:tree]) %>

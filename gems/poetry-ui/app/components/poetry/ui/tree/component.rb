@@ -56,6 +56,25 @@ module Poetry
       # start to its chevron. A selecting tree's box stays first in the
       # row either way.
       #
+      # reorderable: true lets a person move a row among the rows of its
+      # own parent, the rows under it going with it. Every item then needs
+      # a value: (the id a move names) and a url: (where its PATCH goes,
+      # the record's own update route). Each row gains a grip a pointer
+      # drags it by and a form with an Up and a Down button, each a PATCH
+      # that works with no JavaScript; Alt with Up or Down presses the
+      # focused row's button. A move names records, never an index: the
+      # field (param:, position unless named) carries JSON
+      # {"before":id} or {"after":id}, always a sibling, the values the
+      # positioning gem reads. No row moves on the page until the server
+      # answers: a drag draws a line where the row would land. One move
+      # at a time; then the page shows the server's order (a refresh, a
+      # Turbo Stream or a redirect), and a refused move leaves the row
+      # where it was and says so on the tree's status row and to
+      # assistive technology. Row ids are made from value:, and the
+      # tree's from id:, key: or its label, so a morph that brings the
+      # order back pairs every row with itself and the folders a person
+      # opened stay open.
+      #
       # @example
       #   <%= poetry_tree(label: "Files") do |tree| %>
       #     <% tree.with_item(text: "docs", value: "docs", expanded: true) do |docs| %>
@@ -79,6 +98,14 @@ module Poetry
       #       <% group.with_item(text: "Work", expanded: true) do |work| %>
       #         <% work.with_item(text: "Reports") %>
       #       <% end %>
+      #     <% end %>
+      #   <% end %>
+      #
+      # @example Rows a person moves, each move saved by the server
+      #   <%= poetry_tree(label: "Files", reorderable: true) do |tree| %>
+      #     <% tree.with_item(text: "Documents", value: documents.id, url: folder_path(documents),
+      #                       expanded: true) do |node| %>
+      #       <% node.with_item(text: "Budget", value: budget.id, url: folder_path(budget)) %>
       #     <% end %>
       #   <% end %>
       class Component < Poetry::Core::Component
@@ -113,7 +140,23 @@ module Poetry
           "and at least one item.",
           "A chevron after the label (a sidebar's look) is toggle_position: :end on the tree, never " \
           "a CSS order on the toggle: the option writes the label first in the document, which is " \
-          "the order a screen reader reads."
+          "the order a screen reader reads.",
+          "Rows a person puts in order take reorderable: true on the tree, never a sortable script of " \
+          "your own over its rows: give every item value: (the record's id, what a move names) and " \
+          "url: (the record's own update route). Each row gets a grip and a form with Up and Down " \
+          "buttons that work with no JavaScript, and Alt with Up or Down moves the focused row.",
+          "A move names records, never an index: the field (param:, default position) is JSON " \
+          "{\"before\":id} or {\"after\":id}, naming a sibling, the positioning gem's own values, so " \
+          "the controller is @node.update!(position: params.expect(:position)) on a model positioned " \
+          "within its parent.",
+          "Answer a move sent by Turbo with 204 (the tree asks for a refresh) or a Turbo Stream, a " \
+          "refused one with 422, and a form sent with no JavaScript with a 303 redirect back; put " \
+          "turbo_refreshes_with method: :morph, scroll: :preserve in the layout, so the refresh keeps " \
+          "the folders a person opened.",
+          "Never put a reorderable tree inside a form: every row holds a form of its own, and HTML " \
+          "drops a form nested in another, so the row's buttons would submit the outer one. A tree " \
+          "that selects and reorders therefore posts no selection through a form around it: follow " \
+          "the selection by listening for poetry:tree:selection-change."
         ].freeze
 
         # What selection_mode: takes.
@@ -121,6 +164,14 @@ module Poetry
 
         # What toggle_position: takes.
         TOGGLE_POSITIONS = %i[start end].freeze
+
+        # The moves a reorderable tree's row can make, in the order its
+        # buttons render, each with the icon it shows.
+        MOVES = { up: :"chevron-up", down: :"chevron-down" }.freeze
+
+        # The announcements a reorderable tree's controller fills in
+        # ({label}, {other}).
+        MESSAGES = %i[before after first last unmoved failed].freeze
 
         use_stimulus do
           on :root do
@@ -133,6 +184,11 @@ module Poetry
               # again once a morph has put the server's attributes back.
               action :selected, on: "poetry:checkbox:change", if: :selects?
               action :refresh, on: :"turbo:morph-element", if: :selects?
+              # A reorderable tree hears every row's form: it sends one
+              # move at a time and reads the server's answer.
+              value :messages, from: :messages_json, if: :reorderable
+              action :submit, on: :submit, if: :reorderable
+              action :submit_end, on: "turbo:submit-end", if: :reorderable
             end
           end
           # A row's box (selecting trees only): a press on it never takes
@@ -145,6 +201,23 @@ module Poetry
               action :pressStart, on: :pointerdown
               action :toggle, on: :click
             end
+          end
+          # A reorderable tree's row: the grip a pointer drags it by, its
+          # move buttons (a press never takes focus off the row), and the
+          # cell a refused move is written in.
+          on :grip do
+            controller :tree do
+              action :grab, on: :pointerdown
+              action :drag, on: :pointermove
+              action :drop, on: :pointerup
+              action :cancel, on: :pointercancel
+            end
+          end
+          on :move do
+            controller(:tree) { action :pressStart, on: :pointerdown }
+          end
+          on :status_text do
+            controller(:tree) { target :status }
           end
         end
 
@@ -171,6 +244,14 @@ module Poetry
                                                "the label takes the row's free width (a link row's link reaches " \
                                                "to the chevron). A selecting tree's box stays first either way."
 
+        option :reorderable, :boolean, default: false,
+                                       doc: "true lets a person move a row among the rows of its own parent: " \
+                                            "every row gets a grip and a form with Up and Down buttons, each a " \
+                                            "PATCH to the item's url:, and every item then needs a value: and a " \
+                                            "url:. false renders the tree with none of it, url: or not."
+        option :param, :string, default: "position",
+                                doc: "The name of the field a reorderable tree sends a move in."
+
         validates :selection_mode, inclusion: { in: SELECTION_MODES }
         validates :toggle_position, inclusion: { in: TOGGLE_POSITIONS }
 
@@ -183,7 +264,17 @@ module Poetry
                                           values: %w[single multiple] },
                "data-toggle-position" => { condition: "toggle_position: :end - every row's chevron " \
                                                       "is written after its label",
-                                           values: %w[end] }
+                                           values: %w[end] },
+               "data-reorderable" => { condition: "reorderable: true - every row holds a grip and " \
+                                                  "its form" },
+               "data-busy" => "a move is waiting for the server's answer (aria-busy is its twin); " \
+                              "written by the controller, and gone when the server's order is rendered",
+               "data-dragging" => "a row is held by its grip"
+             },
+             vars: {
+               "--poetry-tree-drop-level" => "the depth of the line a drag draws, written by the " \
+                                             "controller while a row is held: indent the line with " \
+                                             "it as --poetry-tree-level indents a row"
              }
         part "tree-group", "A group of rows (with_group; role=rowgroup, named by its heading) - " \
                            "its heading row first, then its rows as flat siblings, counted from " \
@@ -213,7 +304,13 @@ module Poetry
                "data-value" => { condition: "always - the toggle event's identity, and what a " \
                                             "selected row posts" },
                "data-level" => { condition: "always - the 1-based depth (aria-level's twin; " \
-                                            "--poetry-tree-level drives the indent)" }
+                                            "--poetry-tree-level drives the indent)" },
+               "data-dragging" => "the row is held by its grip (reorderable trees); it stays where " \
+                                  "it is until the server answers",
+               "data-drop-position" => { condition: "a held row would land at this row: draw the line " \
+                                                    "above it (before) or under it (after), indented by " \
+                                                    "--poetry-tree-drop-level",
+                                         values: %w[before after] }
              },
              vars: {
                "--poetry-tree-level" => "the 1-based depth - indentation is " \
@@ -244,9 +341,23 @@ module Poetry
         part "tree-item-label", "The row's text - a link when href: is given; it names the row " \
                                 "(aria-labelledby) and, after its word, the row's toggle and its " \
                                 "selection box; the current row's carries aria-current=\"page\""
+        part "tree-item-grip", "What a pointer drags a row by (reorderable trees only): first in " \
+                               "the row, hidden from assistive technology, which moves rows with " \
+                               "the buttons, and hidden when scripting is off"
+        part "tree-item-form", "A row's form (reorderable trees only), last in the row: a PATCH to " \
+                               "the item's url: whose buttons each send one move. The buttons are " \
+                               "Poetry Buttons that say data-move (up, down), take no Tab and are " \
+                               "named for the row - \"Move Budget up\""
+        part "tree-item-field", "The hidden field a drag sends its move in, switched off otherwise"
+        part "tree-status", "The row that closes a reorderable tree (role=row): it shows only while " \
+                            "it says a move was refused, and is no row of the tree's - never a Tab " \
+                            "stop, and no key or press lands on it"
+        part "tree-status-text", "The status row's cell: what a refused move says, empty otherwise " \
+                                 "(the announcement reaches assistive technology)"
 
         # Raises without a label, consumes the builder block, then refuses a
-        # selection the tree cannot hold.
+        # selection the tree cannot hold and rows a reorderable tree cannot
+        # move.
         # @api private
         def before_render
           raise ArgumentError, "Tree requires label: (the treegrid's accessible name)" if label.blank?
@@ -255,6 +366,7 @@ module Poetry
           # effects (the builder API), never for output.
           content
           ensure_selection!
+          ensure_moves!
         end
 
         # Declares one row. Nest children by calling with_item again on the
@@ -263,7 +375,9 @@ module Poetry
         # it is what the row posts, and every item gives its own), expanded:
         # (render the subtree open), disabled:, href: (the label renders as a
         # link), current: (the page being shown - aria-current="page" on its
-        # label).
+        # label), url: (where a reorderable tree sends the row's move, the
+        # record's own update route; every item of one needs it, and a
+        # value: of its own).
         #
         # @example
         #   tree.with_item(text: "docs", value: "docs", expanded: true) do |docs|
@@ -341,6 +455,42 @@ module Poetry
         # @api private
         def selected_count_label = t("poetry.tree.selected_count")
 
+        # The announcements of a reorderable tree, as the controller reads
+        # them.
+        # @api private
+        def messages_json
+          MESSAGES.to_h { |name| [name, t("poetry.tree.messages.#{name}")] }.to_json
+        end
+
+        # The moves a row's buttons send, each with whether it is off: Up
+        # goes before the sibling above and Down after the sibling below,
+        # so the first of its siblings has no Up and the last no Down, and
+        # a disabled row has neither.
+        #
+        # @param row [Row]
+        # @return [Array<Move>]
+        # @api private
+        def moves_for(row)
+          [
+            Move.new(name: :up, value: beside(:before, row.above), disabled: row.disabled || row.above.nil?),
+            Move.new(name: :down, value: beside(:after, row.below), disabled: row.disabled || row.below.nil?)
+          ]
+        end
+
+        # A move button's options for the Button it renders: a submit of
+        # the row's form that takes no Tab (the tree is one tab stop) and
+        # is named for the row - "Move Budget up".
+        #
+        # @param row [Row]
+        # @param move [Move]
+        # @return [Hash]
+        # @api private
+        def move_options(row, move)
+          { type: :submit, variant: :ghost, size: :"icon-xs", disabled: move.disabled,
+            label: t("poetry.tree.#{move.name}", label: row.text), name: param, value: move.value, class: css(:move),
+            **element_attributes({ "data-move" => move.name, "tabindex" => "-1" }, stimulus: :move) }
+        end
+
         # The root's attributes: this component's markup over the core default.
         def root_attributes
           attrs = {
@@ -352,7 +502,16 @@ module Poetry
             attrs["aria-multiselectable"] = "true" if multiple?
           end
           attrs["data-toggle-position"] = "end" if toggle_at_end?
+          attrs.merge!(reorderable_attributes) if reorderable
           super(attrs)
+        end
+
+        # What a reorderable tree's root adds: that it is one, and an id
+        # that is the same in every render, so the tree a refresh or a
+        # stream renders again is known as the same.
+        # @api private
+        def reorderable_attributes
+          { "data-reorderable" => "", "id" => tree_id }
         end
 
         # A group's attributes: a rowgroup named by its heading.
@@ -444,10 +603,42 @@ module Poetry
           }
         end
 
-        # One row's id by index.
+        # The grip's attributes, hidden from assistive technology.
+        # @api private
+        def grip_attributes
+          element_attributes(:grip, { "data-slot" => "tree-item-grip", "aria-hidden" => "true" })
+        end
+
+        # A row's form's attributes, for form_with's html:.
+        # @api private
+        def form_attributes
+          { "data-slot" => "tree-item-form", "class" => css(:form) }
+        end
+
+        # The hidden field a drag sends its move in, switched off.
+        # @api private
+        def field_attributes
+          { "data-slot" => "tree-item-field", "type" => "hidden", "name" => param, "disabled" => true }
+        end
+
+        # The status row's attributes: a row of the grid that is no row of
+        # the tree's.
+        # @api private
+        def status_attributes
+          element_attributes(:status, { "role" => "row" })
+        end
+
+        # The status row's cell, which the controller writes in.
+        # @api private
+        def status_text_attributes
+          element_attributes(:status_text, { "role" => "gridcell" })
+        end
+
+        # One row's id: by index, or in a reorderable tree from its value,
+        # so a row keeps its id wherever a move puts it.
         # @api private
         def row_id(index)
-          "#{tree_id}-item-#{index}"
+          "#{tree_id}-item-#{reorderable ? row_token(rows[index].value) : index}"
         end
 
         # One row's label id by index: the row's name, and after their own
@@ -455,6 +646,14 @@ module Poetry
         # @api private
         def label_id(index)
           "#{row_id(index)}-label"
+        end
+
+        # The part of a row's id that stands for its value: the value as it
+        # is when it is safe in an id, else a digest of it.
+        # @api private
+        def row_token(value)
+          text = value.to_s
+          text.match?(/\A[A-Za-z0-9_-]+\z/) ? text : Digest::SHA256.hexdigest(text)[0, 12]
         end
 
         # A label's classes: its own, and with the chevron after it the
@@ -481,22 +680,41 @@ module Poetry
           end
         end
 
-        # The server-stable id the row ids derive from.
+        # The server-stable id the row ids derive from: the one given, or
+        # one made from key:; else, in a reorderable tree, one made from
+        # the label, the same in every render.
         # @api private
         def tree_id
-          @tree_id ||= poetry_instance_id("poetry-tree")
+          @tree_id ||= begin
+            named = html_attributes["id"].present? || Poetry::Core::StableId.key_token(stable_key)
+            from_label = reorderable && !named
+            if from_label
+              "poetry-tree-#{Digest::SHA256.hexdigest(label.to_s)[0,
+                                                                  12]}"
+            else
+              poetry_instance_id("poetry-tree")
+            end
+          end
         end
 
-        # One flattened row (built by #flatten below). The last three say
-        # whether the row is selected, and whether the row showing above it
-        # and the one below are too.
+        # One flattened row (built by #flatten below). Three say whether
+        # the row is selected, and whether the row showing above it and the
+        # one below are too; the last three are a reorderable tree's: where
+        # the row's move is sent, and the values of the siblings directly
+        # above and below it (nil at an edge of its siblings).
         # @api private
         Row = Struct.new(
           :text, :value, :href, :level, :posinset, :setsize,
           :expanded, :expandable, :disabled, :hidden, :current, :current_ancestor,
           :selected, :selected_above, :selected_below,
+          :url, :above, :below,
           keyword_init: true
         )
+
+        # One move button of a reorderable tree's row: its name, the value
+        # it sends and whether it is off.
+        # @api private
+        Move = Data.define(:name, :value, :disabled)
 
         # One section of the tree (built by #build_sections below): a
         # group, with its number among the groups, or a run of top-level
@@ -574,7 +792,9 @@ module Poetry
               posinset: index + 1, setsize: items.size,
               expanded: expanded, expandable: expandable,
               disabled: item.options.fetch(:disabled, false), hidden: hidden,
-              current: item.options.fetch(:current, false), current_ancestor: holds_current?(item)
+              current: item.options.fetch(:current, false), current_ancestor: holds_current?(item),
+              url: item.options[:url], above: (value_of(items[index - 1]) if index.positive?),
+              below: (value_of(items[index + 1]) if index + 1 < items.size)
             )
 
             [row] + flatten(item.children, level: level + 1, hidden: hidden || !expanded)
@@ -582,15 +802,47 @@ module Poetry
         end
 
         # An item's value: its value:, or its text. A selecting tree posts
-        # the value, so there an item without one is refused by name.
+        # the value and a reorderable one names a row by it in a move, so
+        # in either an item without one is refused by name.
         def value_of(item)
           given = item.options[:value]
-          if selects? && given.blank?
-            raise ArgumentError, "Tree item #{item.options[:text].inspect} needs a value: - a selecting tree " \
-                                 "posts each selected row's value"
+          return given || item.options.fetch(:text) unless given.blank? && (selects? || reorderable)
+
+          raise ArgumentError, "Tree item #{item.options[:text].inspect} needs a value: - #{value_reason}"
+        end
+
+        # Why this tree needs a value: of every item: it posts it, or it
+        # names a row by it in a move.
+        def value_reason
+          return "a selecting tree posts each selected row's value" if selects?
+
+          "a move in a reorderable tree names a row by it"
+        end
+
+        # A move before or after a sibling, as JSON; nil with no sibling
+        # there.
+        def beside(side, value)
+          { side => value }.to_json unless value.nil?
+        end
+
+        # Refuses what a reorderable tree cannot move: an item with no
+        # url: to send its move to, and two rows with one value (a move
+        # names a row by its value; an item with none is refused as the
+        # rows are built).
+        def ensure_moves!
+          return unless reorderable
+
+          stranded = rows.find { |row| row.url.blank? }
+          if stranded
+            raise ArgumentError, "Tree item #{stranded.text.inspect} needs a url: - where a reorderable tree sends " \
+                                 "the row's move"
           end
 
-          given || item.options.fetch(:text)
+          shared, = rows.map { |row| row.value.to_s }.tally.find { |_value, count| count > 1 }
+          return unless shared
+
+          raise ArgumentError, "Tree items share the value #{shared.inspect} - in a reorderable tree a move names " \
+                               "each row by a value of its own"
         end
 
         # Whether the current item is somewhere below this one.
@@ -660,12 +912,15 @@ module Poetry
         def row_classes(row)
           marks = %i[current current_ancestor].select { |mark| row[mark] }
           marks << :selectable if selects?
+          marks << :movable if reorderable
           marks.map { |mark| css(mark) }.presence
         end
 
         private :root_items, :sections, :rows, :selects?, :multiple?, :toggle_at_end?, :selected_count_label,
                 :group_attributes, :group_heading_attributes, :heading_id, :row_attributes,
-                :toggle_attributes, :checkbox_options, :row_id, :label_id, :label_classes, :tab_stop, :tree_id
+                :toggle_attributes, :checkbox_options, :row_id, :label_id, :label_classes, :tab_stop, :tree_id,
+                :messages_json, :moves_for, :move_options, :reorderable_attributes, :grip_attributes,
+                :form_attributes, :field_attributes, :status_attributes, :status_text_attributes, :row_token
       end
     end
   end

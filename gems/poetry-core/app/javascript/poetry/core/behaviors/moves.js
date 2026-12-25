@@ -59,6 +59,15 @@ const pending = new Map()
  *   - whether the rows on the page show the move that was asked for
  * @param {(move: Object) => void} [options.refused] - sees a move the
  *   server refused, before the refresh is asked for
+ * @param {(row: Element, button: Element, form: HTMLFormElement) => Object} [options.sent]
+ *   - more to record about a move a button sends, as the move is sent;
+ *   `focus` among it says whether focus returns to the row afterwards
+ * @param {(move: Object, row: Element) => void} [options.refocus] - puts
+ *   focus back on a moved row, in place of the same move's button: for
+ *   rows whose buttons take no focus
+ * @param {(move: Object, row: Element | null) => void} [options.settled] -
+ *   runs when a move ends, refused or not, once the server's rows are on
+ *   the page and before anything is read from them
  * @returns {{ submit: (event: SubmitEvent) => void,
  *   submitEnd: (event: CustomEvent) => void,
  *   send: (row: Element, move: Object, more?: Object) => boolean,
@@ -96,11 +105,17 @@ export function useMoves(controller, options) {
 
   // Puts focus back on a moved row when a pressed button held it and the
   // render that brought the order back dropped it to the page: the same
-  // move's button, or the row's first that is not off (Up at the top).
+  // move's button, or the row's first that is not off (Up at the top);
+  // or wherever the controller puts it.
   const refocus = (move, row) => {
     if (!move.focus || !row) return
     const active = document.activeElement
     if (active && active !== document.body && active.isConnected) return
+
+    if (options.refocus) {
+      options.refocus(move, row)
+      return
+    }
 
     const buttons = [...row.querySelectorAll(MOVE)].filter((button) => !button.disabled)
     const same = buttons.find((button) => button.getAttribute("data-move") === move.focus)
@@ -114,6 +129,7 @@ export function useMoves(controller, options) {
     pending.delete(id)
     clearTimeout(settleTimer)
     busyOff()
+    options.settled?.(move, row)
 
     if (move.failed) {
       const text = fill("failed", move)
@@ -209,7 +225,8 @@ export function useMoves(controller, options) {
     if (row && button?.matches(MOVE)) {
       pending.set(row.id, {
         ...read(button.value), label: options.label(row), list: element.id, at: Date.now(),
-        focus: document.activeElement === button ? button.getAttribute("data-move") : null
+        focus: document.activeElement === button ? button.getAttribute("data-move") : null,
+        ...options.sent?.(row, button, form)
       })
     }
     busyOn()

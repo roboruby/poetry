@@ -2642,25 +2642,38 @@
     }
   },
   "poetry--core--tree": {
-    "doc": "The Tree engine (the flat-treegrid contract): the server renders a FLAT list of role=row siblings - hierarchy lives entirely in aria-level/posinset/setsize (static per render) - so this controller owns only what HTML cannot: roving focus over VISIBLE rows, the four-branch ArrowLeft/Right expansion logic (including focus-to-parent), Enter-toggles-expandable (the no-action default), typeahead, and subtree show/hide that preserves nested collapsed state (a row is visible iff every ancestor is expanded).\n\nA disabled row is no stop: the arrow keys, Home, End and typing pass over it, the walk to a parent goes on to the nearest row above that is not disabled, and the tab stop never rests on one while another row can take it.\n\nExpansion state IS the DOM (aria-expanded + hidden); the host persists it by listening for poetry:tree:toggle.\n\nA tree whose root says data-selection-mode (single or multiple) also selects. Each row then holds a Poetry Checkbox, a button[role=checkbox] run by its own checked controller, whose native input is the form value and the store. This controller adds what a lone box cannot: a press on a row, Space, or Enter on a row that is no link, presses the row's box; one row at a time in single mode; in multiple mode Shift with a press or an arrow selects a run of showing rows from the anchor (the row last toggled), giving up the run the last Shift gesture reached from it, and Ctrl or Cmd with A selects every row that is not disabled. Each box is mirrored onto its row (aria-selected, data-selected), a selected row that shows directly above or below another is marked (data-selected-below, data-selected-above), the count is announced in multiple mode and poetry:tree:selection-change carries the selected values. In a selecting tree a press on a row no longer opens or closes it: the chevron and the arrow keys do. Every state it writes goes through the box's checked controller, so the form hears a native change, and the echoes of its own writes are muted while it applies them.",
-    "targets": [],
+    "doc": "The Tree engine (the flat-treegrid contract): the server renders a FLAT list of role=row siblings - hierarchy lives entirely in aria-level/posinset/setsize (static per render) - so this controller owns only what HTML cannot: roving focus over VISIBLE rows, the four-branch ArrowLeft/Right expansion logic (including focus-to-parent), Enter-toggles-expandable (the no-action default), typeahead, and subtree show/hide that preserves nested collapsed state (a row is visible iff every ancestor is expanded).\n\nA disabled row is no stop: the arrow keys, Home, End and typing pass over it, the walk to a parent goes on to the nearest row above that is not disabled, and the tab stop never rests on one while another row can take it.\n\nExpansion state IS the DOM (aria-expanded + hidden); the host persists it by listening for poetry:tree:toggle.\n\nA tree whose root says data-selection-mode (single or multiple) also selects. Each row then holds a Poetry Checkbox, a button[role=checkbox] run by its own checked controller, whose native input is the form value and the store. This controller adds what a lone box cannot: a press on a row, Space, or Enter on a row that is no link, presses the row's box; one row at a time in single mode; in multiple mode Shift with a press or an arrow selects a run of showing rows from the anchor (the row last toggled), giving up the run the last Shift gesture reached from it, and Ctrl or Cmd with A selects every row that is not disabled. Each box is mirrored onto its row (aria-selected, data-selected), a selected row that shows directly above or below another is marked (data-selected-below, data-selected-above), the count is announced in multiple mode and poetry:tree:selection-change carries the selected values. In a selecting tree a press on a row no longer opens or closes it: the chevron and the arrow keys do. Every state it writes goes through the box's checked controller, so the form hears a native change, and the echoes of its own writes are muted while it applies them.\n\nA tree whose root says data-reorderable lets a person move a row among the rows of its own parent, the rows under it going with it. Each row holds a form whose Up and Down buttons each send one move and work with no JavaScript; Alt with Up or Down presses the focused row's button; and a grip drags the row to a line between its siblings. A move names records, never an index: JSON {\"before\": value} or {\"after\": value}, always a sibling. No row moves on the page until the server answers: while a row is held it is only marked (data-dragging on it and on the root), and the row the line is drawn at says data-drop-position (before or after) with the line's depth in --poetry-tree-drop-level on the root. The saving half is the moves behavior: one move at a time (aria-busy and data-busy on the root), the server's answer decides what the page shows, a refused move says so on the status row, and the move is announced from the rows the server rendered. A row keeps focus through its own move.",
+    "targets": [
+      "status"
+    ],
     "values": {
       "selectedLabel": {
         "type": "String",
         "default": "%{count} selected",
         "doc": "The selection announcement of a tree that takes several rows, with %{count} replaced by the number of selected rows."
+      },
+      "messages": {
+        "type": "Object",
+        "default": {},
+        "doc": "The announcements of a reorderable tree, with {label} and {other} filled in: before, after, first, last, unmoved and failed."
       }
     },
     "classes": [],
     "methods": [
+      "cancel",
       "connect",
       "disconnect",
+      "drag",
+      "drop",
+      "grab",
       "keydown",
       "press",
       "pressStart",
       "refresh",
       "selectStart",
       "selected",
+      "submit",
+      "submitEnd",
       "toggle"
     ],
     "events": [
@@ -2668,14 +2681,20 @@
       "poetry:tree:toggle"
     ],
     "method_docs": {
-      "connect": "Applies ancestor-expansion visibility and settles the single tab stop.",
-      "disconnect": "Tears the scope down: the typeahead buffer and its timer.",
-      "keydown": "The treegrid container's keydown action (row-origin keys only): arrows rove the visible rows that are not disabled, the direction-aware expand/collapse pair runs the four-branch logic (collapse on a leaf focuses the parent), Home/End jump to the first and last of those rows, Enter follows a link row's link and toggles any other expandable, and printable keys run typeahead. In a selecting tree Space and Enter (on a row that is no link) press the row's box, and in multiple mode Shift with Up or Down extends the selection to the row moved onto and Ctrl or Cmd with A selects every row that is not disabled.",
-      "press": "Each row's click action: toggles when expandable (the default press behavior with no action/link/selection); clicks on inner controls (links, the chevron) stay their own. In a selecting tree the press selects instead, Shift ranges included, and opens or closes nothing.",
+      "cancel": "The grip's pointercancel action, and Escape during a drag: the drag ends and nothing is sent.",
+      "connect": "Applies ancestor-expansion visibility and settles the single tab stop. A reorderable tree also takes up the saving half of its moves and the scrolling at an edge.",
+      "disconnect": "Ends a drag under way, so a tree that comes back to the page holds no row, then tears the scope down: the typeahead buffer and its timer, and a reorderable tree's listeners and busy timer.",
+      "drag": "The grip's pointermove action: the line is drawn where the row would land, and near a scrolling edge the view scrolls.",
+      "drop": "The grip's pointerup action: with a line drawn, the row's form sends the move the line stands for; with none, nothing is sent.",
+      "grab": "A move button's pointerdown action is pressStart too: the press never takes focus off the row. The grip's pointerdown action, in a reorderable tree: takes the row up, unless a move is still waiting for its answer. Nothing moves on the page; the row and the root are marked as dragging.",
+      "keydown": "The treegrid container's keydown action (row-origin keys only): arrows rove the visible rows that are not disabled, the direction-aware expand/collapse pair runs the four-branch logic (collapse on a leaf focuses the parent), Home/End jump to the first and last of those rows, Enter follows a link row's link and toggles any other expandable, and printable keys run typeahead. In a selecting tree Space and Enter (on a row that is no link) press the row's box, and in multiple mode Shift with Up or Down extends the selection to the row moved onto and Ctrl or Cmd with A selects every row that is not disabled. In a reorderable tree Alt with Up or Down presses the row's own Up or Down button, and moves no focus.",
+      "press": "Each row's click action: toggles when expandable (the default press behavior with no action/link/selection); clicks on inner controls (links, the chevron) stay their own. In a selecting tree the press selects instead, Shift ranges included, and opens or closes nothing. A click on a row's grip does neither: a browser ends a drag by the grip with a click on it.",
       "pressStart": "The chevron's pointerdown action: never steal focus from the row.",
       "refresh": "The root's turbo:morph-element action in a selecting tree: a morph puts the server's attributes back on the rows it keeps, so the rows' selected marks are read again from the boxes once the morph has passed. The burst of events a morph sends is answered once.",
       "selectStart": "A row box's pointerdown action: the press never takes focus off the tree (the row takes it, as it does for a press anywhere else on it), and whether Shift was held is remembered for the change the click makes, which carries no modifiers.",
       "selected": "The root's poetry:checkbox:change action, answered only for a row's own box. A change made with Shift held, in multiple mode, selects the run from the anchor to this row (this row alone when no anchor is showing); any other change makes this row the anchor, and in single mode a row that became selected deselects the others.",
+      "submit": "The root's submit action in a reorderable tree, for every row's form: refuses a move while another waits for its answer, and otherwise records the move and marks the tree busy.",
+      "submitEnd": "The root's turbo:submit-end action in a reorderable tree: reads the server's answer. A failure asks for a refresh and is said on the status row; a stream is the answer; a redirect is a visit Turbo makes; anything else asks for a refresh, so the order on the page is the server's.",
       "toggle": "The chevron's click action (the chevron rides tabindex -1; its pointerdown is preventDefault'd via pressStart so focus never leaves the row): toggles, then refocuses the row."
     }
   }
