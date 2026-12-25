@@ -233,6 +233,9 @@ describe("poetry--core--file-input", () => {
     expect(el("errors").hidden).toBe(false)
     expect(el("errors").children.length).toBe(1)
     expect(el("errors").textContent).toContain("b.png")
+    // A line and no list item: the list is an alert, which is not a list.
+    expect(Array.from(el("errors").children, (line) => [line.tagName, line.getAttribute("data-slot"), line.getAttribute("role")]))
+      .toEqual([["LI", "file-input-error", "presentation"]])
 
     el("zone").dispatchEvent(drag("drop", [file("c.txt")]))
     await nextFrame()

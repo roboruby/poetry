@@ -473,6 +473,7 @@ describe("poetry--core--composer with attachments", () => {
 
     expect(names()).toEqual(["a.txt"])
     expect(Array.from(el("errors").children, (line) => line.textContent)).toEqual(["b.png is not an accepted file type"])
+    expect(Array.from(el("errors").children, (line) => line.getAttribute("role"))).toEqual(["presentation"])
     expect(el("errors").hidden).toBe(false)
     expect(el("composer").hasAttribute("data-rejected")).toBe(false)
     expect(el("items").querySelector("[data-rejected]")).toBeNull()

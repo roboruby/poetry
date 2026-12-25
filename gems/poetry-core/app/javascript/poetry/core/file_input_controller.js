@@ -33,7 +33,8 @@ const NOT_ADDED = Object.freeze({ one: "1 file was not added", other: "%{count} 
  *
  * What becomes of a file the intake refuses is the rejections value. With
  * "lines" each files event rewrites the rejections list, one line per
- * refused file, and the file is gone. With "chips" a refused file stays
+ * refused file (a presentational item: the list is an alert, which is no
+ * list), and the file is gone. With "chips" a refused file stays
  * in the list after the accepted ones, as a chip in the error state
  * marked data-rejected with its reasons as the description, until the
  * person removes it or clears the selection; the rejections list holds
@@ -526,7 +527,10 @@ export default class FileInputController extends Controller {
 
   /**
    * Fills the rejections list (role=alert, so a screen reader hears it
-   * fill), one line per file naming every reason; hidden when empty.
+   * fill), one line per file naming every reason; hidden when empty. The
+   * list is an alert and no list to a screen reader, so each line is
+   * presentational, as the count line is: an item of no list would be a
+   * broken one, and the words are heard the same.
    *
    * @param {Array<{ file: File, errors: Array<{ message: string }> }>} rejections
    */
@@ -538,6 +542,7 @@ export default class FileInputController extends Controller {
       const item = document.createElement("li")
 
       item.setAttribute("data-slot", "file-input-error")
+      item.setAttribute("role", "presentation")
       item.textContent = errors.map((error) => error.message).join(" ") || file.name
       this.errorsTarget.append(item)
     }

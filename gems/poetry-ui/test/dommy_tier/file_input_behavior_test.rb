@@ -92,6 +92,14 @@ module DommyTier
 
     def heard(harness) = harness.evaluate("window.__heard")
 
+    # What each child of the alert list is to a screen reader: its tag and its role.
+    def line_roles(harness)
+      harness.evaluate(<<~JS)
+        Array.from(document.querySelector('[data-slot="file-input-errors"]').children).map((line) =>
+          [line.tagName.toLowerCase(), line.getAttribute("role")])
+      JS
+    end
+
     def test_by_default_a_refused_file_is_a_line_that_names_it_and_is_gone
       harness = render_zone(accept: "image/*", max_size: 1024)
 
@@ -102,6 +110,8 @@ module DommyTier
       assert_equal({ "held" => ["a.png"], "rejected" => false,
                      "lines" => ["notes.txt is not an accepted file type", "big.png is larger than 1.0 KB"],
                      "errors_hidden" => false, "clear_hidden" => false }, zone(harness))
+      # The list is an alert, which is no list: a line is no list item.
+      assert_equal [%w[li presentation], %w[li presentation]], line_roles(harness)
       assert_equal [[["a.png"], nil]], heard(harness)
       assert_no_js_errors harness
     end

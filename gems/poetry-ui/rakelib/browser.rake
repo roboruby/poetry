@@ -251,6 +251,46 @@ def poetry_ui_axe_violations(session)
   result["violations"]
 end
 
+# Hands every dropzone on the page that names what it accepts two files of
+# a type no list names, as a drop, and answers how many zones were handed
+# them. A zone that accepts anything would take the files (and, where it
+# uploads as they land, send them), so it is left at rest, as is one whose
+# input is disabled.
+POETRY_UI_REFUSED_DROP_JS = <<~JS
+  (() => {
+    const zones = [...document.querySelectorAll('[data-controller~="poetry--core--file-drop"]')].filter((zone) => {
+      const accept = (zone.getAttribute("data-poetry--core--file-drop-accept-value") || "").split(",")
+        .map((token) => token.trim()).filter(Boolean);
+      const open = accept.length === 0 || accept.includes("*") || accept.includes("*/*");
+      return !open && !zone.querySelector("input[type=file]")?.disabled;
+    });
+    for (const zone of zones) {
+      const transfer = new DataTransfer();
+      for (const name of ["first.refused", "second.refused"]) {
+        transfer.items.add(new File(["refused"], name, { type: "application/x-poetry-refused" }));
+      }
+      zone.dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: transfer }));
+    }
+    return zones.length;
+  })()
+JS
+
+# Shows what a dropzone draws for a file it refuses: the lines of its alert
+# list, or the chips it keeps. A zone at rest has an empty list, so a walk
+# of pages at rest audits none of it (a line that was a list item of no
+# list passed every walk). True when the page now shows a refusal; false
+# when it holds no zone that can refuse a file. A zone that was handed the
+# files and shows nothing stops the walk: it would otherwise pass on anything.
+def poetry_ui_refusal_shown?(session, url)
+  zones = session.evaluate_script(POETRY_UI_REFUSED_DROP_JS)
+  return false if zones.zero?
+
+  shown = session.has_css?("[role=alert] [data-slot=file-input-error]", minimum: zones, wait: 5)
+  raise "a dropzone handed two files it refuses showed no refusal at #{url}" unless shown
+
+  true
+end
+
 # Every visible svg whose box exceeds its nearest boxed ancestor's by more
 # than 2px (a 16px check centered in a 14px slot is the source's own shape;
 # a 24px fallback in a 14px box is the bug), skipping ancestors that clip.
@@ -286,6 +326,7 @@ namespace :test do
     failures = []
     skipped = []
     stale_skips = []
+    refused = 0
     pages = poetry_ui_preview_pages
 
     # Every page audits in BOTH schemes: light as rendered, then dark by
@@ -293,14 +334,14 @@ namespace :test do
     # CDP reduced-motion emulation keeps the flip transition-free). Until
     # the dark pass existed, the walk only ever proved the palette the
     # rig happened to render. Dark skip keys carry an @dark suffix.
-    pages.each do |component, example, url|
-      poetry_ui_visit_preview(session, url)
-
+    # A page is audited as it stands: state is what was done to it since
+    # it loaded, and is part of the key.
+    audit = lambda do |page, state|
       POETRY_AXE_SCHEMES.each do |scheme|
         session.execute_script(<<~JS)
           document.documentElement.classList.toggle("dark", #{(scheme == "dark").to_json});
         JS
-        key = scheme ? "#{component}/#{example}@#{scheme}" : "#{component}/#{example}"
+        key = "#{page}#{state}#{"@#{scheme}" if scheme}"
         violations = poetry_ui_axe_violations(session)
 
         if POETRY_AXE_SKIPS.key?(key)
@@ -321,6 +362,18 @@ namespace :test do
       end
     end
 
+    # A page with a dropzone that can refuse a file audits twice: at rest,
+    # then with a refusal showing (its keys carry +refused), which is the
+    # only time the alert list holds a line.
+    pages.each do |component, example, url|
+      poetry_ui_visit_preview(session, url)
+      audit.call("#{component}/#{example}", nil)
+      next unless poetry_ui_refusal_shown?(session, url)
+
+      refused += 1
+      audit.call("#{component}/#{example}", "+refused")
+    end
+
     skipped.each { |line| puts "SKIPPED (known violation) #{line}" }
 
     unless stale_skips.empty?
@@ -333,8 +386,9 @@ namespace :test do
     end
 
     abort "tripwire: the axe walk audited zero pages (preview discovery broken?)" if pages.empty?
-    puts "accessibility: #{pages.size} preview pages x light+dark clean against #{POETRY_AXE_RULESETS.join("+")} " \
-         "(#{skipped.size} documented skips)"
+    abort "tripwire: the axe walk showed no dropzone's refusal (the previews or the drop changed?)" if refused.zero?
+    puts "accessibility: #{pages.size} preview pages x light+dark clean against #{POETRY_AXE_RULESETS.join("+")}, " \
+         "#{refused} of them again with a refused file showing (#{skipped.size} documented skips)"
   end
 
   # -------------------------------------------------------------------------
