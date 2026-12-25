@@ -708,7 +708,10 @@ drawer:
         vars) carries its transforms inline; the source's Base UI drawer vocabulary
         (nested-drawer, snap points, swipe direction groups) has no poetry emitter.
         Under overscroll the popup shows its overflow and continues its surface past
-        the anchored edge as its own ::after, by the theme's --drawer-bleed.
+        the anchored edge as its own ::after, by the theme's --drawer-bleed. Each
+        direction states both translate axes, and a bottom drawer without snap points
+        a snap offset of its own, so a drawer opened from inside another reads none
+        of the outer one's.
       dropped:
       - duration-300
       - ease-[cubic-bezier(0.45,1.005,0,1.005)]
@@ -727,8 +730,10 @@ drawer:
       - "[--closed-transform:translate3d(0,calc(100%+var(--drawer-inset,0px)+2px),0)]"
       - "[--closed-transform:translate3d(calc(-100%-var(--drawer-inset,0px)-2px),0,0)]"
       - "[--closed-transform:translate3d(calc(100%+var(--drawer-inset,0px)+2px),0,0)]"
+      - "[--translate-x:0px]"
       - "[--translate-x:calc(-1*var(--drawer-swipe-movement-x,0px))]"
       - "[--translate-x:var(--drawer-swipe-movement-x,0px)]"
+      - "[--translate-y:0px]"
       - "[--translate-y:calc(-1*var(--drawer-swipe-movement-y,0px))]"
       - "[--translate-y:calc(var(--drawer-snap-point-offset,0px)+var(--drawer-swipe-movement-y,0px))]"
       - after:absolute
@@ -765,6 +770,7 @@ drawer:
       - mt-auto
       - mx-(--drawer-inset,0px)
       - my-(--drawer-inset,0px)
+      - not-data-snap-points:[--drawer-snap-point-offset:0px]
       - open:flex
       - outline-none
       - overflow-visible

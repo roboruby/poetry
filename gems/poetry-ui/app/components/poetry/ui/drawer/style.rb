@@ -51,6 +51,16 @@ module Poetry
         # (identical to the full size at 0px), and the closed transform
         # travels the extra inset so the exit still clears the viewport.
         # rhea/mira/luma/maia ship --spacing(2), like their source styles.
+        #
+        # A custom property is inherited, and a drawer opened from inside
+        # another is a descendant of that one's <dialog>: it would read the
+        # outer sheet's snap offset from its inline style, and the axis its
+        # own direction leaves unset from the outer one's --translate-*. So
+        # every direction states both axes, and a bottom drawer that has no
+        # snap points states an offset of its own, none. One that has them
+        # reads what its controller writes on its own dialog, as it always
+        # did. A drawer in a sheet that rests at a snap point stands where
+        # it would stand alone.
         variant :direction, {
           # down/up wear h-fit, never h-auto: the UA :modal sets top:0 AND
           # bottom:0, and an abspos box with both insets and height:auto
@@ -63,19 +73,20 @@ module Poetry
                 "h-fit w-auto max-w-none max-h-[calc(100dvh-6rem)] " \
                 "data-snap-points:h-dvh data-snap-points:max-h-none " \
                 "[--closed-transform:translate3d(0,calc(100%+var(--drawer-inset,0px)+2px),0)] " \
+                "not-data-snap-points:[--drawer-snap-point-offset:0px] [--translate-x:0px] " \
                 "[--translate-y:calc(var(--drawer-snap-point-offset,0px)+var(--drawer-swipe-movement-y,0px))]",
           up: "cn-drawer-direction-up mb-auto mt-(--drawer-inset,0px) mx-(--drawer-inset,0px) " \
               "h-fit w-auto max-w-none max-h-[calc(100dvh-6rem)] " \
               "[--closed-transform:translate3d(0,calc(-100%-var(--drawer-inset,0px)-2px),0)] " \
-              "[--translate-y:calc(-1*var(--drawer-swipe-movement-y,0px))]",
+              "[--translate-x:0px] [--translate-y:calc(-1*var(--drawer-swipe-movement-y,0px))]",
           left: "cn-drawer-direction-left mr-auto ml-(--drawer-inset,0px) my-(--drawer-inset,0px) " \
                 "h-auto max-h-none w-3/4 sm:max-w-sm " \
                 "[--closed-transform:translate3d(calc(-100%-var(--drawer-inset,0px)-2px),0,0)] " \
-                "[--translate-x:calc(-1*var(--drawer-swipe-movement-x,0px))]",
+                "[--translate-x:calc(-1*var(--drawer-swipe-movement-x,0px))] [--translate-y:0px]",
           right: "cn-drawer-direction-right ml-auto mr-(--drawer-inset,0px) my-(--drawer-inset,0px) " \
                  "h-auto max-h-none w-3/4 sm:max-w-sm " \
                  "[--closed-transform:translate3d(calc(100%+var(--drawer-inset,0px)+2px),0,0)] " \
-                 "[--translate-x:var(--drawer-swipe-movement-x,0px)]"
+                 "[--translate-x:var(--drawer-swipe-movement-x,0px)] [--translate-y:0px]"
         }
 
         # A drawer that gives against its open edge (overscroll: true): its

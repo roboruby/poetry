@@ -1,0 +1,19 @@
+<%# One of each kind of drawer the gate compares; place: is "nested" or "alone". %>
+<%= poetry_drawer(id: "#{place}-plain", show_swipe_handle: true) do |drawer| %>
+  <% drawer.with_trigger { "Plain sheet, #{place}" } %>
+  <% drawer.with_title { "Plain sheet" } %>
+  <% drawer.with_footer do %>
+    <%= poetry_button { "Save" } %>
+  <% end %>
+  A bottom sheet with no snap points.
+<% end %>
+<%= poetry_drawer(id: "#{place}-edge", direction: :right) do |drawer| %>
+  <% drawer.with_trigger { "Edge panel, #{place}" } %>
+  <% drawer.with_title { "Edge panel" } %>
+  A panel on the right edge.
+<% end %>
+<%= poetry_drawer(id: "#{place}-snapped", snap_points: [0.25, 1]) do |drawer| %>
+  <% drawer.with_trigger { "Sheet with its own snap points, #{place}" } %>
+  <% drawer.with_title { "Sheet with its own snap points" } %>
+  A bottom sheet that rests at a quarter of the window.
+<% end %>

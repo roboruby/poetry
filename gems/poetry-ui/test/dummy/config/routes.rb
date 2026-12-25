@@ -48,8 +48,8 @@ Rails.application.routes.draw do
   get "/rgate/reset" => "reorderable_list_gate#reset"
   patch "/rgate/:id" => "reorderable_list_gate#update"
 
-  # The drawer gate (rake test:drawer): a sheet with snap points and
-  # controls of its own - permanent for the same reason.
+  # The drawer gate (rake test:drawer): a sheet with snap points, controls
+  # of its own and drawers inside it - permanent for the same reason.
   get "/dgate" => "drawer_gate#index"
 
   get "/phost/kaminari" => "pagination_host#kaminari_page"

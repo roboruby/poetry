@@ -5,12 +5,14 @@
 # proofs). The rig the browser tasks share emulates reduced motion, and
 # under it a drawer that never slid in looked the same as one that did:
 # the proofs about the entry run with motion on. What needs a sheet with
-# controls of its own is proven on the drawer gate (/dgate), the dummy
-# host's page for it: the previews' sheet holds none. Browser-gated like
-# visual/axe (needs Chrome; not in the default gate).
+# controls of its own, or one drawer inside another, is proven on the
+# drawer gate (/dgate), the dummy host's page for it: the previews' sheet
+# holds no control and they nest no drawer. Browser-gated like visual/axe
+# (needs Chrome; not in the default gate).
 
 namespace :test do
-  desc "Drawer gate: with motion on, a drawer comes in from outside the window on the edge it opens from"
+  desc "Drawer gate: with motion on, a drawer comes in from outside the window on the edge it opens from, " \
+       "and a drawer inside another stands where it stands alone"
   task drawer: :"browser:assets" do
     require_relative "support/proof"
     require_relative "support/drawer_proofs"

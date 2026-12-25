@@ -117,6 +117,42 @@ module Poetry
           assert_includes dialog_classes, "mt-auto"
         end
 
+        # A drawer opened from inside another is a descendant of that one's
+        # <dialog>, and a custom property is inherited: whatever its own
+        # classes leave unset, it reads from the outer drawer. So each
+        # direction states the axis it does not move on, and a bottom
+        # drawer, the one direction that reads a snap offset, states its
+        # own while it has no snap points. Where the drawers then stand is
+        # held in a browser.
+        def test_each_direction_states_both_axes_and_a_bottom_drawer_its_own_snap_offset
+          still = { down: "[--translate-x:0px]", up: "[--translate-x:0px]",
+                    left: "[--translate-y:0px]", right: "[--translate-y:0px]" }
+
+          Component::DIRECTIONS.each do |direction|
+            names = render_drawer(direction: direction).at_css("dialog")["class"].split
+            axes = names.grep(/\A\[--translate-[xy]:/).map { |name| name[/--translate-[xy]/] }
+
+            assert_equal %w[--translate-x --translate-y], axes.sort, "#{direction} sets each axis once"
+            assert_includes names, still.fetch(direction), "#{direction} does not move on the other axis"
+            assert_equal direction == :down, names.include?("not-data-snap-points:[--drawer-snap-point-offset:0px]"),
+                         "only a bottom drawer reads a snap offset, so only it states one"
+            assert_empty names.grep(/\A\[--drawer-snap-point-offset:/), "and never for a sheet with snap points"
+          end
+        end
+
+        # The class is the same on a sheet with snap points: it speaks only
+        # for a dialog without the data-snap-points attribute. The offset a
+        # sheet with snap points rests by is written on its dialog's style
+        # by the controller, and nothing of it is rendered.
+        def test_a_sheet_with_snap_points_wears_the_same_classes_as_a_plain_one
+          plain, snapped = [{}, { snap_points: [0.5, 1] }].map do |options|
+            render_drawer(**options).at_css("dialog")["class"]
+          end
+
+          assert_equal plain, snapped
+          assert_nil render_drawer(snap_points: [0.5, 1]).at_css("dialog")["style"], "no offset is rendered"
+        end
+
         def test_the_direction_geometry_reads_the_theme_inset
           dialog = render_drawer(direction: :right).css("dialog").first["class"]
 

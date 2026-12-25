@@ -117,8 +117,10 @@
 [--closed-transform:translate3d(0,calc(100%+var(--drawer-inset,0px)+2px),0)]
 [--closed-transform:translate3d(calc(-100%-var(--drawer-inset,0px)-2px),0,0)]
 [--closed-transform:translate3d(calc(100%+var(--drawer-inset,0px)+2px),0,0)]
+[--translate-x:0px]
 [--translate-x:calc(-1*var(--drawer-swipe-movement-x,0px))]
 [--translate-x:var(--drawer-swipe-movement-x,0px)]
+[--translate-y:0px]
 [--translate-y:calc(-1*var(--drawer-swipe-movement-y,0px))]
 [--translate-y:calc(var(--drawer-snap-point-offset,0px)+var(--drawer-swipe-movement-y,0px))]
 [:focus:not([data-variant=destructive])>&]:text-inherit
@@ -1330,6 +1332,7 @@ noscript:data-pending-scroll:visible
 not-data-expanded:font-medium
 not-data-open:opacity-0
 not-data-open:translate-y-2
+not-data-snap-points:[--drawer-snap-point-offset:0px]
 not-first:mt-3
 nth-last-2:-mt-1
 object-cover

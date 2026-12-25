@@ -128,6 +128,73 @@ module DommyTier
                  "it is off again once the first frames have passed"
     end
 
+    # An outer sheet with snap points [0.5, 1], 400px tall here, so it rests
+    # 200px down; inside it a plain bottom sheet, an edge panel and a sheet
+    # with snap points of its own ([0.25, 1]: 300px down). Each is opened.
+    def open_drawers_inside_a_snapped_sheet
+      inner = { plain: {}, edge: { direction: :right }, snapped: { snap_points: [0.25, 1] } }.map do |name, options|
+        render_inline(Poetry::Ui::Drawer::Component.new(id: "inner-#{name}", **options)) do |drawer|
+          drawer.with_trigger { "Open #{name}" }
+          drawer.with_title { "Inner #{name}" }
+          "inner body"
+        end.to_html
+      end
+      harness = render_in_dommy(Poetry::Ui::Drawer::Component.new(id: "outer", snap_points: [0.5, 1])) do |drawer|
+        drawer.with_trigger { "Open sheet" }
+        drawer.with_title { "Sheet" }
+        inner.join.html_safe
+      end
+      %w[outer inner-plain inner-edge inner-snapped].each do |id|
+        harness.execute(<<~JS)
+          window[#{"__#{id}".to_json}] = document.querySelector("##{id} > dialog");
+          Object.defineProperty(window[#{"__#{id}".to_json}], "offsetHeight", { value: 400, configurable: true });
+          document.querySelector("##{id} > button").dispatchEvent(new MouseEvent("click", { bubbles: true }));
+        JS
+        harness.pump(rounds: 10)
+      end
+      harness
+    end
+
+    # What a drawer's dialog computes for one of its custom properties.
+    def computed(harness, id, property)
+      harness.evaluate(%(getComputedStyle(document.querySelector("##{id} > dialog")).getPropertyValue("#{property}")))
+    end
+
+    # A drawer opened from inside a sheet that rests at a snap point stood
+    # that sheet's offset below its own place: its dialog is a descendant of
+    # the sheet's, a custom property is inherited, and it read the sheet's
+    # offset, or the sheet's whole downward move on the axis its own
+    # direction left unset. This tier lays nothing out; it computes what
+    # each dialog's move is made of. Where they stand is rake test:drawer's.
+    def test_a_drawer_inside_a_snapped_sheet_moves_by_nothing_of_that_sheets
+      harness = open_drawers_inside_a_snapped_sheet
+
+      assert_no_js_errors harness
+      assert_equal "200px", computed(harness, "outer", "--drawer-snap-point-offset"), "the outer sheet rests 200px down"
+      assert_equal "calc(200px + 0px)", computed(harness, "outer", "--translate-y")
+
+      assert_equal "0px", computed(harness, "inner-plain", "--drawer-snap-point-offset"),
+                   "a plain bottom sheet has an offset of its own, and it is none"
+      assert_equal "calc(0px + 0px)", computed(harness, "inner-plain", "--translate-y")
+      assert_equal "0px", computed(harness, "inner-plain", "--translate-x")
+
+      assert_equal "0px", computed(harness, "inner-edge", "--translate-y"),
+                   "an edge panel does not move down with the sheet it is in"
+      assert_equal "0px", computed(harness, "inner-edge", "--translate-x")
+    end
+
+    def test_a_sheet_with_snap_points_inside_another_rests_by_its_own
+      harness = open_drawers_inside_a_snapped_sheet
+
+      assert_equal "300px", computed(harness, "inner-snapped", "--drawer-snap-point-offset")
+      assert_equal "calc(300px + 0px)", computed(harness, "inner-snapped", "--translate-y")
+      assert_equal "200px", computed(harness, "outer", "--drawer-snap-point-offset"),
+                   "and the outer sheet keeps the point it rested at"
+      assert_equal %w[0 0], harness.evaluate(<<~JS), "each says the point it rests at"
+        [window["__outer"], window["__inner-snapped"]].map((dialog) => dialog.getAttribute("data-snap-index"))
+      JS
+    end
+
     def test_a_drag_writes_the_swipe_contract_and_a_short_release_snaps_back
       harness = render_drawer
       open_drawer(harness)

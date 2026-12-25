@@ -12,6 +12,10 @@
 # first frame that draws it, that every frame after is no further from
 # rest than the one before, and that one transition ran its whole
 # declared length and was never cut short.
+#
+# Where a drawer stands is the other thing only a browser lays out. The
+# proofs of a drawer inside another keep the rig's reduced motion, so
+# every box they read is a drawer at rest.
 class PoetryDrawerProofs
   # Each proof method with the name its result prints under.
   PROOFS = {
@@ -27,7 +31,12 @@ class PoetryDrawerProofs
                                           "window, and nothing runs",
     focus_on_the_way_in_is_judged_at_rest: "a control focused while a sheet with snap points is on its way in is " \
                                            "judged by where it rests: one in view leaves the sheet at its first " \
-                                           "point, one under the window raises it"
+                                           "point, one under the window raises it",
+    nested_sheet_stands_where_alone: "a bottom sheet opened from inside a sheet that rests at a snap point stands " \
+                                     "where it stands alone, in the window",
+    nested_edge_panel_stands_where_alone: "an edge panel opened from inside that sheet stands where it stands alone",
+    nested_sheet_rests_at_its_own_point: "a sheet with snap points of its own, opened from inside that sheet, " \
+                                         "rests at its own first point"
   }.freeze
 
   DRAWER = 'dialog[data-slot="drawer-content"]'
@@ -154,7 +163,72 @@ class PoetryDrawerProofs
     end
   end
 
+  # The gate's plain bottom sheet. Inside the outer sheet it read that
+  # sheet's snap offset and stood that far under its place, out of the
+  # window.
+  def nested_sheet_stands_where_alone
+    box = nested_stands_where_alone("plain")
+    raise "it ends #{box[0] + box[3] - window_height}px under the window" if box[0] + box[3] > window_height
+  end
+
+  # The gate's panel on the right edge, which moves on the other axis: it
+  # took the outer sheet's whole move down.
+  def nested_edge_panel_stands_where_alone
+    nested_stands_where_alone("edge")
+  end
+
+  # The gate's sheet with snap points [0.25, 1]: its own offset, a quarter
+  # of the window showing, whatever the sheet around it rests at.
+  def nested_sheet_rests_at_its_own_point
+    top, = nested_stands_where_alone("snapped")
+    point = snap_point("nested-snapped")
+    raise "it says it rests at point #{point.inspect}" unless point == "0"
+    raise "it rests at #{top}px of a #{window_height}px window, not with a quarter showing" unless
+      (top - (window_height * 0.75)).abs < 10
+  end
+
   private
+
+  # Opens one of the gate's drawers alone, then its twin from inside the
+  # outer sheet, and holds the twin to the same box and the outer sheet to
+  # the place and the point it had. Under the rig's reduced motion, so
+  # every box is read at rest. Returns the nested drawer's box.
+  def nested_stands_where_alone(kind)
+    visit("/dgate")
+    alone = opened("alone-#{kind}")
+    @session.send_keys(:escape)
+    @session.assert_no_selector("#alone-#{kind} > #{DRAWER}[open]", visible: :all)
+
+    outer = [opened("outer"), snap_point]
+    nested = opened("nested-#{kind}")
+    raise "inside the sheet it stands at #{place(nested)}; alone, at #{place(alone)}" unless nested == alone
+
+    now = [box("outer"), snap_point]
+    raise "the outer sheet went from #{place(outer[0])}, point #{outer[1]}, to #{place(now[0])}, point #{now[1]}" unless
+      now == outer
+
+    nested
+  end
+
+  # Presses a gate drawer's trigger, waits for it to be drawn at rest and
+  # returns its box.
+  def opened(id)
+    @session.find("##{id} > #{OPENER}").click
+    @session.assert_selector("##{id} > #{DRAWER}[data-open]:not([data-starting-style])", visible: :all)
+    2.times { next_frame }
+    box(id)
+  end
+
+  # A gate drawer's dialog as [top, left, width, height], in whole px.
+  def box(id)
+    @session.evaluate_script(<<~JS, "##{id} > #{DRAWER}")
+      (({ top, left, width, height }) => [top, left, width, height].map(Math.round))(
+        document.querySelector(arguments[0]).getBoundingClientRect())
+    JS
+  end
+
+  # A box for a message.
+  def place(box) = "top #{box[0]} left #{box[1]}, #{box[2]}x#{box[3]}"
 
   # Opens the outer sheet and focuses a control inside it at once, then
   # holds the sheet to the snap point it should rest at.
@@ -186,10 +260,10 @@ class PoetryDrawerProofs
       snap_point == "0"
   end
 
-  # The snap point the gate's outer sheet says it rests at.
-  def snap_point
+  # The snap point one of the gate's sheets says it rests at.
+  def snap_point(id = "outer")
     @session.evaluate_script("document.querySelector(arguments[0]).getAttribute('data-snap-index')",
-                             "#outer > #{DRAWER}")
+                             "##{id} > #{DRAWER}")
   end
 
   # Holds one watched entry to the designed one.

@@ -49,9 +49,11 @@ visual fragments under `themes/`.
   where an entry that never runs looks the same as one that does: a proof
   about motion turns motion on for itself (`with_motion` in
   `rakelib/support/drawer_proofs.rb`) and reads the page's frames and
-  transition events, never a clock. What needs a sheet with controls of
-  its own is proven on `/dgate`, the dummy host's page for it. CI runs it
-  in the `browser` job.
+  transition events, never a clock. A drawer opened from inside a sheet
+  that rests at a snap point stands where it stands alone. What needs a
+  sheet with controls of its own, or one drawer inside another, is proven
+  on `/dgate`, the dummy host's page for it. CI runs it in the `browser`
+  job.
 - `bundle exec rake test:visual` — screenshot goldens for the default
   theme; `POETRY_THEME=<t>` walks a ported theme; `test:visual:all` walks
   all nine (Chrome, ~5 minutes per theme, one at a time). The differ passes
