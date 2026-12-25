@@ -2964,7 +2964,7 @@
           "scope": "class",
           "group": null,
           "signature": "enterPresence(element, { measure = false, property } = {})",
-          "docstring": "Runs the entry: flips the pair to data-open (through setState, so the\nstate-change event fires) wearing data-starting-style for exactly one\npainted frame after the flip (the two-frame trick below), so CSS\ntransitions can animate FROM the starting declarations. No poetry class\nconsumes the attribute yet - it ships so a future theme layer can adopt\nthe transition idiom without touching JS.",
+          "docstring": "Runs the entry: flips the pair to data-open (through setState, so the\nstate-change event fires) wearing data-starting-style for exactly one\npainted frame after the flip (the two-frame trick below), so CSS\ntransitions can animate FROM the starting declarations. No poetry class\nconsumes the attribute yet - it ships so a future theme layer can adopt\nthe transition idiom without touching JS.\n\nThe attribute has to be part of the FIRST style the browser gives the\nelement. One that is styled as it is shown (a native dialog inside\nshowModal(), a panel measured right after it is unhidden) is at rest by\nthe time this runs, moves toward the starting style and turns back two\nframes later: its caller puts the attribute on before showing it.",
           "params": [
             {
               "name": "element",
@@ -3003,7 +3003,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/helpers/presence.js",
-          "line": 88
+          "line": 94
         },
         {
           "name": "exitPresence",
@@ -3056,7 +3056,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/helpers/presence.js",
-          "line": 126
+          "line": 132
         },
         {
           "name": "presenceMotionMs",
@@ -3081,7 +3081,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/helpers/presence.js",
-          "line": 194
+          "line": 200
         }
       ],
       "constants": []
@@ -6909,12 +6909,12 @@
           "scope": "instance",
           "group": null,
           "signature": "open()",
-          "docstring": "Opens per the modal value: showModal() plus the scroll lock, or the\nnon-modal show() (no top layer - the component pins the panel; the\nbody comment). The first snap offset lands BEFORE the enter\ntransition starts, then the animated entry runs.",
+          "docstring": "Opens per the modal value: showModal() plus the scroll lock, or the\nnon-modal show() (no top layer - the component pins the panel; the\nbody comment). The starting style is on the dialog BEFORE it is\nshown and the first snap offset lands BEFORE the enter transition\nstarts, then the animated entry runs.",
           "params": [],
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/drawer_controller.js",
-          "line": 102
+          "line": 103
         },
         {
           "name": "escapeClose",
@@ -6934,7 +6934,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/drawer_controller.js",
-          "line": 127
+          "line": 133
         },
         {
           "name": "close",
@@ -6954,7 +6954,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/drawer_controller.js",
-          "line": 143
+          "line": 149
         },
         {
           "name": "backdropClose",
@@ -6974,7 +6974,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/drawer_controller.js",
-          "line": 166
+          "line": 172
         },
         {
           "name": "swipeStart",
@@ -6994,7 +6994,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/drawer_controller.js",
-          "line": 190
+          "line": 196
         },
         {
           "name": "swipeMove",
@@ -7014,7 +7014,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/drawer_controller.js",
-          "line": 225
+          "line": 231
         },
         {
           "name": "swipeEnd",
@@ -7039,7 +7039,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/drawer_controller.js",
-          "line": 280
+          "line": 286
         },
         {
           "name": "swipeCancel",
@@ -7059,7 +7059,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/drawer_controller.js",
-          "line": 321
+          "line": 327
         },
         {
           "name": "stepSnap",
@@ -7079,7 +7079,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/drawer_controller.js",
-          "line": 354
+          "line": 360
         },
         {
           "name": "snapKeydown",
@@ -7099,14 +7099,14 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/drawer_controller.js",
-          "line": 368
+          "line": 374
         },
         {
           "name": "revealFocused",
           "scope": "instance",
           "group": null,
           "signature": "revealFocused(event)",
-          "docstring": "The dialog's focusin action on a sheet with snap points: a control\nthat takes focus below the window is brought into view by raising the\nsheet to its highest point. The part of a sheet under the window\ncannot be scrolled to, so focus there would go unseen.",
+          "docstring": "The dialog's focusin action on a sheet with snap points: a control\nthat takes focus below the window is brought into view by raising the\nsheet to its highest point. The part of a sheet under the window\ncannot be scrolled to, so focus there would go unseen. The control is\njudged by where it is once the sheet rests: a sheet on its way in\nholds everything below the window for a moment.",
           "params": [
             {
               "name": "event",
@@ -7119,7 +7119,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/drawer_controller.js",
-          "line": 387
+          "line": 395
         }
       ],
       "constants": []

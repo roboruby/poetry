@@ -104,6 +104,30 @@ module DommyTier
       assert_empty progress.to_s
     end
 
+    # A browser works out a dialog's style as it shows it, so the starting
+    # style has to be on the dialog by then: put on after, the drawer is
+    # drawn at rest and never slides in. This tier draws nothing; it holds
+    # the order, on the real markup. The slide is held by rake test:drawer.
+    def test_the_dialog_wears_its_starting_style_when_it_is_shown_and_sheds_it_after
+      harness = render_drawer
+      harness.execute(<<~JS)
+        window.__dialog = document.querySelector("dialog");
+        const show = window.__dialog.showModal;
+        window.__wornWhenShown = null;
+        window.__dialog.showModal = function () {
+          window.__wornWhenShown = this.hasAttribute("data-starting-style");
+          return show.call(this);
+        };
+      JS
+      open_drawer(harness)
+
+      assert_no_js_errors harness
+      assert harness.evaluate("window.__wornWhenShown === true"), "the starting style goes on before showModal()"
+      assert harness.evaluate(%(window.__dialog.hasAttribute("open")))
+      assert_not harness.evaluate(%(window.__dialog.hasAttribute("data-starting-style"))),
+                 "it is off again once the first frames have passed"
+    end
+
     def test_a_drag_writes_the_swipe_contract_and_a_short_release_snaps_back
       harness = render_drawer
       open_drawer(harness)

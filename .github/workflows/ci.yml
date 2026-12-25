@@ -195,6 +195,10 @@ jobs:
         run: bundle exec rake test:accessibility
       - name: Tester proofs
         run: bundle exec rake test:testers
+      # A drawer's entry, with motion on. The walks above emulate reduced
+      # motion, where an entry that never runs looks the same as one that does.
+      - name: Drawer gate
+        run: bundle exec rake test:drawer
       # Every preview again, under the Content Security Policy the docs tell
       # an app to set: anything the browser refuses fails the job.
       - name: Content Security Policy walk

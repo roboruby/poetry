@@ -77,6 +77,12 @@ export function measurePresence(element, { property = "--poetry-presence-height"
  * consumes the attribute yet - it ships so a future theme layer can adopt
  * the transition idiom without touching JS.
  *
+ * The attribute has to be part of the FIRST style the browser gives the
+ * element. One that is styled as it is shown (a native dialog inside
+ * showModal(), a panel measured right after it is unhidden) is at rest by
+ * the time this runs, moves toward the starting style and turns back two
+ * frames later: its caller puts the attribute on before showing it.
+ *
  * @param {HTMLElement} element
  * @param {Object} [options]
  * @param {boolean} [options.measure=false] - measure BEFORE the pair

@@ -42,6 +42,16 @@ visual fragments under `themes/`.
   The known-violation list in `rakelib/browser.rake` is empty: a contrast
   finding is closed in the component, as a recorded deviation, and a hold
   within a few hundredths of 4.5:1 is not a hold.
+- `bundle exec rake test:drawer` — the drawer gate (Chrome): with motion
+  on, a drawer comes in from outside the window on the edge it opens from,
+  to its first snap point when it has them, and under reduced motion it
+  is at rest at once. Every other browser task emulates reduced motion,
+  where an entry that never runs looks the same as one that does: a proof
+  about motion turns motion on for itself (`with_motion` in
+  `rakelib/support/drawer_proofs.rb`) and reads the page's frames and
+  transition events, never a clock. What needs a sheet with controls of
+  its own is proven on `/dgate`, the dummy host's page for it. CI runs it
+  in the `browser` job.
 - `bundle exec rake test:visual` — screenshot goldens for the default
   theme; `POETRY_THEME=<t>` walks a ported theme; `test:visual:all` walks
   all nine (Chrome, ~5 minutes per theme, one at a time). The differ passes

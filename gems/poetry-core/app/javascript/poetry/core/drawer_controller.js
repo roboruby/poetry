@@ -96,10 +96,16 @@ export default class DrawerController extends DialogController {
   /**
    * Opens per the modal value: showModal() plus the scroll lock, or the
    * non-modal show() (no top layer - the component pins the panel; the
-   * body comment). The first snap offset lands BEFORE the enter
-   * transition starts, then the animated entry runs.
+   * body comment). The starting style is on the dialog BEFORE it is
+   * shown and the first snap offset lands BEFORE the enter transition
+   * starts, then the animated entry runs.
    */
   open() {
+    // The browser works out the dialog's style inside showModal() and
+    // show(), to find what to focus. The starting style has to be part of
+    // that first style: put on after it, the drawer is already at rest,
+    // moves toward its closed place and turns back two frames later.
+    this.dialogTarget.setAttribute("data-starting-style", "")
     if (this.modalValue) {
       this.dialogTarget.showModal()
       this.lockScroll()
@@ -380,7 +386,9 @@ export default class DrawerController extends DialogController {
    * The dialog's focusin action on a sheet with snap points: a control
    * that takes focus below the window is brought into view by raising the
    * sheet to its highest point. The part of a sheet under the window
-   * cannot be scrolled to, so focus there would go unseen.
+   * cannot be scrolled to, so focus there would go unseen. The control is
+   * judged by where it is once the sheet rests: a sheet on its way in
+   * holds everything below the window for a moment.
    *
    * @param {FocusEvent} event
    */
@@ -389,9 +397,25 @@ export default class DrawerController extends DialogController {
 
     const target = event.target instanceof Element ? event.target : null
     if (!target || target.closest(HANDLE)) return
-    if (target.getBoundingClientRect().bottom <= window.innerHeight) return
+    if (target.getBoundingClientRect().bottom - this.#belowRest() <= window.innerHeight) return
 
     this.#moveToSnap(this.snapPointsValue.length - 1)
+  }
+
+  /**
+   * How far below its resting place the sheet is drawn at this moment
+   * (px): on its way in it comes up from under the window, and between two
+   * points it is part of the way.
+   *
+   * @returns {number} 0 for a sheet at rest, and where the drawn place cannot be read
+   */
+  #belowRest() {
+    if (typeof DOMMatrixReadOnly !== "function") return 0
+
+    const drawn = getComputedStyle(this.dialogTarget).transform
+    if (!drawn || drawn === "none") return 0
+
+    return new DOMMatrixReadOnly(drawn).m42 - this.#currentSnapOffset()
   }
 
   #snapping() {

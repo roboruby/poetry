@@ -298,6 +298,70 @@ describe("poetry--core--drawer non-modal", () => {
   })
 })
 
+// The entry. A browser works out a dialog's style inside showModal() and
+// show(), so the starting style has to be on the dialog before either is
+// called: put on after, the drawer is drawn at rest and only dips. jsdom
+// draws nothing, so what is held here is the order; the slide is held in
+// a browser, with motion on, by poetry-ui's rake test:drawer.
+describe("poetry--core--drawer entry", () => {
+  let application
+
+  beforeEach(() => {
+    return async () => {
+      application.stop()
+      document.body.replaceChildren()
+      await nextFrame()
+    }
+  })
+
+  const twoFrames = () => new Promise((resolve) => {
+    requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+  })
+
+  it.each([
+    ["a modal drawer", true, "showModal"],
+    ["a non-modal drawer", false, "show"]
+  ])("%s wears the starting style before it is shown, and for its first frames", async (_name, modal, method) => {
+    application = await mount(markup({ modal }))
+    const dialog = el("dialog")
+    const native = dialog[method]
+    let worn = null
+    dialog[method] = function () {
+      worn = this.hasAttribute("data-starting-style")
+      return native.call(this)
+    }
+
+    el("trigger").click()
+
+    expect(worn, "on the dialog while it is still closed").toBe(true)
+    expect(dialog.hasAttribute("open")).toBe(true)
+    expect(dialog.hasAttribute("data-starting-style"), "still on: the first frame is drawn with it").toBe(true)
+
+    await twoFrames()
+
+    expect(dialog.hasAttribute("data-starting-style"), "off: the entry runs from there").toBe(false)
+    expect(dialog.hasAttribute("data-open")).toBe(true)
+  })
+
+  it("a sheet with snap points wears it before it is shown too, and rests at its first point", async () => {
+    application = await mount(markup({ snap: [0.25, 1] }))
+    const dialog = el("dialog")
+    Object.defineProperty(dialog, "offsetHeight", { value: 400, configurable: true })
+    const native = dialog.showModal
+    let worn = null
+    dialog.showModal = function () {
+      worn = this.hasAttribute("data-starting-style")
+      return native.call(this)
+    }
+
+    el("trigger").click()
+
+    expect(worn).toBe(true)
+    expect(dialog.style.getPropertyValue("--drawer-snap-point-offset")).toBe("300px")
+    expect(dialog.hasAttribute("data-starting-style"), "the offset lands under the starting style").toBe(true)
+  })
+})
+
 // Snap points (source parity: snapPoints) - a down sheet with preset
 // resting heights: opens at the compact peek, drags BOTH ways between
 // points, dismisses only past the peek's half. Height 400 here, points
@@ -467,6 +531,57 @@ describe("poetry--core--drawer snap points", () => {
     bottom(window.innerHeight + 240)
     button.dispatchEvent(new FocusEvent("focusin", { bubbles: true }))
     expect(offset(), "below the window: the highest point").toBe("0px")
+  })
+
+  // A sheet on its way in comes up from under the window, so for a moment
+  // everything in it is drawn below the window's edge. Rests at 300px
+  // here; drawn at 450px, it is 150px short of its resting place.
+  it("judges a focused control by where it is once the sheet rests, not where a moving sheet holds it", async () => {
+    await mountSnap([0.25, 0.5, 1])
+    const button = el("inner-button")
+    const bottom = (value) => { button.getBoundingClientRect = () => ({ top: value - 20, bottom: value }) }
+    el("dialog").style.transform = "matrix(1, 0, 0, 1, 0, 450)"
+
+    bottom(window.innerHeight + 100)
+    button.dispatchEvent(new FocusEvent("focusin", { bubbles: true }))
+    expect(offset(), "drawn below the window, in view once the sheet rests: nothing moves").toBe("300px")
+
+    bottom(window.innerHeight + 150)
+    button.dispatchEvent(new FocusEvent("focusin", { bubbles: true }))
+    expect(offset(), "its lower edge on the window's edge once the sheet rests: still in view").toBe("300px")
+
+    bottom(window.innerHeight + 151)
+    button.dispatchEvent(new FocusEvent("focusin", { bubbles: true }))
+    expect(offset(), "below the window even once the sheet rests: the highest point").toBe("0px")
+  })
+
+  // Moving down to a lower point, the sheet is drawn above where it will
+  // rest: a control still in view now is out of view once it gets there.
+  it("raises the sheet for a control in view now that the resting sheet would hold below the window", async () => {
+    await mountSnap([0.25, 0.5, 1])
+    const button = el("inner-button")
+    button.getBoundingClientRect = () => ({ top: window.innerHeight - 70, bottom: window.innerHeight - 50 })
+    el("dialog").style.transform = "matrix(1, 0, 0, 1, 0, 200)"
+
+    button.dispatchEvent(new FocusEvent("focusin", { bubbles: true }))
+
+    expect(offset(), "100px above its resting place: the control rests 50px under the window").toBe("0px")
+  })
+
+  it("reads a drawn place that is a 3D transform, and takes a sheet with no transform as at rest", async () => {
+    await mountSnap([0.25, 0.5, 1])
+    const button = el("inner-button")
+    const bottom = (value) => { button.getBoundingClientRect = () => ({ top: value - 20, bottom: value }) }
+
+    el("dialog").style.transform = "none"
+    bottom(window.innerHeight - 10)
+    button.dispatchEvent(new FocusEvent("focusin", { bubbles: true }))
+    expect(offset(), "no transform to read: judged where it is drawn, in view").toBe("300px")
+
+    el("dialog").style.transform = "matrix3d(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 450, 0, 1)"
+    bottom(window.innerHeight + 100)
+    button.dispatchEvent(new FocusEvent("focusin", { bubbles: true }))
+    expect(offset(), "150px short of its resting place: in view once it rests").toBe("300px")
   })
 
   it("leaves a sheet with no snap points as it was: its handle is a grip, and a press on it does nothing", async () => {

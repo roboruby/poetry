@@ -1,0 +1,13 @@
+<%# The drawer gate (DrawerGateController): a sheet that rests at half the
+    window, with two controls of its own. One is in the half that shows at
+    its first point; the other, in its footer, is under the window there. %>
+<main>
+  <%= poetry_drawer(id: "outer", snap_points: [0.5, 1]) do |outer| %>
+    <% outer.with_trigger { "Sheet with snap points" } %>
+    <% outer.with_title { "Sheet with snap points" } %>
+    <% outer.with_footer do %>
+      <%= poetry_button(id: "outer-save") { "Save" } %>
+    <% end %>
+    <%= poetry_button(id: "outer-first", variant: :outline) { "Rename" } %>
+  <% end %>
+</main>
