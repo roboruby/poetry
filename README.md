@@ -151,6 +151,10 @@ gem "poetry-jumpstart_pro", group: :development
 bin/rails generate poetry_jumpstart_pro:install
 ```
 
+## Community items
+
+Components, blocks and restyles the gems do not ship, many of them adapted from other libraries, are listed at [poetryui.com/community](https://poetryui.com/community) with a screenshot and a page each, and kept in [roboruby/poetry-registry](https://github.com/roboruby/poetry-registry). `bin/rails g poetry:add @poetry/<name>` copies one into the app, where its files are yours to edit, and an item adapted from another library brings that library's license notice into the app's `THIRD_PARTY_NOTICES.md`. The guides cover [installing](https://poetryui.com/community-items) an item and [updating](https://poetryui.com/community-updates) it.
+
 ## Demo
 
 ### [Poetry in Motion](https://github.com/roboruby/poetry_in_motion) — generative UI on Rails

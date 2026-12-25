@@ -66,3 +66,7 @@ rewrites the line 0.2.0 wrote, which preloaded them all on every page.
 bundle exec rake   # Ruby tests, RuboCop, the registry gate, then npm test
 npm run manifest   # regenerate config/controllers_manifest.json after changing the controller
 ```
+
+## License
+
+Available as open source under the terms of the [MIT License](https://opensource.org/licenses/MIT).

@@ -79,6 +79,12 @@ bin/rails g poetry:update      # take a registry item's newer version, keeping y
 bin/rails g poetry:add <name>  # adds newly-shipped files, never overwrites
 ```
 
+Community items, the components, blocks and restyles listed at
+[poetryui.com/community](https://poetryui.com/community), install the same
+way by their address (`bin/rails g poetry:add @poetry/<name>`) and are
+copy-ins like the rest: `poetry:update` takes a newer version and keeps
+your edits.
+
 And `rails g scaffold` itself can produce Poetry-composed views — a
 DataTable index with sanitized URL state, forms on the Poetry form
 builder, and a matching controller — by installing the app-owned template overrides once:
@@ -93,7 +99,7 @@ Three ownership tiers, three upgrade behaviors:
 |---|---|---|
 | Gem-owned | components, controllers, registry, MCP | `bundle update` |
 | Vendored into the app | `app/assets/tailwind/poetry/*`, safelist | re-run `poetry:install` |
-| App-owned copy-ins | `poetry:add` components, blocks, `base.css`, `typeset.css`, initializer | you — `poetry:diff` reports |
+| App-owned copy-ins | `poetry:add` components, blocks, community items, `base.css`, `typeset.css`, initializer | you — `poetry:diff` reports |
 
 ## Agent surface
 

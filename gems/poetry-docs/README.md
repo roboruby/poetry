@@ -38,7 +38,7 @@ host takes it from this repository at a release tag, and its production
 image prunes the checkout to the engine after `bundle install`:
 
 ```ruby
-gem "poetry-docs", github: "roboruby/poetry", tag: "v0.1.12", glob: "gems/poetry-docs/*.gemspec"
+gem "poetry-docs", github: "roboruby/poetry", tag: "v0.2.0", glob: "gems/poetry-docs/*.gemspec"
 ```
 
 ```ruby

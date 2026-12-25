@@ -1,6 +1,9 @@
 # poetry-charts
 
-poetry's chart tier: the shadcn chart surface as **server-rendered SVG**.
+Poetry's chart tier: the shadcn chart surface as **server-rendered SVG**.
+
+Documentation: https://poetryui.com/libraries/charts, and a page for each
+chart, such as https://poetryui.com/charts/bar.
 
 Ruby computes the geometry — data → domains → scales → ticks → points → paths
 (d3-scale/d3-shape semantics, recharts' decimal-exact nice ticks) — and the
@@ -17,7 +20,8 @@ reveal, bars growing from the value baseline, radar rising from the polar
 center). `animate: false` opts a chart out; `prefers-reduced-motion` users
 always get the finished chart in the initial paint.
 
-Engines are swappable (three doors — full recipes in the Charts adapter guide on the Poetry docs site):
+Engines are swappable (three doors — full recipes in the
+[adapter guide](https://poetryui.com/charts/adapter)):
 
 1. **The frame** (container/config/style + tooltip/legend chrome) is
    engine-agnostic — the contract all three official shadcn ports share.
@@ -26,7 +30,8 @@ Engines are swappable (three doors — full recipes in the Charts adapter guide 
    to another engine per chart via `engine:`. Chart.js ships as the reference
    adapter (canvas — the big-data escape valve).
 3. **Islands**: React chart libraries (Recharts included) run inside the frame
-   via poetry's bounded island escape-hatch.
+   through [poetry-island](https://github.com/roboruby/poetry/tree/main/gems/poetry-island),
+   Poetry's bounded mount for client-side widgets.
 
 Scope: shadcn's chart surface — nine families (area, bar, line, pie, radar,
 radial bar, scatter and composed, plus the adapter frame) with their tooltip
@@ -65,7 +70,8 @@ JS). Give a chart a stable `id:` and it **morphs** between those server
 renders — under any same-context swap (Turbo Drive/Frames/Streams), the
 new render starts from the old geometry and tweens to its own; a shape
 change (points added/removed) replays the entrance instead, recharts'
-own update behavior. See the Charts adapter guide on the Poetry docs site for BYO engines.
+own update behavior. See the [adapter guide](https://poetryui.com/charts/adapter)
+for BYO engines.
 
 For data that can't round-trip (streaming metrics, tickers), the
 cartesian trio takes `live: true`: the chart embeds its `{spec, frame}`
@@ -105,8 +111,9 @@ Tick formatters and value labels work (their text rides the payload);
 error bars, reference marks, `with_brush` and `zoom:` raise. With
 `live: true` too, each update lands at the measured size.
 
-Part of the [Poetry](https://github.com/roboruby/poetry) gem family. Status:
-nine families, 46 gallery examples, the frozen spec-v1 adapter seam.
+Part of the [Poetry](https://github.com/roboruby/poetry) gem family, released
+with it at one version: nine families, 49 gallery examples, the frozen
+spec-v1 adapter seam.
 
 ## License
 

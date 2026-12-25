@@ -64,3 +64,9 @@ npm run vendor:motion   # rebuild the engine after a motion bump
 
 The JS suite drift-gates the committed engine, holds it to 30 KB gzipped,
 and proves nothing imports it statically.
+
+## License
+
+Available as open source under the terms of the [MIT License](https://opensource.org/licenses/MIT).
+The vendored motion engine (MIT) and the canvas kernels, canvas-confetti
+(ISC) and cobe (MIT), keep their own licenses; see `THIRD_PARTY_NOTICES.md`.

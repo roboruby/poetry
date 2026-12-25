@@ -2,6 +2,8 @@
 
 The agent-interop gem of the [Poetry](https://github.com/roboruby/poetry) component library: every surface through which an agent reaches the component contract, projected from the one registry the other gems build.
 
+Documentation: https://poetryui.com/libraries/agent
+
 Six surfaces ship:
 
 - **MCP Apps, both sides** — `Poetry::Agent::Apps`: a Rails app's MCP server serves Poetry-rendered screens as `ui://` resources a host such as Claude shows in its chat, and tool results carry server-rendered fragments the `@poetry/agent/mcp_app` bridge applies by region. `Apps::Host` is the other side: a Rails page shows another server's app in a sandboxed frame, an AG-UI relay row among them.
@@ -49,4 +51,5 @@ npm run manifest                # regenerate config/controllers_manifest.json
 
 ## License
 
-MIT.
+Available as open source under the terms of the [MIT License](https://opensource.org/licenses/MIT).
+See `THIRD_PARTY_NOTICES.md` for adapted code.
