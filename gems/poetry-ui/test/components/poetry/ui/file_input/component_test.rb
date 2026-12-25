@@ -288,6 +288,8 @@ module Poetry
         end
 
         def test_the_chips_words_and_the_count_line_are_the_locales
+          # Read first: words stored before the locale files load are lost when they do.
+          assert_equal "Larger than {size}", I18n.t("poetry.file_input.rejected_chip.large")
           several = "%{count} fichiers refusés" # rubocop:disable Style/FormatStringToken
           I18n.backend.store_translations(:en, poetry: { file_input: {
                                             rejected_chip: { large: "Plus de {size}" },
