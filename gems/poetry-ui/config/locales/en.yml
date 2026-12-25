@@ -156,6 +156,9 @@ en:
       selected_count: "%{count} selected"
       expand: "Expand"
       collapse: "Collapse"
+    table:
+      resize: "Resize %{column}"
+      resizer_value: "%{width} pixels"
     tree:
       expand: "Expand"
       collapse: "Collapse"

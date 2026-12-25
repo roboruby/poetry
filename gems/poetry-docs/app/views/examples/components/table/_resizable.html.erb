@@ -1,0 +1,32 @@
+<%# resizable: true on the table, and poetry_table_resizer in each head of
+    the header row that can be sized. Drag a handle, or Tab to it and use
+    the arrow keys, Home and End; Enter or a double click puts the
+    column's own width back. %>
+<div class="w-full max-w-2xl">
+  <%= poetry_table(resizable: true) do %>
+    <%= poetry_table_caption { "Team members, in columns you can size." } %>
+    <%= poetry_table_header do %>
+      <%= poetry_table_row do %>
+        <%= poetry_table_head do %>
+          Member
+          <%= poetry_table_resizer(label: "Member", column: :member, min_size: 120) %>
+        <% end %>
+        <%= poetry_table_head do %>
+          Role
+          <%= poetry_table_resizer(label: "Role", column: :role) %>
+        <% end %>
+        <%= poetry_table_head(class: "text-right") { "Joined" } %>
+      <% end %>
+    <% end %>
+    <%= poetry_table_body do %>
+      <% [["Jordan Lee", "Editor", "March 2024"], ["Priya Nair", "Admin", "June 2023"],
+          ["Marco Silva", "Viewer", "January 2025"]].each do |name, role, joined| %>
+        <%= poetry_table_row do %>
+          <%= poetry_table_cell(class: "font-medium") { name } %>
+          <%= poetry_table_cell { role } %>
+          <%= poetry_table_cell(class: "text-right") { joined } %>
+        <% end %>
+      <% end %>
+    <% end %>
+  <% end %>
+</div>

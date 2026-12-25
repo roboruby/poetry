@@ -1488,7 +1488,24 @@ table:
       data-component, which sits inside it.
     list:
     - table-container
+  poetry_slots:
+    reason: 'Columns a person sizes are Poetry''s own (resizable: true): the source''s
+      table has no handle to drag.'
+    list:
+    - table-resizer
   slots:
+    table:
+      reason: 'resizable: true adds the mechanics of a sized table to the root, and
+        to no other table''s: a minimum width of the container, so the last column
+        takes the slack, header cells that hold a handle, and cells that cut what
+        a fixed column no longer fits.'
+      added:
+      - "[&_td]:overflow-hidden"
+      - "[&_td]:text-ellipsis"
+      - "[&_th]:overflow-hidden"
+      - "[&_th]:relative"
+      - "[&_th]:text-ellipsis"
+      - min-w-full
     table-row:
       reason: 'Classic mechanics poetry keeps inline: the styled source''s rules do
         not carry them (its element relies on a composed child or a primitive default),

@@ -4981,6 +4981,15 @@ components:
       description: Wrap in a <turbo-frame data-turbo-action="advance"> so hosts with
         Turbo scope the round trip to the table while the URL still advances. The
         host response must render the same frame id.
+    - name: resizable
+      type: boolean
+      default: false
+      description: 'Columns a person sizes: every column''s header gets a handle at
+        its end edge, which a drag or the arrow keys move (resizable: on with_column
+        sizes one column, or keeps one out with false). The column takes the width
+        and the table scrolls sideways; once a column is sized the columns are fixed
+        and a cell cuts text that no longer fits. Widths are not stored: poetry:table:resize
+        carries them.'
     - name: scroll_label
       type: string
       description: Accessible name for the sticky scroll region; falls back to caption:.
@@ -5016,7 +5025,9 @@ components:
       description: 'Columns are DECLARED here and rendered per row by the template.
         A sortable column''s key must be in the state''s whitelist - catching drift
         between the view''s columns and the controller''s sortable: list at render,
-        not as a silently unsortable header.'
+        not as a silently unsortable header. resizable: sizes the column (true) or
+        keeps it out of a table that is sized (false); min_size: and max_size: hold
+        a sized column between two widths, in pixels.'
       setter_args:
         column: 1
       required_content:
@@ -5075,6 +5086,11 @@ components:
       to true or false - from what you stored; values names every open row. A row''s
       value is the id selectable: gives it, else a record''s dom_id, else its place
       among the rows ("2-1").'
+    - 'Columns a person sizes take resizable: true on the table (every column) or
+      on with_column (that column; false keeps one out), with min_size: and max_size:
+      in pixels - never a drag handle of your own in a header. Widths are the page''s
+      alone: poetry:table:resize ({ column, width, widths }) carries them, and column
+      is the column''s key:, or its label when it has none.'
     content: false
     required_slots:
       column: at least one column
@@ -13228,6 +13244,14 @@ components:
       type: string
       description: Extra classes for the scroll container - e.g. "max-h-96" to cap
         its height.
+    - name: resizable
+      type: boolean
+      default: false
+      description: 'Lets a person size the columns whose heads hold poetry_table_resizer:
+        a drag of the handle or the arrow keys on it. The column takes the width and
+        the table scrolls sideways; once a column is sized the columns are fixed and
+        a cell cuts text that no longer fits. Widths are not stored: poetry:table:resize
+        carries them.'
     - name: scroll_label
       type: string
       description: 'The scroll region''s accessible name, required with sticky_header:
@@ -13251,7 +13275,24 @@ components:
     - head
     - cell
     - caption
-    capsule: 22778ae1ac48
+    - resizable
+    - resizer
+    capsule: e31107ba90d4
+    controllers:
+    - identifier: poetry--core--table-resize
+      targets: []
+      values:
+      - text
+      actions:
+      - dragEnd
+      - dragMove
+      - dragStart
+      - keep
+      - keydown
+      - refresh
+      - reset
+      events:
+      - poetry:table:resize
     agent_rules:
     - Compose the table with the part helpers (poetry_table_header/_body/_row/_head/_cell)
       - they carry the data-slot + classes onto real thead/tbody/tr/th/td.
@@ -13264,6 +13305,13 @@ components:
     - 'sticky_header requires scroll_label: - the container becomes a focusable scroll
       region (tabindex=0 + role=region) and a keyboard-reachable region needs a name
       (the ScrollArea rule).'
+    - 'Columns a person sizes take resizable: true on the table and poetry_table_resizer(label:)
+      inside each head of the FIRST header row that can be sized - never a drag handle
+      of your own: the helper writes a focusable separator with the keys, and the
+      bounds from min_size: and max_size: (pixels).'
+    - 'Widths are the page''s alone. To keep them, give each resizer a column: name
+      and listen for poetry:table:resize ({ column, width, widths }); widths holds
+      every named column''s width.'
     troubleshooting:
     - symptom: A table in a narrow column scrolls sideways instead of wrapping its
         text.
@@ -13271,6 +13319,11 @@ components:
         dates and buttons. Give the cells that hold prose `class: "whitespace-normal"`,
         and fold a secondary fact into a note under the main one rather than adding
         a column.'
+    - symptom: A column's handle is drawn and takes focus, but dragging it or pressing
+        an arrow key does nothing.
+      fix: 'The handles are run by the table: pass `resizable: true` to `poetry_table`
+        (or to `poetry_data_table`, or to the column). Without it the table carries
+        no controller.'
     requires_content: the table sections (poetry_table_* helpers)
     content: true
     identity: false
@@ -13296,6 +13349,54 @@ components:
       description: A column header <th> (poetry_table_head)
     - name: table-cell
       description: A data <td> (poetry_table_cell)
+    - name: table-resizer
+      description: 'A column''s handle (poetry_table_resizer, in a table with resizable:
+        true): a focusable role=separator at the end edge of its header cell, named
+        "Resize" and its column. aria-valuenow is the column''s width in pixels and
+        aria-valuetext the same in words, both written by the controller (the server
+        renders the floor until it has read the column); aria-valuemin and aria-valuemax
+        are the bounds'
+      states:
+      - attr: data-resizing
+        condition: the handle is held by a pointer (from the press to the release)
+      - attr: data-column
+        condition: the handle names its column (column:) - the name the resize event
+          calls it by
+      - attr: data-min-size
+        condition: 'min_size: is given - the narrowest the column goes, in pixels
+          (48 without it)'
+      - attr: data-max-size
+        condition: 'max_size: is given - the widest the column goes, in pixels (800
+          without it)'
+    stimulus:
+    - element: root
+      conditional: if resizable
+      controllers:
+      - identifier: poetry--core--table-resize
+        registers: true
+        values:
+        - name: text
+        actions:
+        - method: keep
+          'on': turbo:before-morph-attribute
+        - method: refresh
+          'on': turbo:morph-element
+    - element: resizer
+      controllers:
+      - identifier: poetry--core--table-resize
+        actions:
+        - method: dragStart
+          'on': pointerdown
+        - method: dragMove
+          'on': pointermove
+        - method: dragEnd
+          'on':
+          - pointerup
+          - pointercancel
+        - method: keydown
+          'on': keydown
+        - method: reset
+          'on': dblclick
   poetry/ui/tabs:
     class_name: Poetry::Ui::Tabs::Component
     identifier: poetry--ui--tabs
@@ -15443,6 +15544,7 @@ helpers:
     identity: false
   poetry_table_header:
     identity: false
+  poetry_table_resizer: {}
   poetry_table_row:
     identity: false
   poetry_tooltip_provider:
@@ -15845,6 +15947,7 @@ helper_args:
   poetry_table_footer: 0
   poetry_table_head: 0
   poetry_table_header: 0
+  poetry_table_resizer: 0
   poetry_table_row: 0
   poetry_tabs: 0
   poetry_tag_group: 0

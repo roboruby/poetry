@@ -2323,6 +2323,41 @@
       "toggle": "The toggle action: open when closed, close when open."
     }
   },
+  "poetry--core--table-resize": {
+    "doc": "Columns a person sizes, on the Table. A header cell holds a handle at its end edge: a focusable separator. Dragging it, or pressing the arrow keys on it, widens or narrows its column, and the table grows or shrinks with it, scrolling sideways in its container once it is wider than the container. The next column never gives up its width.\n\n- Until a handle is first used, the table is laid out as the server rendered it. The first press or key reads every column's drawn width and writes it down: each header cell but the last gets its width, the table gets their sum, and the table's layout is fixed from then on. The last column is whatever the table's width leaves it, so while the table is narrower than its container (it keeps a minimum width of the container's), the last column takes the slack and no gap opens. - Widths are written through the style object, never as a style attribute's text, which a Content Security Policy refuses. - The arrow keys move the edge 10 pixels (Left and Right swap where text runs right to left), Home and End go to the column's narrowest and widest, and Enter or a double click puts back the width the server's layout gives the column. A pointer that cannot drag has the keys. - A handle names its bounds in data-min-size and data-max-size (48 and 800 pixels when it names none), and says its column's width in aria-valuenow and, in words, in aria-valuetext. While it is held it wears data-resizing. A column the page drew outside its bounds is not pulled in until a person moves it: it can come in, never go further out. - Each change sends poetry:table:resize from the header cell, with the column's name (the handle's data-column), its width, and the widths of every named column, for a host that keeps them. - A Turbo morph would take the widths away with the style attributes the server never rendered. The keep action, wired on the root, has the morph leave those attributes alone once the table is sized, and the refresh action writes each handle's width again afterwards.",
+    "targets": [],
+    "values": {
+      "text": {
+        "type": "String",
+        "default": "%{width} pixels",
+        "doc": "What a handle says of its column's width, with %{width} replaced by the width in pixels."
+      }
+    },
+    "classes": [],
+    "methods": [
+      "connect",
+      "dragEnd",
+      "dragMove",
+      "dragStart",
+      "keep",
+      "keydown",
+      "refresh",
+      "reset"
+    ],
+    "events": [
+      "poetry:table:resize"
+    ],
+    "method_docs": {
+      "connect": "Writes each handle's column width onto it, as the page drew it.",
+      "dragEnd": "The pointerup and pointercancel action: ends the drag and lets the handle go.",
+      "dragMove": "The captured pointermove action: the column is as much wider or narrower than it was when the drag began as the pointer has moved toward the column's end or its start, within the column's bounds.",
+      "dragStart": "A handle's pointerdown action: begins a drag of its column's edge (pointer capture holds the gesture) and marks the handle held.",
+      "keep": "The root's turbo:before-morph-attribute action: once the table is sized, its own style attribute and those of its header cells hold the widths, and the server renders neither, so the morph is told to leave them alone. Every other attribute, and every other element, follows the server.",
+      "keydown": "A handle's keydown action: the arrow keys move the column's edge 10 pixels (toward the column's end widens it, so Left and Right swap where text runs right to left), Home and End go to its narrowest and widest, and Enter puts back the width the server's layout gives it. A key held with Alt, Control or Command is left to the browser.",
+      "refresh": "The root's turbo:morph-element action: once the morph has finished, each handle says its column's width again (the morph put the server's words back). A morph answers for each element it keeps, so the burst is answered once.",
+      "reset": "A handle's dblclick action: puts back the width the server's layout gives its column."
+    }
+  },
   "poetry--core--table-selection": {
     "doc": "The table row-selection engine (the SelectionManager contract, checkbox-flavored) over Poetry Checkboxes: each box is a button[role=checkbox] run by its own checked controller, whose native input is the form value (selected_ids[]). This controller adds what a lone checkbox cannot:\n\n- select-all with a real INDETERMINATE middle state, computed over ENABLED rows only (disabled rows are skipped by select-all and ranges - disabledBehavior 'selection'). - Shift-click range selection off the ANCHOR model: the anchor is the last plainly-toggled row; Shift sets every row in anchor..target to the ANCHOR row's state (the checkbox idiom). A row that is hidden (one under a closed parent, in a table whose rows open) is no part of a range: a person ranges over the rows they see. - aria-selected + data-selected mirrored onto rows, count announcements through the announce singleton, and a bubbling selection-change event the ActionBar block feeds on. - poetry:data-table:clear-selection (dispatched by the ActionBar's Escape) clears everything from anywhere inside the wrapper. - A click on a row (rowClick, wired on the body rows when a host opts in) toggles that row's box as a press on it would, Shift ranges included; a click on a link, button, field or other control in the row keeps its own job, as does a click that ends a text selection. The box stays the row's keyboard and assistive-technology path.\n\nIt hears a box through the poetry:checkbox:change its checked controller dispatches, and every state it writes goes back THROUGH that controller (input first, a real change event, aria-checked and the checked triple together - the checkbox_group recipe); the echoes of its own writes are muted while it applies them.",
     "targets": [

@@ -94,6 +94,28 @@ module Poetry
                      [dressed["class"], dressed["data-kind"], dressed["data-action"]]
       end
 
+      def test_a_table_resizer_is_an_empty_separator_with_its_columns_name_bounds_and_wiring
+        table = Poetry::Ui::Table::Component
+        bare = node(view.poetry_table_resizer(label: "Name"))
+        bounded = node(view.poetry_table_resizer(label: "Total", column: :total, min_size: 120, max_size: 480))
+
+        assert_equal ["div", ""], [bare.name, bare.inner_html]
+        assert_equal table.resizer_attributes(label: "Name").transform_values(&:to_s), bare.to_h
+        assert_equal table.resizer_attributes(label: "Total", column: :total, min_size: 120, max_size: 480)
+                          .transform_values(&:to_s), bounded.to_h
+        assert_equal ["Resize Total", "total", "120", "480"],
+                     bounded.to_h.values_at("aria-label", "data-column", "data-min-size", "data-max-size")
+      end
+
+      def test_a_table_resizer_keeps_the_callers_class_id_and_data_beside_its_own
+        own = Poetry::Ui::Table::Style.css(:resizer).split
+        dressed = node(view.poetry_table_resizer(label: "Name", class: "w-3", id: "own", data: { kind: "x" }))
+
+        assert_equal (own - %w[w-2]) + %w[w-3], dressed["class"].split, "the caller's width takes the place of its own"
+        assert_equal %w[own x table-resizer separator], dressed.to_h.values_at("id", "data-kind", "data-slot", "role")
+        assert_includes dressed["data-action"], "poetry--core--table-resize#keydown"
+      end
+
       def test_a_menu_button_is_a_button_or_with_an_href_a_link
         button = node(view.poetry_sidebar_menu_button { "Inbox" })
         link = node(view.poetry_sidebar_menu_button(href: "/inbox", size: :lg, variant: :outline, class: "mine",

@@ -1,0 +1,22 @@
+<%# resizable: true on the table gives every column a handle at the end
+    edge of its header. Drag one, or Tab to it and press the arrow keys:
+    the column takes the width and the table scrolls sideways once it is
+    wider than its frame. Home and End go to a column's narrowest and
+    widest, and Enter or a double click puts its own width back. %>
+<% rows = [
+     { number: "INV-001", customer: "Acme Holdings", amount: "$250.00" },
+     { number: "INV-002", customer: "Globex Corporation", amount: "$1,150.00" },
+     { number: "INV-003", customer: "Initech", amount: "$420.00" }
+   ]
+   state = Poetry::Ui::DataTable::State.from_params(
+     { sort: "number", dir: "asc" }, sortable: %w[number customer]
+   ) %>
+<div class="w-full max-w-2xl">
+  <%= poetry_data_table(rows: rows, state: state, path: ->(params) { "?#{params.to_query}" },
+                        caption: "Recent invoices, in columns you can size.", filter: false,
+                        resizable: true) do |table| %>
+    <% table.with_column("Invoice", key: :number, sortable: true, min_size: 120, max_size: 480) { |row| row[:number] } %>
+    <% table.with_column("Customer", key: :customer, sortable: true) { |row| row[:customer] } %>
+    <% table.with_column("Amount", classes: "text-right", resizable: false) { |row| row[:amount] } %>
+  <% end %>
+</div>

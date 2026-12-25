@@ -51,6 +51,7 @@ import ComboboxController from "@poetry/controllers/combobox_controller"
 import TagGroupController from "@poetry/controllers/tag_group_controller"
 import TableSelectionController from "@poetry/controllers/table_selection_controller"
 import TableTreeController from "@poetry/controllers/table_tree_controller"
+import TableResizeController from "@poetry/controllers/table_resize_controller"
 import ActionBarController from "@poetry/controllers/action_bar_controller"
 import TabsController from "@poetry/controllers/tabs_controller"
 import DrawerController from "@poetry/controllers/drawer_controller"
@@ -111,6 +112,7 @@ export { default as ComboboxController } from "@poetry/controllers/combobox_cont
 export { default as TagGroupController } from "@poetry/controllers/tag_group_controller"
 export { default as TableSelectionController } from "@poetry/controllers/table_selection_controller"
 export { default as TableTreeController } from "@poetry/controllers/table_tree_controller"
+export { default as TableResizeController } from "@poetry/controllers/table_resize_controller"
 export { default as ActionBarController } from "@poetry/controllers/action_bar_controller"
 export { default as TabsController } from "@poetry/controllers/tabs_controller"
 export { default as DrawerController } from "@poetry/controllers/drawer_controller"
@@ -193,6 +195,7 @@ export const controllers = {
   "poetry--core--tag-group": TagGroupController,
   "poetry--core--table-selection": TableSelectionController,
   "poetry--core--table-tree": TableTreeController,
+  "poetry--core--table-resize": TableResizeController,
   "poetry--core--action-bar": ActionBarController,
   "poetry--core--tabs": TabsController,
   "poetry--core--drawer": DrawerController,

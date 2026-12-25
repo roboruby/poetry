@@ -85,6 +85,18 @@ module Poetry
           end
         end
 
+        # Columns a person sizes: resizable: true on the table gives every
+        # column a handle at the end edge of its header. The first column
+        # is held between 120 and 480 pixels, and the last stays out.
+        def resizable_columns
+          render_component(rows: ROWS, state: state(sort: "number", dir: "asc"), path: path,
+                           caption: "A list of recent invoices.", filter: false, resizable: true) do |table|
+            table.with_column("Invoice", key: :number, sortable: true, min_size: 120, max_size: 480, &:number)
+            table.with_column("Customer", key: :customer, sortable: true, &:customer)
+            table.with_column("Amount", classes: "text-right", resizable: false, &:amount)
+          end
+        end
+
         def filtered_and_paginated
           render_component(rows: ROWS.first(2), total: 3,
                            state: state(q: "inv", sort: "customer", dir: "desc", page: 2),

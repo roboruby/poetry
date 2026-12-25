@@ -22,6 +22,14 @@ module Poetry
       # not announced. To keep what a person opened, listen for
       # poetry:data-table:toggle and render expanded: from your store.
       #
+      # resizable: true lets a person size the columns: every column's
+      # header gets a handle at its end edge (resizable: on a column sizes
+      # that column alone, and resizable: false keeps one out). A drag of
+      # the handle, or the arrow keys on it, widens or narrows the column
+      # between min_size: and max_size: (pixels); the column takes the
+      # width and the table scrolls sideways. Widths live in the browser:
+      # poetry:table:resize carries them to a host that keeps them.
+      #
       # @example A sortable notes table
       #   <%= poetry_data_table(rows: @notes, state: state, total: @pages,
       #                         path: ->(p) { notes_path(**p) }, caption: "Notes") do |t| %>
@@ -35,6 +43,14 @@ module Poetry
       #                         expanded: ->(entry) { @open.include?(dom_id(entry)) }) do |t| %>
       #     <% t.with_column("Name") { |entry| entry.name } %>
       #     <% t.with_column("Kind") { |entry| entry.kind } %>
+      #   <% end %>
+      #
+      # @example Columns a person sizes, one held between two widths and one kept out
+      #   <%= poetry_data_table(rows: @notes, state: state, path: ->(p) { notes_path(**p) }, caption: "Notes",
+      #                         resizable: true) do |t| %>
+      #     <% t.with_column("Title", key: :title, min_size: 160, max_size: 480) { |note| note.title } %>
+      #     <% t.with_column("Author", key: :author) { |note| note.author } %>
+      #     <% t.with_column("Created", resizable: false) { |note| note.created_at.to_date } %>
       #   <% end %>
       class Component < Poetry::Core::Component
         # Projected into the registry, llms.txt, and the agent surface.
@@ -52,7 +68,11 @@ module Poetry
           "Opening and closing is the page's alone. To keep it, listen for poetry:data-table:toggle " \
           "({ id, value, expanded, values }) and render expanded: - a lambda from a row to true or false - " \
           "from what you stored; values names every open row. A row's value is the id selectable: gives it, " \
-          "else a record's dom_id, else its place among the rows (\"2-1\")."
+          "else a record's dom_id, else its place among the rows (\"2-1\").",
+          "Columns a person sizes take resizable: true on the table (every column) or on with_column (that " \
+          "column; false keeps one out), with min_size: and max_size: in pixels - never a drag handle of your " \
+          "own in a header. Widths are the page's alone: poetry:table:resize ({ column, width, widths }) " \
+          "carries them, and column is the column's key:, or its label when it has none."
         ].freeze
 
         # The cell block is a per-row RENDERER, not captured content: it
@@ -69,8 +89,11 @@ module Poetry
         renders_many :columns,
                      doc: "Columns are DECLARED here and rendered per row by the template. A sortable column's key " \
                           "must be in the state's whitelist - catching drift between the view's columns and the " \
-                          "controller's sortable: list at render, not as a silently unsortable header.",
-                     renders: lambda { |label, key: nil, sortable: false, classes: nil, &cell|
+                          "controller's sortable: list at render, not as a silently unsortable header. " \
+                          "resizable: sizes the column (true) or keeps it out of a table that is sized (false); " \
+                          "min_size: and max_size: hold a sized column between two widths, in pixels.",
+                     renders: lambda { |label, key: nil, sortable: false, classes: nil,
+                                        resizable: nil, min_size: nil, max_size: nil, &cell|
                        if sortable && !key
                          raise ArgumentError,
                                "DataTable column #{label.inspect}: sortable: true requires a key:"
@@ -82,8 +105,16 @@ module Poetry
                        end
                        raise ArgumentError, "DataTable column #{label.inspect} requires a cell block" unless cell
 
+                       # The column's own word wins over the table's.
+                       sized = resizable.nil? ? self.resizable : resizable
+                       if (min_size || max_size) && !sized
+                         raise ArgumentError,
+                               "DataTable column #{label.inspect}: min_size: and max_size: bound a column a person " \
+                               "sizes - add resizable: true to the column or to the table"
+                       end
+
                        column_defs << Column.new(label: label, key: key&.to_s, sortable: sortable, classes: classes,
-                                                 cell: cell)
+                                                 cell: cell, resizable: sized, min_size: min_size, max_size: max_size)
                        nil
                      }
 
@@ -166,6 +197,13 @@ module Poetry
                doc: "With children:, a lambda mapping each row to whether it renders open; without it every parent " \
                     "renders closed. A press changes the page alone - listen for poetry:data-table:toggle and " \
                     "render this from your store to keep what was open. ArgumentError without children:."
+        option :resizable, :boolean, default: false,
+                                     doc: "Columns a person sizes: every column's header gets a handle at its end " \
+                                          "edge, which a drag or the arrow keys move (resizable: on with_column " \
+                                          "sizes one column, or keeps one out with false). The column takes the " \
+                                          "width and the table scrolls sideways; once a column is sized the columns " \
+                                          "are fixed and a cell cuts text that no longer fits. Widths are not " \
+                                          "stored: poetry:table:resize carries them."
 
         part "data-table", "Root surface - toolbar, table, and pagination footer stack here"
         part "data-table-toolbar", "The row above the table holding the filter form - " \
@@ -199,6 +237,9 @@ module Poetry
         # data-expand-label and data-collapse-label the two words) or
         # data-slot="data-table-toggle-spacer" on a leaf, then
         # data-slot="data-table-tree-label" around the cell's content.
+        #
+        # A sized column's handle (resizable:) is the Table's own part,
+        # data-slot="table-resizer", declared there.
 
         # The structural collaborators handed in at construction.
         # @api private
@@ -328,6 +369,21 @@ module Poetry
           element_attributes(:tree_label, { "id" => "#{row_id(entry)}-label" })
         end
 
+        # Whether any column is sized: the table inside then runs the handles.
+        # @api private
+        def resizes?
+          column_defs.any?(&:resizable)
+        end
+
+        # A sized column's handle, as the Table writes one: named after the
+        # column's label, with the column's bounds, and called in the resize
+        # event by the column's key:, or by its label when it has none.
+        # @api private
+        def resizer_attributes(column)
+          Table::Component.resizer_attributes(label: column.label, column: column.key || column.label,
+                                              min_size: column.min_size, max_size: column.max_size)
+        end
+
         # Builds a URL for the given state params via the path: lambda.
         # @api private
         def path_for(params)
@@ -391,10 +447,11 @@ module Poetry
           total.present? && total > 1
         end
 
-        # A declared column: header label, the whitelisted sort key, and the
-        # cell block (called per row, returns the cell content).
+        # A declared column: header label, the whitelisted sort key, the
+        # cell block (called per row, returns the cell content), whether a
+        # person sizes it, and between which two widths.
         # @api private
-        Column = Data.define(:label, :key, :sortable, :classes, :cell)
+        Column = Data.define(:label, :key, :sortable, :classes, :cell, :resizable, :min_size, :max_size)
 
         # One body row of a table whose rows do not open, as the template
         # renders it: the row handed in.
@@ -512,7 +569,7 @@ module Poetry
         private :selected_count_label, :path_for, :head_attributes, :cell_attributes, :sort_link_options, :sort_icon
         private :filter_id, :filter_form_action, :pagination?
         private :tree?, :body_rows, :tree_column?, :tree_cell_attributes, :toggle_attributes, :toggle_spacer_attributes
-        private :tree_label_attributes
+        private :tree_label_attributes, :resizes?, :resizer_attributes
       end
     end
   end

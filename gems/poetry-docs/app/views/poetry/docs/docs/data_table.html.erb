@@ -69,6 +69,16 @@
       #{o} table.with_column("Kind") { |folder| folder.kind } #{e}
     #{o} end #{e}
   CODE
+  resizable_source = <<~CODE
+    #{o}= poetry_data_table(rows: @notes, state: @state, total: @total,
+                          caption: "Your notes, most recent first.",
+                          resizable: true,
+                          path: ->(p) { notes_path(**p) }) do |table| #{e}
+      #{o} table.with_column("Title", key: :title, sortable: true, min_size: 160, max_size: 480) { |note| note.title } #{e}
+      #{o} table.with_column("Author", key: :author) { |note| note.author } #{e}
+      #{o} table.with_column("Created", resizable: false) { |note| l(note.created_at.to_date) } #{e}
+    #{o} end #{e}
+  CODE
   frame_source = <<~CODE
     #{o}= poetry_data_table(rows: @notes, state: @state, total: @total,
                           caption: "Your notes, most recent first.",
@@ -260,6 +270,63 @@
           stop, use the <%= link_to "Tree", component_path("tree") %>.
         </li>
       </ul>
+    <% end %>
+  </section>
+
+  <section class="flex flex-col gap-4">
+    <%= poetry_typeset(preset: "docs", class: "max-w-3xl") do %>
+      <h2 id="resizable-columns">Columns a person sizes</h2>
+      <p>
+        <code>resizable: true</code> on the table gives every column a
+        handle at the end edge of its header; on a column it sizes that
+        column alone, and <code>resizable: false</code> keeps one column
+        out of a table that is sized. A person drags the handle, or tabs
+        to it and presses the arrow keys, and the column widens or
+        narrows. The column takes the width: the next column keeps its
+        own, and the table scrolls sideways in its frame once it is wider
+        than the frame. <code>min_size:</code> and <code>max_size:</code>
+        hold a column between two widths, in pixels (48 and 800 without
+        them).
+      </p>
+    <% end %>
+    <%= poetry_code_block(code: resizable_source, language: "erb", label: "Columns a person sizes") %>
+    <%= poetry_typeset(preset: "docs", class: "max-w-3xl") do %>
+      <ul>
+        <li>
+          The handle is a separator a keyboard reaches: Left and Right
+          move the edge 10 pixels (they swap where text runs right to
+          left), Home and End go to the column's narrowest and widest,
+          and Enter or a double click puts back the width the page gave
+          the column. A pointer that cannot drag, a switch or a
+          voice-driven click, has no way to size a column but the keys.
+        </li>
+        <li>
+          Until a handle is used the table is laid out as it always was,
+          by its content and the classes you give a column
+          (<code>classes: "w-60"</code> is still how a column gets a
+          starting width). The first press or key writes every column's
+          width down, and from then on the columns are fixed: a cell cuts
+          text that no longer fits and marks the cut, so a narrowed column
+          hides the end of its values.
+        </li>
+        <li>
+          Widths live in the browser. A morphing refresh keeps them; a
+          full page load renders the table as the server describes it.
+          Each change sends <code>poetry:table:resize</code> from the
+          header cell, with <code>column</code> (the column's
+          <code>key:</code>, or its label when it has none),
+          <code>width</code> in pixels and <code>widths</code>, the width
+          of every column that has a handle, for an app that wants to
+          keep them.
+        </li>
+      </ul>
+      <p>
+        A table you compose yourself takes the same handles:
+        <code>poetry_table(resizable: true)</code> with
+        <code>poetry_table_resizer(label: "Name")</code> inside each head
+        of the first header row, as the
+        <%= link_to "Table's page", component_path("table") %> shows.
+      </p>
     <% end %>
   </section>
 

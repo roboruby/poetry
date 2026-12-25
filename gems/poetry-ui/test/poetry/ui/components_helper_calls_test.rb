@@ -79,6 +79,7 @@ module Poetry
         poetry_sources: 'poetry_sources { |sources| sources.with_source("Guide", href: "https://example.com") }',
         poetry_sparkline: 'poetry_sparkline(values: [1, 2, 3], label: "Trend")',
         poetry_stat: 'poetry_stat(label: "Revenue") { "$1" }',
+        poetry_table_resizer: 'poetry_table_resizer(label: "Name")',
         poetry_tabs: 'poetry_tabs(label: "Settings") { |tabs| tabs.with_tab("Account", value: "account") { "x" } }',
         poetry_tag_group: 'poetry_tag_group(label: "Recipients")',
         poetry_time_field: 'poetry_time_field(name: "at")',

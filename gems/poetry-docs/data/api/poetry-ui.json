@@ -8627,7 +8627,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1855
+          "line": 1872
         },
         {
           "name": "poetry_alert",
@@ -8661,7 +8661,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1168
+          "line": 1185
         },
         {
           "name": "poetry_aspect_ratio",
@@ -8678,7 +8678,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 396
+          "line": 413
         },
         {
           "name": "poetry_attachment",
@@ -8695,7 +8695,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1630
+          "line": 1647
         },
         {
           "name": "poetry_attachment_for",
@@ -8716,7 +8716,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1659
+          "line": 1676
         },
         {
           "name": "poetry_attachment_group",
@@ -8733,7 +8733,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1641
+          "line": 1658
         },
         {
           "name": "poetry_attachments_for",
@@ -8750,7 +8750,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1688
+          "line": 1705
         },
         {
           "name": "poetry_autocomplete",
@@ -8767,7 +8767,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 437
+          "line": 454
         },
         {
           "name": "poetry_avatar",
@@ -8784,7 +8784,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 446
+          "line": 463
         },
         {
           "name": "poetry_badge",
@@ -8818,7 +8818,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 459
+          "line": 476
         },
         {
           "name": "poetry_bubble",
@@ -8835,7 +8835,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1546
+          "line": 1563
         },
         {
           "name": "poetry_bubble_group",
@@ -8852,7 +8852,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1559
+          "line": 1576
         },
         {
           "name": "poetry_button",
@@ -8886,7 +8886,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 882
+          "line": 899
         },
         {
           "name": "poetry_button_group_separator",
@@ -8903,7 +8903,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 902
+          "line": 919
         },
         {
           "name": "poetry_button_group_text",
@@ -8920,7 +8920,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 891
+          "line": 908
         },
         {
           "name": "poetry_calendar",
@@ -8937,7 +8937,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 517
+          "line": 534
         },
         {
           "name": "poetry_card",
@@ -8971,7 +8971,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 801
+          "line": 818
         },
         {
           "name": "poetry_checkbox",
@@ -8988,7 +8988,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1374
+          "line": 1391
         },
         {
           "name": "poetry_checkbox_group",
@@ -9009,7 +9009,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1400
+          "line": 1417
         },
         {
           "name": "poetry_checkbox_group_all",
@@ -9026,7 +9026,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1415
+          "line": 1432
         },
         {
           "name": "poetry_checkbox_group_item",
@@ -9043,7 +9043,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1425
+          "line": 1442
         },
         {
           "name": "poetry_citation",
@@ -9077,7 +9077,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1439
+          "line": 1456
         },
         {
           "name": "poetry_code_block",
@@ -9098,7 +9098,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1457
+          "line": 1474
         },
         {
           "name": "poetry_collapsible",
@@ -9115,7 +9115,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1842
+          "line": 1859
         },
         {
           "name": "poetry_color_scheme_script",
@@ -9132,7 +9132,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 2059
+          "line": 2076
         },
         {
           "name": "poetry_combobox",
@@ -9149,7 +9149,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1967
+          "line": 1984
         },
         {
           "name": "poetry_command",
@@ -9166,7 +9166,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1993
+          "line": 2010
         },
         {
           "name": "poetry_command_dialog",
@@ -9183,7 +9183,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 2006
+          "line": 2023
         },
         {
           "name": "poetry_composer",
@@ -9200,7 +9200,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1747
+          "line": 1764
         },
         {
           "name": "poetry_composer_action",
@@ -9221,7 +9221,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1764
+          "line": 1781
         },
         {
           "name": "poetry_composer_menu_options",
@@ -9242,7 +9242,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1801
+          "line": 1818
         },
         {
           "name": "poetry_composer_prompt",
@@ -9259,7 +9259,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1780
+          "line": 1797
         },
         {
           "name": "poetry_context_menu",
@@ -9276,7 +9276,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1980
+          "line": 1997
         },
         {
           "name": "poetry_data_table",
@@ -9293,7 +9293,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 424
+          "line": 441
         },
         {
           "name": "poetry_date_field",
@@ -9310,7 +9310,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1233
+          "line": 1250
         },
         {
           "name": "poetry_date_picker",
@@ -9327,7 +9327,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 529
+          "line": 546
         },
         {
           "name": "poetry_date_time_field",
@@ -9344,7 +9344,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1257
+          "line": 1274
         },
         {
           "name": "poetry_deferred",
@@ -9361,7 +9361,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 291
+          "line": 308
         },
         {
           "name": "poetry_dialog",
@@ -9378,7 +9378,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1140
+          "line": 1157
         },
         {
           "name": "poetry_drawer",
@@ -9395,7 +9395,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 844
+          "line": 861
         },
         {
           "name": "poetry_dropdown_menu",
@@ -9412,7 +9412,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1929
+          "line": 1946
         },
         {
           "name": "poetry_empty",
@@ -9429,7 +9429,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 409
+          "line": 426
         },
         {
           "name": "poetry_field",
@@ -9446,7 +9446,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1326
+          "line": 1343
         },
         {
           "name": "poetry_field_group",
@@ -9463,7 +9463,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1354
+          "line": 1371
         },
         {
           "name": "poetry_field_separator",
@@ -9480,7 +9480,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1364
+          "line": 1381
         },
         {
           "name": "poetry_fieldset",
@@ -9497,7 +9497,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1338
+          "line": 1355
         },
         {
           "name": "poetry_file_input",
@@ -9531,7 +9531,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1916
+          "line": 1933
         },
         {
           "name": "poetry_icon",
@@ -9565,7 +9565,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 2038
+          "line": 2055
         },
         {
           "name": "poetry_inbox_link",
@@ -9599,7 +9599,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1178
+          "line": 1195
         },
         {
           "name": "poetry_input_group",
@@ -9616,7 +9616,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 956
+          "line": 973
         },
         {
           "name": "poetry_input_group_addon",
@@ -9633,7 +9633,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 969
+          "line": 986
         },
         {
           "name": "poetry_input_group_button",
@@ -9650,7 +9650,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1023
+          "line": 1040
         },
         {
           "name": "poetry_input_group_input",
@@ -9667,7 +9667,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 998
+          "line": 1015
         },
         {
           "name": "poetry_input_group_text",
@@ -9684,7 +9684,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 986
+          "line": 1003
         },
         {
           "name": "poetry_input_group_textarea",
@@ -9701,7 +9701,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1009
+          "line": 1026
         },
         {
           "name": "poetry_input_otp",
@@ -9718,7 +9718,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1200
+          "line": 1217
         },
         {
           "name": "poetry_item",
@@ -9735,7 +9735,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 482
+          "line": 499
         },
         {
           "name": "poetry_item_separator",
@@ -9752,7 +9752,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 506
+          "line": 523
         },
         {
           "name": "poetry_kbd",
@@ -9769,7 +9769,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 372
+          "line": 389
         },
         {
           "name": "poetry_kbd_group",
@@ -9786,7 +9786,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 384
+          "line": 401
         },
         {
           "name": "poetry_label",
@@ -9803,7 +9803,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1209
+          "line": 1226
         },
         {
           "name": "poetry_link",
@@ -9858,7 +9858,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1618
+          "line": 1635
         },
         {
           "name": "poetry_menubar",
@@ -9875,7 +9875,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 2022
+          "line": 2039
         },
         {
           "name": "poetry_message",
@@ -9892,7 +9892,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1597
+          "line": 1614
         },
         {
           "name": "poetry_message_group",
@@ -9909,7 +9909,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1609
+          "line": 1626
         },
         {
           "name": "poetry_message_scroller",
@@ -9926,7 +9926,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1699
+          "line": 1716
         },
         {
           "name": "poetry_message_scroller_item",
@@ -9947,7 +9947,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1721
+          "line": 1738
         },
         {
           "name": "poetry_metadata_list",
@@ -9981,7 +9981,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1267
+          "line": 1284
         },
         {
           "name": "poetry_native_select",
@@ -9998,7 +9998,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 917
+          "line": 934
         },
         {
           "name": "poetry_native_select_optgroup",
@@ -10015,7 +10015,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 939
+          "line": 956
         },
         {
           "name": "poetry_native_select_option",
@@ -10032,7 +10032,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 926
+          "line": 943
         },
         {
           "name": "poetry_navigation_menu",
@@ -10049,7 +10049,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 777
+          "line": 794
         },
         {
           "name": "poetry_navigation_menu_link",
@@ -10066,7 +10066,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 786
+          "line": 803
         },
         {
           "name": "poetry_number_field",
@@ -10083,7 +10083,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1222
+          "line": 1239
         },
         {
           "name": "poetry_optimistic_form",
@@ -10100,7 +10100,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 313
+          "line": 330
         },
         {
           "name": "poetry_pagination",
@@ -10117,7 +10117,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 252
+          "line": 269
         },
         {
           "name": "poetry_popover",
@@ -10134,7 +10134,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1868
+          "line": 1885
         },
         {
           "name": "poetry_progress",
@@ -10155,7 +10155,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 470
+          "line": 487
         },
         {
           "name": "poetry_questionnaire",
@@ -10172,7 +10172,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1509
+          "line": 1526
         },
         {
           "name": "poetry_radio_group",
@@ -10189,7 +10189,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1526
+          "line": 1543
         },
         {
           "name": "poetry_reorderable_list",
@@ -10206,7 +10206,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 829
+          "line": 846
         },
         {
           "name": "poetry_resizable",
@@ -10223,7 +10223,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 814
+          "line": 831
         },
         {
           "name": "poetry_scroll_area",
@@ -10240,7 +10240,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 855
+          "line": 872
         },
         {
           "name": "poetry_search_field",
@@ -10257,7 +10257,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1277
+          "line": 1294
         },
         {
           "name": "poetry_select",
@@ -10278,7 +10278,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1952
+          "line": 1969
         },
         {
           "name": "poetry_sensitive_input",
@@ -10295,7 +10295,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1483
+          "line": 1500
         },
         {
           "name": "poetry_separator",
@@ -10312,7 +10312,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 271
+          "line": 288
         },
         {
           "name": "poetry_sheet",
@@ -10329,7 +10329,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1153
+          "line": 1170
         },
         {
           "name": "poetry_sidebar",
@@ -10346,7 +10346,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 547
+          "line": 564
         },
         {
           "name": "poetry_sidebar_group_action",
@@ -10363,7 +10363,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 676
+          "line": 693
         },
         {
           "name": "poetry_sidebar_group_label",
@@ -10380,7 +10380,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 628
+          "line": 645
         },
         {
           "name": "poetry_sidebar_input",
@@ -10397,7 +10397,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 689
+          "line": 706
         },
         {
           "name": "poetry_sidebar_menu_action",
@@ -10414,7 +10414,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 725
+          "line": 742
         },
         {
           "name": "poetry_sidebar_menu_badge",
@@ -10431,7 +10431,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 740
+          "line": 757
         },
         {
           "name": "poetry_sidebar_menu_button",
@@ -10448,7 +10448,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 651
+          "line": 668
         },
         {
           "name": "poetry_sidebar_menu_skeleton",
@@ -10465,7 +10465,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 701
+          "line": 718
         },
         {
           "name": "poetry_sidebar_menu_sub_button",
@@ -10482,7 +10482,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 753
+          "line": 770
         },
         {
           "name": "poetry_sidebar_rail",
@@ -10499,7 +10499,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 595
+          "line": 612
         },
         {
           "name": "poetry_sidebar_separator",
@@ -10516,7 +10516,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 639
+          "line": 656
         },
         {
           "name": "poetry_sidebar_trigger",
@@ -10533,7 +10533,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 575
+          "line": 592
         },
         {
           "name": "poetry_skeleton",
@@ -10550,7 +10550,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 262
+          "line": 279
         },
         {
           "name": "poetry_slider",
@@ -10567,7 +10567,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1537
+          "line": 1554
         },
         {
           "name": "poetry_sources",
@@ -10618,7 +10618,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 280
+          "line": 297
         },
         {
           "name": "poetry_stat",
@@ -10652,7 +10652,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1494
+          "line": 1511
         },
         {
           "name": "poetry_table",
@@ -10672,6 +10672,23 @@
           "line": 218
         },
         {
+          "name": "poetry_table_resizer",
+          "scope": "instance",
+          "group": null,
+          "signature": "poetry_table_resizer(label:, column: nil, min_size: nil, max_size: nil, **attrs)",
+          "docstring": "A column's handle, for a table rendered with resizable: true: put\nit inside a head of the first header row, after the head's text. It\nis a focusable separator at the head's end edge, named \"Resize\" and\nlabel:. A drag or the arrow keys size the column, Home and End go\nto min_size: and max_size: (pixels; 48 and 800 without them), and\nEnter or a double click puts the column's own width back. column:\nis the name poetry:table:resize calls the column by.",
+          "params": [],
+          "return": null,
+          "examples": [
+            {
+              "title": "",
+              "text": "poetry_table_head { safe_join([\"Name\", poetry_table_resizer(label: \"Name\", column: :name, min_size: 120)]) }"
+            }
+          ],
+          "file": "app/helpers/poetry/ui/components_helper.rb",
+          "line": 255
+        },
+        {
           "name": "poetry_tabs",
           "scope": "instance",
           "group": null,
@@ -10686,7 +10703,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 868
+          "line": 885
         },
         {
           "name": "poetry_tag_group",
@@ -10707,7 +10724,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1298
+          "line": 1315
         },
         {
           "name": "poetry_textarea",
@@ -10724,7 +10741,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1190
+          "line": 1207
         },
         {
           "name": "poetry_time_field",
@@ -10741,7 +10758,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1245
+          "line": 1262
         },
         {
           "name": "poetry_timeline",
@@ -10775,7 +10792,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1813
+          "line": 1830
         },
         {
           "name": "poetry_toast_trigger",
@@ -10792,7 +10809,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 565
+          "line": 582
         },
         {
           "name": "poetry_toaster",
@@ -10809,7 +10826,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1829
+          "line": 1846
         },
         {
           "name": "poetry_toggle",
@@ -10826,7 +10843,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1571
+          "line": 1588
         },
         {
           "name": "poetry_toggle_group",
@@ -10843,7 +10860,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1584
+          "line": 1601
         },
         {
           "name": "poetry_toolbar",
@@ -10877,7 +10894,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1882
+          "line": 1899
         },
         {
           "name": "poetry_tooltip_provider",
@@ -10894,7 +10911,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1897
+          "line": 1914
         },
         {
           "name": "poetry_trace",
@@ -10911,7 +10928,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1470
+          "line": 1487
         },
         {
           "name": "poetry_tree",
@@ -10928,7 +10945,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1313
+          "line": 1330
         },
         {
           "name": "poetry_typeset",
@@ -10962,7 +10979,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 353
+          "line": 370
         }
       ],
       "constants": [
@@ -11878,7 +11895,7 @@
       "path": "Poetry::Ui::DataTable::Component",
       "type": "class",
       "superclass": "Poetry::Core::Component",
-      "docstring": "A data table: the composed Table with sortable column headers, a\nfilter box, and Pagination, where sort/filter/page live in the\nURL as query params - shareable and back-button-correct. Data\nstays with the host: the controller builds a sanitized State from\nparams, runs its own scope, and hands the page of rows in.\nRow-level mutation (inline edit, row actions) belongs to reactive\ncomponents rendered inside cells, never to this component.\n\nchildren: makes it a table whose rows open. Every row is rendered,\nchildren too, as a sibling of the others: a row says its depth, and\na row under a closed parent is hidden. A parent's first cell holds\na chevron button that shows or hides the rows under it in the\nbrowser, indented by depth; nothing posts. It stays a table: the\nbutton says expanded or collapsed and names its row, and depth is\nnot announced. To keep what a person opened, listen for\npoetry:data-table:toggle and render expanded: from your store.\n\n**Anatomy** (`data-slot` parts):\n\n- `data-table` - Root surface - toolbar, table, and pagination footer stack here\n- `data-table-toolbar` - The row above the table holding the filter form - renders unless filter: false\n- `data-table-filter` - The GET filter form (role=search) - hidden fields carry the current sort; a new filter resets the page\n- `table-container` - The composed Table's scroll container - Table renders it, this surface owns where it sits\n- `data-table-footer` - The Pagination row - renders when total: is more than one page",
+      "docstring": "A data table: the composed Table with sortable column headers, a\nfilter box, and Pagination, where sort/filter/page live in the\nURL as query params - shareable and back-button-correct. Data\nstays with the host: the controller builds a sanitized State from\nparams, runs its own scope, and hands the page of rows in.\nRow-level mutation (inline edit, row actions) belongs to reactive\ncomponents rendered inside cells, never to this component.\n\nchildren: makes it a table whose rows open. Every row is rendered,\nchildren too, as a sibling of the others: a row says its depth, and\na row under a closed parent is hidden. A parent's first cell holds\na chevron button that shows or hides the rows under it in the\nbrowser, indented by depth; nothing posts. It stays a table: the\nbutton says expanded or collapsed and names its row, and depth is\nnot announced. To keep what a person opened, listen for\npoetry:data-table:toggle and render expanded: from your store.\n\nresizable: true lets a person size the columns: every column's\nheader gets a handle at its end edge (resizable: on a column sizes\nthat column alone, and resizable: false keeps one out). A drag of\nthe handle, or the arrow keys on it, widens or narrows the column\nbetween min_size: and max_size: (pixels); the column takes the\nwidth and the table scrolls sideways. Widths live in the browser:\npoetry:table:resize carries them to a host that keeps them.\n\n**Anatomy** (`data-slot` parts):\n\n- `data-table` - Root surface - toolbar, table, and pagination footer stack here\n- `data-table-toolbar` - The row above the table holding the filter form - renders unless filter: false\n- `data-table-filter` - The GET filter form (role=search) - hidden fields carry the current sort; a new filter resets the page\n- `table-container` - The composed Table's scroll container - Table renders it, this surface owns where it sits\n- `data-table-footer` - The Pagination row - renders when total: is more than one page",
       "examples": [
         {
           "title": "A sortable notes table",
@@ -11887,6 +11904,10 @@
         {
           "title": "Folders that open, with the open ones kept by the host",
           "text": "<%= poetry_data_table(rows: @folders, state: state, path: ->(p) { files_path(**p) }, caption: \"Files\",\n                      children: ->(entry) { entry.children },\n                      expanded: ->(entry) { @open.include?(dom_id(entry)) }) do |t| %>\n  <% t.with_column(\"Name\") { |entry| entry.name } %>\n  <% t.with_column(\"Kind\") { |entry| entry.kind } %>\n<% end %>"
+        },
+        {
+          "title": "Columns a person sizes, one held between two widths and one kept out",
+          "text": "<%= poetry_data_table(rows: @notes, state: state, path: ->(p) { notes_path(**p) }, caption: \"Notes\",\n                      resizable: true) do |t| %>\n  <% t.with_column(\"Title\", key: :title, min_size: 160, max_size: 480) { |note| note.title } %>\n  <% t.with_column(\"Author\", key: :author) { |note| note.author } %>\n  <% t.with_column(\"Created\", resizable: false) { |note| note.created_at.to_date } %>\n<% end %>"
         }
       ],
       "file": "app/components/poetry/ui/data_table/component.rb",
@@ -11906,7 +11927,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/data_table/component.rb",
-          "line": 128
+          "line": 159
         },
         {
           "name": "children",
@@ -11923,14 +11944,14 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/data_table/component.rb",
-          "line": 160
+          "line": 191
         },
         {
           "name": "columns",
           "scope": "instance",
           "group": "Slots",
           "signature": "",
-          "docstring": "Columns are DECLARED here and rendered per row by the template. A sortable column's key must be in the state's whitelist - catching drift between the view's columns and the controller's sortable: list at render, not as a silently unsortable header.\n\nSlot collection: the rendered `columns` set.",
+          "docstring": "Columns are DECLARED here and rendered per row by the template. A sortable column's key must be in the state's whitelist - catching drift between the view's columns and the controller's sortable: list at render, not as a silently unsortable header. resizable: sizes the column (true) or keeps it out of a table that is sized (false); min_size: and max_size: hold a sized column between two widths, in pixels.\n\nSlot collection: the rendered `columns` set.",
           "params": [],
           "return": {
             "types": [
@@ -11940,7 +11961,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/data_table/component.rb",
-          "line": 69
+          "line": 89
         },
         {
           "name": "container_class",
@@ -11957,7 +11978,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/data_table/component.rb",
-          "line": 143
+          "line": 174
         },
         {
           "name": "empty_text",
@@ -11974,7 +11995,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/data_table/component.rb",
-          "line": 129
+          "line": 160
         },
         {
           "name": "expanded",
@@ -11991,7 +12012,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/data_table/component.rb",
-          "line": 165
+          "line": 196
         },
         {
           "name": "filter",
@@ -12008,7 +12029,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/data_table/component.rb",
-          "line": 130
+          "line": 161
         },
         {
           "name": "filter_label",
@@ -12025,7 +12046,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/data_table/component.rb",
-          "line": 131
+          "line": 162
         },
         {
           "name": "filter_name",
@@ -12042,7 +12063,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/data_table/component.rb",
-          "line": 133
+          "line": 164
         },
         {
           "name": "filter_placeholder",
@@ -12059,7 +12080,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/data_table/component.rb",
-          "line": 132
+          "line": 163
         },
         {
           "name": "frame",
@@ -12076,7 +12097,24 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/data_table/component.rb",
-          "line": 134
+          "line": 165
+        },
+        {
+          "name": "resizable",
+          "scope": "instance",
+          "group": "Options",
+          "signature": "",
+          "docstring": "Columns a person sizes: every column's header gets a handle at its end edge, which a drag or the arrow keys move (resizable: on with_column sizes one column, or keeps one out with false). The column takes the width and the table scrolls sideways; once a column is sized the columns are fixed and a cell cuts text that no longer fits. Widths are not stored: poetry:table:resize carries them.\n\nConstructor option `resizable:`.",
+          "params": [],
+          "return": {
+            "types": [
+              "Boolean"
+            ],
+            "text": "defaults to `false`"
+          },
+          "examples": [],
+          "file": "app/components/poetry/ui/data_table/component.rb",
+          "line": 200
         },
         {
           "name": "scroll_label",
@@ -12093,7 +12131,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/data_table/component.rb",
-          "line": 146
+          "line": 177
         },
         {
           "name": "select_on_row_click",
@@ -12110,7 +12148,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/data_table/component.rb",
-          "line": 154
+          "line": 185
         },
         {
           "name": "selectable",
@@ -12127,7 +12165,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/data_table/component.rb",
-          "line": 147
+          "line": 178
         },
         {
           "name": "selection_name",
@@ -12144,7 +12182,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/data_table/component.rb",
-          "line": 152
+          "line": 183
         },
         {
           "name": "sticky_header",
@@ -12161,14 +12199,14 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/data_table/component.rb",
-          "line": 137
+          "line": 168
         },
         {
           "name": "with_column",
           "scope": "instance",
           "group": "Slots",
           "signature": "",
-          "docstring": "Columns are DECLARED here and rendered per row by the template. A sortable column's key must be in the state's whitelist - catching drift between the view's columns and the controller's sortable: list at render, not as a silently unsortable header.\n\nSlot writer for the `columns` slot (repeatable).",
+          "docstring": "Columns are DECLARED here and rendered per row by the template. A sortable column's key must be in the state's whitelist - catching drift between the view's columns and the controller's sortable: list at render, not as a silently unsortable header. resizable: sizes the column (true) or keeps it out of a table that is sized (false); min_size: and max_size: hold a sized column between two widths, in pixels.\n\nSlot writer for the `columns` slot (repeatable).",
           "params": [],
           "return": {
             "types": [
@@ -12178,7 +12216,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/data_table/component.rb",
-          "line": 69
+          "line": 89
         }
       ],
       "constants": [
@@ -25145,11 +25183,15 @@
       "path": "Poetry::Ui::Table::Component",
       "type": "class",
       "superclass": "Poetry::Core::Component",
-      "docstring": "A semantic <table> wrapped in a horizontally scrolling container.\nCompose the sections with the part helpers (poetry_table_header /\n_body / _row / _head / _cell / _footer / _caption), which render\nreal thead/tbody/tr/th/td elements carrying the family's styling.\nStatic and JS-free by itself - DataTable adds sorting, filtering,\nand selection on top.\n\nsticky_header: true pins the <thead> while the container scrolls.\nIt only takes effect once container_class: caps the height (e.g.\n\"max-h-96\"), and it requires scroll_label: - the container becomes\na focusable scroll region, which needs an accessible name.\n\n**Anatomy** (`data-slot` parts):\n\n- `table` - The semantic <table> element itself - the root the part helpers compose into\n- `table-caption` - The <caption> (poetry_table_caption) - the table's accessible purpose\n- `table-header` - The <thead> (poetry_table_header) holding the column-header row\n- `table-body` - The <tbody> (poetry_table_body) holding the data rows\n- `table-footer` - The <tfoot> (poetry_table_footer) - totals/summary rows\n- `table-row` - A <tr> (poetry_table_row) in any section\n- `table-head` - A column header <th> (poetry_table_head)\n- `table-cell` - A data <td> (poetry_table_cell)",
+      "docstring": "A semantic <table> wrapped in a horizontally scrolling container.\nCompose the sections with the part helpers (poetry_table_header /\n_body / _row / _head / _cell / _footer / _caption), which render\nreal thead/tbody/tr/th/td elements carrying the family's styling.\nStatic and JS-free by itself - DataTable adds sorting, filtering,\nand selection on top.\n\nsticky_header: true pins the <thead> while the container scrolls.\nIt only takes effect once container_class: caps the height (e.g.\n\"max-h-96\"), and it requires scroll_label: - the container becomes\na focusable scroll region, which needs an accessible name.\n\nresizable: true lets a person size the columns. A header cell that\nholds poetry_table_resizer gets a handle at its end edge: dragging\nit, or the arrow keys on it, widens or narrows that column, and the\ntable grows or shrinks with it and scrolls sideways in its\ncontainer; the next column keeps its width. Home and End go to the\ncolumn's narrowest and widest (min_size: and max_size:, in pixels),\nand Enter or a double click puts back the width the page gave it.\nWidths live in the browser: each change sends poetry:table:resize\nwith the widths, for a host that keeps them. Once a column is sized\nthe table is laid out with fixed columns, and a cell cuts text\nthat no longer fits.\n\n**Anatomy** (`data-slot` parts):\n\n- `table` - The semantic <table> element itself - the root the part helpers compose into\n- `table-caption` - The <caption> (poetry_table_caption) - the table's accessible purpose\n- `table-header` - The <thead> (poetry_table_header) holding the column-header row\n- `table-body` - The <tbody> (poetry_table_body) holding the data rows\n- `table-footer` - The <tfoot> (poetry_table_footer) - totals/summary rows\n- `table-row` - A <tr> (poetry_table_row) in any section\n- `table-head` - A column header <th> (poetry_table_head)\n- `table-cell` - A data <td> (poetry_table_cell)\n- `table-resizer` - A column's handle (poetry_table_resizer, in a table with resizable: true): a focusable role=separator at the end edge of its header cell, named \"Resize\" and its column. aria-valuenow is the column's width in pixels and aria-valuetext the same in words, both written by the controller (the server renders the floor until it has read the column); aria-valuemin and aria-valuemax are the bounds",
       "examples": [
         {
           "title": "",
           "text": "render Poetry::Ui::Table::Component.new do\n  safe_join([\n    poetry_table_header { poetry_table_row { poetry_table_head { \"Invoice\" } } },\n    poetry_table_body { poetry_table_row { poetry_table_cell { \"INV001\" } } }\n  ])\nend"
+        },
+        {
+          "title": "Columns a person sizes",
+          "text": "<%= poetry_table(resizable: true) do %>\n  <%= poetry_table_header do %>\n    <%= poetry_table_row do %>\n      <%= poetry_table_head { safe_join([\"Invoice\", poetry_table_resizer(label: \"Invoice\")]) } %>\n      <%= poetry_table_head { safe_join([\"Total\", poetry_table_resizer(label: \"Total\", min_size: 96)]) } %>\n    <% end %>\n  <% end %>\n<% end %>"
         }
       ],
       "file": "app/components/poetry/ui/table/component.rb",
@@ -25169,7 +25211,24 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/table/component.rb",
-          "line": 42
+          "line": 76
+        },
+        {
+          "name": "resizable",
+          "scope": "instance",
+          "group": "Options",
+          "signature": "",
+          "docstring": "Lets a person size the columns whose heads hold poetry_table_resizer: a drag of the handle or the arrow keys on it. The column takes the width and the table scrolls sideways; once a column is sized the columns are fixed and a cell cuts text that no longer fits. Widths are not stored: poetry:table:resize carries them.\n\nConstructor option `resizable:`.",
+          "params": [],
+          "return": {
+            "types": [
+              "Boolean"
+            ],
+            "text": "defaults to `false`"
+          },
+          "examples": [],
+          "file": "app/components/poetry/ui/table/component.rb",
+          "line": 82
         },
         {
           "name": "scroll_label",
@@ -25186,7 +25245,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/table/component.rb",
-          "line": 44
+          "line": 78
         },
         {
           "name": "sticky_header",
@@ -25203,7 +25262,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/table/component.rb",
-          "line": 39
+          "line": 73
         }
       ],
       "constants": [
@@ -25211,6 +25270,16 @@
           "name": "AGENT_RULES",
           "value": "[\n  \"Compose the table with the part helpers (poetry_table_header/_body/_row/_head/_cell) - \" \\\n  \"they carry the data-slot + classes onto real thead/tbody/tr/th/td.\",\n  \"A column header is poetry_tab",
           "docstring": "Projected into the registry, llms.txt, and the agent surface."
+        },
+        {
+          "name": "DEFAULT_MAX_SIZE",
+          "value": "800",
+          "docstring": "The narrowest and the widest a column goes, in pixels, when its\nresizer names no bound of its own. The controller holds the same\ntwo numbers."
+        },
+        {
+          "name": "DEFAULT_MIN_SIZE",
+          "value": "48",
+          "docstring": "The narrowest and the widest a column goes, in pixels, when its\nresizer names no bound of its own. The controller holds the same\ntwo numbers."
         }
       ]
     },

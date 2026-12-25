@@ -241,6 +241,23 @@ module Poetry
         end
       end
 
+      # A column's handle, for a table rendered with resizable: true: put
+      # it inside a head of the first header row, after the head's text. It
+      # is a focusable separator at the head's end edge, named "Resize" and
+      # label:. A drag or the arrow keys size the column, Home and End go
+      # to min_size: and max_size: (pixels; 48 and 800 without them), and
+      # Enter or a double click puts the column's own width back. column:
+      # is the name poetry:table:resize calls the column by.
+      #
+      # @example
+      #     poetry_table_head { safe_join(["Name", poetry_table_resizer(label: "Name", column: :name, min_size: 120)]) }
+      # @see Poetry::Ui::Table::Component
+      def poetry_table_resizer(label:, column: nil, min_size: nil, max_size: nil, **attrs)
+        handle = Poetry::Ui::Table::Component.resizer_attributes(label: label, column: column,
+                                                                 min_size: min_size, max_size: max_size)
+        content_tag(:div, nil, Poetry::Core::HTML::Attributes.merged(handle, attrs))
+      end
+
       # Data-driven pagination: poetry_pagination(current:, total:,
       # path:) - path: is a callable ->(page) { url }; the component owns the
       # truncation math and the accessible nav.

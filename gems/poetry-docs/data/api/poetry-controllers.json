@@ -33,7 +33,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/index.js",
-          "line": 230
+          "line": 233
         }
       ],
       "constants": [
@@ -10507,6 +10507,161 @@
           "examples": [],
           "file": "app/javascript/poetry/core/state_controller.js",
           "line": 87
+        }
+      ],
+      "constants": []
+    },
+    {
+      "path": "poetry--core--table-resize",
+      "type": "controller",
+      "superclass": null,
+      "docstring": "Columns a person sizes, on the Table. A header cell holds a handle at\nits end edge: a focusable separator. Dragging it, or pressing the arrow\nkeys on it, widens or narrows its column, and the table grows or\nshrinks with it, scrolling sideways in its container once it is wider\nthan the container. The next column never gives up its width.\n\n- Until a handle is first used, the table is laid out as the server\n  rendered it. The first press or key reads every column's drawn width\n  and writes it down: each header cell but the last gets its width, the\n  table gets their sum, and the table's layout is fixed from then on.\n  The last column is whatever the table's width leaves it, so while the\n  table is narrower than its container (it keeps a minimum width of the\n  container's), the last column takes the slack and no gap opens.\n- Widths are written through the style object, never as a style\n  attribute's text, which a Content Security Policy refuses.\n- The arrow keys move the edge 10 pixels (Left and Right swap where\n  text runs right to left), Home and End go to the column's narrowest\n  and widest, and Enter or a double click puts back the width the\n  server's layout gives the column. A pointer that cannot drag has the\n  keys.\n- A handle names its bounds in data-min-size and data-max-size (48 and\n  800 pixels when it names none), and says its column's width in\n  aria-valuenow and, in words, in aria-valuetext. While it is held it\n  wears data-resizing. A column the page drew outside its bounds is\n  not pulled in until a person moves it: it can come in, never go\n  further out.\n- Each change sends poetry:table:resize from the header cell, with the\n  column's name (the handle's data-column), its width, and the widths\n  of every named column, for a host that keeps them.\n- A Turbo morph would take the widths away with the style attributes\n  the server never rendered. The keep action, wired on the root, has\n  the morph leave those attributes alone once the table is sized, and\n  the refresh action writes each handle's width again afterwards.\n\n**Values**:\n- `text` (String, default: \"%{width} pixels\"): What a handle says of its column's width, with %{width} replaced by the width in pixels.\n\n**Events**: `poetry:table:resize`",
+      "examples": [],
+      "file": "app/javascript/poetry/core/table_resize_controller.js",
+      "methods": [
+        {
+          "name": "connect",
+          "scope": "instance",
+          "group": null,
+          "signature": "connect()",
+          "docstring": "Writes each handle's column width onto it, as the page drew it.",
+          "params": [],
+          "return": null,
+          "examples": [],
+          "file": "app/javascript/poetry/core/table_resize_controller.js",
+          "line": 63
+        },
+        {
+          "name": "dragStart",
+          "scope": "instance",
+          "group": null,
+          "signature": "dragStart(event)",
+          "docstring": "A handle's pointerdown action: begins a drag of its column's edge\n(pointer capture holds the gesture) and marks the handle held.",
+          "params": [
+            {
+              "name": "event",
+              "types": [
+                "PointerEvent"
+              ],
+              "text": ""
+            }
+          ],
+          "return": null,
+          "examples": [],
+          "file": "app/javascript/poetry/core/table_resize_controller.js",
+          "line": 73
+        },
+        {
+          "name": "dragMove",
+          "scope": "instance",
+          "group": null,
+          "signature": "dragMove(event)",
+          "docstring": "The captured pointermove action: the column is as much wider or\nnarrower than it was when the drag began as the pointer has moved\ntoward the column's end or its start, within the column's bounds.",
+          "params": [
+            {
+              "name": "event",
+              "types": [
+                "PointerEvent"
+              ],
+              "text": ""
+            }
+          ],
+          "return": null,
+          "examples": [],
+          "file": "app/javascript/poetry/core/table_resize_controller.js",
+          "line": 95
+        },
+        {
+          "name": "dragEnd",
+          "scope": "instance",
+          "group": null,
+          "signature": "dragEnd(event)",
+          "docstring": "The pointerup and pointercancel action: ends the drag and lets the\nhandle go.",
+          "params": [
+            {
+              "name": "event",
+              "types": [
+                "PointerEvent"
+              ],
+              "text": ""
+            }
+          ],
+          "return": null,
+          "examples": [],
+          "file": "app/javascript/poetry/core/table_resize_controller.js",
+          "line": 109
+        },
+        {
+          "name": "keydown",
+          "scope": "instance",
+          "group": null,
+          "signature": "keydown(event)",
+          "docstring": "A handle's keydown action: the arrow keys move the column's edge 10\npixels (toward the column's end widens it, so Left and Right swap\nwhere text runs right to left), Home and End go to its narrowest and\nwidest, and Enter puts back the width the server's layout gives it. A\nkey held with Alt, Control or Command is left to the browser.",
+          "params": [
+            {
+              "name": "event",
+              "types": [
+                "KeyboardEvent"
+              ],
+              "text": ""
+            }
+          ],
+          "return": null,
+          "examples": [],
+          "file": "app/javascript/poetry/core/table_resize_controller.js",
+          "line": 127
+        },
+        {
+          "name": "reset",
+          "scope": "instance",
+          "group": null,
+          "signature": "reset(event)",
+          "docstring": "A handle's dblclick action: puts back the width the server's layout\ngives its column.",
+          "params": [
+            {
+              "name": "event",
+              "types": [
+                "MouseEvent"
+              ],
+              "text": ""
+            }
+          ],
+          "return": null,
+          "examples": [],
+          "file": "app/javascript/poetry/core/table_resize_controller.js",
+          "line": 155
+        },
+        {
+          "name": "keep",
+          "scope": "instance",
+          "group": null,
+          "signature": "keep(event)",
+          "docstring": "The root's turbo:before-morph-attribute action: once the table is\nsized, its own style attribute and those of its header cells hold\nthe widths, and the server renders neither, so the morph is told to\nleave them alone. Every other attribute, and every other element,\nfollows the server.",
+          "params": [
+            {
+              "name": "event",
+              "types": [
+                "CustomEvent"
+              ],
+              "text": "cancelled for the style attribute of the table or of a cell of a row that holds a handle"
+            }
+          ],
+          "return": null,
+          "examples": [],
+          "file": "app/javascript/poetry/core/table_resize_controller.js",
+          "line": 171
+        },
+        {
+          "name": "refresh",
+          "scope": "instance",
+          "group": null,
+          "signature": "refresh()",
+          "docstring": "The root's turbo:morph-element action: once the morph has finished,\neach handle says its column's width again (the morph put the\nserver's words back). A morph answers for each element it keeps, so\nthe burst is answered once.",
+          "params": [],
+          "return": null,
+          "examples": [],
+          "file": "app/javascript/poetry/core/table_resize_controller.js",
+          "line": 185
         }
       ],
       "constants": []

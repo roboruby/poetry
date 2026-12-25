@@ -79,6 +79,8 @@ module Poetry
         "instant" => "tooltip instant-open reason (JS)",
         "queued" => "toast overflow queue marker (JS)",
         "dragging" => "slider and reorderable-list drag marker (JS)",
+        "resizing" => "table column handle held by a pointer (poetry--core--table-resize via " \
+                      "setAttribute, from the press to the release)",
         "busy" => "reorderable-list move waiting for the server's answer (poetry--core--reorderable-list " \
                   "writes it with aria-busy; the server never renders it, so the render that brings " \
                   "the order back clears it)",

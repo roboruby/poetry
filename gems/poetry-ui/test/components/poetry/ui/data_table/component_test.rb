@@ -299,7 +299,7 @@ module Poetry
         end
 
         def test_nil_for_the_newer_options_is_the_table_that_passes_none
-          plain, given = [{}, { children: nil, expanded: nil }].map do |options|
+          plain, given = [{}, { children: nil, expanded: nil, resizable: false }].map do |options|
             Poetry::Core::StableId.with_seed("data-table-nil") do
               render_table(caption: "Recent notes", **options)
               rendered_content.to_s
@@ -654,6 +654,134 @@ module Poetry
           assert_equal ["No results.", "2"], [html.at_css("tbody td").text.strip, html.at_css("tbody td")["colspan"]]
           assert_empty html.css(TREE_PARTS)
           assert_nil body(html).first["data-level"]
+        end
+
+        # -- columns a person sizes ---------------------------------------------------------
+
+        RESIZE = "poetry--core--table-resize"
+
+        def handles(html) = html.css('thead th > [data-slot="table-resizer"]')
+
+        HANDLE_FACTS = %w[aria-label data-column data-min-size data-max-size].freeze
+
+        # Each handle: its name, the name the event calls its column by, and its two bounds.
+        def sized(html) = handles(html).map { |handle| handle.to_h.values_at(*HANDLE_FACTS) }
+
+        def test_resizable_on_the_table_gives_every_column_a_handle_and_the_table_the_resize_controller
+          html = render_table(resizable: true)
+          table = html.at_css("table")
+
+          assert_equal RESIZE, table["data-controller"]
+          assert_includes table["class"].split, "min-w-full"
+          assert_equal [["Resize Title", "title", nil, nil], ["Resize Author", "Author", nil, nil]], sized(html)
+          assert_equal Table::Component.resizer_attributes(label: "Title", column: "title").transform_values(&:to_s),
+                       handles(html).first.to_h
+          assert_equal "", handles(html).first.inner_html
+          refute_includes html.at_css('[data-slot="data-table"]')["data-controller"].to_s, "table-resize",
+                          "the table inside runs the handles: the data table's root is not wired for them"
+        end
+
+        def test_a_columns_handle_comes_after_its_label_or_its_sort_link
+          heads = render_table(resizable: true).css("thead th")
+
+          assert_equal(%w[data-table-sort table-resizer],
+                       heads.first.element_children.map { |child| child["data-slot"] })
+          assert_equal(%w[table-resizer], heads.last.element_children.map { |child| child["data-slot"] })
+          assert_equal "Author", heads.last.text.strip
+        end
+
+        def test_resizable_on_a_column_sizes_that_column_alone_between_the_bounds_it_gives
+          html = render_table do |t|
+            t.with_column("Title", key: :title, sortable: true, resizable: true, min_size: 120, max_size: 480, &:title)
+            t.with_column("Author", &:author)
+          end
+
+          assert_equal RESIZE, html.at_css("table")["data-controller"]
+          assert_equal [["Resize Title", "title", "120", "480"]], sized(html)
+          assert_empty html.css("thead th").last.css("[data-slot]")
+        end
+
+        def test_a_column_can_stay_out_of_a_table_that_is_sized_and_a_table_with_none_in_runs_no_controller
+          one = render_table(resizable: true) do |t|
+            t.with_column("Title", key: :title, sortable: true, &:title)
+            t.with_column("Author", resizable: false, &:author)
+          end
+          none = render_table(resizable: true) { |t| t.with_column("Title", resizable: false, &:title) }
+
+          assert_equal [["Resize Title", "title", nil, nil]], sized(one)
+          assert_equal RESIZE, one.at_css("table")["data-controller"]
+          assert_empty handles(none)
+          refute none.at_css("table").key?("data-controller")
+          assert_equal "cn-table", none.at_css("table")["class"]
+        end
+
+        def test_the_select_column_takes_no_handle
+          html = render_table(resizable: true, selectable: lambda(&:title))
+          heads = html.css("thead th")
+
+          assert_equal 3, heads.size
+          assert_empty heads.first.css('[data-slot="table-resizer"]')
+          assert_equal 2, handles(html).size
+        end
+
+        def test_a_table_given_no_resizable_has_no_handle_and_its_table_no_controller
+          html = render_table
+          table = html.at_css("table")
+
+          assert_empty html.css('[data-slot="table-resizer"]')
+          refute table.key?("data-controller")
+          refute table.key?("data-action")
+          assert_equal "cn-table", table["class"]
+        end
+
+        def test_bounds_on_a_column_no_one_sizes_are_refused
+          refused = { { min_size: 120 } => {}, { max_size: 480 } => {},
+                      { min_size: 120, resizable: false } => { resizable: true } }
+
+          refused.each do |column, table|
+            error = assert_raises(ArgumentError, column.inspect) do
+              render_table(**table) { |t| t.with_column("Title", **column, &:title) }
+            end
+
+            assert_equal 'DataTable column "Title": min_size: and max_size: bound a column a person sizes - ' \
+                         "add resizable: true to the column or to the table", error.message
+          end
+        end
+
+        def test_a_columns_bounds_are_held_to_what_a_handle_takes
+          error = assert_raises(ArgumentError) do
+            render_table(resizable: true) { |t| t.with_column("Title", min_size: 500, max_size: 400, &:title) }
+          end
+
+          assert_equal 'Table resizer "Title": min_size: 500 is above max_size: 400', error.message
+        end
+
+        def test_rows_that_open_and_sized_columns_go_together
+          html = render_tree(open: %w[Docs], resizable: true)
+
+          assert_equal [["Resize Name", "Name", nil, nil], ["Resize Kind", "Kind", nil, nil]], sized(html)
+          assert_equal "poetry--core--table-tree", html.at_css('[data-slot="data-table"]')["data-controller"]
+          assert_equal RESIZE, html.at_css("table")["data-controller"]
+          assert_equal "Docs", html.at_css("#files-row-1-label").text
+        end
+
+        # -- the preview of columns a person sizes ------------------------------------------
+
+        def test_the_resizable_columns_preview_shows_a_sized_table_with_a_bounded_column_and_one_that_stays_out
+          fragment = render_preview(:resizable_columns, from: Preview)
+
+          assert_equal "A list of recent invoices.", fragment.at_css("caption").text.strip
+          assert_empty fragment.css('[data-slot="data-table-toolbar"]'), "the preview has no filter"
+          assert_equal RESIZE, fragment.at_css("table")["data-controller"]
+          assert_equal(%w[Invoice Customer Amount], fragment.css("thead th").map { |head| head.text.strip })
+          assert_equal [["Resize Invoice", "number", "120", "480"], ["Resize Customer", "customer", nil, nil]],
+                       sized(fragment)
+          assert_equal 2, fragment.css('thead [data-slot="data-table-sort"]').size
+          assert_equal "ascending", fragment.at_css("thead th")["aria-sort"]
+          assert_includes fragment.css("thead th").last["class"].split, "text-right"
+          assert_empty fragment.css("thead th").last.css("[data-slot]")
+          assert_equal([%w[INV-001 Acme $250.00], %w[INV-002 Globex $1,150.00], %w[INV-003 Initech $420.00]],
+                       fragment.css("tbody tr").map { |row| row.css("td").map(&:text) })
         end
 
         # -- the previews of the invoices ---------------------------------------------------

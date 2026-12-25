@@ -12,7 +12,8 @@
 # morphing, and the region goes when the server stops rendering it. A
 # table whose rows open keeps the rows a person opened open and the ones
 # they closed closed, takes the folder the server opens, and shows a row
-# the server adds under a folder the person opened.
+# the server adds under a folder the person opened, and the widths of the
+# columns a person sized stay written.
 # Browser-gated like morph_identity.
 namespace :test do
   desc "Morph state gate: client-changed state survives a Turbo morph, server changes still land"
@@ -375,6 +376,53 @@ namespace :test do
       rows_held["showing"] == %w[Docs Plans Budget Notes Photos Readme]
     session.execute_script("document.cookie = 'files_open=; path=/'; document.cookie = 'files_extra=0; path=/'")
 
+    # Path 7: columns a person sizes, on the same table. Nothing is written
+    # until a handle is used. A person widens the first column with the
+    # keys; a morph keeps the widths written on the table and its header
+    # cells (the server renders no style there, and would take them away),
+    # and each handle says its width again. A row the server adds, and a
+    # folder it opens, still land.
+    sized = <<~JS
+      (() => {
+        const table = document.querySelector("#gate-files table")
+        const heads = [...table.querySelectorAll("thead th")]
+        const handle = table.querySelector("[data-slot=table-resizer]")
+        return {
+          written: heads.map((head) => head.style.width).concat([table.style.width, table.style.tableLayout]),
+          drawn: heads.map((head) => Math.round(head.getBoundingClientRect().width)),
+          says: [handle.getAttribute("aria-valuenow"), handle.getAttribute("aria-valuetext")],
+          rows: table.querySelectorAll("tbody tr").length
+        }
+      })()
+    JS
+
+    session.visit("/mgate")
+    wait_ready.call
+    session.execute_script(instrument)
+    columns_first = session.evaluate_script(sized)
+    raise "columns path: widths were written before a handle was used (#{columns_first})" unless
+      columns_first["written"] == ["", "", "", ""]
+
+    session.execute_script("document.querySelector('#gate-files [data-slot=table-resizer]').focus()")
+    3.times { session.driver.browser.keyboard.type(:Right) }
+    columns_sized = session.evaluate_script(sized)
+    raise "columns path: the keys did not size the column (#{columns_first} then #{columns_sized})" unless
+      columns_sized["drawn"][0] == columns_first["drawn"][0] + 30 && columns_sized["written"].last == "fixed"
+
+    refresh.call
+    columns_kept = session.evaluate_script(sized)
+    failures << "columns path: the morph took the widths away (#{columns_sized} then #{columns_kept})" unless
+      columns_kept["written"] == columns_sized["written"] && columns_kept["drawn"] == columns_sized["drawn"]
+    failures << "columns path: the handle no longer says its column's width (#{columns_kept})" unless
+      columns_kept["says"] == columns_sized["says"]
+
+    session.execute_script("document.cookie = 'files_extra=1; path=/'")
+    refresh.call
+    columns_served = session.evaluate_script(sized)
+    failures << "columns path: a row the server added did not land in a sized table (#{columns_served})" unless
+      columns_served["rows"] == columns_kept["rows"] + 1 && columns_served["written"] == columns_sized["written"]
+    session.execute_script("document.cookie = 'files_extra=0; path=/'")
+
     if failures.any?
       log = session.evaluate_script("window.__mgateLog")
       abort "Morph state gate FAILED:\n  #{failures.join("\n  ")}\n  after: #{after.inspect}\n  " \
@@ -388,6 +436,7 @@ namespace :test do
          "a deferred region keeps what it loaded through a morph, is refreshed by morphing, still " \
          "loads when the refresh came before it was reached, and goes when the server stops rendering it; " \
          "a table whose rows open keeps what a person opened and closed, takes the folder the server " \
-         "opens, and shows a row the server adds under a folder the person opened"
+         "opens, and shows a row the server adds under a folder the person opened; the widths of " \
+         "columns a person sized stay written through a morph, and what the server adds still lands"
   end
 end

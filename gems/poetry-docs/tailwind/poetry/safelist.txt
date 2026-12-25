@@ -108,6 +108,11 @@
 [&_svg]:size-3.5
 [&_svg]:size-4
 [&_svg]:transition-transform
+[&_td]:overflow-hidden
+[&_td]:text-ellipsis
+[&_th]:overflow-hidden
+[&_th]:relative
+[&_th]:text-ellipsis
 [&_thead]:bg-background
 [&_thead]:sticky
 [&_thead]:top-0
@@ -171,16 +176,19 @@ after:-inset-x-3
 after:-inset-y-2
 after:-translate-x-1/2
 after:absolute
+after:bg-border
 after:bg-foreground
 after:bg-inherit
 after:block
 after:border
 after:border-border
 after:bottom-full
+after:end-0
 after:h-(--drawer-bleed,0px)
 after:inset-0
 after:inset-x-0
 after:inset-y-0
+after:inset-y-2
 after:left-1/2
 after:left-full
 after:mix-blend-darken
@@ -196,6 +204,7 @@ after:transition-opacity
 after:w-(--drawer-bleed,0px)
 after:w-1
 after:w-[2px]
+after:w-px
 align-baseline
 align-bottom
 animate-caret-blink
@@ -805,6 +814,7 @@ data-[position=top]:fixed
 data-[position=top]:inset-x-0
 data-[position=top]:top-0
 data-[position=top]:z-50
+data-[resizing]:after:bg-ring
 data-[selected-above]:rounded-t-none
 data-[selected-below]:rounded-b-none
 data-[side=bottom]:-bottom-4.5
@@ -906,6 +916,7 @@ ease-[cubic-bezier(0.22,1,0.36,1)]
 ease-linear
 ease-out
 empty:hidden
+end-0
 end-2
 field-sizing-content
 file:bg-transparent
@@ -922,6 +933,7 @@ flex-col
 flex-col-reverse
 flex-row
 flex-wrap
+focus-visible:after:bg-ring
 focus-visible:border-ring
 focus-visible:opacity-100
 focus-visible:outline-1
@@ -932,6 +944,7 @@ focus-visible:outline-ring
 focus-visible:ring-1
 focus-visible:ring-2
 focus-visible:ring-[3px]
+focus-visible:ring-inset
 focus-visible:ring-ring
 focus-visible:ring-ring/50
 focus-visible:z-10
@@ -1184,6 +1197,7 @@ has-focus-visible:border-ring
 has-focus-visible:ring-[3px]
 has-focus-visible:ring-ring/50
 hidden
+hover:after:bg-ring
 hover:bg-accent
 hover:bg-accent/30
 hover:bg-accent/50
@@ -1304,6 +1318,7 @@ min-w-[14ch]
 min-w-[8rem]
 min-w-[calc(var(--anchor-width)+--spacing(7))]
 min-w-[var(--radix-select-trigger-width)]
+min-w-full
 min-w-max
 ml-(--drawer-inset,0px)
 ml-auto
@@ -1570,6 +1585,7 @@ w-(--sidebar-width)
 w-0
 w-1
 w-10
+w-2
 w-2.5
 w-2/5
 w-3/4

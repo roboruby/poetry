@@ -32,6 +32,15 @@ module Poetry
           end
         end
 
+        # resizable: true lets a person size the columns: each head holds
+        # a handle at its end edge, a drag or the arrow keys move it, and
+        # the first column's is held between 96 and 480 pixels.
+        def resizable
+          render_component(resizable: true) do
+            safe_join([caption, resizable_header, body])
+          end
+        end
+
         private
 
         def caption
@@ -42,6 +51,18 @@ module Poetry
           part(:thead, :header, "table-header") do
             row do
               safe_join([head { "Invoice" }, head { "Status" }, head(class: "text-right") { "Amount" }])
+            end
+          end
+        end
+
+        def resizable_header
+          part(:thead, :header, "table-header") do
+            row do
+              safe_join([
+                          head { sized("Invoice", column: "invoice", min_size: 96, max_size: 480) },
+                          head { sized("Status", column: "status") },
+                          head(class: "text-right") { sized("Amount", column: "amount") }
+                        ])
             end
           end
         end
@@ -90,6 +111,11 @@ module Poetry
         def row(**attrs, &) = part(:tr, :row, "table-row", **attrs, &)
         def head(**attrs, &) = part(:th, :head, "table-head", **attrs, &)
         def cell(**attrs, &) = part(:td, :cell, "table-cell", **attrs, &)
+
+        # A head's text and its column's handle - what poetry_table_resizer emits.
+        def sized(label, **)
+          safe_join([label, content_tag(:div, nil, Component.resizer_attributes(label: label, **))])
+        end
       end
     end
   end

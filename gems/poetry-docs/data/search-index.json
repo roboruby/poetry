@@ -1182,6 +1182,12 @@
     "path": "/data-table#tree-rows"
   },
   {
+    "title": "Columns a person sizes",
+    "page": "Data Table",
+    "section": "docs",
+    "path": "/data-table#resizable-columns"
+  },
+  {
     "title": "Scoped updates (optional)",
     "page": "Data Table",
     "section": "docs",
@@ -3664,6 +3670,12 @@
     "page": "Data Table",
     "section": "components",
     "path": "/components/data-table#filtered-and-paginated"
+  },
+  {
+    "title": "Resizable columns",
+    "page": "Data Table",
+    "section": "components",
+    "path": "/components/data-table#resizable-columns"
   },
   {
     "title": "Row actions",
@@ -6654,10 +6666,22 @@
     "path": "/components/table#minimal"
   },
   {
+    "title": "Resizable",
+    "page": "Table",
+    "section": "components",
+    "path": "/components/table#resizable"
+  },
+  {
     "title": "Sticky",
     "page": "Table",
     "section": "components",
     "path": "/components/table#sticky"
+  },
+  {
+    "title": "Wiring",
+    "page": "Table",
+    "section": "components",
+    "path": "/components/table#wiring"
   },
   {
     "title": "Troubleshooting",
