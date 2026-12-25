@@ -1224,3 +1224,191 @@ describe("poetry--core--tree groups", () => {
     expect(new FormData(el("form")).getAll("files[]")).toEqual(["travel"])
   })
 })
+
+// A disabled row is no stop: the arrow keys, Home, End and typing pass
+// over it, the walk to a parent goes past a disabled one, and the tab
+// stop never rests on one while another row can take it.
+
+const plainRow = (id, { level = 1, disabled = false, expanded = null, tabindex = "-1" } = {}) => `
+  <div id="${id}" role="row" data-slot="tree-item" data-value="${id}" aria-level="${level}" tabindex="${tabindex}"
+       ${disabled ? 'data-disabled="" aria-disabled="true"' : ""}
+       ${expanded === null ? "" : `aria-expanded="${expanded}" ${expanded ? 'data-expanded=""' : ""}`}>
+    <span role="gridcell"><span data-slot="tree-item-label">${id}</span></span>
+  </div>`
+
+const plainTree = (rows) => `
+  <div id="tree" role="treegrid" aria-label="Files" data-slot="tree" data-controller="${IDENTIFIER}"
+       data-action="keydown->${IDENTIFIER}#keydown click->${IDENTIFIER}#press">${rows.join("")}</div>`
+
+describe("poetry--core--tree disabled rows", () => {
+  let application
+  let errors
+
+  beforeEach(async () => {
+    document.body.innerHTML = `<div id="host"></div>`
+    application = Application.start()
+    registerPoetryControllers(application)
+    errors = []
+    application.handleError = (error) => errors.push(error)
+    await nextFrame()
+    return async () => {
+      el("host")?.replaceChildren()
+      await nextFrame()
+      application.stop()
+    }
+  })
+
+  async function mount(html) {
+    el("host").innerHTML = html
+    await nextFrame()
+  }
+
+  const key = (id, name, options = {}) => {
+    const event = new KeyboardEvent("keydown", { key: name, bubbles: true, cancelable: true, ...options })
+
+    el(id).dispatchEvent(event)
+    return event
+  }
+
+  const stops = () =>
+    Array.from(document.querySelectorAll("[data-slot='tree-item']"))
+      .filter((row) => row.getAttribute("tabindex") === "0").map((row) => row.id)
+
+  it("Down and Up pass over a disabled row, and over two in a row", async () => {
+    await mount(plainTree([
+      plainRow("a", { tabindex: "0" }), plainRow("b", { disabled: true }), plainRow("c", { disabled: true }),
+      plainRow("d")
+    ]))
+
+    el("a").focus()
+    key("a", "ArrowDown")
+    expect(document.activeElement).toBe(el("d"))
+    expect(stops()).toEqual(["d"])
+
+    key("d", "ArrowUp")
+    expect(document.activeElement).toBe(el("a"))
+    expect(errors).toEqual([])
+  })
+
+  it("Down at the last row that is not disabled, and Up at the first, stay where they are", async () => {
+    await mount(plainTree([
+      plainRow("x", { disabled: true }), plainRow("a", { tabindex: "0" }), plainRow("b"),
+      plainRow("y", { disabled: true })
+    ]))
+
+    el("b").focus()
+    key("b", "ArrowDown")
+    expect(document.activeElement).toBe(el("b"))
+
+    el("a").focus()
+    key("a", "ArrowUp")
+    expect(document.activeElement).toBe(el("a"))
+    expect(errors).toEqual([])
+  })
+
+  it("Home and End land on the first and the last row that is not disabled", async () => {
+    await mount(plainTree([
+      plainRow("x", { disabled: true }), plainRow("a", { tabindex: "0" }), plainRow("b"), plainRow("c"),
+      plainRow("y", { disabled: true })
+    ]))
+
+    el("b").focus()
+    key("b", "End")
+    expect(document.activeElement).toBe(el("c"))
+
+    key("c", "Home")
+    expect(document.activeElement).toBe(el("a"))
+  })
+
+  it("typing passes over a disabled row whose label matches", async () => {
+    await mount(plainTree([
+      plainRow("a", { tabindex: "0" }), plainRow("sx", { disabled: true }), plainRow("sy")
+    ]))
+
+    el("a").focus()
+    key("a", "s")
+    expect(document.activeElement).toBe(el("sy"))
+  })
+
+  it("the key that walks to a parent goes past a disabled one to the nearest row above that is not", async () => {
+    await mount(plainTree([
+      plainRow("top", { expanded: true, tabindex: "0" }),
+      plainRow("mid", { level: 2, expanded: true, disabled: true }),
+      plainRow("leaf", { level: 3 })
+    ]))
+
+    el("leaf").focus()
+    const left = key("leaf", "ArrowLeft")
+
+    expect(document.activeElement).toBe(el("top"))
+    expect(left.defaultPrevented).toBe(true)
+    expect(el("mid").getAttribute("aria-expanded"), "the disabled parent is left open").toBe("true")
+  })
+
+  it("under a disabled top row that key stays where it is", async () => {
+    await mount(plainTree([
+      plainRow("lone", { expanded: true, disabled: true }), plainRow("kid", { level: 2, tabindex: "0" })
+    ]))
+
+    el("kid").focus()
+    const left = key("kid", "ArrowLeft")
+
+    expect(document.activeElement).toBe(el("kid"))
+    expect(left.defaultPrevented).toBe(false)
+    expect(errors).toEqual([])
+  })
+
+  it("moves the tab stop off a disabled row to the first row that is not, as it connects", async () => {
+    await mount(plainTree([
+      plainRow("x", { disabled: true, tabindex: "0" }), plainRow("a"), plainRow("b")
+    ]))
+
+    expect(stops()).toEqual(["a"])
+  })
+
+  it("gives a tree with no tab stop one on its first row that is not disabled", async () => {
+    await mount(plainTree([plainRow("x", { disabled: true }), plainRow("a"), plainRow("b")]))
+
+    expect(stops()).toEqual(["a"])
+  })
+
+  it("leaves the tab stop on the row that has it when that row is not disabled", async () => {
+    await mount(plainTree([plainRow("a"), plainRow("b", { tabindex: "0" }), plainRow("x", { disabled: true })]))
+
+    expect(stops()).toEqual(["b"])
+  })
+
+  it("keeps a tab stop on a tree whose rows are all disabled: the row that has it, or the first", async () => {
+    await mount(plainTree([plainRow("x", { disabled: true }), plainRow("y", { disabled: true, tabindex: "0" })]))
+    expect(stops()).toEqual(["y"])
+
+    await mount(plainTree([plainRow("x", { disabled: true }), plainRow("y", { disabled: true })]))
+    expect(stops()).toEqual(["x"])
+  })
+
+  it("moves the tab stop to a row that is not disabled when a close hides the row that had it", async () => {
+    await mount(plainTree([
+      plainRow("x", { disabled: true }), plainRow("folder", { expanded: true }),
+      plainRow("inside", { level: 2, tabindex: "0" }), plainRow("after")
+    ]))
+
+    el("folder").dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }))
+
+    expect(el("inside").hidden).toBe(true)
+    expect(stops()).toEqual(["folder"])
+  })
+
+  it("Shift with Down in a tree that takes several rows reaches the row beyond a disabled one, which stays as it was", async () => {
+    el("host").innerHTML = selectingTree("multiple", leaves({ c: { disabled: true } }))
+    await nextFrame()
+
+    el("b").dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }))
+    key("b", "ArrowDown", { shiftKey: true })
+
+    expect(document.activeElement).toBe(el("d"))
+    expect(Array.from(document.querySelectorAll("[data-slot='tree-item'][data-selected]")).map((row) => row.id))
+      .toEqual(["b", "d"])
+    expect(el("c").hasAttribute("aria-selected")).toBe(false)
+    expect(errors).toEqual([])
+  })
+})

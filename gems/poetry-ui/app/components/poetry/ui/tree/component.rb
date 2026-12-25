@@ -12,7 +12,11 @@ module Poetry
       # render hidden. Arrow keys move over visible rows,
       # ArrowLeft/Right collapse and expand (ArrowLeft on a leaf walks to
       # the parent), Enter follows a link row's link and toggles any other
-      # parent, a press toggles, and typing jumps to a matching row.
+      # parent, a press toggles, and typing jumps to a matching row. A
+      # disabled row is no stop: the arrow keys, Home, End and typing pass
+      # over it, the walk to a parent goes on to the nearest row above that
+      # is not disabled, a press on it does nothing, and Tab lands on it
+      # only when the tree has no other row to land on.
       #
       # Items build through a nested builder (see with_item). Expansion
       # state lives in the DOM - persist it by listening for
@@ -193,7 +197,9 @@ module Poetry
              states: {
                "data-expanded" => "the row's subtree is open (parents only; aria-expanded " \
                                   "is the canonical twin)",
-               "data-disabled" => "the item is disabled (skipped by arrows and typeahead)",
+               "data-disabled" => "the item is disabled: the arrow keys, Home, End and typing pass " \
+                                  "over it, a press does nothing, and it takes Tab only when no " \
+                                  "other row can (aria-disabled is its twin)",
                "data-current" => "the item is the page being shown (current: true; its label " \
                                  "carries aria-current=\"page\")",
                "data-current-ancestor" => "a row above the current one, so it holds the current " \
@@ -461,12 +467,17 @@ module Poetry
         # The index of the row Tab lands on: the current row, or, when a
         # collapsed parent hides it, the nearest row above it that shows -
         # the collapsed row that holds it, as every row between the two is
-        # hidden under it. The first row when no row is current.
+        # hidden under it. When no row is current, or the one found is
+        # disabled, the first row that shows and is not disabled; and the
+        # first row of all when every row that shows is disabled, so Tab
+        # still finds the tree.
         # @api private
         def tab_stop
           @tab_stop ||= begin
             current = rows.index(&:current)
-            current ? current.downto(0).find { |index| !rows[index].hidden } : 0
+            held = current.downto(0).find { |index| !rows[index].hidden } if current
+            held = nil if held && rows[held].disabled
+            held || rows.index { |row| !row.hidden && !row.disabled } || 0
           end
         end
 

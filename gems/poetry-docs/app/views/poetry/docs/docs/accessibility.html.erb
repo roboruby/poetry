@@ -327,7 +327,10 @@
           and the node ("Expand Photos"). The toggle is written before
           the label, or after it with <code>toggle_position: :end</code>,
           and is read in that order. Enter on a row whose label is a
-          link follows the link. A tree that selects says
+          link follows the link. A disabled row says
+          <code>aria-disabled</code> and is no stop: the arrows, Home,
+          End and typing pass over it, and Tab lands on one only in a
+          tree with no other row to land on. A tree that selects says
           <code>aria-selected</code> on every row that can be selected
           (and <code>aria-multiselectable</code> when it takes several),
           and holds a checkbox in each row, named by its action and the

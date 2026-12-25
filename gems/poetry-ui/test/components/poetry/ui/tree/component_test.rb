@@ -82,6 +82,49 @@ module Poetry
           assert_equal(["0", *["-1"] * 7], rows(tree).map { |row| row["tabindex"] })
         end
 
+        def test_tab_passes_a_disabled_first_row_for_the_first_row_that_is_not
+          rendered = tree do |files|
+            files.with_item(text: "locked", disabled: true)
+            files.with_item(text: "also locked", disabled: true)
+            files.with_item(text: "open")
+            files.with_item(text: "last")
+          end
+
+          assert_equal(%w[-1 -1 0 -1], rows(rendered).map { |row| row["tabindex"] })
+        end
+
+        def test_tab_passes_a_row_a_closed_parent_hides_on_its_way_to_one_that_is_not_disabled
+          rendered = tree do |files|
+            files.with_item(text: "locked", disabled: true) { |locked| locked.with_item(text: "inside") }
+            files.with_item(text: "open")
+          end
+
+          assert_equal(%w[-1 -1 0], rows(rendered).map { |row| row["tabindex"] })
+        end
+
+        def test_tab_passes_a_current_row_that_is_disabled_and_a_disabled_row_that_holds_the_current_one
+          current = tree do |files|
+            files.with_item(text: "first")
+            files.with_item(text: "here", current: true, disabled: true)
+          end
+          holding = tree do |files|
+            files.with_item(text: "first")
+            files.with_item(text: "section", disabled: true) { |section| section.with_item(text: "here", current: true) }
+          end
+
+          assert_equal(%w[0 -1], rows(current).map { |row| row["tabindex"] })
+          assert_equal(%w[0 -1 -1], rows(holding).map { |row| row["tabindex"] })
+        end
+
+        def test_when_every_row_showing_is_disabled_the_first_row_still_takes_tab
+          rendered = tree do |files|
+            files.with_item(text: "locked", disabled: true)
+            files.with_item(text: "also locked", disabled: true)
+          end
+
+          assert_equal(%w[0 -1], rows(rendered).map { |row| row["tabindex"] })
+        end
+
         def test_a_parent_says_whether_it_is_open_and_a_leaf_says_nothing_even_when_told_it_is
           said = rows(tree).to_h { |row| [row["data-value"], [row["aria-expanded"], row.key?("data-expanded")]] }
 

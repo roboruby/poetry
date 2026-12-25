@@ -24,6 +24,11 @@ const BOX = "[data-slot='tree-item-checkbox']"
  * typeahead, and subtree show/hide that preserves nested collapsed state
  * (a row is visible iff every ancestor is expanded).
  *
+ * A disabled row is no stop: the arrow keys, Home, End and typing pass
+ * over it, the walk to a parent goes on to the nearest row above that is
+ * not disabled, and the tab stop never rests on one while another row
+ * can take it.
+ *
  * Expansion state IS the DOM (aria-expanded + hidden); the host persists
  * it by listening for poetry:tree:toggle.
  *
@@ -81,9 +86,10 @@ export default class TreeController extends Controller {
 
   /**
    * The treegrid container's keydown action (row-origin keys only):
-   * arrows rove the visible rows, the direction-aware expand/collapse
-   * pair runs the four-branch logic (collapse on a leaf focuses the
-   * parent), Home/End jump the edges, Enter follows a link row's link
+   * arrows rove the visible rows that are not disabled, the
+   * direction-aware expand/collapse pair runs the four-branch logic
+   * (collapse on a leaf focuses the parent), Home/End jump to the first
+   * and last of those rows, Enter follows a link row's link
    * and toggles any other expandable, and printable keys run typeahead.
    * In a selecting tree Space and Enter (on a row that is no link) press
    * the row's box, and in multiple mode Shift with Up or Down extends
@@ -105,8 +111,8 @@ export default class TreeController extends Controller {
     switch (event.key) {
       case "ArrowDown": event.preventDefault(); this.#move(row, 1, event.shiftKey); break
       case "ArrowUp": event.preventDefault(); this.#move(row, -1, event.shiftKey); break
-      case "Home": event.preventDefault(); this.#focusRow(this.#visibleRows()[0]); break
-      case "End": event.preventDefault(); this.#focusRow(this.#visibleRows().at(-1)); break
+      case "Home": event.preventDefault(); this.#focusRow(this.#stops()[0]); break
+      case "End": event.preventDefault(); this.#focusRow(this.#stops().at(-1)); break
       case expandKey: this.#expandKey(event, row); break
       case collapseKey: this.#collapseKey(event, row); break
       case "Enter": this.#enterKey(event, row); break
@@ -249,8 +255,11 @@ export default class TreeController extends Controller {
     }
 
     // Leaf or collapsed: focus the PARENT row (the nearest preceding row
-    // with a smaller level).
-    const parent = this.#parentOf(row)
+    // with a smaller level), or, past a disabled one, the nearest row
+    // above it that is not disabled.
+    let parent = this.#parentOf(row)
+
+    while (parent?.hasAttribute("data-disabled")) parent = this.#parentOf(parent)
 
     if (parent) {
       event.preventDefault()
@@ -333,9 +342,10 @@ export default class TreeController extends Controller {
   // --- roving focus over visible rows ---
 
   /**
-   * Moves focus one showing row up or down. With Shift held in a tree
-   * that takes several rows the selection is extended to the row moved
-   * onto; with no anchor showing, the row focus leaves becomes it.
+   * Moves focus one showing row up or down, past any disabled row. With
+   * Shift held in a tree that takes several rows the selection is
+   * extended to the row moved onto; with no anchor showing, the row
+   * focus leaves becomes it.
    *
    * @param {Element} row - the row that has focus
    * @param {number} direction - 1 for the row below, -1 for the row above
@@ -343,7 +353,11 @@ export default class TreeController extends Controller {
    */
   #move(row, direction, extend = false) {
     const rows = this.#visibleRows()
-    const next = rows[rows.indexOf(row) + direction]
+    let index = rows.indexOf(row) + direction
+
+    while (rows[index]?.hasAttribute("data-disabled")) index += direction
+
+    const next = rows[index]
 
     this.#focusRow(next)
 
@@ -363,14 +377,18 @@ export default class TreeController extends Controller {
     row.focus()
   }
 
-  // Exactly one visible row keeps tabindex 0 (the focused one if it is
-  // still visible, else the first visible row).
+  // Exactly one visible row keeps tabindex 0: the one that has it if it
+  // is still visible and not disabled, else the first visible row that
+  // is not disabled. Only when every visible row is disabled does one of
+  // them keep it, so Tab still finds the tree.
   #settleTabstop() {
     const rows = this.#visibleRows()
 
     if (rows.length === 0) return
 
-    const current = rows.find((row) => row.getAttribute("tabindex") === "0") ?? rows[0]
+    const held = (row) => row.getAttribute("tabindex") === "0"
+    const stops = this.#stops()
+    const current = stops.find(held) ?? stops[0] ?? rows.find(held) ?? rows[0]
 
     for (const row of this.#rows()) {
       row.setAttribute("tabindex", row === current ? "0" : "-1")
@@ -385,8 +403,7 @@ export default class TreeController extends Controller {
   }
 
   #search(key, row) {
-    const rows = this.#visibleRows().filter((candidate) => !candidate.hasAttribute("data-disabled"))
-    const match = this.#typeahead.search(key, rows, { active: row, labelOf: typeaheadLabel })
+    const match = this.#typeahead.search(key, this.#stops(), { active: row, labelOf: typeaheadLabel })
 
     if (match) this.#focusRow(match)
   }
@@ -676,6 +693,15 @@ export default class TreeController extends Controller {
 
   #visibleRows() {
     return this.#rows().filter((row) => !row.hidden)
+  }
+
+  /**
+   * The rows focus can rest on: showing and not disabled.
+   *
+   * @returns {Element[]}
+   */
+  #stops() {
+    return this.#visibleRows().filter((row) => !row.hasAttribute("data-disabled"))
   }
 
   #levelOf(row) {
