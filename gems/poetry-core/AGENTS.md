@@ -184,7 +184,8 @@ files against the manifest stamped at last bless.
 - Lifecycle work goes through the per-connect scope (`helpers/scope.js`)
   and the behaviors over it (`behaviors/`: `useListen`, `useEscape`,
   `useBeforeCache`, `usePresence`, `usePortal`, `useScrollLock`,
-  `useAnnounce`, `useLayers`, `useTypeahead`, `useMobile`, and the effect
+  `useAnnounce`, `useLayers`, `useTypeahead`, `useMobile`, `useMoves`,
+  `useEdgeScroll`, and the effect
   behaviors `useInterval`, `useTimeout`, `useInView`, `useMeasure`,
   `useMutation`, `useClipboard`): set up in
   `connect()`, undone by the one line `teardown(this)` in `disconnect()`,

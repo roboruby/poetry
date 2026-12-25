@@ -357,6 +357,63 @@
       "constants": []
     },
     {
+      "path": "@poetry/controllers/behaviors/edge_scroll",
+      "type": "module",
+      "superclass": null,
+      "docstring": "useEdgeScroll: while something is held near the top or bottom edge of\na scrolling box, the box scrolls under it. The boxes are the ones\naround an element that may scroll up and down, nearest first, then the\npage; each scrolls only within the range it had when the hold began,\nand one that does not move hands on to the next.",
+      "examples": [],
+      "file": "app/javascript/poetry/core/behaviors/edge_scroll.js",
+      "methods": [
+        {
+          "name": "useEdgeScroll",
+          "scope": "class",
+          "group": null,
+          "signature": "useEdgeScroll(controller, options)",
+          "docstring": "Edge scrolling for one controller, over its current scope (a scroll\nunder way stops with `teardown(controller)`).",
+          "params": [
+            {
+              "name": "controller",
+              "types": [
+                "Object"
+              ],
+              "text": "the Stimulus controller instance"
+            },
+            {
+              "name": "options",
+              "types": [
+                "Object"
+              ],
+              "text": ""
+            },
+            {
+              "name": "options.within",
+              "types": [
+                "() => Element | null"
+              ],
+              "text": "the element whose surrounding boxes scroll (the rows' container)"
+            },
+            {
+              "name": "options.scrolled",
+              "types": [
+                "() => void"
+              ],
+              "text": "runs after each step that moved a box, so what is drawn under the pointer can follow"
+            }
+          ],
+          "return": {
+            "types": [
+              "{ hold: () => void, at: (y: number) => void, release: () => void "
+            ],
+            "text": "} hold as the press starts, at with each pointer move, release when the hold ends"
+          },
+          "examples": [],
+          "file": "app/javascript/poetry/core/behaviors/edge_scroll.js",
+          "line": 28
+        }
+      ],
+      "constants": []
+    },
+    {
       "path": "@poetry/controllers/behaviors/escape",
       "type": "module",
       "superclass": null,
@@ -971,6 +1028,112 @@
           "examples": [],
           "file": "app/javascript/poetry/core/behaviors/mobile.js",
           "line": 14
+        }
+      ],
+      "constants": []
+    },
+    {
+      "path": "@poetry/controllers/behaviors/moves",
+      "type": "module",
+      "superclass": null,
+      "docstring": "useMoves: the saving half of rows a person moves, whatever moves them\non screen (buttons, keys, a drag of the controller's own). Each row has\nits own form whose buttons each send one move and work with no\nJavaScript; a drag sends its move through the same form, in one hidden\nfield. A move names records, never an index: \"first\", \"last\", or JSON\n{\"before\": key} / {\"after\": key}.\n\nOne move at a time: from the submit until the server's order is back\nthe root is aria-busy and a second submit is refused. The server has\nthe last word, read from its answer: a Turbo Stream is the answer, a\nredirect is followed by Turbo, a 204 makes the root ask for a refresh\n(a morph under turbo-refresh-method=morph), and a failure says so on\nthe status line and asks for a refresh. Once the server's order is on\nthe page the move is announced from the rows the server rendered.\n\nThe controller keeps what only it knows and hands it in: which element\nis a row, what a row is called, the row a key names, and whether the\nrows on the page show a move.",
+      "examples": [],
+      "file": "app/javascript/poetry/core/behaviors/moves.js",
+      "methods": [
+        {
+          "name": "useMoves",
+          "scope": "class",
+          "group": null,
+          "signature": "useMoves(controller, options)",
+          "docstring": "The saving half for one controller, over its current scope (the\nlisteners and the busy timer go with `teardown(controller)`). On\nconnect it settles the moves already answered when this root arrived:\na root that is the answer (a stream replaced it, a refresh replaced\nthe page).",
+          "params": [
+            {
+              "name": "controller",
+              "types": [
+                "Object"
+              ],
+              "text": "the Stimulus controller instance; its element is the root that turns busy"
+            },
+            {
+              "name": "options",
+              "types": [
+                "Object"
+              ],
+              "text": ""
+            },
+            {
+              "name": "options.row",
+              "types": [
+                "string"
+              ],
+              "text": "the selector of a row"
+            },
+            {
+              "name": "options.form",
+              "types": [
+                "string"
+              ],
+              "text": "the selector of a row's form"
+            },
+            {
+              "name": "options.field",
+              "types": [
+                "string"
+              ],
+              "text": "the selector of the hidden field, inside a row's form, that a drag sends its move in"
+            },
+            {
+              "name": "options.messages",
+              "types": [
+                "() => Object"
+              ],
+              "text": "the announcements, with {label} and {other} filled in: before, after, first, last, unmoved and failed"
+            },
+            {
+              "name": "options.status",
+              "types": [
+                "() => Element | null"
+              ],
+              "text": "the line a refused move is shown on"
+            },
+            {
+              "name": "options.label",
+              "types": [
+                "(row: Element | null | undefined) => string"
+              ],
+              "text": "a row's name in what is announced"
+            },
+            {
+              "name": "options.find",
+              "types": [
+                "(key: string) => Element | null | undefined"
+              ],
+              "text": "the row a move's key names"
+            },
+            {
+              "name": "options.arrived",
+              "types": [
+                "(move: Object, row: Element | null) => boolean"
+              ],
+              "text": "whether the rows on the page show the move that was asked for"
+            },
+            {
+              "name": "[options.refused]",
+              "types": [
+                "(move: Object) => void"
+              ],
+              "text": "sees a move the server refused, before the refresh is asked for"
+            }
+          ],
+          "return": {
+            "types": [
+              "{ submit: (event: SubmitEvent) => void, submitEnd: (event: CustomEvent) => void, send: (row: Element, move: Object, more?: Object) => boolean, busy: () => boolean "
+            ],
+            "text": "} the root's two actions, the drag's sender and whether a move is waiting"
+          },
+          "examples": [],
+          "file": "app/javascript/poetry/core/behaviors/moves.js",
+          "line": 68
         }
       ],
       "constants": []
@@ -9307,7 +9470,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/reorderable_list_controller.js",
-          "line": 73
+          "line": 60
         },
         {
           "name": "disconnect",
@@ -9319,7 +9482,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/reorderable_list_controller.js",
-          "line": 85
+          "line": 74
         },
         {
           "name": "grab",
@@ -9339,7 +9502,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/reorderable_list_controller.js",
-          "line": 99
+          "line": 86
         },
         {
           "name": "drag",
@@ -9359,7 +9522,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/reorderable_list_controller.js",
-          "line": 126
+          "line": 113
         },
         {
           "name": "drop",
@@ -9379,7 +9542,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/reorderable_list_controller.js",
-          "line": 142
+          "line": 129
         },
         {
           "name": "cancel",
@@ -9399,7 +9562,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/reorderable_list_controller.js",
-          "line": 164
+          "line": 151
         },
         {
           "name": "submit",
@@ -9419,7 +9582,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/reorderable_list_controller.js",
-          "line": 180
+          "line": 167
         },
         {
           "name": "submitEnd",
@@ -9439,7 +9602,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/reorderable_list_controller.js",
-          "line": 210
+          "line": 179
         }
       ],
       "constants": []

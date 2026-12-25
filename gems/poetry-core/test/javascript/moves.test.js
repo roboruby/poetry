@@ -1,0 +1,352 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { Application, Controller } from "@hotwired/stimulus"
+import { useMoves } from "@poetry/controllers/behaviors/moves"
+import { hasScope, teardown } from "@poetry/controllers/helpers/scope"
+
+// The moves behavior on rows that are not a list's: table rows in a
+// tbody, with slots, labels and keys of their own. What this file proves
+// is the seam - the behavior reads rows only through what the controller
+// hands it - and each part of the saving half on that markup: one move at
+// a time, a drag's move sent through the row's own form, the four
+// answers, the status line, the announcement, and nothing left behind.
+
+const ID = "moves-probe"
+const MESSAGES = {
+  before: "{label} is now before {other}.", after: "{label} is now after {other}.",
+  first: "{label} is now first.", last: "{label} is now last.",
+  unmoved: "{label} stayed.", failed: "{label} was refused."
+}
+
+const wait = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms))
+const el = (id) => document.getElementById(id)
+const polite = () => document.querySelector("[aria-live=polite]")?.textContent ?? ""
+const announced = (text) => vi.waitFor(() => expect(polite()).toContain(text), { timeout: 2000 })
+
+const names = (row) => row?.querySelector("th")?.textContent ?? ""
+const ids = (row) => row?.getAttribute("data-id") ?? ""
+
+let seen
+
+class ProbeController extends Controller {
+  connect() {
+    this.moves = useMoves(this, {
+      row: "tr[data-id]", form: "form.move", field: "input.where",
+      messages: () => MESSAGES,
+      status: () => this.element.querySelector("caption"),
+      label: names,
+      find: (key) => this.element.querySelector(`tr[data-id="${key}"]`),
+      arrived: (move, row) => {
+        seen.arrived.push([move.to, move.key, row?.id ?? null])
+        if (move.to === "first") return !row?.previousElementSibling
+        if (move.to === "last") return !row?.nextElementSibling
+        return ids(move.to === "before" ? row?.nextElementSibling : row?.previousElementSibling) === move.key
+      },
+      refused: (move) => seen.refused.push(move)
+    })
+  }
+
+  disconnect() {
+    teardown(this)
+  }
+
+  submit(event) {
+    this.moves.submit(event)
+  }
+
+  submitEnd(event) {
+    this.moves.submitEnd(event)
+  }
+}
+
+const row = (id, name, { form = true } = {}) => `
+  <tr id="row-${id}" data-id="${id}">
+    <th>${name}</th>
+    <td>${form ? `
+      <form class="move" id="form-${id}" action="/rows/${id}" method="post">
+        <input type="hidden" name="place" class="where" disabled>
+        <button type="submit" name="place" value="first" data-move="top" id="top-${id}">Top</button>
+        <button type="submit" name="place" value='{"after":"c"}' data-move="after-c" id="after-c-${id}">After c</button>
+        <button type="submit" name="place" value="not json" data-move="odd" id="odd-${id}">Odd</button>
+      </form>` : ""}</td>
+  </tr>`
+
+const table = (rows = [["a", "Alpha"], ["b", "Bravo"], ["c", "Charlie"]], id = "grid", inner = "") => `
+  <table id="${id}" data-controller="${ID}" data-action="submit->${ID}#submit turbo:submit-end->${ID}#submitEnd">
+    <caption id="status-${id}"></caption>
+    <tbody id="body-${id}">${rows.map(([key, name]) => row(key, name)).join("")}${inner}</tbody>
+  </table>`
+
+let application
+let sent
+let refused
+
+async function mount(html = table()) {
+  document.body.innerHTML = html
+  application = Application.start()
+  application.register(ID, ProbeController)
+  await wait()
+}
+
+// The page is taken away while the application still runs, so the
+// controller disconnects and its busy timer goes with it.
+async function unmount() {
+  document.body.innerHTML = ""
+  await wait()
+  application?.stop()
+}
+
+const probe = (id = "grid") => application.getControllerForElementAndIdentifier(el(id), ID)
+
+// Turbo's place: a submit that reaches the document is recorded and not
+// sent, unless the behavior refused it first.
+const turbo = (event) => {
+  if (event.defaultPrevented) {
+    refused.push(event.target.id)
+    return
+  }
+  event.preventDefault()
+  sent.push({ form: event.target.id, place: new FormData(event.target, event.submitter).get("place") })
+}
+
+const submitEnd = (formId, detail) => {
+  el(formId).dispatchEvent(new CustomEvent("turbo:submit-end", { bubbles: true, detail }))
+}
+
+const refreshes = () => document.querySelectorAll('turbo-stream[action="refresh"]').length
+
+const drawStream = async (action, draw) => {
+  const stream = document.createElement("turbo-stream")
+  stream.setAttribute("action", action)
+  document.body.append(stream)
+  const event = new CustomEvent("turbo:before-stream-render", { bubbles: true, cancelable: true, detail: { render: async () => draw() } })
+  stream.dispatchEvent(event)
+  await event.detail.render(stream)
+  stream.remove()
+}
+
+describe("useMoves", () => {
+  beforeEach(() => {
+    sent = []
+    refused = []
+    seen = { arrived: [], refused: [] }
+    document.addEventListener("submit", turbo)
+  })
+
+  afterEach(async () => {
+    document.removeEventListener("submit", turbo)
+    await unmount()
+  })
+
+  it("is busy from a button's submit, and refuses a second move until the order is back", async () => {
+    await mount()
+
+    expect(probe().moves.busy()).toBe(false)
+    el("top-b").click()
+    expect(sent).toEqual([{ form: "form-b", place: "first" }])
+    expect(el("grid").getAttribute("aria-busy")).toBe("true")
+    expect(el("grid").hasAttribute("data-busy")).toBe(true)
+    expect(probe().moves.busy()).toBe(true)
+
+    el("top-c").click()
+    expect(refused).toEqual(["form-c"])
+    expect(sent).toHaveLength(1)
+  })
+
+  it("sends a drag's move through the row's own form: JSON for a record, the word for an end", async () => {
+    await mount()
+
+    expect(probe().moves.send(el("row-a"), { to: "after", key: "b", other: "Bravo" })).toBe(true)
+    expect(sent).toEqual([{ form: "form-a", place: '{"after":"b"}' }])
+    expect(el("form-a").querySelector(".where").disabled, "the field is off again").toBe(true)
+    expect(el("grid").getAttribute("aria-busy")).toBe("true")
+
+    submitEnd("form-a", { success: true, fetchResponse: { redirected: false, contentType: "" } })
+    el("row-b").after(el("row-a"))
+    document.dispatchEvent(new Event("turbo:morph"))
+    await announced("Alpha is now after Bravo.")
+    expect(seen.arrived).toEqual([["after", "b", "row-a"]])
+
+    expect(probe().moves.send(el("row-c"), { to: "first" })).toBe(true)
+    expect(sent[1]).toEqual({ form: "form-c", place: "first" })
+  })
+
+  it("says a row with no form cannot be sent, and sends nothing", async () => {
+    await mount(table([["a", "Alpha"]], "grid", row("z", "Zulu", { form: false })))
+
+    expect(probe().moves.send(el("row-z"), { to: "first" })).toBe(false)
+    expect(sent).toEqual([])
+    expect(el("grid").hasAttribute("aria-busy")).toBe(false)
+  })
+
+  it("hands a refused move to the controller with what the drag recorded, says so and asks for the server's order", async () => {
+    await mount()
+
+    probe().moves.send(el("row-a"), { to: "after", key: "c", other: "Charlie" }, { from: ["a", "b", "c"] })
+    submitEnd("form-a", { success: false, fetchResponse: { redirected: false, contentType: "" } })
+    expect(seen.refused).toHaveLength(1)
+    expect(seen.refused[0]).toMatchObject({ to: "after", key: "c", label: "Alpha", from: ["a", "b", "c"], failed: true })
+    expect(refreshes()).toBe(1)
+    expect(el("grid").getAttribute("aria-busy"), "busy until the server's order is drawn").toBe("true")
+
+    document.dispatchEvent(new Event("turbo:render"))
+    await announced("Alpha was refused.")
+    expect(el("status-grid").textContent).toBe("Alpha was refused.")
+    expect(el("grid").hasAttribute("aria-busy")).toBe(false)
+    expect(seen.arrived, "a refused move is not read from the rows").toEqual([])
+  })
+
+  it("clears the status line when the next move settles", async () => {
+    await mount()
+
+    el("top-b").click()
+    submitEnd("form-b", { success: false, fetchResponse: {} })
+    document.dispatchEvent(new Event("turbo:render"))
+    await announced("Bravo was refused.")
+
+    el("top-c").click()
+    submitEnd("form-c", { success: true, fetchResponse: { redirected: false, contentType: "" } })
+    el("body-grid").prepend(el("row-c"))
+    document.dispatchEvent(new Event("turbo:morph"))
+    await announced("Charlie is now first.")
+    expect(el("status-grid").textContent).toBe("")
+  })
+
+  it("asks for a refresh after a 204, leaves a redirect to Turbo and reads a stream as the answer", async () => {
+    await mount()
+
+    el("top-b").click()
+    submitEnd("form-b", { success: true, fetchResponse: { redirected: false, contentType: "" } })
+    expect(refreshes(), "a 204 asks for the page again").toBe(1)
+    el("body-grid").prepend(el("row-b"))
+    document.dispatchEvent(new Event("turbo:morph"))
+    await announced("Bravo is now first.")
+
+    el("top-c").click()
+    submitEnd("form-c", { success: true, fetchResponse: { redirected: true, contentType: "text/html" } })
+    expect(refreshes(), "Turbo follows a redirect").toBe(1)
+    el("body-grid").prepend(el("row-c"))
+    document.dispatchEvent(new Event("turbo:render"))
+    await announced("Charlie is now first.")
+
+    el("top-a").click()
+    submitEnd("form-a", { success: true, fetchResponse: { redirected: false, contentType: "text/vnd.turbo-stream.html; charset=utf-8" } })
+    expect(refreshes(), "a stream is the answer").toBe(1)
+    await wait(60)
+    expect(el("grid").getAttribute("aria-busy"), "waiting until the stream is drawn").toBe("true")
+    await drawStream("update", () => el("body-grid").prepend(el("row-a")))
+    await announced("Alpha is now first.")
+    expect(el("grid").hasAttribute("aria-busy")).toBe(false)
+  })
+
+  it("does not settle on a refresh stream's render, which only starts a visit", async () => {
+    await mount()
+
+    el("top-b").click()
+    submitEnd("form-b", { success: true, fetchResponse: { redirected: false, contentType: "" } })
+    await drawStream("refresh", () => {})
+    await wait(60)
+    expect(el("grid").getAttribute("aria-busy")).toBe("true")
+  })
+
+  it("names the row a button's move goes after from the row the controller finds, and says when the page does not show the move", async () => {
+    await mount()
+
+    el("after-c-a").click()
+    expect(sent).toEqual([{ form: "form-a", place: '{"after":"c"}' }])
+    submitEnd("form-a", { success: true, fetchResponse: { redirected: false, contentType: "" } })
+    document.dispatchEvent(new Event("turbo:morph"))
+    await announced("Alpha stayed.")
+
+    el("after-c-a").click()
+    submitEnd("form-a", { success: true, fetchResponse: { redirected: false, contentType: "" } })
+    el("row-c").after(el("row-a"))
+    document.dispatchEvent(new Event("turbo:morph"))
+    await announced("Alpha is now after Charlie.")
+  })
+
+  it("reads a value it does not know as a move that never arrives", async () => {
+    await mount()
+
+    el("odd-a").click()
+    submitEnd("form-a", { success: true, fetchResponse: { redirected: false, contentType: "" } })
+    document.dispatchEvent(new Event("turbo:morph"))
+    await announced("Alpha stayed.")
+    expect(seen.arrived).toEqual([["unknown", undefined, "row-a"]])
+  })
+
+  it("does not settle a move still out when another render lands", async () => {
+    await mount()
+
+    el("top-b").click()
+    document.dispatchEvent(new Event("turbo:morph"))
+    await wait(60)
+    expect(el("grid").getAttribute("aria-busy"), "someone else's render is not the answer").toBe("true")
+    expect(polite()).not.toContain("Bravo")
+  })
+
+  it("settles a move when the server's answer is a new root with the same rows", async () => {
+    await mount()
+
+    el("top-c").click()
+    submitEnd("form-c", { success: true, fetchResponse: { redirected: false, contentType: "text/vnd.turbo-stream.html" } })
+    const fresh = document.createElement("div")
+    fresh.innerHTML = table([["c", "Charlie"], ["a", "Alpha"], ["b", "Bravo"]])
+    el("grid").replaceWith(fresh.firstElementChild)
+    await announced("Charlie is now first.")
+    expect(el("grid").hasAttribute("aria-busy")).toBe(false)
+  })
+
+  it("puts focus back on the moved row's button when the new root dropped it to the page", async () => {
+    await mount()
+
+    el("top-c").focus()
+    el("top-c").click()
+    submitEnd("form-c", { success: true, fetchResponse: { redirected: false, contentType: "text/vnd.turbo-stream.html" } })
+    const fresh = document.createElement("div")
+    fresh.innerHTML = table([["c", "Charlie"], ["a", "Alpha"], ["b", "Bravo"]])
+    el("grid").replaceWith(fresh.firstElementChild)
+    expect(document.activeElement).toBe(document.body)
+
+    await vi.waitFor(() => expect(document.activeElement?.id).toBe("top-c"), { timeout: 2000 })
+  })
+
+  it("leaves a nested root's forms to that root", async () => {
+    await mount(table([["a", "Alpha"]], "grid", `<tr><td>${table([["x", "Xray"], ["y", "Yankee"]], "inner")}</td></tr>`))
+
+    el("top-y").click()
+    expect(el("inner").getAttribute("aria-busy")).toBe("true")
+    expect(el("grid").hasAttribute("aria-busy"), "the outer root is not busy").toBe(false)
+  })
+
+  it("ignores a submit that is not a row's form", async () => {
+    await mount(`${table()}<form id="other" action="/x" method="post"><button id="go">Go</button></form>`)
+    el("grid").append(el("other"))
+
+    el("go").click()
+    expect(el("grid").hasAttribute("aria-busy")).toBe(false)
+    submitEnd("other", { success: false })
+    expect(refreshes()).toBe(0)
+  })
+
+  it("stops waiting after eight seconds, and leaves nothing behind at teardown", async () => {
+    await mount()
+    vi.useFakeTimers()
+    try {
+      el("top-b").click()
+      expect(el("grid").getAttribute("aria-busy")).toBe("true")
+      await vi.advanceTimersByTimeAsync(7900)
+      expect(el("grid").getAttribute("aria-busy")).toBe("true")
+      await vi.advanceTimersByTimeAsync(200)
+      expect(el("grid").hasAttribute("aria-busy"), "no answer came").toBe(false)
+
+      el("top-c").click()
+      const controller = probe()
+      el("grid").remove()
+      await vi.advanceTimersByTimeAsync(20)
+      expect(hasScope(controller)).toBe(false)
+      expect(vi.getTimerCount(), "the busy timer went with the scope").toBe(0)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+})

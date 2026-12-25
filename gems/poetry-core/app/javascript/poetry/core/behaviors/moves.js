@@ -1,0 +1,305 @@
+// useMoves: the saving half of rows a person moves, whatever moves them
+// on screen (buttons, keys, a drag of the controller's own). Each row has
+// its own form whose buttons each send one move and work with no
+// JavaScript; a drag sends its move through the same form, in one hidden
+// field. A move names records, never an index: "first", "last", or JSON
+// {"before": key} / {"after": key}.
+//
+// One move at a time: from the submit until the server's order is back
+// the root is aria-busy and a second submit is refused. The server has
+// the last word, read from its answer: a Turbo Stream is the answer, a
+// redirect is followed by Turbo, a 204 makes the root ask for a refresh
+// (a morph under turbo-refresh-method=morph), and a failure says so on
+// the status line and asks for a refresh. Once the server's order is on
+// the page the move is announced from the rows the server rendered.
+//
+// The controller keeps what only it knows and hands it in: which element
+// is a row, what a row is called, the row a key names, and whether the
+// rows on the page show a move.
+import { useAnnounce } from "@poetry/controllers/behaviors/announce"
+import { useListen } from "@poetry/controllers/behaviors/listen"
+import { scopeOf } from "@poetry/controllers/helpers/scope"
+
+const MOVE = "[data-move]"
+const STREAM = "text/vnd.turbo-stream.html"
+
+// How long a move waits for the server's order before the root stops
+// saying it is busy and reads whatever the page shows.
+const SETTLE_WAIT = 8000
+
+// Moves sent and not yet answered, by the moving row's id. The root that
+// reads the answer may be a new element (a stream replaced it, or a
+// refresh replaced the page's body), so the record lives beside the
+// controllers and not inside one.
+const pending = new Map()
+
+/**
+ * The saving half for one controller, over its current scope (the
+ * listeners and the busy timer go with `teardown(controller)`). On
+ * connect it settles the moves already answered when this root arrived:
+ * a root that is the answer (a stream replaced it, a refresh replaced
+ * the page).
+ *
+ * @param {Object} controller - the Stimulus controller instance; its
+ *   element is the root that turns busy
+ * @param {Object} options
+ * @param {string} options.row - the selector of a row
+ * @param {string} options.form - the selector of a row's form
+ * @param {string} options.field - the selector of the hidden field, inside
+ *   a row's form, that a drag sends its move in
+ * @param {() => Object} options.messages - the announcements, with {label}
+ *   and {other} filled in: before, after, first, last, unmoved and failed
+ * @param {() => Element | null} options.status - the line a refused move
+ *   is shown on
+ * @param {(row: Element | null | undefined) => string} options.label - a
+ *   row's name in what is announced
+ * @param {(key: string) => Element | null | undefined} options.find - the
+ *   row a move's key names
+ * @param {(move: Object, row: Element | null) => boolean} options.arrived
+ *   - whether the rows on the page show the move that was asked for
+ * @param {(move: Object) => void} [options.refused] - sees a move the
+ *   server refused, before the refresh is asked for
+ * @returns {{ submit: (event: SubmitEvent) => void,
+ *   submitEnd: (event: CustomEvent) => void,
+ *   send: (row: Element, move: Object, more?: Object) => boolean,
+ *   busy: () => boolean }} the root's two actions, the drag's sender and
+ *   whether a move is waiting
+ */
+export function useMoves(controller, options) {
+  const { element } = controller
+  const announce = useAnnounce(controller)
+  let settleTimer = 0
+
+  // Whether an element belongs to this root and not to one nested in it.
+  const owns = (node) => node.closest(`[data-controller~="${controller.identifier}"]`) === element
+
+  const busy = () => element.hasAttribute("data-busy")
+
+  const busyOff = () => {
+    element.removeAttribute("aria-busy")
+    element.removeAttribute("data-busy")
+  }
+
+  // One of the messages with its {label} and {other} filled in.
+  const fill = (name, move) => {
+    const template = options.messages()[name] ?? ""
+    const tokens = { label: move.label ?? "", other: move.other ?? "" }
+
+    return template.replace(/\{(\w+)\}/g, (match, token) => (token in tokens ? tokens[token] : match))
+  }
+
+  const showStatus = (text) => {
+    const line = options.status()
+
+    if (line) line.textContent = text
+  }
+
+  // Puts focus back on a moved row when a pressed button held it and the
+  // render that brought the order back dropped it to the page: the same
+  // move's button, or the row's first that is not off (Up at the top).
+  const refocus = (move, row) => {
+    if (!move.focus || !row) return
+    const active = document.activeElement
+    if (active && active !== document.body && active.isConnected) return
+
+    const buttons = [...row.querySelectorAll(MOVE)].filter((button) => !button.disabled)
+    const same = buttons.find((button) => button.getAttribute("data-move") === move.focus)
+    ;(same ?? buttons[0])?.focus()
+  }
+
+  // Ends a move: the root stops being busy and says what the server's
+  // order shows - where the row went, that it was not moved, or that the
+  // move was refused (also on the status line, where it can be seen).
+  const settle = (id, move, row) => {
+    pending.delete(id)
+    clearTimeout(settleTimer)
+    busyOff()
+
+    if (move.failed) {
+      const text = fill("failed", move)
+      showStatus(text)
+      announce(text)
+      return
+    }
+
+    showStatus("")
+    announce(fill(options.arrived(move, row) ? move.to : "unmoved", move))
+    refocus(move, row)
+  }
+
+  // Settles, on the next frame, every answered move this root answers
+  // for. A move whose answer never came (the page was left mid-request)
+  // is not one to announce, and is dropped once it is older than
+  // SETTLE_WAIT. With `only`, just those moves: a root that arrived as
+  // the answer.
+  const settleOwned = (only) => {
+    requestAnimationFrame(() => {
+      if (!element.isConnected) return
+
+      for (const [id, move] of pending) {
+        if (only && !only.has(id)) continue
+        if (!move.answered) {
+          if (Date.now() - move.at > SETTLE_WAIT) pending.delete(id)
+          continue
+        }
+        const row = document.getElementById(id)
+        if (row ? owns(row) : move.list === element.id) settle(id, move, row)
+      }
+    })
+  }
+
+  // Marks the root busy, and stops waiting after SETTLE_WAIT if no answer comes.
+  const busyOn = () => {
+    element.setAttribute("aria-busy", "true")
+    element.setAttribute("data-busy", "")
+    clearTimeout(settleTimer)
+    settleTimer = setTimeout(() => {
+      for (const [id, move] of pending) if (move.list === element.id) settle(id, move, document.getElementById(id))
+      busyOff()
+    }, SETTLE_WAIT)
+  }
+
+  // Asks Turbo to render the page again, a morph under turbo-refresh-method=morph.
+  const refresh = () => {
+    document.body.insertAdjacentHTML("beforeend", '<turbo-stream action="refresh"></turbo-stream>')
+  }
+
+  // Settles once a stream is drawn: Turbo lets a listener wrap the
+  // stream's render. A refresh stream only starts a visit, whose render
+  // settles instead.
+  const afterStream = (event) => {
+    if (!pending.size || event.target?.getAttribute?.("action") === "refresh") return
+
+    const render = event.detail?.render
+    if (typeof render !== "function") return
+
+    event.detail.render = async (stream) => {
+      await render(stream)
+      settleOwned()
+    }
+  }
+
+  // A move button's value as a move: "first", "last", or JSON naming the
+  // record it goes before or after (whose label is read from its row).
+  const read = (value) => {
+    if (value === "first" || value === "last") return { to: value }
+
+    try {
+      const [[to, key]] = Object.entries(JSON.parse(value))
+      return { to, key: String(key), other: options.label(options.find(String(key))) }
+    } catch {
+      return { to: "unknown" }
+    }
+  }
+
+  // The root's submit action (documented on the handle below).
+  const submit = (event) => {
+    const form = event.target
+    if (!(form instanceof HTMLFormElement) || !form.matches(options.form) || !owns(form)) return
+    if (busy()) {
+      event.preventDefault()
+      return
+    }
+
+    const row = form.closest(options.row)
+    // One move at a time: anything this root still holds is a move whose
+    // answer never came (the page was left), not one to settle now.
+    for (const [id, move] of pending) if (move.list === element.id && id !== row?.id) pending.delete(id)
+    const button = event.submitter
+    if (row && button?.matches(MOVE)) {
+      pending.set(row.id, {
+        ...read(button.value), label: options.label(row), list: element.id, at: Date.now(),
+        focus: document.activeElement === button ? button.getAttribute("data-move") : null
+      })
+    }
+    busyOn()
+  }
+
+  // The root's turbo:submit-end action (documented on the handle below).
+  const submitEnd = (event) => {
+    const form = event.target
+    if (!(form instanceof HTMLFormElement) || !form.matches(options.form) || !owns(form)) return
+
+    const row = form.closest(options.row)
+    const move = row ? pending.get(row.id) : null
+    const { success, fetchResponse } = event.detail ?? {}
+    if (move) move.answered = true
+
+    if (!success) {
+      if (move) {
+        move.failed = true
+        options.refused?.(move)
+      }
+      refresh()
+    } else if (fetchResponse?.redirected) {
+      // Turbo visits the address; the page it renders settles the move.
+    } else if (String(fetchResponse?.contentType ?? "").startsWith(STREAM)) {
+      // The stream is the answer: Turbo reads its body and draws it a
+      // frame later, and the root settles once it is drawn.
+    } else {
+      refresh()
+    }
+  }
+
+  // A drag's sender (documented on the handle below).
+  const send = (row, move, more = {}) => {
+    const form = row.querySelector(options.form)
+    const field = form?.querySelector(options.field)
+    if (!field) return false
+
+    pending.set(row.id, { ...move, label: options.label(row), list: element.id, at: Date.now(), ...more })
+    field.disabled = false
+    field.value = move.key === undefined ? move.to : JSON.stringify({ [move.to]: move.key })
+    form.requestSubmit()
+    field.disabled = true
+    return true
+  }
+
+  useListen(controller, document, "turbo:render", () => settleOwned())
+  useListen(controller, document, "turbo:morph", () => settleOwned())
+  useListen(controller, document, "turbo:before-stream-render", (event) => afterStream(event))
+  scopeOf(controller).defer(() => clearTimeout(settleTimer))
+
+  // Only the moves already answered when this root arrived.
+  const arrived = [...pending].filter(([, move]) => move.answered).map(([id]) => id)
+  if (arrived.length) settleOwned(new Set(arrived))
+
+  return {
+    /**
+     * The root's submit action, for every row's form: refuses a move while
+     * another waits for its answer, and otherwise records the move and
+     * marks the root busy. Turbo's own busy mark lands a moment later, so
+     * the root sets its own at the moment of sending.
+     *
+     * @param {SubmitEvent} event
+     */
+    submit,
+    /**
+     * The root's turbo:submit-end action: reads the server's answer. A
+     * failure is handed to `refused` and asks for a refresh; a stream is
+     * the answer; a redirect is a visit Turbo makes; anything else asks
+     * for a refresh, so the order on the page is the server's.
+     *
+     * @param {CustomEvent} event
+     */
+    submitEnd,
+    /**
+     * Sends a dragged row's move through its own form, the form its
+     * buttons submit: one hidden field carries the move and is switched
+     * off again once Turbo has read the form. A move with no key is sent
+     * as its word ("first", "last").
+     *
+     * @param {Element} row
+     * @param {{ to: string, key?: string, other?: string }} move
+     * @param {Object} [more] - more to record about the move (read again by `refused`)
+     * @returns {boolean} false when the row has no form to send it through
+     */
+    send,
+    /**
+     * Whether a move is waiting for its answer.
+     *
+     * @returns {boolean}
+     */
+    busy
+  }
+}
