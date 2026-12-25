@@ -2324,7 +2324,7 @@
     }
   },
   "poetry--core--table-selection": {
-    "doc": "The table row-selection engine (the SelectionManager contract, checkbox-flavored) over Poetry Checkboxes: each box is a button[role=checkbox] run by its own checked controller, whose native input is the form value (selected_ids[]). This controller adds what a lone checkbox cannot:\n\n- select-all with a real INDETERMINATE middle state, computed over ENABLED rows only (disabled rows are skipped by select-all and ranges - disabledBehavior 'selection'). - Shift-click range selection off the ANCHOR model: the anchor is the last plainly-toggled row; Shift sets every row in anchor..target to the ANCHOR row's state (the checkbox idiom). - aria-selected + data-selected mirrored onto rows, count announcements through the announce singleton, and a bubbling selection-change event the ActionBar block feeds on. - poetry:data-table:clear-selection (dispatched by the ActionBar's Escape) clears everything from anywhere inside the wrapper. - A click on a row (rowClick, wired on the body rows when a host opts in) toggles that row's box as a press on it would, Shift ranges included; a click on a link, button, field or other control in the row keeps its own job, as does a click that ends a text selection. The box stays the row's keyboard and assistive-technology path.\n\nIt hears a box through the poetry:checkbox:change its checked controller dispatches, and every state it writes goes back THROUGH that controller (input first, a real change event, aria-checked and the checked triple together - the checkbox_group recipe); the echoes of its own writes are muted while it applies them.",
+    "doc": "The table row-selection engine (the SelectionManager contract, checkbox-flavored) over Poetry Checkboxes: each box is a button[role=checkbox] run by its own checked controller, whose native input is the form value (selected_ids[]). This controller adds what a lone checkbox cannot:\n\n- select-all with a real INDETERMINATE middle state, computed over ENABLED rows only (disabled rows are skipped by select-all and ranges - disabledBehavior 'selection'). - Shift-click range selection off the ANCHOR model: the anchor is the last plainly-toggled row; Shift sets every row in anchor..target to the ANCHOR row's state (the checkbox idiom). A row that is hidden (one under a closed parent, in a table whose rows open) is no part of a range: a person ranges over the rows they see. - aria-selected + data-selected mirrored onto rows, count announcements through the announce singleton, and a bubbling selection-change event the ActionBar block feeds on. - poetry:data-table:clear-selection (dispatched by the ActionBar's Escape) clears everything from anywhere inside the wrapper. - A click on a row (rowClick, wired on the body rows when a host opts in) toggles that row's box as a press on it would, Shift ranges included; a click on a link, button, field or other control in the row keeps its own job, as does a click that ends a text selection. The box stays the row's keyboard and assistive-technology path.\n\nIt hears a box through the poetry:checkbox:change its checked controller dispatches, and every state it writes goes back THROUGH that controller (input first, a real change event, aria-checked and the checked triple together - the checkbox_group recipe); the echoes of its own writes are muted while it applies them.",
     "targets": [
       "all"
     ],
@@ -2354,6 +2354,23 @@
       "rowClick": "A body row's click action (wired when the host opts in): toggles the row's box by pressing it, so its change runs the same path a press on the box does (Shift ranges off the anchor) and the form hears a native change. A click on a control in the row, on a row whose box is disabled, or one that ends a text selection in the row does nothing here.",
       "toggleAll": "The select-all box's poetry:checkbox:change action: fans its new state out to every ENABLED row and clears the anchor.",
       "toggled": "Each row box's poetry:checkbox:change action. Shift ranges ride the press that produced the change (the change carries no modifiers - press captures the gesture): a shift-toggle sets anchor..target to the ANCHOR row's state; a plain toggle re-anchors."
+    }
+  },
+  "poetry--core--table-tree": {
+    "doc": "Rows that open, on the Data Table. The server renders every row as a sibling of the others, each saying its depth (data-level), with the rows under a closed parent hidden. A parent row holds a chevron button, and a press on it shows or hides the rows under that parent: nothing is posted and nothing is fetched.\n\n- The button is the store: its aria-expanded says whether its row is open. The row mirrors that as data-expanded, and the button's name moves between the two words the server gave it (data-expand-label, data-collapse-label), so it reads \"Collapse Documents\" while open. - One walk over the rows, top to bottom, hides each row that lies under a closed one and shows the rest. A parent opened again brings back the rows of its open children and leaves those of its closed children hidden. - Each press sends poetry:data-table:toggle from the row, with the row's id and value, whether it is open now, and the values of every open row, for a host that keeps them and renders them open next time. - A Turbo morph leaves what a person opened or closed as it is (the morph guard keeps aria-expanded and hidden once the client wrote them). The refresh action, wired on the root, then reads the rows again: the marks the morph took back are written again, and the rows the server added under an open parent are shown.",
+    "targets": [],
+    "values": {},
+    "classes": [],
+    "methods": [
+      "refresh",
+      "toggle"
+    ],
+    "events": [
+      "poetry:data-table:toggle"
+    ],
+    "method_docs": {
+      "refresh": "The root's turbo:morph-element action: once the morph has finished, every parent row is marked again from its chevron and the rows are walked again. A morph answers for each element it keeps, so the burst is answered once.",
+      "toggle": "A chevron's click action: opens its row when it is closed and closes it when it is open, shows or hides the rows under it, and tells the host."
     }
   },
   "poetry--core--tabs": {

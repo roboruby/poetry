@@ -51,6 +51,24 @@
       ...
     #{o} end #{e}
   CODE
+  tree_controller_source = <<~CODE
+    def index
+      @state = Poetry::Ui::DataTable::State.from_params(params, sortable: [])
+      @folders = Folder.where(parent_id: nil).includes(:children).order(:name)
+      # What the page stored as rows opened and closed: "folder_7,folder_12".
+      @open = cookies[:open_folders].to_s.split(",")
+    end
+  CODE
+  tree_source = <<~CODE
+    #{o}= poetry_data_table(rows: @folders, state: @state, id: "folders",
+                          caption: "Files, in folders that open.",
+                          children: ->(folder) { folder.children },
+                          expanded: ->(folder) { @open.include?(dom_id(folder)) },
+                          path: ->(p) { folders_path(**p) }) do |table| #{e}
+      #{o} table.with_column("Name") { |folder| folder.name } #{e}
+      #{o} table.with_column("Kind") { |folder| folder.kind } #{e}
+    #{o} end #{e}
+  CODE
   frame_source = <<~CODE
     #{o}= poetry_data_table(rows: @notes, state: @state, total: @total,
                           caption: "Your notes, most recent first.",
@@ -180,6 +198,69 @@
       </p>
     <% end %>
     <%= poetry_code_block(code: selection_source, language: "erb", label: "Row selection") %>
+  </section>
+
+  <section class="flex flex-col gap-4">
+    <%= poetry_typeset(preset: "docs", class: "max-w-3xl") do %>
+      <h2 id="tree-rows">Rows that open</h2>
+      <p>
+        <code>children:</code> takes a lambda from a row to the rows under
+        it and turns the feature on: folders and their files, a thread and
+        its replies, an outline with columns. Every row is rendered,
+        children too, to any depth, and the rows under a closed parent are
+        hidden. A parent's cell in the first column gets a chevron button
+        that shows or hides them, and each level is indented under the one
+        above. <code>expanded:</code> takes a lambda from a row to true or
+        false and says which parents render open; without it every parent
+        renders closed.
+      </p>
+    <% end %>
+    <%= poetry_code_block(code: tree_source, language: "erb", label: "Rows that open") %>
+    <%= poetry_typeset(preset: "docs", class: "max-w-3xl") do %>
+      <p>
+        Opening and closing happens in the browser: nothing posts and
+        nothing is fetched. A morphing refresh leaves the rows a person
+        opened open when it can follow them: give the table an
+        <code>id:</code> or a <code>key:</code>, which every row's id is
+        built on (a table with neither gets new ids at each render, and a
+        morph replaces its rows). A full page load renders what
+        <code>expanded:</code> says, so to keep what was open, store it.
+        Each press sends
+        <code>poetry:data-table:toggle</code> from the row, with
+        <code>id</code> (the row's DOM id), <code>value</code>,
+        <code>expanded</code> and <code>values</code>, the value of every
+        open row. A row's value is the id <code>selectable:</code> gives
+        it, else a record's <code>dom_id</code>, else its place among the
+        rows (<code>"2-1"</code> is the first row under the second). Keep
+        <code>values</code> where the server can read it, a cookie or a
+        preference record, and answer <code>expanded:</code> from it:
+      </p>
+    <% end %>
+    <%= poetry_code_block(code: tree_controller_source, language: "ruby", label: "Controller") %>
+    <%= poetry_typeset(preset: "docs", class: "max-w-3xl") do %>
+      <ul>
+        <li>
+          The rows render in the order they are given. Sorting within a
+          level, filtering, and paging by top-level rows belong to your
+          query: a filter that matches a file has to return its folders
+          too, or there is no row to find it under.
+        </li>
+        <li>
+          With <code>selectable:</code> every row has its checkbox, and two
+          rows may not share an id. The header box takes every row, the
+          hidden ones too; a Shift range takes the rows a person can see
+          between the two presses and passes over the hidden ones.
+        </li>
+        <li>
+          It stays a table. The chevron is a button a Tab reaches and Enter
+          or Space presses, it says expanded or collapsed, and it is named
+          by its word and its row: "Collapse Documents". Depth is drawn,
+          not announced, so name a row to stand alone where its depth
+          carries meaning. For a list of rows with arrow keys and one Tab
+          stop, use the <%= link_to "Tree", component_path("tree") %>.
+        </li>
+      </ul>
+    <% end %>
   </section>
 
   <section class="flex flex-col gap-4">

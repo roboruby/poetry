@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "test_helper"
+require "support/recorded_markup"
 
 module Poetry
   module Ui
@@ -260,6 +261,510 @@ module Poetry
           html = render_table(rows: [], selectable: lambda(&:title), select_on_row_click: true)
 
           assert_nil html.at_css('tbody [data-slot="table-row"]')["data-action"]
+        end
+
+        # -- the markup a table had before rows could open --------------------------------
+
+        # A table given none of the options added since renders what it did
+        # before them, byte for byte: each file under
+        # test/fixtures/markup/data_table is that render, recorded before the
+        # options existed (RecordedMarkup says how the two are compared).
+        include RecordedMarkup
+
+        PLAIN_TABLES = {
+          "plain" => ->(test) { test.render_table(caption: "Recent notes") },
+          "selecting" => lambda { |test|
+            test.render_table(caption: "Recent notes", selectable: ->(row) { row.title.downcase },
+                              selection_name: "note_ids", select_on_row_click: true)
+          },
+          "paged" => lambda { |test|
+            test.render_table(total: 3, frame: "notes",
+                              table_state: test.state({ sort: "title", dir: "desc", q: "x", page: "2" }))
+          },
+          "empty" => ->(test) { test.render_table(rows: [], filter: false, empty_text: "Nothing here.") },
+          "sticky" => lambda { |test|
+            test.render_table(caption: "Recent notes", sticky_header: true, container_class: "max-h-56")
+          }
+        }.freeze
+
+        PLAIN_TABLES.each do |name, render|
+          define_method(:"test_a_#{name}_table_given_no_newer_option_renders_the_markup_it_did_before_them") do
+            html = Poetry::Core::StableId.with_seed("data-table-#{name}") do
+              render.call(self)
+              rendered_content.to_s
+            end
+
+            assert_markup_recorded("data_table/#{name}", html)
+          end
+        end
+
+        def test_nil_for_the_newer_options_is_the_table_that_passes_none
+          plain, given = [{}, { children: nil, expanded: nil }].map do |options|
+            Poetry::Core::StableId.with_seed("data-table-nil") do
+              render_table(caption: "Recent notes", **options)
+              rendered_content.to_s
+            end
+          end
+
+          assert_equal plain, given
+        end
+
+        # -- rows that open ------------------------------------------------------------------
+
+        Entry = Struct.new(:name, :kind, :children, keyword_init: true)
+
+        def entry(name, kind = "File", children = [])
+          Entry.new(name: name, kind: kind, children: children)
+        end
+
+        # Two folders and a file: the first folder holds a folder (which holds
+        # a file) and a file, the second holds one file.
+        def files
+          [
+            entry("Docs", "Folder", [entry("Plans", "Folder", [entry("Q1")]), entry("Budget")]),
+            entry("Photos", "Folder", [entry("Harbour")]),
+            entry("Readme")
+          ]
+        end
+
+        def render_tree(rows: files, open: [], **)
+          render_table(rows: rows, table_state: state, id: "files", children: lambda(&:children),
+                       expanded: ->(row) { open.include?(row.name) }, **) do |t|
+            t.with_column("Name", &:name)
+            t.with_column("Kind", &:kind)
+          end
+        end
+
+        def body(html) = html.css('tbody [data-slot="table-row"]')
+
+        # Every part a table whose rows open adds to a cell, and everything
+        # it adds to a body row.
+        TREE_PARTS = '[data-slot^="data-table-toggle"], [data-slot^="data-table-tree"]'
+        TREE_ROW_ATTRIBUTES = %w[id data-value data-level style data-expanded hidden].freeze
+
+        # The preview's folders as they render: the open one and what it
+        # holds, the closed one hiding its file, and the file beside them.
+        PREVIEW_ROWS = [
+          ["Documents", "1", false, "true"], ["Contracts", "2", false, "false"], ["Lease.pdf", "3", true, nil],
+          ["Budget.xlsx", "2", false, nil], ["Notes.txt", "2", false, nil], ["Photos", "1", false, "false"],
+          ["Harbour.jpg", "2", true, nil], ["Readme.md", "1", false, nil]
+        ].freeze
+        PREVIEW_FACTS = [
+          ["Folder", "3 items"], ["Folder", "1 item"], ["PDF", "240 KB"], ["Spreadsheet", "88 KB"],
+          ["Text", "2 KB"], ["Folder", "1 item"], ["Image", "1.2 MB"], ["Text", "1 KB"]
+        ].freeze
+
+        # Each body row's id and identity.
+        def told_apart(rows) = rows.map { |row| row.to_h.values_at("id", "data-value") }
+
+        # What each chevron says, top to bottom.
+        def chevrons(html) = html.css('[data-slot="data-table-toggle"]').map { |button| button["aria-expanded"] }
+
+        # Each body row: its name, its depth, whether it is hidden, and what
+        # its chevron says ("true", "false", or nil for a row with none).
+        def shown(html)
+          body(html).map do |row|
+            toggle = row.at_css('[data-slot="data-table-toggle"]')
+            [row.at_css('[data-slot="data-table-tree-label"]').text, row["data-level"], row.key?("hidden"),
+             toggle && toggle["aria-expanded"]]
+          end
+        end
+
+        def test_children_renders_every_row_depth_first_with_its_depth_and_hides_the_rows_under_a_closed_one
+          assert_equal [["Docs", "1", false, "false"], ["Plans", "2", true, "false"], ["Q1", "3", true, nil],
+                        ["Budget", "2", true, nil], ["Photos", "1", false, "false"], ["Harbour", "2", true, nil],
+                        ["Readme", "1", false, nil]], shown(render_tree)
+        end
+
+        def test_expanded_says_which_parents_render_open_and_a_row_shows_only_when_every_row_above_it_is_open
+          assert_equal [["Docs", "1", false, "true"], ["Plans", "2", false, "false"], ["Q1", "3", true, nil],
+                        ["Budget", "2", false, nil], ["Photos", "1", false, "false"], ["Harbour", "2", true, nil],
+                        ["Readme", "1", false, nil]], shown(render_tree(open: %w[Docs]))
+          # Plans renders open under a closed Docs: it and its row stay
+          # hidden, and Plans says open for the moment Docs opens.
+          assert_equal [["Docs", "1", false, "false"], ["Plans", "2", true, "true"], ["Q1", "3", true, nil],
+                        ["Budget", "2", true, nil]], shown(render_tree(open: %w[Plans])).first(4)
+          assert_equal([false] * 7, shown(render_tree(open: %w[Docs Plans Photos])).map { |row| row[2] })
+        end
+
+        def test_a_row_with_no_rows_under_it_never_renders_open_whatever_expanded_says
+          html = render_tree(open: %w[Docs Budget Readme])
+
+          assert_equal [["Budget", "2", false, nil], ["Readme", "1", false, nil]], shown(html).values_at(3, 6)
+          assert_equal(%w[files-row-1], html.css("tr[data-expanded]").map { |row| row["id"] })
+          assert_equal %w[true false false], chevrons(html)
+        end
+
+        def test_expanded_takes_any_truthy_answer_and_children_may_answer_nil_for_a_leaf
+          rows = [entry("Docs", "Folder", [entry("Budget", "File", nil)])]
+          html = render_table(rows: rows, table_state: state, children: lambda(&:children),
+                              expanded: ->(row) { row.name if row.name == "Docs" }) do |t|
+            t.with_column("Name", &:name)
+          end
+
+          assert_equal [["Docs", "1", false, "true"], ["Budget", "2", false, nil]], shown(html)
+        end
+
+        def test_without_expanded_every_parent_renders_closed
+          html = render_table(rows: files, table_state: state, children: lambda(&:children)) do |t|
+            t.with_column("Name", &:name)
+          end
+
+          showing = body(html).reject { |row| row.key?("hidden") }
+
+          assert_equal %w[false false false], chevrons(html)
+          assert_empty html.css("tr[data-expanded]")
+          assert_equal(%w[Docs Photos Readme], showing.map { |row| row.text.strip })
+        end
+
+        def test_a_tree_row_says_its_id_its_place_its_depth_and_whether_it_is_an_open_parent
+          rows = body(render_tree(open: %w[Docs]))
+          said = rows.map { |row| row.to_h.values_at("id", "data-value", "data-level", "style", "data-expanded") }
+
+          assert_equal [["files-row-1", "1", "1", "--poetry-table-level: 1", ""],
+                        ["files-row-1-1", "1-1", "2", "--poetry-table-level: 2", nil],
+                        ["files-row-1-1-1", "1-1-1", "3", "--poetry-table-level: 3", nil],
+                        ["files-row-1-2", "1-2", "2", "--poetry-table-level: 2", nil],
+                        ["files-row-2", "2", "1", "--poetry-table-level: 1", nil],
+                        ["files-row-2-1", "2-1", "2", "--poetry-table-level: 2", nil],
+                        ["files-row-3", "3", "1", "--poetry-table-level: 1", nil]], said
+          assert_equal([Table::Style.css(:row)] * 7, rows.map { |row| row["class"] })
+          assert(rows.none? { |row| row.key?("aria-expanded") || row.key?("aria-level") || row.key?("role") },
+                 "the rows stay plain table rows: the chevron says open, not the row")
+        end
+
+        def test_a_parents_chevron_is_a_button_that_says_open_or_closed_and_is_named_by_its_word_and_the_row
+          html = render_tree(open: %w[Docs])
+          docs, plans = html.css('[data-slot="data-table-toggle"]').first(2)
+
+          assert_equal %w[button button files-row-1-toggle true Collapse],
+                       [docs.name, *docs.to_h.values_at("type", "id", "aria-expanded", "aria-label")]
+          assert_equal "files-row-1-toggle files-row-1-label", docs["aria-labelledby"]
+          assert_equal "Docs", html.at_css("#files-row-1-label").text
+          assert_equal %w[files-row-1-1-toggle false Expand], plans.to_h.values_at("id", "aria-expanded", "aria-label")
+          assert_equal "files-row-1-1-toggle files-row-1-1-label", plans["aria-labelledby"]
+          [docs, plans].each do |toggle|
+            assert_equal %w[Expand Collapse], toggle.to_h.values_at("data-expand-label", "data-collapse-label")
+            assert_equal "click->poetry--core--table-tree#toggle", toggle["data-action"]
+            assert_equal Style.css(:toggle), toggle["class"]
+            assert toggle.at_css("svg"), "the chevron is drawn"
+            refute toggle.key?("tabindex"), "a Tab reaches the chevron: the table has no keys of its own"
+          end
+        end
+
+        def test_the_chevron_takes_its_two_words_from_the_translations
+          words = { expand: "Open", collapse: "Close" }
+          html = I18n.with_locale(:en) do
+            I18n.t("poetry.data_table.expand") # read one first: the locale files load on the first read
+            I18n.backend.store_translations(:en, poetry: { data_table: words })
+            render_tree(open: %w[Docs])
+          ensure
+            I18n.backend.reload!
+          end
+          docs, plans = html.css('[data-slot="data-table-toggle"]').first(2)
+
+          assert_equal %w[Close Open Close],
+                       docs.to_h.values_at("aria-label", "data-expand-label", "data-collapse-label")
+          assert_equal %w[Open Open Close],
+                       plans.to_h.values_at("aria-label", "data-expand-label", "data-collapse-label")
+        end
+
+        def test_the_first_column_holds_the_chevron_or_a_leafs_spacer_and_then_the_cells_content
+          html = render_tree(open: %w[Docs])
+          cells = body(html).map { |row| row.css("td") }
+
+          cells.each do |name, kind|
+            wrapper = name.at_css('> [data-slot="data-table-tree-cell"]')
+
+            assert_equal ["div", Style.css(:tree_cell)], [wrapper.name, wrapper["class"]]
+            assert_equal Table::Style.css(:cell), name["class"]
+            assert_equal "table-cell", name["data-slot"]
+            assert_empty kind.css(TREE_PARTS), "the other columns are plain cells"
+          end
+          parts = cells.map do |name, _kind|
+            name.css('[data-slot="data-table-tree-cell"] > *').map { |node| node["data-slot"].sub("data-table-", "") }
+          end
+
+          assert_equal [%w[toggle tree-label], %w[toggle tree-label], %w[toggle-spacer tree-label],
+                        %w[toggle-spacer tree-label], %w[toggle tree-label], %w[toggle-spacer tree-label],
+                        %w[toggle-spacer tree-label]], parts
+          spacer = html.at_css('[data-slot="data-table-toggle-spacer"]')
+          label = html.at_css("#files-row-1-1-1-label")
+
+          assert_equal ["span", "true", Style.css(:toggle_spacer), ""],
+                       [spacer.name, spacer["aria-hidden"], spacer["class"], spacer.text]
+          assert_equal ["div", "data-table-tree-label", Style.css(:tree_label), "Q1"],
+                       [label.name, label["data-slot"], label["class"], label.text]
+          assert_equal(%w[Folder Folder File File Folder File File], cells.map { |_name, kind| kind.text })
+        end
+
+        def test_the_tree_column_is_the_first_declared_one_and_keeps_its_own_classes
+          html = render_table(rows: files, table_state: state, children: lambda(&:children)) do |t|
+            t.with_column("Kind", classes: "w-40", &:kind)
+            t.with_column("Name", classes: "w-40", &:name)
+          end
+          kind, name = body(html).first.css("td")
+
+          assert_equal "Folder", kind.at_css('[data-slot="data-table-tree-label"]').text
+          assert_equal "#{Table::Style.css(:cell)} w-40", kind["class"]
+          assert_equal ["Docs", 0], [name.text, name.css("[data-slot]").size]
+        end
+
+        # Two columns declared alike, with one block between them: the first
+        # is the tree column, and the second is a plain column all the same.
+        def test_of_two_columns_alike_in_everything_only_the_first_holds_the_chevron
+          name = lambda(&:name)
+          html = render_table(rows: files, table_state: state, children: lambda(&:children)) do |t|
+            t.with_column("Name", &name)
+            t.with_column("Name", &name)
+          end
+          first, second = body(html).first.css("td")
+
+          assert_equal "data-table-tree-cell", first.at_css("> [data-slot]")["data-slot"]
+          assert_equal ["Docs", 0], [second.text, second.css("[data-slot]").size]
+          assert_equal 3, html.css('[data-slot="data-table-toggle"]').size
+        end
+
+        def test_a_table_whose_rows_open_wires_the_tree_controller_and_reads_its_rows_again_after_a_morph
+          root = render_tree.at_css('[data-slot="data-table"]')
+
+          assert_equal "poetry--core--table-tree", root["data-controller"]
+          assert_equal "turbo:morph-element->poetry--core--table-tree#refresh", root["data-action"]
+        end
+
+        def test_a_table_given_no_children_has_no_chevron_no_row_state_and_no_tree_controller
+          [render_table, render_table(selectable: lambda(&:title))].each do |html|
+            root = html.at_css('[data-slot="data-table"]')
+
+            refute_includes root["data-controller"].to_s, "table-tree"
+            refute_includes root["data-action"].to_s, "table-tree"
+            assert_empty html.css(TREE_PARTS)
+            body(html).each do |row|
+              TREE_ROW_ATTRIBUTES.each { |name| refute row.key?(name), name }
+            end
+          end
+        end
+
+        def test_expanded_without_children_is_refused
+          error = assert_raises(ArgumentError) { render_table(expanded: ->(_row) { true }) }
+
+          assert_equal "DataTable expanded: needs children: - there are no rows to open", error.message
+        end
+
+        # -- what a row is told apart by ------------------------------------------------------
+
+        def record(id, name, children = [])
+          Struct.new(:id, :name, :children) do
+            def kind = "Folder"
+            def to_model = self
+            def model_name = ActiveModel::Name.new(self.class, nil, "Folder")
+            def to_key = [id]
+            def persisted? = true
+          end.new(id, name, children)
+        end
+
+        def test_a_record_is_told_apart_by_its_dom_id_wherever_it_stands
+          rows = [record(7, "Docs", [record(9, "Plans")]), record(4, "Photos")]
+          html = render_tree(rows: rows, open: %w[Docs])
+
+          assert_equal [%w[files-row-folder_7 folder_7], %w[files-row-folder_9 folder_9],
+                        %w[files-row-folder_4 folder_4]], told_apart(body(html))
+          assert_equal "files-row-folder_7-toggle files-row-folder_7-label",
+                       html.at_css('[data-slot="data-table-toggle"]')["aria-labelledby"]
+        end
+
+        def test_a_selecting_table_tells_its_rows_apart_by_the_id_selectable_gives_records_too
+          selecting = ->(rows) { render_tree(rows: rows, open: %w[Docs], selectable: ->(row) { "F #{row.name}" }) }
+          plain = body(selecting.call(files))
+          records = body(selecting.call([record(7, "Docs", [record(9, "Plans")])]))
+
+          assert_equal [["files-row-f-docs", "F Docs"], ["files-row-f-plans", "F Plans"], ["files-row-f-q1", "F Q1"]],
+                       told_apart(plain.first(3))
+          assert_equal [["files-row-f-docs", "F Docs"], ["files-row-f-plans", "F Plans"]], told_apart(records)
+          assert_equal(["F Docs", "F Plans", "F Q1"],
+                       plain.first(3).map { |row| row.at_css('input[data-slot="checkbox-input"]')["value"] })
+        end
+
+        def test_a_row_selectable_gives_no_id_falls_back_to_the_record_and_then_to_its_place
+          only_q1 = ->(row) { row.name if row.name == "Q1" }
+          records = render_tree(rows: [record(7, "Docs", [record(9, "Plans")])], open: %w[Docs], selectable: only_q1)
+          plain = render_tree(open: %w[Docs], selectable: only_q1)
+
+          assert_equal [%w[files-row-folder_7 folder_7], %w[files-row-folder_9 folder_9]], told_apart(body(records))
+          assert_equal [%w[files-row-1 1], %w[files-row-1-1 1-1], %w[files-row-q1 Q1], %w[files-row-1-2 1-2]],
+                       told_apart(body(plain).first(4))
+        end
+
+        def test_an_id_with_nothing_a_dom_id_can_hold_keeps_its_value_and_takes_the_rows_place_for_its_id
+          rows = [entry("Docs", "Folder", [entry("Budget")])]
+          counted = render_tree(rows: rows, selectable: ->(row) { "§#{row.name.size}§" })
+          marks = render_tree(rows: rows, selectable: ->(row) { row.children.any? ? "§§" : "§" })
+
+          assert_equal [["files-row-4", "§4§"], ["files-row-6", "§6§"]], told_apart(body(counted))
+          assert_equal [%w[files-row-1 §§], %w[files-row-1-1 §]], told_apart(body(marks))
+        end
+
+        # A record's id is the usual answer of selectable:, and it is a number.
+        def test_an_id_that_is_no_string_is_written_as_one
+          ids = { "Docs" => 7, "Plans" => 12, "Q1" => 31, "Budget" => 4, "Photos" => 9, "Harbour" => 2, "Readme" => 1 }
+          html = render_tree(open: %w[Docs], selectable: ->(row) { ids.fetch(row.name) })
+
+          assert_equal [%w[files-row-7 7], %w[files-row-12 12], %w[files-row-31 31], %w[files-row-4 4]],
+                       told_apart(body(html).first(4))
+          assert_equal "files-row-7-toggle files-row-7-label",
+                       html.at_css('[data-slot="data-table-toggle"]')["aria-labelledby"]
+        end
+
+        def test_two_rows_the_page_could_not_tell_apart_are_refused_by_the_id_they_share
+          error = assert_raises(ArgumentError) { render_tree(selectable: lambda(&:kind)) }
+
+          assert_equal 'DataTable rows share the id "folder" - a table whose rows open tells them apart by the id ' \
+                       "selectable: gives each, or by the record", error.message
+        end
+
+        def test_the_rows_ids_follow_the_tables_id_and_the_filters_does_too
+          html = Poetry::Core::StableId.with_seed("tree") do
+            render_table(rows: files, table_state: state, children: lambda(&:children)) do |t|
+              t.with_column("Name", &:name)
+            end
+          end
+          table = html.at_css('input[name="q"]')["id"].delete_suffix("-filter")
+
+          assert_match(/\Apoetry-data-table-\h{16}\z/, table)
+          assert_equal(%W[#{table}-row-1 #{table}-row-1-1], body(html).first(2).map { |row| row["id"] })
+          assert_equal "files-filter", render_tree.at_css('input[name="q"]')["id"]
+        end
+
+        def test_a_selecting_tree_keeps_a_box_in_every_row_before_the_tree_column_and_both_controllers
+          html = render_tree(open: %w[Docs], selectable: lambda(&:name), select_on_row_click: true)
+          root = html.at_css('[data-slot="data-table"]')
+          first = body(html).first
+
+          assert_equal %w[poetry--core--table-selection poetry--core--table-tree], root["data-controller"].split
+          assert_equal(%w[data-table-select-row data-table-tree-cell],
+                       first.css("td").first(2).map { |cell| cell.at_css("> [data-slot]")["data-slot"] })
+          assert_equal 7, html.css('[data-slot="data-table-select-row"]').size
+          assert_equal "click->poetry--core--table-selection#rowClick", first["data-action"]
+          assert_equal %w[files-row-docs Docs 1], first.to_h.values_at("id", "data-value", "data-level")
+        end
+
+        def test_an_empty_table_whose_rows_open_renders_the_empty_row_and_nothing_of_the_tree
+          html = render_tree(rows: [])
+
+          assert_equal ["No results.", "2"], [html.at_css("tbody td").text.strip, html.at_css("tbody td")["colspan"]]
+          assert_empty html.css(TREE_PARTS)
+          assert_nil body(html).first["data-level"]
+        end
+
+        # -- the previews of the invoices ---------------------------------------------------
+
+        INVOICES = [%w[INV-001 Acme $250.00], %w[INV-002 Globex $1,150.00], %w[INV-003 Initech $420.00]].freeze
+
+        # Each body row's cells that hold text.
+        def invoices(fragment)
+          fragment.css("tbody tr").map { |row| row.css("td").map { |cell| cell.text.strip }.reject(&:empty?) }
+        end
+
+        # The three columns every invoice preview declares: two that sort,
+        # and an amount set to the right.
+        def assert_the_invoice_columns(fragment, sorted:)
+          heads = fragment.css("thead th").reject { |head| head.at_css('[role="checkbox"]') }
+
+          assert_equal(%w[Invoice Customer Amount], heads.map { |head| head.text.strip })
+          assert_equal(%w[Invoice Customer],
+                       fragment.css('thead [data-slot="data-table-sort"]').map { |link| link.text.strip })
+          assert_equal(sorted, heads.map { |head| head["aria-sort"] })
+          assert_includes heads.last["class"].split, "text-right"
+          assert_equal "A list of recent invoices.", fragment.at_css("caption").text.strip
+        end
+
+        def test_the_default_preview_shows_three_invoices_sorted_up_by_number
+          fragment = render_preview(:default, from: Preview)
+
+          assert_equal INVOICES, invoices(fragment)
+          assert_the_invoice_columns(fragment, sorted: ["ascending", nil, nil])
+          assert_includes fragment.css("tbody td").last["class"].split, "text-right"
+          assert_empty fragment.css('[data-slot="data-table-select-row"]')
+          assert_empty fragment.css('[data-slot="pagination"]')
+        end
+
+        def test_the_selectable_preview_shows_the_invoices_each_with_a_box_that_posts_its_number
+          fragment = render_preview(:selectable, from: Preview)
+
+          assert_equal INVOICES, invoices(fragment)
+          assert_the_invoice_columns(fragment, sorted: ["ascending", nil, nil])
+          assert fragment.at_css('thead [data-slot="data-table-select-all"]'), "the header box"
+          assert_equal(%w[INV-001 INV-002 INV-003],
+                       fragment.css('tbody input[data-slot="checkbox-input"]').map { |input| input["value"] })
+          assert(fragment.css("tbody tr").none? { |row| row.key?("data-action") }, "a click on a row selects nothing")
+        end
+
+        def test_the_select_on_row_click_preview_shows_the_invoices_each_row_taking_a_click_for_its_box
+          fragment = render_preview(:select_on_row_click, from: Preview)
+
+          assert_equal INVOICES, invoices(fragment)
+          assert_the_invoice_columns(fragment, sorted: ["ascending", nil, nil])
+          assert_equal(["click->poetry--core--table-selection#rowClick"] * 3,
+                       fragment.css("tbody tr").map { |row| row["data-action"] })
+          assert_equal(%w[INV-001 INV-002 INV-003],
+                       fragment.css('tbody input[data-slot="checkbox-input"]').map { |input| input["value"] })
+        end
+
+        def test_the_filtered_and_paginated_preview_shows_the_first_two_invoices_on_page_two_of_three
+          fragment = render_preview(:filtered_and_paginated, from: Preview)
+          pages = fragment.at_css('nav[data-slot="pagination"]')
+
+          assert_equal INVOICES.first(2), invoices(fragment)
+          assert_the_invoice_columns(fragment, sorted: [nil, "descending", nil])
+          assert_equal "inv", fragment.at_css('input[name="q"]')["value"]
+          assert_equal "2", pages.at_css('[aria-current="page"]').text.strip
+          assert(pages.css("a").any? { |link| link.text.strip == "3" })
+          assert(pages.css("a").none? { |link| link.text.strip == "4" })
+        end
+
+        def test_the_empty_preview_shows_the_empty_row_under_all_three_columns_and_the_filter_that_found_nothing
+          fragment = render_preview(:empty, from: Preview)
+          cell = fragment.at_css("tbody td")
+
+          assert_equal ["No results.", "3"], [cell.text.strip, cell["colspan"]]
+          assert_equal 1, fragment.css("tbody tr").size
+          assert_the_invoice_columns(fragment, sorted: [nil, nil, nil])
+          assert_equal "zzz", fragment.at_css('input[name="q"]')["value"]
+        end
+
+        # -- the previews of rows that open ---------------------------------------------------
+
+        def test_the_tree_rows_preview_shows_an_open_folder_holding_a_closed_one_and_a_closed_folder_beside_a_file
+          fragment = render_preview(:tree_rows, from: Preview)
+
+          assert_equal "Files, in folders that open.", fragment.at_css("caption").text.strip
+          assert_empty fragment.css('[data-slot="data-table-toolbar"]'), "the preview has no filter"
+          assert_equal(%w[Name Kind Size], fragment.css("th").map { |head| head.text.strip })
+          assert_equal PREVIEW_ROWS, shown(fragment)
+          assert_equal(PREVIEW_FACTS, body(fragment).map { |row| row.css("td").to_a.last(2).map(&:text) })
+          assert_includes body(fragment).first.css("td").last["class"].split, "text-right"
+          assert_equal(%w[1 1-1 1-1-1 1-2 1-3 2 2-1 3], body(fragment).map { |row| row["data-value"] })
+          assert_empty fragment.css('[data-slot="data-table-select-row"]')
+          assert_equal "poetry--core--table-tree", fragment.at_css('[data-slot="data-table"]')["data-controller"]
+        end
+
+        def test_the_selectable_tree_rows_preview_shows_the_same_folders_each_row_with_a_box_that_posts_its_name
+          fragment = render_preview(:tree_rows_selectable, from: Preview)
+
+          assert_equal "Files, in folders that open.", fragment.at_css("caption").text.strip
+          assert_empty fragment.css('[data-slot="data-table-toolbar"]'), "the preview has no filter"
+          assert_equal(["", "Name", "Kind", "Size"], fragment.css("th").map { |head| head.text.strip })
+          assert_equal PREVIEW_ROWS, shown(fragment)
+          assert_equal(PREVIEW_FACTS, body(fragment).map { |row| row.css("td").to_a.last(2).map(&:text) })
+          assert_includes body(fragment).first.css("td").last["class"].split, "text-right"
+          values = %w[documents contracts lease.pdf budget.xlsx notes.txt photos harbour.jpg readme.md]
+
+          assert_equal(values, body(fragment).map { |row| row["data-value"] })
+          assert_equal([["file_ids[]", values]],
+                       fragment.css('tbody input[data-slot="checkbox-input"]').group_by { |input| input["name"] }
+                               .map { |name, inputs| [name, inputs.map { |input| input["value"] }] })
+          assert_equal %w[poetry--core--table-selection poetry--core--table-tree],
+                       fragment.at_css('[data-slot="data-table"]')["data-controller"].split
         end
       end
     end

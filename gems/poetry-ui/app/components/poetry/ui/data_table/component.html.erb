@@ -42,15 +42,30 @@
         </thead>
         <tbody data-slot="table-body" class="<%= Poetry::Ui::Table::Style.css(:body) %>">
           <% if rows.any? %>
-            <% rows.each do |row| %>
-              <%= element_tag(:tr, **body_row_attributes) do %>
+            <% body_rows.each do |entry| %>
+              <%= element_tag(:tr, **body_row_attributes(entry)) do %>
                 <% if selectable? %>
                   <td data-slot="table-cell" class="<%= Poetry::Ui::Table::Style.css(:cell) %> <%= css(:select_cell) %>">
-                    <%= render Poetry::Ui::Checkbox::Component.new(**select_row_options(row)) %>
+                    <%= render Poetry::Ui::Checkbox::Component.new(**select_row_options(entry.row)) %>
                   </td>
                 <% end %>
                 <% column_defs.each do |column| %>
-                  <%= element_tag(:td, column.cell.call(row), cell_attributes(column)) %>
+                  <% if tree_column?(column) %>
+                    <%= element_tag(:td, cell_attributes(column)) do %>
+                      <%= element_tag(:div, **tree_cell_attributes) do %>
+                        <% if entry.expandable %>
+                          <%= element_tag(:button, **toggle_attributes(entry)) do %>
+                            <%= render Poetry::Ui::Icon::Component.new(name: :"chevron-right") %>
+                          <% end %>
+                        <% else %>
+                          <%= element_tag(:span, nil, **toggle_spacer_attributes) %>
+                        <% end %>
+                        <%= element_tag(:div, column.cell.call(entry.row), **tree_label_attributes(entry)) %>
+                      <% end %>
+                    <% end %>
+                  <% else %>
+                  <%= element_tag(:td, column.cell.call(entry.row), cell_attributes(column)) %>
+                  <% end %>
                 <% end %>
               <% end %>
             <% end %>

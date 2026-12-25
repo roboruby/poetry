@@ -154,6 +154,8 @@ en:
       select_all: "Select all rows"
       select_row: "Select row"
       selected_count: "%{count} selected"
+      expand: "Expand"
+      collapse: "Collapse"
     tree:
       expand: "Expand"
       collapse: "Collapse"

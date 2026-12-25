@@ -1,0 +1,89 @@
+  <turbo-frame id="notes" data-turbo-action="advance">  <div class="w-full" data-slot="data-table" data-component="data_table">
+      <div data-slot="data-table-toolbar" class="cn-data-table-toolbar flex items-center">
+        <form method="get" action="/notes?" role="search" aria-label="Filter" data-slot="data-table-filter">
+            <input type="hidden" name="sort" value="title">
+            <input type="hidden" name="dir" value="desc">
+          <label for="poetry-data-table-ce1fa943409f6ae7-filter" class="sr-only">Filter</label>
+          <input id="poetry-data-table-ce1fa943409f6ae7-filter" class="cn-input w-full min-w-0 outline-none file:inline-flex file:border-0 file:bg-transparent file:text-foreground disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 max-w-sm" data-slot="input" data-component="input" type="text" name="q" value="x" placeholder="Filter…">
+        </form>
+      </div>
+    <div class="cn-data-table-container overflow-hidden [&amp;_tr[data-selected]]:bg-muted/50">
+      <div data-slot="table-container" class="cn-table-container">
+  <table class="cn-table" data-slot="table" data-component="table">
+        <thead data-slot="table-header" class="cn-table-header">
+          <tr data-slot="table-row" class="cn-table-row transition-colors has-aria-expanded:bg-muted/50">
+              <th data-slot="table-head" class="cn-table-head" aria-sort="descending">
+                  <a class="cn-button inline-flex shrink-0 items-center justify-center whitespace-nowrap transition-all outline-none disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0 group/button select-none cn-button-variant-ghost cn-button-size-sm -mx-3" data-slot="data-table-sort" data-variant="ghost" data-size="sm" data-component="button" href="/notes?dir=asc&amp;q=x&amp;sort=title">
+  
+  <span data-slot="label" class="contents">
+                    Title
+</span>
+  <span data-slot="icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-slot="icon" data-component="icon" aria-hidden="true" focusable="false"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg></span>
+  
+</a></th>              <th data-slot="table-head" class="cn-table-head">
+                  Author
+</th>          </tr>
+        </thead>
+        <tbody data-slot="table-body" class="cn-table-body">
+              <tr data-slot="table-row" class="cn-table-row transition-colors has-aria-expanded:bg-muted/50">
+                  <td data-slot="table-cell" class="cn-table-cell">Beta</td>
+                  <td data-slot="table-cell" class="cn-table-cell">Ada</td>
+</tr>              <tr data-slot="table-row" class="cn-table-row transition-colors has-aria-expanded:bg-muted/50">
+                  <td data-slot="table-cell" class="cn-table-cell">Alpha</td>
+                  <td data-slot="table-cell" class="cn-table-cell">Grace</td>
+</tr>        </tbody>
+</table>
+</div>    </div>
+      <div data-slot="data-table-footer" class="cn-data-table-footer">
+        <nav class="mx-auto flex w-full justify-center" data-slot="pagination" data-component="pagination" role="navigation" aria-label="pagination">
+  <ul data-slot="pagination-content" class="cn-pagination-content flex items-center">
+      <li data-slot="pagination-item">
+        <a data-slot="pagination-link" data-variant="ghost" data-size="default" data-component="button" class="cn-button inline-flex shrink-0 items-center justify-center whitespace-nowrap transition-all outline-none disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0 group/button select-none cn-button-variant-ghost cn-button-size-default cn-pagination-previous" aria-label="Go to previous page" href="/notes?dir=desc&amp;q=x&amp;sort=title">
+  <span data-slot="icon" aria-hidden="true"><svg class="cn-rtl-flip" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-slot="icon" data-component="icon" aria-hidden="true" focusable="false"><path d="m15 18-6-6 6-6"/></svg></span>
+  <span data-slot="label" class="contents">
+            <span class="hidden sm:block">Previous</span>
+</span>
+  
+  
+</a>      </li>
+    
+      <li data-slot="pagination-item">
+          <a data-slot="pagination-link" data-active="false" data-variant="ghost" data-size="icon" data-component="button" class="cn-button inline-flex shrink-0 items-center justify-center whitespace-nowrap transition-all outline-none disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0 group/button select-none cn-button-variant-ghost cn-button-size-icon" aria-label="Go to page 1" href="/notes?dir=desc&amp;q=x&amp;sort=title">
+  
+  1
+  
+  
+</a>
+      </li>
+    
+      <li data-slot="pagination-item">
+          <a data-slot="pagination-link" data-active="true" data-variant="outline" data-size="icon" data-component="button" class="cn-button inline-flex shrink-0 items-center justify-center whitespace-nowrap transition-all outline-none disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0 group/button select-none cn-button-variant-outline cn-button-size-icon" aria-current="page" aria-label="Go to page 2" href="/notes?dir=desc&amp;page=2&amp;q=x&amp;sort=title">
+  
+  2
+  
+  
+</a>
+      </li>
+    
+      <li data-slot="pagination-item">
+          <a data-slot="pagination-link" data-active="false" data-variant="ghost" data-size="icon" data-component="button" class="cn-button inline-flex shrink-0 items-center justify-center whitespace-nowrap transition-all outline-none disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0 group/button select-none cn-button-variant-ghost cn-button-size-icon" aria-label="Go to page 3" href="/notes?dir=desc&amp;page=3&amp;q=x&amp;sort=title">
+  
+  3
+  
+  
+</a>
+      </li>
+    
+      <li data-slot="pagination-item">
+        <a data-slot="pagination-link" data-variant="ghost" data-size="default" data-component="button" class="cn-button inline-flex shrink-0 items-center justify-center whitespace-nowrap transition-all outline-none disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0 group/button select-none cn-button-variant-ghost cn-button-size-default cn-pagination-next" aria-label="Go to next page" href="/notes?dir=desc&amp;page=3&amp;q=x&amp;sort=title">
+  
+  <span data-slot="label" class="contents">
+            <span class="hidden sm:block">Next</span>
+</span>
+  <span data-slot="icon" aria-hidden="true"><svg class="cn-rtl-flip" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-slot="icon" data-component="icon" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg></span>
+  
+</a>      </li>
+  </ul>
+</nav>
+      </div>
+</div></turbo-frame>

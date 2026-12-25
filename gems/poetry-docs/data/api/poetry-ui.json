@@ -11878,11 +11878,15 @@
       "path": "Poetry::Ui::DataTable::Component",
       "type": "class",
       "superclass": "Poetry::Core::Component",
-      "docstring": "A data table: the composed Table with sortable column headers, a\nfilter box, and Pagination, where sort/filter/page live in the\nURL as query params - shareable and back-button-correct. Data\nstays with the host: the controller builds a sanitized State from\nparams, runs its own scope, and hands the page of rows in.\nRow-level mutation (inline edit, row actions) belongs to reactive\ncomponents rendered inside cells, never to this component.\n\n**Anatomy** (`data-slot` parts):\n\n- `data-table` - Root surface - toolbar, table, and pagination footer stack here\n- `data-table-toolbar` - The row above the table holding the filter form - renders unless filter: false\n- `data-table-filter` - The GET filter form (role=search) - hidden fields carry the current sort; a new filter resets the page\n- `table-container` - The composed Table's scroll container - Table renders it, this surface owns where it sits\n- `data-table-footer` - The Pagination row - renders when total: is more than one page",
+      "docstring": "A data table: the composed Table with sortable column headers, a\nfilter box, and Pagination, where sort/filter/page live in the\nURL as query params - shareable and back-button-correct. Data\nstays with the host: the controller builds a sanitized State from\nparams, runs its own scope, and hands the page of rows in.\nRow-level mutation (inline edit, row actions) belongs to reactive\ncomponents rendered inside cells, never to this component.\n\nchildren: makes it a table whose rows open. Every row is rendered,\nchildren too, as a sibling of the others: a row says its depth, and\na row under a closed parent is hidden. A parent's first cell holds\na chevron button that shows or hides the rows under it in the\nbrowser, indented by depth; nothing posts. It stays a table: the\nbutton says expanded or collapsed and names its row, and depth is\nnot announced. To keep what a person opened, listen for\npoetry:data-table:toggle and render expanded: from your store.\n\n**Anatomy** (`data-slot` parts):\n\n- `data-table` - Root surface - toolbar, table, and pagination footer stack here\n- `data-table-toolbar` - The row above the table holding the filter form - renders unless filter: false\n- `data-table-filter` - The GET filter form (role=search) - hidden fields carry the current sort; a new filter resets the page\n- `table-container` - The composed Table's scroll container - Table renders it, this surface owns where it sits\n- `data-table-footer` - The Pagination row - renders when total: is more than one page",
       "examples": [
         {
           "title": "A sortable notes table",
           "text": "<%= poetry_data_table(rows: @notes, state: state, total: @pages,\n                      path: ->(p) { notes_path(**p) }, caption: \"Notes\") do |t| %>\n  <% t.with_column(\"Title\", key: :title, sortable: true) { |note| note.title } %>\n  <% t.with_column(\"Created\", key: :created_at, sortable: true) { |note| note.created_at.to_date } %>\n<% end %>"
+        },
+        {
+          "title": "Folders that open, with the open ones kept by the host",
+          "text": "<%= poetry_data_table(rows: @folders, state: state, path: ->(p) { files_path(**p) }, caption: \"Files\",\n                      children: ->(entry) { entry.children },\n                      expanded: ->(entry) { @open.include?(dom_id(entry)) }) do |t| %>\n  <% t.with_column(\"Name\") { |entry| entry.name } %>\n  <% t.with_column(\"Kind\") { |entry| entry.kind } %>\n<% end %>"
         }
       ],
       "file": "app/components/poetry/ui/data_table/component.rb",
@@ -11902,7 +11906,24 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/data_table/component.rb",
-          "line": 94
+          "line": 128
+        },
+        {
+          "name": "children",
+          "scope": "instance",
+          "group": "Options",
+          "signature": "",
+          "docstring": "Rows that open: a lambda mapping each row to the rows under it turns the feature ON. Every row is rendered, the rows under a closed parent hidden, and a parent's cell in the first column gets a chevron button that shows or hides them in the browser, indented by depth. Nothing posts. Sorting within a level and paging by top-level rows are the query's.\n\nConstructor option `children:`.",
+          "params": [],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "app/components/poetry/ui/data_table/component.rb",
+          "line": 160
         },
         {
           "name": "columns",
@@ -11919,7 +11940,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/data_table/component.rb",
-          "line": 45
+          "line": 69
         },
         {
           "name": "container_class",
@@ -11936,7 +11957,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/data_table/component.rb",
-          "line": 109
+          "line": 143
         },
         {
           "name": "empty_text",
@@ -11953,7 +11974,24 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/data_table/component.rb",
-          "line": 95
+          "line": 129
+        },
+        {
+          "name": "expanded",
+          "scope": "instance",
+          "group": "Options",
+          "signature": "",
+          "docstring": "With children:, a lambda mapping each row to whether it renders open; without it every parent renders closed. A press changes the page alone - listen for poetry:data-table:toggle and render this from your store to keep what was open. ArgumentError without children:.\n\nConstructor option `expanded:`.",
+          "params": [],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "app/components/poetry/ui/data_table/component.rb",
+          "line": 165
         },
         {
           "name": "filter",
@@ -11970,7 +12008,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/data_table/component.rb",
-          "line": 96
+          "line": 130
         },
         {
           "name": "filter_label",
@@ -11987,7 +12025,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/data_table/component.rb",
-          "line": 97
+          "line": 131
         },
         {
           "name": "filter_name",
@@ -12004,7 +12042,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/data_table/component.rb",
-          "line": 99
+          "line": 133
         },
         {
           "name": "filter_placeholder",
@@ -12021,7 +12059,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/data_table/component.rb",
-          "line": 98
+          "line": 132
         },
         {
           "name": "frame",
@@ -12038,7 +12076,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/data_table/component.rb",
-          "line": 100
+          "line": 134
         },
         {
           "name": "scroll_label",
@@ -12055,7 +12093,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/data_table/component.rb",
-          "line": 112
+          "line": 146
         },
         {
           "name": "select_on_row_click",
@@ -12072,7 +12110,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/data_table/component.rb",
-          "line": 120
+          "line": 154
         },
         {
           "name": "selectable",
@@ -12089,7 +12127,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/data_table/component.rb",
-          "line": 113
+          "line": 147
         },
         {
           "name": "selection_name",
@@ -12106,7 +12144,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/data_table/component.rb",
-          "line": 118
+          "line": 152
         },
         {
           "name": "sticky_header",
@@ -12123,7 +12161,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/data_table/component.rb",
-          "line": 103
+          "line": 137
         },
         {
           "name": "with_column",
@@ -12140,7 +12178,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/data_table/component.rb",
-          "line": 45
+          "line": 69
         }
       ],
       "constants": [

@@ -8,7 +8,9 @@
 # makes on purpose, which the morph guard must let through. The notice
 # cookie is the server's word on a second dialog, one with no trigger: the
 # server opens it and closes it. The region cookie puts a deferred region
-# on the page and takes it off again.
+# on the page and takes it off again. The files_open cookie names the
+# folders the server renders open in a table whose rows open, and the
+# files_extra cookie adds a file to the first of them.
 class MorphStateGateController < ApplicationController
   layout "stable_id_gate"
 
@@ -16,6 +18,9 @@ class MorphStateGateController < ApplicationController
     @details = cookies[:details] == "1"
     @notice = cookies[:notice] == "1"
     @region = cookies[:region] == "1"
+    @files_state = Poetry::Ui::DataTable::State.from_params({}, sortable: [])
+    @files_open = cookies[:files_open].to_s.split(",")
+    @files = gate_files(extra: cookies[:files_extra] == "1")
   end
 
   def save
@@ -41,5 +46,15 @@ class MorphStateGateController < ApplicationController
   # The same in a Turbo Stream that appends it to the page.
   def streamed
     render layout: false, content_type: "text/vnd.turbo-stream.html"
+  end
+
+  private
+
+  # Two folders and a file. Docs holds a folder (which holds a file) and a
+  # file, and with extra: a second file after them; Photos holds one.
+  def gate_files(extra:)
+    docs = [{ name: "Plans", children: [{ name: "Q1" }] }, { name: "Budget" }]
+    docs << { name: "Notes" } if extra
+    [{ name: "Docs", children: docs }, { name: "Photos", children: [{ name: "Harbour" }] }, { name: "Readme" }]
   end
 end

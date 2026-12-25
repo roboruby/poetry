@@ -33,7 +33,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/index.js",
-          "line": 227
+          "line": 230
         }
       ],
       "constants": [
@@ -10515,7 +10515,7 @@
       "path": "poetry--core--table-selection",
       "type": "controller",
       "superclass": null,
-      "docstring": "The table row-selection engine (the SelectionManager\ncontract, checkbox-flavored) over Poetry Checkboxes: each box is a\nbutton[role=checkbox] run by its own checked controller, whose native\ninput is the form value (selected_ids[]). This controller adds what a\nlone checkbox cannot:\n\n- select-all with a real INDETERMINATE middle state, computed over\n  ENABLED rows only (disabled rows are skipped by select-all and\n  ranges - disabledBehavior 'selection').\n- Shift-click range selection off the ANCHOR model: the\n  anchor is the last plainly-toggled row; Shift sets every row in\n  anchor..target to the ANCHOR row's state (the checkbox idiom).\n- aria-selected + data-selected mirrored onto rows, count announcements\n  through the announce singleton, and a bubbling selection-change event\n  the ActionBar block feeds on.\n- poetry:data-table:clear-selection (dispatched by the ActionBar's\n  Escape) clears everything from anywhere inside the wrapper.\n- A click on a row (rowClick, wired on the body rows when a host opts\n  in) toggles that row's box as a press on it would, Shift ranges\n  included; a click on a link, button, field or other control in the\n  row keeps its own job, as does a click that ends a text selection.\n  The box stays the row's keyboard and assistive-technology path.\n\nIt hears a box through the poetry:checkbox:change its checked\ncontroller dispatches, and every state it writes goes back THROUGH that\ncontroller (input first, a real change event, aria-checked and the\nchecked triple together - the checkbox_group recipe); the echoes of its\nown writes are muted while it applies them.\n\n**Targets**: `all`\n\n**Values**:\n- `label` (String, default: \"%{count} selected\"): The selection announcement, with %{count} replaced by the number of selected rows.\n\n**Events**: `poetry:data-table:selection-change`",
+      "docstring": "The table row-selection engine (the SelectionManager\ncontract, checkbox-flavored) over Poetry Checkboxes: each box is a\nbutton[role=checkbox] run by its own checked controller, whose native\ninput is the form value (selected_ids[]). This controller adds what a\nlone checkbox cannot:\n\n- select-all with a real INDETERMINATE middle state, computed over\n  ENABLED rows only (disabled rows are skipped by select-all and\n  ranges - disabledBehavior 'selection').\n- Shift-click range selection off the ANCHOR model: the\n  anchor is the last plainly-toggled row; Shift sets every row in\n  anchor..target to the ANCHOR row's state (the checkbox idiom). A\n  row that is hidden (one under a closed parent, in a table whose\n  rows open) is no part of a range: a person ranges over the rows\n  they see.\n- aria-selected + data-selected mirrored onto rows, count announcements\n  through the announce singleton, and a bubbling selection-change event\n  the ActionBar block feeds on.\n- poetry:data-table:clear-selection (dispatched by the ActionBar's\n  Escape) clears everything from anywhere inside the wrapper.\n- A click on a row (rowClick, wired on the body rows when a host opts\n  in) toggles that row's box as a press on it would, Shift ranges\n  included; a click on a link, button, field or other control in the\n  row keeps its own job, as does a click that ends a text selection.\n  The box stays the row's keyboard and assistive-technology path.\n\nIt hears a box through the poetry:checkbox:change its checked\ncontroller dispatches, and every state it writes goes back THROUGH that\ncontroller (input first, a real change event, aria-checked and the\nchecked triple together - the checkbox_group recipe); the echoes of its\nown writes are muted while it applies them.\n\n**Targets**: `all`\n\n**Values**:\n- `label` (String, default: \"%{count} selected\"): The selection announcement, with %{count} replaced by the number of selected rows.\n\n**Events**: `poetry:data-table:selection-change`",
       "examples": [],
       "file": "app/javascript/poetry/core/table_selection_controller.js",
       "methods": [
@@ -10529,7 +10529,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/table_selection_controller.js",
-          "line": 67
+          "line": 70
         },
         {
           "name": "disconnect",
@@ -10541,7 +10541,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/table_selection_controller.js",
-          "line": 73
+          "line": 76
         },
         {
           "name": "toggled",
@@ -10561,7 +10561,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/table_selection_controller.js",
-          "line": 85
+          "line": 88
         },
         {
           "name": "press",
@@ -10581,7 +10581,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/table_selection_controller.js",
-          "line": 106
+          "line": 109
         },
         {
           "name": "rowClick",
@@ -10601,7 +10601,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/table_selection_controller.js",
-          "line": 120
+          "line": 123
         },
         {
           "name": "toggleAll",
@@ -10621,7 +10621,50 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/table_selection_controller.js",
-          "line": 137
+          "line": 140
+        }
+      ],
+      "constants": []
+    },
+    {
+      "path": "poetry--core--table-tree",
+      "type": "controller",
+      "superclass": null,
+      "docstring": "Rows that open, on the Data Table. The server renders every row as a\nsibling of the others, each saying its depth (data-level), with the\nrows under a closed parent hidden. A parent row holds a chevron button,\nand a press on it shows or hides the rows under that parent: nothing is\nposted and nothing is fetched.\n\n- The button is the store: its aria-expanded says whether its row is\n  open. The row mirrors that as data-expanded, and the button's name\n  moves between the two words the server gave it (data-expand-label,\n  data-collapse-label), so it reads \"Collapse Documents\" while open.\n- One walk over the rows, top to bottom, hides each row that lies under\n  a closed one and shows the rest. A parent opened again brings back\n  the rows of its open children and leaves those of its closed\n  children hidden.\n- Each press sends poetry:data-table:toggle from the row, with the\n  row's id and value, whether it is open now, and the values of every\n  open row, for a host that keeps them and renders them open next time.\n- A Turbo morph leaves what a person opened or closed as it is (the\n  morph guard keeps aria-expanded and hidden once the client wrote\n  them). The refresh action, wired on the root, then reads the rows\n  again: the marks the morph took back are written again, and the rows\n  the server added under an open parent are shown.\n\n**Events**: `poetry:data-table:toggle`",
+      "examples": [],
+      "file": "app/javascript/poetry/core/table_tree_controller.js",
+      "methods": [
+        {
+          "name": "toggle",
+          "scope": "instance",
+          "group": null,
+          "signature": "toggle(event)",
+          "docstring": "A chevron's click action: opens its row when it is closed and closes\nit when it is open, shows or hides the rows under it, and tells the\nhost.",
+          "params": [
+            {
+              "name": "event",
+              "types": [
+                "MouseEvent"
+              ],
+              "text": "a click on a parent row's chevron, or Enter or Space on it"
+            }
+          ],
+          "return": null,
+          "examples": [],
+          "file": "app/javascript/poetry/core/table_tree_controller.js",
+          "line": 48
+        },
+        {
+          "name": "refresh",
+          "scope": "instance",
+          "group": null,
+          "signature": "refresh()",
+          "docstring": "The root's turbo:morph-element action: once the morph has finished,\nevery parent row is marked again from its chevron and the rows are\nwalked again. A morph answers for each element it keeps, so the\nburst is answered once.",
+          "params": [],
+          "return": null,
+          "examples": [],
+          "file": "app/javascript/poetry/core/table_tree_controller.js",
+          "line": 72
         }
       ],
       "constants": []

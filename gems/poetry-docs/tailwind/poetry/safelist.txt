@@ -107,6 +107,7 @@
 [&_svg]:size-3
 [&_svg]:size-3.5
 [&_svg]:size-4
+[&_svg]:transition-transform
 [&_thead]:bg-background
 [&_thead]:sticky
 [&_thead]:top-0
@@ -165,6 +166,7 @@
 absolute
 active:cursor-grabbing
 after:-inset-2
+after:-inset-x-1.5
 after:-inset-x-3
 after:-inset-y-2
 after:-translate-x-1/2
@@ -212,6 +214,7 @@ aria-[orientation=horizontal]:h-px
 aria-[orientation=horizontal]:w-full
 aria-disabled:opacity-50
 aria-disabled:pointer-events-none
+aria-expanded:[&_svg]:rotate-90
 aria-expanded:opacity-100
 aria-invalid:border-destructive
 aria-invalid:ring-destructive/20
@@ -1384,6 +1387,7 @@ pointer-events-none
 pr-1.5
 pr-2
 ps-2
+ps-[calc((var(--poetry-table-level)-1)*1.25rem)]
 ps-[calc(var(--cell-size)+--spacing(1))]
 pt-1
 pt-24
@@ -1425,6 +1429,7 @@ rounded-xl
 row-span-2
 row-start-1
 row-start-2
+rtl:[&_svg]:rotate-180
 rtl:data-[orientation=horizontal]:translate-x-(--slider-end)
 rtl:data-[orientation=horizontal]:translate-x-(--slider-mid)
 rtl:data-[orientation=horizontal]:translate-x-(--slider-start)

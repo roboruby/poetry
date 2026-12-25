@@ -1176,6 +1176,12 @@
     "path": "/data-table#selection"
   },
   {
+    "title": "Rows that open",
+    "page": "Data Table",
+    "section": "docs",
+    "path": "/data-table#tree-rows"
+  },
+  {
     "title": "Scoped updates (optional)",
     "page": "Data Table",
     "section": "docs",
@@ -3676,6 +3682,12 @@
     "page": "Data Table",
     "section": "components",
     "path": "/components/data-table#selectable"
+  },
+  {
+    "title": "Tree rows",
+    "page": "Data Table",
+    "section": "components",
+    "path": "/components/data-table#tree-rows"
   },
   {
     "title": "Wiring",

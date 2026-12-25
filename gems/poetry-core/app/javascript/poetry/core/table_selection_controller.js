@@ -28,7 +28,10 @@ const ROW_CONTROLS = [
  *   ranges - disabledBehavior 'selection').
  * - Shift-click range selection off the ANCHOR model: the
  *   anchor is the last plainly-toggled row; Shift sets every row in
- *   anchor..target to the ANCHOR row's state (the checkbox idiom).
+ *   anchor..target to the ANCHOR row's state (the checkbox idiom). A
+ *   row that is hidden (one under a closed parent, in a table whose
+ *   rows open) is no part of a range: a person ranges over the rows
+ *   they see.
  * - aria-selected + data-selected mirrored onto rows, count announcements
  *   through the announce singleton, and a bubbling selection-change event
  *   the ActionBar block feeds on.
@@ -149,7 +152,7 @@ export default class TableSelectionController extends Controller {
 
   /**
    * Sets every enabled box from the anchor to the target (either way
-   * round) to the anchor's state.
+   * round) to the anchor's state, leaving out the boxes of hidden rows.
    *
    * @param {Element} anchor - the box the range starts from
    * @param {Element} target - the box Shift was held on
@@ -164,8 +167,19 @@ export default class TableSelectionController extends Controller {
     const checked = this.#isChecked(anchor)
 
     for (const box of boxes.slice(Math.min(from, to), Math.max(from, to) + 1)) {
-      if (!this.#disabled(box)) this.#write(box, checked)
+      if (!this.#disabled(box) && !this.#inHiddenRow(box)) this.#write(box, checked)
     }
+  }
+
+  /**
+   * Whether a box's row is hidden: a row under a closed parent, in a
+   * table whose rows open.
+   *
+   * @param {Element} box
+   * @returns {boolean}
+   */
+  #inHiddenRow(box) {
+    return box.closest("tr")?.hidden === true
   }
 
   /** Unchecks every box and forgets the anchor (the ActionBar's Escape). */

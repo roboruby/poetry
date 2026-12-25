@@ -45,6 +45,15 @@
   <a id="gate-stream-link" href="/mgate/streamed" data-turbo-stream>Load the streamed dialog</a>
   <div id="gate-streams"></div>
 
+  <%# A table whose rows open. The files_open cookie says which folders
+      the server renders open, and the files_extra cookie adds a file to
+      the first folder: a row the page has not seen. %>
+  <%= poetry_data_table(rows: @files, state: @files_state, path: ->(_params) { "/mgate" }, id: "gate-files",
+                        caption: "Gate files", filter: false, children: ->(file) { file[:children] },
+                        expanded: ->(file) { @files_open.include?(file[:name]) }) do |table| %>
+    <% table.with_column("Name") { |file| file[:name] } %>
+  <% end %>
+
   <%# Two deferred regions the region cookie puts on the page. What the
       first loads stays through a morph, and it goes when the cookie says
       so. The second sits two screens down, so a refresh finds it not yet

@@ -13,11 +13,28 @@ module Poetry
       # Row-level mutation (inline edit, row actions) belongs to reactive
       # components rendered inside cells, never to this component.
       #
+      # children: makes it a table whose rows open. Every row is rendered,
+      # children too, as a sibling of the others: a row says its depth, and
+      # a row under a closed parent is hidden. A parent's first cell holds
+      # a chevron button that shows or hides the rows under it in the
+      # browser, indented by depth; nothing posts. It stays a table: the
+      # button says expanded or collapsed and names its row, and depth is
+      # not announced. To keep what a person opened, listen for
+      # poetry:data-table:toggle and render expanded: from your store.
+      #
       # @example A sortable notes table
       #   <%= poetry_data_table(rows: @notes, state: state, total: @pages,
       #                         path: ->(p) { notes_path(**p) }, caption: "Notes") do |t| %>
       #     <% t.with_column("Title", key: :title, sortable: true) { |note| note.title } %>
       #     <% t.with_column("Created", key: :created_at, sortable: true) { |note| note.created_at.to_date } %>
+      #   <% end %>
+      #
+      # @example Folders that open, with the open ones kept by the host
+      #   <%= poetry_data_table(rows: @folders, state: state, path: ->(p) { files_path(**p) }, caption: "Files",
+      #                         children: ->(entry) { entry.children },
+      #                         expanded: ->(entry) { @open.include?(dom_id(entry)) }) do |t| %>
+      #     <% t.with_column("Name") { |entry| entry.name } %>
+      #     <% t.with_column("Kind") { |entry| entry.kind } %>
       #   <% end %>
       class Component < Poetry::Core::Component
         # Projected into the registry, llms.txt, and the agent surface.
@@ -28,7 +45,14 @@ module Poetry
           "template buffer.",
           "Sort/filter/page are URL state over GET links and a GET form. Row mutations (inline edit, row " \
           "actions) belong to poetry-reactive components rendered inside cells - never to this component.",
-          "Give the table a caption: - it is the table's accessible purpose."
+          "Give the table a caption: - it is the table's accessible purpose.",
+          "Rows that hold rows (folders, threads, an outline with columns) take children: on the table - a " \
+          "lambda from a row to the rows under it - never a second table in a cell or a chevron of your own: " \
+          "every row is rendered, a closed parent's hidden, and the first column gets the chevron button.",
+          "Opening and closing is the page's alone. To keep it, listen for poetry:data-table:toggle " \
+          "({ id, value, expanded, values }) and render expanded: - a lambda from a row to true or false - " \
+          "from what you stored; values names every open row. A row's value is the id selectable: gives it, " \
+          "else a record's dom_id, else its place among the rows (\"2-1\")."
         ].freeze
 
         # The cell block is a per-row RENDERER, not captured content: it
@@ -63,13 +87,23 @@ module Poetry
                        nil
                      }
 
-        # The whole selection surface is selectable?-gated.
+        # The whole selection surface is selectable?-gated, and the rows that
+        # open are tree?-gated: a table given neither wires nothing.
         use_stimulus do
-          on :root, if: :selectable? do
-            controller :table_selection do
+          on :root do
+            controller :table_selection, if: :selectable? do
               register
               value :label, from: :selected_count_label
             end
+            # Rows that open: the root reads its rows again after a morph.
+            controller :table_tree, if: :tree? do
+              register
+              action :refresh, on: :"turbo:morph-element"
+            end
+          end
+          # A parent row's chevron (children: only).
+          on :toggle do
+            controller(:table_tree) { action :toggle, on: :click }
           end
           # The boxes are Poetry Checkboxes: each answers a toggle with
           # poetry:checkbox:change on its button, which is what selection hears.
@@ -123,6 +157,15 @@ module Poetry
                                                     "click on a link, button, field or other control in the row " \
                                                     "keeps its own job, and the checkbox stays the row's keyboard " \
                                                     "and screen-reader path. ArgumentError without selectable:."
+        option :children, ActiveModel::Type::Value.new,
+               doc: "Rows that open: a lambda mapping each row to the rows under it turns the feature ON. Every row " \
+                    "is rendered, the rows under a closed parent hidden, and a parent's cell in the first column " \
+                    "gets a chevron button that shows or hides them in the browser, indented by depth. Nothing " \
+                    "posts. Sorting within a level and paging by top-level rows are the query's."
+        option :expanded, ActiveModel::Type::Value.new,
+               doc: "With children:, a lambda mapping each row to whether it renders open; without it every parent " \
+                    "renders closed. A press changes the page alone - listen for poetry:data-table:toggle and " \
+                    "render this from your store to keep what was open. ArgumentError without children:."
 
         part "data-table", "Root surface - toolbar, table, and pagination footer stack here"
         part "data-table-toolbar", "The row above the table holding the filter form - " \
@@ -143,19 +186,35 @@ module Poetry
         # is one row's box, whose native input is THE form value
         # (selection_name[], value from the selectable: lambda); the
         # controller mirrors aria-selected/data-selected onto rows.
+        #
+        # The rows that open (children: only) are the Table's too, and prose
+        # for the same reason. Each body row carries an id, data-value (its
+        # identity: the selectable: id, else a record's dom_id, else its
+        # place), data-level and --poetry-table-level (its depth, from 1),
+        # data-expanded while it is an open parent, and hidden under a closed
+        # one. The first column's cell holds data-slot="data-table-tree-cell"
+        # (the indent, read from --poetry-table-level), and in it
+        # data-slot="data-table-toggle" on a parent (a button: aria-expanded,
+        # named "Expand" or "Collapse" and by the row's content,
+        # data-expand-label and data-collapse-label the two words) or
+        # data-slot="data-table-toggle-spacer" on a leaf, then
+        # data-slot="data-table-tree-label" around the cell's content.
 
         # The structural collaborators handed in at construction.
         # @api private
         attr_reader :rows, :state, :total
 
-        # Enforces at least one declared column, and row-click selection only
-        # where there is a selection.
+        # Enforces at least one declared column, row-click selection only
+        # where there is a selection, and open rows only where rows open,
+        # each told apart from the others.
         # @api private
         def before_render
           raise ArgumentError, "DataTable requires at least one with_column" unless columns?
-          return unless select_on_row_click && !selectable?
+          if select_on_row_click && !selectable?
+            raise ArgumentError, "DataTable select_on_row_click: needs selectable: - there is no selection to toggle"
+          end
 
-          raise ArgumentError, "DataTable select_on_row_click: needs selectable: - there is no selection to toggle"
+          ensure_tree!
         end
 
         # The declared columns in order.
@@ -197,11 +256,76 @@ module Poetry
         # @api private
         def selected_count_label = t("poetry.data_table.selected_count")
 
-        # Attributes for one body row: the Table's row, with the row-click
-        # wiring when select_on_row_click: is on.
+        # Whether rows open (children: present).
         # @api private
-        def body_row_attributes
-          element_attributes({ "data-slot" => "table-row", "class" => Table::Style.css(:row) }, stimulus: :body_row)
+        def tree?
+          children.present?
+        end
+
+        # The body's rows in the order they render: the rows handed in, and
+        # in a table whose rows open each row's children after it, depth
+        # first, every one with its depth, its identity and its state.
+        # @api private
+        def body_rows
+          @body_rows ||= tree? ? tree_rows(rows, level: 1, hidden: false, place: []) : plain_rows
+        end
+
+        # Attributes for one body row: the Table's row, with the row-click
+        # wiring when select_on_row_click: is on, and in a table whose rows
+        # open what the row says of itself.
+        # @api private
+        def body_row_attributes(entry)
+          attrs = { "data-slot" => "table-row", "class" => Table::Style.css(:row) }
+          attrs.merge!(tree_row_attributes(entry)) if tree?
+          element_attributes(attrs, stimulus: :body_row)
+        end
+
+        # Whether a column's cells hold the chevron: the first declared
+        # column of a table whose rows open. The template writes every other
+        # cell at the indent it had before rows could open, out of step with
+        # the lines around it: the markup of a table given no children: is
+        # held byte for byte, its whitespace too.
+        # @api private
+        def tree_column?(column)
+          tree? && column.equal?(column_defs.first)
+        end
+
+        # The wrapper inside a tree cell: it indents its row by depth.
+        # @api private
+        def tree_cell_attributes
+          element_attributes(:tree_cell)
+        end
+
+        # A parent row's chevron: a button that says whether its row is open,
+        # named by its own word (Expand or Collapse, which the controller
+        # moves between the two it is given here) and by the row's content -
+        # "Collapse Documents".
+        # @api private
+        def toggle_attributes(entry)
+          id = row_id(entry)
+          attrs = {
+            "type" => "button", "id" => "#{id}-toggle",
+            "aria-expanded" => entry.expanded.to_s,
+            "aria-label" => entry.expanded ? t("poetry.data_table.collapse") : t("poetry.data_table.expand"),
+            "aria-labelledby" => "#{id}-toggle #{id}-label",
+            "data-expand-label" => t("poetry.data_table.expand"),
+            "data-collapse-label" => t("poetry.data_table.collapse")
+          }
+          element_attributes(:toggle, attrs)
+        end
+
+        # A leaf's spacer: the chevron's footprint, so the content of a row
+        # with no chevron lines up with the content of one that has it.
+        # @api private
+        def toggle_spacer_attributes
+          element_attributes(:toggle_spacer, { "aria-hidden" => "true" })
+        end
+
+        # The wrapper around a tree cell's content, which names the row's
+        # chevron after its word.
+        # @api private
+        def tree_label_attributes(entry)
+          element_attributes(:tree_label, { "id" => "#{row_id(entry)}-label" })
         end
 
         # Builds a URL for the given state params via the path: lambda.
@@ -250,7 +374,7 @@ module Poetry
         # The filter input's id (the label's for= target).
         # @api private
         def filter_id
-          @filter_id ||= "#{poetry_instance_id("poetry-data-table")}-filter"
+          "#{table_id}-filter"
         end
 
         # The filter form's action is the bare collection URL; the current
@@ -272,6 +396,18 @@ module Poetry
         # @api private
         Column = Data.define(:label, :key, :sortable, :classes, :cell)
 
+        # One body row of a table whose rows do not open, as the template
+        # renders it: the row handed in.
+        # @api private
+        PlainRow = Data.define(:row)
+
+        # One body row of a table whose rows open: the row handed in, its
+        # depth (from 1), its identity (value: what the toggle event names
+        # it by; token: the same, fit for an id), whether it holds rows,
+        # whether it renders open, and whether a closed row above hides it.
+        # @api private
+        BodyRow = Data.define(:row, :level, :value, :token, :expandable, :expanded, :hidden)
+
         private
 
         # rows/state/path/total are structural collaborators, not typed
@@ -289,9 +425,94 @@ module Poetry
           values.compact.join(" ")
         end
 
+        # The server-stable id the filter's and the rows' ids derive from.
+        def table_id
+          @table_id ||= poetry_instance_id("poetry-data-table")
+        end
+
+        # Refuses expanded: on a table whose rows do not open, and, on one
+        # whose rows do, two rows the page could not tell apart.
+        def ensure_tree!
+          unless tree?
+            return if expanded.blank?
+
+            raise ArgumentError, "DataTable expanded: needs children: - there are no rows to open"
+          end
+
+          shared, = body_rows.map(&:token).tally.find { |_token, count| count > 1 }
+          return unless shared
+
+          raise ArgumentError, "DataTable rows share the id #{shared.inspect} - a table whose rows open tells " \
+                               "them apart by the id selectable: gives each, or by the record"
+        end
+
+        # The rows of a table whose rows do not open: the rows handed in.
+        def plain_rows
+          rows.map { |row| PlainRow.new(row) }
+        end
+
+        # The rows of a table whose rows open, depth first: each row, then
+        # the rows under it. place is the row's path of positions, counted
+        # from one. A row with no rows under it never renders open, and
+        # every row under a closed one is hidden, however deep.
+        def tree_rows(list, level:, hidden:, place:)
+          list.each_with_index.flat_map do |row, index|
+            here = place + [index + 1]
+            under = children.call(row).to_a
+            open = under.any? && opens?(row)
+            value = row_value(row, here)
+            entry = BodyRow.new(row: row, level: level, value: value, token: row_token(value, here),
+                                expandable: under.any?, expanded: open, hidden: hidden)
+            [entry] + tree_rows(under, level: level + 1, hidden: hidden || !open, place: here)
+          end
+        end
+
+        # Whether expanded: says a row renders open.
+        def opens?(row)
+          return false if expanded.blank?
+
+          expanded.call(row) ? true : false
+        end
+
+        # A row's identity, which the toggle event names it by: the id
+        # selectable: gives it, else a record's dom_id, else its place among
+        # the rows ("2-1": the first row under the second).
+        def row_value(row, place)
+          given = selectable.call(row).to_s if selectable?
+          given = Poetry::Core::StableId.key_token(row) if given.blank? && row.respond_to?(:to_model)
+          given.presence || place.join("-")
+        end
+
+        # A row's identity as part of an id: lowercase words and dashes. A
+        # value with nothing an id can hold falls back to the row's place.
+        def row_token(value, place)
+          value.parameterize.presence || place.join("-")
+        end
+
+        # One body row's id, in a table whose rows open: a morph follows the
+        # row by it, and the chevron's and the content's ids derive from it.
+        def row_id(entry)
+          "#{table_id}-row-#{entry.token}"
+        end
+
+        # What a row of a table whose rows open says of itself: its id, its
+        # identity, its depth (as an attribute, and as the variable the
+        # indent reads), that it is an open parent, and that it is hidden.
+        def tree_row_attributes(entry)
+          attrs = {
+            "id" => row_id(entry), "data-value" => entry.value, "data-level" => entry.level,
+            "style" => "--poetry-table-level: #{entry.level}"
+          }
+          attrs["data-expanded"] = "" if entry.expanded
+          attrs["hidden"] = "" if entry.hidden
+          attrs
+        end
+
         private :column_defs, :selectable?, :select_all_options, :select_row_options, :body_row_attributes
         private :selected_count_label, :path_for, :head_attributes, :cell_attributes, :sort_link_options, :sort_icon
         private :filter_id, :filter_form_action, :pagination?
+        private :tree?, :body_rows, :tree_column?, :tree_cell_attributes, :toggle_attributes, :toggle_spacer_attributes
+        private :tree_label_attributes
       end
     end
   end

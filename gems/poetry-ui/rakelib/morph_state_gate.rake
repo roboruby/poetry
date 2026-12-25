@@ -9,7 +9,10 @@
 # paths: the dialog's form posting and redirecting back, and a stream-style
 # refresh (Turbo.session.refresh). A deferred region is held to the same:
 # what it loaded stays on screen through the morph and is refreshed by
-# morphing, and the region goes when the server stops rendering it.
+# morphing, and the region goes when the server stops rendering it. A
+# table whose rows open keeps the rows a person opened open and the ones
+# they closed closed, takes the folder the server opens, and shows a row
+# the server adds under a folder the person opened.
 # Browser-gated like morph_identity.
 namespace :test do
   desc "Morph state gate: client-changed state survives a Turbo morph, server changes still land"
@@ -296,6 +299,82 @@ namespace :test do
     again = session.evaluate_script(region)
     failures << "region path: the region loaded again came back with the old state (#{again})" if again["open"]
 
+    # Path 6: a table whose rows open. The server renders Docs and Photos
+    # closed. A person opens Docs; a morph leaves it open, its chevron
+    # named for what a press does next and its row marked. The files_open
+    # cookie then has the server open Photos, which the person never
+    # touched: that lands. The person closes Photos; a render that still
+    # says open leaves it closed. And a file the server adds to Docs, which
+    # the server still renders closed and so renders hidden, shows.
+    files = <<~JS
+      (() => {
+        const rows = [...document.querySelectorAll("#gate-files tbody tr")]
+        const says = (id) => {
+          const toggle = document.getElementById(id + "-toggle")
+          return [toggle.getAttribute("aria-expanded"), toggle.getAttribute("aria-label"),
+                  document.getElementById(id).hasAttribute("data-expanded")]
+        }
+        return {
+          showing: rows.filter((row) => row.getClientRects().length > 0)
+                       .map((row) => row.querySelector("[data-slot=data-table-tree-label]").textContent),
+          docs: says("gate-files-row-1"), photos: says("gate-files-row-2")
+        }
+      })()
+    JS
+    press_chevron = lambda do |row|
+      session.execute_script("document.getElementById('gate-files-row-#{row}-toggle').click()")
+    end
+    open_folder = ["true", "Collapse", true]
+    shut_folder = ["false", "Expand", false]
+
+    session.visit("/mgate")
+    wait_ready.call
+    session.execute_script(instrument)
+    session.execute_script("document.cookie = 'region=0; path=/'; document.cookie = 'files_open=; path=/'; " \
+                           "document.cookie = 'files_extra=0; path=/'")
+    refresh.call
+    rows_first = session.evaluate_script(files)
+    raise "rows path: the table did not arrive with both folders closed (#{rows_first})" unless
+      rows_first["showing"] == %w[Docs Photos Readme]
+
+    press_chevron.call("1")
+    rows_opened = session.evaluate_script(files)
+    raise "rows path: a press did not open Docs (#{rows_opened})" unless
+      rows_opened["showing"] == %w[Docs Plans Budget Photos Readme] && rows_opened["docs"] == open_folder
+
+    refresh.call
+    rows_kept = session.evaluate_script(files)
+    failures << "rows path: the rows a person opened were hidden by the morph (#{rows_kept})" unless
+      rows_kept["showing"] == %w[Docs Plans Budget Photos Readme]
+    failures << "rows path: the open folder lost its state, its name or its mark (#{rows_kept})" unless
+      rows_kept["docs"] == open_folder
+
+    session.execute_script("document.cookie = 'files_open=Photos; path=/'")
+    refresh.call
+    rows_served = session.evaluate_script(files)
+    failures << "rows path: the folder the server opened did not open, a server change blocked (#{rows_served})" unless
+      rows_served["showing"] == %w[Docs Plans Budget Photos Harbour Readme] && rows_served["photos"] == open_folder
+    failures << "rows path: the folder the person opened closed when the server opened another (#{rows_served})" unless
+      rows_served["docs"] == open_folder
+
+    press_chevron.call("2")
+    refresh.call
+    rows_closed = session.evaluate_script(files)
+    failures << "rows path: a render that still says open reopened the folder a person closed (#{rows_closed})" unless
+      rows_closed["showing"] == %w[Docs Plans Budget Photos Readme] && rows_closed["photos"] == shut_folder
+
+    session.execute_script("document.cookie = 'files_extra=1; path=/'")
+    refresh.call
+    rows_added = session.evaluate_script(files)
+    failures << "rows path: a row the server added under an opened folder stayed hidden (#{rows_added})" unless
+      rows_added["showing"] == %w[Docs Plans Budget Notes Photos Readme]
+
+    refresh.call
+    rows_held = session.evaluate_script(files)
+    failures << "rows path: the added row was hidden by the next morph (#{rows_held})" unless
+      rows_held["showing"] == %w[Docs Plans Budget Notes Photos Readme]
+    session.execute_script("document.cookie = 'files_open=; path=/'; document.cookie = 'files_extra=0; path=/'")
+
     if failures.any?
       log = session.evaluate_script("window.__mgateLog")
       abort "Morph state gate FAILED:\n  #{failures.join("\n  ")}\n  after: #{after.inspect}\n  " \
@@ -307,6 +386,8 @@ namespace :test do
          "modal, stays through the next render, stays closed once a person closes it, and closes when " \
          "the server says so; a dialog that lands in a frame or a stream already open opens as a modal; " \
          "a deferred region keeps what it loaded through a morph, is refreshed by morphing, still " \
-         "loads when the refresh came before it was reached, and goes when the server stops rendering it"
+         "loads when the refresh came before it was reached, and goes when the server stops rendering it; " \
+         "a table whose rows open keeps what a person opened and closed, takes the folder the server " \
+         "opens, and shows a row the server adds under a folder the person opened"
   end
 end

@@ -1,0 +1,28 @@
+<%# children: maps a row to the rows under it, and expanded: says which
+    render open. Every row is on the page: a press on a chevron shows or
+    hides the rows under its row, and nothing posts. The box keeps its
+    height, so opening a folder never moves the table under the pointer. %>
+<% files = [
+     { name: "Documents", kind: "Folder", size: "3 items", children: [
+       { name: "Contracts", kind: "Folder", size: "1 item", children: [
+         { name: "Lease.pdf", kind: "PDF", size: "240 KB" }
+       ] },
+       { name: "Budget.xlsx", kind: "Spreadsheet", size: "88 KB" },
+       { name: "Notes.txt", kind: "Text", size: "2 KB" }
+     ] },
+     { name: "Photos", kind: "Folder", size: "1 item", children: [
+       { name: "Harbour.jpg", kind: "Image", size: "1.2 MB" }
+     ] },
+     { name: "Readme.md", kind: "Text", size: "1 KB" }
+   ]
+   state = Poetry::Ui::DataTable::State.from_params({}, sortable: []) %>
+<div class="min-h-112 w-full max-w-2xl">
+  <%= poetry_data_table(rows: files, state: state, path: ->(params) { "?#{params.to_query}" },
+                        caption: "Files, in folders that open.", filter: false,
+                        children: ->(file) { file[:children] },
+                        expanded: ->(file) { file[:name] == "Documents" }) do |table| %>
+    <% table.with_column("Name") { |file| file[:name] } %>
+    <% table.with_column("Kind") { |file| file[:kind] } %>
+    <% table.with_column("Size", classes: "text-right") { |file| file[:size] } %>
+  <% end %>
+</div>

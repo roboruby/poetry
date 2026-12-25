@@ -156,6 +156,90 @@ describe("poetry--core--table-selection", () => {
     expect(new FormData(el("form")).getAll("selected_ids[]")).toEqual(["a", "b", "d"])
   })
 
+  // A table whose rows open hides the rows under a closed parent. A range
+  // is the rows a person sees between two presses, so a hidden row is no
+  // part of it; with no row hidden a range is what it always was.
+  describe("a Shift range in a table with hidden rows", () => {
+    const checked = () => ["a", "b", "c", "d"].map((id) => isChecked(id))
+
+    it("passes over a hidden row when it selects", async () => {
+      await mount()
+      el("b-row").hidden = true
+
+      toggle("a")
+      toggle("d", { shift: true })
+
+      expect(checked()).toEqual([true, false, true, true])
+      expect(new FormData(el("form")).getAll("selected_ids[]")).toEqual(["a", "c", "d"])
+      expect(el("b-row").hasAttribute("data-selected")).toBe(false)
+    })
+
+    it("passes over a hidden row when it clears, and leaves that row selected", async () => {
+      await mount()
+      toggle("b")
+      toggle("c")
+      el("b-row").hidden = true
+
+      toggle("a")
+      toggle("a") // the anchor, now unchecked
+      toggle("d", { shift: true })
+
+      expect(checked()).toEqual([false, true, false, false])
+      expect(new FormData(el("form")).getAll("selected_ids[]")).toEqual(["b"])
+    })
+
+    it("starts from an anchor that has since been hidden, and takes the rows that show", async () => {
+      await mount()
+      toggle("a")
+      el("a-row").hidden = true
+
+      toggle("c", { shift: true })
+
+      expect(checked()).toEqual([true, true, true, false])
+    })
+
+    it("takes every enabled row between the two presses, either way round, when no row is hidden", async () => {
+      await mount()
+
+      toggle("d")
+      toggle("a", { shift: true })
+
+      expect(checked()).toEqual([true, true, true, true])
+
+      toggle("b") // a new anchor, unchecked
+      toggle("d", { shift: true })
+
+      expect(checked()).toEqual([true, false, false, false])
+    })
+
+    it("ranges over boxes that sit in no table row", async () => {
+      const loose = (id) => `<div id="${id}-row">${rowBox(id)}</div>`
+
+      el("host").innerHTML = `<form id="form"><div id="table" data-controller="${IDENTIFIER}">
+        ${loose("a")}${loose("b")}${loose("c")}</div></form>`
+      await nextFrame()
+
+      toggle("a")
+      toggle("c", { shift: true })
+
+      expect(["a", "b", "c"].map((id) => isChecked(id))).toEqual([true, true, true])
+    })
+
+    it("select-all still takes every enabled row, a hidden one too: all rows means all", async () => {
+      await mount()
+      el("b-row").hidden = true
+
+      const changes = []
+
+      el("wrapper").addEventListener("poetry:data-table:selection-change", (event) => changes.push(event.detail))
+      toggle("all")
+
+      expect(checked()).toEqual([true, true, true, true])
+      expect(said("all")).toBe("true")
+      expect(changes.at(-1)).toEqual({ count: 4, values: ["a", "b", "c", "d"] })
+    })
+  })
+
   describe("a row click (rowClick, wired when the host opts in)", () => {
     // A row the click selects, with a link, a button, a field and a label
     // of its own beside the plain text cell.

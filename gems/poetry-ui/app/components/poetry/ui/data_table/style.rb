@@ -33,6 +33,28 @@ module Poetry
         # theme's cn-checkbox); the selected-row wash rides the container
         # (rows are controller-marked data-selected).
         element :select_cell, "w-10"
+
+        # Rows that open (children: only). The wrapper inside the first
+        # column's cell lays the chevron beside the content and indents
+        # both by the row's depth, read from the --poetry-table-level its
+        # row carries: the cell keeps the theme's own padding, and the
+        # class is written only where the variable is.
+        element :tree_cell, "flex items-center gap-1.5 ps-[calc((var(--poetry-table-level)-1)*1.25rem)]"
+        # A parent's chevron: a button a Tab reaches, so it rings on
+        # keyboard focus, and its press area reaches past its 16px to the
+        # content beside it. The glyph turns down while the row is open,
+        # and points the other way where text runs right to left.
+        element :toggle, "relative inline-flex size-4 shrink-0 items-center justify-center rounded-sm " \
+                         "text-muted-foreground outline-none after:absolute after:-inset-x-1.5 after:-inset-y-2 " \
+                         "focus-visible:ring-[3px] focus-visible:ring-ring/50 " \
+                         "[&_svg]:size-3.5 [&_svg]:transition-transform " \
+                         "rtl:[&_svg]:rotate-180 aria-expanded:[&_svg]:rotate-90"
+        # A leaf keeps the chevron's footprint, so content lines up
+        # across the rows of one depth.
+        element :toggle_spacer, "inline-flex size-4 shrink-0"
+        # The cell's content: it may shrink, so a long name cannot push
+        # the chevron out of its cell.
+        element :tree_label, "min-w-0"
       end
     end
   end
