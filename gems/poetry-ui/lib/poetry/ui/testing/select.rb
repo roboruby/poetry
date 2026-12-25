@@ -11,6 +11,11 @@ module Poetry
       # data-open/aria-expanded/the native
       # value - the public attribute contract, not markup internals.
       #
+      # A select that takes several values (multiple: true) stays open when
+      # an option is pressed: select_option adds an option to its list and
+      # deselect_option takes one out, each leaving alone an option that is
+      # already as asked, and value answers the list.
+      #
       # CONTENT RESOLVES THROUGH THE ID PAIR, document-wide: portal-on-open
       # moves the open listbox to body (docs/portal-on-open.md), so root
       # scoping stops holding for content and its items - the trigger's
@@ -21,6 +26,11 @@ module Poetry
       #   select = poetry_select("#plan")
       #   select.select_option("Pro", via: :keyboard)
       #   assert_equal "pro", select.value
+      #
+      # @example Several values
+      #   pets = poetry_select("#pets")
+      #   pets.select_option("Cat").select_option("Dog").deselect_option("Cat")
+      #   assert_equal %w[dog], pets.value
       class Select < Tester
         # Whether the listbox is currently open.
         #
@@ -62,29 +72,52 @@ module Poetry
         end
 
         # Opens first when closed; exact visible-text match; waits for the
-        # commit to land on the native select before returning.
+        # commit to land on the native select before returning. A select
+        # that takes several values stays open: the option joins its list,
+        # and one already in it is left alone.
         #
         # @param text [String] the option's exact visible text
         # @param via [Symbol] :mouse presses the trigger, :keyboard focuses it and presses the key that opens
         # @return [Select] self
         def select_option(text, via: :mouse)
           self.open(via: via)
+          return settle(text, via, true) if multiple?
 
-          if via == :keyboard
-            walk_highlight_to(text)
-            keys(:enter)
-          else
-            press(option(text))
-          end
-
+          pick(text, via)
           session.assert_selector("##{content_id}[data-closed]", visible: :all)
           self
         end
 
-        # The submitted value - the native <select> is the serialization
-        # truth, so this is what the server would receive.
+        # Takes an option out of the list of a select that takes several
+        # values, opening it first when closed; an option that is not in
+        # the list is left alone. The select stays open.
         #
-        # @return [String]
+        # @param text [String] the option's exact visible text
+        # @param via [Symbol] :mouse presses the trigger, :keyboard focuses it and presses the key that opens
+        # @return [Select] self
+        # @raise [Capybara::ExpectationNotMet] on a select that takes one value, which lets none go
+        def deselect_option(text, via: :mouse)
+          unless multiple?
+            raise Capybara::ExpectationNotMet,
+                  "the select takes one value and lets none go - select another option in its place"
+          end
+
+          self.open(via: via)
+          settle(text, via, false)
+        end
+
+        # Whether the select takes several values.
+        #
+        # @return [Boolean]
+        def multiple?
+          hidden_part("select-native").multiple?
+        end
+
+        # The submitted value - the native <select> is the serialization
+        # truth, so this is what the server would receive. A select that
+        # takes several values answers their list, in its options' order.
+        #
+        # @return [String, Array<String>]
         def value
           hidden_part("select-native").value
         end
@@ -105,6 +138,29 @@ module Poetry
         end
 
         private
+
+        # Activates an option of the open list: by a press, or by walking
+        # the highlight to it and pressing Enter.
+        def pick(text, via)
+          if via == :keyboard
+            walk_highlight_to(text)
+            keys(:enter)
+          else
+            press(option(text))
+          end
+        end
+
+        # Brings an option of a select that takes several to chosen or
+        # not: a press toggles it, so one already as asked is left alone.
+        def settle(text, via, chosen)
+          pick(text, via) unless chosen?(text) == chosen
+          self
+        end
+
+        # Whether an option of the open list says it is chosen.
+        def chosen?(text)
+          option(text)["aria-selected"] == "true"
+        end
 
         # Bounded highlight walk: a missing/mistyped label, or an option the
         # arrows pass over, raises instead of arrowing forever.

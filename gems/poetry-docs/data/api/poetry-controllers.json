@@ -9783,7 +9783,7 @@
       "path": "poetry--core--select",
       "type": "controller",
       "superclass": null,
-      "docstring": "The Select listbox controller - the APG select-only combobox on the menus\nMACHINERY (popper markup-owned + focus-scope/dismissable/roving-focus\nactivated as layers + the shared typeahead helper) but deliberately NOT a\nmode of poetry--core--menu: everything menu-specific (submenus,\nclose_on_select, checkbox/radio aria-checked, edge-navigate, Tab-closes,\npointer-open-no-focus) is wrong for a listbox, and everything here is\ndead weight for menus.\n\nTHE SYNC INVARIANT (the component): native_select.value, the value Value,\naria-selected/data-selected on options, and the display text never diverge -\nevery write path (commit, closed-trigger typeahead, autofill adoption,\nprogrammatic setValue) funnels through #apply, which writes the NATIVE\nSELECT FIRST (serialization truth is never behind the facade), dispatches\nreal bubbling change/input on it (Turbo auto-submit and friends work\nunmodified), flips aria-selected + data-selected TOGETHER on every option,\nsyncs the value display from the option's item-text (data-text-value\noverride), toggles trigger[data-placeholder], then fires\npoetry:select:change.\n\nThree deltas vs the menu family, all deliberate and contractual:\n- Tab while open is INERT (a value picker resolves by commit or Esc);\n- open focuses the SELECTED option for EVERY reason, pointer included;\n- typeahead on the CLOSED trigger COMMITS the match without opening\n  (native <select> behavior), while open typeahead only moves focus.\n\n**Values**:\n- `open` (Boolean, default: false): Whether the listbox is open.\n- `value` (String, default: \"\"): The selected option's value; empty when none is selected.\n- `modal` (Boolean, default: true): Whether the open listbox traps focus and blocks outside pointer events.\n- `loop` (Boolean, default: false): Whether arrow keys wrap from the last option to the first, and back.\n- `typeaheadTimeout` (Number, default: 1000): How long, in milliseconds, typed characters accumulate into one typeahead search.\n- `alignItemWithTrigger` (Boolean, default: false): Whether the listbox opens with the selected option over the trigger (fine pointers only).\n\n**Events**: `poetry:select:change`, `poetry:select:closed`, `poetry:select:open`, `poetry:select:select`",
+      "docstring": "The Select listbox controller - the APG select-only combobox on the menus\nMACHINERY (popper markup-owned + focus-scope/dismissable/roving-focus\nactivated as layers + the shared typeahead helper) but deliberately NOT a\nmode of poetry--core--menu: everything menu-specific (submenus,\nclose_on_select, checkbox/radio aria-checked, edge-navigate, Tab-closes,\npointer-open-no-focus) is wrong for a listbox, and everything here is\ndead weight for menus.\n\nTHE SYNC INVARIANT (the component): native_select.value, the value Value,\naria-selected/data-selected on options, and the display text never diverge -\nevery write path (commit, closed-trigger typeahead, autofill adoption,\nprogrammatic setValue) funnels through #apply, which writes the NATIVE\nSELECT FIRST (serialization truth is never behind the facade), dispatches\nreal bubbling change/input on it (Turbo auto-submit and friends work\nunmodified), flips aria-selected + data-selected TOGETHER on every option,\nsyncs the value display from the option's item-text (data-text-value\noverride), toggles trigger[data-placeholder], then fires\npoetry:select:change.\n\nThree deltas vs the menu family, all deliberate and contractual:\n- Tab while open is INERT (a value picker resolves by commit or Esc);\n- open focuses the SELECTED option for EVERY reason, pointer included;\n- typeahead on the CLOSED trigger COMMITS the match without opening\n  (native <select> behavior), while open typeahead only moves focus.\n\nSEVERAL VALUES (the multiple Value): the value is a LIST, carried as a\nJSON array over the same String Value, and the native control is a\nselect that takes several. A press, Enter or Space on an option adds\nit to the list or takes it out, and the listbox STAYS OPEN: Escape, a\npress outside or the trigger closes it. The trigger shows the chosen\noptions' labels in the list's order, joined by the separator the value\ndisplay carries (data-separator, the server's translation), and the\nplaceholder for an empty list. A printable key on the closed trigger\ndoes nothing. The same invariant holds through #applyValues, native\nfirst; a change on the native select is adopted by membership, never\nby order, and a value no option carries is dropped from the list.\nThe change event's value, label and previous are then lists.\n\n**Values**:\n- `open` (Boolean, default: false): Whether the listbox is open.\n- `value` (String, default: \"\"): The selected option's value; empty when none is selected. With multiple, a JSON array of the selected values.\n- `multiple` (Boolean, default: false): Whether the select takes several values: a press toggles an option and the listbox stays open.\n- `modal` (Boolean, default: true): Whether the open listbox traps focus and blocks outside pointer events.\n- `loop` (Boolean, default: false): Whether arrow keys wrap from the last option to the first, and back.\n- `typeaheadTimeout` (Number, default: 1000): How long, in milliseconds, typed characters accumulate into one typeahead search.\n- `alignItemWithTrigger` (Boolean, default: false): Whether the listbox opens with the selected option over the trigger (fine pointers only).\n\n**Events**: `poetry:select:change`, `poetry:select:closed`, `poetry:select:open`, `poetry:select:select`",
       "examples": [],
       "file": "app/javascript/poetry/core/select_controller.js",
       "methods": [
@@ -9797,7 +9797,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/select_controller.js",
-          "line": 98
+          "line": 115
         },
         {
           "name": "disconnect",
@@ -9809,7 +9809,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/select_controller.js",
-          "line": 156
+          "line": 177
         },
         {
           "name": "openValueChanged",
@@ -9829,14 +9829,14 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/select_controller.js",
-          "line": 169
+          "line": 190
         },
         {
           "name": "valueValueChanged",
           "scope": "instance",
           "group": null,
           "signature": "valueValueChanged(value)",
-          "docstring": "Stimulus value callback - controllable value (no-ops on the applied\necho).",
+          "docstring": "Stimulus value callback - controllable value (no-ops on the applied\necho; several values are read from the JSON array, and the list\npipeline answers its own echo with nothing).",
           "params": [
             {
               "name": "value",
@@ -9849,7 +9849,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/select_controller.js",
-          "line": 182
+          "line": 204
         },
         {
           "name": "toggle",
@@ -9861,14 +9861,14 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/select_controller.js",
-          "line": 191
+          "line": 213
         },
         {
           "name": "triggerKeydown",
           "scope": "instance",
           "group": null,
           "signature": "triggerKeydown(event)",
-          "docstring": "The trigger's keydown action: Enter / Space / ArrowDown / ArrowUp\nopen and focus the SELECTED option (closed arrows never step\nthe value). A printable key on the CLOSED trigger commits the\ntypeahead match WITHOUT opening (native <select> behavior - the full\ncommit pipeline minus open/close).",
+          "docstring": "The trigger's keydown action: Enter / Space / ArrowDown / ArrowUp\nopen and focus the SELECTED option (closed arrows never step\nthe value). A printable key on the CLOSED trigger commits the\ntypeahead match WITHOUT opening (native <select> behavior - the full\ncommit pipeline minus open/close). With several values a printable\nkey does nothing: there is no one value for it to replace.",
           "params": [
             {
               "name": "event",
@@ -9881,7 +9881,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/select_controller.js",
-          "line": 205
+          "line": 228
         },
         {
           "name": "open",
@@ -9915,7 +9915,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/select_controller.js",
-          "line": 234
+          "line": 259
         },
         {
           "name": "close",
@@ -9935,27 +9935,27 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/select_controller.js",
-          "line": 245
+          "line": 270
         },
         {
           "name": "setValue",
           "scope": "instance",
           "group": null,
           "signature": "setValue(value)",
-          "docstring": "The programmatic controllable-state surface: applies a value through\nthe full sync pipeline.",
+          "docstring": "The programmatic controllable-state surface: applies a value through\nthe full sync pipeline. With several values it takes the whole list.",
           "params": [
             {
               "name": "value",
               "types": [
-                "string"
+                "string | string[]"
               ],
-              "text": "stringified; \"\" clears to the placeholder"
+              "text": "stringified; \"\" clears to the placeholder. With several values, an array (or its JSON); an empty one clears"
             }
           ],
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/select_controller.js",
-          "line": 255
+          "line": 282
         },
         {
           "name": "commit",
@@ -9975,14 +9975,14 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/select_controller.js",
-          "line": 269
+          "line": 301
         },
         {
           "name": "keydown",
           "scope": "instance",
           "group": null,
           "signature": "keydown(event)",
-          "docstring": "The content's keydown route (also wired programmatically): Enter and\nSpace commit the focused option (Space defers to a live typeahead),\nTab is INERT while open (a value picker resolves by commit or Esc -\ncontractual), Left/Right no-op (flat listbox), and printable\nkeys move focus via typeahead - selection never follows focus.",
+          "docstring": "The content's keydown route (also wired programmatically): Enter and\nSpace commit the focused option (Space defers to a live typeahead;\nwith several values they toggle it and the listbox stays open),\nTab is INERT while open (a value picker resolves by commit or Esc -\ncontractual), Left/Right no-op (flat listbox), and printable\nkeys move focus via typeahead - selection never follows focus.",
           "params": [
             {
               "name": "event",
@@ -9995,19 +9995,19 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/select_controller.js",
-          "line": 291
+          "line": 324
         },
         {
           "name": "nativeChanged",
           "scope": "instance",
           "group": null,
           "signature": "nativeChanged()",
-          "docstring": "The hidden native select's change action: browser autofill (or any\nprogrammatic write) fires change there - the UI adopts it without\nre-writing the native (no loop).",
+          "docstring": "The hidden native select's change action: browser autofill (or any\nprogrammatic write) fires change there - the UI adopts it without\nre-writing the native (no loop). Several values are compared by\nmembership: a native select knows only its options' order, so the\npipeline's own change must not come back as a reorder.",
           "params": [],
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/select_controller.js",
-          "line": 337
+          "line": 372
         },
         {
           "name": "syncScrollButtons",
@@ -10019,7 +10019,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/select_controller.js",
-          "line": 351
+          "line": 394
         },
         {
           "name": "scrollHoldStart",
@@ -10039,7 +10039,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/select_controller.js",
-          "line": 370
+          "line": 413
         },
         {
           "name": "scrollHoldStop",
@@ -10051,7 +10051,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/select_controller.js",
-          "line": 389
+          "line": 432
         }
       ],
       "constants": []

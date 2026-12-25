@@ -188,6 +188,144 @@ module DommyTier
                    "Esc never commits - the value is untouched"
     end
 
+    # -- several values (multiple: true) ------------------------------------
+
+    def render_animals(value: %w[dog])
+      render_in_dommy(Poetry::Ui::Select::Component.new(
+                        name: "pets", multiple: true, value: value, placeholder: "Select animals",
+                        "aria-label": "Animals"
+                      )) do |select|
+        select.with_item(value: "cat") { "Cat" }
+        select.with_item(value: "dog") { "Dog" }
+        select.with_item(value: "kangaroo") { "Kangaroo" }
+      end
+    end
+
+    # The list as the page holds it: open or closed, what the native
+    # select would post, the options marked chosen, the trigger's text and
+    # whether it is dimmed as a placeholder. The open list has moved to the
+    # body, so it is found through the trigger's aria-controls.
+    def animals_state(harness)
+      harness.evaluate(<<~JS)
+        (() => {
+          const trigger = document.querySelector('[data-slot="select-trigger"]');
+          const content = document.getElementById(trigger.getAttribute("aria-controls"));
+          const native = document.querySelector('[data-slot="select-native"]');
+          return [content.hasAttribute("data-open") ? "open" : "closed",
+                  Array.from(native.options).filter((option) => option.selected).map((option) => option.value),
+                  Array.from(content.querySelectorAll('[data-slot="select-item"][aria-selected="true"][data-selected]'))
+                    .map((item) => item.dataset.value),
+                  document.querySelector('[data-slot="select-value"]').textContent.trim(),
+                  trigger.hasAttribute("data-placeholder")];
+        })()
+      JS
+    end
+
+    def press_item(harness, value)
+      harness.execute(<<~JS)
+        document.querySelector('[data-slot="select-item"][data-value="#{value}"]')
+          .dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+      JS
+      harness.pump(rounds: 10)
+    end
+
+    def key(harness, key, on: "document.activeElement")
+      harness.execute(<<~JS)
+        #{on}.dispatchEvent(new KeyboardEvent("keydown", { key: "#{key}", bubbles: true, cancelable: true }));
+      JS
+      harness.pump(rounds: 10)
+    end
+
+    def test_a_press_adds_an_option_to_the_list_or_takes_it_out_and_the_list_stays_open
+      harness = render_animals
+
+      assert_no_js_errors harness
+      assert_equal ["closed", %w[dog], %w[dog], "Dog", false], animals_state(harness),
+                   "the server's list stands once the controller has connected"
+
+      harness.execute(<<~JS)
+        window.__events = [];
+        document.addEventListener("change", (event) => {
+          if (event.target.matches('[data-slot="select-native"]')) window.__events.push("native-change");
+        });
+        document.addEventListener("poetry:select:change", (event) => {
+          window.__events.push([event.detail.value, event.detail.label, event.detail.previous]);
+        });
+      JS
+      open_via_click(harness)
+      press_item(harness, "cat")
+
+      assert_no_js_errors harness
+      assert_equal ["open", %w[cat dog], %w[cat dog], "Dog, Cat", false], animals_state(harness),
+                   "the native select holds both, and the trigger shows them in the order chosen"
+      assert_equal ["native-change", [%w[dog cat], %w[Dog Cat], %w[dog]]], harness.evaluate("window.__events"),
+                   "a real change on the native select first, then the select's own with the lists"
+
+      press_item(harness, "dog")
+      press_item(harness, "cat")
+      harness.pump(rounds: 80)
+
+      assert_no_js_errors harness
+      assert_equal ["open", [], [], "Select animals", true], animals_state(harness),
+                   "the last one out brings the placeholder back, and the list is still open"
+      assert_equal "[]", harness.evaluate(<<~JS)
+        document.querySelector('[data-slot="select"]').getAttribute("data-poetry--core--select-value-value")
+      JS
+    end
+
+    def test_enter_and_space_toggle_the_option_under_focus_and_escape_closes_onto_the_trigger
+      harness = render_animals(value: %w[kangaroo dog])
+
+      harness.execute(%(document.querySelector('[data-slot="select-trigger"]').focus()))
+      key(harness, "ArrowDown", on: %(document.querySelector('[data-slot="select-trigger"]')))
+
+      assert_no_js_errors harness
+      assert_equal %w[dog true], harness.evaluate(<<~JS), "open, on the first chosen option in the options' order"
+        [document.activeElement.dataset.value, document.activeElement.getAttribute("aria-selected")]
+      JS
+
+      key(harness, "ArrowUp")
+      key(harness, "Enter")
+
+      assert_no_js_errors harness
+      assert_equal ["open", %w[cat dog kangaroo], %w[cat dog kangaroo], "Kangaroo, Dog, Cat", false],
+                   animals_state(harness)
+      assert_equal "cat", harness.evaluate("document.activeElement.dataset.value"), "focus stays on the option"
+
+      key(harness, " ")
+
+      assert_equal ["open", %w[dog kangaroo], %w[dog kangaroo], "Kangaroo, Dog", false], animals_state(harness)
+
+      key(harness, "Escape")
+      harness.pump(rounds: 80)
+
+      assert_no_js_errors harness
+      assert_equal ["closed", %w[dog kangaroo], %w[dog kangaroo], "Kangaroo, Dog", false], animals_state(harness)
+      assert_equal "select-trigger", harness.evaluate("document.activeElement.getAttribute('data-slot')")
+    end
+
+    # A select of one value commits the option a typed letter finds. One
+    # that takes several has no one value to replace, and stays as it is.
+    def test_a_letter_typed_on_the_closed_trigger_of_a_select_of_several_changes_nothing
+      harness = render_animals
+
+      harness.execute(%(document.querySelector('[data-slot="select-trigger"]').focus()))
+      key(harness, "c", on: %(document.querySelector('[data-slot="select-trigger"]')))
+
+      assert_no_js_errors harness
+      assert_equal ["closed", %w[dog], %w[dog], "Dog", false], animals_state(harness)
+    end
+
+    def test_a_value_no_option_carries_leaves_the_list_when_the_controller_connects
+      harness = render_animals(value: %w[emu kangaroo])
+
+      assert_no_js_errors harness
+      assert_equal ["closed", %w[kangaroo], %w[kangaroo], "Kangaroo", false], animals_state(harness)
+      assert_equal '["kangaroo"]', harness.evaluate(<<~JS)
+        document.querySelector('[data-slot="select"]').getAttribute("data-poetry--core--select-value-value")
+      JS
+    end
+
     # A select named by a label[for] (the form builder's and Field's
     # shape): the listbox takes the label's words, never the trigger's
     # text, which is the placeholder or the value.

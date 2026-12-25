@@ -320,8 +320,12 @@ module Poetry
           end
         end
 
-        def test_multiple_raises
-          assert_raises(ArgumentError) { Component.new(multiple: true, "aria-label": "Fruit") }
+        def test_multiple_takes_a_list_where_it_used_to_be_refused
+          fragment = doc(render_select(multiple: true, name: "fruit", value: %w[banana apple]))
+
+          assert_equal "Banana, Apple", fragment.at_css('[data-slot="select-value"]').text
+          assert_equal(%w[apple banana],
+                       fragment.css('select[multiple][name="fruit[]"] option[selected]').map { |o| o["value"] })
         end
 
         def test_a_nameless_bare_select_fails_the_render
@@ -432,8 +436,226 @@ module Poetry
           assert_equal [true], blank.call(placeholder: "Pick")
         end
 
-        def test_multiple_is_refused_under_either_kind_of_key
-          assert_raises(ArgumentError) { Component.new("multiple" => true, "aria-label": "Fruit") }
+        def test_multiple_and_its_list_are_read_under_either_kind_of_key
+          html = render_inline(Component.new("multiple" => true, "value" => %w[banana apple],
+                                             "aria-label" => "Fruit")) do |select|
+            select.with_item(value: "apple") { "Apple" }
+            select.with_item(value: "banana") { "Banana" }
+          end.to_html
+          fragment = doc(html)
+
+          assert_equal "Banana, Apple", fragment.at_css('[data-slot="select-value"]').text
+          assert_equal '["banana","apple"]',
+                       fragment.at_css('[data-slot="select"]')["data-poetry--core--select-value-value"]
+        end
+
+        # -- several values (multiple: true) -----------------------------------------------------
+
+        SELECT = "data-poetry--core--select"
+
+        # A select of animals that takes several, one of them in a group.
+        def animals(**given)
+          render_inline(Component.new("aria-label": "Animals", multiple: true, **given)) do |select|
+            select.with_item(value: "cat") { "Cat" }
+            select.with_item(value: "dog", text_value: "Dog") { "Canis familiaris" }
+            select.with_group(label: "Far away") { |group| group.with_item(value: "kangaroo") { "Kangaroo" } }
+          end
+          doc(rendered_content)
+        end
+
+        # What a rendered select says of its list: the root's value, the
+        # native select's chosen options, the chosen items and the trigger's text.
+        def said(fragment)
+          chosen = fragment.css('[data-slot="select-item"][aria-selected="true"][data-selected]')
+          [fragment.at_css('[data-slot="select"]')["#{SELECT}-value-value"],
+           fragment.css('[data-slot="select-native"] option[selected]').map { |option| option["value"] },
+           chosen.map { |item| item["data-value"] },
+           fragment.at_css('[data-slot="select-value"]').text]
+        end
+
+        def fixture(name)
+          File.read(File.expand_path("../../../../fixtures/select/#{name}.txt", __dir__))
+        end
+
+        # A select that passes no multiple: is the markup it was before the
+        # option existed, byte for byte: the two files hold what the
+        # component wrote then, a plain select and one given most of its
+        # options. A group's id is random, and is written out of both.
+        def test_a_select_given_no_multiple_renders_the_markup_it_did_before_the_option
+          plain = lambda do |**given|
+            render_inline(Component.new(id: "fruit", name: "fruit", placeholder: "Select a fruit", **given)) do |select|
+              select.with_item(value: "apple") { "Apple" }
+              select.with_item(value: "banana") { "Banana" }
+            end
+            rendered_content
+          end
+          render_inline(Component.new(id: "fruit", name: "cart[fruit]", value: "banana", required: true, open: true,
+                                      size: :sm, dir: :rtl)) do |select|
+            select.with_group(label: "Fruits") do |group|
+              group.with_item(value: "apple") { "Apple" }
+              group.with_item(value: "banana", text_value: "Yellow") { "Banana" }
+            end
+            select.with_separator
+            select.with_item(value: "kiwi", disabled: true) { "Kiwi" }
+          end
+          dressed = rendered_content.gsub(/poetry-select-group-\h+/, "poetry-select-group-ID")
+
+          assert_equal fixture("plain"), plain.call
+          assert_equal fixture("dressed"), dressed
+          assert_equal fixture("plain"), plain.call(multiple: false), "multiple: false is the select given nothing"
+        end
+
+        def test_a_select_of_one_value_says_nothing_of_several
+          fragment = doc(render_select(name: "fruit", value: "banana"))
+
+          assert_empty fragment.css("[multiple], [aria-multiselectable], [data-separator], [#{SELECT}-multiple-value]")
+          assert_equal "fruit", fragment.at_css('[data-slot="select-native"]')["name"]
+          assert_equal "banana", fragment.at_css('[data-slot="select"]')["#{SELECT}-value-value"]
+        end
+
+        # The list is written in four places at once: the root's value for
+        # the controller, the native select that posts it, the options, and
+        # the trigger, which shows the labels in the list's order.
+        def test_several_values_are_chosen_together_and_shown_in_the_lists_order
+          fragment = animals(name: "pets", value: %w[kangaroo cat], placeholder: "Select animals")
+          display = fragment.at_css('[data-slot="select-value"]')
+
+          assert_equal ['["kangaroo","cat"]', %w[cat kangaroo], %w[cat kangaroo], "Kangaroo, Cat"], said(fragment)
+          assert_equal "true", fragment.at_css('[data-slot="select"]')["#{SELECT}-multiple-value"]
+          assert_equal [", ", "Select animals"], display.to_h.values_at("data-separator", "data-placeholder")
+          refute fragment.at_css('[data-slot="select-trigger"]').key?("data-placeholder")
+          assert_equal "true", fragment.at_css('[data-slot="select-viewport"]')["aria-multiselectable"]
+          assert_equal(%w[true false true],
+                       fragment.css('[data-slot="select-item"]').map { |item| item["aria-selected"] })
+          assert_equal(%w[dog], fragment.css('[data-slot="select-item"]:not([data-selected])').map do |item|
+            item["data-value"]
+          end)
+        end
+
+        def test_a_label_in_the_trigger_is_the_options_text_value_when_it_has_one
+          assert_equal "Dog, Cat", animals(value: %w[dog cat]).at_css('[data-slot="select-value"]').text
+        end
+
+        # The native select posts a list as Rails reads one: under name[],
+        # with no blank option, so nothing chosen posts nothing.
+        def test_the_native_select_takes_several_under_a_name_with_brackets_and_has_no_blank_option
+          native = ->(**given) { animals(**given).at_css('[data-slot="select-native"]') }
+          named = native.call(name: "pets", value: %w[dog], placeholder: "Select animals", required: true)
+
+          assert_equal ["pets[]", "multiple", "required"], named.to_h.values_at("name", "multiple", "required")
+          assert_equal(%w[cat dog kangaroo], named.css("option").map { |option| option["value"] })
+          assert_equal %w[pets[] owner[pets][]],
+                       [native.call(name: "pets[]")["name"], native.call(name: "owner[pets]")["name"]]
+          refute native.call.key?("name"), "a select given no name posts nothing"
+          assert_empty native.call.css('option[value=""], option[selected]')
+        end
+
+        def test_an_empty_list_shows_the_placeholder_and_chooses_nothing
+          shown = lambda do |**given|
+            fragment = animals(placeholder: "Select animals", **given)
+            [said(fragment), fragment.at_css('[data-slot="select-trigger"]').key?("data-placeholder")]
+          end
+          empty = [["[]", [], [], "Select animals"], true]
+
+          assert_equal [empty, empty, empty, empty],
+                       [shown.call, shown.call(value: []), shown.call(value: nil), shown.call(value: "")]
+          assert_equal "", animals.at_css('[data-slot="select-value"]').text, "and nothing when no placeholder is given"
+        end
+
+        # value: is read as a list whatever it is given: one value is a list
+        # of one, every entry is read as text, and blanks and repeats go.
+        def test_a_list_is_read_from_one_value_from_values_that_are_not_text_and_without_blanks_or_repeats
+          numbered = lambda do |value|
+            render_inline(Component.new("aria-label": "Count", multiple: true, value: value)) do |select|
+              select.with_item(value: 1) { "One" }
+              select.with_item(value: 2) { "Two" }
+            end
+            said(doc(rendered_content))
+          end
+
+          assert_equal ['["dog"]', %w[dog], %w[dog], "Dog"], said(animals(value: "dog"))
+          assert_equal ['["dog"]', %w[dog], %w[dog], "Dog"], said(animals(value: :dog))
+          assert_equal ['["2","1"]', %w[1 2], %w[1 2], "Two, One"], numbered.call([2, 1])
+          assert_equal ['["cat","dog"]', %w[cat dog], %w[cat dog], "Cat, Dog"],
+                       said(animals(value: ["cat", "", nil, "cat", :dog, "dog"]))
+        end
+
+        # A value no option carries has no label to show and no option to
+        # post. With none that an option carries, the placeholder stands.
+        def test_a_value_no_option_carries_shows_nothing_and_posts_nothing
+          some = animals(value: %w[emu cat], placeholder: "Select animals")
+          none = animals(value: %w[emu], placeholder: "Select animals")
+
+          assert_equal [%w[cat], %w[cat], "Cat"], said(some).drop(1)
+          assert_equal [[], [], "Select animals"], said(none).drop(1)
+          dimmed = [some, none].map { |shown| shown.at_css('[data-slot="select-trigger"]').key?("data-placeholder") }
+
+          assert_equal [false, true], dimmed
+        end
+
+        # What joins the labels is the locale's, written on the value
+        # display too, where the controller reads it. The locale files load
+        # on the first read and would load over a translation stored before
+        # it, so the test reads once first.
+        def test_the_labels_are_joined_by_the_locales_separator_which_the_value_display_carries
+          I18n.t("poetry.select.separator")
+          I18n.backend.store_translations(:en, poetry: { select: { separator: " + " } })
+          display = animals(value: %w[dog cat kangaroo]).at_css('[data-slot="select-value"]')
+
+          assert_equal ["Dog + Cat + Kangaroo", " + "], [display.text, display["data-separator"]]
+        ensure
+          I18n.reload!
+        end
+
+        # The list is kept from the option that holds one value, and the
+        # hash a caller built is not written to: a second select made from
+        # it takes the same list.
+        def test_a_list_leaves_the_one_value_unset_and_the_callers_hash_as_it_was
+          given = { "aria-label": "Animals", multiple: true, value: %w[cat] }
+          first = Component.new(given)
+
+          assert_nil first.value
+          assert_equal({ "aria-label": "Animals", multiple: true, value: %w[cat] }, given)
+          assert_equal "banana", Component.new("aria-label": "Fruit", multiple: false, value: "banana").value
+        end
+
+        def test_a_select_of_several_rendered_open_is_open_with_every_chosen_option_marked
+          fragment = animals(open: true, value: %w[cat dog])
+
+          assert fragment.at_css('[data-slot="select-content"]').key?("data-open")
+          assert_equal %w[cat dog], said(fragment)[2]
+        end
+
+        # -- the previews of several values ------------------------------------------------------
+
+        def test_the_multiple_preview_is_a_named_select_holding_two_of_three_animals
+          fragment = render_preview(:multiple, from: Preview)
+          native = fragment.at_css('[data-slot="select-native"]')
+
+          assert_equal ["pets[]", "multiple"], native.to_h.values_at("name", "multiple")
+          assert_equal([%w[cat Cat], %w[dog Dog], %w[kangaroo Kangaroo]],
+                       native.css("option").map { |option| [option["value"], option.text] })
+          assert_equal ['["dog","cat"]', %w[cat dog], %w[cat dog], "Dog, Cat"], said(fragment)
+          assert_equal "Select animals", fragment.at_css('[data-slot="select-value"]')["data-placeholder"]
+          assert_equal "Animals", fragment.at_css('[data-slot="select-trigger"]')["aria-label"]
+          assert fragment.at_css('[data-slot="select-content"]').key?("data-closed")
+        end
+
+        def test_the_multiple_open_preview_is_open_on_two_chosen_animals_with_one_it_cannot_take
+          fragment = render_preview(:multiple_open, from: Preview)
+          items = fragment.css('[data-slot="select-item"]')
+
+          assert fragment.at_css('[data-slot="select-content"]').key?("data-open")
+          assert_equal "true", fragment.at_css('[data-slot="select-trigger"]')["aria-expanded"]
+          assert_equal ['["cat","kangaroo"]', %w[cat kangaroo], %w[cat kangaroo], "Cat, Kangaroo"], said(fragment)
+          assert_equal([%w[cat Cat], %w[dog Dog], %w[kangaroo Kangaroo], %w[panda Panda]],
+                       items.map { |item| [item["data-value"], item.text.strip] })
+          assert_equal([nil, nil, nil, "true"], items.map { |item| item["aria-disabled"] })
+          assert_equal "true", fragment.at_css('[data-slot="select-viewport"]')["aria-multiselectable"]
+          assert_equal ["Select animals", "Animals"],
+                       [fragment.at_css('[data-slot="select-value"]')["data-placeholder"],
+                        fragment.at_css('[data-slot="select-trigger"]')["aria-label"]]
+          assert fragment.at_css("select[multiple]:not([name])"), "it posts nothing: the preview shows the open list"
         end
 
         # -- names ------------------------------------------------------------------------------

@@ -81,6 +81,10 @@ en:
       # A stepper's name with the field's name, %{label} ("Increase Quantity").
       increment_field: "Increase %{label}"
       decrement_field: "Decrease %{label}"
+    select:
+      # What joins the chosen labels in the trigger of a select that takes
+      # several values.
+      separator: ", "
     search_field:
       clear: "Clear search"
     clipboard_text:

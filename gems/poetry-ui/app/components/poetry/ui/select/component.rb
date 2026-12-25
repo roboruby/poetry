@@ -2,7 +2,8 @@
 
 module Poetry
   module Ui
-    # A single-select dropdown field: a combobox trigger opening a popup listbox.
+    # A dropdown field that picks one value, or several with multiple: - a
+    # combobox trigger opening a popup listbox.
     module Select
       # The closed vocabulary for the trigger size axis.
       SIZES = %i[sm default].freeze
@@ -53,11 +54,18 @@ module Poetry
       # Shared part builders for the option union - mixed into the root
       # Component and the nested Group so both levels render the same
       # anatomy. Hosts must expose #option_set (the shared OptionSet) and
-      # #selected_value.
+      # #selected_value (the committed value, or with multiple: the
+      # committed list).
       #
       # @api private
       module Helpers
         private
+
+        # Whether a value is chosen: it is the committed value, or with
+        # multiple: one of the committed list.
+        def chosen?(candidate)
+          Array(selected_value).include?(candidate)
+        end
 
         # Hosts must expose #item_wiring (the root Component computes it
         # from its :item declaration; Group receives it at construction).
@@ -90,7 +98,8 @@ module Poetry
       # shared OptionSet registers options in exactly the order the native
       # <select> must mirror - whether the item sits at the top level or
       # inside a group. aria-selected and data-selected are written
-      # together, never separately (unselected = data-selected absent);
+      # together, never separately (unselected = data-selected absent),
+      # on every chosen option of a select that takes several;
       # disabled divs carry aria-disabled + data-disabled together.
       #
       # @api private
@@ -121,7 +130,7 @@ module Poetry
           plain_label = (@text_value.presence || ActionView::Base.full_sanitizer.sanitize(label_html.to_s)).squish
           option_set.add(value: @value, label: plain_label, disabled: @disabled)
 
-          selected = @value == selected_value
+          selected = chosen?(@value)
           given = html_attributes
           attrs = {
             "data-slot" => "select-item", "role" => "option", "tabindex" => "-1",
@@ -149,11 +158,20 @@ module Poetry
         end
       end
 
-      # A single-select dropdown: a button showing the committed value that
-      # opens a popup listbox of options, with arrow-key navigation and
-      # typeahead. Reach for it when a form field commits exactly one value
-      # from a short, known list (long or filterable lists belong to
-      # Combobox; 2-4 options read better as a RadioGroup).
+      # A dropdown: a button showing the committed value that opens a popup
+      # listbox of options, with arrow-key navigation and typeahead. Reach
+      # for it when a form field commits a value from a short, known list:
+      # one value, or several with multiple: true (a list a person filters
+      # by typing belongs to Combobox; 2-4 options read better as a
+      # RadioGroup).
+      #
+      # With multiple: true, value: takes a list. A press, Enter or Space on
+      # an option adds it or takes it out and the popup stays open (Escape,
+      # a press outside or the trigger closes it); the trigger shows the
+      # chosen labels in the value's order, joined by the translated
+      # separator; the listbox says aria-multiselectable; and the native
+      # control is a <select multiple> posting name[], as Rails reads a
+      # list. A select that passes no multiple: renders as it always has.
       #
       # Form participation: a visually-hidden native <select> with real
       # server-rendered <option>s is the serialization truth - the initial
@@ -170,6 +188,13 @@ module Poetry
       #                                            placeholder: "Pick a fruit") do |select|
       #     select.with_item(value: "apple") { "Apple" }
       #     select.with_item(value: "banana") { "Banana" }
+      #   end
+      #
+      # @example Several values
+      #   render Poetry::Ui::Select::Component.new(name: "pets", id: "pets", multiple: true,
+      #                                            value: %w[cat dog]) do |select|
+      #     select.with_item(value: "cat") { "Cat" }
+      #     select.with_item(value: "dog") { "Dog" }
       #   end
       class Component < Poetry::Core::Component
         include Helpers
@@ -192,8 +217,11 @@ module Poetry
           "NEVER write aria-selected without its data-selected twin, and NEVER write the display text without " \
           "writing the native select's value first - the controller does all three; agents patching DOM must too.",
           "Do not put interactive elements inside options (an option IS the interactive unit).",
-          "Long/filterable/async lists or multi-select -> Combobox, not a 50-option Select; 2-4 options -> " \
-          "RadioGroup.",
+          "Long/filterable/async lists -> Combobox, not a 50-option Select; 2-4 options -> RadioGroup.",
+          "Several values from a short list -> multiple: true: value: takes a list, a press toggles an " \
+          "option and the popup stays open, the trigger shows the chosen labels, and the native " \
+          "<select multiple> posts name[] (the [] is added for you). A list a person types into to " \
+          "filter is Combobox, with its own multiple:.",
           "The hidden native select is plumbing - never target it with styles, labels, or Capybara " \
           "selectors (drive the combobox like a user).",
           "The popup drops below the trigger by default. align_item_with_trigger: true opens it OVER the " \
@@ -240,7 +268,8 @@ module Poetry
             controller :select do
               register
               value :open
-              value :value, from: :value_string
+              value :value, from: :value_payload
+              value :multiple, if: :multiple
               value :modal
               value :loop
               value :align_item_with_trigger
@@ -279,11 +308,18 @@ module Poetry
 
         option :value, :string,
                doc: "The committed option value - the item whose value: matches renders as selected and its label " \
-                    "fills the trigger."
-        option :name, :string, doc: "The form field name, carried by the hidden native <select>."
+                    "fills the trigger. With multiple:, a list of values."
+        option :name, :string,
+               doc: "The form field name, carried by the hidden native <select>; multiple: adds [] for you."
         option :placeholder, :string,
                doc: "Text shown in the trigger until an option is committed; also rendered as the blank native " \
-                    "<option> (posts \"\" when untouched)."
+                    "<option> (posts \"\" when untouched). With multiple: there is no blank option, and an " \
+                    "empty select posts nothing."
+        option :multiple, :boolean, default: false,
+                                    doc: "Takes several values: value: is a list, a press toggles an option and " \
+                                         "the popup stays open, the trigger shows the chosen labels joined by " \
+                                         "the translated separator (poetry.select.separator), and the native " \
+                                         "<select multiple> posts name[]."
         option :id, :string,
                doc: "The trigger's DOM id - what a Field label's for: must point at; giving one also satisfies the " \
                     "accessible-name requirement."
@@ -324,7 +360,8 @@ module Poetry
         part "select", "Root wrapper carrying both controllers (select + popper) and the " \
                        "optional dir attribute"
         part "select-native", "The visually-hidden native <select> - the serialization truth " \
-                              "(name/required/disabled + every option); plumbing, never styled or targeted"
+                              "(name/required/disabled + every option; a <select multiple> named " \
+                              "name[] with multiple:); plumbing, never styled or targeted"
         part "select-trigger", "The role=combobox button the field label reaches - the value " \
                                "display and chevron ride inside",
              states: {
@@ -335,10 +372,13 @@ module Poetry
                "data-popup-open" => "the popup is open (bare while open, absent while closed - " \
                                     "the controller flips it with the open state)"
              }
-        part "select-value", "The value display span - the selected option's label, or the placeholder",
+        part "select-value", "The value display span - the selected option's label (with multiple:, " \
+                             "the chosen labels joined by the separator), or the placeholder",
              states: {
                "data-placeholder" => "placeholder: is given - carries the placeholder text so a " \
-                                     "later clear can restore it"
+                                     "later clear can restore it",
+               "data-separator" => "multiple: is set - carries the translated separator the " \
+                                   "controller joins the chosen labels with on every change"
              }
         part "select-content", "The popper-positioned popup shell (scroll buttons + viewport) - " \
                                "open/closed and the resolved placement ride here",
@@ -371,7 +411,8 @@ module Poetry
         part "select-scroll-down-button", "Hover-scroll affordance below the viewport (the same " \
                                           "contract as the up button)"
         part "select-viewport", "The role=listbox scroll container - the options' actual parent, " \
-                                "named by the field's label as the trigger is (never by the value)"
+                                "named by the field's label as the trigger is (never by the value); " \
+                                "aria-multiselectable with multiple:"
         part "select-group", "role=group wrapper labelled by its select-label heading"
         part "select-label", "The group heading - styled, no ARIA role (the group points at it " \
                              "via aria-labelledby)"
@@ -379,8 +420,9 @@ module Poetry
                             "value ride here",
              states: {
                "data-value" => "always - the option's committable value (the native <option> twin)",
-               "data-selected" => "the option is committed (bare; absent while unselected - the " \
-                                  "controller twin-writes it with aria-selected)",
+               "data-selected" => "the option is committed, or with multiple: one of the chosen " \
+                                  "(bare; absent while unselected - the controller twin-writes it " \
+                                  "with aria-selected)",
                "data-disabled" => "disabled: is set (aria-disabled rides along)"
              }
         part "select-item-indicator", "The check gutter - server-rendered always; the parent " \
@@ -388,11 +430,17 @@ module Poetry
         part "select-item-text", "The option's label span - the value display copies from it"
         part "select-separator", "Decorative divider between options (aria-hidden)"
 
-        # A select from its attributes; raises on multiple, and pulls the trigger's aria out of the root.
+        # A select from its attributes. With multiple:, value: is read as a
+        # list and kept from the typed write, which holds one value: every
+        # entry as text, blanks and repeats dropped, a single value as a
+        # list of one. The caller's hash is left as it was. The trigger's
+        # aria is pulled out of the root.
         # @api private
         def initialize(attributes = {})
-          if attributes.key?(:multiple) || attributes.key?("multiple")
-            raise ArgumentError, "Select does not support multiple: - multi-select is Combobox territory"
+          if attributes.values_at(:multiple, "multiple").any?
+            given = attributes[:value] || attributes["value"]
+            @list_value = Array(given).map(&:to_s).select(&:present?).uniq
+            attributes = attributes.except(:value, "value")
           end
 
           super
@@ -435,29 +483,52 @@ module Poetry
           @option_set ||= OptionSet.new
         end
 
-        # The selected value as text.
+        # The selected value as text; with multiple:, the committed list.
         # @api private
         def selected_value
-          @selected_value ||= value.to_s
+          @selected_value ||= multiple ? @list_value : value.to_s
         end
 
-        # The selected option's label, or nil.
+        # The selected option's label, or nil. No option's value is a list,
+        # so a select that takes several finds none here.
         # @api private
         def selected_label
           option_set.label_for(selected_value)
         end
 
+        # What the trigger shows of the value, or nil when nothing is
+        # chosen: the selected option's label, or with multiple: the chosen
+        # options' labels in the value's order, joined by the separator. A
+        # value no option carries has no label and shows nothing.
+        # @api private
+        def value_text
+          return selected_label unless multiple
+
+          labels = selected_value.filter_map { |chosen| option_set.label_for(chosen) }
+          labels.join(separator) if labels.any?
+        end
+
+        # What joins the chosen labels in the trigger (multiple:): the
+        # translation, handed to the controller on the value display.
+        # @api private
+        def separator
+          t("poetry.select.separator")
+        end
+
         # The serialization truth: a real <select> carrying name/required/
         # disabled and ALL options with selected - visually hidden (sr-only,
         # painted) and out of both trees (aria-hidden + tabindex=-1). Its
-        # change event is the autofill-adoption path.
+        # change event is the autofill-adoption path. multiple: makes it a
+        # <select multiple> under the name Rails reads a list from (name[],
+        # the brackets added unless the name already ends with them).
         # @api private
         def native_select
           attrs = {
             "id" => native_id, "data-slot" => "select-native",
             "aria-hidden" => "true", "tabindex" => "-1", "class" => Style.css(:native)
           }
-          attrs["name"] = name if name.present?
+          attrs["name"] = native_name if name.present?
+          attrs["multiple"] = true if multiple
           attrs["required"] = true if required
           attrs["disabled"] = true if disabled
           attrs.merge!(stimulus_attributes_for(:native))
@@ -476,7 +547,7 @@ module Poetry
           # Trigger open state: bare data-popup-open while open, no
           # attribute while closed (absence IS the state).
           attrs["data-popup-open"] = "" if open
-          attrs["data-placeholder"] = "" unless selected_label
+          attrs["data-placeholder"] = "" unless value_text
           attrs["disabled"] = true if disabled
           attrs.merge!(stimulus_attributes_for(:trigger))
           attrs.merge!(trigger_aria_attributes)
@@ -508,13 +579,16 @@ module Poetry
         # aria-labelledby or by the trigger (whose aria-label then names it).
         # A trigger named by a label[for] is the controller's: it points the
         # listbox at the label once it connects, never at the trigger's text.
+        # A listbox that takes several says so.
         # @api private
         def viewport_attributes
-          {
+          attrs = {
             "data-slot" => "select-viewport", "role" => "listbox",
             "aria-labelledby" => @trigger_aria["labelledby"].presence || trigger_id,
             "class" => css(:viewport)
-          }.merge(stimulus_attributes_for(:viewport))
+          }
+          attrs["aria-multiselectable"] = "true" if multiple
+          attrs.merge(stimulus_attributes_for(:viewport))
         end
 
         # Scroll affordances render ALWAYS but hidden - the controller owns
@@ -567,11 +641,14 @@ module Poetry
 
         # The value DISPLAY: server-rendered selected-option label (no
         # FOUC), or the placeholder text; data-placeholder on the span
-        # carries the placeholder so a later clear can restore it.
+        # carries the placeholder so a later clear can restore it. With
+        # multiple: it shows the chosen labels joined, and data-separator
+        # carries what joins them, for the controller to join with.
         def value_display
           attrs = { "data-slot" => "select-value", "class" => "cn-select-value" }
           attrs["data-placeholder"] = placeholder if placeholder.present?
-          content_tag(:span, selected_label || placeholder, attrs)
+          attrs["data-separator"] = separator if multiple
+          content_tag(:span, value_text || placeholder, attrs)
         end
 
         # The trigger's chevron icon.
@@ -582,23 +659,35 @@ module Poetry
         # The blank option (Rails include_blank semantics, value="") rides
         # the placeholder - and is always present when no option matches,
         # so the native select never silently rests on the first option
-        # while the trigger shows the placeholder.
+        # while the trigger shows the placeholder. A select that takes
+        # several has no blank option: with nothing chosen it posts
+        # nothing, and every chosen option is selected.
         def native_options
           rendered = []
-          if placeholder.present? || selected_label.nil?
+          if !multiple && (placeholder.present? || selected_label.nil?)
             rendered << tag.option(placeholder.to_s, value: "", selected: selected_label.nil?)
           end
           option_set.entries.each do |entry|
             rendered << tag.option(entry.label, value: entry.value,
-                                                selected: entry.value == selected_value, disabled: entry.disabled)
+                                                selected: chosen?(entry.value), disabled: entry.disabled)
           end
           safe_join(rendered)
         end
 
+        # The native select's name: with multiple:, the brackets Rails
+        # reads a list from are added unless the name already ends with them.
+        def native_name
+          return name unless multiple
+
+          name.end_with?("[]") ? name : "#{name}[]"
+        end
+
         # BOTH controllers build into ONE Attributes instance - a plain
         # Hash#merge of two would overwrite data-controller instead of
-        # token-concatenating it.
-        def value_string = value.to_s
+        # token-concatenating it. The value the controller is given is the
+        # committed value as text, or with multiple: the committed list,
+        # written as a JSON array.
+        def value_payload = selected_value
 
         # The wiring every item carries, memoized.
         def item_wiring
@@ -606,6 +695,7 @@ module Poetry
         end
 
         private :trigger_id, :content_id, :native_id, :option_set, :selected_value, :selected_label
+        private :value_text, :separator
         private :native_select, :trigger_button, :content_attributes, :viewport_attributes, :scroll_button
       end
 

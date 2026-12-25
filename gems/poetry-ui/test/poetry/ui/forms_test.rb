@@ -546,19 +546,25 @@ module Poetry
         assert_equal "Germany", fragment.css('[data-slot="select-value"]').first.text
       end
 
-      def test_poetry_select_rejects_multiple
-        # The controller renderer wraps render-time raises in Template::Error.
-        error = assert_raises(ActionView::Template::Error, ArgumentError) do
-          ApplicationController.renderer.render(
-            inline: <<~ERB, locals: { model: Ticket.new }, layout: false
-              <%= form_with(model: model, url: "/tickets", builder: Poetry::Ui::FormBuilder) do |form| %>
-                <%= form.poetry_select(:department, %w[eng design], multiple: true) %>
-              <% end %>
-            ERB
-          )
-        end
+      # multiple: used to be refused here. It takes the model's list and
+      # posts name[], after the empty field that clears an emptied list.
+      def test_poetry_select_takes_multiple
+        html = ApplicationController.renderer.render(
+          inline: <<~ERB, locals: { model: Ticket.new(department: %w[design eng]) }, layout: false
+            <%= form_with(model: model, url: "/tickets", builder: Poetry::Ui::FormBuilder) do |form| %>
+              <%= form.poetry_select(:department, [["Engineering", "eng"], ["Design", "design"]], multiple: true) %>
+            <% end %>
+          ERB
+        )
+        fragment = Nokogiri::HTML5.fragment(html)
+        posted = fragment.css('[name="poetry_ui_forms_test_ticket[department][]"]')
 
-        assert_includes error.message, "multiple"
+        assert_equal(%w[input select], posted.map(&:name))
+        assert_equal "", posted.first["value"]
+        assert_equal(%w[eng design], posted.last.css("option[selected]").map { |option| option["value"] })
+        assert_equal "Design, Engineering", fragment.css('[data-slot="select-value"]').first.text
+        assert_equal "true", fragment.css('[data-slot="select-viewport"]').first["aria-multiselectable"]
+        assert posted.last.key?("required"), "the presence validator still rides the native select"
       end
 
       # -- The poetry_combobox builder method (the poetry_select twin) ---------

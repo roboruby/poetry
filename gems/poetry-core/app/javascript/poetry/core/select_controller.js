@@ -56,6 +56,19 @@ const SCROLL_HOLD_STEP = 4 // px per frame while hovering a scroll button
  * - open focuses the SELECTED option for EVERY reason, pointer included;
  * - typeahead on the CLOSED trigger COMMITS the match without opening
  *   (native <select> behavior), while open typeahead only moves focus.
+ *
+ * SEVERAL VALUES (the multiple Value): the value is a LIST, carried as a
+ * JSON array over the same String Value, and the native control is a
+ * select that takes several. A press, Enter or Space on an option adds
+ * it to the list or takes it out, and the listbox STAYS OPEN: Escape, a
+ * press outside or the trigger closes it. The trigger shows the chosen
+ * options' labels in the list's order, joined by the separator the value
+ * display carries (data-separator, the server's translation), and the
+ * placeholder for an empty list. A printable key on the closed trigger
+ * does nothing. The same invariant holds through #applyValues, native
+ * first; a change on the native select is adopted by membership, never
+ * by order, and a value no option carries is dropped from the list.
+ * The change event's value, label and previous are then lists.
  */
 export default class SelectController extends Controller {
   // The events this controller dispatches (manifest surface;
@@ -68,8 +81,12 @@ export default class SelectController extends Controller {
   static values = {
     // Whether the listbox is open.
     open: { type: Boolean, default: false },
-    // The selected option's value; empty when none is selected.
+    // The selected option's value; empty when none is selected. With
+    // multiple, a JSON array of the selected values.
     value: { type: String, default: "" },
+    // Whether the select takes several values: a press toggles an option and
+    // the listbox stays open.
+    multiple: { type: Boolean, default: false },
     // Whether the open listbox traps focus and blocks outside pointer events.
     modal: { type: Boolean, default: true },
     // Whether arrow keys wrap from the last option to the first, and back.
@@ -138,8 +155,12 @@ export default class SelectController extends Controller {
     // Reconcile-on-connect (Turbo Stream re-render safe): the native select
     // is the serialization truth - adopt its value when the Value was not
     // given, else normalize the DOM to the Value. Both paths are silent
-    // (no events for state the server already declared).
-    const serverValue = this.valueValue !== "" ? this.valueValue : (this.#native()?.value ?? "")
+    // (no events for state the server already declared). Several values
+    // reconcile here too, never in the Value's first callback, which runs
+    // before this.
+    const serverValue = this.multipleValue
+      ? this.#reconciledValues()
+      : (this.valueValue !== "" ? this.valueValue : (this.#native()?.value ?? ""))
 
     this.#applied = serverValue
     this.#apply(serverValue, { silent: true, force: true })
@@ -175,7 +196,8 @@ export default class SelectController extends Controller {
 
   /**
    * Stimulus value callback - controllable value (no-ops on the applied
-   * echo).
+   * echo; several values are read from the JSON array, and the list
+   * pipeline answers its own echo with nothing).
    *
    * @param {string} value
    */
@@ -198,7 +220,8 @@ export default class SelectController extends Controller {
    * open and focus the SELECTED option (closed arrows never step
    * the value). A printable key on the CLOSED trigger commits the
    * typeahead match WITHOUT opening (native <select> behavior - the full
-   * commit pipeline minus open/close).
+   * commit pipeline minus open/close). With several values a printable
+   * key does nothing: there is no one value for it to replace.
    *
    * @param {KeyboardEvent} event
    */
@@ -207,9 +230,11 @@ export default class SelectController extends Controller {
 
     if (event.key === "Enter" || event.key === " " || event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault()
-      this.#show("list-navigation", { seed: this.#applied === "" ? "first" : "selected" })
+      this.#show("list-navigation", { seed: this.#applied.length === 0 ? "first" : "selected" })
       return
     }
+
+    if (this.multipleValue) return
 
     if (event.key.length === 1 && !event.ctrlKey && !event.altKey && !event.metaKey) {
       event.preventDefault()
@@ -248,11 +273,18 @@ export default class SelectController extends Controller {
 
   /**
    * The programmatic controllable-state surface: applies a value through
-   * the full sync pipeline.
+   * the full sync pipeline. With several values it takes the whole list.
    *
-   * @param {string} value - stringified; "" clears to the placeholder
+   * @param {string | string[]} value - stringified; "" clears to the
+   *   placeholder. With several values, an array (or its JSON); an empty
+   *   one clears
    */
   setValue(value) {
+    if (this.multipleValue) {
+      this.#apply(value)
+      return
+    }
+
     if (value === this.#applied) return
 
     this.#apply(String(value ?? ""))
@@ -281,7 +313,8 @@ export default class SelectController extends Controller {
 
   /**
    * The content's keydown route (also wired programmatically): Enter and
-   * Space commit the focused option (Space defers to a live typeahead),
+   * Space commit the focused option (Space defers to a live typeahead;
+   * with several values they toggle it and the listbox stays open),
    * Tab is INERT while open (a value picker resolves by commit or Esc -
    * contractual), Left/Right no-op (flat listbox), and printable
    * keys move focus via typeahead - selection never follows focus.
@@ -332,9 +365,19 @@ export default class SelectController extends Controller {
   /**
    * The hidden native select's change action: browser autofill (or any
    * programmatic write) fires change there - the UI adopts it without
-   * re-writing the native (no loop).
+   * re-writing the native (no loop). Several values are compared by
+   * membership: a native select knows only its options' order, so the
+   * pipeline's own change must not come back as a reorder.
    */
   nativeChanged() {
+    if (this.multipleValue) {
+      const values = this.#nativeValues()
+
+      if (!this.#sameMembers(values, this.#applied)) this.#apply(values, { fromNative: true })
+
+      return
+    }
+
     const value = this.#native()?.value ?? ""
 
     if (value === this.#applied) return
@@ -694,13 +737,25 @@ export default class SelectController extends Controller {
 
     if (select.defaultPrevented) return
 
+    // Several values: the press toggles the option and the listbox stays.
+    if (this.multipleValue) {
+      this.#apply(this.#toggled(value))
+      return
+    }
+
     if (value !== this.#applied) this.#apply(value)
     if (close) this.#hide("item-press")
   }
 
   // THE single sync path, native-first. silent skips events (reconcile);
   // fromNative skips step 1's write-back (the value came FROM the native).
+  // Several values go through the list's twin below.
   #apply(value, { silent = false, fromNative = false, force = false } = {}) {
+    if (this.multipleValue) {
+      this.#applyValues(this.#listValues(value), { silent, fromNative, force })
+      return
+    }
+
     if (!force && value === this.#applied) return
 
     const previous = this.#applied
@@ -747,6 +802,172 @@ export default class SelectController extends Controller {
     if (!silent) {
       this.dispatch("change", { prefix: EVENT_PREFIX, detail: { value, label, previous } })
     }
+  }
+
+  /**
+   * #apply for a list of values, the same five steps: the native select's
+   * options first, with real bubbling change and input; aria-selected and
+   * data-selected together on every option, by membership; the value
+   * display, the chosen labels in the list's order joined by the
+   * separator, or the placeholder for an empty list; the trigger's
+   * data-placeholder; then the change event, its value, label and
+   * previous as lists.
+   *
+   * @param {string[]} values - the list to apply, in its order
+   * @param {Object} [options]
+   * @param {boolean} [options.silent=false] - no events (the reconcile)
+   * @param {boolean} [options.fromNative=false] - the list came from the
+   *   native select, which is left as it is
+   * @param {boolean} [options.force=false] - apply the list it already holds
+   */
+  #applyValues(values, { silent = false, fromNative = false, force = false } = {}) {
+    if (!force && this.#sameValues(values, this.#applied)) return
+
+    const previous = this.#applied
+
+    this.#applied = values
+    this.valueValue = JSON.stringify(values)
+
+    const native = this.#native()
+
+    if (native && !fromNative) {
+      for (const option of this.#nativeOptions()) option.selected = values.includes(option.value)
+
+      if (!silent) {
+        native.dispatchEvent(new Event("input", { bubbles: true }))
+        native.dispatchEvent(new Event("change", { bubbles: true }))
+      }
+    }
+
+    const chosen = new Map()
+
+    for (const item of this.#items()) {
+      const value = item.dataset.value ?? ""
+      const match = values.includes(value)
+
+      item.setAttribute("aria-selected", String(match))
+      setState(item, match ? "selected" : "unselected")
+
+      if (match) chosen.set(value, item)
+    }
+
+    const display = this.#display()
+    const label = values.map((value) => this.#labelOf(chosen.get(value)))
+
+    if (display) {
+      display.textContent = label.length > 0 ? label.join(display.dataset.separator ?? ", ") : this.#placeholder
+    }
+
+    this.#trigger()?.toggleAttribute("data-placeholder", label.length === 0)
+
+    if (!silent) {
+      this.dispatch("change", { prefix: EVENT_PREFIX, detail: { value: values, label, previous } })
+    }
+  }
+
+  /**
+   * The list with a value added at its end, or taken out when it is there.
+   *
+   * @param {string} value
+   * @returns {string[]}
+   */
+  #toggled(value) {
+    return this.#applied.includes(value)
+      ? this.#applied.filter((chosen) => chosen !== value)
+      : [...this.#applied, value]
+  }
+
+  /**
+   * A value read as a list: an array as it is, the value Value's JSON
+   * array, a bare value as a list of one. Repeats are dropped, and so is
+   * a value no option carries, which would show nothing and post nothing.
+   *
+   * @param {string | string[]} raw
+   * @returns {string[]}
+   */
+  #listValues(raw) {
+    const known = new Set(this.#items().map((item) => item.dataset.value ?? ""))
+
+    return [...new Set(this.#parsedList(raw))].filter((value) => known.has(value))
+  }
+
+  /**
+   * The list a raw value spells, before it is held to the options: a
+   * list's entries as text, and any other text as one value (empty text
+   * is no option's value, so it is dropped with the rest).
+   *
+   * @param {string | string[]} raw
+   * @returns {string[]}
+   */
+  #parsedList(raw) {
+    if (Array.isArray(raw)) return raw.map(String)
+    if (typeof raw !== "string") return []
+
+    try {
+      const parsed = JSON.parse(raw)
+
+      if (Array.isArray(parsed)) return parsed.map(String)
+    } catch {
+      // Not JSON: a bare value.
+    }
+
+    return [raw]
+  }
+
+  /**
+   * The list at connect: the value Value's when it names an option, else
+   * the native select's chosen options (the serialization truth).
+   *
+   * @returns {string[]}
+   */
+  #reconciledValues() {
+    const declared = this.#listValues(this.valueValue)
+
+    return declared.length > 0 ? declared : this.#nativeValues()
+  }
+
+  /**
+   * The native select's chosen values, in its options' order.
+   *
+   * @returns {string[]}
+   */
+  #nativeValues() {
+    return this.#nativeOptions().filter((option) => option.selected).map((option) => option.value)
+  }
+
+  /**
+   * The native select's options.
+   *
+   * @returns {HTMLOptionElement[]}
+   */
+  #nativeOptions() {
+    return Array.from(this.#native()?.querySelectorAll("option") ?? [])
+  }
+
+  /**
+   * Whether two lists hold the same values in the same order. The order
+   * counts: the trigger shows the labels in it.
+   *
+   * @param {string[]} values
+   * @param {string | string[]} applied
+   * @returns {boolean}
+   */
+  #sameValues(values, applied) {
+    return Array.isArray(applied) && values.length === applied.length &&
+      values.every((value, index) => value === applied[index])
+  }
+
+  /**
+   * Whether two lists hold the same values in any order: the comparison
+   * for what comes from the native select.
+   *
+   * @param {string[]} values
+   * @param {string | string[]} applied
+   * @returns {boolean}
+   */
+  #sameMembers(values, applied) {
+    return Array.isArray(applied) && values.length === applied.length &&
+      values.every((value) => applied.includes(value))
   }
 
   // --- typeahead (the shared helper; anchor = focused option when open,

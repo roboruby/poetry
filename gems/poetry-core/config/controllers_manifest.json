@@ -1982,7 +1982,7 @@
     }
   },
   "poetry--core--select": {
-    "doc": "The Select listbox controller - the APG select-only combobox on the menus MACHINERY (popper markup-owned + focus-scope/dismissable/roving-focus activated as layers + the shared typeahead helper) but deliberately NOT a mode of poetry--core--menu: everything menu-specific (submenus, close_on_select, checkbox/radio aria-checked, edge-navigate, Tab-closes, pointer-open-no-focus) is wrong for a listbox, and everything here is dead weight for menus.\n\nTHE SYNC INVARIANT (the component): native_select.value, the value Value, aria-selected/data-selected on options, and the display text never diverge - every write path (commit, closed-trigger typeahead, autofill adoption, programmatic setValue) funnels through #apply, which writes the NATIVE SELECT FIRST (serialization truth is never behind the facade), dispatches real bubbling change/input on it (Turbo auto-submit and friends work unmodified), flips aria-selected + data-selected TOGETHER on every option, syncs the value display from the option's item-text (data-text-value override), toggles trigger[data-placeholder], then fires poetry:select:change.\n\nThree deltas vs the menu family, all deliberate and contractual: - Tab while open is INERT (a value picker resolves by commit or Esc); - open focuses the SELECTED option for EVERY reason, pointer included; - typeahead on the CLOSED trigger COMMITS the match without opening (native <select> behavior), while open typeahead only moves focus.",
+    "doc": "The Select listbox controller - the APG select-only combobox on the menus MACHINERY (popper markup-owned + focus-scope/dismissable/roving-focus activated as layers + the shared typeahead helper) but deliberately NOT a mode of poetry--core--menu: everything menu-specific (submenus, close_on_select, checkbox/radio aria-checked, edge-navigate, Tab-closes, pointer-open-no-focus) is wrong for a listbox, and everything here is dead weight for menus.\n\nTHE SYNC INVARIANT (the component): native_select.value, the value Value, aria-selected/data-selected on options, and the display text never diverge - every write path (commit, closed-trigger typeahead, autofill adoption, programmatic setValue) funnels through #apply, which writes the NATIVE SELECT FIRST (serialization truth is never behind the facade), dispatches real bubbling change/input on it (Turbo auto-submit and friends work unmodified), flips aria-selected + data-selected TOGETHER on every option, syncs the value display from the option's item-text (data-text-value override), toggles trigger[data-placeholder], then fires poetry:select:change.\n\nThree deltas vs the menu family, all deliberate and contractual: - Tab while open is INERT (a value picker resolves by commit or Esc); - open focuses the SELECTED option for EVERY reason, pointer included; - typeahead on the CLOSED trigger COMMITS the match without opening (native <select> behavior), while open typeahead only moves focus.\n\nSEVERAL VALUES (the multiple Value): the value is a LIST, carried as a JSON array over the same String Value, and the native control is a select that takes several. A press, Enter or Space on an option adds it to the list or takes it out, and the listbox STAYS OPEN: Escape, a press outside or the trigger closes it. The trigger shows the chosen options' labels in the list's order, joined by the separator the value display carries (data-separator, the server's translation), and the placeholder for an empty list. A printable key on the closed trigger does nothing. The same invariant holds through #applyValues, native first; a change on the native select is adopted by membership, never by order, and a value no option carries is dropped from the list. The change event's value, label and previous are then lists.",
     "targets": [],
     "values": {
       "open": {
@@ -1993,7 +1993,12 @@
       "value": {
         "type": "String",
         "default": "",
-        "doc": "The selected option's value; empty when none is selected."
+        "doc": "The selected option's value; empty when none is selected. With multiple, a JSON array of the selected values."
+      },
+      "multiple": {
+        "type": "Boolean",
+        "default": false,
+        "doc": "Whether the select takes several values: a press toggles an option and the listbox stays open."
       },
       "modal": {
         "type": "Boolean",
@@ -2045,17 +2050,17 @@
       "commit": "Each option's click action (markup-declared); the delegated content click claims first, so both paths never double-commit.",
       "connect": "Captures the placeholder, reconciles silently from the native select (the serialization truth) or the given Value, wires the content listeners, and catches a server-open listbox up (layers + the late portal).",
       "disconnect": "Stops the scroll hold and tears the scope down: the content listeners, a pending exit, the typeahead timer, the layer tokens and portaled content (restored home, or dropped when the home is gone - never stranded).",
-      "keydown": "The content's keydown route (also wired programmatically): Enter and Space commit the focused option (Space defers to a live typeahead), Tab is INERT while open (a value picker resolves by commit or Esc - contractual), Left/Right no-op (flat listbox), and printable keys move focus via typeahead - selection never follows focus.",
-      "nativeChanged": "The hidden native select's change action: browser autofill (or any programmatic write) fires change there - the UI adopts it without re-writing the native (no loop).",
+      "keydown": "The content's keydown route (also wired programmatically): Enter and Space commit the focused option (Space defers to a live typeahead; with several values they toggle it and the listbox stays open), Tab is INERT while open (a value picker resolves by commit or Esc - contractual), Left/Right no-op (flat listbox), and printable keys move focus via typeahead - selection never follows focus.",
+      "nativeChanged": "The hidden native select's change action: browser autofill (or any programmatic write) fires change there - the UI adopts it without re-writing the native (no loop). Several values are compared by membership: a native select knows only its options' order, so the pipeline's own change must not come back as a reorder.",
       "open": "Programmatically opens.",
       "openValueChanged": "Stimulus value callback - controllable open state.",
       "scrollHoldStart": "The scroll buttons' pointerenter action: scrolls the viewport a few px per frame while hovered (hold-to-scroll).",
       "scrollHoldStop": "The scroll buttons' pointerleave action: stops the held scroll.",
-      "setValue": "The programmatic controllable-state surface: applies a value through the full sync pipeline.",
+      "setValue": "The programmatic controllable-state surface: applies a value through the full sync pipeline. With several values it takes the whole list.",
       "syncScrollButtons": "The viewport's scroll action (also run on open): shows each scroll button only while scroll room remains on its side.",
       "toggle": "The trigger's click action: open <-> close.",
-      "triggerKeydown": "The trigger's keydown action: Enter / Space / ArrowDown / ArrowUp open and focus the SELECTED option (closed arrows never step the value). A printable key on the CLOSED trigger commits the typeahead match WITHOUT opening (native <select> behavior - the full commit pipeline minus open/close).",
-      "valueValueChanged": "Stimulus value callback - controllable value (no-ops on the applied echo)."
+      "triggerKeydown": "The trigger's keydown action: Enter / Space / ArrowDown / ArrowUp open and focus the SELECTED option (closed arrows never step the value). A printable key on the CLOSED trigger commits the typeahead match WITHOUT opening (native <select> behavior - the full commit pipeline minus open/close). With several values a printable key does nothing: there is no one value for it to replace.",
+      "valueValueChanged": "Stimulus value callback - controllable value (no-ops on the applied echo; several values are read from the JSON array, and the list pipeline answers its own echo with nothing)."
     }
   },
   "poetry--core--sensitive-input": {

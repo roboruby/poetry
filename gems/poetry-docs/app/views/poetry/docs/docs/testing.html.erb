@@ -302,8 +302,8 @@
         <tbody>
           <tr>
             <td><code>poetry_select(root)</code></td>
-            <td>Select</td>
-            <td><code>select_option(text, via:)</code>, <code>value</code> (the submitted value, read from the native select), <code>text</code>, <code>options</code>, <code>open</code>, <code>close</code></td>
+            <td>Select, of one value or of several</td>
+            <td><code>select_option(text, via:)</code>, <code>deselect_option(text, via:)</code> and <code>multiple?</code> (a select of several), <code>value</code> (the submitted value, read from the native select; a list from a select of several), <code>text</code>, <code>options</code>, <code>open</code>, <code>close</code></td>
           </tr>
           <tr>
             <td><code>poetry_combobox(root)</code></td>
@@ -390,7 +390,11 @@
       <p>
         Each tester is an executable spec of its component's interaction
         contract. Select commits sync the native select and close with
-        focus back on the trigger. A single-select combobox closes on
+        focus back on the trigger. A select of several
+        (<code>multiple: true</code>) stays open: <code>select_option</code>
+        adds an option to its list and <code>deselect_option</code> takes
+        one out, each leaving alone an option that is already as asked,
+        and <code>value</code> is the list. A single-select combobox closes on
         commit; multiple keeps the popover open and grows chips, so assert
         on <code>value</code> and <code>chips</code> instead. The dialog
         root is the element carrying

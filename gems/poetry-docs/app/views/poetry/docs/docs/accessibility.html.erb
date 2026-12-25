@@ -180,7 +180,11 @@
           typeahead works; selection is announced; Escape closes. A
           filtering combobox announces its result counts through its live
           region. The open list of a select, combobox or autocomplete is
-          named by the field's label.
+          named by the field's label. A select that takes several values
+          says <code>aria-multiselectable</code> on its list and
+          <code>aria-selected</code> on every chosen option: Space or
+          Enter adds the option under focus or takes it out, the list
+          stays open, and the trigger reads the chosen labels.
         </li>
         <li>
           Sliders and number fields announce value, minimum, and maximum,

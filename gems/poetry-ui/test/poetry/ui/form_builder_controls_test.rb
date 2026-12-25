@@ -235,12 +235,73 @@ module Poetry
 
       # -- select and combobox -------------------------------------------------
 
-      def test_poetry_select_refuses_multiple_in_its_own_words
-        error = assert_raises(ActionView::Template::Error) do
-          form("<%= form.poetry_select(:region, %w[eu us], multiple: false) %>")
+      # multiple: false used to be refused with every other multiple:. It
+      # is the select that passes nothing: one value under the attribute's
+      # own name, a blank option, and no clearing field before it.
+      def test_poetry_select_told_it_does_not_take_several_is_the_select_that_passes_nothing
+        untold, told = ["", ", multiple: false"].map do |asked|
+          form("<%= form.poetry_select(:region, %w[eu us], include_blank: 'Anywhere'#{asked}) %>",
+               model: Record.new(region: "us")).to_html
         end
 
-        assert_equal "poetry_select does not support multiple: - multi-select is Combobox territory", error.message
+        assert_equal untold, told
+        doc = Nokogiri::HTML5.fragment(told)
+
+        assert_equal [["", "Anywhere"], %w[eu eu], %w[us us]], options(doc, "record[region]")
+        assert_equal(%w[us], doc.css('select[name="record[region]"] option[selected]').map { |o| o["value"] })
+        assert_empty doc.css('[name="record[region][]"], [multiple], [aria-multiselectable]')
+      end
+
+      # A select of several reads the model's list, whatever its values
+      # are, and posts it as Rails reads a list: name[] on the native
+      # select, after an empty field under the same name, so that a select
+      # emptied of every value still clears the model's list.
+      def test_poetry_select_of_several_reads_the_models_list_and_posts_it_after_a_clearing_field
+        doc = form('<%= form.poetry_select(:roles, [["One", 1], ["Two", 2], ["Three", 3]], multiple: true, ' \
+                   'include_blank: "Pick roles") %>', model: Record.new(roles: [3, 1]))
+        posted = doc.css('[name="record[roles][]"]')
+
+        assert_equal(%w[input select], posted.map(&:name), "the clearing field comes first")
+        assert_equal [["type", "hidden"], ["name", "record[roles][]"], ["value", ""], ["autocomplete", "off"]],
+                     posted.first.to_h.to_a, "empty, and with no id to repeat the trigger's"
+        assert posted.last.key?("multiple")
+        assert_equal [%w[1 One], %w[2 Two], %w[3 Three]], options(doc, "record[roles][]"), "and no blank option"
+        assert_equal(%w[1 3], posted.last.css("option[selected]").map { |option| option["value"] })
+        assert_equal ["Three, One"], texts(doc, '[data-slot="select-value"]')
+        assert_equal "Pick roles", doc.at_css('[data-slot="select-value"]')["data-placeholder"]
+        assert_equal "record_roles", doc.at_css('[data-slot="select-trigger"]')["id"]
+        assert_equal 1, doc.css('label[for="record_roles"]').size
+      end
+
+      def test_poetry_select_of_several_with_no_list_on_the_model_shows_its_placeholder
+        doc = form('<%= form.poetry_select(:roles, %w[admin member], multiple: true, include_blank: "Pick roles") %>')
+
+        assert_equal ["Pick roles"], texts(doc, '[data-slot="select-value"]')
+        assert_empty doc.css('select[name="record[roles][]"] option[selected]')
+        assert_equal "[]", doc.at_css('[data-slot="select"]')["data-poetry--core--select-value-value"]
+      end
+
+      # A disabled control posts nothing, so the model's list is left as
+      # it is: a live clearing field would post "" and empty it.
+      def test_a_disabled_poetry_select_of_several_disables_its_clearing_field_with_it
+        disabled = lambda do |asked|
+          doc = form("<%= form.poetry_select(:roles, %w[admin member], multiple: true#{asked}) %>")
+          doc.css('[name="record[roles][]"]').map { |node| node.key?("disabled") }
+        end
+
+        assert_equal [[true, true], [false, false], [false, false]],
+                     [disabled.call(", disabled: true"), disabled.call(", disabled: false"), disabled.call("")]
+      end
+
+      # Rails' own select takes multiple: among its HTML options, and the
+      # adapter hands them on.
+      def test_rails_own_select_arity_takes_several_through_its_html_options
+        doc = form('<%= form.select(:roles, %w[admin member], { prompt: "Pick roles" }, { multiple: true }) %>',
+                   model: Record.new(roles: %w[member]))
+
+        assert_equal(%w[input select], doc.css('[name="record[roles][]"]').map(&:name))
+        assert_equal ["member"], texts(doc, '[data-slot="select-value"]')
+        assert_equal "Pick roles", doc.at_css('[data-slot="select-value"]')["data-placeholder"]
       end
 
       # The popup leaves the form for the body when it opens: the class

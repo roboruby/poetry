@@ -1,0 +1,12 @@
+<%# multiple: true takes several values. value: is then a list, a press on
+    an option adds it or takes it out, and the popup stays open until
+    Escape or a press outside. The trigger shows the chosen labels in the
+    list's order, and the form posts pets[] once for each of them, as a
+    native select that takes several does. %>
+<%= poetry_select(name: "pets", multiple: true, value: %w[dog cat], placeholder: "Select animals",
+                  "aria-label": "Animals", trigger_class: "w-56") do |select| %>
+  <% select.with_item(value: "cat") { "Cat" } %>
+  <% select.with_item(value: "dog") { "Dog" } %>
+  <% select.with_item(value: "kangaroo") { "Kangaroo" } %>
+  <% select.with_item(value: "panda") { "Panda" } %>
+<% end %>

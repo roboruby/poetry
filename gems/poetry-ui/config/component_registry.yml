@@ -11413,17 +11413,26 @@ components:
       type: boolean
       default: true
       description: While open, blocks pointer interaction outside the popup.
+    - name: multiple
+      type: boolean
+      default: false
+      description: 'Takes several values: value: is a list, a press toggles an option
+        and the popup stays open, the trigger shows the chosen labels joined by the
+        translated separator (poetry.select.separator), and the native <select multiple>
+        posts name[].'
     - name: name
       type: string
-      description: The form field name, carried by the hidden native <select>.
+      description: 'The form field name, carried by the hidden native <select>; multiple:
+        adds [] for you.'
     - name: open
       type: boolean
       default: false
       description: Server-renders the popup already open.
     - name: placeholder
       type: string
-      description: Text shown in the trigger until an option is committed; also rendered
-        as the blank native <option> (posts "" when untouched).
+      description: 'Text shown in the trigger until an option is committed; also rendered
+        as the blank native <option> (posts "" when untouched). With multiple: there
+        is no blank option, and an empty select posts nothing.'
     - name: required
       type: boolean
       default: false
@@ -11456,7 +11465,7 @@ components:
     - name: value
       type: string
       description: 'The committed option value - the item whose value: matches renders
-        as selected and its label fills the trigger.'
+        as selected and its label fills the trigger. With multiple:, a list of values.'
     slots:
     - name: trigger
       many: false
@@ -11522,6 +11531,7 @@ components:
       - alignItemWithTrigger
       - loop
       - modal
+      - multiple
       - open
       - typeaheadTimeout
       - value
@@ -11559,8 +11569,12 @@ components:
       does all three; agents patching DOM must too.
     - Do not put interactive elements inside options (an option IS the interactive
       unit).
-    - Long/filterable/async lists or multi-select -> Combobox, not a 50-option Select;
-      2-4 options -> RadioGroup.
+    - Long/filterable/async lists -> Combobox, not a 50-option Select; 2-4 options
+      -> RadioGroup.
+    - 'Several values from a short list -> multiple: true: value: takes a list, a
+      press toggles an option and the popup stays open, the trigger shows the chosen
+      labels, and the native <select multiple> posts name[] (the [] is added for you).
+      A list a person types into to filter is Combobox, with its own multiple:.'
     - The hidden native select is plumbing - never target it with styles, labels,
       or Capybara selectors (drive the combobox like a user).
     - 'The popup drops below the trigger by default. align_item_with_trigger: true
@@ -11580,7 +11594,8 @@ components:
         optional dir attribute
     - name: select-native
       description: The visually-hidden native <select> - the serialization truth (name/required/disabled
-        + every option); plumbing, never styled or targeted
+        + every option; a <select multiple> named name[] with multiple:); plumbing,
+        never styled or targeted
     - name: select-trigger
       description: The role=combobox button the field label reaches - the value display
         and chevron ride inside
@@ -11597,11 +11612,15 @@ components:
         condition: the popup is open (bare while open, absent while closed - the controller
           flips it with the open state)
     - name: select-value
-      description: The value display span - the selected option's label, or the placeholder
+      description: The value display span - the selected option's label (with multiple:,
+        the chosen labels joined by the separator), or the placeholder
       states:
       - attr: data-placeholder
         condition: 'placeholder: is given - carries the placeholder text so a later
           clear can restore it'
+      - attr: data-separator
+        condition: 'multiple: is set - carries the translated separator the controller
+          joins the chosen labels with on every change'
     - name: select-content
       description: The popper-positioned popup shell (scroll buttons + viewport) -
         open/closed and the resolved placement ride here
@@ -11650,8 +11669,9 @@ components:
       description: Hover-scroll affordance below the viewport (the same contract as
         the up button)
     - name: select-viewport
-      description: The role=listbox scroll container - the options' actual parent,
-        named by the field's label as the trigger is (never by the value)
+      description: 'The role=listbox scroll container - the options'' actual parent,
+        named by the field''s label as the trigger is (never by the value); aria-multiselectable
+        with multiple:'
     - name: select-group
       description: role=group wrapper labelled by its select-label heading
     - name: select-label
@@ -11664,8 +11684,8 @@ components:
       - attr: data-value
         condition: always - the option's committable value (the native <option> twin)
       - attr: data-selected
-        condition: the option is committed (bare; absent while unselected - the controller
-          twin-writes it with aria-selected)
+        condition: 'the option is committed, or with multiple: one of the chosen (bare;
+          absent while unselected - the controller twin-writes it with aria-selected)'
       - attr: data-disabled
         condition: 'disabled: is set (aria-disabled rides along)'
     - name: select-item-indicator
@@ -11683,6 +11703,8 @@ components:
         values:
         - name: open
         - name: value
+        - name: multiple
+          conditional: if multiple
         - name: modal
         - name: loop
         - name: align_item_with_trigger
@@ -15844,8 +15866,8 @@ form_builder:
     checkbox_group: collection_check_boxes-equivalent on the select-all group (ONE
       clearing hidden; value_method:/label_method:/checked:; errors mark every box
       aria-invalid)
-    poetry_select / poetry_combobox: 'the rich pickers (Rails choice shapes; combobox
-      multiple: chips)'
+    poetry_select / poetry_combobox: 'the rich pickers (Rails choice shapes; multiple:
+      takes a list - select joins the labels, combobox shows chips)'
     native_select: the styled native <select> (zero JS)
     slider / otp_field / number_field / date_field / time_field / file_input: 'dedicated
       Field-wrapped controls (file_input: multipart form, block = the preview seat)'

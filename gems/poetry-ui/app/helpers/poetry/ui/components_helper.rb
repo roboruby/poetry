@@ -1933,12 +1933,20 @@ module Poetry
       # The value-choosing listbox (options ARE values; actions belong to
       # poetry_dropdown_menu). Must be named: a Field label (id: +
       # label[for]) or aria-label. In forms, prefer f.poetry_select.
+      # multiple: true takes several values: value: is a list, a press
+      # toggles an option and the popup stays open.
       #
       # @example A named form select
       #     poetry_select(name: "fruit", id: "fruit",
       #                                              placeholder: "Pick a fruit") do |select|
       #       select.with_item(value: "apple") { "Apple" }
       #       select.with_item(value: "banana") { "Banana" }
+      #     end
+      #
+      # @example Several values
+      #     poetry_select(name: "pets", id: "pets", multiple: true, value: %w[cat dog]) do |select|
+      #       select.with_item(value: "cat") { "Cat" }
+      #       select.with_item(value: "dog") { "Dog" }
       #     end
       # @see Poetry::Ui::Select::Component
       def poetry_select(**, &)

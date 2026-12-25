@@ -4,6 +4,7 @@
 
 ### Added
 
+- The Select's page shows a select that takes several values (`multiple: true`): a list for `value:`, a popup that stays open while options are chosen, and the chosen labels in the trigger. The Testing guide's table lists the tester's `deselect_option` and `multiple?`, and the Accessibility guide says what a select of several tells a screen reader.
 - The Tree's page shows a sidebar's shape: groups of link rows with each chevron after its label (`toggle_position: :end`) and the current page marked. The Accessibility guide says the toggle is read where it is written.
 - The Tree's page shows groups under headings in one tree (`with_group(heading:)`), with an item beside them, and the Accessibility guide says how a tree's groups are named and crossed.
 - The Calendar's page shows days that cannot be picked (weekends, a day and a run of days) and a range that runs across a weekend with `contiguous: false`, and says what the list takes, how an unavailable day differs from a disabled one, and that the model still validates. The Date Picker's page shows a picker with nights that are taken.

@@ -9132,7 +9132,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 2051
+          "line": 2059
         },
         {
           "name": "poetry_combobox",
@@ -9149,7 +9149,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1959
+          "line": 1967
         },
         {
           "name": "poetry_command",
@@ -9166,7 +9166,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1985
+          "line": 1993
         },
         {
           "name": "poetry_command_dialog",
@@ -9183,7 +9183,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1998
+          "line": 2006
         },
         {
           "name": "poetry_composer",
@@ -9276,7 +9276,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1972
+          "line": 1980
         },
         {
           "name": "poetry_data_table",
@@ -9565,7 +9565,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 2030
+          "line": 2038
         },
         {
           "name": "poetry_inbox_link",
@@ -9875,7 +9875,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 2014
+          "line": 2022
         },
         {
           "name": "poetry_message",
@@ -10264,17 +10264,21 @@
           "scope": "instance",
           "group": null,
           "signature": "poetry_select(**, &)",
-          "docstring": "The value-choosing listbox (options ARE values; actions belong to\npoetry_dropdown_menu). Must be named: a Field label (id: +\nlabel[for]) or aria-label. In forms, prefer f.poetry_select.",
+          "docstring": "The value-choosing listbox (options ARE values; actions belong to\npoetry_dropdown_menu). Must be named: a Field label (id: +\nlabel[for]) or aria-label. In forms, prefer f.poetry_select.\nmultiple: true takes several values: value: is a list, a press\ntoggles an option and the popup stays open.",
           "params": [],
           "return": null,
           "examples": [
             {
               "title": "A named form select",
               "text": "poetry_select(name: \"fruit\", id: \"fruit\",\n                                         placeholder: \"Pick a fruit\") do |select|\n  select.with_item(value: \"apple\") { \"Apple\" }\n  select.with_item(value: \"banana\") { \"Banana\" }\nend"
+            },
+            {
+              "title": "Several values",
+              "text": "poetry_select(name: \"pets\", id: \"pets\", multiple: true, value: %w[cat dog]) do |select|\n  select.with_item(value: \"cat\") { \"Cat\" }\n  select.with_item(value: \"dog\") { \"Dog\" }\nend"
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1944
+          "line": 1952
         },
         {
           "name": "poetry_sensitive_input",
@@ -15404,7 +15408,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 83
+          "line": 84
         },
         {
           "name": "association",
@@ -15416,7 +15420,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 446
+          "line": 457
         },
         {
           "name": "autocomplete",
@@ -15428,7 +15432,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 555
+          "line": 566
         },
         {
           "name": "button",
@@ -15440,7 +15444,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 746
+          "line": 757
         },
         {
           "name": "calendar",
@@ -15452,7 +15456,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 682
+          "line": 693
         },
         {
           "name": "check_box",
@@ -15464,7 +15468,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 132
+          "line": 133
         },
         {
           "name": "checkbox",
@@ -15476,7 +15480,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 1124
+          "line": 1135
         },
         {
           "name": "checkbox_group",
@@ -15488,7 +15492,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 631
+          "line": 642
         },
         {
           "name": "collection_check_boxes",
@@ -15500,7 +15504,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 725
+          "line": 736
         },
         {
           "name": "collection_checkboxes",
@@ -15512,7 +15516,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 1129
+          "line": 1140
         },
         {
           "name": "collection_radio_buttons",
@@ -15524,7 +15528,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 718
+          "line": 729
         },
         {
           "name": "collection_select",
@@ -15536,7 +15540,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 708
+          "line": 719
         },
         {
           "name": "date_field",
@@ -15548,7 +15552,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 245
+          "line": 246
         },
         {
           "name": "date_picker",
@@ -15560,7 +15564,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 662
+          "line": 673
         },
         {
           "name": "datetime_field",
@@ -15600,7 +15604,7 @@
           },
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 263
+          "line": 264
         },
         {
           "name": "email_field",
@@ -15617,7 +15621,7 @@
           },
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 489
+          "line": 500
         },
         {
           "name": "field",
@@ -15629,7 +15633,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 97
+          "line": 98
         },
         {
           "name": "fieldset",
@@ -15641,7 +15645,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 756
+          "line": 767
         },
         {
           "name": "file_input",
@@ -15653,7 +15657,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 276
+          "line": 277
         },
         {
           "name": "group",
@@ -15665,7 +15669,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 765
+          "line": 776
         },
         {
           "name": "input",
@@ -15734,7 +15738,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 413
+          "line": 424
         },
         {
           "name": "native_select",
@@ -15746,7 +15750,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 575
+          "line": 586
         },
         {
           "name": "number_field",
@@ -15758,7 +15762,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 238
+          "line": 239
         },
         {
           "name": "otp_field",
@@ -15770,7 +15774,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 220
+          "line": 221
         },
         {
           "name": "password_field",
@@ -15782,7 +15786,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 501
+          "line": 512
         },
         {
           "name": "phone_field",
@@ -15799,7 +15803,7 @@
           },
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 496
+          "line": 507
         },
         {
           "name": "poetry_combobox",
@@ -15811,19 +15815,19 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 347
+          "line": 358
         },
         {
           "name": "poetry_select",
           "scope": "instance",
           "group": null,
           "signature": "poetry_select(method, choices = nil, include_blank: nil, hint: nil, **options, &block)",
-          "docstring": "The FormBuilder#select-equivalent (the listbox capstone): a\nField wrapping a Select, everything derived from the object. The\nhidden native <select> is the serialization truth (name/value/\nrequired ride it), the Field's control_attributes land on the\nTRIGGER (id + aria-describedby error-before-hint + aria-invalid),\nand label[for: id] click-focuses the combobox.\n\nchoices accept the Rails shapes: [[\"Label\", value], ...] pairs,\nflat %w[a b], grouped {\"Group\" => [[\"Label\", value], ...]}, or nil\nplus a block of select.with_item calls. include_blank: \"Choose...\"\ndoubles as the placeholder text (Rails include_blank semantics -\nthe blank option posts \"\" and fails native required validation,\nwhich is the correct behavior).",
+          "docstring": "The FormBuilder#select-equivalent (the listbox capstone): a\nField wrapping a Select, everything derived from the object. The\nhidden native <select> is the serialization truth (name/value/\nrequired ride it), the Field's control_attributes land on the\nTRIGGER (id + aria-describedby error-before-hint + aria-invalid),\nand label[for: id] click-focuses the combobox.\n\nchoices accept the Rails shapes: [[\"Label\", value], ...] pairs,\nflat %w[a b], grouped {\"Group\" => [[\"Label\", value], ...]}, or nil\nplus a block of select.with_item calls. include_blank: \"Choose...\"\ndoubles as the placeholder text (Rails include_blank semantics -\nthe blank option posts \"\" and fails native required validation,\nwhich is the correct behavior).\n\nmultiple: true takes several: the value is the model's list, the\nnative select posts name[] (Rails' own convention, the [] derived\nfor you), and a leading empty hidden field under the same name\ncomes first, so a select emptied of every value still clears the\nlist (Rails' array convention, as tag_group and checkbox_group\nwrite it). A disabled select posts nothing, and its hidden field\nis disabled with it, so the stored list is left as it is.\ninclude_blank: is then the placeholder only.",
           "params": [],
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 305
+          "line": 315
         },
         {
           "name": "radio_group",
@@ -15835,7 +15839,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 157
+          "line": 158
         },
         {
           "name": "range_field",
@@ -15847,7 +15851,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 513
+          "line": 524
         },
         {
           "name": "search_field",
@@ -15859,7 +15863,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 519
+          "line": 530
         },
         {
           "name": "select",
@@ -15871,7 +15875,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 700
+          "line": 711
         },
         {
           "name": "sensitive_input",
@@ -15883,7 +15887,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 536
+          "line": 547
         },
         {
           "name": "slider",
@@ -15895,7 +15899,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 186
+          "line": 187
         },
         {
           "name": "submit",
@@ -15907,7 +15911,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 737
+          "line": 748
         },
         {
           "name": "switch",
@@ -15919,7 +15923,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 141
+          "line": 142
         },
         {
           "name": "tag_group",
@@ -15931,7 +15935,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 596
+          "line": 607
         },
         {
           "name": "telephone_field",
@@ -15948,7 +15952,7 @@
           },
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 489
+          "line": 500
         },
         {
           "name": "text_area",
@@ -15960,7 +15964,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 507
+          "line": 518
         },
         {
           "name": "text_field",
@@ -15977,7 +15981,7 @@
           },
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 489
+          "line": 500
         },
         {
           "name": "textarea",
@@ -15989,7 +15993,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 1121
+          "line": 1132
         },
         {
           "name": "time_field",
@@ -16001,7 +16005,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 251
+          "line": 252
         },
         {
           "name": "url_field",
@@ -16018,7 +16022,7 @@
           },
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 489
+          "line": 500
         }
       ],
       "constants": [
@@ -22772,7 +22776,7 @@
       "path": "Poetry::Ui::Select",
       "type": "module",
       "superclass": null,
-      "docstring": "A single-select dropdown field: a combobox trigger opening a popup listbox.",
+      "docstring": "A dropdown field that picks one value, or several with multiple: - a\ncombobox trigger opening a popup listbox.",
       "examples": [],
       "file": "app/components/poetry/ui/select/component.rb",
       "methods": [],
@@ -22803,11 +22807,15 @@
       "path": "Poetry::Ui::Select::Component",
       "type": "class",
       "superclass": "Poetry::Core::Component",
-      "docstring": "A single-select dropdown: a button showing the committed value that\nopens a popup listbox of options, with arrow-key navigation and\ntypeahead. Reach for it when a form field commits exactly one value\nfrom a short, known list (long or filterable lists belong to\nCombobox; 2-4 options read better as a RadioGroup).\n\nForm participation: a visually-hidden native <select> with real\nserver-rendered <option>s is the serialization truth - the initial\nvalue posts before any JS runs, required: rides native constraint\nvalidation, browser autofill lands on the native select and is\nadopted into the UI, and committing an option dispatches native\nchange/input events so auto-submitting forms work unmodified. The\npopup drops below the trigger by default. Every Select needs an\naccessible name (a Field label via id:, or aria-label) or it\nraises at render.\n\n**Anatomy** (`data-slot` parts):\n\n- `select` - Root wrapper carrying both controllers (select + popper) and the optional dir attribute\n- `select-native` - The visually-hidden native <select> - the serialization truth (name/required/disabled + every option); plumbing, never styled or targeted\n- `select-trigger` - The role=combobox button the field label reaches - the value display and chevron ride inside\n- `select-value` - The value display span - the selected option's label, or the placeholder\n- `select-content` - The popper-positioned popup shell (scroll buttons + viewport) - open/closed and the resolved placement ride here\n- `select-scroll-up-button` - Hover-scroll affordance above the viewport - rendered always but hidden; the controller unhides it per scroll extremes (aria-hidden)\n- `select-scroll-down-button` - Hover-scroll affordance below the viewport (the same contract as the up button)\n- `select-viewport` - The role=listbox scroll container - the options' actual parent, named by the field's label as the trigger is (never by the value)\n- `select-group` - role=group wrapper labelled by its select-label heading\n- `select-label` - The group heading - styled, no ARIA role (the group points at it via aria-labelledby)\n- `select-item` - One role=option div - selection, disablement, and the committable value ride here\n- `select-item-indicator` - The check gutter - server-rendered always; the parent item's data-selected absence hides it\n- `select-item-text` - The option's label span - the value display copies from it\n- `select-separator` - Decorative divider between options (aria-hidden)",
+      "docstring": "A dropdown: a button showing the committed value that opens a popup\nlistbox of options, with arrow-key navigation and typeahead. Reach\nfor it when a form field commits a value from a short, known list:\none value, or several with multiple: true (a list a person filters\nby typing belongs to Combobox; 2-4 options read better as a\nRadioGroup).\n\nWith multiple: true, value: takes a list. A press, Enter or Space on\nan option adds it or takes it out and the popup stays open (Escape,\na press outside or the trigger closes it); the trigger shows the\nchosen labels in the value's order, joined by the translated\nseparator; the listbox says aria-multiselectable; and the native\ncontrol is a <select multiple> posting name[], as Rails reads a\nlist. A select that passes no multiple: renders as it always has.\n\nForm participation: a visually-hidden native <select> with real\nserver-rendered <option>s is the serialization truth - the initial\nvalue posts before any JS runs, required: rides native constraint\nvalidation, browser autofill lands on the native select and is\nadopted into the UI, and committing an option dispatches native\nchange/input events so auto-submitting forms work unmodified. The\npopup drops below the trigger by default. Every Select needs an\naccessible name (a Field label via id:, or aria-label) or it\nraises at render.\n\n**Anatomy** (`data-slot` parts):\n\n- `select` - Root wrapper carrying both controllers (select + popper) and the optional dir attribute\n- `select-native` - The visually-hidden native <select> - the serialization truth (name/required/disabled + every option; a <select multiple> named name[] with multiple:); plumbing, never styled or targeted\n- `select-trigger` - The role=combobox button the field label reaches - the value display and chevron ride inside\n- `select-value` - The value display span - the selected option's label (with multiple:, the chosen labels joined by the separator), or the placeholder\n- `select-content` - The popper-positioned popup shell (scroll buttons + viewport) - open/closed and the resolved placement ride here\n- `select-scroll-up-button` - Hover-scroll affordance above the viewport - rendered always but hidden; the controller unhides it per scroll extremes (aria-hidden)\n- `select-scroll-down-button` - Hover-scroll affordance below the viewport (the same contract as the up button)\n- `select-viewport` - The role=listbox scroll container - the options' actual parent, named by the field's label as the trigger is (never by the value); aria-multiselectable with multiple:\n- `select-group` - role=group wrapper labelled by its select-label heading\n- `select-label` - The group heading - styled, no ARIA role (the group points at it via aria-labelledby)\n- `select-item` - One role=option div - selection, disablement, and the committable value ride here\n- `select-item-indicator` - The check gutter - server-rendered always; the parent item's data-selected absence hides it\n- `select-item-text` - The option's label span - the value display copies from it\n- `select-separator` - Decorative divider between options (aria-hidden)",
       "examples": [
         {
           "title": "A named form select",
           "text": "render Poetry::Ui::Select::Component.new(name: \"fruit\", id: \"fruit\",\n                                         placeholder: \"Pick a fruit\") do |select|\n  select.with_item(value: \"apple\") { \"Apple\" }\n  select.with_item(value: \"banana\") { \"Banana\" }\nend"
+        },
+        {
+          "title": "Several values",
+          "text": "render Poetry::Ui::Select::Component.new(name: \"pets\", id: \"pets\", multiple: true,\n                                         value: %w[cat dog]) do |select|\n  select.with_item(value: \"cat\") { \"Cat\" }\n  select.with_item(value: \"dog\") { \"Dog\" }\nend"
         }
       ],
       "file": "app/components/poetry/ui/select/component.rb",
@@ -22827,7 +22835,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 297
+          "line": 333
         },
         {
           "name": "align_item_with_trigger",
@@ -22844,7 +22852,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 303
+          "line": 339
         },
         {
           "name": "align_offset",
@@ -22861,7 +22869,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 299
+          "line": 335
         },
         {
           "name": "avoid_collisions",
@@ -22878,7 +22886,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 300
+          "line": 336
         },
         {
           "name": "content_class",
@@ -22895,7 +22903,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 314
+          "line": 350
         },
         {
           "name": "dir",
@@ -22912,7 +22920,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 309
+          "line": 345
         },
         {
           "name": "disabled",
@@ -22929,7 +22937,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 294
+          "line": 330
         },
         {
           "name": "id",
@@ -22946,7 +22954,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 287
+          "line": 323
         },
         {
           "name": "items",
@@ -22963,7 +22971,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 221
+          "line": 249
         },
         {
           "name": "loop",
@@ -22980,7 +22988,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 301
+          "line": 337
         },
         {
           "name": "modal",
@@ -22997,14 +23005,31 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 295
+          "line": 331
+        },
+        {
+          "name": "multiple",
+          "scope": "instance",
+          "group": "Options",
+          "signature": "",
+          "docstring": "Takes several values: value: is a list, a press toggles an option and the popup stays open, the trigger shows the chosen labels joined by the translated separator (poetry.select.separator), and the native <select multiple> posts name[].\n\nConstructor option `multiple:`.",
+          "params": [],
+          "return": {
+            "types": [
+              "Boolean"
+            ],
+            "text": "defaults to `false`"
+          },
+          "examples": [],
+          "file": "app/components/poetry/ui/select/component.rb",
+          "line": 318
         },
         {
           "name": "name",
           "scope": "instance",
           "group": "Options",
           "signature": "",
-          "docstring": "The form field name, carried by the hidden native <select>.\n\nConstructor option `name:`.",
+          "docstring": "The form field name, carried by the hidden native <select>; multiple: adds [] for you.\n\nConstructor option `name:`.",
           "params": [],
           "return": {
             "types": [
@@ -23014,7 +23039,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 283
+          "line": 312
         },
         {
           "name": "open",
@@ -23031,14 +23056,14 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 290
+          "line": 326
         },
         {
           "name": "placeholder",
           "scope": "instance",
           "group": "Options",
           "signature": "",
-          "docstring": "Text shown in the trigger until an option is committed; also rendered as the blank native <option> (posts \"\" when untouched).\n\nConstructor option `placeholder:`.",
+          "docstring": "Text shown in the trigger until an option is committed; also rendered as the blank native <option> (posts \"\" when untouched). With multiple: there is no blank option, and an empty select posts nothing.\n\nConstructor option `placeholder:`.",
           "params": [],
           "return": {
             "types": [
@@ -23048,7 +23073,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 284
+          "line": 314
         },
         {
           "name": "required",
@@ -23065,7 +23090,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 291
+          "line": 327
         },
         {
           "name": "root_attributes",
@@ -23077,7 +23102,7 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 537
+          "line": 611
         },
         {
           "name": "side",
@@ -23094,7 +23119,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 296
+          "line": 332
         },
         {
           "name": "side_offset",
@@ -23111,7 +23136,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 298
+          "line": 334
         },
         {
           "name": "size",
@@ -23128,7 +23153,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 310
+          "line": 346
         },
         {
           "name": "trigger",
@@ -23145,7 +23170,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 217
+          "line": 245
         },
         {
           "name": "trigger_class",
@@ -23162,14 +23187,14 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 311
+          "line": 347
         },
         {
           "name": "value",
           "scope": "instance",
           "group": "Options",
           "signature": "",
-          "docstring": "The committed option value - the item whose value: matches renders as selected and its label fills the trigger.\n\nConstructor option `value:`.",
+          "docstring": "The committed option value - the item whose value: matches renders as selected and its label fills the trigger. With multiple:, a list of values.\n\nConstructor option `value:`.",
           "params": [],
           "return": {
             "types": [
@@ -23179,7 +23204,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 280
+          "line": 309
         },
         {
           "name": "with_group",
@@ -23196,7 +23221,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 221
+          "line": 249
         },
         {
           "name": "with_item",
@@ -23213,7 +23238,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 221
+          "line": 249
         },
         {
           "name": "with_separator",
@@ -23230,7 +23255,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 221
+          "line": 249
         },
         {
           "name": "with_trigger",
@@ -23247,7 +23272,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/select/component.rb",
-          "line": 217
+          "line": 245
         }
       ],
       "constants": [
@@ -27883,11 +27908,15 @@
       "path": "Poetry::Ui::Testing::Select",
       "type": "class",
       "superclass": "Poetry::Ui::Testing::Tester",
-      "docstring": "The Select interaction contract, executable: open lands focus on\nthe SELECTED option (unlike the menu family, which moves\ndata-highlighted), committing syncs the native <select> and closes\nwith focus back on the trigger, and the closed trigger typeaheads\nwithout opening (native parity). Asserts ride\ndata-open/aria-expanded/the native\nvalue - the public attribute contract, not markup internals.\n\nCONTENT RESOLVES THROUGH THE ID PAIR, document-wide: portal-on-open\nmoves the open listbox to body (docs/portal-on-open.md), so root\nscoping stops holding for content and its items - the trigger's\naria-controls id is the production controllers' own resolution\nrule, and id-anchored selectors keep Capybara's waiting semantics.",
+      "docstring": "The Select interaction contract, executable: open lands focus on\nthe SELECTED option (unlike the menu family, which moves\ndata-highlighted), committing syncs the native <select> and closes\nwith focus back on the trigger, and the closed trigger typeaheads\nwithout opening (native parity). Asserts ride\ndata-open/aria-expanded/the native\nvalue - the public attribute contract, not markup internals.\n\nA select that takes several values (multiple: true) stays open when\nan option is pressed: select_option adds an option to its list and\ndeselect_option takes one out, each leaving alone an option that is\nalready as asked, and value answers the list.\n\nCONTENT RESOLVES THROUGH THE ID PAIR, document-wide: portal-on-open\nmoves the open listbox to body (docs/portal-on-open.md), so root\nscoping stops holding for content and its items - the trigger's\naria-controls id is the production controllers' own resolution\nrule, and id-anchored selectors keep Capybara's waiting semantics.",
       "examples": [
         {
           "title": "Committing an option through the real keyboard path",
           "text": "select = poetry_select(\"#plan\")\nselect.select_option(\"Pro\", via: :keyboard)\nassert_equal \"pro\", select.value"
+        },
+        {
+          "title": "Several values",
+          "text": "pets = poetry_select(\"#pets\")\npets.select_option(\"Cat\").select_option(\"Dog\").deselect_option(\"Cat\")\nassert_equal %w[dog], pets.value"
         }
       ],
       "file": "lib/poetry/ui/testing/select.rb",
@@ -27907,81 +27936,14 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/testing/select.rb",
-          "line": 58
+          "line": 68
         },
         {
-          "name": "open",
+          "name": "deselect_option",
           "scope": "instance",
           "group": null,
-          "signature": "open(via: :mouse)",
-          "docstring": "Opens the listbox (no-op when already open). via: :keyboard\nfocuses the trigger and presses ArrowDown; :mouse presses it.",
-          "params": [
-            {
-              "name": "via",
-              "types": [
-                "Symbol"
-              ],
-              "text": ":mouse presses the trigger, :keyboard focuses it and presses the key that opens"
-            }
-          ],
-          "return": {
-            "types": [
-              "Select"
-            ],
-            "text": "self"
-          },
-          "examples": [],
-          "file": "lib/poetry/ui/testing/select.rb",
-          "line": 40
-        },
-        {
-          "name": "open?",
-          "scope": "instance",
-          "group": null,
-          "signature": "open?(wait: 0)",
-          "docstring": "Whether the listbox is currently open.",
-          "params": [
-            {
-              "name": "wait",
-              "types": [
-                "Numeric"
-              ],
-              "text": "seconds to wait for the state before answering"
-            }
-          ],
-          "return": {
-            "types": [
-              "Boolean"
-            ],
-            "text": ""
-          },
-          "examples": [],
-          "file": "lib/poetry/ui/testing/select.rb",
-          "line": 29
-        },
-        {
-          "name": "options",
-          "scope": "instance",
-          "group": null,
-          "signature": "options",
-          "docstring": "The visible option texts (opens the listbox first when closed).",
-          "params": [],
-          "return": {
-            "types": [
-              "Array<String>"
-            ],
-            "text": ""
-          },
-          "examples": [],
-          "file": "lib/poetry/ui/testing/select.rb",
-          "line": 102
-        },
-        {
-          "name": "select_option",
-          "scope": "instance",
-          "group": null,
-          "signature": "select_option(text, via: :mouse)",
-          "docstring": "Opens first when closed; exact visible-text match; waits for the\ncommit to land on the native select before returning.",
+          "signature": "deselect_option(text, via: :mouse)",
+          "docstring": "Takes an option out of the list of a select that takes several\nvalues, opening it first when closed; an option that is not in\nthe list is left alone. The select stays open.",
           "params": [
             {
               "name": "text",
@@ -28006,7 +27968,123 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/testing/select.rb",
-          "line": 70
+          "line": 99
+        },
+        {
+          "name": "multiple?",
+          "scope": "instance",
+          "group": null,
+          "signature": "multiple?",
+          "docstring": "Whether the select takes several values.",
+          "params": [],
+          "return": {
+            "types": [
+              "Boolean"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/ui/testing/select.rb",
+          "line": 112
+        },
+        {
+          "name": "open",
+          "scope": "instance",
+          "group": null,
+          "signature": "open(via: :mouse)",
+          "docstring": "Opens the listbox (no-op when already open). via: :keyboard\nfocuses the trigger and presses ArrowDown; :mouse presses it.",
+          "params": [
+            {
+              "name": "via",
+              "types": [
+                "Symbol"
+              ],
+              "text": ":mouse presses the trigger, :keyboard focuses it and presses the key that opens"
+            }
+          ],
+          "return": {
+            "types": [
+              "Select"
+            ],
+            "text": "self"
+          },
+          "examples": [],
+          "file": "lib/poetry/ui/testing/select.rb",
+          "line": 50
+        },
+        {
+          "name": "open?",
+          "scope": "instance",
+          "group": null,
+          "signature": "open?(wait: 0)",
+          "docstring": "Whether the listbox is currently open.",
+          "params": [
+            {
+              "name": "wait",
+              "types": [
+                "Numeric"
+              ],
+              "text": "seconds to wait for the state before answering"
+            }
+          ],
+          "return": {
+            "types": [
+              "Boolean"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/ui/testing/select.rb",
+          "line": 39
+        },
+        {
+          "name": "options",
+          "scope": "instance",
+          "group": null,
+          "signature": "options",
+          "docstring": "The visible option texts (opens the listbox first when closed).",
+          "params": [],
+          "return": {
+            "types": [
+              "Array<String>"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/ui/testing/select.rb",
+          "line": 135
+        },
+        {
+          "name": "select_option",
+          "scope": "instance",
+          "group": null,
+          "signature": "select_option(text, via: :mouse)",
+          "docstring": "Opens first when closed; exact visible-text match; waits for the\ncommit to land on the native select before returning. A select\nthat takes several values stays open: the option joins its list,\nand one already in it is left alone.",
+          "params": [
+            {
+              "name": "text",
+              "types": [
+                "String"
+              ],
+              "text": "the option's exact visible text"
+            },
+            {
+              "name": "via",
+              "types": [
+                "Symbol"
+              ],
+              "text": ":mouse presses the trigger, :keyboard focuses it and presses the key that opens"
+            }
+          ],
+          "return": {
+            "types": [
+              "Select"
+            ],
+            "text": "self"
+          },
+          "examples": [],
+          "file": "lib/poetry/ui/testing/select.rb",
+          "line": 82
         },
         {
           "name": "text",
@@ -28023,24 +28101,25 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/testing/select.rb",
-          "line": 95
+          "line": 128
         },
         {
           "name": "value",
           "scope": "instance",
           "group": null,
           "signature": "value",
-          "docstring": "The submitted value - the native <select> is the serialization\ntruth, so this is what the server would receive.",
+          "docstring": "The submitted value - the native <select> is the serialization\ntruth, so this is what the server would receive. A select that\ntakes several values answers their list, in its options' order.",
           "params": [],
           "return": {
             "types": [
-              "String"
+              "String",
+              "Array<String>"
             ],
             "text": ""
           },
           "examples": [],
           "file": "lib/poetry/ui/testing/select.rb",
-          "line": 88
+          "line": 121
         }
       ],
       "constants": []

@@ -532,6 +532,51 @@ module Poetry
         assert_equal [[], [], []], [composer.attachments, composer.references, composer.options]
       end
 
+      # --- a select of one value, and of several ---
+
+      test "a select says whether it takes several, and reads one value as text and several as a list" do
+        read = lambda do |example|
+          poetry_select(visit("select", example)).then { |select| [select.multiple?, select.value, select.text] }
+        end
+
+        assert_equal [false, "banana", "Banana"], read.call("valued")
+        assert_equal [true, %w[cat dog], "Dog, Cat"], read.call("multiple")
+        assert_equal [true, %w[cat kangaroo], "Cat, Kangaroo"], read.call("multiple_open")
+      end
+
+      # No script runs here, so a press changes nothing: what is read is
+      # which options the tester pressed, and which it left alone.
+      test "a select of several leaves alone an option already as asked, and presses one that is not" do
+        select = poetry_select(visit("select", "multiple_open"))
+
+        assert_same select, select.select_option("Cat"), "an option in the list is left alone"
+        assert_same select, select.deselect_option("Dog"), "an option out of the list is left alone"
+        assert_empty clicks
+        assert_same select, select.select_option("Dog"), "the list stays open, so nothing is waited for"
+        assert_same select, select.deselect_option("Kangaroo")
+        assert_equal %w[select-item select-item], clicks
+      end
+
+      test "a closed select of several is opened before an option is added or let go" do
+        select = poetry_select(visit("select", "multiple"))
+
+        assert_includes unanswered { select.deselect_option("Dog") }.message, "[data-open]"
+        assert_includes unanswered { select.select_option("Kangaroo") }.message, "[data-open]"
+        assert_equal %w[select-trigger select-trigger], clicks
+      end
+
+      test "a select of one value presses the option it already holds and waits to close, and lets none go" do
+        select = poetry_select(visit("select", "open"))
+
+        assert_includes unanswered { select.select_option("Apple") }.message, "[data-closed]"
+        assert_equal %w[select-item], clicks
+        refused = assert_raises(Capybara::ExpectationNotMet) { select.deselect_option("Apple") }
+
+        assert_equal "the select takes one value and lets none go - select another option in its place",
+                     refused.message
+        assert_equal %w[select-item], clicks, "and it pressed nothing to say so"
+      end
+
       test "a combobox reads one value as text and several as a list" do
         value = ->(example) { poetry_combobox(visit("combobox", example)).value }
 

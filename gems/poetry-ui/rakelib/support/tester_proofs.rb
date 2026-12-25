@@ -14,6 +14,8 @@ class PoetryTesterProofs
     select_mouse_sequence: "select drives the full mouse sequence",
     select_popup_height: "select popup opens to its list, never the trigger height",
     select_keyboard_sequence: "select drives the keyboard sequence",
+    select_holds_several: "select on multiple adds options by pointer and by keyboard, stays open, lets one go " \
+                          "and leaves alone an option already as asked",
     menu_sequence: "menu opens, activates by pointer and by keyboard, and closes",
     menus_with_no_row_to_focus: "menu whose rows are all disabled takes focus itself from the keyboard, as a " \
                                 "submenu whose rows are does, and the keys that close each still do",
@@ -154,6 +156,68 @@ class PoetryTesterProofs
     valued = Poetry::Ui::Testing::Select.new(root_for("select"), session: @session)
     valued.select_option("Apple", via: :keyboard)
     raise "native value #{valued.value.inspect}" unless valued.value == "apple"
+  end
+
+  # A select that takes several: a pick joins the list and leaves the popup
+  # up, an option is let go again, and one already as asked is not pressed.
+  def select_holds_several
+    visit("/previews/poetry/ui/select/multiple")
+    select = Poetry::Ui::Testing::Select.new(root_for("select"), session: @session)
+    chosen = ->(value, said) { "[data-slot='select-item'][data-value='#{value}'][aria-selected='#{said}']" }
+    raise "one value at birth: #{select.multiple?.inspect}" unless select.multiple? == true
+    raise "value at birth: #{select.value}" unless select.value == %w[cat dog]
+    raise "text at birth: #{select.text.inspect}" unless select.text == "Dog, Cat"
+
+    # Another option's text holds "Kangaroo" too: the pick is the option whose whole text it is.
+    count_input
+    relabel("[data-value='cat'] [data-slot='select-item-text']", "Not Kangaroo")
+    raise "a pick did not answer the tester" unless select.select_option("Kangaroo").equal?(select)
+    raise "a pick returned before the option was chosen" unless now?(chosen.call("kangaroo", true))
+    raise "closed after a pick" unless select.open?
+    raise "value #{select.value}" unless select.value == %w[cat dog kangaroo]
+    raise "text #{select.text.inspect}" unless select.text == "Dog, Not Kangaroo, Kangaroo"
+    raise "a pick by pointer, the trigger then the option: #{input_seen}" unless input_seen == [0, 2]
+
+    # An option already as asked is not pressed: a press would toggle it.
+    select.select_option("Dog")
+    raise "an option in the list was pressed: #{input_seen}" unless input_seen == [0, 2]
+    raise "letting an option go did not answer the tester" unless select.deselect_option("Dog").equal?(select)
+    raise "letting go returned before the option was out" unless now?(chosen.call("dog", false))
+    raise "value #{select.value}" unless select.value == %w[cat kangaroo]
+    raise "closed after letting an option go" unless select.open?
+
+    select.deselect_option("Dog")
+    raise "an option already out was pressed: #{input_seen}" unless input_seen == [0, 3]
+    raise "value #{select.value}" unless select.value == %w[cat kangaroo]
+
+    # Closed, it is opened first, and the keyboard walks to the option and toggles it with Enter.
+    select.close
+    raise "letting go by keyboard did not answer the tester" unless
+      select.deselect_option("Kangaroo", via: :keyboard).equal?(select)
+    raise "value #{select.value}" unless select.value == %w[cat]
+
+    select.select_option("Dog", via: :keyboard)
+    raise "value #{select.value}" unless select.value == %w[cat dog]
+    raise "text #{select.text.inspect}" unless select.text == "Not Kangaroo, Dog"
+    raise "moves by keyboard pressed the pointer: #{input_seen}" unless input_seen.last == 3
+    raise "closed after a pick by keyboard" unless select.open?
+
+    # Closed again, the pointer opens it to let an option go.
+    select.close
+    select.deselect_option("Not Kangaroo")
+    raise "value #{select.value}" unless select.value == %w[dog]
+
+    select.close
+    raise "still open" if select.open?
+
+    # A select of one value lets none go, and says so before it presses anything.
+    visit("/previews/poetry/ui/select/valued")
+    one = Poetry::Ui::Testing::Select.new(root_for("select"), session: @session)
+    said = refusal(Capybara::ExpectationNotMet) { one.deselect_option("Banana") }
+    raise "letting go of the one value: #{said.inspect}" unless
+      said == "the select takes one value and lets none go - select another option in its place"
+    raise "it opened to say so" if one.open?
+    raise "value #{one.value.inspect}" unless one.value == "banana"
   end
 
   # The menu activates an item by pointer and by keyboard, lists its

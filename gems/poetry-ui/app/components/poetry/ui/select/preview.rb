@@ -6,8 +6,9 @@ module Poetry
       # The Select preview matrix: the ported select-demo composition, the
       # scrollable grouped list (scroll-button case), placeholder vs
       # valued, both trigger sizes, disabled, invalid (the Field
-      # aria-invalid chain), RTL, and the server-rendered open state, in
-      # popper and aligned mode.
+      # aria-invalid chain), RTL, the server-rendered open state, in
+      # popper and aligned mode, and a select that takes several values,
+      # closed and open.
       class Preview < Poetry::Core::Preview::Base
         # The select-demo port: grouped fruit, placeholder shown until a
         # commit writes the native select + the value display together.
@@ -113,6 +114,30 @@ module Poetry
         # trigger, the selected item's text on the trigger's.
         def open_aligned
           render_with_template(template: "poetry/ui/select/open_aligned_preview")
+        end
+
+        # Several values: the trigger shows the chosen labels in the
+        # value's order, joined by the separator, and the native select
+        # posts the list.
+        def multiple
+          render_component(multiple: true, name: "pets", value: %w[dog cat], placeholder: "Select animals",
+                           "aria-label": "Animals") do |select|
+            select.with_item(value: "cat") { "Cat" }
+            select.with_item(value: "dog") { "Dog" }
+            select.with_item(value: "kangaroo") { "Kangaroo" }
+          end
+        end
+
+        # Several values with the popup open: every chosen option wears
+        # the check, and a press on one toggles it and leaves the popup up.
+        def multiple_open
+          render_component(multiple: true, open: true, value: %w[cat kangaroo], placeholder: "Select animals",
+                           "aria-label": "Animals") do |select|
+            select.with_item(value: "cat") { "Cat" }
+            select.with_item(value: "dog") { "Dog" }
+            select.with_item(value: "kangaroo") { "Kangaroo" }
+            select.with_item(value: "panda", disabled: true) { "Panda" }
+          end
         end
       end
     end

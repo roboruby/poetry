@@ -67,7 +67,8 @@ module Poetry
                          "of group.with_item calls for a description:, a disabled item or a choice card)",
         "checkbox_group" => "collection_check_boxes-equivalent on the select-all group (ONE clearing hidden; " \
                             "value_method:/label_method:/checked:; errors mark every box aria-invalid)",
-        "poetry_select / poetry_combobox" => "the rich pickers (Rails choice shapes; combobox multiple: chips)",
+        "poetry_select / poetry_combobox" => "the rich pickers (Rails choice shapes; multiple: takes a list - " \
+                                             "select joins the labels, combobox shows chips)",
         "native_select" => "the styled native <select> (zero JS)",
         "slider / otp_field / number_field / date_field / time_field / file_input" =>
           "dedicated Field-wrapped controls (file_input: multipart form, block = the preview seat)",
@@ -302,27 +303,37 @@ module Poetry
       # doubles as the placeholder text (Rails include_blank semantics -
       # the blank option posts "" and fails native required validation,
       # which is the correct behavior).
+      #
+      # multiple: true takes several: the value is the model's list, the
+      # native select posts name[] (Rails' own convention, the [] derived
+      # for you), and a leading empty hidden field under the same name
+      # comes first, so a select emptied of every value still clears the
+      # list (Rails' array convention, as tag_group and checkbox_group
+      # write it). A disabled select posts nothing, and its hidden field
+      # is disabled with it, so the stored list is left as it is.
+      # include_blank: is then the placeholder only.
       def poetry_select(method, choices = nil, include_blank: nil, hint: nil, **options, &block)
-        if options.key?(:multiple)
-          raise ArgumentError, "poetry_select does not support multiple: - multi-select is Combobox territory"
-        end
-
+        multiple = options[:multiple]
         field_component = field_for(method, hint: hint, label: take_label!(options))
         placeholder = include_blank.is_a?(String) ? include_blank : placeholder_for(method)
         select_options = {
-          name: field_name(method),
-          value: value_string(method),
+          name: field_name(method, multiple: multiple),
+          value: multiple ? Array(object_value(method)) : value_string(method),
           placeholder: placeholder,
           required: required?(method),
           **options.transform_keys(&:to_sym),
           **field_component.control_attributes.transform_keys(&:to_sym)
         }
-        @template.render(field_component) do
+        field = @template.render(field_component) do
           @template.render(Select::Component.new(**select_options)) do |select|
             populate_choices(select, choices, named: :label) if choices
             block&.call(select)
           end
         end
+        return field unless multiple
+
+        @template.hidden_field_tag(field_name(method, multiple: true), "", id: nil, disabled: options[:disabled]) +
+          field
       end
 
       # The poetry_select twin for the type-to-filter picker (the

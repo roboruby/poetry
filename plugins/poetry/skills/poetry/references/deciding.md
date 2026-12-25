@@ -8,11 +8,13 @@ this (see `references/blocks.md`).
 
 ## Options are VALUES vs options DO things
 
-- Choosing writes a form value: Select (closed pick),
-  NativeSelect (zero-JS forms), Combobox (filter to pick),
-  Combobox `multiple:` (pick several - chips), RadioGroup (few
-  always-visible exclusive choices), ToggleGroup `type: :single`
-  (exclusive UI state, no form machinery).
+- Choosing writes a form value: Select (closed pick), Select
+  `multiple:` (pick several from a short list - the labels in
+  the trigger), NativeSelect (zero-JS forms), Combobox (filter
+  to pick), Combobox `multiple:` (type to filter and pick
+  several - chips), RadioGroup (few always-visible exclusive
+  choices), ToggleGroup `type: :single` (exclusive UI state, no
+  form machinery).
 - Choosing runs an action: DropdownMenu (per-item actions),
   ContextMenu (right-click/long-press), Menubar (app-wide command
   strip), Command (searchable palette).

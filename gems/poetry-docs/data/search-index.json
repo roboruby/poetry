@@ -6024,6 +6024,12 @@
     "path": "/components/select#invalid"
   },
   {
+    "title": "Multiple",
+    "page": "Select",
+    "section": "components",
+    "path": "/components/select#multiple"
+  },
+  {
     "title": "Scrollable",
     "page": "Select",
     "section": "components",
