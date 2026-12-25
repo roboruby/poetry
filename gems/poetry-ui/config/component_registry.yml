@@ -7978,6 +7978,12 @@ components:
       type: boolean
       default: false
       description: Marks this link as the current page via aria-current=page.
+    - name: disabled
+      type: boolean
+      default: false
+      description: 'Switches the link off: no href is written (nor target and rel),
+        so a click does nothing and Tab passes it, and role=link with aria-disabled=true
+        says so. href: stays in the call.'
     - name: external
       type: boolean
       default: false
@@ -7990,20 +7996,25 @@ components:
     slots: []
     helper: poetry_link
     description: A styled navigational hyperlink.
-    elements: []
-    capsule: e25343f18116
+    elements:
+    - disabled
+    capsule: 503c2b770a9c
     agent_rules:
     - Use poetry_link for navigation - poetry_button for actions (never an <a> styled
       by hand).
     - 'Mark the active nav item with current: true (aria-current), never with a bespoke
       class.'
     - 'external: true handles target/rel safely - never hand-write target=_blank.'
+    - 'Switch a link off with disabled: true and keep its href: in the call - never
+      aria-disabled or a class over a live href (Tab still reaches that link and Enter
+      still follows it).'
     requires_content: the visible link text
     content: true
     identity: false
     parts:
     - name: link
-      description: 'The rendered <a> - the whole component; current: marks it aria-current=page'
+      description: 'The rendered <a> - the whole component; current: marks it aria-current=page,
+        and disabled: renders it with no href, role=link and aria-disabled=true'
   poetry/ui/markdown:
     class_name: Poetry::Ui::Markdown::Component
     identifier: poetry--ui--markdown

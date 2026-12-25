@@ -4890,6 +4890,12 @@
     "path": "/components/link#current"
   },
   {
+    "title": "Disabled",
+    "page": "Link",
+    "section": "components",
+    "path": "/components/link#disabled"
+  },
+  {
     "title": "External",
     "page": "Link",
     "section": "components",

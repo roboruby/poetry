@@ -17649,11 +17649,15 @@
       "path": "Poetry::Ui::Link::Component",
       "type": "class",
       "superclass": "Poetry::Core::Component",
-      "docstring": "A themed navigation link - a real <a>. Links navigate; buttons\nact - reach for Button when the click performs an action.\ncurrent: true marks the active nav item via aria-current, and\nexternal: true opens a new tab with the safe rel pairing.\n\n**Anatomy** (`data-slot` parts):\n\n- `link` - The rendered <a> - the whole component; current: marks it aria-current=page",
+      "docstring": "A themed navigation link - a real <a>. Links navigate; buttons\nact - reach for Button when the click performs an action.\ncurrent: true marks the active nav item via aria-current, and\nexternal: true opens a new tab with the safe rel pairing.\ndisabled: true keeps the words and withholds the destination:\nthe anchor renders with no href, so a click does nothing and\nTab passes it, and it still says it is a link, a disabled one.\n\n**Anatomy** (`data-slot` parts):\n\n- `link` - The rendered <a> - the whole component; current: marks it aria-current=page, and disabled: renders it with no href, role=link and aria-disabled=true",
       "examples": [
         {
           "title": "",
           "text": "render Poetry::Ui::Link::Component.new(href: \"/docs\") { \"Documentation\" }"
+        },
+        {
+          "title": "A link switched off for now, with its destination kept in the call",
+          "text": "render Poetry::Ui::Link::Component.new(href: \"/billing\", disabled: true) { \"Billing\" }"
         }
       ],
       "file": "app/components/poetry/ui/link/component.rb",
@@ -17673,7 +17677,24 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/link/component.rb",
-          "line": 29
+          "line": 36
+        },
+        {
+          "name": "disabled",
+          "scope": "instance",
+          "group": "Options",
+          "signature": "",
+          "docstring": "Switches the link off: no href is written (nor target and rel), so a click does nothing and Tab passes it, and role=link with aria-disabled=true says so. href: stays in the call.\n\nConstructor option `disabled:`.",
+          "params": [],
+          "return": {
+            "types": [
+              "Boolean"
+            ],
+            "text": "defaults to `false`"
+          },
+          "examples": [],
+          "file": "app/components/poetry/ui/link/component.rb",
+          "line": 37
         },
         {
           "name": "external",
@@ -17690,7 +17711,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/link/component.rb",
-          "line": 26
+          "line": 33
         },
         {
           "name": "href",
@@ -17707,7 +17728,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/link/component.rb",
-          "line": 25
+          "line": 32
         },
         {
           "name": "root_attributes",
@@ -17719,7 +17740,7 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/ui/link/component.rb",
-          "line": 50
+          "line": 62
         },
         {
           "name": "underline",
@@ -17736,7 +17757,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/link/component.rb",
-          "line": 22
+          "line": 29
         }
       ],
       "constants": [

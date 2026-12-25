@@ -4,7 +4,8 @@ module Poetry
   module Ui
     module Link
       # The Link preview: the default hover underline, the aria-current
-      # nav item, an external link, and both underline extremes.
+      # nav item, an external link, both underline extremes, and a link
+      # switched off.
       class Preview < Poetry::Core::Preview::Base
         def default
           render_component(href: "#") { "Documentation" }
@@ -24,6 +25,10 @@ module Poetry
 
         def never_underlined
           render_component(href: "#", underline: :none) { "Settings" }
+        end
+
+        def disabled
+          render_component(href: "#", disabled: true) { "Billing" }
         end
       end
     end

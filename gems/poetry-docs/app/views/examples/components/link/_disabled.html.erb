@@ -1,0 +1,7 @@
+<%# disabled: true switches a link off and keeps its href: in the call.
+    The link renders with no address: a click does nothing, Tab passes
+    it, and a screen reader still hears a link, a disabled one. %>
+<nav class="flex items-center gap-4 text-sm">
+  <%= poetry_link(href: "#disabled") { "Usage" } %>
+  <%= poetry_link(href: "#disabled", disabled: true) { "Billing" } %>
+</nav>

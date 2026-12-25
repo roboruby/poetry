@@ -40,6 +40,116 @@ module Poetry
                         "cn-link-underline-hover"
       end
 
+      # A link that passes no disabled: is the markup it was before the
+      # option existed, byte for byte.
+      def test_link_without_disabled_renders_the_markup_it_did_before_the_option
+        plain = render_inline(Link::Component.new(href: "/pricing")) { "Pricing" }.to_html
+        dressed = render_inline(Link::Component.new(href: "/d", current: true, external: true, underline: :always,
+                                                    class: "text-sm", id: "docs")) { "Docs" }.to_html
+
+        assert_equal '<a class="cn-link inline-flex items-center outline-none transition-colors ' \
+                     'cn-link-underline-hover" data-slot="link" data-component="link" href="/pricing">Pricing</a>',
+                     plain
+        assert_equal '<a class="cn-link inline-flex items-center outline-none transition-colors ' \
+                     'cn-link-underline-always text-sm" id="docs" data-slot="link" data-component="link" ' \
+                     'href="/d" aria-current="page" target="_blank" rel="noopener noreferrer">Docs</a>', dressed
+      end
+
+      def test_link_with_disabled_false_is_the_link_that_passes_nothing
+        assert_equal render_inline(Link::Component.new(href: "/pricing")) { "Pricing" }.to_html,
+                     render_inline(Link::Component.new(href: "/pricing", disabled: false)) { "Pricing" }.to_html
+      end
+
+      # No href, so a click goes nowhere and Tab passes it. An anchor with
+      # no href has no role of its own, so the link role is written, and
+      # the disabled look joins the end of the dictionary's classes.
+      def test_a_disabled_link_goes_nowhere_and_says_it_is_a_disabled_link
+        html = render_inline(Link::Component.new(href: "/billing", disabled: true)) { "Billing" }.to_html
+
+        assert_equal '<a class="cn-link inline-flex items-center outline-none transition-colors ' \
+                     "cn-link-underline-hover aria-disabled:pointer-events-none aria-disabled:opacity-50\" " \
+                     'data-slot="link" data-component="link" role="link" aria-disabled="true">Billing</a>', html
+      end
+
+      def test_a_disabled_link_writes_no_address_no_tab_stop_and_no_native_disabled
+        link = render_inline(Link::Component.new(href: "/billing", disabled: true)) { "Billing" }.at_css("a")
+
+        %w[href target rel tabindex disabled data-disabled aria-current].each { |name| refute link.key?(name), name }
+      end
+
+      # The address stays in the call, so a link is switched on again by
+      # dropping one keyword: a disabled link without one is still refused.
+      def test_a_disabled_link_still_needs_its_href
+        error = assert_raises(ArgumentError) { Link::Component.new(disabled: true) }
+
+        assert_equal "link requires href:", error.message
+      end
+
+      def test_a_disabled_external_link_opens_no_tab
+        link = render_inline(Link::Component.new(href: "https://example.com", disabled: true, external: true)) do
+          "API reference"
+        end.at_css("a")
+
+        assert_equal %w[link true], [link["role"], link["aria-disabled"]]
+        %w[href target rel].each { |name| refute link.key?(name), name }
+      end
+
+      def test_a_disabled_link_still_marks_the_current_page
+        link = render_inline(Link::Component.new(href: "/d", disabled: true, current: true)) { "D" }.at_css("a")
+
+        assert_equal ["page", "true", "link", false],
+                     [link["aria-current"], link["aria-disabled"], link["role"], link.key?("href")]
+      end
+
+      def test_only_a_disabled_link_wears_the_disabled_look_and_a_callers_class_follows_it
+        look = %w[aria-disabled:pointer-events-none aria-disabled:opacity-50]
+        off, on = [true, false].map do |disabled|
+          render_inline(Link::Component.new(href: "/", disabled: disabled, class: "text-sm")) { "x" }
+            .at_css("a")["class"].split
+        end
+
+        assert_equal [*look, "text-sm"], off.last(3)
+        assert_equal on, off - look
+      end
+
+      # A crumb for a page the reader may not open: a block item holding a
+      # disabled link. The trail's own page stays the one current crumb.
+      def test_a_disabled_link_is_a_crumb_in_a_breadcrumb_block_item
+        trail = render_in_view_context do
+          poetry_breadcrumb do |crumb|
+            crumb.with_item("Home", href: "/")
+            crumb.with_item { poetry_link(href: "/components", disabled: true) { "Components" } }
+            crumb.with_item("Breadcrumb")
+          end
+        end
+        read = %w[data-slot href role aria-disabled]
+        crumbs = trail.css('[data-slot="breadcrumb-item"] > *').map { |crumb| read.map { |name| crumb[name] } }
+        words = trail.css('[data-slot="breadcrumb-item"]').map { |item| item.text.strip }
+
+        assert_equal [["breadcrumb-link", "/", nil, nil], ["link", nil, "link", "true"],
+                      ["breadcrumb-page", nil, "link", "true"]], crumbs
+        assert_equal [%w[Home Components Breadcrumb], %w[Breadcrumb]], [words, trail.css("[aria-current]").map(&:text)]
+      end
+
+      # The previews are the docs' examples and the pictures' pages: each
+      # is held to its words, its address and the one option it shows.
+      def test_each_link_preview_shows_the_option_it_is_named_for
+        read = %w[href aria-current target aria-disabled]
+        shown = Link::Preview.examples.sort.to_h do |example|
+          link = render_preview(example, from: Link::Preview).at_css('[data-slot="link"]')
+          [example, [link.text, *read.map { |name| link[name] }, link["class"][/cn-link-underline-\w+/]]]
+        end
+
+        assert_equal(
+          { "always_underlined" => ["Terms of service", "#", nil, nil, nil, "cn-link-underline-always"],
+            "current_nav_item" => ["Dashboard", "#", "page", nil, nil, "cn-link-underline-hover"],
+            "default" => ["Documentation", "#", nil, nil, nil, "cn-link-underline-hover"],
+            "disabled" => ["Billing", nil, nil, nil, "true", "cn-link-underline-hover"],
+            "external" => ["API reference", "https://example.com", nil, "_blank", nil, "cn-link-underline-hover"],
+            "never_underlined" => ["Settings", "#", nil, nil, nil, "cn-link-underline-none"] }, shown
+        )
+      end
+
       # -- Badge --------------------------------------------------------------
 
       def test_badge_variants_render_on_semantic_tokens

@@ -14,6 +14,11 @@ module Poetry
           always: "cn-link-underline-always",
           none: "cn-link-underline-none"
         }
+
+        # Joined on a disabled link only. Half strength, and no pointer
+        # events, so the hover underline never draws on a link that goes
+        # nowhere.
+        element :disabled, "aria-disabled:pointer-events-none aria-disabled:opacity-50"
       end
     end
   end
