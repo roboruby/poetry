@@ -17,6 +17,9 @@ class PoetryTesterProofs
     menu_sequence: "menu opens, activates by pointer and by keyboard, and closes",
     menus_with_no_row_to_focus: "menu whose rows are all disabled takes focus itself from the keyboard, as a " \
                                 "submenu whose rows are does, and the keys that close each still do",
+    menus_keep_focus_after_a_press_outside: "menu closed by a press outside leaves focus on its trigger when the " \
+                                            "press lands on nothing that holds focus, and on the control pressed " \
+                                            "beside a menu that is not modal",
     dialog_keyboard_and_escape: "dialog opens by keyboard, Escape returns focus to the trigger",
     combobox_filter_and_commit: "combobox filters, commits by pointer and by keyboard, and closes",
     combobox_holds_several: "combobox on multiple opens from its chips, filters, picks and removes a chip",
@@ -71,6 +74,9 @@ class PoetryTesterProofs
     registration_guard_passes: "registration guard finds every poetry controller registered",
     registration_guard_names_the_stray: "registration guard names an unregistered poetry controller"
   }.freeze
+
+  # A point of the previews' window that no preview draws on.
+  NOWHERE = [700, 500].freeze
 
   # Proofs driven through the browser session.
   def initialize(session)
@@ -227,6 +233,51 @@ class PoetryTesterProofs
     raise "the arrow that closes a submenu left focus on #{focused_slot}" unless
       focus_reaches?("dropdown-menu-sub-trigger")
     raise "the arrow that closes a submenu closed the menu" unless menu.open?
+  end
+
+  # Where focus is once a press outside has closed a menu. A modal menu
+  # (the dropdown's default) lets the page take no press, so every press
+  # outside it lands on nothing and focus stays with the trigger, as it
+  # does after Escape. A menu that is not modal (a menubar's) lets the
+  # press through: a control takes focus, and a press on nothing leaves
+  # it on the trigger. Left to the browser, each press on nothing ended
+  # with focus on the page body.
+  def menus_keep_focus_after_a_press_outside
+    visit("/previews/poetry/ui/dropdown_menu/default")
+    menu = Poetry::Ui::Testing::Menu.new(root_for("dropdown_menu"), session: @session)
+    add_a_button_beside
+
+    %i[mouse keyboard].each do |via|
+      unfocus
+      menu.open(via: via)
+      press_at(*NOWHERE)
+      raise "a press outside left the menu open" if menu.open?(wait: 2)
+      raise "opened by #{via}, a press on nothing left focus on #{focused}" unless
+        focus_reaches?("dropdown-menu-trigger")
+    end
+
+    menu.open
+    press_at(*centre_of("#beside"))
+    raise "a press on a button under a modal menu left it open" if menu.open?(wait: 2)
+    raise "a press on a button under a modal menu left focus on #{focused}" unless
+      focus_reaches?("dropdown-menu-trigger")
+
+    visit("/previews/poetry/ui/menubar/default")
+    add_a_button_beside
+    file = "[data-slot='menubar-trigger'][aria-expanded='true']"
+    press_at(*centre_of("[data-slot='menubar-trigger']"))
+    @session.assert_selector("[data-slot='menubar-content'][data-open]")
+    press_at(*NOWHERE)
+    @session.assert_no_selector(file)
+    raise "a press on nothing beside a menubar left focus on #{focused}" unless focus_reaches?("menubar-trigger")
+
+    press_at(*centre_of("[data-slot='menubar-trigger']"))
+    @session.assert_selector("[data-slot='menubar-content'][data-open]")
+    type(:down)
+    press_at(*centre_of("#beside"))
+    @session.assert_no_selector(file)
+    raise "a press on a button beside a menubar left focus on #{focused}" unless
+      @session.has_selector?("#beside:focus")
   end
 
   # The dialog opens from the keyboard and Escape hands focus back to the trigger.
@@ -1211,6 +1262,32 @@ class PoetryTesterProofs
   # trigger once its menu has gone, a moment after the key or the press.
   def focus_reaches?(slot)
     @session.has_selector?("[data-slot='#{slot}']:focus", visible: :all)
+  end
+
+  # What has focus, for a message: its part, its id, or the page body.
+  def focused
+    focused_slot || @session.evaluate_script("document.activeElement.id || 'the page body'")
+  end
+
+  # A real press of the mouse at a point of the window.
+  def press_at(left, top)
+    @session.driver.browser.mouse.click(x: left, y: top)
+  end
+
+  # The middle of the first element a selector finds.
+  def centre_of(selector)
+    @session.evaluate_script(<<~JS, selector)
+      (() => { const box = document.querySelector(arguments[0]).getBoundingClientRect();
+               return [box.x + box.width / 2, box.y + box.height / 2]; })()
+    JS
+  end
+
+  # Puts a plain button in a corner of the page, away from every menu.
+  def add_a_button_beside
+    @session.execute_script(<<~JS)
+      document.body.insertAdjacentHTML("beforeend",
+        '<button id="beside" type="button" style="position: fixed; right: 40px; bottom: 40px">Beside</button>')
+    JS
   end
 
   # Marks rows disabled, as the server renders a row given disabled: true.

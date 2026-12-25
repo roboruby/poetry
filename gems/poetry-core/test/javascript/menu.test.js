@@ -24,6 +24,34 @@ const click = (element) =>
 const pointerdown = (element) =>
   element.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true }))
 
+const mouse = (type, element) =>
+  element.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true }))
+
+// What a mousedown's default does: focus goes to what was pressed when
+// that can hold focus, and leaves everything when it cannot.
+const land = (element) => {
+  mouse("mousedown", element)
+
+  if (element.matches("button, a[href], input, [tabindex]")) element.focus()
+  else document.activeElement?.blur()
+}
+
+// The first half of a mouse's press as a browser sends it: the
+// pointerdown, what its listeners left in the microtask queue (a layer
+// that closed on it disconnects there), then the mousedown.
+const pressDown = async (element) => {
+  mouse("pointerdown", element)
+  await flushMicrotasks()
+  land(element)
+}
+
+// The second half: the release and its click.
+const release = (element) => {
+  mouse("pointerup", element)
+  mouse("mouseup", element)
+  mouse("click", element)
+}
+
 const pressEscape = () =>
   window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }))
 
@@ -922,12 +950,166 @@ describe("poetry--core--menu", () => {
       await mount({ modal: false })
 
       await openWithPointer()
-      pointerdown(el("outside"))
+      await pressDown(el("outside"))
+      release(el("outside"))
       await nextFrame()
-      await flushMicrotasks()
+      await nextFrame()
 
       expect(el("content").hasAttribute("data-closed")).toBe(true)
-      expect(document.activeElement).not.toBe(el("trigger"))
+      expect(document.activeElement).toBe(el("outside"))
+    })
+
+    describe("where focus is once an outside press is over", () => {
+      // Under a modal menu's scrim the page takes no press: each one lands
+      // on the root element, as a press on an empty part of the page does.
+      const nothing = () => document.documentElement
+      const settled = async () => {
+        await nextFrame()
+        await nextFrame()
+      }
+
+      it.each([
+        ["modal, opened by a press", {}, openWithPointer],
+        ["modal, opened by a key", {}, () => openWithKey("ArrowDown")],
+        ["not modal, opened by a press", { modal: false }, openWithPointer],
+        ["not modal, opened by a key", { modal: false }, () => openWithKey("ArrowDown")]
+      ])("%s: a press on nothing focusable leaves focus on the trigger", async (_which, options, open) => {
+        await mount(options)
+        await open()
+
+        await pressDown(nothing())
+        release(nothing())
+        await settled()
+
+        expect(el("content").hasAttribute("data-closed")).toBe(true)
+        expect(document.activeElement).toBe(el("trigger"))
+      })
+
+      it("a control the press landed on keeps focus, under a modal menu too when it stayed pressable", async () => {
+        await mount()
+        await openWithKey("ArrowDown")
+
+        await pressDown(el("outside"))
+        release(el("outside"))
+        await settled()
+
+        expect(el("content").hasAttribute("data-closed")).toBe(true)
+        expect(document.activeElement).toBe(el("outside"))
+      })
+
+      it("focus is left alone while the button is down, and returns on the release", async () => {
+        await mount({ modal: false })
+        await openWithPointer()
+
+        await pressDown(nothing())
+        await settled()
+        expect(el("content").hasAttribute("data-closed")).toBe(true)
+        expect(document.activeElement).toBe(document.body)
+
+        release(nothing())
+        await settled()
+        expect(document.activeElement).toBe(el("trigger"))
+      })
+
+      it("a finger's press, which moves focus only after it lifts, ends on the trigger as well", async () => {
+        await mount()
+        await openWithPointer()
+
+        mouse("pointerdown", nothing())
+        await flushMicrotasks()
+        mouse("pointerup", nothing())
+        await settled()
+        land(nothing())
+        expect(document.activeElement).toBe(document.body)
+
+        mouse("click", nothing())
+        await settled()
+        expect(document.activeElement).toBe(el("trigger"))
+      })
+
+      it("a press the browser cancels (a finger that scrolls) gives the focus the closed menu held to the trigger", async () => {
+        await mount({ modal: false })
+        await openWithKey("ArrowDown")
+
+        mouse("pointerdown", nothing())
+        await flushMicrotasks()
+        mouse("pointercancel", nothing())
+        await settled()
+
+        expect(el("content").contains(document.activeElement)).toBe(false)
+        expect(document.activeElement).toBe(el("trigger"))
+      })
+
+      it("a new press ends the watch: its release moves no focus", async () => {
+        await mount({ modal: false })
+        await openWithPointer()
+
+        await pressDown(nothing()) // never released where the page could see it
+        await pressDown(nothing())
+        release(nothing())
+        await settled()
+
+        expect(document.activeElement).toBe(document.body)
+      })
+
+      it("after the click the watch is over: a later release moves no focus", async () => {
+        await mount()
+        await openWithPointer()
+        await pressDown(nothing())
+        release(nothing())
+        await settled()
+        expect(document.activeElement).toBe(el("trigger"))
+
+        el("trigger").blur()
+        mouse("pointerup", nothing())
+        await settled()
+
+        expect(document.activeElement).toBe(document.body)
+      })
+
+      it("a menu the same press opened again keeps the focus it took", async () => {
+        await mount({ modal: false })
+        await openWithPointer()
+
+        await pressDown(nothing())
+        click(el("trigger")) // as a second right-click on a context menu's surface opens it again
+        await nextFrame()
+        mouse("pointerup", nothing())
+        await settled()
+
+        expect(el("content").hasAttribute("data-open")).toBe(true)
+        expect(document.activeElement).toBe(el("content"))
+      })
+
+      it("a press inside the menu that closes only a sub level moves no focus", async () => {
+        await mount({ modal: false })
+        await openWithKey("ArrowDown")
+        el("sub-a-trigger").focus()
+        press(el("sub-a-trigger"), "ArrowRight")
+        await nextFrame()
+
+        mouse("pointerdown", el("item-profile"))
+        await flushMicrotasks()
+        document.activeElement.blur()
+        release(el("content"))
+        await settled()
+
+        expect(el("content").hasAttribute("data-open")).toBe(true)
+        expect(document.activeElement).toBe(document.body)
+      })
+
+      it("Escape and Tab are followed by nothing: a later release moves no focus", async () => {
+        await mount({ modal: false })
+        await openWithKey("ArrowDown")
+
+        press(el("item-profile"), "Tab")
+        document.activeElement.blur()
+        release(nothing())
+        await settled()
+
+        expect(el("content").hasAttribute("data-closed")).toBe(true)
+        expect(document.activeElement).toBe(document.body)
+      })
     })
 
     it("modal forwards to the layer stack: trapped focus-scope + the body pointer-events scrim while open", async () => {

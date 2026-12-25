@@ -7648,7 +7648,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/menu_controller.js",
-          "line": 115
+          "line": 116
         },
         {
           "name": "disconnect",
@@ -7660,7 +7660,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/menu_controller.js",
-          "line": 155
+          "line": 157
         },
         {
           "name": "openValueChanged",
@@ -7680,7 +7680,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/menu_controller.js",
-          "line": 178
+          "line": 180
         },
         {
           "name": "toggle",
@@ -7692,7 +7692,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/menu_controller.js",
-          "line": 188
+          "line": 190
         },
         {
           "name": "triggerKeydown",
@@ -7712,7 +7712,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/menu_controller.js",
-          "line": 201
+          "line": 203
         },
         {
           "name": "open",
@@ -7753,7 +7753,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/menu_controller.js",
-          "line": 228
+          "line": 230
         },
         {
           "name": "close",
@@ -7787,7 +7787,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/menu_controller.js",
-          "line": 242
+          "line": 244
         },
         {
           "name": "activate",
@@ -7807,7 +7807,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/menu_controller.js",
-          "line": 256
+          "line": 258
         },
         {
           "name": "keydown",
@@ -7827,7 +7827,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/menu_controller.js",
-          "line": 279
+          "line": 281
         },
         {
           "name": "subEnter",
@@ -7847,7 +7847,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/menu_controller.js",
-          "line": 332
+          "line": 334
         },
         {
           "name": "subLeave",
@@ -7867,7 +7867,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/menu_controller.js",
-          "line": 346
+          "line": 348
         },
         {
           "name": "openSub",
@@ -7887,7 +7887,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/menu_controller.js",
-          "line": 361
+          "line": 363
         },
         {
           "name": "closeSub",
@@ -7907,7 +7907,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/menu_controller.js",
-          "line": 374
+          "line": 376
         }
       ],
       "constants": []

@@ -350,13 +350,34 @@ describe("poetry--core--menubar", () => {
       press(el("file-trigger"), "ArrowDown") // focus lands INSIDE the menu
       await nextFrame()
       pointerdown(el("outside"))
+      el("outside").focus() // the press's mousedown: what it pressed can hold focus
+      for (const type of ["pointerup", "click"]) el("outside").dispatchEvent(new MouseEvent(type, { bubbles: true }))
+      await nextFrame()
       await nextFrame()
 
       expect(state("file")).toEqual(["closed", "false", "closed", true])
       expect(changes.at(-1)).toEqual({ value: null, previous: "file", reason: "outside-press" })
-      // The focus-scope restore is VETOED (interacted-outside + non-modal);
-      // where focus lands is the browser's business, never the trigger's.
-      expect(document.activeElement).not.toBe(el("file-trigger"))
+      // The focus-scope restore is VETOED (interacted-outside + non-modal):
+      // the control the press landed on has focus and keeps it.
+      expect(document.activeElement).toBe(el("outside"))
+    })
+
+    it("an outside press on nothing focusable leaves focus on the trigger of the menu it closed", async () => {
+      await mount()
+      const nothing = document.documentElement
+
+      pointerdown(el("file-trigger")) // a pointer opens the menu with focus on its trigger
+      await nextFrame()
+      expect(document.activeElement).toBe(el("file-trigger"))
+
+      pointerdown(nothing)
+      document.activeElement.blur() // the press's mousedown: nothing it pressed can hold focus
+      for (const type of ["pointerup", "click"]) nothing.dispatchEvent(new MouseEvent(type, { bubbles: true }))
+      await nextFrame()
+      await nextFrame()
+
+      expect(state("file")).toEqual(["closed", "false", "closed", true])
+      expect(document.activeElement).toBe(el("file-trigger"))
     })
 
     it("item select closes everything and returns focus to the owning trigger (reason: item-press)", async () => {
