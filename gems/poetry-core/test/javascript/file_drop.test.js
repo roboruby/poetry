@@ -1,15 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { Application } from "@hotwired/stimulus"
 import { registerPoetryControllers } from "@poetry/controllers"
-import { acceptMatcher, carriesFiles } from "@poetry/controllers/behaviors/file_drop"
+import { acceptMatcher, carriesFiles, sameFile } from "@poetry/controllers/behaviors/file_drop"
 import { formatFileSize } from "@poetry/controllers/helpers/file_size"
 import { hasScope } from "@poetry/controllers/helpers/scope"
 
 // poetry--core--file-drop JS-unit: the intake behavior over a native
 // input - the accept grammar, size and count codes, the surplus rejected
 // file by file, the single-zone first-file rule, paste, the full-window
-// overlay, the folder walk, the document guard, picker filtering, the
-// drag verdict, disabled inertness, and a teardown that leaves no
+// overlay, the folder walk, the document guard, picker filtering, files
+// the page offers (addFiles), the drag verdict, disabled inertness, and
+// a teardown that leaves no
 // document listener behind. The selection list is the file-input
 // controller's (file_input.test.js).
 
@@ -258,6 +259,41 @@ describe("poetry--core--file-drop", () => {
     expect(reports.at(-1).files).toEqual([])
   })
 
+  it("addFiles offers files as a drop would: the checks run, the ones that pass join, the report says add", async () => {
+    await mount({ multiple: true, "max-files": 2, accept: ".txt" })
+    el("zone").dispatchEvent(drag("drop", [file("1.txt")]))
+    await settle()
+
+    controller().addFiles([file("2.txt"), file("3.txt"), file("4.png", 10, "image/png")])
+
+    expect(names(el("input").files)).toEqual(["1.txt", "2.txt"])
+    expect(reports.at(-1).source).toBe("add")
+    expect(names(reports.at(-1).accepted)).toEqual(["2.txt"])
+    expect(reports.at(-1).rejected.map((r) => [r.file.name, r.errors[0].code]))
+      .toEqual([["3.txt", "too-many-files"], ["4.png", "file-invalid-type"]])
+    expect(names(reports.at(-1).files)).toEqual(["1.txt", "2.txt"])
+  })
+
+  it("addFiles in a single-file zone replaces the selection, as a drop there does", async () => {
+    await mount()
+    el("zone").dispatchEvent(drag("drop", [file("first.txt")]))
+    await settle()
+
+    controller().addFiles([file("second.txt")])
+
+    expect(names(el("input").files)).toEqual(["second.txt"])
+    expect(reports.at(-1).source).toBe("add")
+  })
+
+  it("addFiles on a disabled input takes nothing and reports nothing", async () => {
+    await mount({ disabled: true, multiple: true })
+
+    controller().addFiles([file("a.txt")])
+
+    expect(names(el("input").files)).toEqual([])
+    expect(reports.length).toBe(0)
+  })
+
   it("the drag verdict: a type the zone cannot take reads reject; no readable items reads unknown", async () => {
     await mount({ accept: "image/*" })
     const verdicts = []
@@ -352,6 +388,10 @@ describe("poetry--core--file-drop", () => {
     expect(carriesFiles({ types: ["Files"] })).toBe(true)
     expect(carriesFiles({ types: ["text/plain"], items: [{ kind: "file" }] })).toBe(true)
     expect(carriesFiles({ types: ["text/plain"], items: [{ kind: "string" }] })).toBe(false)
+    expect(sameFile(file("a.txt"), file("a.txt"))).toBe(true)
+    expect(sameFile(file("a.txt"), file("b.txt"))).toBe(false)
+    expect(sameFile(file("a.txt", 10), file("a.txt", 11))).toBe(false)
+    expect(sameFile(file("a.txt"), new File([new Uint8Array(10)], "a.txt", { lastModified: 5 }))).toBe(false)
     expect(formatFileSize(2048)).toBe("2.0 KB")
     expect(formatFileSize(12)).toBe("12 B")
     expect(formatFileSize(-1)).toBe("")

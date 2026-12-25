@@ -55,6 +55,18 @@ en:
         small: "{name} is smaller than {size}"
         count: "{name} was not added: at most {count} files"
         invalid: "{name}: {reason}"
+      # What a refused file's chip says under its name (rejections: :chips):
+      # the same tokens without {name}, which is the chip's title.
+      rejected_chip:
+        type: "Not an accepted file type"
+        large: "Larger than {size}"
+        small: "Smaller than {size}"
+        count: "Not added: at most {count} files"
+        invalid: "{reason}"
+      # The alert line that counts the refused files listed (rejections: :chips).
+      rejected_count:
+        one: "1 file was not added"
+        other: "%{count} files were not added"
     number_field:
       roledescription: "Number field"
       increment: "Increase"

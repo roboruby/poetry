@@ -415,6 +415,24 @@ module Poetry
           assert_equal slot(composer, "composer-group"), errors.previous_element
         end
 
+        # The Composer wires the FileInput's two controllers and has no say in
+        # what becomes of a refused file: it is told in a line that names it,
+        # as it always was, and is never kept as a chip.
+        def test_a_refused_attachment_is_a_line_that_names_the_file_and_never_a_chip
+          composer = render_composer(attachments: true, max_files: 2)
+          root = slot(composer, "composer")
+          errors = slot(composer, "composer-errors")
+
+          assert_nil root["data-#{FILE_INPUT}-rejections-value"]
+          assert_equal({ "file-invalid-type" => "{name} is not an accepted file type",
+                         "file-too-large" => "{name} is larger than {size}",
+                         "file-too-small" => "{name} is smaller than {size}",
+                         "too-many-files" => "{name} was not added: at most {count} files",
+                         "file-invalid" => "{name}: {reason}" },
+                       JSON.parse(root["data-#{FILE_DROP}-messages-value"]))
+          assert_equal %W[data-slot role hidden class data-#{FILE_INPUT}-target], errors.keys
+        end
+
         def test_direct_uploads_follow_the_upload_mode
           on_submit = render_composer(attachments: true, direct_upload_url: "/uploads")
           immediate = render_composer(attachments: true, direct_upload_url: "/uploads", upload: :immediate)

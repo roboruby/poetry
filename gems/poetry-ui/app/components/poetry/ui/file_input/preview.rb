@@ -33,6 +33,15 @@ module Poetry
                            hint: "Up to four images or PDFs, 1 KB to 5 MB each")
         end
 
+        # A refused file stays in the list: a third image, one over 5 MB or
+        # a file that is no image shows as a chip in an error state with its
+        # reason, counted in one line, until the person removes it.
+        def dropzone_rejection_chips
+          render_component(variant: :dropzone, name: "photos[]", multiple: true, accept: "image/*",
+                           max_size: 5 * 1024 * 1024, max_files: 2, preview: true, rejections: :chips,
+                           hint: "Up to two images, 5 MB each")
+        end
+
         # Rails' own direct uploads at submit: the chips follow the
         # direct-upload events while the form submits.
         def dropzone_direct_upload

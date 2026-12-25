@@ -13,6 +13,10 @@ module Poetry
       # file_drop behavior adding what HTML cannot: drop, paste, folders, the
       # accept, size and count checks, and the whole page as the target with
       # overlay:. Every selected file is an Attachment chip under the zone.
+      # A file the checks refuse is named in the alert list and gone; with
+      # rejections: :chips it stays in the list as a chip in an error state
+      # with its reason, until the person removes it. A refused file is never
+      # in the native input, so it is never posted.
       #
       # The native input is always the form value. With direct_upload: true
       # Active Storage's direct uploads run at submit, Rails' own flow, and
@@ -42,6 +46,8 @@ module Poetry
         CAMERAS = %i[user environment].freeze
         # The closed vocabulary for upload: (when direct uploads run).
         UPLOAD_MODES = %i[on_submit immediate].freeze
+        # The closed vocabulary for rejections: (what becomes of a refused file).
+        REJECTION_MODES = %i[lines chips].freeze
 
         # Projected into the registry, llms.txt, and the agent surface.
         AGENT_RULES = [
@@ -53,7 +59,8 @@ module Poetry
           "The dropzone's chips, rejections and clear button are controller-rendered - " \
           "compose prompt:/hint: copy instead of adding your own list markup.",
           "Limits are options, never prose alone: accept:, max_size: and max_files: reject the file " \
-          "at intake; the hint: tells people the same limits in words.",
+          "at intake, so it is never posted (rejections: :chips keeps it listed as a chip in an error " \
+          "state until the person removes it); the hint: tells people the same limits in words.",
           "In a Field, prefer form.file_input (the builder wires id/label/errors); the bare " \
           "component suits standalone dropzones."
         ].freeze
@@ -71,6 +78,7 @@ module Poetry
               value :url, from: :upload_url
               value :preview
               value :messages, from: :upload_messages
+              value :rejections, if: :rejection_chips?
               action :files, on: event(:file_drop, :files)
             end
           end
@@ -138,6 +146,11 @@ module Poetry
                                                         "while files are dragged over the window."
         option :directory, :boolean, default: false, doc: "Dropped folders are walked for their files, and the " \
                                                           "picker selects folders."
+        option :rejections, :symbol, default: :lines,
+                                     doc: "What becomes of a file the dropzone refuses: :lines names it in the alert " \
+                                          "list and lets it go; :chips keeps it in the list as a chip in an error " \
+                                          "state with its reason, counted in one alert line, until the person " \
+                                          "removes it. A refused file is never posted."
         option :camera, :symbol, doc: "Opens a camera on mobile, as the native capture attribute: :user (front) or " \
                                       ":environment (back); needs an image, audio or video accept:."
         option :disabled, :boolean, default: false, doc: "Disables the native input and dims the dropzone."
@@ -149,6 +162,7 @@ module Poetry
 
         validates :camera, inclusion: { in: CAMERAS }, allow_nil: true
         validates :upload, inclusion: { in: UPLOAD_MODES }
+        validates :rejections, inclusion: { in: REJECTION_MODES }
 
         part "file-input", "The dropzone root - the drop target, wrapping the zone, the chips, the " \
                            "rejections and clear",
@@ -163,7 +177,10 @@ module Poetry
                "data-drag-global" => { condition: "overlay: true and files are dragged anywhere over the " \
                                                   "window (controller-written)" },
                "data-populated" => { condition: "the native input holds at least one file " \
-                                                "(controller-written)" }
+                                                "(controller-written)" },
+               "data-rejected" => { condition: "rejections: :chips and at least one refused file is " \
+                                               "listed (controller-written; a morph puts the server's " \
+                                               "markup back until the next change)" }
              }
         part "file-input-dropzone", "The <label> drop surface - dashed, platform click-to-browse; " \
                                     "its text is the control's accessible name"
@@ -177,15 +194,23 @@ module Poetry
         part "file-input-prompt", "The zone's instruction line (prompt: overrides the default)"
         part "file-input-hint", "Muted constraints copy under the prompt (hint: - formats, size)"
         part "file-input-items", "The chips' container the controller fills - one Attachment per selected " \
-                                 "file, cloned from the template (chips are controller-built, not server parts)"
+                                 "file, cloned from the template (chips are controller-built, not server parts); " \
+                                 "with rejections: :chips the refused files follow, each chip wearing " \
+                                 "data-rejected beside data-upload-state=error, its reason as the description"
         part "file-input-item-template", "The <template> holding one Attachment chip the controller clones per " \
                                          "file: media, title, description, progress, retry and remove"
         part "file-input-errors", "The rejections <ul> (role=alert) the controller fills - one line per file " \
-                                  "the accept, size or count checks refused; hidden when empty"
+                                  "the accept, size or count checks refused, or with rejections: :chips one " \
+                                  "line counting the refused files listed; hidden when empty",
+             states: {
+               "data-one" => "rejections: :chips - the localized count line for one refused file",
+               "data-other" => "rejections: :chips - the localized count line for several (a literal count " \
+                               "placeholder the controller interpolates)"
+             }
         part "file-input-overlay", "The fixed full-window drop surface (overlay: true) - decorative, shown " \
                                    "while data-drag-global is on the root"
-        part "file-input-clear", "The clear affordance - hidden until populated; never re-opens " \
-                                 "the picker"
+        part "file-input-clear", "The clear affordance - hidden until populated (or, with rejections: :chips, " \
+                                 "until a refused file is listed); never re-opens the picker"
 
         # Enforces visible prompt text on the dropzone variant and a direct
         # uploads endpoint behind upload: :immediate.
@@ -280,12 +305,34 @@ module Poetry
         end
 
         # The controller-filled rejections list's attributes (role=alert,
-        # hidden until a file is refused).
+        # hidden until a file is refused). With rejections: :chips it
+        # carries the two templates of the line that counts the refused
+        # files listed; the controller fills %{count}.
         # @api private
         def errors_attributes
-          { "data-slot" => "file-input-errors", "role" => "alert", "hidden" => true, "class" => css(:errors) }
-            .merge(stimulus_attributes_for(:errors))
+          attrs = { "data-slot" => "file-input-errors", "role" => "alert", "hidden" => true, "class" => css(:errors) }
+          attrs.merge!(rejection_count_templates) if rejection_chips?
+          attrs.merge(stimulus_attributes_for(:errors))
         end
+
+        # The count line's words for one refused file and for several, as
+        # the data attributes the controller reads.
+        # @api private
+        def rejection_count_templates
+          one = t("poetry.file_input.rejected_count", count: 1)
+          other = t("poetry.file_input.rejected_count.other", count: "%{count}") # rubocop:disable Style/FormatStringToken
+
+          { "data-one" => one, "data-other" => other }
+        end
+
+        # Whether a refused file stays listed as a chip (rejections: :chips).
+        # @api private
+        def rejection_chips? = rejections == :chips
+
+        # The words the intake is handed for a refused file: a chip's, which
+        # leave the file's name to the chip's title, or the lines'.
+        # @api private
+        def rejection_words = rejection_chips? ? "rejected_chip" : super
 
         # The clear button's attributes (hidden until files are selected).
         # @api private
@@ -297,7 +344,8 @@ module Poetry
 
         private :prompt_text, :input_variant_component, :control_attributes, :dropzone_attributes
         private :items_attributes, :template_attributes, :item_template_component, :item_action_data
-        private :errors_attributes, :clear_attributes
+        private :errors_attributes, :rejection_count_templates, :rejection_chips?, :rejection_words
+        private :clear_attributes
       end
     end
   end

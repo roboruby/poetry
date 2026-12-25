@@ -375,10 +375,11 @@ describe("poetry--core--composer", () => {
 // the composer's attachments target.
 const FILES = "poetry--core--file-input"
 
-const attachMarkup = ({ value = "" } = {}) => `
+const attachMarkup = ({ value = "", accept = "" } = {}) => `
   <div id="composer" data-controller="poetry--core--file-drop ${FILES} ${IDENTIFIER}"
        ${value.trim() === "" ? "data-empty" : ""}
        data-poetry--core--file-drop-multiple-value="true"
+       data-poetry--core--file-drop-accept-value="${accept}"
        data-${FILES}-multiple-value="true"
        data-action="poetry:file-drop:files->${FILES}#files poetry:composer:sent->${FILES}#discard
                     turbo:morph-element->${IDENTIFIER}#changed">
@@ -391,6 +392,7 @@ const attachMarkup = ({ value = "" } = {}) => `
              data-poetry--core--file-drop-target="input" data-${FILES}-target="input"
              data-${IDENTIFIER}-target="attachments" data-action="change->${IDENTIFIER}#changed">
       <span id="composer-action">${SEND}</span>
+      <ul id="errors" role="alert" hidden data-${FILES}-target="errors"></ul>
     </form>
     <template data-${FILES}-target="template">
       <div data-slot="attachment"><span data-slot="attachment-title"></span>
@@ -456,6 +458,34 @@ describe("poetry--core--composer with attachments", () => {
     press()
 
     expect(sent).toEqual([{ text: "", files: ["a.txt"] }])
+  })
+
+  // The composer is given no rejections value: what it did with a refused
+  // file before a dropzone could keep one as a chip is what it does.
+  it("a refused file is a line that names it and no chip; nothing is marked, and nothing is said through the live regions", async () => {
+    await mount({ accept: ".txt" })
+    const changes = []
+    el("composer").addEventListener("poetry:file-input:change", (event) => changes.push(event.detail))
+
+    el("files").files = [file("a.txt"), new File([new Uint8Array(4)], "b.png", { type: "image/png", lastModified: 0 })]
+    el("files").dispatchEvent(new Event("change", { bubbles: true }))
+    await nextFrame()
+
+    expect(names()).toEqual(["a.txt"])
+    expect(Array.from(el("errors").children, (line) => line.textContent)).toEqual(["b.png is not an accepted file type"])
+    expect(el("errors").hidden).toBe(false)
+    expect(el("composer").hasAttribute("data-rejected")).toBe(false)
+    expect(el("items").querySelector("[data-rejected]")).toBeNull()
+    expect(changes).toStrictEqual([{ names: ["a.txt"] }])
+
+    el("items").querySelector("[data-upload-action=remove]").click()
+    await new Promise((resolve) => setTimeout(resolve, 400))
+
+    expect(names()).toEqual([])
+    expect(el("errors").children.length).toBe(0)
+    expect(el("errors").hidden).toBe(true)
+    expect(changes).toStrictEqual([{ names: ["a.txt"] }, { names: [] }])
+    expect(Array.from(document.querySelectorAll("[data-poetry-announce-region]"), (region) => region.textContent)).toEqual(["", ""])
   })
 
   it("removing the last file of a wordless message makes it blank again", async () => {

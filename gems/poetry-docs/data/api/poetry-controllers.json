@@ -620,7 +620,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/behaviors/file_drop.js",
-          "line": 186
+          "line": 196
         }
       ],
       "constants": [
@@ -628,6 +628,11 @@
           "name": "REJECTIONS",
           "value": "Object.freeze({",
           "docstring": "The rejection codes, spelled as the common upload rulebooks spell them,\nso a port maps them one to one."
+        },
+        {
+          "name": "sameFile",
+          "value": "(a, b) => a.name === b.name && a.size === b.size && a.lastModified === b.lastModified",
+          "docstring": "Whether two File objects are the same file as a person sees it: the\nname, the size and the modification stamp, which is how a second drop\nof a file reads (each drop makes new objects)."
         }
       ]
     },
@@ -7198,6 +7203,26 @@
           "examples": [],
           "file": "app/javascript/poetry/core/file_drop_controller.js",
           "line": 99
+        },
+        {
+          "name": "addFiles",
+          "scope": "instance",
+          "group": null,
+          "signature": "addFiles(files)",
+          "docstring": "Offers files to the intake as a drop would: they pass the accept,\nsize and count checks, the ones that pass join the selection, and\nthe files event reports both lists with the source \"add\". The\ncomponent beside this controller calls it when a removal makes room\nfor a file that was refused for the count alone.",
+          "params": [
+            {
+              "name": "files",
+              "types": [
+                "File[]"
+              ],
+              "text": ""
+            }
+          ],
+          "return": null,
+          "examples": [],
+          "file": "app/javascript/poetry/core/file_drop_controller.js",
+          "line": 112
         }
       ],
       "constants": []
@@ -7206,7 +7231,7 @@
       "path": "poetry--core--file-input",
       "type": "controller",
       "superclass": null,
-      "docstring": "The FileInput dropzone's reflection: the component renders a <label>\nwrapping a visually-hidden native <input type=file>, so click-to-browse\nand keyboard access are the PLATFORM's, and the file-drop controller\nbeside this one takes drops, pastes and picker selections through the\naccept, size and count checks. This controller shows the result: one\nAttachment chip per file, cloned from the server's template, with the\nrejections, the populated state and the clear affordance; and it runs\nthe uploads the component asked for. With upload \"immediate\" every\nfile goes to Active Storage as it lands, with progress, cancel, retry\nand remove, and the form posts the signed ids the queue leaves as\nhidden inputs; with \"on_submit\" Rails uploads at submit time and the\nchips follow its events; with \"none\" the native input posts the bytes.\n\n**Targets**: `clear`, `errors`, `input`, `items`, `template`\n\n**Values**:\n- `multiple` (Boolean, default: false): Whether more than one file may be chosen; the file-drop controller enforces it.\n- `upload` (String, default: \"none\"): none, on_submit (Rails uploads at submit) or immediate (the queue uploads as files land).\n- `name` (String, default: \"\"): The field name the hidden signed-id inputs carry in immediate mode.\n- `url` (String, default: \"\"): The direct uploads endpoint, in immediate mode.\n- `preview` (Boolean, default: false): Whether image files show a thumbnail in their chip.\n- `messages` (Object, default: {}): The upload messages: unavailable, failed and busy, with a {name} token.\n\n**Events**: `poetry:file-input:change`, `poetry:file-input:upload`",
+      "docstring": "The FileInput dropzone's reflection: the component renders a <label>\nwrapping a visually-hidden native <input type=file>, so click-to-browse\nand keyboard access are the PLATFORM's, and the file-drop controller\nbeside this one takes drops, pastes and picker selections through the\naccept, size and count checks. This controller shows the result: one\nAttachment chip per file, cloned from the server's template, with the\nrejections, the populated state and the clear affordance; and it runs\nthe uploads the component asked for. With upload \"immediate\" every\nfile goes to Active Storage as it lands, with progress, cancel, retry\nand remove, and the form posts the signed ids the queue leaves as\nhidden inputs; with \"on_submit\" Rails uploads at submit time and the\nchips follow its events; with \"none\" the native input posts the bytes.\n\nWhat becomes of a file the intake refuses is the rejections value. With\n\"lines\" each files event rewrites the rejections list, one line per\nrefused file, and the file is gone. With \"chips\" a refused file stays\nin the list after the accepted ones, as a chip in the error state\nmarked data-rejected with its reasons as the description, until the\nperson removes it or clears the selection; the rejections list holds\none line that counts them, and the root says data-rejected while any\nis listed. A refused file never enters the native input, so it is\nnever posted and never uploaded. When a person removes an accepted\nfile, the files refused for the count alone are offered to the intake\nagain, in the order they arrived, and the first that fits takes the\nplace.\n\n**Targets**: `clear`, `errors`, `input`, `items`, `template`\n\n**Values**:\n- `multiple` (Boolean, default: false): Whether more than one file may be chosen; the file-drop controller enforces it.\n- `upload` (String, default: \"none\"): none, on_submit (Rails uploads at submit) or immediate (the queue uploads as files land).\n- `name` (String, default: \"\"): The field name the hidden signed-id inputs carry in immediate mode.\n- `url` (String, default: \"\"): The direct uploads endpoint, in immediate mode.\n- `preview` (Boolean, default: false): Whether image files show a thumbnail in their chip.\n- `messages` (Object, default: {}): The upload messages: unavailable, failed and busy, with a {name} token.\n- `rejections` (String, default: \"lines\"): What becomes of a refused file: lines names it in the rejections list and lets it go; chips keeps it listed as a chip in the error state until the person removes it.\n\n**Events**: `poetry:file-input:change`, `poetry:file-input:upload`",
       "examples": [],
       "file": "app/javascript/poetry/core/file_input_controller.js",
       "methods": [
@@ -7220,7 +7245,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/file_input_controller.js",
-          "line": 58
+          "line": 80
         },
         {
           "name": "disconnect",
@@ -7232,14 +7257,14 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/file_input_controller.js",
-          "line": 84
+          "line": 106
         },
         {
           "name": "files",
           "scope": "instance",
           "group": null,
           "signature": "files(event)",
-          "docstring": "The file-drop controller's files action (drop, paste, picker and a\nremoval land here): reflects the selection as chips, shows the\nrejections, starts the uploads in immediate mode and reports the\nfile names.",
+          "docstring": "The file-drop controller's files action (drop, paste, picker and a\nremoval land here): reflects the selection as chips, shows the\nrejections, starts the uploads in immediate mode and reports the\nfile names; with rejections \"chips\" the report also names the\nrefused files listed, as rejected.",
           "params": [
             {
               "name": "event",
@@ -7252,14 +7277,14 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/file_input_controller.js",
-          "line": 99
+          "line": 122
         },
         {
           "name": "remove",
           "scope": "instance",
           "group": null,
           "signature": "remove(event)",
-          "docstring": "A chip's remove action: the upload is cancelled or its signed id\ndropped, and the file leaves the selection through the file-drop\ncontroller, which reports back into files.",
+          "docstring": "A chip's remove action: the upload is cancelled or its signed id\ndropped, and the file leaves the selection through the file-drop\ncontroller, which reports back into files; then the files refused\nfor the count alone, if any are listed, are offered to the intake\nagain. A refused file's chip was never in the selection: it leaves\nthe list, and the change is reported.",
           "params": [
             {
               "name": "event",
@@ -7272,7 +7297,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/file_input_controller.js",
-          "line": 124
+          "line": 148
         },
         {
           "name": "keep",
@@ -7292,7 +7317,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/file_input_controller.js",
-          "line": 141
+          "line": 173
         },
         {
           "name": "discard",
@@ -7312,7 +7337,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/file_input_controller.js",
-          "line": 154
+          "line": 186
         },
         {
           "name": "retry",
@@ -7332,14 +7357,14 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/file_input_controller.js",
-          "line": 169
+          "line": 201
         },
         {
           "name": "clear",
           "scope": "instance",
           "group": null,
           "signature": "clear(event)",
-          "docstring": "The clear button's click action: cancels every upload, empties the\ninput and dispatches a real change, which the file-drop controller\nhears as a cleared selection.",
+          "docstring": "The clear button's click action: cancels every upload, empties the\ninput and dispatches a real change, which the file-drop controller\nhears as a cleared selection. The refused files listed go too.",
           "params": [
             {
               "name": "event",
@@ -7352,7 +7377,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/file_input_controller.js",
-          "line": 184
+          "line": 216
         }
       ],
       "constants": []

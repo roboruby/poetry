@@ -187,6 +187,17 @@ module Poetry
         refute input.key?("multiple")
       end
 
+      def test_a_dropzone_in_a_form_keeps_refused_files_when_the_call_asks
+        untold, told = ["", ", rejections: :chips"].map do |asked|
+          form("<%= form.file_input(:scans, variant: :dropzone, multiple: true#{asked}) %>")
+            .at_css('[data-slot="file-input"]')
+        end
+
+        assert_nil untold["data-poetry--core--file-input-rejections-value"]
+        assert_equal "chips", told["data-poetry--core--file-input-rejections-value"]
+        assert_equal "record[scans][]", told.at_css('input[type="file"]')["name"]
+      end
+
       # -- date, time and number fields -------------------------------------------
 
       def test_the_date_time_and_number_fields_take_the_models_value_and_the_fields_wiring

@@ -101,6 +101,19 @@ export default class FileDropController extends Controller {
   }
 
   /**
+   * Offers files to the intake as a drop would: they pass the accept,
+   * size and count checks, the ones that pass join the selection, and
+   * the files event reports both lists with the source "add". The
+   * component beside this controller calls it when a removal makes room
+   * for a file that was refused for the count alone.
+   *
+   * @param {File[]} files
+   */
+  addFiles(files) {
+    this.#drop?.take(files, "add")
+  }
+
+  /**
    * The native input: the target when declared, else the first file
    * input below.
    *

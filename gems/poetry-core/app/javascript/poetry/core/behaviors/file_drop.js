@@ -139,7 +139,16 @@ async function filesOfDrop(transfer, directory) {
   return Array.from(transfer?.files ?? [])
 }
 
-const sameFile = (a, b) => a.name === b.name && a.size === b.size && a.lastModified === b.lastModified
+/**
+ * Whether two File objects are the same file as a person sees it: the
+ * name, the size and the modification stamp, which is how a second drop
+ * of a file reads (each drop makes new objects).
+ *
+ * @param {File} a
+ * @param {File} b
+ * @returns {boolean}
+ */
+export const sameFile = (a, b) => a.name === b.name && a.size === b.size && a.lastModified === b.lastModified
 
 /**
  * @typedef {Object} FileRejection
@@ -151,7 +160,8 @@ const sameFile = (a, b) => a.name === b.name && a.size === b.size && a.lastModif
  * @typedef {Object} FileDropReport
  * @property {File[]} accepted - the files that passed, in arrival order
  * @property {FileRejection[]} rejected - the files that did not
- * @property {"drop" | "paste" | "picker" | "clear" | "remove"} source - how they arrived, or that one left
+ * @property {"drop" | "paste" | "picker" | "add" | "clear" | "remove"} source - how they arrived (add: offered
+ *   by the page, not by a person's gesture), or that one left
  * @property {File[]} files - the whole selection the input now holds
  */
 
@@ -270,7 +280,7 @@ export function useFileDrop(controller, {
    * Runs `files` through the checks and lands the accepted ones.
    *
    * @param {File[]} files
-   * @param {string} source - drop, paste or picker
+   * @param {string} source - drop, paste, picker or add
    * @param {boolean} [fromInput] - whether the input already holds `files` (a picker selection)
    */
   const take = (files, source, fromInput = false) => {

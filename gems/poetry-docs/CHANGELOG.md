@@ -6,6 +6,7 @@
 
 - The Link's page shows a link switched off beside a live one: `disabled: true`, with what it renders and what a click, Tab and a screen reader make of it.
 - The Command's page shows where the highlight goes: a palette that highlights nothing until a query is typed, beside one whose highlight only the arrow keys move, where typing keeps it on its item and the pointer tints a row without taking it.
+- The File Input's page shows a dropzone that keeps refused files listed (`rejections: :chips`), and the Uploads guide says what becomes of a refused file either way.
 - The Tree's page has two selection examples, each a form that submits as a GET: the selected values land in the URL and come straight back through `selected:`. The Testing guide's table lists the tester's selection methods, and the Accessibility guide says how a selecting tree's rows and boxes are named and reached.
 - The Drawer's page shows a sheet that gives: `overscroll: true`, pulled up against its open edge, with what the pull does and does not do.
 - The Tag Group's page shows a selection three ways: one tag at a time, several with a disabled tag among them, and a selection posted with a form beside the tags present. The last says what posts when no tag is selected.

@@ -144,6 +144,12 @@
         <code>too-many-files</code>) and a translated message in a <code>role=alert</code> list: <code>accept:</code>,
         <code>max_size:</code> and <code>min_size:</code> in bytes, <code>max_files:</code> as a count;
         the surplus beyond the count is refused file by file and a single zone keeps the first.
+        A refused file is named in that list and gone. With <code>rejections: :chips</code> it stays
+        in the list instead, as a chip in an error state with its reason under its name, counted in
+        one line of the alert list, until the person removes it; when an accepted file is removed,
+        the first file refused only for the count takes its place. Either way a refused file is
+        never posted, and the zone carries <code>data-rejected</code> while one is listed, for a
+        stylesheet that holds a submit button back.
         <code>paste: true</code> takes a pasted screenshot, <code>overlay: true</code> makes the whole
         page the target behind a fixed drop surface, <code>directory: true</code> walks dropped folders,
         <code>camera: :environment</code> opens a camera on mobile, <code>preview: true</code> gives

@@ -225,6 +225,231 @@ module Poetry
         ensure
           I18n.reload!
         end
+
+        # -- rejections ---------------------------------------------------------------------
+
+        FILE_DROP = "data-poetry--core--file-drop"
+        FILE_INPUT = "data-poetry--core--file-input"
+        # The words of a refused file's line in the alert list: each names its file.
+        LINES = { "file-invalid-type" => "{name} is not an accepted file type",
+                  "file-too-large" => "{name} is larger than {size}",
+                  "file-too-small" => "{name} is smaller than {size}",
+                  "too-many-files" => "{name} was not added: at most {count} files",
+                  "file-invalid" => "{name}: {reason}" }.freeze
+        # The words under a refused file's name on its chip: the title names the file.
+        CHIPS = { "file-invalid-type" => "Not an accepted file type",
+                  "file-too-large" => "Larger than {size}",
+                  "file-too-small" => "Smaller than {size}",
+                  "too-many-files" => "Not added: at most {count} files",
+                  "file-invalid" => "{reason}" }.freeze
+
+        # A caller who says nothing of rejections gets the markup a dropzone
+        # always rendered: the same bytes as one told :lines, with no value,
+        # no template and no chip's words anywhere.
+        def test_a_dropzone_told_nothing_of_rejections_renders_as_one_told_lines
+          untold, told = [{}, { rejections: :lines }].map do |options|
+            render_inline(Component.new(variant: :dropzone, name: "files[]", multiple: true, max_files: 2,
+                                        **options)).to_html
+          end
+
+          assert_equal untold, told
+          html = Nokogiri::HTML5.fragment(untold)
+          root = html.at_css("[data-slot=file-input]")
+
+          assert_equal %W[class data-slot data-variant data-component data-controller data-action
+                          #{FILE_DROP}-multiple-value #{FILE_DROP}-max-files-value #{FILE_DROP}-paste-value
+                          #{FILE_DROP}-overlay-value #{FILE_DROP}-directory-value #{FILE_DROP}-messages-value
+                          #{FILE_INPUT}-multiple-value #{FILE_INPUT}-upload-value #{FILE_INPUT}-name-value
+                          #{FILE_INPUT}-preview-value #{FILE_INPUT}-messages-value], root.keys
+          assert_equal %W[data-slot role hidden class #{FILE_INPUT}-target],
+                       html.at_css("[data-slot=file-input-errors]").keys
+          assert_equal LINES, JSON.parse(root["#{FILE_DROP}-messages-value"])
+        end
+
+        def test_rejections_chips_tells_the_controller_and_hands_the_intake_the_chips_words
+          root = render_inline(Component.new(variant: :dropzone, name: "files[]", multiple: true,
+                                             rejections: :chips)).at_css("[data-slot=file-input]")
+
+          assert_equal "chips", root["#{FILE_INPUT}-rejections-value"]
+          assert_equal CHIPS, JSON.parse(root["#{FILE_DROP}-messages-value"])
+          assert_equal %w[busy failed unavailable], JSON.parse(root["#{FILE_INPUT}-messages-value"]).keys.sort
+        end
+
+        def test_rejections_chips_puts_the_count_lines_two_templates_on_the_alert_list
+          errors = render_inline(Component.new(variant: :dropzone, name: "f", rejections: :chips))
+                   .at_css("[data-slot=file-input-errors]")
+
+          assert_equal %W[data-slot role hidden class data-one data-other #{FILE_INPUT}-target], errors.keys
+          assert_equal ["1 file was not added", "%{count} files were not added"], # rubocop:disable Style/FormatStringToken
+                       errors.to_h.values_at("data-one", "data-other")
+          assert_equal %w[alert errors], errors.to_h.values_at("role", "#{FILE_INPUT}-target")
+          assert errors.key?("hidden"), "the list waits hidden for the first refused file"
+          assert_empty errors.children
+        end
+
+        def test_the_chips_words_and_the_count_line_are_the_locales
+          several = "%{count} fichiers refusés" # rubocop:disable Style/FormatStringToken
+          I18n.backend.store_translations(:en, poetry: { file_input: {
+                                            rejected_chip: { large: "Plus de {size}" },
+                                            rejected_count: { one: "Un fichier refusé", other: several }
+                                          } })
+          doc = render_inline(Component.new(variant: :dropzone, name: "f", rejections: :chips))
+          errors = doc.at_css("[data-slot=file-input-errors]")
+
+          assert_equal ["Un fichier refusé", several], errors.to_h.values_at("data-one", "data-other")
+          assert_equal "Plus de {size}",
+                       JSON.parse(doc.at_css("[data-slot=file-input]")["#{FILE_DROP}-messages-value"])["file-too-large"]
+        ensure
+          I18n.reload!
+        end
+
+        def test_rejections_is_a_closed_vocabulary_of_lines_and_chips
+          assert_equal %i[lines chips], Component::REJECTION_MODES
+          assert_raises(ArgumentError) { Component.new(name: "f", rejections: :keep) }
+          assert_equal :lines, Component.new(name: "f").rejections
+        end
+
+        def test_the_plain_input_told_to_keep_refused_files_still_carries_no_javascript
+          doc = render_inline(Component.new(name: "f", rejections: :chips))
+
+          assert_equal "file", doc.at_css("input")["type"]
+          assert_nil doc.at_css("[data-controller]")
+        end
+
+        def test_the_rule_for_agents_says_a_refused_file_is_never_posted_and_names_the_chips
+          rule = Component::AGENT_RULES.find { |line| line.include?("max_files:") }
+
+          assert_includes rule, "it is never posted"
+          assert_includes rule, "rejections: :chips keeps it listed as a chip in an error state"
+        end
+
+        # -- previews -----------------------------------------------------------------------
+
+        def test_the_default_preview_is_the_plain_control_named_document
+          fragment = render_preview(:default, from: Preview)
+
+          assert_equal %w[file document Document], fragment.at_css("input").to_h.values_at("type", "name", "aria-label")
+          assert_nil fragment.at_css("[data-slot=file-input]")
+        end
+
+        def test_the_dropzone_preview_takes_several_attachments_of_any_kind
+          fragment = render_preview(:dropzone, from: Preview)
+
+          assert_equal ["attachments[]", nil, true, false], control(fragment)
+          assert_equal [I18n.t("poetry.file_input.prompt"), "PNG, JPG or PDF, up to 10 MB each"], words(fragment)
+          assert_equal({ "multiple" => "true", "paste" => "false", "overlay" => "false", "directory" => "false" },
+                       values(fragment, FILE_DROP))
+          assert_equal({ "multiple" => "true", "upload" => "none", "name" => "attachments[]", "preview" => "false" },
+                       values(fragment, FILE_INPUT))
+        end
+
+        def test_the_custom_prompt_preview_takes_one_image_and_says_so_in_its_own_words
+          fragment = render_preview(:dropzone_custom_prompt, from: Preview)
+
+          assert_equal ["avatar", "image/*", false, false], control(fragment)
+          assert_equal ["Drop your avatar here", "Square images look best"], words(fragment)
+          assert_equal({ "accept" => "image/*", "multiple" => "false", "paste" => "false", "overlay" => "false",
+                         "directory" => "false" }, values(fragment, FILE_DROP))
+          assert_equal({ "multiple" => "false", "upload" => "none", "name" => "avatar", "preview" => "false" },
+                       values(fragment, FILE_INPUT))
+        end
+
+        def test_the_disabled_preview_is_a_dimmed_zone_whose_input_is_disabled
+          fragment = render_preview(:dropzone_disabled, from: Preview)
+
+          assert_equal ["evidence", nil, false, true], control(fragment)
+          assert_equal [I18n.t("poetry.file_input.prompt"), "Uploads are locked while the case is closed"],
+                       words(fragment)
+          assert_equal "#{Style.css(:dropzone)} #{Style.css(:dropzone_disabled)}",
+                       fragment.at_css("[data-slot=file-input-dropzone]")["class"]
+          assert_equal "evidence", values(fragment, FILE_INPUT)["name"]
+        end
+
+        def test_the_limits_preview_takes_four_images_or_pdfs_between_one_kilobyte_and_five_megabytes
+          fragment = render_preview(:dropzone_limits, from: Preview)
+
+          assert_equal ["receipts[]", "image/*,application/pdf", true, false], control(fragment)
+          assert_equal [I18n.t("poetry.file_input.prompt"), "Up to four images or PDFs, 1 KB to 5 MB each"],
+                       words(fragment)
+          assert_equal({ "accept" => "image/*,application/pdf", "multiple" => "true", "max-files" => "4",
+                         "max-size" => "5242880", "min-size" => "1024", "paste" => "false", "overlay" => "false",
+                         "directory" => "false" }, values(fragment, FILE_DROP))
+          assert_equal({ "multiple" => "true", "upload" => "none", "name" => "receipts[]", "preview" => "false" },
+                       values(fragment, FILE_INPUT))
+        end
+
+        def test_the_direct_upload_preview_leaves_the_upload_to_rails_at_submit
+          fragment = render_preview(:dropzone_direct_upload, from: Preview)
+
+          assert_equal ["documents[]", nil, true, false], control(fragment)
+          assert_equal DIRECT, fragment.at_css("[data-slot=file-input-control]")["data-direct-upload-url"]
+          assert_equal [I18n.t("poetry.file_input.prompt"), "Files upload when the form is submitted"], words(fragment)
+          assert_equal({ "multiple" => "true", "upload" => "on_submit", "name" => "documents[]", "url" => DIRECT,
+                         "preview" => "false" }, values(fragment, FILE_INPUT))
+        end
+
+        def test_the_immediate_preview_uploads_each_photo_as_it_lands_with_a_thumbnail
+          fragment = render_preview(:dropzone_immediate, from: Preview)
+
+          assert_equal ["photos[]", "image/*", true, false], control(fragment)
+          assert_nil fragment.at_css("[data-slot=file-input-control]")["data-direct-upload-url"]
+          assert_equal [I18n.t("poetry.file_input.prompt"), "Each photo uploads as it lands, up to 10 MB"],
+                       words(fragment)
+          assert_equal({ "accept" => "image/*", "multiple" => "true", "max-size" => "10485760", "paste" => "false",
+                         "overlay" => "false", "directory" => "false" }, values(fragment, FILE_DROP))
+          assert_equal({ "multiple" => "true", "upload" => "immediate", "name" => "photos[]", "url" => DIRECT,
+                         "preview" => "true" }, values(fragment, FILE_INPUT))
+        end
+
+        def test_the_overlay_preview_takes_a_drop_anywhere_on_the_page_and_a_paste
+          fragment = render_preview(:dropzone_overlay, from: Preview)
+
+          assert_equal ["attachments[]", nil, true, false], control(fragment)
+          assert_equal ["Drop files anywhere on the page", "Or paste a screenshot"], words(fragment)
+          assert_equal I18n.t("poetry.file_input.overlay"), fragment.at_css("[data-slot=file-input-overlay]").text.strip
+          assert_equal({ "multiple" => "true", "paste" => "true", "overlay" => "true", "directory" => "false" },
+                       values(fragment, FILE_DROP))
+          assert_equal({ "multiple" => "true", "upload" => "none", "name" => "attachments[]", "preview" => "false" },
+                       values(fragment, FILE_INPUT))
+        end
+
+        def test_the_rejection_chips_preview_takes_two_images_and_keeps_a_refused_file_listed
+          fragment = render_preview(:dropzone_rejection_chips, from: Preview)
+
+          assert_equal ["photos[]", "image/*", true, false], control(fragment)
+          assert_equal [I18n.t("poetry.file_input.prompt"), "Up to two images, 5 MB each"], words(fragment)
+          assert_equal({ "accept" => "image/*", "multiple" => "true", "max-files" => "2", "max-size" => "5242880",
+                         "paste" => "false", "overlay" => "false", "directory" => "false" },
+                       values(fragment, FILE_DROP))
+          assert_equal({ "multiple" => "true", "upload" => "none", "name" => "photos[]", "preview" => "true",
+                         "rejections" => "chips" }, values(fragment, FILE_INPUT))
+          assert_equal "1 file was not added", fragment.at_css("[data-slot=file-input-errors]")["data-one"]
+        end
+
+        private
+
+        # The dropzone's native input as a preview shows it: its name, what
+        # it accepts, whether it takes several and whether it is disabled.
+        def control(fragment)
+          input = fragment.at_css("[data-slot=file-input-control]")
+
+          [input["name"], input["accept"], input.key?("multiple"), input.key?("disabled")]
+        end
+
+        # The words a person reads in the zone: the prompt, then the hint.
+        def words(fragment)
+          fragment.css("[data-slot=file-input-prompt], [data-slot=file-input-hint]").map(&:text)
+        end
+
+        # The values one of the root's two controllers is given, by their
+        # short names; the translated messages are held by their own tests.
+        def values(fragment, prefix)
+          given = fragment.at_css("[data-slot=file-input]").to_h.select do |name, _value|
+            name.start_with?("#{prefix}-") && name.end_with?("-value")
+          end
+
+          given.transform_keys { |name| name.delete_prefix("#{prefix}-").delete_suffix("-value") }.except("messages")
+        end
       end
     end
   end

@@ -4296,6 +4296,12 @@
     "path": "/components/file-input#previews"
   },
   {
+    "title": "Rejections",
+    "page": "File Input",
+    "section": "components",
+    "path": "/components/file-input#rejections"
+  },
+  {
     "title": "Behaviors",
     "page": "File Input",
     "section": "components",

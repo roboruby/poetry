@@ -1015,6 +1015,7 @@
     },
     "classes": [],
     "methods": [
+      "addFiles",
       "clear",
       "connect",
       "disconnect",
@@ -1026,6 +1027,7 @@
       "poetry:file-drop:files"
     ],
     "method_docs": {
+      "addFiles": "Offers files to the intake as a drop would: they pass the accept, size and count checks, the ones that pass join the selection, and the files event reports both lists with the source \"add\". The component beside this controller calls it when a removal makes room for a file that was refused for the count alone.",
       "clear": "Empties the selection.",
       "connect": "Binds the intake for this connect.",
       "disconnect": "Unbinds everything the connect bound.",
@@ -1034,7 +1036,7 @@
     }
   },
   "poetry--core--file-input": {
-    "doc": "The FileInput dropzone's reflection: the component renders a <label> wrapping a visually-hidden native <input type=file>, so click-to-browse and keyboard access are the PLATFORM's, and the file-drop controller beside this one takes drops, pastes and picker selections through the accept, size and count checks. This controller shows the result: one Attachment chip per file, cloned from the server's template, with the rejections, the populated state and the clear affordance; and it runs the uploads the component asked for. With upload \"immediate\" every file goes to Active Storage as it lands, with progress, cancel, retry and remove, and the form posts the signed ids the queue leaves as hidden inputs; with \"on_submit\" Rails uploads at submit time and the chips follow its events; with \"none\" the native input posts the bytes.",
+    "doc": "The FileInput dropzone's reflection: the component renders a <label> wrapping a visually-hidden native <input type=file>, so click-to-browse and keyboard access are the PLATFORM's, and the file-drop controller beside this one takes drops, pastes and picker selections through the accept, size and count checks. This controller shows the result: one Attachment chip per file, cloned from the server's template, with the rejections, the populated state and the clear affordance; and it runs the uploads the component asked for. With upload \"immediate\" every file goes to Active Storage as it lands, with progress, cancel, retry and remove, and the form posts the signed ids the queue leaves as hidden inputs; with \"on_submit\" Rails uploads at submit time and the chips follow its events; with \"none\" the native input posts the bytes.\n\nWhat becomes of a file the intake refuses is the rejections value. With \"lines\" each files event rewrites the rejections list, one line per refused file, and the file is gone. With \"chips\" a refused file stays in the list after the accepted ones, as a chip in the error state marked data-rejected with its reasons as the description, until the person removes it or clears the selection; the rejections list holds one line that counts them, and the root says data-rejected while any is listed. A refused file never enters the native input, so it is never posted and never uploaded. When a person removes an accepted file, the files refused for the count alone are offered to the intake again, in the order they arrived, and the first that fits takes the place.",
     "targets": [
       "clear",
       "errors",
@@ -1072,6 +1074,11 @@
         "type": "Object",
         "default": {},
         "doc": "The upload messages: unavailable, failed and busy, with a {name} token."
+      },
+      "rejections": {
+        "type": "String",
+        "default": "lines",
+        "doc": "What becomes of a refused file: lines names it in the rejections list and lets it go; chips keeps it listed as a chip in the error state until the person removes it."
       }
     },
     "classes": [],
@@ -1090,13 +1097,13 @@
       "poetry:file-input:upload"
     ],
     "method_docs": {
-      "clear": "The clear button's click action: cancels every upload, empties the input and dispatches a real change, which the file-drop controller hears as a cleared selection.",
+      "clear": "The clear button's click action: cancels every upload, empties the input and dispatches a real change, which the file-drop controller hears as a cleared selection. The refused files listed go too.",
       "connect": "Wires the upload mode and reflects the input's current selection.",
       "discard": "A host's discard action, for files that have been delivered (a composer's sent event, once the server accepts the message): the files in the event's detail leave the selection, their signed ids with them, and a file added since stays. Without a list the whole selection goes. The event is left alone, so other listeners hear it.",
       "disconnect": "Unbinds the queue and the listeners; the chips' object URLs are released.",
-      "files": "The file-drop controller's files action (drop, paste, picker and a removal land here): reflects the selection as chips, shows the rejections, starts the uploads in immediate mode and reports the file names.",
+      "files": "The file-drop controller's files action (drop, paste, picker and a removal land here): reflects the selection as chips, shows the rejections, starts the uploads in immediate mode and reports the file names; with rejections \"chips\" the report also names the refused files listed, as rejected.",
       "keep": "The chips' container's turbo:before-morph-element action: the chips are the client's, built from the files the input holds, and the server renders the container empty. A morph that reached it would take them away while the input kept its files, so the container is left as it is.",
-      "remove": "A chip's remove action: the upload is cancelled or its signed id dropped, and the file leaves the selection through the file-drop controller, which reports back into files.",
+      "remove": "A chip's remove action: the upload is cancelled or its signed id dropped, and the file leaves the selection through the file-drop controller, which reports back into files; then the files refused for the count alone, if any are listed, are offered to the intake again. A refused file's chip was never in the selection: it leaves the list, and the change is reported.",
       "retry": "A chip's retry action: a failed upload goes back into the queue."
     }
   },

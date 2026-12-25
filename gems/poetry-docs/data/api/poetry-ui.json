@@ -14772,7 +14772,7 @@
       "path": "Poetry::Ui::FileInput::Component",
       "type": "class",
       "superclass": "Poetry::Core::Component",
-      "docstring": "The FileInput - file\nselection in two shapes. variant: :input is the plain styled native\ncontrol (the Input component with type=file - zero JS, the browser\nshows the selection). variant: :dropzone is the drag-and-drop\nsurface: a <label> wrapping a visually-hidden native input - so\nclick-to-browse and keyboard access are the PLATFORM's - with the\nfile_drop behavior adding what HTML cannot: drop, paste, folders, the\naccept, size and count checks, and the whole page as the target with\noverlay:. Every selected file is an Attachment chip under the zone.\n\nThe native input is always the form value. With direct_upload: true\nActive Storage's direct uploads run at submit, Rails' own flow, and\nthe chips show their progress; with upload: :immediate each file\nuploads as it lands, with progress, cancel, retry and remove, and\nthe form posts the signed ids the uploads leave as hidden inputs.\n\n**Anatomy** (`data-slot` parts):\n\n- `file-input` - The dropzone root - the drop target, wrapping the zone, the chips, the rejections and clear\n- `file-input-dropzone` - The <label> drop surface - dashed, platform click-to-browse; its text is the control's accessible name\n- `file-input-control` - The native <input type=file> - visually hidden in the dropzone, THE form value in both variants\n- `file-input-prompt` - The zone's instruction line (prompt: overrides the default)\n- `file-input-hint` - Muted constraints copy under the prompt (hint: - formats, size)\n- `file-input-items` - The chips' container the controller fills - one Attachment per selected file, cloned from the template (chips are controller-built, not server parts)\n- `file-input-item-template` - The <template> holding one Attachment chip the controller clones per file: media, title, description, progress, retry and remove\n- `file-input-errors` - The rejections <ul> (role=alert) the controller fills - one line per file the accept, size or count checks refused; hidden when empty\n- `file-input-overlay` - The fixed full-window drop surface (overlay: true) - decorative, shown while data-drag-global is on the root\n- `file-input-clear` - The clear affordance - hidden until populated; never re-opens the picker",
+      "docstring": "The FileInput - file\nselection in two shapes. variant: :input is the plain styled native\ncontrol (the Input component with type=file - zero JS, the browser\nshows the selection). variant: :dropzone is the drag-and-drop\nsurface: a <label> wrapping a visually-hidden native input - so\nclick-to-browse and keyboard access are the PLATFORM's - with the\nfile_drop behavior adding what HTML cannot: drop, paste, folders, the\naccept, size and count checks, and the whole page as the target with\noverlay:. Every selected file is an Attachment chip under the zone.\nA file the checks refuse is named in the alert list and gone; with\nrejections: :chips it stays in the list as a chip in an error state\nwith its reason, until the person removes it. A refused file is never\nin the native input, so it is never posted.\n\nThe native input is always the form value. With direct_upload: true\nActive Storage's direct uploads run at submit, Rails' own flow, and\nthe chips show their progress; with upload: :immediate each file\nuploads as it lands, with progress, cancel, retry and remove, and\nthe form posts the signed ids the uploads leave as hidden inputs.\n\n**Anatomy** (`data-slot` parts):\n\n- `file-input` - The dropzone root - the drop target, wrapping the zone, the chips, the rejections and clear\n- `file-input-dropzone` - The <label> drop surface - dashed, platform click-to-browse; its text is the control's accessible name\n- `file-input-control` - The native <input type=file> - visually hidden in the dropzone, THE form value in both variants\n- `file-input-prompt` - The zone's instruction line (prompt: overrides the default)\n- `file-input-hint` - Muted constraints copy under the prompt (hint: - formats, size)\n- `file-input-items` - The chips' container the controller fills - one Attachment per selected file, cloned from the template (chips are controller-built, not server parts); with rejections: :chips the refused files follow, each chip wearing data-rejected beside data-upload-state=error, its reason as the description\n- `file-input-item-template` - The <template> holding one Attachment chip the controller clones per file: media, title, description, progress, retry and remove\n- `file-input-errors` - The rejections <ul> (role=alert) the controller fills - one line per file the accept, size or count checks refused, or with rejections: :chips one line counting the refused files listed; hidden when empty\n- `file-input-overlay` - The fixed full-window drop surface (overlay: true) - decorative, shown while data-drag-global is on the root\n- `file-input-clear` - The clear affordance - hidden until populated (or, with rejections: :chips, until a refused file is listed); never re-opens the picker",
       "examples": [
         {
           "title": "Drag-and-drop upload surface",
@@ -14796,7 +14796,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/file_input/component.rb",
-          "line": 118
+          "line": 126
         },
         {
           "name": "camera",
@@ -14813,7 +14813,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/file_input/component.rb",
-          "line": 141
+          "line": 154
         },
         {
           "name": "described_by",
@@ -14830,7 +14830,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/file_input/component.rb",
-          "line": 146
+          "line": 159
         },
         {
           "name": "direct_upload",
@@ -14847,7 +14847,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/file_input/component.rb",
-          "line": 124
+          "line": 132
         },
         {
           "name": "direct_upload_url",
@@ -14864,7 +14864,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/file_input/component.rb",
-          "line": 127
+          "line": 135
         },
         {
           "name": "directory",
@@ -14881,7 +14881,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/file_input/component.rb",
-          "line": 139
+          "line": 147
         },
         {
           "name": "disabled",
@@ -14898,7 +14898,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/file_input/component.rb",
-          "line": 143
+          "line": 156
         },
         {
           "name": "hint",
@@ -14915,7 +14915,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/file_input/component.rb",
-          "line": 148
+          "line": 161
         },
         {
           "name": "id",
@@ -14932,7 +14932,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/file_input/component.rb",
-          "line": 115
+          "line": 123
         },
         {
           "name": "invalid",
@@ -14949,7 +14949,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/file_input/component.rb",
-          "line": 144
+          "line": 157
         },
         {
           "name": "max_files",
@@ -14966,7 +14966,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/file_input/component.rb",
-          "line": 122
+          "line": 130
         },
         {
           "name": "max_size",
@@ -14983,7 +14983,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/file_input/component.rb",
-          "line": 120
+          "line": 128
         },
         {
           "name": "min_size",
@@ -15000,7 +15000,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/file_input/component.rb",
-          "line": 121
+          "line": 129
         },
         {
           "name": "multiple",
@@ -15017,7 +15017,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/file_input/component.rb",
-          "line": 116
+          "line": 124
         },
         {
           "name": "name",
@@ -15034,7 +15034,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/file_input/component.rb",
-          "line": 112
+          "line": 120
         },
         {
           "name": "overlay",
@@ -15051,7 +15051,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/file_input/component.rb",
-          "line": 137
+          "line": 145
         },
         {
           "name": "paste",
@@ -15068,7 +15068,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/file_input/component.rb",
-          "line": 135
+          "line": 143
         },
         {
           "name": "preview",
@@ -15085,7 +15085,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/file_input/component.rb",
-          "line": 133
+          "line": 141
         },
         {
           "name": "prompt",
@@ -15102,7 +15102,24 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/file_input/component.rb",
-          "line": 147
+          "line": 160
+        },
+        {
+          "name": "rejections",
+          "scope": "instance",
+          "group": "Options",
+          "signature": "",
+          "docstring": "What becomes of a file the dropzone refuses: :lines names it in the alert list and lets it go; :chips keeps it in the list as a chip in an error state with its reason, counted in one alert line, until the person removes it. A refused file is never posted.\n\nConstructor option `rejections:`.",
+          "params": [],
+          "return": {
+            "types": [
+              "Symbol"
+            ],
+            "text": "one of: `lines, chips`; defaults to `:lines`"
+          },
+          "examples": [],
+          "file": "app/components/poetry/ui/file_input/component.rb",
+          "line": 149
         },
         {
           "name": "root_attributes",
@@ -15114,7 +15131,7 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/ui/file_input/component.rb",
-          "line": 243
+          "line": 268
         },
         {
           "name": "upload",
@@ -15131,7 +15148,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/file_input/component.rb",
-          "line": 129
+          "line": 137
         },
         {
           "name": "variant",
@@ -15148,7 +15165,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/file_input/component.rb",
-          "line": 109
+          "line": 117
         }
       ],
       "constants": [
@@ -15166,6 +15183,11 @@
           "name": "REJECTION_CODES",
           "value": "{\n  type: \"file-invalid-type\", large: \"file-too-large\", small: \"file-too-small\",\n  count: \"too-many-files\", invalid: \"file-invalid\"\n}.freeze",
           "docstring": "The rejection codes the file_drop behavior reports, by the\ntranslation key of their message."
+        },
+        {
+          "name": "REJECTION_MODES",
+          "value": "%i[lines chips].freeze",
+          "docstring": "The closed vocabulary for rejections: (what becomes of a refused file)."
         },
         {
           "name": "UPLOAD_MESSAGES",

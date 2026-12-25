@@ -9,7 +9,9 @@ module Poetry
       # FileInput's dropzone and the Composer's attachments share it. The
       # including component declares what it reads: the options
       # direct_upload, direct_upload_url and upload, and the constants
-      # REJECTION_CODES and UPLOAD_MESSAGES.
+      # REJECTION_CODES and UPLOAD_MESSAGES. A component that shows a
+      # refused file some other way than a line answers rejection_words
+      # itself.
       #
       # @api private
       module Uploads
@@ -19,8 +21,15 @@ module Poetry
         # file-drop controller reads; the {name}, {size}, {count} and
         # {reason} tokens are the controller's to fill.
         def rejection_messages
-          self.class::REJECTION_CODES.to_h { |key, code| [code, t("poetry.file_input.rejected.#{key}")] }.to_json
+          words = rejection_words
+
+          self.class::REJECTION_CODES.to_h { |key, code| [code, t("poetry.file_input.#{words}.#{key}")] }.to_json
         end
+
+        # Which of the locale's words for a refused file the intake is
+        # handed, by their key under poetry.file_input: the lines of the
+        # alert list, each naming its file.
+        def rejection_words = "rejected"
 
         # The upload messages, translated, as the JSON the file-input
         # controller reads.

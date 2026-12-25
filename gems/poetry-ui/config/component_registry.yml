@@ -3674,6 +3674,7 @@ components:
       - paste
       - preventDocumentDrop
       actions:
+      - addFiles
       - clear
       - open
       - removeFile
@@ -3692,6 +3693,7 @@ components:
       - multiple
       - name
       - preview
+      - rejections
       - upload
       - url
       actions:
@@ -7040,6 +7042,16 @@ components:
     - name: prompt
       type: string
       description: The dropzone's instruction line - overrides the translated default.
+    - name: rejections
+      type: symbol
+      variants:
+      - lines
+      - chips
+      default: lines
+      description: 'What becomes of a file the dropzone refuses: :lines names it in
+        the alert list and lets it go; :chips keeps it in the list as a chip in an
+        error state with its reason, counted in one alert line, until the person removes
+        it. A refused file is never posted.'
     - name: upload
       type: symbol
       variants:
@@ -7080,6 +7092,7 @@ components:
       - paste
       - preventDocumentDrop
       actions:
+      - addFiles
       - clear
       - open
       - removeFile
@@ -7098,6 +7111,7 @@ components:
       - multiple
       - name
       - preview
+      - rejections
       - upload
       - url
       actions:
@@ -7122,7 +7136,9 @@ components:
     - 'The dropzone''s chips, rejections and clear button are controller-rendered
       - compose prompt:/hint: copy instead of adding your own list markup.'
     - 'Limits are options, never prose alone: accept:, max_size: and max_files: reject
-      the file at intake; the hint: tells people the same limits in words.'
+      the file at intake, so it is never posted (rejections: :chips keeps it listed
+      as a chip in an error state until the person removes it); the hint: tells people
+      the same limits in words.'
     - In a Field, prefer form.file_input (the builder wires id/label/errors); the
       bare component suits standalone dropzones.
     content: false
@@ -7146,6 +7162,9 @@ components:
         condition: 'overlay: true and files are dragged anywhere over the window (controller-written)'
       - attr: data-populated
         condition: the native input holds at least one file (controller-written)
+      - attr: data-rejected
+        condition: 'rejections: :chips and at least one refused file is listed (controller-written;
+          a morph puts the server''s markup back until the next change)'
     - name: file-input-dropzone
       description: The <label> drop surface - dashed, platform click-to-browse; its
         text is the control's accessible name
@@ -7161,21 +7180,30 @@ components:
     - name: file-input-hint
       description: 'Muted constraints copy under the prompt (hint: - formats, size)'
     - name: file-input-items
-      description: The chips' container the controller fills - one Attachment per
+      description: 'The chips'' container the controller fills - one Attachment per
         selected file, cloned from the template (chips are controller-built, not server
-        parts)
+        parts); with rejections: :chips the refused files follow, each chip wearing
+        data-rejected beside data-upload-state=error, its reason as the description'
     - name: file-input-item-template
       description: 'The <template> holding one Attachment chip the controller clones
         per file: media, title, description, progress, retry and remove'
     - name: file-input-errors
-      description: The rejections <ul> (role=alert) the controller fills - one line
-        per file the accept, size or count checks refused; hidden when empty
+      description: 'The rejections <ul> (role=alert) the controller fills - one line
+        per file the accept, size or count checks refused, or with rejections: :chips
+        one line counting the refused files listed; hidden when empty'
+      states:
+      - attr: data-one
+        condition: 'rejections: :chips - the localized count line for one refused
+          file'
+      - attr: data-other
+        condition: 'rejections: :chips - the localized count line for several (a literal
+          count placeholder the controller interpolates)'
     - name: file-input-overlay
       description: 'The fixed full-window drop surface (overlay: true) - decorative,
         shown while data-drag-global is on the root'
     - name: file-input-clear
-      description: The clear affordance - hidden until populated; never re-opens the
-        picker
+      description: 'The clear affordance - hidden until populated (or, with rejections:
+        :chips, until a refused file is listed); never re-opens the picker'
     stimulus:
     - element: root
       controllers:
@@ -7200,6 +7228,8 @@ components:
         - name: url
         - name: preview
         - name: messages
+        - name: rejections
+          conditional: if rejection_chips?
         actions:
         - method: files
           'on': poetry:file-drop:files

@@ -1,0 +1,9 @@
+<%# rejections: :chips keeps a refused file in the list: a third image,
+    one over 5 MB or a file that is no image stays as a chip in an error
+    state, with its reason under its name, and one line counts them. It
+    stays until the person removes it, and it is never posted. Removing
+    an accepted image gives its place to the first one that waited for
+    the count. Drop three images here to see it. %>
+<%= poetry_file_input(variant: :dropzone, name: "photos[]", multiple: true, accept: "image/*", preview: true,
+                      max_size: 5.megabytes, max_files: 2, rejections: :chips,
+                      hint: "Up to two images, 5 MB each", class: "w-full max-w-md") %>

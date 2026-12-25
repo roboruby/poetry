@@ -10,7 +10,10 @@ import FileInputController from "@poetry/controllers/file_input_controller"
 // role=alert list; remove drops a chip through the file-drop controller;
 // clear empties everything and never re-opens the picker; image previews
 // ride object URLs released with the chip; immediate mode runs the queue
-// and draws its states, on-submit mode follows Rails' events. Click-to-
+// and draws its states, on-submit mode follows Rails' events. With
+// rejections "chips" a refused file stays listed as a chip in the error
+// state, counted in one alert line, until it is removed, and a removal
+// offers the files refused for the count alone again. Click-to-
 // browse is the <label>'s platform behavior - not JS, not here.
 
 const nextFrame = () => new Promise((resolve) => setTimeout(resolve, 0))
@@ -33,13 +36,38 @@ const drag = (type, files = [], types = ["Files"]) => {
 
 const chips = () => Array.from(el("items").querySelectorAll("[data-slot=attachment]"))
 
-const markup = ({ multiple = false, disabled = false, accept = "", upload = "none", preview = false } = {}) => `
+// The chip's words as the component hands them to the intake with
+// rejections "chips": no file name, the chip's title says it.
+const CHIP_WORDS = JSON.stringify({
+  "file-invalid-type": "Not an accepted file type",
+  "file-too-large": "Larger than {size}",
+  "too-many-files": "Not added: at most {count} files"
+})
+
+// What a component adds for rejections "chips": the controller's value,
+// the chip's words on the intake, and the count line's two templates on
+// the rejections list. Nothing of it renders unless asked for.
+const kept = (rejections, templates) => ({
+  root: [
+    rejections ? `data-poetry--core--file-input-rejections-value="${rejections}"` : "",
+    rejections === "chips" ? `data-poetry--core--file-drop-messages-value='${CHIP_WORDS}'` : ""
+  ].join(" "),
+  errors: rejections === "chips" && templates ? `data-one="1 file left out" data-other="%{count} files left out"` : ""
+})
+
+const limits = ({ maxFiles, maxSize }) => [
+  maxFiles ? `data-poetry--core--file-drop-max-files-value="${maxFiles}"` : "",
+  maxSize ? `data-poetry--core--file-drop-max-size-value="${maxSize}"` : ""
+].join(" ")
+
+const markup = ({ multiple = false, disabled = false, accept = "", upload = "none", preview = false,
+  rejections = null, templates = true, maxFiles = 0, maxSize = 0 } = {}) => `
   <form id="form">
   <div id="zone" data-slot="file-input" data-component="file-input"
        data-controller="poetry--core--file-drop poetry--core--file-input"
        data-poetry--core--file-drop-multiple-value="${multiple}"
-       data-poetry--core--file-drop-accept-value="${accept}"
-       data-poetry--core--file-input-multiple-value="${multiple}"
+       data-poetry--core--file-drop-accept-value="${accept}" ${limits({ maxFiles, maxSize })}
+       data-poetry--core--file-input-multiple-value="${multiple}" ${kept(rejections, templates).root}
        data-poetry--core--file-input-upload-value="${upload}"
        data-poetry--core--file-input-name-value="post[files][]"
        data-poetry--core--file-input-url-value="/rails/active_storage/direct_uploads"
@@ -54,7 +82,7 @@ const markup = ({ multiple = false, disabled = false, accept = "", upload = "non
     </label>
     <div id="items" data-poetry--core--file-input-target="items"
          data-action="turbo:before-morph-element->poetry--core--file-input#keep"></div>
-    <ul id="errors" role="alert" hidden data-poetry--core--file-input-target="errors"></ul>
+    <ul id="errors" role="alert" hidden data-poetry--core--file-input-target="errors" ${kept(rejections, templates).errors}></ul>
     <button id="clear" type="button" data-poetry--core--file-input-target="clear"
             data-action="click->poetry--core--file-input#clear">Clear</button>
     <template data-poetry--core--file-input-target="template">
@@ -438,6 +466,331 @@ describe("poetry--core--file-input", () => {
       expect(el("form").querySelectorAll("input[type=hidden]").length).toBe(0)
       expect(chips().length).toBe(0)
       expect(el("zone").hasAttribute("data-populated")).toBe(false)
+    })
+  })
+
+  describe("rejections", () => {
+    const drop = async (...files) => {
+      el("zone").dispatchEvent(drag("drop", files))
+      await nextFrame()
+    }
+    const titles = (list = chips()) => list.map((chip) => chip.querySelector("[data-slot=attachment-title]").textContent)
+    const refused = () => chips().filter((chip) => chip.hasAttribute("data-rejected"))
+    const reason = (chip) => chip.querySelector("[data-slot=attachment-description]").textContent
+    const held = () => Array.from(el("input").files).map((f) => f.name)
+    const remove = async (name) => {
+      chips().find((chip) => titles([chip])[0] === name).querySelector("[data-upload-action=remove]").click()
+      await nextFrame()
+    }
+    // What the host hears from the reflection, and what the intake reported.
+    const listen = () => {
+      const heard = { changes: [], sources: [] }
+
+      el("zone").addEventListener("poetry:file-input:change", (event) => heard.changes.push(event.detail))
+      el("zone").addEventListener("poetry:file-drop:files", (event) => heard.sources.push(event.detail.source))
+      return heard
+    }
+
+    it.each([[null], ["lines"]])("lines, the default (%s): a refused file is a line and no chip, nothing is marked, a removal offers nothing", async (rejections) => {
+      await mount({ multiple: true, maxFiles: 1, rejections })
+      const heard = listen()
+
+      await drop(file("a.txt"), file("b.txt"))
+
+      expect(titles()).toEqual(["a.txt"])
+      expect(Array.from(el("errors").children, (line) => line.textContent)).toEqual(["b.txt was not added: at most 1 files"])
+      expect(el("zone").hasAttribute("data-rejected")).toBe(false)
+      expect(heard.changes).toStrictEqual([{ names: ["a.txt"] }])
+
+      await remove("a.txt")
+
+      expect(held()).toEqual([])
+      expect(chips().length).toBe(0)
+      expect(el("errors").hidden).toBe(true)
+      expect(el("errors").children.length).toBe(0)
+      expect(el("clear").hidden).toBe(true)
+      expect(heard.sources).toEqual(["drop", "remove"])
+      expect(heard.changes).toStrictEqual([{ names: ["a.txt"] }, { names: [] }])
+    })
+
+    it("chips: a refused file stays listed after the accepted ones, in the error state with its reason, and is not in the input", async () => {
+      await mount({ multiple: true, accept: ".txt", rejections: "chips" })
+      const heard = listen()
+
+      await drop(file("b.png", 10, "image/png"), file("a.txt"))
+
+      expect(titles()).toEqual(["a.txt", "b.png"])
+      expect(held()).toEqual(["a.txt"])
+      expect(chips()[0].getAttribute("data-upload-state")).toBe("done")
+      expect(chips()[0].hasAttribute("data-rejected")).toBe(false)
+      expect(chips()[1].getAttribute("data-upload-state")).toBe("error")
+      expect(chips()[1].getAttribute("data-rejected")).toBe("")
+      expect(reason(chips()[1])).toBe("Not an accepted file type")
+      expect(chips()[1].querySelector("[data-upload-action=retry]").hidden).toBe(true)
+      expect(chips()[1].querySelector("[data-slot=attachment-progress]").hidden).toBe(true)
+      expect(el("zone").getAttribute("data-rejected")).toBe("")
+      expect(el("zone").hasAttribute("data-populated")).toBe(true)
+      expect(el("errors").hidden).toBe(false)
+      // One line, and no list item: the list is an alert, which is not a list.
+      expect(Array.from(el("errors").children, (line) => [line.getAttribute("data-slot"), line.getAttribute("role"), line.textContent]))
+        .toEqual([["file-input-error", "presentation", "1 file left out"]])
+      expect(heard.changes).toStrictEqual([{ names: ["a.txt"], rejected: ["b.png"] }])
+    })
+
+    it("chips: every reason of a file is on its chip, and several refused files are counted in the other template", async () => {
+      await mount({ multiple: true, accept: ".txt", maxSize: 1024, rejections: "chips" })
+
+      await drop(file("big.png", 2048, "image/png"), file("big.txt", 2048))
+
+      expect(titles(refused())).toEqual(["big.png", "big.txt"])
+      expect(reason(refused()[0])).toBe("Not an accepted file type, Larger than 1.0 KB")
+      expect(reason(refused()[1])).toBe("Larger than 1.0 KB")
+      expect(el("errors").children.length).toBe(1)
+      expect(el("errors").textContent).toBe("2 files left out")
+      expect(held()).toEqual([])
+      expect(el("zone").hasAttribute("data-populated")).toBe(false)
+      expect(el("clear").hidden).toBe(false)
+    })
+
+    it("chips: a refused chip's Remove is named after its file", async () => {
+      await mount({ multiple: true, accept: ".txt", rejections: "chips" })
+
+      await drop(file("b.png", 10, "image/png"))
+
+      const button = refused()[0].querySelector("[data-upload-action=remove]")
+      const name = button.getAttribute("aria-labelledby").split(" ").map((id) => document.getElementById(id).textContent).join(" ")
+
+      expect(name).toBe("remove b.png")
+    })
+
+    it("chips: without the component's templates the count line falls back to English", async () => {
+      await mount({ multiple: true, accept: ".txt", rejections: "chips", templates: false })
+
+      await drop(file("a.png", 10, "image/png"))
+
+      expect(el("errors").textContent).toBe("1 file was not added")
+
+      await drop(file("b.png", 10, "image/png"))
+
+      expect(el("errors").textContent).toBe("2 files were not added")
+    })
+
+    it("chips: a later clean drop leaves the refused chip and its line alone, and the new file lands ahead of the chip", async () => {
+      await mount({ multiple: true, accept: ".txt", rejections: "chips" })
+      await drop(file("b.png", 10, "image/png"), file("a.txt"))
+      const line = el("errors").firstElementChild
+      const chip = refused()[0]
+
+      await drop(file("c.txt"))
+
+      expect(titles()).toEqual(["a.txt", "c.txt", "b.png"])
+      expect(refused()).toEqual([chip])
+      // The same node: an alert written again would be said again.
+      expect(el("errors").firstElementChild).toBe(line)
+      expect(el("errors").hidden).toBe(false)
+      expect(el("zone").hasAttribute("data-rejected")).toBe(true)
+    })
+
+    it("chips: removing a refused chip drops it; the line and the mark go with the last one, the selection stands, the host hears each", async () => {
+      await mount({ multiple: true, accept: ".txt", rejections: "chips" })
+      await drop(file("a.txt"), file("b.png", 10, "image/png"), file("c.png", 10, "image/png"))
+      const heard = listen()
+
+      await remove("b.png")
+
+      expect(titles()).toEqual(["a.txt", "c.png"])
+      expect(el("errors").textContent).toBe("1 file left out")
+      expect(el("zone").hasAttribute("data-rejected")).toBe(true)
+
+      await remove("c.png")
+
+      expect(titles()).toEqual(["a.txt"])
+      expect(held()).toEqual(["a.txt"])
+      expect(el("errors").hidden).toBe(true)
+      expect(el("errors").children.length).toBe(0)
+      expect(el("zone").hasAttribute("data-rejected")).toBe(false)
+      expect(el("clear").hidden).toBe(false)
+      expect(heard.changes).toStrictEqual([{ names: ["a.txt"], rejected: ["c.png"] }, { names: ["a.txt"], rejected: [] }])
+      // A refused file was never the intake's: its removal is not an intake event.
+      expect(heard.sources).toEqual([])
+    })
+
+    it("chips: clear shows while only a refused file is listed, and hides when that chip is removed", async () => {
+      await mount({ multiple: true, accept: ".txt", rejections: "chips" })
+
+      await drop(file("b.png", 10, "image/png"))
+
+      expect(el("clear").hidden).toBe(false)
+
+      await remove("b.png")
+
+      expect(chips().length).toBe(0)
+      expect(el("clear").hidden).toBe(true)
+    })
+
+    it("chips: removing an accepted file offers the files refused for the count again, in arrival order, and the next one takes the place", async () => {
+      await mount({ multiple: true, maxFiles: 2, rejections: "chips" })
+      await drop(file("1.txt"), file("2.txt"), file("3.txt"))
+      await drop(file("4.txt"))
+
+      expect(titles()).toEqual(["1.txt", "2.txt", "3.txt", "4.txt"])
+      expect(titles(refused())).toEqual(["3.txt", "4.txt"])
+      expect(reason(refused()[0])).toBe("Not added: at most 2 files")
+      expect(el("errors").textContent).toBe("2 files left out")
+      const heard = listen()
+
+      await remove("1.txt")
+
+      expect(held()).toEqual(["2.txt", "3.txt"])
+      expect(titles()).toEqual(["2.txt", "3.txt", "4.txt"])
+      expect(titles(refused())).toEqual(["4.txt"])
+      expect(chips()[1].getAttribute("data-upload-state")).toBe("done")
+      expect(reason(chips()[1])).toBe("10 B")
+      expect(el("errors").textContent).toBe("1 file left out")
+      expect(heard.sources).toEqual(["remove", "add"])
+      expect(heard.changes).toStrictEqual([
+        { names: ["2.txt"], rejected: ["3.txt", "4.txt"] },
+        { names: ["2.txt", "3.txt"], rejected: ["4.txt"] }
+      ])
+
+      await remove("2.txt")
+
+      expect(held()).toEqual(["3.txt", "4.txt"])
+      expect(refused()).toEqual([])
+      expect(el("errors").hidden).toBe(true)
+      expect(el("zone").hasAttribute("data-rejected")).toBe(false)
+    })
+
+    it("chips: a file refused for its type is not offered again, and waits as it is", async () => {
+      await mount({ multiple: true, maxFiles: 1, accept: ".txt", rejections: "chips" })
+      await drop(file("a.txt"), file("b.png", 10, "image/png"))
+      const heard = listen()
+
+      await remove("a.txt")
+
+      expect(held()).toEqual([])
+      expect(titles(refused())).toEqual(["b.png"])
+      expect(heard.sources).toEqual(["remove"])
+      expect(heard.changes).toStrictEqual([{ names: [], rejected: ["b.png"] }])
+    })
+
+    it("chips: clear empties both kinds and offers nothing", async () => {
+      await mount({ multiple: true, maxFiles: 1, rejections: "chips" })
+      await drop(file("a.txt"), file("b.txt"))
+      const heard = listen()
+
+      el("input").files = []
+      el("clear").dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }))
+      await nextFrame()
+
+      expect(chips().length).toBe(0)
+      expect(held()).toEqual([])
+      expect(el("errors").hidden).toBe(true)
+      expect(el("errors").children.length).toBe(0)
+      expect(el("zone").hasAttribute("data-rejected")).toBe(false)
+      expect(el("clear").hidden).toBe(true)
+      expect(heard.sources).toEqual(["clear"])
+      expect(heard.changes).toStrictEqual([{ names: [], rejected: [] }])
+    })
+
+    it("chips: the same refused file dropped twice is one chip", async () => {
+      await mount({ multiple: true, accept: ".txt", rejections: "chips" })
+      await drop(file("b.png", 10, "image/png"))
+      const chip = refused()[0]
+
+      await drop(file("c.png", 10, "image/png"), file("b.png", 10, "image/png"))
+
+      expect(titles()).toEqual(["b.png", "c.png"])
+      expect(refused()[0]).toBe(chip)
+      expect(el("errors").textContent).toBe("2 files left out")
+    })
+
+    it("chips: a removal that is not the person's offers nothing, and the file dropped again once there is room trades its refused chip for a plain one", async () => {
+      await mount({ multiple: true, maxFiles: 1, rejections: "chips" })
+      await drop(file("a.txt"), file("b.txt"))
+      const heard = listen()
+
+      // A host's discard: the delivered file leaves, the refused one waits.
+      el("zone").dispatchEvent(new CustomEvent("poetry:composer:sent", { bubbles: true }))
+      await nextFrame()
+
+      expect(held()).toEqual([])
+      expect(titles(refused())).toEqual(["b.txt"])
+      expect(heard.sources).toEqual(["remove"])
+
+      await drop(file("b.txt"))
+
+      expect(held()).toEqual(["b.txt"])
+      expect(titles()).toEqual(["b.txt"])
+      expect(refused()).toEqual([])
+      expect(chips()[0].getAttribute("data-upload-state")).toBe("done")
+      expect(el("errors").hidden).toBe(true)
+      expect(el("zone").hasAttribute("data-rejected")).toBe(false)
+    })
+
+    it("chips: in a zone that takes one file the second waits as a chip through a replacing drop, and takes the place on a removal", async () => {
+      await mount({ rejections: "chips" })
+      await drop(file("first.png"), file("second.png"))
+
+      expect(held()).toEqual(["first.png"])
+      expect(titles(refused())).toEqual(["second.png"])
+      expect(reason(refused()[0])).toBe("Not added: at most 1 files")
+
+      await drop(file("third.png"))
+
+      expect(held()).toEqual(["third.png"])
+      expect(titles()).toEqual(["third.png", "second.png"])
+
+      await remove("third.png")
+
+      expect(held()).toEqual(["second.png"])
+      expect(titles()).toEqual(["second.png"])
+      expect(refused()).toEqual([])
+    })
+
+    it("chips: a refused image shows its thumbnail too, released when its chip goes", async () => {
+      const created = vi.fn(() => "blob:refused")
+      const revoked = vi.fn()
+      URL.createObjectURL = created
+      URL.revokeObjectURL = revoked
+      try {
+        await mount({ multiple: true, maxSize: 5, preview: true, rejections: "chips" })
+        await drop(file("big.png", 10, "image/png"))
+
+        const media = refused()[0].querySelector("[data-slot=attachment-media]")
+
+        expect(media.getAttribute("data-variant")).toBe("image")
+        expect(media.querySelector("img").getAttribute("src")).toBe("blob:refused")
+
+        await remove("big.png")
+
+        expect(revoked).toHaveBeenCalledWith("blob:refused")
+      } finally {
+        delete URL.createObjectURL
+        delete URL.revokeObjectURL
+      }
+    })
+
+    it("chips: with immediate uploads a refused file is never uploaded, and uploads once it takes a place", async () => {
+      await mount({ multiple: true, maxFiles: 1, upload: "immediate", rejections: "chips" })
+      await drop(file("a.txt"), file("b.txt"))
+      await nextFrame()
+
+      expect(FakeDirectUpload.instances.map((upload) => upload.file.name)).toEqual(["a.txt"])
+      expect(chips().map((chip) => chip.getAttribute("data-upload-state"))).toEqual(["uploading", "error"])
+
+      FakeDirectUpload.instances[0].succeed()
+
+      expect(Array.from(el("form").querySelectorAll("input[type=hidden]"), (hidden) => hidden.value)).toEqual(["sid-a.txt"])
+
+      await remove("a.txt")
+      await nextFrame()
+
+      expect(el("form").querySelectorAll("input[type=hidden]").length).toBe(0)
+      expect(FakeDirectUpload.instances.map((upload) => upload.file.name)).toEqual(["a.txt", "b.txt"])
+      expect(titles()).toEqual(["b.txt"])
+      expect(chips()[0].getAttribute("data-upload-state")).toBe("uploading")
+      expect(refused()).toEqual([])
     })
   })
 
