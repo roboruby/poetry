@@ -91,24 +91,60 @@ class SearchIndexTest < ActiveSupport::TestCase
     end
   end
 
+  test "the Reference address's version is the same for the same index and Poetry, and another when either changes" do
+    Dir.mktmpdir do |dir|
+      copy = Pathname(dir).join("search-index.json")
+      copy.write(JSON.generate([ { "title" => "A", "path" => "/a" } ]))
+      version = version_under(copy)
+
+      assert_match(/\A\h{16}\z/, version)
+      assert_equal version, version_under(copy)
+      refute_equal version, with_poetry_version("#{Poetry::Ui::VERSION}.1") { version_under(copy) }
+
+      copy.write(JSON.generate([ { "title" => "B", "path" => "/b" } ]))
+
+      refute_equal version, version_under(copy)
+    end
+  end
+
   private
 
-  # The committed file, swapped for one of the test's own, read afresh.
+  # The committed file, swapped for one of the test's own, read afresh. The
+  # version goes with the rest: a page rendered under the swapped file asks
+  # for it, and would leave that file's version to every later test.
   def with_path(file)
     index = Poetry::Docs::SearchIndex
-    kept = [ index::PATH, index.instance_variable_get(:@digest), index.instance_variable_get(:@entries) ]
-    swap(file, nil, nil)
+    kept = [ index::PATH, index.instance_variable_get(:@digest), index.instance_variable_get(:@entries),
+             index.instance_variable_get(:@reference_version) ]
+    swap(file, nil, nil, nil)
     yield
   ensure
     swap(*kept)
   end
 
-  def swap(file, digest, entries)
+  def swap(file, digest, entries, reference_version)
     index = Poetry::Docs::SearchIndex
     index.send(:remove_const, :PATH)
     index.const_set(:PATH, file)
     index.instance_variable_set(:@digest, digest)
     index.instance_variable_set(:@entries, entries)
+    index.instance_variable_set(:@reference_version, reference_version)
+  end
+
+  # The version a caller gets while the index is the file given.
+  def version_under(file)
+    with_path(file) { Poetry::Docs::SearchIndex.reference_version }
+  end
+
+  # Poetry's version, swapped for another while the block runs.
+  def with_poetry_version(version)
+    kept = Poetry::Ui::VERSION
+    Poetry::Ui.send(:remove_const, :VERSION)
+    Poetry::Ui.const_set(:VERSION, version)
+    yield
+  ensure
+    Poetry::Ui.send(:remove_const, :VERSION)
+    Poetry::Ui.const_set(:VERSION, kept)
   end
 
   # minitest 6 no longer bundles minitest/mock; swapping the singleton

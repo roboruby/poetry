@@ -1,9 +1,14 @@
 require "test_helper"
 
 # The API pages' data (Poetry::Docs::ApiReference): each gem's exported
-# objects, in the order its page lists them, and one object by its path.
+# objects, in the order its page lists them, one object by its path, and
+# the digest of an export that its page is cached under.
 class ApiReferenceTest < ActiveSupport::TestCase
   Api = Poetry::Docs::ApiReference
+
+  # The time a test writes its export at, in whole seconds, so new bytes
+  # leave the file's time exactly where it was.
+  WRITTEN = Time.at(1_700_000_000)
 
   test "a gem's page lists its pinned objects first, in pin order, then the rest by path" do
     pins = Api::GEMS.dig("poetry-core", "pins") & Api.objects("poetry-core").map { |object| object["path"] }
@@ -62,7 +67,53 @@ class ApiReferenceTest < ActiveSupport::TestCase
     Api.reset!
   end
 
+  test "an export's digest is kept while its file's time stands, and read again when the time moves" do
+    with_export("first") do |file|
+      first = Api.digest("sample")
+
+      assert_equal Digest::SHA256.hexdigest("first")[0, 16], first
+      assert_equal first, Api.digest("sample")
+
+      write(file, "second")
+
+      assert_equal first, Api.digest("sample"), "the file's time stands, so it is not read again"
+
+      write(file, "second", at: WRITTEN + 1)
+
+      assert_equal Digest::SHA256.hexdigest("second")[0, 16], Api.digest("sample")
+    end
+  end
+
+  test "a reset forgets the digests, so a file is read again though its time stands" do
+    with_export("first") do |file|
+      first = Api.digest("sample")
+      write(file, "second")
+
+      assert_equal first, Api.digest("sample")
+      Api.reset!
+
+      assert_equal Digest::SHA256.hexdigest("second")[0, 16], Api.digest("sample")
+    end
+  end
+
   private
+
+  # An export of the test's own, sample.json, under a root of the test's own.
+  def with_export(bytes)
+    Dir.mktmpdir do |root|
+      file = Pathname(root).join("data/api/sample.json")
+      file.dirname.mkpath
+      write(file, bytes)
+      with_stub(Poetry::Docs, :root, -> { Pathname(root) }) { yield file }
+    end
+  ensure
+    Api.reset!
+  end
+
+  def write(file, bytes, at: WRITTEN)
+    file.write(bytes)
+    File.utime(at, at, file)
+  end
 
   # minitest 6 no longer bundles minitest/mock; swapping the singleton
   # method directly keeps the stub dependency-free.
