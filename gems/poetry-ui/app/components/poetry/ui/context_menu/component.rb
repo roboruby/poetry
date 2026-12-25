@@ -211,6 +211,10 @@ module Poetry
              "The circle glyph inside radio items (aria-hidden; the item carries the checked state)"
         part "context-menu-separator", "role=separator rule between groups"
         part "context-menu-shortcut", "The trailing keybinding HINT - aria-hidden, never binds the key"
+        part "context-menu-item-text", "A described row's label (a row given description:) - the row is " \
+                                       "named by it through aria-labelledby"
+        part "context-menu-item-description", "The line under a described row's label - the row is " \
+                                              "described by it through aria-describedby"
         part "context-menu-sub", "A submenu scope - hosts its own popper around the sub trigger/" \
                                  "content pair"
         part "context-menu-sub-trigger", "The role=menuitem row opening its submenu",

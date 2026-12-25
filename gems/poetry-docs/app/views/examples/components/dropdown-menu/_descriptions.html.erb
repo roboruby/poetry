@@ -1,0 +1,9 @@
+<%# description: puts a line under a row's label, on an item, a checkbox item or a radio item. The row is named by its label and described by the line. %>
+<%= poetry_dropdown_menu(align: :start, content_class: "w-64") do |menu| %>
+  <% menu.with_trigger(variant: :outline) { "Edit" } %>
+  <% menu.with_item(description: "Copy the selected text", shortcut: "⌘C") do %><%= poetry_icon(name: :copy) %>Copy<% end %>
+  <% menu.with_item(description: "Cut the selected text", shortcut: "⌘X") do %><%= poetry_icon(name: :scissors) %>Cut<% end %>
+  <% menu.with_item(description: "Insert the copied text", shortcut: "⌘V") do %><%= poetry_icon(name: :"clipboard-paste") %>Paste<% end %>
+  <% menu.with_separator %>
+  <% menu.with_checkbox_item(checked: true, close_on_select: false, description: "Shown beside every page") { "Sidebar" } %>
+<% end %>

@@ -71,6 +71,68 @@ module Poetry
           content_tag(:span, text, "data-slot" => "#{family_slot_prefix}-shortcut", "aria-hidden" => "true",
                                    "class" => family_style.css(:shortcut))
         end
+
+        # What description: gives a row: its words and the ids of the two
+        # parts that carry the row's label and those words. A row given
+        # none, or a blank one, has no such thing and renders as it always
+        # did. The ids hang from the level's own id and count the level's
+        # described rows, so a keyed menu renders the same ids every time.
+        def row_description(words)
+          return if words.blank?
+
+          @described_rows = @described_rows.to_i + 1
+          stem = "#{level_id}-item-#{@described_rows}"
+          { words: words, text_id: "#{stem}-text", description_id: "#{stem}-description" }
+        end
+
+        # The id a described row's ids hang from: the level's own.
+        def level_id
+          instance_id
+        end
+
+        # The classes a row wears over its kind's own: the described row's
+        # layout, then the caller's.
+        def row_class(described, *extra)
+          layout = family_style.css(:item_described) if described
+          [layout, *extra]
+        end
+
+        # A row's content: the block, then the shortcut. A described row
+        # puts the block in a text part of its own, with the description
+        # after it.
+        def row_content(label, shortcut, described)
+          parts = described ? described_parts(label, described) : [label]
+          safe_join([*parts, shortcut_span(shortcut)])
+        end
+
+        # A described row's two parts. Spans, since a row is also a link or
+        # a submit button.
+        def described_parts(label, described)
+          slot = "#{family_slot_prefix}-item"
+          text = content_tag(:span, label, "data-slot" => "#{slot}-text", "id" => described[:text_id],
+                                           "class" => family_style.css(:item_text))
+          description = content_tag(:span, described[:words], "data-slot" => "#{slot}-description",
+                                                              "id" => described[:description_id],
+                                                              "class" => family_style.css(:item_description))
+          [text, description]
+        end
+
+        # A row's attributes: the caller's merged over the menu's own. A
+        # described row is then named by its text part and described by its
+        # description part: read as one name, the description would be heard
+        # twice. A name the caller gave the row stands, and the ids a caller
+        # gave aria-describedby follow the description's.
+        def row_attributes(attrs, options, described)
+          merged = Poetry::Core::HTML::Attributes.merged(attrs, options)
+          return merged unless described
+
+          named = merged.key?("aria-label") || merged.key?("aria-labelledby")
+          merged["aria-labelledby"] = described[:text_id] unless named
+          others = merged["aria-describedby"]
+          own = described[:description_id]
+          merged["aria-describedby"] = others ? "#{own} #{others}" : own
+          merged
+        end
       end
 
       # The item UNION every menu level accepts: item | checkbox_item |
@@ -82,7 +144,7 @@ module Poetry
         extend ActiveSupport::Concern
         include Helpers
 
-        included do
+        included do # rubocop:disable Metrics/BlockLength -- one declaration: the slot's doc and its seven kinds
           renders_many :items,
                        doc: "The menu composition API: one ordered items collection accepting seven kinds, " \
                             "interleaved in call order - with_item an action row (href: renders it as a real link; " \
@@ -90,7 +152,9 @@ module Poetry
                             "with_radio_group a single-select scope; add rows inside it via with_radio_item(value:) " \
                             "with_label a non-interactive heading for a run of items with_separator a horizontal " \
                             "rule between runs with_group semantic grouping around the same union, one level down " \
-                            "with_sub a nested submenu: its own with_trigger plus the same union, recursively",
+                            "with_sub a nested submenu: its own with_trigger plus the same union, recursively. " \
+                            "description: on with_item, with_checkbox_item or with_radio_item puts a line under " \
+                            "the row's label: the row is named by the label and described by that line",
                        types: {
                          item: { renders: ->(**options, &block) { item_part(**options, &block) }, as: :item },
                          checkbox_item: {
@@ -133,16 +197,17 @@ module Poetry
           submit = options.delete(:submit)
           method = options.delete(:method)
           disabled = options[:disabled]
+          described = row_description(options.delete(:description))
           # A submit item is a <button>, which sizes to its label; the
           # item_submit element makes it fill the row like the others.
-          item_class = [(family_style.css(:item_submit) if submit && !disabled), options.delete(:class)].compact
+          submit_class = family_style.css(:item_submit) if submit && !disabled
           attrs = {
             "data-slot" => "#{family_slot_prefix}-item", "role" => "menuitem", "tabindex" => "-1",
             "data-poetry-collection-item" => "", "data-variant" => variant,
-            "class" => family_style.css(:item, class: item_class)
+            "class" => family_style.css(:item, class: row_class(described, submit_class, options.delete(:class)))
           }.merge(item_action_attributes)
           apply_item_flags(attrs, **options.extract!(:inset, :disabled, :text_value, :close_on_select))
-          content = safe_join([capture(&), shortcut_span(shortcut)].compact)
+          content = row_content(capture(&), shortcut, described)
 
           if submit && !disabled
             # form: is RESERVED on submit items - the display:contents form
@@ -155,7 +220,7 @@ module Poetry
             # block form renders a <button> (the string form renders an <input>).
             return helpers.button_to(submit,
                                      { method: method || :post, form: { class: "contents" } }
-                                       .merge(Poetry::Core::HTML::Attributes.merged(attrs, options))) { content }
+                                       .merge(row_attributes(attrs, options, described))) { content }
           end
 
           link = href && !disabled
@@ -166,25 +231,26 @@ module Poetry
               attrs["rel"] = "noopener noreferrer"
             end
           end
-          content_tag(link ? :a : :div, Poetry::Core::HTML::Attributes.merged(attrs, options)) { content }
+          content_tag(link ? :a : :div, row_attributes(attrs, options, described)) { content }
         end
 
         # Builds one role=menuitemcheckbox toggle row.
         def checkbox_item_part(**options, &)
           checked = options.delete(:checked) || false
           shortcut = options.delete(:shortcut)
+          described = row_description(options.delete(:description))
           attrs = {
             "data-slot" => "#{family_slot_prefix}-checkbox-item", "role" => "menuitemcheckbox", "tabindex" => "-1",
             "data-poetry-collection-item" => "",
             # aria-checked and the data-checked/data-unchecked pair written
             # TOGETHER, never separately.
             "aria-checked" => checked.to_s, (checked ? "data-checked" : "data-unchecked") => "",
-            "class" => family_style.css(:checkbox_item, class: options.delete(:class))
+            "class" => family_style.css(:checkbox_item, class: row_class(described, options.delete(:class)))
           }.merge(item_action_attributes)
           apply_item_flags(attrs, **options.extract!(:disabled, :text_value, :close_on_select))
-          content_tag(:div, Poetry::Core::HTML::Attributes.merged(attrs, options)) do
+          content_tag(:div, row_attributes(attrs, options, described)) do
             safe_join([item_indicator(:check, family_style.css(:indicator_check), :checkbox),
-                       capture(&), shortcut_span(shortcut)].compact)
+                       row_content(capture(&), shortcut, described)])
           end
         end
 
@@ -255,6 +321,11 @@ module Poetry
           "#{group_id}-label"
         end
 
+        # A described row's ids hang from the group's own id.
+        def level_id
+          group_id
+        end
+
         # The menu's text direction.
         def menu_dir
           @dir
@@ -273,9 +344,10 @@ module Poetry
         attr_reader :group_value
 
         renders_many :radio_items,
-                     doc: "One role=menuitemradio row; value: must be unique within the group.",
-                     renders: lambda { |value:, disabled: false, text_value: nil,
-                                            close_on_select: nil, shortcut: nil, **options, &block|
+                     doc: "One role=menuitemradio row; value: must be unique within the group. description: puts " \
+                          "a line under the row's label, as on with_item.",
+                     renders: lambda { |value:, disabled: false, text_value: nil, close_on_select: nil,
+                                            shortcut: nil, description: nil, **options, &block|
                        key = value.to_s
                        unless @seen_values.add?(key)
                          raise ArgumentError, "duplicate #{family_name} radio value #{key.inspect} - values must be " \
@@ -283,16 +355,18 @@ module Poetry
                        end
 
                        checked = !group_value.nil? && key == group_value
+                       described = row_description(description)
+                       row_classes = row_class(described, options.delete(:class))
                        attrs = {
                          "data-slot" => "#{family_slot_prefix}-radio-item", "role" => "menuitemradio",
                          "tabindex" => "-1", "data-poetry-collection-item" => "", "data-value" => key,
                          "aria-checked" => checked.to_s, (checked ? "data-checked" : "data-unchecked") => "",
-                         "class" => family_style.css(:radio_item, class: options.delete(:class))
+                         "class" => family_style.css(:radio_item, class: row_classes)
                        }.merge(item_action_attributes)
                        apply_item_flags(attrs, disabled:, text_value:, close_on_select:)
-                       content_tag(:div, Poetry::Core::HTML::Attributes.merged(attrs, options)) do
+                       content_tag(:div, row_attributes(attrs, options, described)) do
                          safe_join([item_indicator(:circle, family_style.css(:indicator_circle), :radio),
-                                    capture(&block), shortcut_span(shortcut)].compact)
+                                    row_content(capture(&block), shortcut, described)])
                        end
                      }
 
@@ -312,6 +386,13 @@ module Poetry
         def call
           attrs = { "data-slot" => "#{family_slot_prefix}-radio-group", "role" => "group", "data-value" => group_value }
           content_tag(:div, Poetry::Core::HTML::Attributes.merged(attrs, html_attributes)) { safe_join(radio_items) }
+        end
+
+        private
+
+        # A described row's ids hang from an id of the radio group's own.
+        def level_id
+          @level_id ||= poetry_instance_id("poetry-#{family_slot_prefix}-radio-group")
         end
 
         private :group_value

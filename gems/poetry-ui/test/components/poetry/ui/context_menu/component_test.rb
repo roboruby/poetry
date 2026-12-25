@@ -376,6 +376,67 @@ module Poetry
           assert_match(/\Apoetry-context-menu-\h+-trigger\z/, surface["id"])
           refute fragment.at_css('[data-slot="context-menu"]').key?("dir")
         end
+
+        def test_a_described_row_wears_this_familys_parts_and_hangs_its_ids_from_the_menus_own
+          fragment = doc(render_menu do |menu|
+            menu.with_trigger { "Surface" }
+            menu.with_item(description: "Keeps the original", shortcut: "⌘D") { "Duplicate" }
+            menu.with_checkbox_item(description: "Stays at the top") { "Pinned" }
+          end)
+          menu_id = fragment.at_css('[data-slot="context-menu-content"]')["id"].delete_suffix("-content")
+          item = fragment.at_css('[data-slot="context-menu-item"]')
+          box = fragment.at_css('[data-slot="context-menu-checkbox-item"]')
+          text = item.at_css('[data-slot="context-menu-item-text"]')
+          description = item.at_css('[data-slot="context-menu-item-description"]')
+
+          assert_equal ["Duplicate", "#{menu_id}-item-1-text", Style.css(:item_text)],
+                       [text.text, text["id"], text["class"]]
+          assert_equal ["Keeps the original", "#{menu_id}-item-1-description", Style.css(:item_description)],
+                       [description.text, description["id"], description["class"]]
+          assert_equal Style.css(:item, class: Style.css(:item_described)), item["class"]
+          assert_equal Style.css(:checkbox_item, class: Style.css(:item_described)), box["class"]
+          assert_equal [text["id"], description["id"]], item.to_h.values_at("aria-labelledby", "aria-describedby")
+          assert_equal ["#{menu_id}-item-2-text", "#{menu_id}-item-2-description"],
+                       box.to_h.values_at("aria-labelledby", "aria-describedby")
+        end
+
+        def test_the_descriptions_preview_shows_a_line_under_the_label_of_each_kind_of_row
+          fragment = render_preview(:descriptions, from: Preview)
+          surface = fragment.at_css('[data-slot="context-menu-trigger"]')
+          content = fragment.at_css('[data-slot="context-menu-content"]')
+
+          assert_equal ["div", "quarterly-report.pdf", Preview::SURFACE_CLASSES],
+                       [surface.name, surface.text, surface["class"]]
+          assert_equal [true, false], [content.key?("data-open"), content.key?("hidden")]
+          assert_equal %w[item item separator checkbox-item radio-group], laid_out(content)
+          assert_equal [["Open", "In a new tab", "⌘O", false, nil, nil],
+                        ["Duplicate", "Keeps the original", nil, true, nil, nil],
+                        ["Pinned", "Stays at the top of the list", nil, false, "true", nil],
+                        ["Team", "Everyone in the workspace", nil, false, "true", "team"],
+                        ["Private", nil, nil, false, "false", "private"]], shown(content)
+          assert_equal "team", content.at_css('[data-slot="context-menu-radio-group"]')["data-value"]
+        end
+
+        private
+
+        # Each row of a menu as a person meets it: its label's own words,
+        # the line under them, its shortcut, whether an icon leads the
+        # label, and what the row says of being checked and of its value.
+        def shown(content)
+          content.css("[role^=menuitem]").map do |row|
+            text = row.at_css('[data-slot="context-menu-item-text"]')
+            description = row.at_css('[data-slot="context-menu-item-description"]')
+            shortcut = row.at_css('[data-slot="context-menu-shortcut"]')
+            lead = text.element_children.first if text
+            [(text || row).xpath("text()").text.strip, description&.text, shortcut&.text,
+             lead&.name == "svg", row["aria-checked"], row["data-value"]]
+          end
+        end
+
+        # The slots of a panel's own children, in order, less the family's prefix.
+        def laid_out(content)
+          content.element_children.map { |child| child["data-slot"].delete_prefix("context-menu-") }
+        end
       end
     end
   end

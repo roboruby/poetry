@@ -4002,6 +4002,12 @@
     "path": "/components/dropdown-menu#complex"
   },
   {
+    "title": "Descriptions",
+    "page": "Dropdown Menu",
+    "section": "components",
+    "path": "/components/dropdown-menu#descriptions"
+  },
+  {
     "title": "Inset and disabled",
     "page": "Dropdown Menu",
     "section": "components",

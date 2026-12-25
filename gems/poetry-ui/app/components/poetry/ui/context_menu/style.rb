@@ -52,6 +52,33 @@ module Poetry
         # fill the row; it takes the full width and starts its text like them.
         element :item_submit, "w-full text-start"
 
+        # POETRY ADDITION (family convention): a row given description: is a
+        # grid, its label on one line and the description on the next. The
+        # first column is a leading icon's and the second the text's, so
+        # the description starts where the label's text does; the shortcut
+        # takes a column of its own at the end, centred on both lines.
+        element :item_described, "grid grid-cols-[auto_minmax(0,1fr)] gap-y-0.5 " \
+                                 "[&>[data-slot$=-shortcut]]:col-start-3 [&>[data-slot$=-shortcut]]:row-start-1 " \
+                                 "[&>[data-slot$=-shortcut]]:row-end-3"
+
+        # POETRY ADDITION (family convention): the described row's label. It
+        # lays its content out on the row's own two columns, so an icon and
+        # the words after it sit as they do in a row with no description.
+        # Every theme colours a destructive row's icon where it is the
+        # row's own child; here it is the label's, so the label says it.
+        element :item_text, "col-start-1 col-end-3 row-start-1 grid grid-cols-subgrid items-center " \
+                            "[[data-variant=destructive]>&>svg]:text-destructive"
+
+        # POETRY ADDITION (family convention): the described row's second
+        # line, under the label's words: from the row's start, or from the
+        # text column when the label begins with an icon. While its row
+        # has focus it takes the row's colour: the muted one is too faint
+        # on the fill a row in focus wears. A destructive row keeps it
+        # muted, which reads better on that row's fill than its red.
+        element :item_description, "cn-field-description col-start-1 col-end-3 row-start-2 text-start " \
+                                   "[[data-slot$=-item-text]:has(>svg:first-child)+&]:col-start-2 " \
+                                   "[:focus:not([data-variant=destructive])>&]:text-inherit"
+
         # The source's inline lucide icon classes, named per part. DELTA:
         # the context sub chevron is a bare ml-auto (the item's [&_svg]
         # rules provide size-4).

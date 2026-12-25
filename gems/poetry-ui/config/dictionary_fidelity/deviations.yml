@@ -590,11 +590,50 @@ context-menu:
     list:
     - context-menu-portal
   poetry_slots:
-    reason: The two indicator glyph wrappers (server-rendered, hidden while unchecked).
+    reason: 'The two indicator glyph wrappers (server-rendered, hidden while unchecked),
+      and the label and the line under it of a row given description:.'
     list:
     - context-menu-checkbox-item-indicator
+    - context-menu-item-description
+    - context-menu-item-text
     - context-menu-radio-item-indicator
   slots:
+    context-menu-checkbox-item:
+      reason: 'Poetry addition: a row given description: is a grid, its label over
+        the line that describes it, a leading icon and the shortcut in columns of
+        their own. Only a described row wears these; the source''s rows take no
+        description.'
+      added:
+      - "[&>[data-slot$=-shortcut]]:col-start-3"
+      - "[&>[data-slot$=-shortcut]]:row-end-3"
+      - "[&>[data-slot$=-shortcut]]:row-start-1"
+      - gap-y-0.5
+      - grid
+      - grid-cols-[auto_minmax(0,1fr)]
+    context-menu-item:
+      reason: 'Poetry addition: a row given description: is a grid, its label over
+        the line that describes it, a leading icon and the shortcut in columns of
+        their own. Only a described row wears these; the source''s rows take no
+        description.'
+      added:
+      - "[&>[data-slot$=-shortcut]]:col-start-3"
+      - "[&>[data-slot$=-shortcut]]:row-end-3"
+      - "[&>[data-slot$=-shortcut]]:row-start-1"
+      - gap-y-0.5
+      - grid
+      - grid-cols-[auto_minmax(0,1fr)]
+    context-menu-radio-item:
+      reason: 'Poetry addition: a row given description: is a grid, its label over
+        the line that describes it, a leading icon and the shortcut in columns of
+        their own. Only a described row wears these; the source''s rows take no
+        description.'
+      added:
+      - "[&>[data-slot$=-shortcut]]:col-start-3"
+      - "[&>[data-slot$=-shortcut]]:row-end-3"
+      - "[&>[data-slot$=-shortcut]]:row-start-1"
+      - gap-y-0.5
+      - grid
+      - grid-cols-[auto_minmax(0,1fr)]
     context-menu-sub-content:
       reason: 'Classic mechanics poetry keeps inline: the styled source''s rules do
         not carry them (its element relies on a composed child or a primitive default),
@@ -779,7 +818,24 @@ dropdown-menu:
       to body at open time.'
     list:
     - dropdown-menu-portal
+  poetry_slots:
+    reason: 'Poetry''s parts of a row given description: the label and the line under it.'
+    list:
+    - dropdown-menu-item-description
+    - dropdown-menu-item-text
   slots:
+    dropdown-menu-checkbox-item:
+      reason: 'Poetry addition: a row given description: is a grid, its label over
+        the line that describes it, a leading icon and the shortcut in columns of
+        their own. Only a described row wears these; the source''s rows take no
+        description.'
+      added:
+      - "[&>[data-slot$=-shortcut]]:col-start-3"
+      - "[&>[data-slot$=-shortcut]]:row-end-3"
+      - "[&>[data-slot$=-shortcut]]:row-start-1"
+      - gap-y-0.5
+      - grid
+      - grid-cols-[auto_minmax(0,1fr)]
     dropdown-menu-checkbox-item-indicator:
       reason: Server-rendered indicator, positioned and hidden by the item's data-unchecked
         (the source mounts it only while checked).
@@ -789,6 +845,30 @@ dropdown-menu:
       - flex
       - items-center
       - justify-center
+    dropdown-menu-item:
+      reason: 'Poetry addition: a row given description: is a grid, its label over
+        the line that describes it, a leading icon and the shortcut in columns of
+        their own. Only a described row wears these; the source''s rows take no
+        description.'
+      added:
+      - "[&>[data-slot$=-shortcut]]:col-start-3"
+      - "[&>[data-slot$=-shortcut]]:row-end-3"
+      - "[&>[data-slot$=-shortcut]]:row-start-1"
+      - gap-y-0.5
+      - grid
+      - grid-cols-[auto_minmax(0,1fr)]
+    dropdown-menu-radio-item:
+      reason: 'Poetry addition: a row given description: is a grid, its label over
+        the line that describes it, a leading icon and the shortcut in columns of
+        their own. Only a described row wears these; the source''s rows take no
+        description.'
+      added:
+      - "[&>[data-slot$=-shortcut]]:col-start-3"
+      - "[&>[data-slot$=-shortcut]]:row-end-3"
+      - "[&>[data-slot$=-shortcut]]:row-start-1"
+      - gap-y-0.5
+      - grid
+      - grid-cols-[auto_minmax(0,1fr)]
     dropdown-menu-radio-item-indicator:
       reason: Server-rendered indicator, positioned and hidden by the item's data-unchecked
         (the source mounts it only while checked).
@@ -911,11 +991,26 @@ menubar:
     list:
     - menubar-portal
   poetry_slots:
-    reason: The two indicator glyph wrappers (server-rendered, hidden while unchecked).
+    reason: 'The two indicator glyph wrappers (server-rendered, hidden while unchecked),
+      and the label and the line under it of a row given description:.'
     list:
     - menubar-checkbox-item-indicator
+    - menubar-item-description
+    - menubar-item-text
     - menubar-radio-item-indicator
   slots:
+    menubar-checkbox-item:
+      reason: 'Poetry addition: a row given description: is a grid, its label over
+        the line that describes it, a leading icon and the shortcut in columns of
+        their own. Only a described row wears these; the source''s rows take no
+        description.'
+      added:
+      - "[&>[data-slot$=-shortcut]]:col-start-3"
+      - "[&>[data-slot$=-shortcut]]:row-end-3"
+      - "[&>[data-slot$=-shortcut]]:row-start-1"
+      - gap-y-0.5
+      - grid
+      - grid-cols-[auto_minmax(0,1fr)]
     menubar-content:
       reason: 'Classic mechanics poetry keeps inline: the styled source''s rules do
         not carry them (its element relies on a composed child or a primitive default),
@@ -929,10 +1024,19 @@ menubar:
     menubar-item:
       reason: 'Classic mechanics poetry keeps inline: the styled source''s rules do
         not carry them (its element relies on a composed child or a primitive default),
-        so the dictionary must. The bare data-disabled pair is poetry''s DOM spelling.'
+        so the dictionary must. The bare data-disabled pair is poetry''s DOM spelling.
+        The grid tokens are a row given description: (its label over the line that
+        describes it, a leading icon and the shortcut in columns of their own), worn
+        only by a described row.'
       added:
+      - "[&>[data-slot$=-shortcut]]:col-start-3"
+      - "[&>[data-slot$=-shortcut]]:row-end-3"
+      - "[&>[data-slot$=-shortcut]]:row-start-1"
       - data-disabled:opacity-50
       - data-disabled:pointer-events-none
+      - gap-y-0.5
+      - grid
+      - grid-cols-[auto_minmax(0,1fr)]
       classic:
       - "[&_svg]:pointer-events-none"
       - "[&_svg]:shrink-0"
@@ -948,9 +1052,19 @@ menubar:
       added:
       - contents
     menubar-radio-item:
-      reason: The bare data-disabled pair is poetry's DOM spelling.
+      reason: 'The bare data-disabled pair is poetry''s DOM spelling. The grid tokens
+        are a row given description: (its label over the line that describes it,
+        a leading icon and the shortcut in columns of their own), worn only by a
+        described row.'
       added:
+      - "[&>[data-slot$=-shortcut]]:col-start-3"
+      - "[&>[data-slot$=-shortcut]]:row-end-3"
+      - "[&>[data-slot$=-shortcut]]:row-start-1"
       - data-disabled:opacity-50
+      - gap-y-0.5
+      - grid
+      - grid-cols-[auto_minmax(0,1fr)]
+
     menubar-shortcut:
       reason: 'ms-auto instead of ml-auto: the family RTL fix (documented in the theme
         ledger).'

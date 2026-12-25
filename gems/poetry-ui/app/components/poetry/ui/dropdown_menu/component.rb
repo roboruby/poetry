@@ -60,6 +60,10 @@ module Poetry
           "DOM must too.",
           "Destructive items use variant: :destructive AND still confirm irreversible actions via a dialog.",
           "shortcut: is a visual hint only - it does NOT bind the key; wire a real hotkey separately or omit it.",
+          "description: on with_item, with_checkbox_item or with_radio_item puts one line under the row's " \
+          "label, read out as the row's description - a short phrase that says what the row does, never " \
+          "the label again and never a second action. The block stays the label: an icon first, if it " \
+          "has one, then its words (wrap anything more in one element).",
           "Do not nest interactive elements inside items (a menuitem IS the interactive unit).",
           "Keep submenus <= 2 levels; prefer grouping + separators over deep nesting.",
           "Critical actions must exist somewhere reachable without JS (menus are JS-required interaction)."
@@ -209,6 +213,10 @@ module Poetry
              "The circle glyph inside radio items (aria-hidden; the item carries the checked state)"
         part "dropdown-menu-separator", "role=separator rule between groups"
         part "dropdown-menu-shortcut", "The trailing keybinding HINT - aria-hidden, never binds the key"
+        part "dropdown-menu-item-text", "A described row's label (a row given description:) - the row is " \
+                                        "named by it through aria-labelledby"
+        part "dropdown-menu-item-description", "The line under a described row's label - the row is " \
+                                               "described by it through aria-describedby"
         part "dropdown-menu-sub", "A submenu scope - hosts its own popper around the sub trigger/" \
                                   "content pair"
         part "dropdown-menu-sub-trigger", "The role=menuitem row opening its submenu",

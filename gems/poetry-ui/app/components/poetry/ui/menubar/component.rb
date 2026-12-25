@@ -211,6 +211,10 @@ module Poetry
                                              "the item's aria-checked/data-checked pair carries state"
         part "menubar-separator", "role=separator rule between groups"
         part "menubar-shortcut", "The trailing keybinding HINT - aria-hidden, never binds the key"
+        part "menubar-item-text", "A described row's label (a row given description:) - the row is " \
+                                  "named by it through aria-labelledby"
+        part "menubar-item-description", "The line under a described row's label - the row is " \
+                                         "described by it through aria-describedby"
         part "menubar-sub", "A submenu scope - hosts its own popper around the sub trigger/content pair"
         part "menubar-sub-trigger", "The role=menuitem row opening its submenu",
              states: {

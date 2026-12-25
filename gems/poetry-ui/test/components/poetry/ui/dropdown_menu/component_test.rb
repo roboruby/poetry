@@ -526,6 +526,45 @@ module Poetry
 
           refute_equal unkeyed.call, unkeyed.call
         end
+
+        def test_the_descriptions_preview_shows_a_line_under_the_label_of_each_kind_of_row
+          fragment = render_preview(:descriptions, from: Preview)
+          trigger = fragment.at_css('[data-slot="dropdown-menu-trigger"]')
+          content = fragment.at_css('[data-slot="dropdown-menu-content"]')
+
+          assert_equal %w[Edit outline true], [trigger.text.strip, trigger["data-variant"], trigger["aria-expanded"]]
+          assert_equal [true, false, "start"],
+                       [content.key?("data-open"), content.key?("hidden"), content["data-align"]]
+          assert_includes content["class"].split, "w-64"
+          assert_equal %w[item item separator checkbox-item radio-group], laid_out(content)
+          assert_equal [["Copy", "Copy the selected text", "⌘C", false, nil, nil],
+                        ["Cut", "Cut the selected text", "⌘X", true, nil, nil],
+                        ["Sidebar", "Shown beside every page", nil, false, "true", nil],
+                        ["List", "One row for each file", nil, false, "true", "list"],
+                        ["Grid", nil, nil, false, "false", "grid"]], shown(content)
+          assert_equal "list", content.at_css('[data-slot="dropdown-menu-radio-group"]')["data-value"]
+        end
+
+        private
+
+        # Each row of a menu as a person meets it: its label's own words,
+        # the line under them, its shortcut, whether an icon leads the
+        # label, and what the row says of being checked and of its value.
+        def shown(content)
+          content.css("[role^=menuitem]").map do |row|
+            text = row.at_css('[data-slot="dropdown-menu-item-text"]')
+            description = row.at_css('[data-slot="dropdown-menu-item-description"]')
+            shortcut = row.at_css('[data-slot="dropdown-menu-shortcut"]')
+            lead = text.element_children.first if text
+            [(text || row).xpath("text()").text.strip, description&.text, shortcut&.text,
+             lead&.name == "svg", row["aria-checked"], row["data-value"]]
+          end
+        end
+
+        # The slots of a panel's own children, in order, less the family's prefix.
+        def laid_out(content)
+          content.element_children.map { |child| child["data-slot"].delete_prefix("dropdown-menu-") }
+        end
       end
     end
   end

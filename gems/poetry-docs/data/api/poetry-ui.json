@@ -11521,7 +11521,7 @@
       "path": "Poetry::Ui::ContextMenu::Component",
       "type": "class",
       "superclass": "Poetry::Core::Component",
-      "docstring": "A context menu: the same menu anatomy as DropdownMenu, opened by\nright-click or long-press on a SURFACE instead of a button. The\nsurface is NOT a widget - no role, no aria-haspopup, not in the\ntab order (unless focusable_surface: opts in) - and with no JS\nthe browser-native context menu appears untouched. The menu\nanchors at the pointer position; side: picks which side of the\npointer it opens toward (default right), and collisions can\nstill flip it.\n\n**Anatomy** (`data-slot` parts):\n\n- `context-menu` - Root wrapper hosting the context-menu + menu + popper controllers around the surface and content\n- `context-menu-trigger` - The right-click/long-press SURFACE wrapping the logical object - not a widget: no role, no aria-haspopup\n- `context-menu-content` - The role=menu popup panel - anchored at the pointer via popper's virtual-anchor mode; open state and animation ride here\n- `context-menu-group` - role=group semantic grouping between separators\n- `context-menu-label` - Non-interactive heading for a run of items\n- `context-menu-item` - One role=menuitem action row\n- `context-menu-checkbox-item` - A role=menuitemcheckbox toggle row\n- `context-menu-radio-group` - role=group scoping one single-select value\n- `context-menu-radio-item` - A role=menuitemradio row inside a radio group\n- `context-menu-checkbox-item-indicator` - The check glyph inside checkbox items (aria-hidden; the item carries the checked state)\n- `context-menu-radio-item-indicator` - The circle glyph inside radio items (aria-hidden; the item carries the checked state)\n- `context-menu-separator` - role=separator rule between groups\n- `context-menu-shortcut` - The trailing keybinding HINT - aria-hidden, never binds the key\n- `context-menu-sub` - A submenu scope - hosts its own popper around the sub trigger/content pair\n- `context-menu-sub-trigger` - The role=menuitem row opening its submenu\n- `context-menu-sub-content` - The nested role=menu panel - its own popper content on the same presence machinery",
+      "docstring": "A context menu: the same menu anatomy as DropdownMenu, opened by\nright-click or long-press on a SURFACE instead of a button. The\nsurface is NOT a widget - no role, no aria-haspopup, not in the\ntab order (unless focusable_surface: opts in) - and with no JS\nthe browser-native context menu appears untouched. The menu\nanchors at the pointer position; side: picks which side of the\npointer it opens toward (default right), and collisions can\nstill flip it.\n\n**Anatomy** (`data-slot` parts):\n\n- `context-menu` - Root wrapper hosting the context-menu + menu + popper controllers around the surface and content\n- `context-menu-trigger` - The right-click/long-press SURFACE wrapping the logical object - not a widget: no role, no aria-haspopup\n- `context-menu-content` - The role=menu popup panel - anchored at the pointer via popper's virtual-anchor mode; open state and animation ride here\n- `context-menu-group` - role=group semantic grouping between separators\n- `context-menu-label` - Non-interactive heading for a run of items\n- `context-menu-item` - One role=menuitem action row\n- `context-menu-checkbox-item` - A role=menuitemcheckbox toggle row\n- `context-menu-radio-group` - role=group scoping one single-select value\n- `context-menu-radio-item` - A role=menuitemradio row inside a radio group\n- `context-menu-checkbox-item-indicator` - The check glyph inside checkbox items (aria-hidden; the item carries the checked state)\n- `context-menu-radio-item-indicator` - The circle glyph inside radio items (aria-hidden; the item carries the checked state)\n- `context-menu-separator` - role=separator rule between groups\n- `context-menu-shortcut` - The trailing keybinding HINT - aria-hidden, never binds the key\n- `context-menu-item-text` - A described row's label (a row given description:) - the row is named by it through aria-labelledby\n- `context-menu-item-description` - The line under a described row's label - the row is described by it through aria-describedby\n- `context-menu-sub` - A submenu scope - hosts its own popper around the sub trigger/content pair\n- `context-menu-sub-trigger` - The role=menuitem row opening its submenu\n- `context-menu-sub-content` - The nested role=menu panel - its own popper content on the same presence machinery",
       "examples": [
         {
           "title": "Right-click surface with actions",
@@ -11693,7 +11693,7 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/ui/context_menu/component.rb",
-          "line": 262
+          "line": 266
         },
         {
           "name": "side",
@@ -13717,7 +13717,7 @@
       "path": "Poetry::Ui::DropdownMenu::Component",
       "type": "class",
       "superclass": "Poetry::Core::Component",
-      "docstring": "A dropdown menu: a button that opens a popup list of actions\n(role=menu), composed from items, checkbox items, radio groups,\nlabels, separators, groups, and nested submenus. Reach for it\nwhen one control offers several actions; choosing a form VALUE\nbelongs to Select or Combobox instead.\n\nRequires with_trigger (the menu button) and at least one item.\nArrow-key navigation, typeahead, and focus containment activate\nwhen the menu opens; the closed menu renders inert and hidden.\n\n**Anatomy** (`data-slot` parts):\n\n- `dropdown-menu` - Root wrapper hosting the menu + popper controllers around the trigger and content\n- `dropdown-menu-content` - The role=menu popup panel - positioning, animation, and the open state ride here\n- `dropdown-menu-group` - role=group semantic grouping between separators\n- `dropdown-menu-label` - Non-interactive heading for a run of items\n- `dropdown-menu-item` - One role=menuitem action row\n- `dropdown-menu-checkbox-item` - A role=menuitemcheckbox toggle row\n- `dropdown-menu-radio-group` - role=group scoping one single-select value\n- `dropdown-menu-radio-item` - A role=menuitemradio row inside a radio group\n- `dropdown-menu-checkbox-item-indicator` - The check glyph inside checkbox items (aria-hidden; the item carries the checked state)\n- `dropdown-menu-radio-item-indicator` - The circle glyph inside radio items (aria-hidden; the item carries the checked state)\n- `dropdown-menu-separator` - role=separator rule between groups\n- `dropdown-menu-shortcut` - The trailing keybinding HINT - aria-hidden, never binds the key\n- `dropdown-menu-sub` - A submenu scope - hosts its own popper around the sub trigger/content pair\n- `dropdown-menu-sub-trigger` - The role=menuitem row opening its submenu\n- `dropdown-menu-sub-content` - The nested role=menu panel - its own popper content on the same presence machinery",
+      "docstring": "A dropdown menu: a button that opens a popup list of actions\n(role=menu), composed from items, checkbox items, radio groups,\nlabels, separators, groups, and nested submenus. Reach for it\nwhen one control offers several actions; choosing a form VALUE\nbelongs to Select or Combobox instead.\n\nRequires with_trigger (the menu button) and at least one item.\nArrow-key navigation, typeahead, and focus containment activate\nwhen the menu opens; the closed menu renders inert and hidden.\n\n**Anatomy** (`data-slot` parts):\n\n- `dropdown-menu` - Root wrapper hosting the menu + popper controllers around the trigger and content\n- `dropdown-menu-content` - The role=menu popup panel - positioning, animation, and the open state ride here\n- `dropdown-menu-group` - role=group semantic grouping between separators\n- `dropdown-menu-label` - Non-interactive heading for a run of items\n- `dropdown-menu-item` - One role=menuitem action row\n- `dropdown-menu-checkbox-item` - A role=menuitemcheckbox toggle row\n- `dropdown-menu-radio-group` - role=group scoping one single-select value\n- `dropdown-menu-radio-item` - A role=menuitemradio row inside a radio group\n- `dropdown-menu-checkbox-item-indicator` - The check glyph inside checkbox items (aria-hidden; the item carries the checked state)\n- `dropdown-menu-radio-item-indicator` - The circle glyph inside radio items (aria-hidden; the item carries the checked state)\n- `dropdown-menu-separator` - role=separator rule between groups\n- `dropdown-menu-shortcut` - The trailing keybinding HINT - aria-hidden, never binds the key\n- `dropdown-menu-item-text` - A described row's label (a row given description:) - the row is named by it through aria-labelledby\n- `dropdown-menu-item-description` - The line under a described row's label - the row is described by it through aria-describedby\n- `dropdown-menu-sub` - A submenu scope - hosts its own popper around the sub trigger/content pair\n- `dropdown-menu-sub-trigger` - The role=menuitem row opening its submenu\n- `dropdown-menu-sub-content` - The nested role=menu panel - its own popper content on the same presence machinery",
       "examples": [
         {
           "title": "A menu button with actions",
@@ -13741,7 +13741,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/dropdown_menu/component.rb",
-          "line": 137
+          "line": 141
         },
         {
           "name": "align_offset",
@@ -13758,7 +13758,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/dropdown_menu/component.rb",
-          "line": 139
+          "line": 143
         },
         {
           "name": "avoid_collisions",
@@ -13775,7 +13775,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/dropdown_menu/component.rb",
-          "line": 140
+          "line": 144
         },
         {
           "name": "content_class",
@@ -13792,7 +13792,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/dropdown_menu/component.rb",
-          "line": 145
+          "line": 149
         },
         {
           "name": "dir",
@@ -13809,7 +13809,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/dropdown_menu/component.rb",
-          "line": 143
+          "line": 147
         },
         {
           "name": "disabled",
@@ -13826,7 +13826,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/dropdown_menu/component.rb",
-          "line": 144
+          "line": 148
         },
         {
           "name": "loop",
@@ -13843,7 +13843,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/dropdown_menu/component.rb",
-          "line": 142
+          "line": 146
         },
         {
           "name": "modal",
@@ -13860,7 +13860,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/dropdown_menu/component.rb",
-          "line": 132
+          "line": 136
         },
         {
           "name": "open",
@@ -13877,7 +13877,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/dropdown_menu/component.rb",
-          "line": 131
+          "line": 135
         },
         {
           "name": "root_attributes",
@@ -13889,7 +13889,7 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/ui/dropdown_menu/component.rb",
-          "line": 260
+          "line": 268
         },
         {
           "name": "side",
@@ -13906,7 +13906,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/dropdown_menu/component.rb",
-          "line": 135
+          "line": 139
         },
         {
           "name": "side_offset",
@@ -13923,7 +13923,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/dropdown_menu/component.rb",
-          "line": 138
+          "line": 142
         },
         {
           "name": "trigger",
@@ -13940,7 +13940,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/dropdown_menu/component.rb",
-          "line": 72
+          "line": 76
         },
         {
           "name": "with_trigger",
@@ -13957,7 +13957,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/dropdown_menu/component.rb",
-          "line": 72
+          "line": 76
         }
       ],
       "constants": [
@@ -18626,7 +18626,7 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/ui/menubar/component.rb",
-          "line": 277
+          "line": 281
         },
         {
           "name": "value",
@@ -18730,7 +18730,7 @@
           "scope": "instance",
           "group": "Slots",
           "signature": "",
-          "docstring": "The menu composition API: one ordered items collection accepting seven kinds, interleaved in call order - with_item an action row (href: renders it as a real link; submit: as a real submit button) with_checkbox_item a toggleable checked/unchecked row with_radio_group a single-select scope; add rows inside it via with_radio_item(value:) with_label a non-interactive heading for a run of items with_separator a horizontal rule between runs with_group semantic grouping around the same union, one level down with_sub a nested submenu: its own with_trigger plus the same union, recursively\n\nSlot collection: the rendered `items` set.",
+          "docstring": "The menu composition API: one ordered items collection accepting seven kinds, interleaved in call order - with_item an action row (href: renders it as a real link; submit: as a real submit button) with_checkbox_item a toggleable checked/unchecked row with_radio_group a single-select scope; add rows inside it via with_radio_item(value:) with_label a non-interactive heading for a run of items with_separator a horizontal rule between runs with_group semantic grouping around the same union, one level down with_sub a nested submenu: its own with_trigger plus the same union, recursively. description: on with_item, with_checkbox_item or with_radio_item puts a line under the row's label: the row is named by the label and described by that line\n\nSlot collection: the rendered `items` set.",
           "params": [],
           "return": {
             "types": [
@@ -18740,14 +18740,14 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/menus.rb",
-          "line": 86
+          "line": 148
         },
         {
           "name": "with_checkbox_item",
           "scope": "instance",
           "group": "Slots",
           "signature": "",
-          "docstring": "The menu composition API: one ordered items collection accepting seven kinds, interleaved in call order - with_item an action row (href: renders it as a real link; submit: as a real submit button) with_checkbox_item a toggleable checked/unchecked row with_radio_group a single-select scope; add rows inside it via with_radio_item(value:) with_label a non-interactive heading for a run of items with_separator a horizontal rule between runs with_group semantic grouping around the same union, one level down with_sub a nested submenu: its own with_trigger plus the same union, recursively\n\nSlot writer for the `items` slot (repeatable).",
+          "docstring": "The menu composition API: one ordered items collection accepting seven kinds, interleaved in call order - with_item an action row (href: renders it as a real link; submit: as a real submit button) with_checkbox_item a toggleable checked/unchecked row with_radio_group a single-select scope; add rows inside it via with_radio_item(value:) with_label a non-interactive heading for a run of items with_separator a horizontal rule between runs with_group semantic grouping around the same union, one level down with_sub a nested submenu: its own with_trigger plus the same union, recursively. description: on with_item, with_checkbox_item or with_radio_item puts a line under the row's label: the row is named by the label and described by that line\n\nSlot writer for the `items` slot (repeatable).",
           "params": [],
           "return": {
             "types": [
@@ -18757,14 +18757,14 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/menus.rb",
-          "line": 86
+          "line": 148
         },
         {
           "name": "with_group",
           "scope": "instance",
           "group": "Slots",
           "signature": "",
-          "docstring": "The menu composition API: one ordered items collection accepting seven kinds, interleaved in call order - with_item an action row (href: renders it as a real link; submit: as a real submit button) with_checkbox_item a toggleable checked/unchecked row with_radio_group a single-select scope; add rows inside it via with_radio_item(value:) with_label a non-interactive heading for a run of items with_separator a horizontal rule between runs with_group semantic grouping around the same union, one level down with_sub a nested submenu: its own with_trigger plus the same union, recursively\n\nSlot writer for the `items` slot (repeatable).",
+          "docstring": "The menu composition API: one ordered items collection accepting seven kinds, interleaved in call order - with_item an action row (href: renders it as a real link; submit: as a real submit button) with_checkbox_item a toggleable checked/unchecked row with_radio_group a single-select scope; add rows inside it via with_radio_item(value:) with_label a non-interactive heading for a run of items with_separator a horizontal rule between runs with_group semantic grouping around the same union, one level down with_sub a nested submenu: its own with_trigger plus the same union, recursively. description: on with_item, with_checkbox_item or with_radio_item puts a line under the row's label: the row is named by the label and described by that line\n\nSlot writer for the `items` slot (repeatable).",
           "params": [],
           "return": {
             "types": [
@@ -18774,14 +18774,14 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/menus.rb",
-          "line": 86
+          "line": 148
         },
         {
           "name": "with_item",
           "scope": "instance",
           "group": "Slots",
           "signature": "",
-          "docstring": "The menu composition API: one ordered items collection accepting seven kinds, interleaved in call order - with_item an action row (href: renders it as a real link; submit: as a real submit button) with_checkbox_item a toggleable checked/unchecked row with_radio_group a single-select scope; add rows inside it via with_radio_item(value:) with_label a non-interactive heading for a run of items with_separator a horizontal rule between runs with_group semantic grouping around the same union, one level down with_sub a nested submenu: its own with_trigger plus the same union, recursively\n\nSlot writer for the `items` slot (repeatable).",
+          "docstring": "The menu composition API: one ordered items collection accepting seven kinds, interleaved in call order - with_item an action row (href: renders it as a real link; submit: as a real submit button) with_checkbox_item a toggleable checked/unchecked row with_radio_group a single-select scope; add rows inside it via with_radio_item(value:) with_label a non-interactive heading for a run of items with_separator a horizontal rule between runs with_group semantic grouping around the same union, one level down with_sub a nested submenu: its own with_trigger plus the same union, recursively. description: on with_item, with_checkbox_item or with_radio_item puts a line under the row's label: the row is named by the label and described by that line\n\nSlot writer for the `items` slot (repeatable).",
           "params": [],
           "return": {
             "types": [
@@ -18791,14 +18791,14 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/menus.rb",
-          "line": 86
+          "line": 148
         },
         {
           "name": "with_label",
           "scope": "instance",
           "group": "Slots",
           "signature": "",
-          "docstring": "The menu composition API: one ordered items collection accepting seven kinds, interleaved in call order - with_item an action row (href: renders it as a real link; submit: as a real submit button) with_checkbox_item a toggleable checked/unchecked row with_radio_group a single-select scope; add rows inside it via with_radio_item(value:) with_label a non-interactive heading for a run of items with_separator a horizontal rule between runs with_group semantic grouping around the same union, one level down with_sub a nested submenu: its own with_trigger plus the same union, recursively\n\nSlot writer for the `items` slot (repeatable).",
+          "docstring": "The menu composition API: one ordered items collection accepting seven kinds, interleaved in call order - with_item an action row (href: renders it as a real link; submit: as a real submit button) with_checkbox_item a toggleable checked/unchecked row with_radio_group a single-select scope; add rows inside it via with_radio_item(value:) with_label a non-interactive heading for a run of items with_separator a horizontal rule between runs with_group semantic grouping around the same union, one level down with_sub a nested submenu: its own with_trigger plus the same union, recursively. description: on with_item, with_checkbox_item or with_radio_item puts a line under the row's label: the row is named by the label and described by that line\n\nSlot writer for the `items` slot (repeatable).",
           "params": [],
           "return": {
             "types": [
@@ -18808,14 +18808,14 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/menus.rb",
-          "line": 86
+          "line": 148
         },
         {
           "name": "with_radio_group",
           "scope": "instance",
           "group": "Slots",
           "signature": "",
-          "docstring": "The menu composition API: one ordered items collection accepting seven kinds, interleaved in call order - with_item an action row (href: renders it as a real link; submit: as a real submit button) with_checkbox_item a toggleable checked/unchecked row with_radio_group a single-select scope; add rows inside it via with_radio_item(value:) with_label a non-interactive heading for a run of items with_separator a horizontal rule between runs with_group semantic grouping around the same union, one level down with_sub a nested submenu: its own with_trigger plus the same union, recursively\n\nSlot writer for the `items` slot (repeatable).",
+          "docstring": "The menu composition API: one ordered items collection accepting seven kinds, interleaved in call order - with_item an action row (href: renders it as a real link; submit: as a real submit button) with_checkbox_item a toggleable checked/unchecked row with_radio_group a single-select scope; add rows inside it via with_radio_item(value:) with_label a non-interactive heading for a run of items with_separator a horizontal rule between runs with_group semantic grouping around the same union, one level down with_sub a nested submenu: its own with_trigger plus the same union, recursively. description: on with_item, with_checkbox_item or with_radio_item puts a line under the row's label: the row is named by the label and described by that line\n\nSlot writer for the `items` slot (repeatable).",
           "params": [],
           "return": {
             "types": [
@@ -18825,14 +18825,14 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/menus.rb",
-          "line": 86
+          "line": 148
         },
         {
           "name": "with_separator",
           "scope": "instance",
           "group": "Slots",
           "signature": "",
-          "docstring": "The menu composition API: one ordered items collection accepting seven kinds, interleaved in call order - with_item an action row (href: renders it as a real link; submit: as a real submit button) with_checkbox_item a toggleable checked/unchecked row with_radio_group a single-select scope; add rows inside it via with_radio_item(value:) with_label a non-interactive heading for a run of items with_separator a horizontal rule between runs with_group semantic grouping around the same union, one level down with_sub a nested submenu: its own with_trigger plus the same union, recursively\n\nSlot writer for the `items` slot (repeatable).",
+          "docstring": "The menu composition API: one ordered items collection accepting seven kinds, interleaved in call order - with_item an action row (href: renders it as a real link; submit: as a real submit button) with_checkbox_item a toggleable checked/unchecked row with_radio_group a single-select scope; add rows inside it via with_radio_item(value:) with_label a non-interactive heading for a run of items with_separator a horizontal rule between runs with_group semantic grouping around the same union, one level down with_sub a nested submenu: its own with_trigger plus the same union, recursively. description: on with_item, with_checkbox_item or with_radio_item puts a line under the row's label: the row is named by the label and described by that line\n\nSlot writer for the `items` slot (repeatable).",
           "params": [],
           "return": {
             "types": [
@@ -18842,14 +18842,14 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/menus.rb",
-          "line": 86
+          "line": 148
         },
         {
           "name": "with_sub",
           "scope": "instance",
           "group": "Slots",
           "signature": "",
-          "docstring": "The menu composition API: one ordered items collection accepting seven kinds, interleaved in call order - with_item an action row (href: renders it as a real link; submit: as a real submit button) with_checkbox_item a toggleable checked/unchecked row with_radio_group a single-select scope; add rows inside it via with_radio_item(value:) with_label a non-interactive heading for a run of items with_separator a horizontal rule between runs with_group semantic grouping around the same union, one level down with_sub a nested submenu: its own with_trigger plus the same union, recursively\n\nSlot writer for the `items` slot (repeatable).",
+          "docstring": "The menu composition API: one ordered items collection accepting seven kinds, interleaved in call order - with_item an action row (href: renders it as a real link; submit: as a real submit button) with_checkbox_item a toggleable checked/unchecked row with_radio_group a single-select scope; add rows inside it via with_radio_item(value:) with_label a non-interactive heading for a run of items with_separator a horizontal rule between runs with_group semantic grouping around the same union, one level down with_sub a nested submenu: its own with_trigger plus the same union, recursively. description: on with_item, with_checkbox_item or with_radio_item puts a line under the row's label: the row is named by the label and described by that line\n\nSlot writer for the `items` slot (repeatable).",
           "params": [],
           "return": {
             "types": [
@@ -18859,7 +18859,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/menus.rb",
-          "line": 86
+          "line": 148
         }
       ],
       "constants": []

@@ -105,6 +105,29 @@ module Poetry
             menu.with_item(variant: :destructive) { "Delete" }
           end
         end
+
+        # description: puts a line under a row's label, on an item, a
+        # checkbox item or a radio item; a row given none sits among them
+        # as it always did.
+        def descriptions
+          render_component(open: true) do |menu|
+            menu.with_trigger(tag: :div, class: SURFACE_CLASSES) { "quarterly-report.pdf" }
+            menu.with_item(description: "In a new tab", shortcut: "⌘O") { "Open" }
+            menu.with_item(description: "Keeps the original") { safe_join([icon(:copy), "Duplicate"]) }
+            menu.with_separator
+            menu.with_checkbox_item(checked: true, description: "Stays at the top of the list") { "Pinned" }
+            menu.with_radio_group(value: "team") do |group|
+              group.with_radio_item(value: "team", description: "Everyone in the workspace") { "Team" }
+              group.with_radio_item(value: "private") { "Private" }
+            end
+          end
+        end
+
+        private
+
+        def icon(name)
+          embed(Icon::Component.new(name: name))
+        end
       end
     end
   end

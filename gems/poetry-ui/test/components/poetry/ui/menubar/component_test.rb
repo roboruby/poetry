@@ -414,6 +414,72 @@ module Poetry
           assert_includes panels[0]["class"], "w-64"
           refute_includes panels[1]["class"], "w-64"
         end
+
+        def test_a_described_row_wears_this_familys_parts_and_hangs_its_ids_from_its_menus_own
+          fragment = doc(render_bar do |bar|
+            bar.with_menu do |menu|
+              menu.with_trigger { "View" }
+              menu.with_item(description: "Two pages side by side", shortcut: "⌘2") { "Split" }
+              menu.with_radio_group do |group|
+                group.with_radio_item(value: "roomy", description: "More room around each row") { "Roomy" }
+              end
+            end
+          end)
+          menu_id = fragment.at_css('[data-slot="menubar-content"]')["id"].delete_suffix("-content")
+          item = fragment.at_css('[data-slot="menubar-item"]')
+          radio = fragment.at_css('[data-slot="menubar-radio-item"]')
+          text = item.at_css('[data-slot="menubar-item-text"]')
+          description = item.at_css('[data-slot="menubar-item-description"]')
+
+          assert_equal ["Split", "#{menu_id}-item-1-text", Style.css(:item_text)],
+                       [text.text, text["id"], text["class"]]
+          assert_equal ["Two pages side by side", "#{menu_id}-item-1-description", Style.css(:item_description)],
+                       [description.text, description["id"], description["class"]]
+          assert_equal Style.css(:item, class: Style.css(:item_described)), item["class"]
+          assert_equal Style.css(:radio_item, class: Style.css(:item_described)), radio["class"]
+          assert_equal [text["id"], description["id"]], item.to_h.values_at("aria-labelledby", "aria-describedby")
+          assert_match(/\Apoetry-menubar-radio-group-\h+-item-1-text\z/, radio["aria-labelledby"])
+          assert_includes radio.at_css('[data-slot="menubar-radio-item-indicator"]')["class"].split,
+                          "cn-menubar-radio-item-indicator"
+        end
+
+        def test_the_descriptions_preview_shows_a_line_under_the_label_of_each_kind_of_row
+          fragment = render_preview(:descriptions, from: Preview)
+          trigger = fragment.at_css('[data-slot="menubar-trigger"]')
+          content = fragment.at_css('[data-slot="menubar-content"]')
+
+          assert_equal "Reader menu", fragment.at_css('[data-slot="menubar"]')["aria-label"]
+          assert_equal %w[View view true], [trigger.text, trigger["data-value"], trigger["aria-expanded"]]
+          assert_equal [true, false], [content.key?("data-open"), content.key?("hidden")]
+          assert_equal %w[item item separator checkbox-item radio-group], laid_out(content)
+          assert_equal [["Focus", "Hides everything but the page", "⌃⌘F", false, nil, nil],
+                        ["Split", "Two pages side by side", nil, true, nil, nil],
+                        ["Bookmarks", "Under the toolbar", nil, false, "true", nil],
+                        ["Roomy", "More room around each row", nil, false, "true", "roomy"],
+                        ["Compact", nil, nil, false, "false", "compact"]], shown(content)
+          assert_equal "roomy", content.at_css('[data-slot="menubar-radio-group"]')["data-value"]
+        end
+
+        private
+
+        # Each row of a menu as a person meets it: its label's own words,
+        # the line under them, its shortcut, whether an icon leads the
+        # label, and what the row says of being checked and of its value.
+        def shown(content)
+          content.css("[role^=menuitem]").map do |row|
+            text = row.at_css('[data-slot="menubar-item-text"]')
+            description = row.at_css('[data-slot="menubar-item-description"]')
+            shortcut = row.at_css('[data-slot="menubar-shortcut"]')
+            lead = text.element_children.first if text
+            [(text || row).xpath("text()").text.strip, description&.text, shortcut&.text,
+             lead&.name == "svg", row["aria-checked"], row["data-value"]]
+          end
+        end
+
+        # The slots of a panel's own children, in order, less the family's prefix.
+        def laid_out(content)
+          content.element_children.map { |child| child["data-slot"].delete_prefix("menubar-") }
+        end
       end
     end
   end

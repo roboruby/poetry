@@ -52,6 +52,9 @@
 [&+[data-slot=item-content]]:flex-none
 [&::-webkit-search-cancel-button]:hidden
 [&::-webkit-search-decoration]:hidden
+[&>[data-slot$=-shortcut]]:col-start-3
+[&>[data-slot$=-shortcut]]:row-end-3
+[&>[data-slot$=-shortcut]]:row-start-1
 [&>[data-slot=field-description]]:col-start-1
 [&>[data-slot=field-description]]:col-start-2
 [&>[data-slot=field-error]]:col-start-1
@@ -118,6 +121,7 @@
 [--translate-x:var(--drawer-swipe-movement-x,0px)]
 [--translate-y:calc(-1*var(--drawer-swipe-movement-y,0px))]
 [--translate-y:calc(var(--drawer-snap-point-offset,0px)+var(--drawer-swipe-movement-y,0px))]
+[:focus:not([data-variant=destructive])>&]:text-inherit
 [:not([data-selected])>&]:hidden
 [@media(scripting:none)]:hidden
 [[data-copied]_&]:opacity-0
@@ -127,6 +131,7 @@
 [[data-disabled]_&]:pointer-events-none
 [[data-island-mounted]>&]:hidden
 [[data-island-mounted]>&]:invisible
+[[data-slot$=-item-text]:has(>svg:first-child)+&]:col-start-2
 [[data-slot=code-block]>&]:absolute
 [[data-slot=code-block]>&]:group-focus-within/code-block:opacity-100
 [[data-slot=code-block]>&]:group-hover/code-block:opacity-100
@@ -143,6 +148,7 @@
 [[data-state=masked]_&]:select-none
 [[data-state=masked]_&]:text-transparent
 [[data-unchecked]>&]:hidden
+[[data-variant=destructive]>&>svg]:text-destructive
 [a]:transition-colors
 [button,a]:outline-none
 [button,a]:transition-colors
@@ -699,6 +705,7 @@ cn-trace-collapsible-content-inner
 cn-trace-collapsible-trigger
 cn-trace-icon
 cn-trace-line
+col-end-3
 col-span-full
 col-start-1
 col-start-2
@@ -955,6 +962,7 @@ grid-cols-[1fr_auto]
 grid-cols-[auto_1fr]
 grid-cols-[auto_minmax(0,1fr)]
 grid-cols-[minmax(0,1fr)_auto_auto]
+grid-cols-subgrid
 grid-rows-[auto_1fr]
 grid-rows-[auto_auto_1fr]
 group

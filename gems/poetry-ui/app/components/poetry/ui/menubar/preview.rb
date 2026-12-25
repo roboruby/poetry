@@ -88,7 +88,30 @@ module Poetry
           end
         end
 
+        # description: puts a line under a row's label, on an item, a
+        # checkbox item or a radio item; a row given none sits among them
+        # as it always did.
+        def descriptions
+          render_component(label: "Reader menu", value: "view") do |bar|
+            bar.with_menu(value: "view") do |menu|
+              menu.with_trigger { "View" }
+              menu.with_item(description: "Hides everything but the page", shortcut: "⌃⌘F") { "Focus" }
+              menu.with_item(description: "Two pages side by side") { safe_join([icon(:"columns-2"), "Split"]) }
+              menu.with_separator
+              menu.with_checkbox_item(checked: true, description: "Under the toolbar") { "Bookmarks" }
+              menu.with_radio_group(value: "roomy") do |group|
+                group.with_radio_item(value: "roomy", description: "More room around each row") { "Roomy" }
+                group.with_radio_item(value: "compact") { "Compact" }
+              end
+            end
+          end
+        end
+
         private
+
+        def icon(name)
+          embed(Icon::Component.new(name: name))
+        end
 
         def file_menu(bar)
           bar.with_menu do |menu|

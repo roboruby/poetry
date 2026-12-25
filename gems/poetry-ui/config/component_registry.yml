@@ -4248,7 +4248,9 @@ components:
         it via with_radio_item(value:) with_label a non-interactive heading for a
         run of items with_separator a horizontal rule between runs with_group semantic
         grouping around the same union, one level down with_sub a nested submenu:
-        its own with_trigger plus the same union, recursively'
+        its own with_trigger plus the same union, recursively. description: on with_item,
+        with_checkbox_item or with_radio_item puts a line under the row''s label:
+        the row is named by the label and described by that line'
       types:
       - item
       - checkbox_item
@@ -4275,7 +4277,7 @@ components:
           - name: radio_items
             many: true
             description: 'One role=menuitemradio row; value: must be unique within
-              the group.'
+              the group. description: puts a line under the row''s label, as on with_item.'
             setter_args:
               radio_item: 0
             yieldless:
@@ -4294,7 +4296,9 @@ components:
               heading for a run of items with_separator a horizontal rule between
               runs with_group semantic grouping around the same union, one level down
               with_sub a nested submenu: its own with_trigger plus the same union,
-              recursively'
+              recursively. description: on with_item, with_checkbox_item or with_radio_item
+              puts a line under the row''s label: the row is named by the label and
+              described by that line'
             types:
             - item
             - checkbox_item
@@ -4321,7 +4325,8 @@ components:
                 - name: radio_items
                   many: true
                   description: 'One role=menuitemradio row; value: must be unique
-                    within the group.'
+                    within the group. description: puts a line under the row''s label,
+                    as on with_item.'
                   setter_args:
                     radio_item: 0
                   yieldless:
@@ -4341,7 +4346,9 @@ components:
                     for a run of items with_separator a horizontal rule between runs
                     with_group semantic grouping around the same union, one level
                     down with_sub a nested submenu: its own with_trigger plus the
-                    same union, recursively'
+                    same union, recursively. description: on with_item, with_checkbox_item
+                    or with_radio_item puts a line under the row''s label: the row
+                    is named by the label and described by that line'
                   types:
                   - item
                   - checkbox_item
@@ -4368,7 +4375,8 @@ components:
                       - name: radio_items
                         many: true
                         description: 'One role=menuitemradio row; value: must be unique
-                          within the group.'
+                          within the group. description: puts a line under the row''s
+                          label, as on with_item.'
                         setter_args:
                           radio_item: 0
                         yieldless:
@@ -4401,7 +4409,9 @@ components:
               heading for a run of items with_separator a horizontal rule between
               runs with_group semantic grouping around the same union, one level down
               with_sub a nested submenu: its own with_trigger plus the same union,
-              recursively'
+              recursively. description: on with_item, with_checkbox_item or with_radio_item
+              puts a line under the row''s label: the row is named by the label and
+              described by that line'
             types:
             - item
             - checkbox_item
@@ -4428,7 +4438,8 @@ components:
                 - name: radio_items
                   many: true
                   description: 'One role=menuitemradio row; value: must be unique
-                    within the group.'
+                    within the group. description: puts a line under the row''s label,
+                    as on with_item.'
                   setter_args:
                     radio_item: 0
                   yieldless:
@@ -4448,7 +4459,9 @@ components:
                     for a run of items with_separator a horizontal rule between runs
                     with_group semantic grouping around the same union, one level
                     down with_sub a nested submenu: its own with_trigger plus the
-                    same union, recursively'
+                    same union, recursively. description: on with_item, with_checkbox_item
+                    or with_radio_item puts a line under the row''s label: the row
+                    is named by the label and described by that line'
                   types:
                   - item
                   - checkbox_item
@@ -4475,7 +4488,8 @@ components:
                       - name: radio_items
                         many: true
                         description: 'One role=menuitemradio row; value: must be unique
-                          within the group.'
+                          within the group. description: puts a line under the row''s
+                          label, as on with_item.'
                         setter_args:
                           radio_item: 0
                         yieldless:
@@ -4523,10 +4537,13 @@ components:
     - item_indicator
     - item_indicator_state
     - item_submit
+    - item_described
+    - item_text
+    - item_description
     - indicator_check
     - indicator_circle
     - sub_indicator
-    capsule: cc47e5e60e90
+    capsule: 3412755ea925
     controllers:
     - identifier: poetry--core--context-menu
       targets: []
@@ -4708,6 +4725,12 @@ components:
       description: role=separator rule between groups
     - name: context-menu-shortcut
       description: The trailing keybinding HINT - aria-hidden, never binds the key
+    - name: context-menu-item-text
+      description: A described row's label (a row given description:) - the row is
+        named by it through aria-labelledby
+    - name: context-menu-item-description
+      description: The line under a described row's label - the row is described by
+        it through aria-describedby
     - name: context-menu-sub
       description: A submenu scope - hosts its own popper around the sub trigger/content
         pair
@@ -6029,7 +6052,9 @@ components:
         it via with_radio_item(value:) with_label a non-interactive heading for a
         run of items with_separator a horizontal rule between runs with_group semantic
         grouping around the same union, one level down with_sub a nested submenu:
-        its own with_trigger plus the same union, recursively'
+        its own with_trigger plus the same union, recursively. description: on with_item,
+        with_checkbox_item or with_radio_item puts a line under the row''s label:
+        the row is named by the label and described by that line'
       types:
       - item
       - checkbox_item
@@ -6056,7 +6081,7 @@ components:
           - name: radio_items
             many: true
             description: 'One role=menuitemradio row; value: must be unique within
-              the group.'
+              the group. description: puts a line under the row''s label, as on with_item.'
             setter_args:
               radio_item: 0
             yieldless:
@@ -6075,7 +6100,9 @@ components:
               heading for a run of items with_separator a horizontal rule between
               runs with_group semantic grouping around the same union, one level down
               with_sub a nested submenu: its own with_trigger plus the same union,
-              recursively'
+              recursively. description: on with_item, with_checkbox_item or with_radio_item
+              puts a line under the row''s label: the row is named by the label and
+              described by that line'
             types:
             - item
             - checkbox_item
@@ -6102,7 +6129,8 @@ components:
                 - name: radio_items
                   many: true
                   description: 'One role=menuitemradio row; value: must be unique
-                    within the group.'
+                    within the group. description: puts a line under the row''s label,
+                    as on with_item.'
                   setter_args:
                     radio_item: 0
                   yieldless:
@@ -6122,7 +6150,9 @@ components:
                     for a run of items with_separator a horizontal rule between runs
                     with_group semantic grouping around the same union, one level
                     down with_sub a nested submenu: its own with_trigger plus the
-                    same union, recursively'
+                    same union, recursively. description: on with_item, with_checkbox_item
+                    or with_radio_item puts a line under the row''s label: the row
+                    is named by the label and described by that line'
                   types:
                   - item
                   - checkbox_item
@@ -6149,7 +6179,8 @@ components:
                       - name: radio_items
                         many: true
                         description: 'One role=menuitemradio row; value: must be unique
-                          within the group.'
+                          within the group. description: puts a line under the row''s
+                          label, as on with_item.'
                         setter_args:
                           radio_item: 0
                         yieldless:
@@ -6182,7 +6213,9 @@ components:
               heading for a run of items with_separator a horizontal rule between
               runs with_group semantic grouping around the same union, one level down
               with_sub a nested submenu: its own with_trigger plus the same union,
-              recursively'
+              recursively. description: on with_item, with_checkbox_item or with_radio_item
+              puts a line under the row''s label: the row is named by the label and
+              described by that line'
             types:
             - item
             - checkbox_item
@@ -6209,7 +6242,8 @@ components:
                 - name: radio_items
                   many: true
                   description: 'One role=menuitemradio row; value: must be unique
-                    within the group.'
+                    within the group. description: puts a line under the row''s label,
+                    as on with_item.'
                   setter_args:
                     radio_item: 0
                   yieldless:
@@ -6229,7 +6263,9 @@ components:
                     for a run of items with_separator a horizontal rule between runs
                     with_group semantic grouping around the same union, one level
                     down with_sub a nested submenu: its own with_trigger plus the
-                    same union, recursively'
+                    same union, recursively. description: on with_item, with_checkbox_item
+                    or with_radio_item puts a line under the row''s label: the row
+                    is named by the label and described by that line'
                   types:
                   - item
                   - checkbox_item
@@ -6256,7 +6292,8 @@ components:
                       - name: radio_items
                         many: true
                         description: 'One role=menuitemradio row; value: must be unique
-                          within the group.'
+                          within the group. description: puts a line under the row''s
+                          label, as on with_item.'
                         setter_args:
                           radio_item: 0
                         yieldless:
@@ -6302,10 +6339,13 @@ components:
     - item_indicator
     - item_indicator_state
     - item_submit
+    - item_described
+    - item_text
+    - item_description
     - indicator_check
     - indicator_circle
     - sub_indicator
-    capsule: 7303732042e7
+    capsule: e3018ff66c97
     controllers:
     - identifier: poetry--core--menu
       targets: []
@@ -6376,6 +6416,11 @@ components:
       actions via a dialog.'
     - 'shortcut: is a visual hint only - it does NOT bind the key; wire a real hotkey
       separately or omit it.'
+    - 'description: on with_item, with_checkbox_item or with_radio_item puts one line
+      under the row''s label, read out as the row''s description - a short phrase
+      that says what the row does, never the label again and never a second action.
+      The block stays the label: an icon first, if it has one, then its words (wrap
+      anything more in one element).'
     - Do not nest interactive elements inside items (a menuitem IS the interactive
       unit).
     - Keep submenus <= 2 levels; prefer grouping + separators over deep nesting.
@@ -6476,6 +6521,12 @@ components:
       description: role=separator rule between groups
     - name: dropdown-menu-shortcut
       description: The trailing keybinding HINT - aria-hidden, never binds the key
+    - name: dropdown-menu-item-text
+      description: A described row's label (a row given description:) - the row is
+        named by it through aria-labelledby
+    - name: dropdown-menu-item-description
+      description: The line under a described row's label - the row is described by
+        it through aria-describedby
     - name: dropdown-menu-sub
       description: A submenu scope - hosts its own popper around the sub trigger/content
         pair
@@ -8270,7 +8321,9 @@ components:
               heading for a run of items with_separator a horizontal rule between
               runs with_group semantic grouping around the same union, one level down
               with_sub a nested submenu: its own with_trigger plus the same union,
-              recursively'
+              recursively. description: on with_item, with_checkbox_item or with_radio_item
+              puts a line under the row''s label: the row is named by the label and
+              described by that line'
             types:
             - item
             - checkbox_item
@@ -8297,7 +8350,8 @@ components:
                 - name: radio_items
                   many: true
                   description: 'One role=menuitemradio row; value: must be unique
-                    within the group.'
+                    within the group. description: puts a line under the row''s label,
+                    as on with_item.'
                   setter_args:
                     radio_item: 0
                   yieldless:
@@ -8317,7 +8371,9 @@ components:
                     for a run of items with_separator a horizontal rule between runs
                     with_group semantic grouping around the same union, one level
                     down with_sub a nested submenu: its own with_trigger plus the
-                    same union, recursively'
+                    same union, recursively. description: on with_item, with_checkbox_item
+                    or with_radio_item puts a line under the row''s label: the row
+                    is named by the label and described by that line'
                   types:
                   - item
                   - checkbox_item
@@ -8344,7 +8400,8 @@ components:
                       - name: radio_items
                         many: true
                         description: 'One role=menuitemradio row; value: must be unique
-                          within the group.'
+                          within the group. description: puts a line under the row''s
+                          label, as on with_item.'
                         setter_args:
                           radio_item: 0
                         yieldless:
@@ -8364,7 +8421,10 @@ components:
                           a non-interactive heading for a run of items with_separator
                           a horizontal rule between runs with_group semantic grouping
                           around the same union, one level down with_sub a nested
-                          submenu: its own with_trigger plus the same union, recursively'
+                          submenu: its own with_trigger plus the same union, recursively.
+                          description: on with_item, with_checkbox_item or with_radio_item
+                          puts a line under the row''s label: the row is named by
+                          the label and described by that line'
                         types:
                         - item
                         - checkbox_item
@@ -8391,7 +8451,8 @@ components:
                             - name: radio_items
                               many: true
                               description: 'One role=menuitemradio row; value: must
-                                be unique within the group.'
+                                be unique within the group. description: puts a line
+                                under the row''s label, as on with_item.'
                               setter_args:
                                 radio_item: 0
                               yieldless:
@@ -8425,7 +8486,9 @@ components:
                     for a run of items with_separator a horizontal rule between runs
                     with_group semantic grouping around the same union, one level
                     down with_sub a nested submenu: its own with_trigger plus the
-                    same union, recursively'
+                    same union, recursively. description: on with_item, with_checkbox_item
+                    or with_radio_item puts a line under the row''s label: the row
+                    is named by the label and described by that line'
                   types:
                   - item
                   - checkbox_item
@@ -8452,7 +8515,8 @@ components:
                       - name: radio_items
                         many: true
                         description: 'One role=menuitemradio row; value: must be unique
-                          within the group.'
+                          within the group. description: puts a line under the row''s
+                          label, as on with_item.'
                         setter_args:
                           radio_item: 0
                         yieldless:
@@ -8472,7 +8536,10 @@ components:
                           a non-interactive heading for a run of items with_separator
                           a horizontal rule between runs with_group semantic grouping
                           around the same union, one level down with_sub a nested
-                          submenu: its own with_trigger plus the same union, recursively'
+                          submenu: its own with_trigger plus the same union, recursively.
+                          description: on with_item, with_checkbox_item or with_radio_item
+                          puts a line under the row''s label: the row is named by
+                          the label and described by that line'
                         types:
                         - item
                         - checkbox_item
@@ -8499,7 +8566,8 @@ components:
                             - name: radio_items
                               many: true
                               description: 'One role=menuitemradio row; value: must
-                                be unique within the group.'
+                                be unique within the group. description: puts a line
+                                under the row''s label, as on with_item.'
                               setter_args:
                                 radio_item: 0
                               yieldless:
@@ -8549,10 +8617,13 @@ components:
     - item_indicator
     - item_indicator_state
     - item_submit
+    - item_described
+    - item_text
+    - item_description
     - indicator_check
     - indicator_circle
     - sub_indicator
-    capsule: 937cafa689af
+    capsule: aa69318d3c32
     controllers:
     - identifier: poetry--core--menu
       targets: []
@@ -8751,6 +8822,12 @@ components:
       description: role=separator rule between groups
     - name: menubar-shortcut
       description: The trailing keybinding HINT - aria-hidden, never binds the key
+    - name: menubar-item-text
+      description: A described row's label (a row given description:) - the row is
+        named by it through aria-labelledby
+    - name: menubar-item-description
+      description: The line under a described row's label - the row is described by
+        it through aria-describedby
     - name: menubar-sub
       description: A submenu scope - hosts its own popper around the sub trigger/content
         pair
