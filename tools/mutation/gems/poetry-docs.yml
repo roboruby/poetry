@@ -34,7 +34,7 @@ guarded:
 # Raising it is routine; lowering it is a commit of its own that says why.
 floor:
   files: 24
-  mutants: 1688
+  mutants: 1717
   ignores: 36
 
 # Which tests may judge each source. Only the library files (app/lib) are
