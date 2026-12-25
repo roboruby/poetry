@@ -41,7 +41,7 @@ const chips = () => Array.from(el("items").querySelectorAll("[data-slot=attachme
 const CHIP_WORDS = JSON.stringify({
   "file-invalid-type": "Not an accepted file type",
   "file-too-large": "Larger than {size}",
-  "too-many-files": "Not added: at most {count} files"
+  "too-many-files": { one: "Not added: at most 1 file", other: "Not added: at most {count} files" }
 })
 
 // What a component adds for rejections "chips": the controller's value,
@@ -498,7 +498,7 @@ describe("poetry--core--file-input", () => {
       await drop(file("a.txt"), file("b.txt"))
 
       expect(titles()).toEqual(["a.txt"])
-      expect(Array.from(el("errors").children, (line) => line.textContent)).toEqual(["b.txt was not added: at most 1 files"])
+      expect(Array.from(el("errors").children, (line) => line.textContent)).toEqual(["b.txt was not added: at most 1 file"])
       expect(el("zone").hasAttribute("data-rejected")).toBe(false)
       expect(heard.changes).toStrictEqual([{ names: ["a.txt"] }])
 
@@ -734,7 +734,7 @@ describe("poetry--core--file-input", () => {
 
       expect(held()).toEqual(["first.png"])
       expect(titles(refused())).toEqual(["second.png"])
-      expect(reason(refused()[0])).toBe("Not added: at most 1 files")
+      expect(reason(refused()[0])).toBe("Not added: at most 1 file")
 
       await drop(file("third.png"))
 

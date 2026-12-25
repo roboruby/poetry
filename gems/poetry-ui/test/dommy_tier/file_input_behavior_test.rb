@@ -106,6 +106,21 @@ module DommyTier
       assert_no_js_errors harness
     end
 
+    # The line counts the zone's limit as a person would say it: one file,
+    # two files.
+    def test_a_file_past_the_limit_is_told_one_file_or_several
+      one = render_zone(max_files: 1)
+      drop(one, ["1.png", 10, "image/png"], ["2.png", 10, "image/png"])
+
+      assert_equal ["2.png was not added: at most 1 file"], zone(one)["lines"]
+
+      two = render_zone(max_files: 2)
+      drop(two, ["1.png", 10, "image/png"], ["2.png", 10, "image/png"], ["3.png", 10, "image/png"])
+
+      assert_equal ["3.png was not added: at most 2 files"], zone(two)["lines"]
+      assert_no_js_errors two
+    end
+
     def test_with_chips_a_refused_file_stays_listed_with_its_reason_until_its_own_remove
       harness = render_zone(accept: "image/*", max_size: 1024, rejections: :chips)
 
@@ -156,7 +171,7 @@ module DommyTier
       harness = render_zone(max_files: 1, rejections: :chips)
       drop(harness, ["1.png", 10, "image/png"], ["2.png", 10, "image/png"])
 
-      assert_equal [["1.png", "done", false, "10 B"], ["2.png", "error", true, "Not added: at most 1 files"]],
+      assert_equal [["1.png", "done", false, "10 B"], ["2.png", "error", true, "Not added: at most 1 file"]],
                    chips(harness)
 
       harness.execute(<<~JS)

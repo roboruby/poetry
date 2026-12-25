@@ -19,7 +19,10 @@ module Poetry
 
         # The rejection messages by code, translated, as the JSON the
         # file-drop controller reads; the {name}, {size}, {count} and
-        # {reason} tokens are the controller's to fill.
+        # {reason} tokens are the controller's to fill. The count's words
+        # go as the locale holds them: two forms, one and other, which the
+        # controller chooses between by the most files the zone takes, or
+        # the one string an app wrote there, which serves every count.
         def rejection_messages
           words = rejection_words
 

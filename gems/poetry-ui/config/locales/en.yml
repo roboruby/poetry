@@ -48,12 +48,17 @@ en:
         failed: "{name} could not be uploaded"
         busy: "Wait for the uploads to finish"
       # The {name}, {size}, {count} and {reason} tokens are the file-drop
-      # controller's to fill; they are not I18n interpolations.
+      # controller's to fill; they are not I18n interpolations. The count's
+      # two forms are the controller's to choose between, by the most files
+      # the zone takes: one for a single file, other for several. One string
+      # under count, as an app may have written it, serves both.
       rejected:
         type: "{name} is not an accepted file type"
         large: "{name} is larger than {size}"
         small: "{name} is smaller than {size}"
-        count: "{name} was not added: at most {count} files"
+        count:
+          one: "{name} was not added: at most 1 file"
+          other: "{name} was not added: at most {count} files"
         invalid: "{name}: {reason}"
       # What a refused file's chip says under its name (rejections: :chips):
       # the same tokens without {name}, which is the chip's title.
@@ -61,7 +66,9 @@ en:
         type: "Not an accepted file type"
         large: "Larger than {size}"
         small: "Smaller than {size}"
-        count: "Not added: at most {count} files"
+        count:
+          one: "Not added: at most 1 file"
+          other: "Not added: at most {count} files"
         invalid: "{reason}"
       # The alert line that counts the refused files listed (rejections: :chips).
       rejected_count:

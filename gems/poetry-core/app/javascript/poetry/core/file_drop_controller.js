@@ -38,7 +38,8 @@ export default class FileDropController extends Controller {
     directory: { type: Boolean, default: false },
     // Whether a drop outside the zone is swallowed instead of navigating to the file.
     preventDocumentDrop: { type: Boolean, default: true },
-    // Rejection messages by code, with {name}, {size}, {count} and {reason} tokens.
+    // Rejection messages by code, with {name}, {size}, {count} and {reason} tokens. The count's may be
+    // two templates, one and other: one is read when the zone takes a single file, other when several.
     messages: { type: Object, default: {} }
   }
 

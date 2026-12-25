@@ -230,17 +230,21 @@ module Poetry
 
         FILE_DROP = "data-poetry--core--file-drop"
         FILE_INPUT = "data-poetry--core--file-input"
-        # The words of a refused file's line in the alert list: each names its file.
+        # The words of a refused file's line in the alert list: each names its
+        # file. The count's come in two forms, for a zone that takes one file
+        # and for one that takes several.
         LINES = { "file-invalid-type" => "{name} is not an accepted file type",
                   "file-too-large" => "{name} is larger than {size}",
                   "file-too-small" => "{name} is smaller than {size}",
-                  "too-many-files" => "{name} was not added: at most {count} files",
+                  "too-many-files" => { "one" => "{name} was not added: at most 1 file",
+                                        "other" => "{name} was not added: at most {count} files" },
                   "file-invalid" => "{name}: {reason}" }.freeze
         # The words under a refused file's name on its chip: the title names the file.
         CHIPS = { "file-invalid-type" => "Not an accepted file type",
                   "file-too-large" => "Larger than {size}",
                   "file-too-small" => "Smaller than {size}",
-                  "too-many-files" => "Not added: at most {count} files",
+                  "too-many-files" => { "one" => "Not added: at most 1 file",
+                                        "other" => "Not added: at most {count} files" },
                   "file-invalid" => "{reason}" }.freeze
 
         # A caller who says nothing of rejections gets the markup a dropzone
@@ -301,6 +305,43 @@ module Poetry
           assert_equal ["Un fichier refusé", several], errors.to_h.values_at("data-one", "data-other")
           assert_equal "Plus de {size}",
                        JSON.parse(doc.at_css("[data-slot=file-input]")["#{FILE_DROP}-messages-value"])["file-too-large"]
+        ensure
+          I18n.reload!
+        end
+
+        # An app that translated the count's words before they had two forms
+        # wrote one string under the key. It is handed to the intake whole,
+        # for every count, and none of Poetry's words stand in for a form
+        # the app never wrote.
+        def test_the_counts_words_an_app_wrote_as_one_string_reach_the_intake_whole
+          assert_equal LINES["too-many-files"], I18n.t("poetry.file_input.rejected.count").stringify_keys
+          assert_equal CHIPS["too-many-files"], I18n.t("poetry.file_input.rejected_chip.count").stringify_keys
+          I18n.backend.store_translations(:en, poetry: { file_input: {
+                                            rejected: { count: "{name} : {count} fichiers au plus" },
+                                            rejected_chip: { count: "{count} fichiers au plus" }
+                                          } })
+          lines, chips = %i[lines chips].map do |rejections|
+            root = render_inline(Component.new(variant: :dropzone, name: "f", rejections: rejections))
+                   .at_css("[data-slot=file-input]")
+            JSON.parse(root["#{FILE_DROP}-messages-value"])
+          end
+
+          assert_equal LINES.merge("too-many-files" => "{name} : {count} fichiers au plus"), lines
+          assert_equal CHIPS.merge("too-many-files" => "{count} fichiers au plus"), chips
+        ensure
+          I18n.reload!
+        end
+
+        # An app that writes the two forms has both handed on.
+        def test_the_counts_two_forms_are_the_locales
+          assert_equal %i[one other], I18n.t("poetry.file_input.rejected.count").keys
+          I18n.backend.store_translations(:en, poetry: { file_input: { rejected: { count: {
+                                            one: "{name} : un seul fichier", other: "{name} : {count} fichiers au plus"
+                                          } } } })
+          root = render_inline(Component.new(variant: :dropzone, name: "f")).at_css("[data-slot=file-input]")
+
+          assert_equal({ "one" => "{name} : un seul fichier", "other" => "{name} : {count} fichiers au plus" },
+                       JSON.parse(root["#{FILE_DROP}-messages-value"])["too-many-files"])
         ensure
           I18n.reload!
         end

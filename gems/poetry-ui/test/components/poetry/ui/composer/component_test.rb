@@ -427,7 +427,8 @@ module Poetry
           assert_equal({ "file-invalid-type" => "{name} is not an accepted file type",
                          "file-too-large" => "{name} is larger than {size}",
                          "file-too-small" => "{name} is smaller than {size}",
-                         "too-many-files" => "{name} was not added: at most {count} files",
+                         "too-many-files" => { "one" => "{name} was not added: at most 1 file",
+                                               "other" => "{name} was not added: at most {count} files" },
                          "file-invalid" => "{name}: {reason}" },
                        JSON.parse(root["data-#{FILE_DROP}-messages-value"]))
           assert_equal %W[data-slot role hidden class data-#{FILE_INPUT}-target], errors.keys

@@ -1027,7 +1027,7 @@
       "messages": {
         "type": "Object",
         "default": {},
-        "doc": "Rejection messages by code, with {name}, {size}, {count} and {reason} tokens."
+        "doc": "Rejection messages by code, with {name}, {size}, {count} and {reason} tokens. The count's may be two templates, one and other: one is read when the zone takes a single file, other when several."
       }
     },
     "classes": [],

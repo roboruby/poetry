@@ -157,6 +157,51 @@ describe("poetry--core--file-drop", () => {
     expect(names(el("input").files)).toEqual(["third.png"]) // a single zone replaces
   })
 
+  // What the zone says to the files it had no room for, by the words it
+  // was given and the most files it takes.
+  const surplus = async (options, count) => {
+    await mount(options)
+    el("zone").dispatchEvent(drag("drop", Array.from({ length: count }, (_, index) => file(`${index + 1}.txt`))))
+    await settle()
+
+    return reports.at(-1).rejected.map((refused) => refused.errors[0].message)
+  }
+
+  it.each([
+    ["takes one file", {}, 2, ["2.txt was not added: at most 1 file"]],
+    ["takes several, limited to one", { multiple: true, "max-files": 1 }, 2, ["2.txt was not added: at most 1 file"]],
+    ["takes two", { multiple: true, "max-files": 2 }, 3, ["3.txt was not added: at most 2 files"]]
+  ])("without words of its own a zone that %s counts its limit in English, one file or several", async (_zone, options, count, said) => {
+    expect(await surplus(options, count)).toEqual(said)
+  })
+
+  it.each([
+    ["takes one file", {}, 2, ["2.txt: one file only"]],
+    ["takes several, limited to one", { multiple: true, "max-files": 1 }, 2, ["2.txt: one file only"]],
+    ["takes three", { multiple: true, "max-files": 3 }, 4, ["4.txt: 3 files only"]]
+  ])("the count's words given as one and other: a zone that %s reads the form its limit calls for", async (_zone, options, count, said) => {
+    const messages = { "too-many-files": { one: "{name}: one file only", other: "{name}: {count} files only" } }
+
+    expect(await surplus({ ...options, messages }, count)).toEqual(said)
+  })
+
+  it.each([
+    ["takes one file", {}, 2, ["2.txt: no more than 1"]],
+    ["takes two", { multiple: true, "max-files": 2 }, 3, ["3.txt: no more than 2"]]
+  ])("the count's words given as one template serve every limit, as they always did: a zone that %s", async (_zone, options, count, said) => {
+    const messages = { "too-many-files": "{name}: no more than {count}" }
+
+    expect(await surplus({ ...options, messages }, count)).toEqual(said)
+  })
+
+  it.each([
+    ["no form for one serve a single file with other", { other: "{name}: {count} at most" }, ["2.txt: 1 at most"]],
+    ["no form at all fall back to English", {}, ["2.txt was not added: at most 1 file"]],
+    ["nothing where the forms would be fall back to English", null, ["2.txt was not added: at most 1 file"]]
+  ])("words with %s", async (_words, given, said) => {
+    expect(await surplus({ messages: { "too-many-files": given } }, 2)).toEqual(said)
+  })
+
   it("a paste carrying files lands in the zone; a text paste is left alone", async () => {
     await mount({ paste: true, multiple: true })
 

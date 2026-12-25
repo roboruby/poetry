@@ -437,7 +437,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/behaviors/file_drop.js",
-          "line": 49
+          "line": 70
         },
         {
           "name": "acceptMatcher",
@@ -462,7 +462,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/behaviors/file_drop.js",
-          "line": 68
+          "line": 89
         },
         {
           "name": "useFileDrop",
@@ -591,11 +591,11 @@
               "text": "whether a drop outside the zone is swallowed instead of navigating to the file"
             },
             {
-              "name": "[options.messages]",
+              "name": ">}",
               "types": [
-                "Object<string, string>"
+                "Object<string, string | { one?: string, other?: string "
               ],
-              "text": "rejection messages by code, with {name}, {size}, {count} and {reason} tokens"
+              "text": "[options.messages] - rejection messages by code, with {name}, {size}, {count} and {reason} tokens; a message given as `one` and `other` reads `one` in a zone that takes a single file and `other` in one that takes several (\"1 file\", \"2 files\")"
             },
             {
               "name": "[options.onFiles]",
@@ -620,7 +620,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/behaviors/file_drop.js",
-          "line": 196
+          "line": 219
         }
       ],
       "constants": [
@@ -7128,7 +7128,7 @@
       "path": "poetry--core--file-drop",
       "type": "controller",
       "superclass": null,
-      "docstring": "The file-drop behavior's controller: files arrive on this element by\ndrop, picker or paste, are checked against accept, size and count, and\nland in the native input inside it (the input target, or the first\nfile input below). Values only, zero actions: the behavior binds the\nzone, the document and the paste listeners in connect, through the\nscope. A component listens for the files event to reflect the\nselection, and a trigger outside the label may call open.\n\n**Targets**: `input`\n\n**Values**:\n- `accept` (String, default: \"\"): The native accept list; empty takes everything.\n- `multiple` (Boolean, default: false): Whether the selection may hold several files; a single zone keeps the first.\n- `maxFiles` (Number, default: 0): The most files the selection may hold; 0 is unlimited.\n- `maxSize` (Number, default: 0): The largest file in bytes; 0 is unlimited.\n- `minSize` (Number, default: 0): The smallest file in bytes.\n- `paste` (Boolean, default: false): Whether a paste carrying files lands here.\n- `overlay` (Boolean, default: false): Whether the whole page is the drop target, with data-drag-global while files are over it.\n- `directory` (Boolean, default: false): Whether dropped folders are walked for their files.\n- `preventDocumentDrop` (Boolean, default: true): Whether a drop outside the zone is swallowed instead of navigating to the file.\n- `messages` (Object, default: {}): Rejection messages by code, with {name}, {size}, {count} and {reason} tokens.\n\n**Events**: `poetry:file-drop:drag`, `poetry:file-drop:files`",
+      "docstring": "The file-drop behavior's controller: files arrive on this element by\ndrop, picker or paste, are checked against accept, size and count, and\nland in the native input inside it (the input target, or the first\nfile input below). Values only, zero actions: the behavior binds the\nzone, the document and the paste listeners in connect, through the\nscope. A component listens for the files event to reflect the\nselection, and a trigger outside the label may call open.\n\n**Targets**: `input`\n\n**Values**:\n- `accept` (String, default: \"\"): The native accept list; empty takes everything.\n- `multiple` (Boolean, default: false): Whether the selection may hold several files; a single zone keeps the first.\n- `maxFiles` (Number, default: 0): The most files the selection may hold; 0 is unlimited.\n- `maxSize` (Number, default: 0): The largest file in bytes; 0 is unlimited.\n- `minSize` (Number, default: 0): The smallest file in bytes.\n- `paste` (Boolean, default: false): Whether a paste carrying files lands here.\n- `overlay` (Boolean, default: false): Whether the whole page is the drop target, with data-drag-global while files are over it.\n- `directory` (Boolean, default: false): Whether dropped folders are walked for their files.\n- `preventDocumentDrop` (Boolean, default: true): Whether a drop outside the zone is swallowed instead of navigating to the file.\n- `messages` (Object, default: {}): Rejection messages by code, with {name}, {size}, {count} and {reason} tokens. The count's may be two templates, one and other: one is read when the zone takes a single file, other when several.\n\n**Events**: `poetry:file-drop:drag`, `poetry:file-drop:files`",
       "examples": [],
       "file": "app/javascript/poetry/core/file_drop_controller.js",
       "methods": [
@@ -7142,7 +7142,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/file_drop_controller.js",
-          "line": 48
+          "line": 49
         },
         {
           "name": "disconnect",
@@ -7154,7 +7154,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/file_drop_controller.js",
-          "line": 67
+          "line": 68
         },
         {
           "name": "open",
@@ -7174,7 +7174,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/file_drop_controller.js",
-          "line": 78
+          "line": 79
         },
         {
           "name": "clear",
@@ -7194,7 +7194,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/file_drop_controller.js",
-          "line": 88
+          "line": 89
         },
         {
           "name": "removeFile",
@@ -7214,7 +7214,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/file_drop_controller.js",
-          "line": 99
+          "line": 100
         },
         {
           "name": "addFiles",
@@ -7234,7 +7234,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/file_drop_controller.js",
-          "line": 112
+          "line": 113
         }
       ],
       "constants": []

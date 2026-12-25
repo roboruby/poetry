@@ -27,13 +27,34 @@ export const REJECTIONS = Object.freeze({
 })
 
 // The English fallbacks; a component passes its translations as `messages`.
+// The count's words come in two forms, for a zone that takes one file and
+// for one that takes several.
 const REJECTION_MESSAGES = Object.freeze({
   [REJECTIONS.type]: "{name} is not an accepted file type",
   [REJECTIONS.large]: "{name} is larger than {size}",
   [REJECTIONS.small]: "{name} is smaller than {size}",
-  [REJECTIONS.count]: "{name} was not added: at most {count} files",
+  [REJECTIONS.count]: Object.freeze({
+    one: "{name} was not added: at most 1 file",
+    other: "{name} was not added: at most {count} files"
+  }),
   [REJECTIONS.invalid]: "{name}: {reason}"
 })
+
+/**
+ * The template for a count, out of the words a message was given as: one
+ * template, which serves every count, or two, `one` for a count of 1 and
+ * `other` for any other. Words given without `one` serve a count of 1
+ * with `other`.
+ *
+ * @param {string | { one?: string, other?: string } | null | undefined} words
+ * @param {number} count
+ * @returns {string | null | undefined} the template, or nothing when the words hold none
+ */
+const formOf = (words, count) => {
+  if (typeof words === "string" || !words) return words
+
+  return (count === 1 && words.one) || words.other
+}
 
 // Files a folder walk leaves out.
 const SKIPPED = new Set([".DS_Store", "Thumbs.db"])
@@ -187,7 +208,9 @@ export const sameFile = (a, b) => a.name === b.name && a.size === b.size && a.la
  * @param {boolean} [options.overlay] - whether the whole document is the drop target, with data-drag-global while files are over the window
  * @param {boolean} [options.directory] - whether dropped folders are walked for their files
  * @param {boolean} [options.preventDocumentDrop] - whether a drop outside the zone is swallowed instead of navigating to the file
- * @param {Object<string, string>} [options.messages] - rejection messages by code, with {name}, {size}, {count} and {reason} tokens
+ * @param {Object<string, string | { one?: string, other?: string }>} [options.messages] - rejection messages by code,
+ *   with {name}, {size}, {count} and {reason} tokens; a message given as `one` and `other` reads `one` in a zone
+ *   that takes a single file and `other` in one that takes several ("1 file", "2 files")
  * @param {(report: FileDropReport) => void} [options.onFiles] - hears every change to the selection
  * @param {(verdict: "none" | "accept" | "reject" | "unknown") => void} [options.onDrag] - hears the drag state as the pointer moves
  * @returns {{ open: () => void, clear: () => void, take: (files: File[], source: string) => void,
@@ -224,7 +247,7 @@ export function useFileDrop(controller, {
   const disabled = () => Boolean(input?.disabled)
 
   const message = (code, file, extra = {}) => {
-    const template = messages[code] ?? REJECTION_MESSAGES[code] ?? code
+    const template = formOf(messages[code], limit) ?? formOf(REJECTION_MESSAGES[code], limit) ?? code
     const tokens = { name: file.name, size: formatFileSize(code === REJECTIONS.small ? minSize : maxSize),
       count: String(limit), ...extra }
 
