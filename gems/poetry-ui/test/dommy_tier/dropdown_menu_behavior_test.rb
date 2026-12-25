@@ -83,6 +83,29 @@ module DommyTier
                    "list-navigation seed first must land real focus on the first item"
     end
 
+    # A menu the server renders with every row disabled (a list with
+    # nothing in it yet, drawn as one disabled row): the key that opens it
+    # has no row to focus, and focus goes to the menu itself.
+    def test_keyboard_open_of_a_menu_whose_rows_are_all_disabled_focuses_the_menu
+      harness = render_in_dommy(Poetry::Ui::DropdownMenu::Component.new) do |menu|
+        menu.with_trigger(variant: :outline) { "Recent" }
+        menu.with_item(disabled: true) { "Nothing here yet" }
+        menu.with_checkbox_item(disabled: true) { "Pinned" }
+      end
+
+      harness.execute(<<~JS)
+        const trigger = document.querySelector('[data-slot="dropdown-menu-trigger"]');
+        trigger.focus();
+        trigger.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true }));
+      JS
+      harness.pump(rounds: 10)
+
+      assert_no_js_errors harness
+      assert_equal ["true", "open", false, "list-navigation", "first"], menu_state(harness)
+      assert_equal "dropdown-menu-content", harness.evaluate("document.activeElement.getAttribute('data-slot')"),
+                   "with no row to focus, the open menu takes focus itself"
+    end
+
     def test_item_activation_selects_and_closes
       harness = render_menu
 

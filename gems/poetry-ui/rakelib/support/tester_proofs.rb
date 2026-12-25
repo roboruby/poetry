@@ -15,6 +15,8 @@ class PoetryTesterProofs
     select_popup_height: "select popup opens to its list, never the trigger height",
     select_keyboard_sequence: "select drives the keyboard sequence",
     menu_sequence: "menu opens, activates by pointer and by keyboard, and closes",
+    menus_with_no_row_to_focus: "menu whose rows are all disabled takes focus itself from the keyboard, as a " \
+                                "submenu whose rows are does, and the keys that close each still do",
     dialog_keyboard_and_escape: "dialog opens by keyboard, Escape returns focus to the trigger",
     combobox_filter_and_commit: "combobox filters, commits by pointer and by keyboard, and closes",
     combobox_holds_several: "combobox on multiple opens from its chips, filters, picks and removes a chip",
@@ -186,6 +188,45 @@ class PoetryTesterProofs
     said = refusal(Capybara::ElementNotFound) { menu.choose("API", via: :keyboard) }
     raise "a disabled item: #{said.inspect}" unless
       said == "no option \"API\" reached by the arrow keys - options: #{items.inspect}"
+  end
+
+  # A menu whose rows are all disabled (a list with nothing in it yet is
+  # drawn as one), then a submenu whose rows are. The key that opens each
+  # puts focus on the level itself: left where it was, the arrows and the
+  # arrow that closes a submenu would go to the level above.
+  def menus_with_no_row_to_focus
+    visit("/previews/poetry/ui/dropdown_menu/default")
+    menu = Poetry::Ui::Testing::Menu.new(root_for("dropdown_menu"), session: @session)
+    disable_rows("[data-slot='dropdown-menu-content'] [data-poetry-collection-item]")
+    unfocus
+
+    menu.open(via: :keyboard)
+    raise "a menu with no row to focus left focus on #{focused_slot}" unless focus_reaches?("dropdown-menu-content")
+
+    type(:down, :up)
+    raise "an arrow moved focus to #{focused_slot}" unless focused_slot == "dropdown-menu-content"
+
+    menu.close
+    raise "Escape left focus on #{focused_slot}" unless focus_reaches?("dropdown-menu-trigger")
+
+    visit("/previews/poetry/ui/dropdown_menu/default")
+    menu = Poetry::Ui::Testing::Menu.new(root_for("dropdown_menu"), session: @session)
+    disable_rows("[data-slot='dropdown-menu-sub-content'] [data-poetry-collection-item]")
+    unfocus
+    menu.open(via: :keyboard)
+    type(:down, :down, :down)
+    raise "three arrows reached #{focused_slot}" unless focused_slot == "dropdown-menu-sub-trigger"
+
+    type(:right)
+    @session.assert_selector("[data-slot='dropdown-menu-sub-content'][data-open]")
+    raise "a submenu with no row to focus left focus on #{focused_slot}" unless
+      focus_reaches?("dropdown-menu-sub-content")
+
+    type(:left)
+    @session.assert_no_selector("[data-slot='dropdown-menu-sub-content'][data-open]")
+    raise "the arrow that closes a submenu left focus on #{focused_slot}" unless
+      focus_reaches?("dropdown-menu-sub-trigger")
+    raise "the arrow that closes a submenu closed the menu" unless menu.open?
   end
 
   # The dialog opens from the keyboard and Escape hands focus back to the trigger.
@@ -1154,6 +1195,32 @@ class PoetryTesterProofs
   # Takes focus off whatever has it.
   def unfocus
     @session.execute_script("document.activeElement && document.activeElement.blur()")
+  end
+
+  # Keys, to whatever has focus.
+  def type(*keys)
+    keys.each { |key| @session.driver.browser.keyboard.type(key) }
+  end
+
+  # The part that has focus, by its data-slot; nil on the page body.
+  def focused_slot
+    @session.evaluate_script("document.activeElement.getAttribute('data-slot')")
+  end
+
+  # Whether focus comes to rest on a part. Waited for: focus returns to a
+  # trigger once its menu has gone, a moment after the key or the press.
+  def focus_reaches?(slot)
+    @session.has_selector?("[data-slot='#{slot}']:focus", visible: :all)
+  end
+
+  # Marks rows disabled, as the server renders a row given disabled: true.
+  def disable_rows(selector)
+    @session.execute_script(<<~JS, selector)
+      for (const row of document.querySelectorAll(arguments[0])) {
+        row.setAttribute("data-disabled", "")
+        row.setAttribute("aria-disabled", "true")
+      }
+    JS
   end
 
   # What a move that must be refused says; nil when it is not refused.

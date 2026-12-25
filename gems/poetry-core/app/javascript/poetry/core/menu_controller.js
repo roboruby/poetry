@@ -416,11 +416,23 @@ export default class MenuController extends Controller {
   // Initial focus per the family data-open-reason contract: trigger-press ->
   // the content itself (roving arms on the first arrow);
   // list-navigation seeds via data-open-seed: "first" / "last" -> first /
-  // last enabled item.
+  // last enabled item. A menu with no enabled item takes focus itself:
+  // left on the trigger, the keys that follow would never reach the menu.
   #applyInitialFocus(content, seed) {
-    if (seed === "first") this.#enabledItems(content)[0]?.focus()
-    else if (seed === "last") this.#enabledItems(content).at(-1)?.focus()
+    if (seed === "first") this.#focusLevel(content, this.#enabledItems(content)[0])
+    else if (seed === "last") this.#focusLevel(content, this.#enabledItems(content).at(-1))
     else content.focus()
+  }
+
+  /**
+   * Focus into a level: on the item, or on the level itself when it has
+   * none to give.
+   *
+   * @param {Element} menu - the level, a menu or a submenu
+   * @param {Element | undefined} item - the item to focus, when there is one
+   */
+  #focusLevel(menu, item) {
+    (item ?? menu).focus()
   }
 
   // --- activation ---
@@ -600,7 +612,9 @@ export default class MenuController extends Controller {
       this.#layers.activate(subContent, SUB_LAYER_CONTROLLERS)
     }
 
-    if (focusFirst) this.#enabledItems(subContent)[0]?.focus()
+    // A sub with no enabled item takes focus itself, so the arrow that
+    // closes a level and Escape act on it and not on its parent.
+    if (focusFirst) this.#focusLevel(subContent, this.#enabledItems(subContent)[0])
   }
 
   #closeSubTree(subTrigger, { focusTrigger = false } = {}) {

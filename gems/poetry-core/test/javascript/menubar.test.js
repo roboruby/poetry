@@ -215,6 +215,29 @@ describe("poetry--core--menubar", () => {
     })
   })
 
+  describe("a menu with no enabled item", () => {
+    it("ArrowDown opens it with focus on the menu itself, and Escape returns focus to its trigger", async () => {
+      await mount()
+      for (const item of el("file-content").querySelectorAll("[data-poetry-collection-item]")) {
+        item.setAttribute("data-disabled", "")
+        item.setAttribute("aria-disabled", "true")
+      }
+      el("file-trigger").focus()
+
+      press(el("file-trigger"), "ArrowDown")
+      await nextFrame()
+
+      expect(state("file")).toEqual(["open", "true", "open", false])
+      expect(document.activeElement).toBe(el("file-content"))
+
+      pressEscape()
+      await nextFrame()
+
+      expect(state("file")).toEqual(["closed", "false", "closed", true])
+      expect(document.activeElement).toBe(el("file-trigger"))
+    })
+  })
+
   describe("edge-navigate (the cross-menu arrows)", () => {
     async function openFileWithKeyboard() {
       el("file-trigger").focus()

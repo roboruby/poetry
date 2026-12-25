@@ -551,6 +551,90 @@ describe("poetry--core--menu", () => {
     })
   })
 
+  describe("a level with no enabled item", () => {
+    const disable = (items) => {
+      for (const item of items) {
+        item.setAttribute("data-disabled", "")
+        item.setAttribute("aria-disabled", "true")
+      }
+    }
+
+    it.each(["ArrowDown", "ArrowUp", "Enter"])("%s on the trigger opens the menu with focus on the menu itself", async (key) => {
+      await mount()
+      disable(el("content").querySelectorAll("[data-poetry-collection-item]"))
+
+      await openWithKey(key)
+
+      expect(el("content").hasAttribute("data-open")).toBe(true)
+      expect(document.activeElement).toBe(el("content"))
+    })
+
+    it("the arrows then go nowhere, and Escape closes it with focus back on the trigger", async () => {
+      await mount()
+      disable(el("content").querySelectorAll("[data-poetry-collection-item]"))
+      await openWithKey("ArrowDown")
+
+      for (const key of ["ArrowDown", "ArrowUp", "Home", "End"]) press(el("content"), key)
+      expect(document.activeElement).toBe(el("content"))
+
+      pressEscape()
+      await nextFrame()
+
+      expect(el("content").hasAttribute("data-closed")).toBe(true)
+      expect(document.activeElement).toBe(el("trigger"))
+    })
+
+    it.each(["ArrowRight", "Enter"])("%s on a sub-trigger opens a sub with no enabled item with focus on the sub itself", async (key) => {
+      await mount()
+      disable([el("sub-a-email"), el("sub-a-message")])
+      await openWithKey("ArrowDown")
+      el("sub-a-trigger").focus()
+
+      press(el("sub-a-trigger"), key)
+      await nextFrame()
+
+      expect(el("sub-a-content").hasAttribute("data-open")).toBe(true)
+      expect(document.activeElement).toBe(el("sub-a-content"))
+    })
+
+    it("the closing arrow in such a sub closes it and returns focus to its sub-trigger; Escape does the same", async () => {
+      await mount()
+      disable([el("sub-a-email"), el("sub-a-message")])
+      await openWithKey("ArrowDown")
+      el("sub-a-trigger").focus()
+      press(el("sub-a-trigger"), "ArrowRight")
+      await nextFrame()
+
+      press(el("sub-a-content"), "ArrowLeft")
+      await nextFrame()
+
+      expect(el("sub-a-content").hasAttribute("data-closed")).toBe(true)
+      expect(document.activeElement).toBe(el("sub-a-trigger"))
+      expect(el("content").hasAttribute("data-open")).toBe(true)
+
+      press(el("sub-a-trigger"), "ArrowRight")
+      await nextFrame()
+      pressEscape()
+      await nextFrame()
+
+      expect(el("sub-a-content").hasAttribute("data-closed")).toBe(true)
+      expect(document.activeElement).toBe(el("sub-a-trigger"))
+    })
+
+    it("a sub the pointer opens leaves focus where it was", async () => {
+      await mount()
+      disable([el("sub-a-email"), el("sub-a-message")])
+      await openWithKey("ArrowDown")
+      el("sub-a-trigger").focus()
+
+      click(el("sub-a-trigger"))
+      await nextFrame()
+
+      expect(el("sub-a-content").hasAttribute("data-open")).toBe(true)
+      expect(document.activeElement).toBe(el("sub-a-trigger"))
+    })
+  })
+
   describe("hover highlight (focus follows the pointer)", () => {
     it("pointerover on an enabled item focuses it - the themes' focus: styling IS the hover highlight", async () => {
       await mount()
