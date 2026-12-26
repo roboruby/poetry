@@ -300,6 +300,12 @@ export default class NavigationMenuController extends Controller {
     const oldWidth = popup.offsetWidth
     const oldHeight = popup.offsetHeight
 
+    // The starting style goes on while the panel is still display:none, so
+    // the measure's style flush computes it as the panel's FIRST style. Put
+    // on after the flush, a panel that is drawn at rest would move toward
+    // its starting style and turn back two frames later.
+    const fresh = panel.hidden
+    if (fresh) panel.setAttribute("data-starting-style", "")
     panel.hidden = false
     const nextWidth = panel.offsetWidth
     const nextHeight = panel.offsetHeight
@@ -321,9 +327,15 @@ export default class NavigationMenuController extends Controller {
       })
     }
 
+    // A cold open enters the popup too, and for the same reason its
+    // starting style is on before the positioner is unhidden. A popup that
+    // is already open only changes its panel.
+    if (cold) enterPresence(popup)
+    else setState(popup, "open")
     positioner.hidden = false
-    setState(popup, "open")
     enterPresence(panel)
+    // A panel shown again while it is still leaving runs on from where it is.
+    if (!fresh) panel.removeAttribute("data-starting-style")
     this.#anchorPopper(trigger)
   }
 

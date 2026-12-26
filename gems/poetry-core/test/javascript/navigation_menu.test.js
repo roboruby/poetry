@@ -374,6 +374,124 @@ describe("poetry--core--navigation-menu viewport mode", () => {
     expect(el("panel-products").hidden).toBe(true)
   })
 
+  // The entry. A panel is unhidden and then measured, and the measure
+  // makes the browser work out its style. The starting style has to be on
+  // by then: put on after, the panel is styled at rest, moves toward its
+  // starting style and turns back two frames later. jsdom draws nothing,
+  // so what is held here is the order; the entry itself is held in a
+  // browser, with motion on, by poetry-ui's rake test:motion.
+  describe("entry", () => {
+    const twoFrames = () => new Promise((resolve) => {
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+    })
+
+    // What an element wore each time it was unhidden, and what a panel
+    // wore when its width was read.
+    const watch = (element, worn = element) => {
+      const seen = { unhidden: [], measured: [] }
+      const hidden = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "hidden")
+      Object.defineProperty(element, "hidden", {
+        configurable: true,
+        get() { return hidden.get.call(this) },
+        set(value) {
+          if (!value) seen.unhidden.push(worn.hasAttribute("data-starting-style"))
+          hidden.set.call(this, value)
+        }
+      })
+      Object.defineProperty(element, "offsetWidth", {
+        configurable: true,
+        get() {
+          seen.measured.push(worn.hasAttribute("data-starting-style"))
+          return 320
+        }
+      })
+      return seen
+    }
+
+    // An exit that lasts: jsdom computes no transitions, so the surface
+    // the presence helper reads is stubbed.
+    const exitsThatLast = () => vi.spyOn(window, "getComputedStyle").mockReturnValue({
+      animationName: "none", animationDuration: "0s", animationDelay: "0s",
+      transitionDuration: "0.35s", transitionDelay: "0s"
+    })
+
+    it.each([
+      ["the first panel, on a cold open", []],
+      ["a second panel", ["trigger-products"]]
+    ])("%s wears its starting style before it is unhidden and measured", async (_name, opened) => {
+      application = await mountViewport()
+      for (const id of opened) {
+        el(id).click()
+        await twoFrames()
+      }
+      const panel = el("panel-solutions")
+      const seen = watch(panel)
+
+      el("trigger-solutions").click()
+
+      expect(seen.unhidden, "on the panel while it is still hidden").toEqual([true])
+      expect(seen.measured, "on the panel when its size is read").toEqual([true])
+      expect(panel.hidden).toBe(false)
+      expect(panel.hasAttribute("data-starting-style"), "still on: the first frame is drawn with it").toBe(true)
+
+      await twoFrames()
+
+      expect(panel.hasAttribute("data-starting-style"), "off: the entry runs from there").toBe(false)
+      expect(panel.hasAttribute("data-open")).toBe(true)
+    })
+
+    it("a cold open enters the popup too: it wears its starting style before the positioner is unhidden", async () => {
+      application = await mountViewport()
+      const popup = el("popup")
+      const seen = watch(el("positioner"), popup)
+
+      el("trigger-products").click()
+
+      expect(seen.unhidden, "on the popup while the positioner is still hidden").toEqual([true])
+      expect(popup.hasAttribute("data-open")).toBe(true)
+      expect(popup.hasAttribute("data-closed")).toBe(false)
+      expect(popup.hasAttribute("data-starting-style"), "still on: the first frame is drawn with it").toBe(true)
+
+      await twoFrames()
+
+      expect(popup.hasAttribute("data-starting-style"), "off: the entry runs from there").toBe(false)
+    })
+
+    it("a popup that is already open does not enter again when the panel changes", async () => {
+      application = await mountViewport()
+      el("trigger-products").click()
+      await twoFrames()
+      const popup = el("popup")
+
+      el("trigger-solutions").click()
+
+      expect(popup.hasAttribute("data-starting-style")).toBe(false)
+      expect(popup.hasAttribute("data-open")).toBe(true)
+    })
+
+    it("a panel shown again while it is still leaving runs on from where it is", async () => {
+      application = await mountViewport()
+      el("trigger-products").click()
+      await twoFrames()
+      const lasting = exitsThatLast()
+      try {
+        el("trigger-solutions").click()
+        const panel = el("panel-products")
+        expect(panel.hidden, "held in the page through its exit").toBe(false)
+        expect(panel.hasAttribute("data-ending-style")).toBe(true)
+
+        el("trigger-products").click()
+
+        expect(panel.hasAttribute("data-open")).toBe(true)
+        expect(panel.hasAttribute("data-ending-style")).toBe(false)
+        expect(panel.hasAttribute("data-starting-style"), "it is drawn already: no step back to the start")
+          .toBe(false)
+      } finally {
+        lasting.mockRestore()
+      }
+    })
+  })
+
   it("entering the positioner cancels a pending close", async () => {
     application = await mountViewport()
     // Fake timers only AFTER Stimulus has booted (the Tabs lesson) - and

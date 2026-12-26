@@ -1,16 +1,37 @@
 # frozen_string_literal: true
 
-# The Navigation Menu, under the preference. Its panel fades and slides by
-# a transition from a starting style, alone or in the viewport that sizes
-# itself to the panel it shows. The rows with motion on are not here yet
-# (motion: false): a second panel in the viewport does not enter as
-# designed, and they come with its repair.
+# The Navigation Menu. A panel under its own trigger comes and goes by the
+# theme's keyframes. In the viewport, which sizes itself to the panel it
+# shows, a panel fades in from a starting style, and one that follows
+# another slides in from the side the pointer travelled from as well: the
+# starting style has to be on it before it is unhidden and measured, or it
+# is drawn at rest, dips toward that style and is back, its transition cut
+# short. A panel in the viewport fades out when another takes its place.
+# Escape closes the viewport at once, with its panel in it, so the row
+# closed by Escape is held under the preference alone (motion: false) and
+# the rows with motion close a panel by opening the other.
+#
+# A second panel is opened as a pointer opens it, by arriving. A press on
+# its trigger arrives too, and then closes what its own arrival opened.
 PoetryMotion.family "navigation menu" do
   escape = %i[key escape]
+  products = '[aria-controls$="panel-products"]'
+  company = '[aria-controls$="panel-company"]'
+  fade = { transition: "opacity" }
+  slide = { transition: "translate" }
 
   opens "panel under its trigger", page: "navigation_menu/default", part: '[data-slot="navigation-menu-content"]',
                                    open: [:press, '[data-slot="navigation-menu-trigger"]'], close: escape,
-                                   motion: false, forms: %i[forced]
+                                   entry: "enter", exit: "exit", forms: %i[forced]
   opens "panel in the viewport", page: "navigation_menu/viewport", part: '[id$="panel-products"]',
-                                 open: [:press, '[aria-controls$="panel-products"]'], close: escape, motion: false
+                                 open: [:press, products], close: escape, motion: false
+  opens "panel in the viewport gives way to another", page: "navigation_menu/viewport", part: '[id$="panel-products"]',
+                                                      open: [:press, products], close: [:hover, company],
+                                                      entry: fade, exit: fade
+  opens "second panel in the viewport", page: "navigation_menu/viewport", part: '[id$="panel-company"]',
+                                        before: [[:press, products]], open: [:hover, company],
+                                        close: [:hover, products], entry: fade, exit: fade
+  opens "second panel in the viewport, its slide", page: "navigation_menu/viewport", part: '[id$="panel-company"]',
+                                                   before: [[:press, products]], open: [:hover, company],
+                                                   close: [:hover, products], entry: slide, exit: slide
 end
