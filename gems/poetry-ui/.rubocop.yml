@@ -42,6 +42,8 @@ Metrics/BlockLength:
     - "app/components/poetry/core/concerns/*.rb"
     # Rake namespace blocks are naturally long task lists.
     - "rakelib/**/*.rake"
+    # A family of the motion gate's rows is one block, as long as the family.
+    - "rakelib/support/motion/*.rb"
     - "lib/tasks/**/*.rake"
 
 Naming/FileName:

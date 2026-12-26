@@ -199,6 +199,12 @@ jobs:
       # motion, where an entry that never runs looks the same as one that does.
       - name: Drawer gate
         run: bundle exec rake test:drawer
+      # What a person who asked for reduced motion gets: nothing travels,
+      # grows or fades, a spinner still turns, and with motion on each entry
+      # runs as designed. On pages with the preview layout's own motion rule
+      # deleted, as an app's pages are.
+      - name: Motion gate
+        run: bundle exec rake test:motion
       # Every preview again, under the Content Security Policy the docs tell
       # an app to set: anything the browser refuses fails the job.
       - name: Content Security Policy walk

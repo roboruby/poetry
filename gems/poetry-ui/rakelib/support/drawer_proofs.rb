@@ -27,11 +27,6 @@ class PoetryDrawerProofs
                                     "never from above it",
     enters_with_overscroll: "a drawer that gives at its open edge comes up from under the window",
     enters_when_the_server_opens_it: "a drawer the server opens comes up from under the window as the page arrives",
-    appears_at_once_in_the_rig: "under reduced motion as the browser tasks see it, with the preview layout's " \
-                                "override in place, a drawer is at rest as soon as it is drawn in the window",
-    honours_reduced_motion_in_an_app: "under reduced motion with that override deleted, as in an app, a drawer " \
-                                      "still does not travel: bottom, edge and snap points are at rest as soon " \
-                                      "as they are drawn, run no transition and close in the same breath as Escape",
     focus_on_the_way_in_is_judged_at_rest: "a control focused while a sheet with snap points is on its way in is " \
                                            "judged by where it rests: one in view leaves the sheet at its first " \
                                            "point, one under the window raises it",
@@ -44,27 +39,6 @@ class PoetryDrawerProofs
 
   DRAWER = 'dialog[data-slot="drawer-content"]'
   OPENER = '[data-action*="drawer#open"]'
-
-  # Deletes the preview layout's reduced-motion rule from the page and
-  # answers how many rules it deleted. The rule switches every transition
-  # and animation off for the browser tasks' pictures. An app has no such
-  # rule, and with it in place nothing can tell a drawer that honours the
-  # preference from one that does not.
-  UNRIG_JS = <<~JS
-    (() => {
-      let deleted = 0;
-      for (const sheet of document.styleSheets) {
-        let rules;
-        try { rules = sheet.cssRules; } catch (error) { continue; }
-        for (let index = rules.length - 1; index >= 0; index -= 1) {
-          const rule = rules[index];
-          if (rule instanceof CSSMediaRule && /prefers-reduced-motion/.test(rule.conditionText) &&
-              /transition:\\s*none\\s*!important/.test(rule.cssText)) { sheet.deleteRule(index); deleted += 1; }
-        }
-      }
-      return deleted;
-    })()
-  JS
 
   # What a page runs before any script of its own, so a drawer that opens
   # as the page arrives is watched from its first frame: the transitions
@@ -89,8 +63,7 @@ class PoetryDrawerProofs
         const node = dialog();
         if (node && node.open) {
           const box = node.getBoundingClientRect();
-          entry.frames.push({ top: box.top, left: box.left, inside: inside(box),
-                              starting: node.hasAttribute("data-starting-style") });
+          entry.frames.push({ top: box.top, left: box.left, inside: inside(box) });
         }
         if (entry.frames.length < 900) requestAnimationFrame(tick);
       };
@@ -151,42 +124,6 @@ class PoetryDrawerProofs
   # open: true - nothing is pressed, the drawer opens as its controller connects.
   def enters_when_the_server_opens_it
     with_motion { entered_from_outside(watch("/previews/poetry/ui/drawer/opened_by_the_server")) }
-  end
-
-  # The rig's own state: reduced motion, where the preview layout switches
-  # every transition off. The drawer wears its starting style for its first
-  # frames, out of the window, and is at rest on the first frame without it.
-  # This holds whatever the drawer's own styles say, which is why the next
-  # proof exists.
-  def appears_at_once_in_the_rig
-    raise "the rig is not emulating reduced motion" unless reduced_motion?
-
-    at_rest_at_once(watch("/previews/poetry/ui/drawer/default", ends: false) { open_and_wait_out_the_start })
-  end
-
-  # Reduced motion as an app has it: the preference, and nothing but the
-  # drawer's own styles to honour it. On the way in the drawer is at rest
-  # on the first frame without its starting style; on the way out it is
-  # closed by the time Escape has been sent, where a drawer that still
-  # travelled would be held open through 400ms of exit.
-  def honours_reduced_motion_in_an_app
-    raise "the rig is not emulating reduced motion" unless reduced_motion?
-
-    %w[default right_edge with_snap_points].each do |example|
-      entry = watch("/previews/poetry/ui/drawer/#{example}", ends: false) do
-        deleted = @session.evaluate_script(UNRIG_JS)
-        raise "#{deleted} rules deleted, not the layout's one: this would prove nothing" unless deleted == 1
-
-        open_and_wait_out_the_start
-      end
-      at_rest_at_once(entry, example)
-
-      @session.send_keys(:escape)
-      still = @session.evaluate_script("document.querySelector(arguments[0]).open", DRAWER)
-      ran = @session.evaluate_script("window.__drawerEntry").values_at("runs", "cuts", "ends").flatten(1)
-      raise "#{example}: still open once Escape was sent, held through an exit" if still
-      raise "#{example}: a transition ran on the way out: #{ran.inspect}" unless ran.empty?
-    end
   end
 
   # The gate's outer sheet rests at half the window. Focus is moved in the
@@ -297,30 +234,6 @@ class PoetryDrawerProofs
       snap_point == "0"
   end
 
-  # Presses the page's first drawer trigger and waits until the drawer has
-  # shed its starting style and three more frames have been drawn.
-  def open_and_wait_out_the_start
-    open_drawer
-    @session.assert_no_selector("#{DRAWER}[data-starting-style]", visible: :all)
-    3.times { next_frame }
-  end
-
-  # Holds one watched opening to no motion at all: no transition ran, and
-  # every frame drawn without the starting style has the drawer where it
-  # rests, in the window.
-  def at_rest_at_once(entry, what = "it")
-    ran = entry.values_at("runs", "cuts", "ends").flatten(1)
-    raise "#{what}: a transition ran under reduced motion: #{ran.inspect}" unless ran.empty?
-
-    drawn = entry["frames"].reject { |frame| frame["starting"] }
-    raise "#{what}: no frame drew it without its starting style" if drawn.empty?
-
-    rest = drawn.last
-    moved = drawn.find { |frame| distance(frame, rest) > 0.5 }
-    raise "#{what}: it was drawn #{distance(moved, rest).round}px from rest after its starting frames" if moved
-    raise "#{what}: it rests with #{percent(rest["inside"])} of it in the window" unless rest["inside"] > 0.3
-  end
-
   # The snap point one of the gate's sheets says it rests at.
   def snap_point(id = "outer")
     @session.evaluate_script("document.querySelector(arguments[0]).getAttribute('data-snap-index')",
@@ -365,13 +278,13 @@ class PoetryDrawerProofs
   # Visits a page with the watch in place from its first script, runs the
   # block (the press that opens the drawer, when one is needed), waits for
   # the entry to end and returns what was watched, at rest.
-  def watch(url, selector: DRAWER, ends: true)
+  def watch(url, selector: DRAWER)
     page = @session.driver.browser.page
     watching = page.command("Page.addScriptToEvaluateOnNewDocument",
                             source: format(WATCH_JS, selector: selector.to_json))
     visit(url)
     yield if block_given?
-    settle if ends
+    settle
     @session.evaluate_script("window.__drawerEntry").tap do |entry|
       raise "no frame drew the drawer at #{url}" if entry["frames"].empty?
     end
@@ -414,11 +327,6 @@ class PoetryDrawerProofs
 
   # The window's height, as the page has it.
   def window_height = @session.evaluate_script("innerHeight")
-
-  # Whether the page sees a request for reduced motion.
-  def reduced_motion?
-    @session.evaluate_script("matchMedia('(prefers-reduced-motion: reduce)').matches")
-  end
 
   # Runs the block with motion on, then puts back the reduced motion the
   # rig emulates for every other check.

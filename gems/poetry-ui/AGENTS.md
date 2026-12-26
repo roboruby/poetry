@@ -44,19 +44,46 @@ visual fragments under `themes/`.
   within a few hundredths of 4.5:1 is not a hold.
 - `bundle exec rake test:drawer` — the drawer gate (Chrome): with motion
   on, a drawer comes in from outside the window on the edge it opens from,
-  to its first snap point when it has them, and under reduced motion it
-  does not travel. Every other browser task emulates reduced motion,
-  where an entry that never runs looks the same as one that does: a proof
-  about motion turns motion on for itself (`with_motion` in
-  `rakelib/support/drawer_proofs.rb`) and reads the page's frames and
-  transition events, never a clock. The preview layout switches every
-  transition and animation off under reduced motion, for the pictures; an
-  app has no such rule, so a proof that a component honours the
-  preference deletes that rule from the page first (`UNRIG_JS`), or it
-  proves nothing. A drawer opened from inside a sheet
-  that rests at a snap point stands where it stands alone. What needs a
-  sheet with controls of its own, or one drawer inside another, is proven
-  on `/dgate`, the dummy host's page for it. CI runs it in the `browser`
+  to its first snap point when it has them. Every other browser task
+  emulates reduced motion, where an entry that never runs looks the same
+  as one that does: a proof about motion turns motion on for itself
+  (`with_motion` in `rakelib/support/drawer_proofs.rb`) and reads the
+  page's frames and transition events, never a clock. A drawer opened
+  from inside a sheet that rests at a snap point stands where it stands
+  alone. What needs a sheet with controls of its own, or one drawer inside
+  another, is proven on `/dgate`, the dummy host's page for it. CI runs it
+  in the `browser` job.
+- `bundle exec rake test:motion` — the motion gate (Chrome): what a person
+  who asked for reduced motion gets, on a page that is as an app's is. One
+  rule stills every part Poetry names (poetry-core's `tokens/aliases.css`,
+  under the system's preference or `data-motion="reduce"` on `<html>`; not
+  where `<html>` says `data-motion="full"`): no transition, and no
+  animation but the kinds an element wears to say work is going on or to
+  follow the scroll (`animate-spin`, `animate-pulse`,
+  `animate-caret-blink`, `scroll-fade-*`). The gate is a table: each row
+  is held under the preference (at rest on the first frame drawn without
+  a starting style, no transition or animation event on a named part,
+  never drawn once told to close), with motion on (the entry and the exit
+  its row names run whole, for the length declared) and, where the row
+  says so, in the two `data-motion` states. The preview layout switches
+  every transition and animation off under reduced motion, for the
+  pictures; an app has no such rule, so the gate deletes it from each page
+  before anything is drawn, and stops on a page where an element with no
+  part name is still not free to move: there a row would prove nothing. A
+  component that gains a part that moves gains a row, in the file of its
+  family under `rakelib/support/motion` (`rakelib/support/motion_rows.rb`
+  says what a row is and holds the judgement, which
+  `test/poetry/ui/motion_rows_test.rb` tests without a browser).
+  `POETRY_MOTION_ONLY=dialogs,Tooltip` runs the rows whose "family: name"
+  holds one of the words. The rule finds a part by its `data-slot`: an
+  element that moves and has none escapes it. It yields to any rule an
+  app writes and loses to a `!` utility, so a dictionary or a theme never
+  gives motion with one (`animate-none!`, which takes motion away, does
+  no harm); and it says `animation: none`, never a zero duration, because
+  the presence helper waits a full second on an animation that has a name
+  and no length. `css:verify_reduced_motion`, in the default chain, holds
+  the rule itself in a compiled stylesheet
+  (`rakelib/support/motion_rule.rb`). CI runs the gate in the `browser`
   job.
 - `bundle exec rake test:visual` — screenshot goldens for the default
   theme; `POETRY_THEME=<t>` walks a ported theme; `test:visual:all` walks
