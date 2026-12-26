@@ -6,8 +6,8 @@ require_relative "hooked_entry"
 # motion on: how it comes in on a cold open, and what size it is drawn at
 # while one panel takes another's place. Both are visited and watched as a
 # hooked entry is (motion on, the motion gate's own watch from before the
-# page's first script, the preview layout's rule deleted) and judged from
-# the page's frames and transition events, never from a clock.
+# page's first script, on a page free to move) and judged from the
+# page's frames and transition events, never from a clock.
 #
 # The entry is the theme's to give. The eight ported themes start the
 # popup at nine tenths of its size and transparent; the default theme

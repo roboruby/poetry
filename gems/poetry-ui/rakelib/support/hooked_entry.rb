@@ -16,9 +16,9 @@ require_relative "motion_gate"
 # previews, has no row for it. The page here is a preview dressed as a
 # host would dress it: the theme's keyframes off, and a transition from a
 # place outside the window. It is watched as a row of the gate is (the
-# gate's own watch, from before the page's first script, with the preview
-# layout's rule deleted) and judged from the page's frames and transition
-# events, never from a clock.
+# gate's own watch, from before the page's first script, on a page the
+# gate's own question finds free to move) and judged from the page's
+# frames and transition events, never from a clock.
 class PoetryHookedEntry
   # What a host says, in the layer its utilities are in.
   CSS = <<~CSS
@@ -85,11 +85,14 @@ class PoetryHookedEntry
   end
 
   # Holds the visit to a page that was free to move: the browser took the
-  # preference, the layout's rule was deleted, and a frame drew the dialog.
+  # preference, nothing on the page stills an element with no part name,
+  # and a frame drew the dialog.
   def free!(watch, url)
     reduced = @session.evaluate_script("matchMedia('(prefers-reduced-motion: reduce)').matches")
     raise "the page at #{url} says reduced motion is asked for: this would prove nothing" if reduced
-    raise "the preview layout's rule was not deleted at #{url}: this would prove nothing" unless watch["unrigged"] == 1
+
+    free = @session.evaluate_script(PoetryMotionGate::FREE_JS)
+    raise "a rule at #{url} stills everything (#{free}): this would prove nothing" unless free == "1s free"
     raise "no frame drew the dialog at #{url}" if watch.fetch("frames").empty?
   end
 
