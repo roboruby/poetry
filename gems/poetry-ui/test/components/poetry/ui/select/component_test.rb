@@ -449,6 +449,41 @@ module Poetry
                        fragment.at_css('[data-slot="select"]')["data-poetry--core--select-value-value"]
         end
 
+        # -- a value too long for its trigger ----------------------------------------------------
+
+        # The trigger styles its value span: a block that truncates, so a
+        # value that does not fit is cut with an ellipsis, with its text at
+        # the start edge in either direction. It was a flex box clamped to
+        # one line, which is cut with no ellipsis.
+        def test_the_trigger_makes_its_value_a_block_that_truncates_with_its_text_at_the_start
+          tokens = lambda do |html|
+            doc(html).at_css('[data-slot="select-trigger"]')["class"].split.filter_map do |token|
+              token.delete_prefix("*:data-[slot=select-value]:") if token.start_with?("*:data-[slot=select-value]:")
+            end
+          end
+
+          assert_equal %w[block truncate text-start], tokens.call(render_select(value: "banana"))
+          assert_equal %w[block truncate text-start],
+                       tokens.call(render_select(multiple: true, value: %w[banana apple], trigger_class: "w-48"))
+        end
+
+        def test_the_long_value_preview_holds_a_long_label_and_several_joined_in_triggers_of_a_given_width
+          fragment = render_preview(:long_value, from: Preview)
+          one, several = fragment.css('[data-slot="select"]').to_a
+          said = lambda do |select|
+            trigger = select.at_css('[data-slot="select-trigger"]')
+            [trigger["aria-label"], select.at_css('[data-slot="select-value"]').text,
+             trigger["class"].split & %w[w-48 w-fit *:data-[slot=select-value]:truncate],
+             select.css('[data-slot="select-item"]').map { |item| item["data-value"] }]
+          end
+
+          assert_equal ["Timezone", "Western European Summer Time (WEST)", %w[*:data-[slot=select-value]:truncate w-48],
+                        %w[gmt west]], said.call(one)
+          assert_equal ["Animals", "Kangaroo, Cat, Dog, Panda", %w[*:data-[slot=select-value]:truncate w-48],
+                        %w[cat dog kangaroo panda]], said.call(several)
+          assert_equal([false, true], [one, several].map { |select| select.at_css("select").key?("multiple") })
+        end
+
         # -- several values (multiple: true) -----------------------------------------------------
 
         SELECT = "data-poetry--core--select"
@@ -481,6 +516,9 @@ module Poetry
         # option existed, byte for byte: the two files hold what the
         # component wrote then, a plain select and one given most of its
         # options. A group's id is random, and is written out of both.
+        # One thing in them has changed since, on purpose: the trigger's
+        # three classes for its value span, which now cut a long value with
+        # an ellipsis (the test of the value span below says which).
         def test_a_select_given_no_multiple_renders_the_markup_it_did_before_the_option
           plain = lambda do |**given|
             render_inline(Component.new(id: "fruit", name: "fruit", placeholder: "Select a fruit", **given)) do |select|

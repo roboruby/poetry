@@ -5,10 +5,16 @@ module Poetry
     module Select
       # Style dictionary for the Select family.
       class Style < Poetry::Core::Style
+        # The value span is a block that truncates: a value too long for the
+        # trigger, or several joined, is cut with an ellipsis. As a flex
+        # box clamped to one line it was clipped bare (a clamp counts lines,
+        # and the trigger never wraps; an ellipsis is not drawn for a flex
+        # box's text). text-start keeps the text at the start edge in either
+        # direction, where the flex box put it.
         element :trigger, "cn-select-trigger flex w-fit items-center justify-between whitespace-nowrap " \
                           "outline-none disabled:cursor-not-allowed disabled:opacity-50 " \
-                          "*:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex " \
-                          "*:data-[slot=select-value]:items-center " \
+                          "*:data-[slot=select-value]:block *:data-[slot=select-value]:truncate " \
+                          "*:data-[slot=select-value]:text-start " \
                           "[&_svg]:pointer-events-none [&_svg]:shrink-0"
 
         element :content, "cn-select-content cn-menu-translucent relative z-50 max-h-(--available-height) " \

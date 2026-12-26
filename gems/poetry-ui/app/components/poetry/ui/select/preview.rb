@@ -7,8 +7,8 @@ module Poetry
       # scrollable grouped list (scroll-button case), placeholder vs
       # valued, both trigger sizes, disabled, invalid (the Field
       # aria-invalid chain), RTL, the server-rendered open state, in
-      # popper and aligned mode, and a select that takes several values,
-      # closed and open.
+      # popper and aligned mode, a select that takes several values,
+      # closed and open, and values too long for their triggers.
       class Preview < Poetry::Core::Preview::Base
         # The select-demo port: grouped fruit, placeholder shown until a
         # commit writes the native select + the value display together.
@@ -114,6 +114,12 @@ module Poetry
         # trigger, the selected item's text on the trigger's.
         def open_aligned
           render_with_template(template: "poetry/ui/select/open_aligned_preview")
+        end
+
+        # Values too long for their triggers, cut with an ellipsis: one
+        # long label, and several labels joined.
+        def long_value
+          render_with_template(template: "poetry/ui/select/long_value_preview")
         end
 
         # Several values: the trigger shows the chosen labels in the

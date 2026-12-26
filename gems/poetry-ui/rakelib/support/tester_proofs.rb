@@ -23,6 +23,10 @@ class PoetryTesterProofs
                                                                "rests where its list opens lands on the chosen " \
                                                                "option, and the pointer's first movement takes " \
                                                                "the highlight",
+    selects_cut_a_long_value_with_an_ellipsis: "select cuts a value too long for its trigger with an ellipsis, " \
+                                               "one label or several joined, in a trigger no taller than a " \
+                                               "short value's, with the text at the start edge in either " \
+                                               "direction",
     popovers_keep_focus_after_a_press_outside: "popover closed by a press outside leaves focus on its trigger " \
                                                "when the press lands on nothing that holds focus, and on the " \
                                                "control pressed beside one that is not modal",
@@ -399,6 +403,39 @@ class PoetryTesterProofs
       walked.all?(true) && on_option.call == "west"
   ensure
     window&.resize(width: POETRY_BROWSER_VIEWPORT.first, height: POETRY_BROWSER_VIEWPORT.last)
+  end
+
+  # A value too long for its trigger. The value span was a flex box clamped
+  # to one line: the trigger never wraps, so there was no second line to
+  # elide, and the text was clipped bare. It is a block that truncates: the
+  # proof reads the styles a browser needs to draw the ellipsis, that the
+  # text really is cut, and that the trigger is as tall and as wide as it
+  # was told. The pictures of the same preview show the ellipsis itself.
+  # In a right-to-left select the text still starts at the right edge.
+  def selects_cut_a_long_value_with_an_ellipsis
+    visit("/previews/poetry/ui/select/valued")
+    short = select_values_read.first
+    raise "a short value is cut: #{short}" if short["cut"]
+
+    visit("/previews/poetry/ui/select/long_value")
+    read = select_values_read
+    raise "the preview holds #{read.size} selects" unless read.size == 2
+
+    read.each do |value|
+      drawn = value.values_at("display", "overflow", "textOverflow", "whiteSpace")
+      raise "#{value["text"].inspect} is styled #{drawn}" unless drawn == %w[block hidden ellipsis nowrap]
+      raise "#{value["text"].inspect} is not cut in a trigger #{value["width"]} wide" unless value["cut"]
+      next if [value["width"], value["height"]] == [192, short["height"]]
+
+      raise "the trigger of #{value["text"].inspect} is #{value["width"]} by #{value["height"]}, a short value's " \
+            "is #{short["height"]} tall"
+    end
+
+    visit("/previews/poetry/ui/select/rtl")
+    @session.execute_script("document.querySelector('[data-slot=\"select-trigger\"]').style.width = '12rem'")
+    rtl = select_values_read.first
+    raise "right to left, the text ends #{rtl["gapAtRight"]}px from the value's right edge" unless
+      rtl["gapAtRight"].abs < 1 && rtl["gapAtLeft"] > 20
   end
 
   # Where focus is once a press outside has closed a popover. A popover is
@@ -1838,6 +1875,29 @@ class PoetryTesterProofs
     @session.execute_script(<<~JS)
       document.body.insertAdjacentHTML("beforeend",
         '<button id="beside" type="button" style="position: fixed; right: 40px; bottom: 40px">Beside</button>')
+    JS
+  end
+
+  # What the page draws of each select's value: the styles that decide how
+  # it is cut, whether it is cut, its trigger's size, and where the text
+  # sits in the value span.
+  def select_values_read
+    @session.evaluate_script(<<~JS)
+      [...document.querySelectorAll("[data-slot='select-trigger']")].map((trigger) => {
+        const value = trigger.querySelector("[data-slot='select-value']")
+        const style = getComputedStyle(value)
+        const words = document.createRange()
+        words.selectNodeContents(value)
+        const text = words.getBoundingClientRect()
+        const box = value.getBoundingClientRect()
+        return {
+          text: value.textContent.trim(), display: style.display, overflow: style.overflowX,
+          textOverflow: style.textOverflow, whiteSpace: style.whiteSpace,
+          cut: value.scrollWidth > value.clientWidth,
+          width: trigger.getBoundingClientRect().width, height: trigger.getBoundingClientRect().height,
+          gapAtRight: box.right - text.right, gapAtLeft: text.left - box.left
+        }
+      })
     JS
   end
 

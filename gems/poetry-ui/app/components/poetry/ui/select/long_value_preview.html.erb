@@ -1,0 +1,17 @@
+<%# Values too long for their triggers, each cut with an ellipsis at the
+    trigger's edge: one long label, and several labels joined. The
+    triggers are given a width here; a trigger left to fit its content
+    grows with its value and cuts nothing. %>
+<div class="flex flex-col items-start gap-4">
+  <%= poetry_select(value: "west", trigger_class: "w-48", "aria-label": "Timezone") do |select| %>
+    <% select.with_item(value: "gmt") { "Greenwich Mean Time (GMT)" } %>
+    <% select.with_item(value: "west") { "Western European Summer Time (WEST)" } %>
+  <% end %>
+  <%= poetry_select(multiple: true, value: %w[kangaroo cat dog panda], trigger_class: "w-48",
+                    "aria-label": "Animals") do |select| %>
+    <% select.with_item(value: "cat") { "Cat" } %>
+    <% select.with_item(value: "dog") { "Dog" } %>
+    <% select.with_item(value: "kangaroo") { "Kangaroo" } %>
+    <% select.with_item(value: "panda") { "Panda" } %>
+  <% end %>
+</div>

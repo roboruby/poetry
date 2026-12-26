@@ -1285,6 +1285,21 @@ select:
       dropped:
       - top-0
       - w-full
+    select-trigger:
+      reason: 'A value too long for its trigger is cut with an ellipsis. The source
+        clamps the value span to one line as a flex box: the trigger never wraps,
+        so the clamp has no second line to elide, and a flex box draws no ellipsis
+        for its text, which was clipped bare. Poetry''s value is plain text (the chosen
+        label, or several joined), so the span is a block that truncates, with its
+        text at the start edge in either direction, where the flex box put it.'
+      dropped:
+      - "*:data-[slot=select-value]:flex"
+      - "*:data-[slot=select-value]:items-center"
+      - "*:data-[slot=select-value]:line-clamp-1"
+      added:
+      - "*:data-[slot=select-value]:block"
+      - "*:data-[slot=select-value]:text-start"
+      - "*:data-[slot=select-value]:truncate"
 sheet:
   missing_slots:
     reason: 'Poetry''s dialog family is the native <dialog>: no portal, overlay, or

@@ -11588,7 +11588,7 @@ components:
     - trigger_icon
     - indicator_check
     - scroll_icon
-    capsule: 36f97d269d44
+    capsule: 7661ae54fb28
     controllers:
     - identifier: poetry--core--popper
       targets:
