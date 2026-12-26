@@ -309,6 +309,31 @@ module Poetry
 
       # --- a tree whose rows a person moves ---
 
+      test "a tree reads the moves each row can make now, in the order of its buttons, and an empty status row" do
+        tree = poetry_tree(visit("tree", "reorderable"))
+
+        assert_equal %i[down], tree.moves("documents")
+        assert_equal %i[down outdent], tree.moves("Weekly Report")
+        assert_equal %i[up down outdent indent], tree.moves("budget")
+        assert_equal %i[up outdent indent], tree.moves("contract")
+        assert_equal %i[up down indent], tree.moves("archive")
+        assert_equal %i[outdent], tree.moves("archive-2024"), "a row that is not showing"
+        assert_equal %i[up indent], tree.moves("notes")
+        assert_equal "", tree.status
+        refute_predicate tree, :busy?
+        assert_empty poetry_tree(visit("tree")).moves("docs"), "a tree that is not reorderable"
+      end
+
+      test "a tree reads what a refused move says from its status row, showing or not, and that it is busy" do
+        html = '<div data-component="tree" data-busy><div data-slot="tree-item" data-value="a">' \
+               '<span data-slot="tree-item-label">A</span></div><div data-slot="tree-status" hidden>' \
+               '<span data-slot="tree-status-text"> A could not be moved. </span></div></div>'
+        tree = poetry_tree("[data-component='tree']", session: written(html))
+
+        assert_equal "A could not be moved.", tree.status
+        assert_predicate tree, :busy?
+      end
+
       test "a tree refuses a move it does not have, and a move a row cannot make now" do
         tree = poetry_tree(visit("tree", "reorderable"))
         unknown = assert_raises(ArgumentError) { tree.move("budget", :top) }
