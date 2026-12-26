@@ -356,10 +356,12 @@ module Poetry
           found || raise(Capybara::ElementNotFound, "no #{selector} #{text}")
         end
 
+        # With no option in focus yet, an arrow lands on the first.
         def key(key)
           return press(focused) if key == :enter
 
-          self.focused = items[items.index(focused) + { down: 1, up: -1 }.fetch(key)]
+          at = items.index(focused)
+          self.focused = at ? items[at + { down: 1, up: -1 }.fetch(key)] : items.first
         end
       end
 
@@ -410,6 +412,24 @@ module Poetry
         assert_same one, one.select_option("B")
         assert_equal [[{ x: 15.0, y: 3.5 }], [false, true, false]], [one_mouse.clicks, group.items.map(&:checked)]
         assert_empty keyboard.typed + one_keyboard.typed
+      end
+
+      test "a select's pick by keyboard of an option its list does not hold types no key and says so" do
+        select, _mouse, keyboard = picking(Listbox.new("a", "b", "c", checked: "a"))
+
+        error = assert_raises(Capybara::ElementNotFound) { select.select_option("Z", via: :keyboard) }
+
+        assert_equal 'no option "Z" reached by the arrow keys - options: ["A", "B", "C"]', error.message
+        assert_empty keyboard.typed
+      end
+
+      test "a select's pick by keyboard goes down from a list with no option highlighted yet" do
+        list = Listbox.new("a", "b", "c")
+        list.focused = nil
+        select, _mouse, keyboard = picking(list)
+
+        assert_same select, select.select_option("B", via: :keyboard)
+        assert_equal [%i[down down enter], [false, true, false]], [keyboard.typed, group.items.map(&:checked)]
       end
 
       # --- a tree whose rows a person moves ---
