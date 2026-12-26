@@ -205,6 +205,31 @@ describe("poetry--core--sidebar mobile", () => {
     expect(el("mobile-inner").children.length).toBe(0)
   })
 
+  // The mobile dialog is shown as a sheet is, and the same order holds:
+  // the starting style is on before showModal(), where the browser works
+  // out the dialog's first style.
+  it("the mobile dialog wears the starting style before it is shown, and for its first frames", async () => {
+    ({ application } = await mountMobile())
+    const dialog = el("mobile")
+    const native = dialog.showModal
+    let worn = null
+    dialog.showModal = function () {
+      worn = this.hasAttribute("data-starting-style")
+      return native.call(this)
+    }
+
+    el("trigger").click()
+
+    expect(worn, "on the dialog while it is still closed").toBe(true)
+    expect(dialog.hasAttribute("open")).toBe(true)
+    expect(dialog.hasAttribute("data-starting-style"), "still on: the first frame is drawn with it").toBe(true)
+
+    await new Promise((resolve) => { requestAnimationFrame(() => requestAnimationFrame(() => resolve())) })
+
+    expect(dialog.hasAttribute("data-starting-style"), "off: the entry runs from there").toBe(false)
+    expect(dialog.hasAttribute("data-open")).toBe(true)
+  })
+
   it("Esc's cancel routes through the animated close", async () => {
     ({ application } = await mountMobile())
     el("trigger").click()

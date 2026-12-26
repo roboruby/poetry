@@ -10423,7 +10423,7 @@
           "scope": "instance",
           "group": null,
           "signature": "open()",
-          "docstring": "Opens with the animated entry: showModal(), then the presence enter\nso the data-starting-style hook fires like every other presence\nconsumer (the exit half is inherited - the base close() already holds\nthrough the slide-out).",
+          "docstring": "Opens with the animated entry: the starting style on the dialog,\nshowModal(), then the presence enter so the data-starting-style hook\nfires like every other presence consumer (the exit half is inherited -\nthe base close() already holds through the slide-out).",
           "params": [],
           "return": null,
           "examples": [],
@@ -10527,7 +10527,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/sidebar_controller.js",
-          "line": 191
+          "line": 195
         },
         {
           "name": "close",
@@ -10539,7 +10539,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/sidebar_controller.js",
-          "line": 196
+          "line": 200
         }
       ],
       "constants": []

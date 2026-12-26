@@ -13,12 +13,18 @@ import { enterPresence } from "@poetry/controllers/helpers/presence"
  */
 export default class SheetController extends DialogController {
   /**
-   * Opens with the animated entry: showModal(), then the presence enter
-   * so the data-starting-style hook fires like every other presence
-   * consumer (the exit half is inherited - the base close() already holds
-   * through the slide-out).
+   * Opens with the animated entry: the starting style on the dialog,
+   * showModal(), then the presence enter so the data-starting-style hook
+   * fires like every other presence consumer (the exit half is inherited -
+   * the base close() already holds through the slide-out).
    */
   open() {
+    // The browser works out the dialog's style inside showModal(), to find
+    // what to focus. The starting style has to be part of that first
+    // style: put on after it, a sheet styled through the hook is already
+    // at rest, moves toward its starting style and turns back two frames
+    // later.
+    this.dialogTarget.setAttribute("data-starting-style", "")
     this.dialogTarget.showModal()
     enterPresence(this.dialogTarget)
     this.lockScroll()

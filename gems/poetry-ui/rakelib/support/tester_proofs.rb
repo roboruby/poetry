@@ -2,6 +2,7 @@
 
 require "tmpdir"
 require_relative "motion_rows"
+require_relative "hooked_entry"
 
 # The shipped interaction testers (lib/poetry/ui/testing) proven against
 # poetry's own preview pages (and, for what needs Turbo, the dummy host's
@@ -149,6 +150,10 @@ class PoetryTesterProofs
                                               "reduced, by the system or by data-motion on <html>",
     motion_drawer_does_not_give: "drawer pulled up against its open edge gives where motion is allowed and stays " \
                                  "where it is where motion is reduced, by the system or by data-motion on <html>",
+    sheets_enter_from_their_starting_style: "sheet styled through the starting-style hook comes in from where " \
+                                            "that style puts it, and never steps away from rest on the way",
+    sidebars_enter_from_their_starting_style: "sidebar's dialog for a narrow window, styled through the " \
+                                              "starting-style hook, comes in from where that style puts it",
     registration_guard_passes: "registration guard finds every poetry controller registered",
     registration_guard_names_the_stray: "registration guard names an unregistered poetry controller"
   }.freeze
@@ -481,6 +486,26 @@ class PoetryTesterProofs
     rtl = select_values_read.first
     raise "right to left, the text ends #{rtl["gapAtRight"]}px from the value's right edge" unless
       rtl["gapAtRight"].abs < 1 && rtl["gapAtLeft"] > 20
+  end
+
+  # A sheet given an entry of its own through the starting-style hook: a
+  # transition from its own width outside the window. With motion on, the
+  # first frame draws it there and no frame after is further from rest
+  # than the one before; one transition runs whole. With the attribute put
+  # on after showModal() it was drawn at rest, dipped toward its starting
+  # style and was back two frames later (rakelib/support/hooked_entry.rb
+  # says how the page is dressed and judged).
+  def sheets_enter_from_their_starting_style
+    PoetryHookedEntry.new(@session).hold("/previews/poetry/ui/sheet/default", slot: "sheet-content", from: "100%",
+                                                                              opener: '[data-action*="sheet#open"]')
+  end
+
+  # The sidebar's dialog for a narrow window is shown as a sheet is, from
+  # the left edge, and holds the same.
+  def sidebars_enter_from_their_starting_style
+    PoetryHookedEntry.new(@session).hold("/previews/poetry/ui/sidebar/default",
+                                         slot: "sidebar-mobile", from: "-100%",
+                                         opener: '[data-slot="sidebar-trigger"]', window: [600, 768])
   end
 
   # Where focus is once a press outside has closed a popover. A popover is

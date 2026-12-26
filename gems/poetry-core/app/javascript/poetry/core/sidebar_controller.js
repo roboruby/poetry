@@ -160,6 +160,10 @@ export default class SidebarController extends Controller {
     if (this.#mobileOpen || !this.hasMobileInnerTarget) return
 
     while (this.innerTarget.firstChild) this.mobileInnerTarget.appendChild(this.innerTarget.firstChild)
+    // The starting style is on before showModal(), where the browser works
+    // out the dialog's first style: put on after it, a dialog styled
+    // through the hook is already at rest and only dips toward it.
+    this.mobileDialogTarget.setAttribute("data-starting-style", "")
     this.mobileDialogTarget.showModal()
     enterPresence(this.mobileDialogTarget)
     this.#lock()

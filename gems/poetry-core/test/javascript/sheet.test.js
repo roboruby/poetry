@@ -12,6 +12,9 @@ import { registerPoetryControllers } from "@poetry/controllers"
 // settles synchronously here.
 
 const nextFrame = () => new Promise((resolve) => setTimeout(resolve, 0))
+const twoFrames = () => new Promise((resolve) => {
+  requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+})
 const el = (id) => document.getElementById(id)
 
 const markup = () => `
@@ -55,6 +58,33 @@ describe("poetry--core--sheet", () => {
     expect(dialog.hasAttribute("open")).toBe(true)
     expect(dialog.hasAttribute("data-open")).toBe(true)
     expect(dialog.hasAttribute("data-closed")).toBe(false)
+  })
+
+  // A browser works out a dialog's style inside showModal(). A sheet
+  // styled through the starting-style hook has to wear it by then: put on
+  // after, the sheet is styled at rest, moves toward its starting style
+  // and turns back two frames later. jsdom draws nothing, so what is held
+  // here is the order.
+  it("wears the starting style before it is shown, and for its first frames", async () => {
+    application = await mount()
+    const dialog = el("dialog")
+    const native = dialog.showModal
+    let worn = null
+    dialog.showModal = function () {
+      worn = this.hasAttribute("data-starting-style")
+      return native.call(this)
+    }
+
+    el("trigger").click()
+
+    expect(worn, "on the dialog while it is still closed").toBe(true)
+    expect(dialog.hasAttribute("open")).toBe(true)
+    expect(dialog.hasAttribute("data-starting-style"), "still on: the first frame is drawn with it").toBe(true)
+
+    await twoFrames()
+
+    expect(dialog.hasAttribute("data-starting-style"), "off: the entry runs from there").toBe(false)
+    expect(dialog.hasAttribute("data-open")).toBe(true)
   })
 
   it("close flips to data-closed through the presence hold before the native close", async () => {

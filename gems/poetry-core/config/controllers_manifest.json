@@ -2150,7 +2150,7 @@
       "connect": "Heals a restored zombie snapshot, subscribes the before-cache close and the close on the dialog's own successful form submission, arms the opt-in global hotkey, and opens a dialog the server rendered open.",
       "disconnect": "Tears the scope down: the scroll lock balanced, the hotkey and before-cache subscriptions gone. Subclasses that override this call super.",
       "lockScroll": "Takes the shared refcounted body scroll lock (scrollbar-width compensated) - subclasses (sheet/drawer/sidebar) inherit these entry points unchanged; the per-instance behavior keeps double-unlocks (disconnect after close) balanced.",
-      "open": "Opens with the animated entry: showModal(), then the presence enter so the data-starting-style hook fires like every other presence consumer (the exit half is inherited - the base close() already holds through the slide-out).",
+      "open": "Opens with the animated entry: the starting style on the dialog, showModal(), then the presence enter so the data-starting-style hook fires like every other presence consumer (the exit half is inherited - the base close() already holds through the slide-out).",
       "serverOpenValueChanged": "Stimulus value callback - a server render changed the serverOpen value on a connected dialog (a morph, a Turbo Stream that replaces the attribute): true opens it, false closes it. Each goes through the same open() and close() a click reaches, a subclass's included.",
       "toggle": "The toggle action (and the hotkey's landing): open <-> close.",
       "unlockScroll": "Balances {@link lockScroll}; safe when already unlocked."
