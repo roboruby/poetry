@@ -154,8 +154,8 @@ module Poetry
                                     "aria-roledescription \"Number field\", never a spinbutton"
         # The steppers render as composed ghost Buttons and carry
         # data-slot=number-field-increment/-decrement on Button's root -
-        # ownership attributes them to Button (the date-picker-trigger
-        # pattern), so they are documented here in prose only.
+        # ownership attributes them to Button, so they are documented here
+        # in prose only.
 
         # Rejects a non-numeric value: early.
         # @api private

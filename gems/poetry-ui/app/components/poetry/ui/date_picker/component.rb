@@ -140,9 +140,12 @@ module Poetry
         validates :outside_days, inclusion: { in: Poetry::Ui::Calendar::Component::OUTSIDE_DAYS }
 
         # ONE owned part: DatePicker is composition - the Popover owns the
-        # overlay, the Calendar owns the grid + the form value, the trigger
-        # Button owns data-slot=date-picker-trigger (each under its own
-        # data-component root, so each declares its own contract).
+        # overlay, the Calendar owns the grid + the form value, and the
+        # trigger is the Popover's own Button, which wears
+        # data-slot=popover-trigger: the Popover's controller finds its
+        # trigger by that slot and the themes style it by it, so the picker
+        # gives it no slot of its own (each under its own data-component
+        # root, so each declares its own contract).
         part "date-picker", "Root wrapper - the glue controller (formats the trigger label, " \
                             "closes on pick) around the composed Popover + Calendar"
 
@@ -224,7 +227,6 @@ module Poetry
             label: label.presence,
             class: css(range? ? :trigger_range : :trigger_single,
                        class: [css(:trigger_chrome), (css(:trigger_placeholder) unless value || range_start)]),
-            data: { slot: "date-picker-trigger" },
             "aria-describedby": described_by.presence
           }.compact
         end
@@ -259,7 +261,7 @@ module Poetry
           {
             variant: :ghost, label: label.presence || "Choose date",
             class: [style.css(:button), style.css(:button_icon_xs)].join(" "),
-            "data-size": "icon-xs", data: { slot: "date-picker-trigger" }
+            "data-size": "icon-xs"
           }
         end
 

@@ -106,6 +106,20 @@ module Poetry
           assert_empty InputGroup::Style.css(:button_icon_xs).split - button["class"].split
         end
 
+        # The button that opens the panel is the Popover's own trigger and
+        # wears its slot, in both variants and both modes: the Popover's
+        # controller finds its trigger by that slot and the themes style it
+        # by it, so the picker gives it no slot of its own.
+        def test_the_button_that_opens_the_panel_wears_the_popovers_slot_and_no_other
+          [{}, { mode: :range }, { variant: :input }, { label: "Due date" }].each do |given|
+            html = render_inline(Component.new(name: "d", **given))
+
+            assert_equal(%w[popover-trigger],
+                         html.css('button[aria-haspopup="dialog"]').map { |opener| opener["data-slot"] }, given.inspect)
+            assert_empty html.css('[data-slot^="date-picker-"]'), given.inspect
+          end
+        end
+
         # -- the calendar behind it ----------------------------------------------------------
 
         def test_the_calendar_opens_on_the_month_given_then_on_the_value_then_on_the_start_of_the_range
