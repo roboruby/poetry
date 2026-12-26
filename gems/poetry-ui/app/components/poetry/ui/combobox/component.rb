@@ -603,10 +603,13 @@ module Poetry
           # multiple: value: is LIST-capable (single keeps the scalar
           # :string cast) - the array is normalized ahead of the typed
           # attribute write, List-cast semantics (scalars adopt as
-          # one-element lists).
+          # one-element lists). The list is kept from the typed write, which
+          # holds one value, in a copy: the hash the caller passed is left
+          # as it was, so a second combobox built from it holds the list too.
           if attributes.values_at(:multiple, "multiple").any?
-            raw = attributes.delete(:value) { attributes.delete("value") }
+            raw = attributes.fetch(:value) { attributes["value"] }
             @list_value = Array(raw).map(&:to_s).select(&:present?).uniq
+            attributes = attributes.except(:value, "value")
           end
 
           super

@@ -7676,7 +7676,7 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/ui/combobox/component.rb",
-          "line": 910
+          "line": 913
         },
         {
           "name": "search_placeholder",
@@ -7790,7 +7790,7 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/ui/combobox/component.rb",
-          "line": 638
+          "line": 641
         },
         {
           "name": "width",

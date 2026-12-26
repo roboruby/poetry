@@ -24,6 +24,29 @@ module Poetry
           assert_equal "[]", combobox.at_css('[data-slot="combobox"]')["#{COMBOBOX}value-value"]
         end
 
+        # The list is read from the hash a caller built and the hash is left
+        # as it was: the combobox used to take value: out of it, so a second
+        # combobox built from the same hash held nothing.
+        def test_a_callers_hash_is_left_as_it_was_and_a_second_combobox_built_from_it_holds_the_list_too
+          chosen = %w[remix next.js]
+          [{ "aria-label": "Frameworks", multiple: true, value: chosen.dup },
+           { "aria-label" => "Frameworks", "multiple" => true, "value" => chosen.dup }].each do |given|
+            before = given.dup
+            held = Array.new(2) { chips(built_from(given)).map { |chip| chip["data-value"] } }
+
+            assert_equal before, given, "the hash is as the caller built it"
+            assert_equal [chosen, chosen], held
+          end
+        end
+
+        # The list never reaches the option that holds one value, which
+        # would read it as one piece of text.
+        def test_the_list_is_kept_from_the_option_that_holds_one_value
+          assert_nil Component.new("aria-label": "Frameworks", multiple: true, value: %w[remix next.js]).value
+          assert_nil Component.new("aria-label" => "Frameworks", "multiple" => true, "value" => %w[remix]).value
+          assert_equal "remix", Component.new("aria-label": "Frameworks", multiple: false, value: "remix").value
+        end
+
         def test_the_root_tells_both_controllers_it_takes_several
           root = combobox(loop: true).at_css('[data-slot="combobox"]')
 
@@ -211,6 +234,13 @@ module Poetry
         def combobox(**given, &block)
           block ||= ->(list) { ITEMS.each { |value, label| list.with_item(value: value) { label } } }
           render_inline(Component.new("aria-label": "Frameworks", multiple: true, **given), &block)
+        end
+
+        # A combobox built from a hash the caller holds, as it was given.
+        def built_from(hash)
+          render_inline(Component.new(hash)) do |list|
+            ITEMS.each { |value, label| list.with_item(value: value) { label } }
+          end
         end
 
         # The chips of the field, without the template's blank one.
