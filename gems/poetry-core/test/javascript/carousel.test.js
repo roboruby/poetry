@@ -90,6 +90,75 @@ describe("poetry--core--carousel", () => {
     expect(el("viewport").scrollBy).toHaveBeenCalledWith({ behavior: "smooth", left: 300, top: 0 })
   })
 
+  // The four states a person can be in: what the system asks, and what
+  // <html> says in data-motion. Headless Chrome never animates a scroll,
+  // so what the carousel asks the browser for is held here.
+  const STATES = [
+    ["with motion", false, null, "smooth"],
+    ["under the system's preference", true, null, "auto"],
+    ['with motion and data-motion="reduce"', false, "reduce", "auto"],
+    ['under the preference and data-motion="full"', true, "full", "smooth"]
+  ]
+  const enter = (reduced, form) => {
+    vi.stubGlobal("matchMedia", (query) => ({ matches: reduced && query === "(prefers-reduced-motion: reduce)" }))
+    if (form) document.documentElement.setAttribute("data-motion", form)
+    else document.documentElement.removeAttribute("data-motion")
+  }
+  const leave = () => {
+    vi.unstubAllGlobals()
+    document.documentElement.removeAttribute("data-motion")
+  }
+
+  it("next asks for a smooth scroll where motion is allowed, and for none where it is reduced", () => {
+    try {
+      for (const [name, reduced, form, behavior] of STATES) {
+        enter(reduced, form)
+        el("viewport").scrollBy.mockClear()
+        el("next").click()
+
+        expect(el("viewport").scrollBy.mock.calls, name).toEqual([[{ behavior, left: 300, top: 0 }]])
+      }
+    } finally {
+      leave()
+    }
+  })
+
+  it("previous, an arrow key and scrollTo ask as next does", () => {
+    const controller = () => application.getControllerForElementAndIdentifier(el("root"), "poetry--core--carousel")
+    const asked = () => el("viewport").scrollBy.mock.calls.map(([options]) => options.behavior)
+
+    try {
+      for (const [name, reduced, form, behavior] of STATES) {
+        enter(reduced, form)
+        layout(1)
+        el("viewport").scrollBy.mockClear()
+        el("prev").disabled = false
+        el("prev").click()
+        el("root").dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true }))
+        controller().scrollTo(2)
+
+        expect(asked(), name).toEqual([behavior, behavior, behavior])
+      }
+    } finally {
+      leave()
+    }
+  })
+
+  it("asks at each press: a setting changed while the page is open is followed", () => {
+    try {
+      enter(false, null)
+      el("next").click()
+      document.documentElement.setAttribute("data-motion", "reduce")
+      el("next").click()
+      document.documentElement.removeAttribute("data-motion")
+      el("next").click()
+
+      expect(el("viewport").scrollBy.mock.calls.map(([options]) => options.behavior)).toEqual(["smooth", "auto", "smooth"])
+    } finally {
+      leave()
+    }
+  })
+
   it("the delta subtracts the slide's scroll-margin (the snap position, not the border box)", () => {
     // jsdom's cssstyle never parses scroll-margin - impersonate the
     // computed value the browser would report for the gutter item.
@@ -154,6 +223,17 @@ describe("poetry--core--carousel", () => {
       el("next").click()
 
       expect(el("viewport").scrollBy).toHaveBeenCalledWith({ behavior: "smooth", left: 0, top: 100 })
+    })
+
+    it("next pages on the block axis with no motion asked for where it is reduced", () => {
+      document.documentElement.setAttribute("data-motion", "reduce")
+      try {
+        el("next").click()
+
+        expect(el("viewport").scrollBy).toHaveBeenCalledWith({ behavior: "auto", left: 0, top: 100 })
+      } finally {
+        document.documentElement.removeAttribute("data-motion")
+      }
     })
 
     it("ArrowDown pages, ArrowRight does not", () => {

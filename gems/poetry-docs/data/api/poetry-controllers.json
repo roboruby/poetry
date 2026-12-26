@@ -5271,7 +5271,7 @@
       "path": "poetry--core--carousel",
       "type": "controller",
       "superclass": null,
-      "docstring": "The Carousel engine, decided NATIVE: no carousel library - the platform's\nscroll-snap owns the physics (touch, momentum, snapping, overscroll),\nand this controller adds only what CSS can't: prev/next paging, button\nstate, and arrow keys. Navigation scrolls the VIEWPORT by a bounding-\nrect delta (RTL- and transform-safe: never scrollLeft sign\nconventions) - not scrollIntoView, whose alignment bubbles to\nscrollable ancestors and whose \"nearest\" no-ops when several slides\nfit the viewport at once (the vertical stack). Deferred with the\nlibrary-grade machinery: loop (it clones slides), autoplay, and a plugin API.\n\n**Targets**: `next`, `previous`, `viewport`\n\n**Values**:\n- `orientation` (String, default: \"horizontal\"): horizontal scrolls and arrows left and right; vertical scrolls and arrows up and down.\n\n**Events**: `poetry:carousel:select`",
+      "docstring": "The Carousel engine, decided NATIVE: no carousel library - the platform's\nscroll-snap owns the physics (touch, momentum, snapping, overscroll),\nand this controller adds only what CSS can't: prev/next paging, button\nstate, and arrow keys. Navigation scrolls the VIEWPORT by a bounding-\nrect delta (RTL- and transform-safe: never scrollLeft sign\nconventions) - not scrollIntoView, whose alignment bubbles to\nscrollable ancestors and whose \"nearest\" no-ops when several slides\nfit the viewport at once (the vertical stack). Deferred with the\nlibrary-grade machinery: loop (it clones slides), autoplay, and a plugin API.\n\nPaging asks the browser for a smooth scroll, and for none where motion\nis reduced (helpers/motion.js: the system's preference, or data-motion\non <html>): the slide is then there at once, by whatever scroll\nbehaviour the viewport's own style has.\n\n**Targets**: `next`, `previous`, `viewport`\n\n**Values**:\n- `orientation` (String, default: \"horizontal\"): horizontal scrolls and arrows left and right; vertical scrolls and arrows up and down.\n\n**Events**: `poetry:carousel:select`",
       "examples": [],
       "file": "app/javascript/poetry/core/carousel_controller.js",
       "methods": [
@@ -5285,7 +5285,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/carousel_controller.js",
-          "line": 34
+          "line": 40
         },
         {
           "name": "disconnect",
@@ -5297,7 +5297,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/carousel_controller.js",
-          "line": 39
+          "line": 45
         },
         {
           "name": "scrolled",
@@ -5309,7 +5309,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/carousel_controller.js",
-          "line": 48
+          "line": 54
         },
         {
           "name": "previous",
@@ -5321,7 +5321,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/carousel_controller.js",
-          "line": 58
+          "line": 64
         },
         {
           "name": "next",
@@ -5333,7 +5333,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/carousel_controller.js",
-          "line": 63
+          "line": 69
         },
         {
           "name": "keydown",
@@ -5353,7 +5353,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/carousel_controller.js",
-          "line": 73
+          "line": 79
         },
         {
           "name": "scrollTo",
@@ -5373,7 +5373,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/carousel_controller.js",
-          "line": 91
+          "line": 97
         }
       ],
       "constants": []

@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "tmpdir"
+require_relative "motion_rows"
 
 # The shipped interaction testers (lib/poetry/ui/testing) proven against
 # poetry's own preview pages (and, for what needs Turbo, the dummy host's
@@ -137,6 +138,9 @@ class PoetryTesterProofs
                                                        "move says is on its status line: through the morph of a " \
                                                        "refresh no frame reads it as no longer busy with the " \
                                                        "line still empty",
+    motion_carousel_asks_for_no_smooth_scroll: "carousel asks the browser for a smooth scroll where motion is " \
+                                               "allowed and for none where it is reduced, by the system or by " \
+                                               "data-motion on <html>, and goes to its next slide either way",
     registration_guard_passes: "registration guard finds every poetry controller registered",
     registration_guard_names_the_stray: "registration guard names an unregistered poetry controller"
   }.freeze
@@ -1356,6 +1360,27 @@ class PoetryTesterProofs
     refused_bare(slides.announced) { slides.status }
   end
 
+  # What a script moves, no stylesheet can still, and the motion gate's
+  # table reads parts that open, declare or keep running, not what a
+  # script asks the browser for. So these proofs take each of the four
+  # states of that table in turn (the system's preference, and what
+  # <html> says in data-motion) and read what was asked.
+  #
+  # The carousel's Next asks for a scroll: a smooth one where motion is
+  # allowed, and one with no motion of its own where it is reduced. A
+  # browser with no window animates neither, so what is asked is what
+  # can be held; the slide changes in every state.
+  def motion_carousel_asks_for_no_smooth_scroll
+    in_each_motion_state("/previews/poetry/ui/carousel/default") do |facts|
+      note_asked("scrollBy", "given[0] && given[0].behavior")
+      @session.find("[data-slot='carousel-next']").click
+      asked!(facts, "Next", [facts[:still] ? "auto" : "smooth"])
+      came!(facts, "the carousel did not go to its next slide") do
+        @session.evaluate_script("document.querySelector(\"[data-slot='carousel-content']\").scrollLeft").positive?
+      end
+    end
+  end
+
   # From the press to the line every frame of the page is read, and none
   # shows a list that is no longer busy and does not yet say what became
   # of the move. A morphing refresh puts the server's attributes back,
@@ -2139,6 +2164,61 @@ class PoetryTesterProofs
     raise "the line did not stay: #{yield.inspect}" unless yield.start_with?("Pinned could not be moved.")
     raise "the stream's own words did not stay: #{gate_notice.inspect}" if gate_notice != "Pinned stays where it is."
     raise "the page was asked for #{visits_seen} time(s) after a refusal that carried a stream" unless visits_seen.zero?
+  end
+
+  # Takes the block through the four states a person can be in, the motion
+  # gate's own table: the preference the browser is told, and what <html>
+  # says in data-motion. The block is given the state's facts: how a
+  # failure in it is introduced (label), and whether the page has to be
+  # still. The rig's own preference is put back whatever happens.
+  def in_each_motion_state(url)
+    PoetryMotion::STATES.each_value do |facts|
+      prefer(facts[:media])
+      visit(url)
+      @session.execute_script(<<~JS, facts[:form])
+        if (arguments[0]) document.documentElement.setAttribute("data-motion", arguments[0])
+      JS
+      reduced = @session.evaluate_script("matchMedia('(prefers-reduced-motion: reduce)').matches")
+      raise "the page says reduced motion is #{reduced}, #{facts[:label]}" unless reduced == (facts[:media] == "reduce")
+
+      yield facts
+    end
+  ensure
+    prefer("reduce")
+  end
+
+  # Tells the browser what the person prefers; it holds across visits.
+  def prefer(media)
+    @session.driver.browser.page.command("Emulation.setEmulatedMedia",
+                                         features: [{ "name" => "prefers-reduced-motion", "value" => media }])
+  end
+
+  # Notes, from here on, each call the page's scripts make of an element's
+  # method: `note` is JavaScript over `given`, the call's arguments, and
+  # `this`, the element.
+  def note_asked(method, note)
+    @session.execute_script(<<~JS)
+      window.__asked = []
+      const original = Element.prototype.#{method}
+      Element.prototype.#{method} = function (...given) {
+        window.__asked.push(#{note})
+        return original.apply(this, given)
+      }
+    JS
+  end
+
+  def asked = @session.evaluate_script("window.__asked")
+
+  # Holds what was asked since note_asked to what a state wants.
+  def asked!(facts, what, wanted)
+    return if asked == wanted
+
+    raise "#{facts[:label]}, #{what} asked the browser for #{asked.inspect}, not #{wanted.inspect}"
+  end
+
+  # Holds a state to something that comes true within two seconds.
+  def came!(facts, complaint, &)
+    raise "#{facts[:label]}, #{complaint}" unless wait_for(&)
   end
 
   # Reads, on every frame from here on, whether a root wears its busy

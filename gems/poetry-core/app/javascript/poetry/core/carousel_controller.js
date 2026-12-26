@@ -1,4 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
+import { prefersReducedMotion } from "@poetry/controllers/helpers/motion"
 
 const SLIDE_SELECTOR = '[data-slot="carousel-item"]'
 
@@ -15,6 +16,11 @@ const EVENT_PREFIX = "poetry:carousel"
  * scrollable ancestors and whose "nearest" no-ops when several slides
  * fit the viewport at once (the vertical stack). Deferred with the
  * library-grade machinery: loop (it clones slides), autoplay, and a plugin API.
+ *
+ * Paging asks the browser for a smooth scroll, and for none where motion
+ * is reduced (helpers/motion.js: the system's preference, or data-motion
+ * on <html>): the slide is then there at once, by whatever scroll
+ * behaviour the viewport's own style has.
  */
 export default class CarouselController extends Controller {
   // The events this controller dispatches (manifest surface;
@@ -100,7 +106,7 @@ export default class CarouselController extends Controller {
     // Rect delta start-aligns the target inside the viewport alone.
     // Subtracting scroll-margin lands on the slide's SNAP position (the
     // items carry negative scroll-margin to cancel their gutter from the
-    // snap area), so the smooth scroll and the CSS snap agree.
+    // snap area), so the scroll and the CSS snap agree.
     const vertical = this.orientationValue === "vertical"
     const rect = target.getBoundingClientRect()
     const viewport = this.viewportTarget.getBoundingClientRect()
@@ -109,13 +115,15 @@ export default class CarouselController extends Controller {
       ? rect.top - (parseFloat(style.scrollMarginTop) || 0) - viewport.top
       : rect.left - (parseFloat(style.scrollMarginLeft) || 0) - viewport.left
 
+    // Smooth unless motion is reduced: then the script asks for no
+    // motion of its own, and the viewport's style has the last word.
     this.viewportTarget.scrollBy?.({
-      behavior: "smooth",
+      behavior: prefersReducedMotion() ? "auto" : "smooth",
       left: vertical ? 0 : delta,
       top: vertical ? delta : 0
     })
-    // Button state also syncs from the scroll events the smooth scroll
-    // emits; this immediate pass covers environments without them.
+    // Button state also syncs from the scroll events the scroll emits;
+    // this immediate pass covers environments without them.
     this.#sync(index)
   }
 
